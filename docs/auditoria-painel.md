@@ -100,3 +100,9 @@ _app.visitas.tsx
 ## Visual da nova base
 
 Home e entrada do painel reestruturadas com referência direta à Katálu. A imagem da home é uma captura da loja demo do legado e está identificada na legenda. Menu, ações e estado de acesso usam ícones Lucide e tokens de cor. Build, TypeScript e testes locais passaram. A revisão visual do editor autenticado segue pendente.
+
+## Painel autenticado e produtos
+
+O painel usa a lista de produtos da Katálu como referência. Nesta revisão, a lista tem pesquisa, filtros por categoria e visibilidade, ordenação, fotos, preço e estoque. Ações incluem editar, duplicar e alternar visibilidade. O editor usa reais e mantém fotos e estoque por variação. Categorias, pedidos, configuração e prévia têm seções próprias. Os componentes manuscritos alterados do painel têm até 100 linhas cada.
+
+TypeScript, testes locais e build passaram. A jornada autenticada, a revisão em navegador e o upload no R2 ainda precisam de validação. Importação, SKU, promoções, estoque avançado e demais fluxos do inventário continuam pendentes.

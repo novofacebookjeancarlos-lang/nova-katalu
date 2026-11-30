@@ -1,0 +1,76 @@
+import { useState, type FormEvent } from "react";
+import { ArrowLeft, X } from "lucide-react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Variant } from "../../lib/catalog";
+import { MediaField } from "../media-field";
+import { VariantEditor } from "../variant-editor";
+import type { Category, MerchantProduct } from "./types";
+
+export function ProductForm({ db, shop, categories, product, copying, close, onSaved }: {
+  db: SupabaseClient; shop: string; categories: Category[]; product?: MerchantProduct; copying?: boolean;
+  close: () => void; onSaved: () => Promise<void>;
+}) {
+  const [id] = useState(() => (!copying && product?.id) || crypto.randomUUID());
+  const [defaultVariantId] = useState(() => crypto.randomUUID());
+  const [photos, setPhotos] = useState(product?.photos ?? []);
+  const [options, setOptions] = useState<Variant[]>(() => (product?.variants ?? []).map(variant => copying ? { ...variant, id: crypto.randomUUID() } : variant));
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      const result = await db.rpc("save_catalog_product", {
+        shop, product: id, category: form.get("category") || null,
+        product_name: form.get("name"), product_description: form.get("description"),
+        product_price: Math.round(Number(form.get("price")) * 100), photo_urls: photos,
+        options: options.length ? options : [{ id: defaultVariantId, label: "Padrão", stock: Number(form.get("stock")) }],
+      });
+      if (result.error) { setError(result.error.message); return; }
+      await onSaved();
+    } catch {
+      setError("Não foi possível salvar. Tente novamente.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="card">
+    <button type="button" className="merchant-back kat-action" onClick={close} disabled={busy}><ArrowLeft aria-hidden="true" /> Voltar aos produtos</button>
+    <h2>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</h2>
+    <form onSubmit={save}>
+      <fieldset disabled={busy}>
+        <legend>Informações do produto</legend>
+        <label>Nome <input name="name" required maxLength={120} defaultValue={copying ? `${product?.name.slice(0, 112)} (cópia)` : product?.name} /></label>
+        <label>Descrição <textarea name="description" rows={4} defaultValue={product?.description} /></label>
+        <div className="row">
+          <label>Preço (R$) <input name="price" type="number" min="0" max="21474836.47" step="0.01" required
+            defaultValue={product ? (product.price_cents / 100).toFixed(2) : undefined} /></label>
+          <label>Categoria <select name="category" defaultValue={product?.category_id ?? ""}>
+            <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select></label>
+        </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Fotos</legend>
+        {photos.length < 5 && <MediaField db={db} shop={shop} area="product" count={5 - photos.length}
+          onUploaded={urls => setPhotos(current => [...current, ...urls].slice(0, 5))} />}
+        <div className="row">{photos.map((url, index) => <div className="merchant-photo" key={url}>
+          <img src={url} width={80} height={80} alt={`Foto ${index + 1}`} />
+          <button type="button" className="merchant-icon" aria-label={`Remover foto ${index + 1}`}
+            onClick={() => setPhotos(current => current.filter(item => item !== url))}><X aria-hidden="true" /></button>
+        </div>)}</div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Estoque</legend>
+        <VariantEditor db={db} shop={shop} options={options} onChange={setOptions} />
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+      <button disabled={busy}>{busy ? "Salvando…" : "Salvar produto"}</button>
+    </form>
+  </section>;
+}

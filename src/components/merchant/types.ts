@@ -1,0 +1,4 @@
+import type { Product } from "../../lib/catalog";
+
+export type Category = { id: string; name: string };
+export type MerchantProduct = Product & { category_id: string | null; visible: boolean };
