@@ -5,11 +5,16 @@ import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
 import type { Category, MerchantProduct } from "./types";
 
-export function Products({ db, shop, products, categories, refresh, notify }: {
+export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew }: {
   db: SupabaseClient; shop: string; products: MerchantProduct[]; categories: Category[];
+  startNew?: boolean; onCloseNew?: () => void;
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
-  const [editor, setEditor] = useState<{ product?: MerchantProduct; copy?: boolean }>();
+  const [editor, setEditor] = useState<{ product?: MerchantProduct; copy?: boolean } | undefined>(startNew ? {} : undefined);
+  function closeEditor() {
+    setEditor(undefined);
+    if (startNew) onCloseNew?.();
+  }
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [visibility, setVisibility] = useState("");
@@ -29,8 +34,8 @@ export function Products({ db, shop, products, categories, refresh, notify }: {
   }
 
   if (editor) return <ProductForm key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
-    product={editor.product} copying={editor.copy} close={() => setEditor(undefined)}
-    onSaved={async () => { setEditor(undefined); notify("Produto salvo."); await refresh(); }} />;
+    product={editor.product} copying={editor.copy} close={closeEditor}
+    onSaved={async () => { closeEditor(); notify("Produto salvo."); await refresh(); }} />;
 
   return <section className="card merchant-products">
     <header className="merchant-heading">

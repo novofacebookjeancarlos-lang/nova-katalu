@@ -1,0 +1,53 @@
+import { CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { brand } from "../../lib/brand";
+
+export const sections = [
+  { id: "visao-geral", label: "Visão geral", icon: LayoutDashboard },
+  { id: "pedidos", label: "Pedidos", icon: ShoppingBag },
+  { id: "produtos", label: "Produtos", icon: Package },
+  { id: "categorias", label: "Categorias", icon: Tags },
+  { id: "estoque", label: "Estoque", icon: Warehouse },
+  { id: "importar", label: "Importar catálogo", icon: Upload },
+  { id: "configuracao", label: "Configuração da loja", icon: Settings },
+  { id: "previa", label: "Prévia da vitrine", icon: Eye },
+] as const;
+export type Section = (typeof sections)[number]["id"];
+
+export function Workspace({ section, ready, admin, signOut, children }: {
+  section: Section; ready?: boolean; admin?: boolean; signOut?: () => void; children: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  const closeMenu = () => {
+    if (expanded) main.current?.focus();
+    setExpanded(false);
+  };
+  return <div className="kat-workspace merchant-workspace">
+    <aside className="kat-sidebar merchant-sidebar">
+      <div className="merchant-sidebar-header">
+        <a className="kat-brand" href="/"><Store aria-hidden="true" />{brand.name}</a>
+        <button className="merchant-menu" type="button" aria-expanded={expanded} aria-controls="merchant-navigation" onClick={() => setExpanded(!expanded)}>
+          <Menu aria-hidden="true" /> Menu
+        </button>
+      </div>
+      <div id="merchant-navigation" className="merchant-navigation" data-expanded={expanded}>
+        <nav aria-label="Operação da loja">
+          {sections.filter(item => ready || item.id === "visao-geral").map(({ id, icon: Icon, label }) =>
+            <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
+              activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} activeProps={{ "aria-current": section === id ? "page" : undefined }} onClick={closeMenu}>
+              <Icon aria-hidden="true" />{label}
+            </Link>)}
+        </nav>
+        <nav className="merchant-account-nav" aria-label="Conta">
+          <a href="/checkout"><CreditCard aria-hidden="true" />Assinatura</a>
+          <a href="/conta"><UserRound aria-hidden="true" />Minha conta</a>
+          {admin && <a href="/control"><Settings aria-hidden="true" />Control</a>}
+          {signOut && <button type="button" onClick={() => { closeMenu(); signOut(); }}><LogOut aria-hidden="true" />Sair da conta</button>}
+        </nav>
+      </div>
+    </aside>
+    <main ref={main} tabIndex={-1} className="kat-content merchant-content">{children}</main>
+  </div>;
+}

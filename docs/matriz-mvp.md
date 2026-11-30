@@ -11,3 +11,11 @@ Referência examinada em cópia do ZIP Katálu e no índice da auditoria anterio
 | Checkout SaaS | src/lib/commerce/embedded-checkout.server.ts, src/lib/billing-acquisition | Usuário autenticado. Mensalidade confirmada libera acesso. Tentativa repetida, confirmação atrasada, estorno e conciliação. | SQL isolado passou; releitura de valor falhou |
 | Admin | src/routes/_authenticated/control.financial.tsx | Papel de plataforma explícito. Listar lojas, assinaturas e cobranças. | Código |
 | Onboarding | rotas onboarding e src/lib/onboarding | Confirmar mensalidade, seguir etapas, salvar progresso e publicar após primeiro produto. | Código |
+
+## Painel do lojista
+
+| Fluxo | Implementação | Evidência |
+|---|---|---|
+| Visão geral | Identidade da loja no cabeçalho, atalhos do catálogo, indicadores dos dados carregados e pedidos recentes | Chromium local, 1440 e 390 px, com dados fictícios. Nenhuma violação axe na visão geral. |
+| Navegação | Seções acessíveis pela barra lateral e pelo menu recolhível. URLs próprias por seção e destaque do destino atual. | Navegação local entre visão geral, cadastro de produto, pedidos e listagem, em ambas as larguras. |
+| Operação | As telas existentes de catálogo, pedidos, estoque, categorias, importação, configuração e prévia usam o mesmo painel. | TypeScript, testes do projeto e build. Homologação autenticada no Worker pendente. |

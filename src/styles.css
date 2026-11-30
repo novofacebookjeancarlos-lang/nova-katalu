@@ -283,22 +283,20 @@ input, select, textarea { min-height: 44px; margin-top: .25rem; font-weight: 400
   .kat-sidebar nav { display: flex; flex-wrap: wrap; }
 }
 
-.merchant-store, .merchant-heading, .merchant-sections {
+.merchant-heading {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .75rem 1rem;
 }
-.merchant-store p, .merchant-heading p { margin: 0; color: var(--muted); }
-.merchant-sections { background: var(--surface); padding: .4rem; margin-top: 1rem; border: 1px solid var(--line); border-radius: .65rem; }
-.merchant-sections button, .merchant-icon, .merchant-back {
+.merchant-heading p { margin: 0; color: var(--muted); }
+.merchant-icon, .merchant-back {
   gap: .5rem;
   color: var(--text);
   background: var(--surface);
 }
-.merchant-sections button:hover, .merchant-icon:hover, .merchant-back:hover { background: var(--kat-accent-tint); color: var(--accent); }
-.merchant-sections button[aria-pressed=true] { background: var(--accent); color: white; }
-.merchant-sections svg, .merchant-icon svg, .merchant-search svg { width: 1rem; height: 1rem; flex: none; }
+.merchant-icon:hover, .merchant-back:hover { background: var(--kat-accent-tint); color: var(--accent); }
+.merchant-icon svg, .merchant-search svg { width: 1rem; height: 1rem; flex: none; }
 .merchant-feedback:empty { margin: 0; }
 .merchant-heading { justify-content: space-between; }
 .merchant-heading h2 { margin-bottom: .2rem; }

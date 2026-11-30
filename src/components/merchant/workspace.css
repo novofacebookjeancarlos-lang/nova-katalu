@@ -1,0 +1,101 @@
+.merchant-workspace {
+  --accent: #245edb;
+  --kat-accent-tint: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.merchant-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  height: fit-content;
+  position: sticky;
+  top: 0;
+}
+.merchant-sidebar-header { display: flex; align-items: center; justify-content: space-between; }
+.merchant-navigation { flex: 1; display: flex; flex-direction: column; gap: 1.25rem; }
+.merchant-sidebar .merchant-account-nav { margin-top: auto; padding-top: .85rem; border-top: 1px solid var(--line); }
+.merchant-menu { display: none; }
+.merchant-content :is(.merchant-content-inner, .merchant-topbar) {
+  max-width: none;
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+.merchant-content .merchant-content-inner { padding-top: 1.35rem; }
+.merchant-content .merchant-topbar { min-height: 82px; }
+.merchant-identity { display: flex; align-items: center; min-width: 0; gap: .8rem; }
+.merchant-identity small, .merchant-identity strong { display: block; overflow-wrap: anywhere; }
+.merchant-identity strong { color: var(--text); font-size: 1.1rem; }
+.merchant-store-avatar {
+  background: var(--kat-accent-tint);
+  color: var(--accent);
+  border-radius: .7rem;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.merchant-store-avatar svg { width: 21px; }
+.merchant-overview-title, .merchant-callout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.merchant-content :is(.merchant-overview-title, .merchant-callout) :is(h1, p) { margin: 0; }
+.merchant-published { color: var(--success); display: inline-flex; align-items: center; gap: .45rem; font-size: .875rem; }
+.merchant-callout {
+  margin-top: 1.2rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: 1rem;
+  background: var(--kat-accent-tint);
+}
+.merchant-callout h2 { margin-bottom: .25rem; font-size: clamp(1.25rem, 2.5vw, 1.65rem); }
+.merchant-callout p, .merchant-recent p { color: var(--muted); }
+.merchant-content .kat-outline { background: var(--surface); gap: .5rem; }
+.merchant-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .75rem;
+}
+.merchant-metric {
+  display: grid;
+  justify-items: start;
+  gap: .3rem;
+  text-decoration: none;
+  padding: 1rem;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+}
+.merchant-metric:hover { border-color: var(--accent); }
+.merchant-metric svg { color: var(--accent); }
+.merchant-metric strong { font-size: 1.75rem; font-variant-numeric: tabular-nums; }
+.merchant-metric span { color: var(--muted); font-size: .875rem; }
+.merchant-recent header a { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; color: var(--accent); }
+.merchant-recent ul { padding: 0; margin: 0; list-style: none; }
+.merchant-recent li { display: flex; justify-content: space-between; gap: .75rem; border-top: 1px solid var(--line); padding-block: .7rem; overflow-wrap: anywhere; }
+.merchant-recent li strong { flex: none; }
+.merchant-store-tools { margin-top: 1.5rem; color: var(--muted); }
+.merchant-store-tools summary { cursor: pointer; padding-block: .6rem; }
+.merchant-store-tools summary:focus-visible { outline: 3px solid var(--accent); }
+.merchant-page-title { margin-block: .3rem 1rem; }
+@media (max-width: 960px) {
+  .merchant-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .merchant-filters select { width: 100%; }
+}
+@media (max-width: 760px) {
+  .merchant-sidebar { position: static; min-height: 0; }
+  .merchant-sidebar .kat-brand { margin: 0; }
+  .merchant-menu { display: inline-flex; gap: .5rem; background: var(--canvas); color: var(--text); }
+  .merchant-menu svg { width: 18px; }
+  .merchant-navigation { margin-top: .8rem; }
+  .merchant-navigation[data-expanded=false] { display: none; }
+  .merchant-sidebar .merchant-navigation nav { display: grid; }
+  .merchant-content .merchant-topbar { min-height: 0; }
+}
+@media (max-width: 460px) {
+  .merchant-filters { grid-template-columns: minmax(0, 1fr); }
+  .merchant-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .merchant-metric { padding: .75rem; }
+}

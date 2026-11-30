@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Package, Upload, Warehouse, Tags, ShoppingBag, SlidersHorizontal, Eye } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { sections, type Section } from "./navigation";
+import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, layouts, type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
@@ -14,29 +16,25 @@ import type { Category, MerchantProduct } from "./types";
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null };
 
 
-const sections = [
-  ["produtos", "Produtos", Package],
-  ["importar", "Importar", Upload],
-  ["estoque", "Estoque", Warehouse],
-  ["categorias", "Categorias", Tags],
-  ["pedidos", "Pedidos", ShoppingBag],
-  ["configuracao", "Configuração", SlidersHorizontal],
-  ["previa", "Prévia", Eye],
-] as const;
-
-export function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
+export function ShopEditor({ db, store, section, newProduct, onPublished }: {
+  db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; onPublished: (theme: Theme) => void;
+}) {
+  const creatingProduct = section === "produtos" && newProduct;
+  const navigate = useNavigate({ from: "/painel" });
   const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft });
   const [step, setStep] = useState(Math.max(2, store.onboarding_step));
   const [products, setProducts] = useState<MerchantProduct[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [section, setSection] = useState("produtos");
+  const [dataReady, setDataReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [status, setStatus] = useState("");
   const catalog: Catalog = { id: store.id, slug: store.slug, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
     const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
     setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
-    if (p.error ?? o.error ?? c.error) setStatus((p.error ?? o.error ?? c.error)?.message ?? "");
+    setLoadFailed(!!(p.error ?? o.error ?? c.error));
+    setDataReady(true);
   }, [db, store.id]);
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -51,16 +49,18 @@ export function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
     if (saved.error) { setStatus(saved.error.message); return; }
     const { error } = await db.rpc("publish_store", { shop: store.id });
     if (error) setStatus(error.message);
-    else { setStep(7); setStatus("Loja publicada."); }
+    else { setStep(7); onPublished(theme); setStatus("Loja publicada."); }
   }
 
   return <>
-    {step === 7 && <nav className="merchant-sections" aria-label="Seções da loja">
-      {sections.map(([id, label, Icon]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>
-        <Icon aria-hidden="true" />{label}
-      </button>)}
-    </nav>}
     <p className="merchant-feedback" role="status">{status}</p>
+    {step === 7 && section !== "visao-geral" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {step < 7 && <h1 className="merchant-page-title">Configure sua loja</h1>}
+    {!dataReady && <p role="status">Carregando dados da loja…</p>}
+    {loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
+      <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
+    {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
+      <Overview products={products} orders={orders} categories={categories} />}
     {(step < 7 || section === "configuracao") && <section className="card" id="configuracao"><h2>{step < 7 ? `Configuração da loja · etapa ${step} de 7` : "Configuração da loja"}</h2>
       {(step === 2 || step === 7) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
       {(step === 3 || step === 7) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
@@ -77,9 +77,10 @@ export function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
     {((step >= 5 && step < 7) || (step === 7 && section === "previa")) &&
       <section className="card"><h2>Prévia da vitrine</h2><Storefront catalog={catalog} /></section>}
     {step >= 6 && <div hidden={step === 7 && section !== "produtos"}>
-      <Products db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
+      <Products key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
+        onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
+        db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
       {step === 6 && <button disabled={!products.some(product => product.visible)} onClick={() => void publish()}>Publicar loja</button>}
-      {step === 7 && <a href={`/loja/${store.slug}`}>Abrir vitrine</a>}
     </div>}
     {(step === 6 || (step === 7 && section === "categorias")) &&
       <Categories db={db} shop={store.id} categories={categories} refresh={refresh} notify={setStatus} />}
