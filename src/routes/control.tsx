@@ -33,7 +33,7 @@ function Control() {
   },[db,session]);
   useEffect(() => {void load();},[load]);
 
-  return <main className="shell"><nav className="row"><a href="/">Vitrina</a><a href="/painel">Painel</a></nav><h1>Control</h1>
+  return <main className="shell control-shell"><nav className="row"><a href="/">Vitrina</a><a href="/painel">Painel</a></nav><h1>Control</h1>
     {!db ? <p>Banco indisponível.</p> : session === undefined || (session && allowed === undefined) ? <p role="status">Carregando…</p> :
       !session ? <p><a href="/acesso">Entre com uma conta autorizada</a></p> : !allowed ? <p>Acesso reservado a administradores.</p> : <>
       <section className="card"><h2>Visão geral</h2><p>{shops.length} lojas · {shops.filter(s=>s.subscription==="active"&&!s.suspended_at).length} ativas</p><p>Recebido nas cobranças exibidas: {money(charges.filter(c=>c.status==="paid").reduce((sum,c)=>sum+c.amount_cents,0))}</p></section>

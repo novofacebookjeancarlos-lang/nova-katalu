@@ -22,7 +22,7 @@ function Checkout() {
     } catch { setMessage("Falha ao consultar checkout. Tente novamente."); }
     finally { setBusy(false); }
   }
-  return <main className="shell"><a href="/">Vitrina</a><h1>Assinatura mensal</h1><p>Ambiente de teste Asaas. Use apenas dados fictícios.</p>
+  return <main className="shell checkout-shell"><a href="/">Vitrina</a><h1>Assinatura mensal</h1><p>Ambiente de teste Asaas. Use apenas dados fictícios.</p>
     {db ? <form className="card" onSubmit={submit}>
       <label>Endereço da loja <input name="slug" required pattern="[a-z0-9][a-z0-9-]{1,62}[a-z0-9]" /></label>
       <label>Cliente de teste Asaas <input name="customerId" placeholder="cus_…" required /></label><button disabled={busy}>Gerar ou recuperar cobrança</button>

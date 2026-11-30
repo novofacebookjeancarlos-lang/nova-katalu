@@ -89,7 +89,12 @@ function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
   }
 
   return <>
-    <section className="card"><h2>{step < 7 ? `Configuração da loja · etapa ${step} de 7` : "Configuração da loja"}</h2>
+    <nav className="row section-nav" aria-label="Seções da loja">
+      <a href="#configuracao">Configuração</a>
+      {step >= 5 && <a href="#previa">Prévia</a>}
+      {step >= 6 && <><a href="#produtos">Produtos</a><a href="#categorias">Categorias</a><a href="#pedidos">Pedidos</a></>}
+    </nav>
+    <section className="card" id="configuracao"><h2>{step < 7 ? `Configuração da loja · etapa ${step} de 7` : "Configuração da loja"}</h2>
       {(step === 2 || step === 7) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
       {(step === 3 || step === 7) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
       {(step === 4 || step === 7) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}
@@ -98,12 +103,12 @@ function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
       {step === 7 && <button onClick={() => void publish()}>Publicar alterações</button>}
       <p role="status">{status}</p>
     </section>
-    {step >= 5 && <section className="card"><h2>Prévia da vitrine</h2><Storefront catalog={catalog} /></section>}
-    {step >= 6 && <><section className="card"><h2>Produtos</h2><ul>{products.map(p => <li key={p.id}>{p.name} <button onClick={() => { setEditing(p); setUploaded(p.photos); setOptions(p.variants); }}>Editar</button></li>)}</ul>
+    {step >= 5 && <section className="card" id="previa"><h2>Prévia da vitrine</h2><Storefront catalog={catalog} /></section>}
+    {step >= 6 && <><section className="card" id="produtos"><h2>Produtos</h2><ul>{products.map(p => <li key={p.id}>{p.name} <button aria-label={`Editar ${p.name}`} onClick={() => { setEditing(p); setUploaded(p.photos); setOptions(p.variants); }}>Editar</button></li>)}</ul>
       <form key={editing?.id ?? "new"} onSubmit={saveProduct}><label>Nome <input name="name" required defaultValue={editing?.name} /></label><label>Descrição <textarea name="description" defaultValue={editing?.description} /></label><label>Preço em centavos <input name="price" type="number" min="0" required defaultValue={editing?.price_cents} /></label><MediaField db={db} shop={store.id} area="product" count={5} onUploaded={urls => setUploaded(current => [...current,...urls].slice(0,5))} /><div className="row">{uploaded.map((url,index) => <div key={url}><img src={url} width={72} height={72} alt={`Foto ${index + 1}`} /><button type="button" onClick={() => setUploaded(current => current.filter(item => item !== url))}>Remover foto {index + 1}</button></div>)}</div><label>Categoria <select name="category" defaultValue={editing?.category_id ?? ""}><option value="">Sem categoria</option>{categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label><VariantEditor db={db} shop={store.id} options={options} onChange={setOptions} /><button>Salvar produto</button></form>
       {step === 6 && <button disabled={!products.length} onClick={() => void publish()}>Publicar loja</button>}
       <a href={`/loja/${store.slug}`}>Abrir vitrine</a>
-    </section><section className="card"><h2>Categorias</h2><ul>{categories.map(c => <li key={c.id}><form className="row" onSubmit={async event => {
+    </section><section className="card" id="categorias"><h2>Categorias</h2><ul>{categories.map(c => <li key={c.id}><form className="row" onSubmit={async event => {
         event.preventDefault();
         const name = String(new FormData(event.currentTarget).get("name")).trim();
         const { error } = await db.from("categories").update({ name }).eq("id", c.id).eq("store_id", store.id);
@@ -119,6 +124,6 @@ function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
           else { setStatus("Categoria excluída."); await refresh(); }
         }}>Excluir</button>
       </form></li>)}</ul><form onSubmit={async e => { e.preventDefault(); const form = new FormData(e.currentTarget); const {error}=await db.from("categories").insert({store_id:store.id,name:form.get("name")}); if(error)setStatus(error.message); else await refresh(); }}><label>Nova categoria <input name="name" required /></label><button>Adicionar categoria</button></form></section>
-    <section className="card"><h2>Pedidos</h2><ul>{orders.map(o => <li key={o.id}>{o.buyer} · {o.channel} · {o.status}</li>)}</ul></section></>}
+    <section className="card" id="pedidos"><h2>Pedidos</h2><ul>{orders.map(o => <li key={o.id}>{o.buyer} · {o.channel} · {o.status}</li>)}</ul></section></>}
   </>;
 }

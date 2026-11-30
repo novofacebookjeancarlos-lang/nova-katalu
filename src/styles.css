@@ -1,32 +1,51 @@
 @import "tailwindcss";
-:root{font-family:system-ui,sans-serif;color:#243027;background:#f7f6f0;font-size:16px}
+@layer base {
+  :root {
+    --canvas: #f7f8fa;
+    --surface: #fff;
+    --text: #1f2937;
+    --muted: #475569;
+    --line: #e2e8f0;
+    --control: #64748b;
+    --accent: #2455a4;
+    --success: #166534;
+    --warning: #92400e;
+    --danger: #b91c1c;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    background: var(--canvas);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+}
 *{box-sizing:border-box}
 a{color:inherit;text-underline-offset:.2em}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #97501d;outline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 h1,h2,p{margin:0 0 .85rem}
-h1{font-family:Georgia,serif;font-weight:500;line-height:1.04}
+h1{font-weight:720;line-height:1.12;letter-spacing:-.035em}
 h2{font-size:1.25rem;font-weight:650}
-.site-nav{max-width:1260px;margin:auto;padding:1.3rem clamp(1rem,5vw,4rem);display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #dcded5}
+.site-nav{max-width:1260px;margin:auto;padding:1.3rem clamp(1rem,5vw,4rem);display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line)}
 .site-nav nav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
-.wordmark{font:700 1.65rem Georgia,serif;text-decoration:none}
+.wordmark{font-size:1.3rem;font-weight:760;text-decoration:none}
 .landing{max-width:1260px;margin:auto;padding:3rem clamp(1rem,5vw,4rem);display:grid;grid-template-columns:.9fr 1.1fr;gap:2.5rem;align-items:center}
-.hero h1{font-size:clamp(3.4rem,7vw,7rem);letter-spacing:-.065em;margin:.8rem 0 1.2rem}
-.eyebrow{color:#49564b;font-size:.9rem}
+.hero h1{font-size:clamp(2.8rem,5vw,5rem);letter-spacing:-.065em;margin:.8rem 0 1.2rem}
+.eyebrow{color:var(--muted);font-size:.9rem}
 .hero p{max-width:29rem;line-height:1.65;font-size:1.13rem}
-button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:.5rem;background:#334c3d;color:white;padding:.65rem 1rem;font-weight:650;text-decoration:none;cursor:pointer}
+button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:.5rem;background:var(--accent);color:white;padding:.65rem 1rem;font-weight:650;text-decoration:none;cursor:pointer}
 button:disabled{cursor:default;opacity:.65}
 .secondary{display:inline-block;margin:1rem 0 0 1rem}
-.showcase{background:#e5e9dd;padding:clamp(.6rem,2vw,1.45rem);border-radius:1.2rem}
+.showcase{background:#edf2f8;padding:clamp(.6rem,2vw,1.45rem);border-radius:1.2rem}
 .shell{max-width:1120px;margin:auto;padding:1.5rem}
 .shell>h1{font-size:clamp(2rem,5vw,3.5rem)}
-.card{background:white;border:1px solid #ddded5;border-radius:.8rem;padding:1.2rem;margin-top:1rem}
+.card{background:white;border:1px solid var(--line);border-radius:.8rem;padding:1.2rem;margin-top:1rem}
 .shop{background:#fff;border-radius:.75rem;overflow:hidden}
 .shop-title{padding:1.4rem;background:var(--shop-accent);color:var(--shop-ink)}
 .shop-title h1{font-size:clamp(2rem,5vw,3.2rem)}
+.shop[data-font=editorial] h1{font-family:Georgia,serif}
 .shop[data-font=moderno] h1{font-family:system-ui,sans-serif;font-weight:750}
 .shop[data-font=classico] h1{font-family:Palatino,Georgia,serif;font-style:italic}
 .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;padding:1rem}
-.product{border:1px solid #e2e3dc;border-radius:.65rem;overflow:hidden}
+.product{border:1px solid var(--line);border-radius:.65rem;overflow:hidden}
 .product img,.product-placeholder{width:100%;aspect-ratio:1.18;object-fit:cover;background:#e8e3d6}
 .product:nth-child(2n) .product-placeholder{background:#d6ded2}
 .product:nth-child(3n) .product-placeholder{background:#e2d3c5}
@@ -38,7 +57,7 @@ button:disabled{cursor:default;opacity:.65}
 .shop[data-layout=lista] .products{grid-template-columns:1fr}
 .shop[data-layout=lista] .product{display:grid;grid-template-columns:125px 1fr}
 .shop-action{background:var(--shop-accent);color:var(--shop-ink)}
-input,select,textarea{display:block;background:white;color:#243027;border:1px solid #8b938a;border-radius:.4rem;padding:.55rem;max-width:100%;min-height:42px}
+input,select,textarea{display:block;background:white;color:var(--text);border:1px solid var(--control);border-radius:.4rem;padding:.55rem;max-width:100%;min-height:42px}
 label{display:block;margin:.65rem 0}
 form{margin:.6rem 0}
 .logo{max-height:54px;max-width:130px}
@@ -50,10 +69,100 @@ form{margin:.6rem 0}
 .auth-shell h1{margin:0}
 .auth-shell .card{margin:0}
 .landing-block{max-width:900px;padding:2rem 1.25rem}
-.landing-block h2{font:500 clamp(1.8rem,4vw,2.6rem) Georgia,serif}
-.landing-block details{border-bottom:1px solid #d8dccf;padding:1rem 0}
+.landing-block h2{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:720}
+.landing-block details{border-bottom:1px solid var(--line);padding:1rem 0}
 .landing-block summary{cursor:pointer;font-weight:650}
 .landing-block details p{margin:.8rem 0 0}
 .plan-table{border-collapse:collapse;width:100%;margin-top:1.5rem;text-align:left}
 .plan-table caption{text-align:left;font-weight:700;margin-bottom:.5rem}
-.plan-table td,.plan-table th{padding:.55rem;border-bottom:1px solid #d8dccf}
+.plan-table td,.plan-table th{padding:.55rem;border-bottom:1px solid var(--line)}
+
+/* Shared application surfaces. Merchant storefront colors stay in --shop-accent. */
+.site-nav {
+  max-width: none;
+  background: var(--surface);
+}
+.site-nav a, .workspace-nav a, .section-nav a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.shell { padding: clamp(1rem, 3vw, 2.25rem); }
+.shell > h1 { margin-top: 1rem; }
+.card {
+  background: var(--surface);
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+.card fieldset {
+  border: 1px solid var(--line);
+  padding: 1rem;
+  margin-block: 1rem;
+  border-radius: .65rem;
+  min-inline-size: 0;
+}
+.card legend { padding-inline: .4rem; font-weight: 650; }
+label { font-size: .9375rem; font-weight: 600; }
+input, select, textarea { min-height: 44px; margin-top: .25rem; font-weight: 400; }
+.auth-shell {
+  max-width: 34rem;
+  padding-top: clamp(2rem, 9vw, 6rem);
+}
+.auth-shell :is(input, textarea):not([type=checkbox]) { width: 100%; }
+.workspace {
+  max-width: 1320px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: clamp(1rem, 4vw, 3rem);
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.workspace-nav {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: .35rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  padding: .75rem;
+}
+.workspace-nav a {
+  padding-inline: .65rem;
+  text-decoration: none;
+  border-radius: .4rem;
+}
+.workspace-nav [aria-current=page] {
+  background: #edf2f8;
+  color: var(--accent);
+  font-weight: 700;
+}
+.workspace-nav a:hover { text-decoration: underline; }
+.workspace-main > h1 { font-size: clamp(1.8rem, 4vw, 2.75rem); }
+.workspace-main section { scroll-margin-top: 1rem; }
+.workspace-main .card ul { display: grid; gap: .65rem; padding: 0; }
+.workspace-main .card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: .65rem;
+}
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .workspace-nav { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .site-nav { flex-wrap: wrap; }
+}
+
+.section-nav a {
+  padding-inline: .55rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.document-shell { max-width: 54rem; }
+.document-shell p { max-width: 68ch; }
+.checkout-shell { max-width: 44rem; }
+.checkout-shell .card { margin-top: 1.5rem; }
+.checkout-shell .card :is(input, select) { width: 100%; }
+.control-shell > .card { margin-block: 1.25rem; }
