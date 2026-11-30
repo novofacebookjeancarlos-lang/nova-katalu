@@ -34,7 +34,7 @@ export function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
   const [status, setStatus] = useState("");
   const catalog: Catalog = { id: store.id, slug: store.slug, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
-    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
+    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
     setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
     if (p.error ?? o.error ?? c.error) setStatus((p.error ?? o.error ?? c.error)?.message ?? "");
   }, [db, store.id]);
@@ -66,6 +66,11 @@ export function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
       {(step === 3 || step === 7) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
       {(step === 4 || step === 7) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}
       {(step === 5 || step === 7) && <label>Layout <select value={theme.layout} onChange={e => setTheme({ ...theme, layout: e.target.value as Theme["layout"] })}>{layouts.map(l => <option key={l}>{l}</option>)}</select></label>}
+      {(step === 4 || step === 7) && <fieldset><legend>Banner da vitrine</legend>
+        {theme.banner && <><img className="shop-banner" src={theme.banner} alt="Banner atual" />
+          <button type="button" onClick={() => setTheme(current => ({ ...current, banner: undefined }))}>Remover banner</button></>}
+        <MediaField db={db} shop={store.id} area="product" onUploaded={([banner]) => setTheme(current => ({ ...current, banner }))} />
+      </fieldset>}
       {step < 6 && <button disabled={step === 2 && !theme.name.trim()} onClick={() => void saveTheme(step + 1)}>Salvar e continuar</button>}
       {step === 7 && <button onClick={() => void publish()}>Publicar alterações</button>}
     </section>}

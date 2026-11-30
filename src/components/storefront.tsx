@@ -8,6 +8,7 @@ export function Storefront({ catalog, productId, onAdd }: { catalog: Catalog; pr
   const accent = readableAccent(theme.accent);
   const products = catalog.products.filter(p => productId ? p.id === productId : p.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR").trim()));
   return <section className="shop" data-layout={theme.layout} data-font={theme.font} style={{ "--shop-accent": accent.bg, "--shop-ink": accent.fg } as CSSProperties}>
+    {theme.banner && <img className="shop-banner" src={theme.banner} alt="" />}
     <header className="shop-title">
       {theme.logo && <img className="logo" src={theme.logo} alt="" />}
       {theme.segment && <p>{theme.segment}</p>}
@@ -30,7 +31,8 @@ function ProductCard({ product, href, onAdd }: { product: Product; href?: string
     <div className="product-body">
       <h2>{href ? <a href={href}>{product.name}</a> : product.name}</h2>
       <p>{product.description}</p>
-      <strong>{money(variant?.price_cents ?? product.price_cents)}</strong>
+      {variant?.price_cents == null && product.sale_price_cents != null && <del>{money(product.price_cents)} </del>}
+      <strong>{money(variant?.price_cents ?? product.sale_price_cents ?? product.price_cents)}</strong>
       {product.variants.length > 0 && <label>Variação <select value={choice} onChange={e => setChoice(e.target.value)}>
         {product.variants.map(v => <option value={v.id} key={v.id}>{v.label}{v.stock === 0 ? " — sem estoque" : ""}</option>)}
       </select></label>}

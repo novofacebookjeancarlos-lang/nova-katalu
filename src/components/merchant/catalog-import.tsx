@@ -76,7 +76,7 @@ export function CatalogImport({ db, shop, refresh }: {
     <label>Arquivo de backup <input type="file" accept=".zip,.json" disabled={busy} onChange={select} /></label>
     {backup && <>
       <p>{backup.products.length} produtos · {backup.categories.length} categorias · {backup.photos.size} fotos</p>
-      <p>A importação cria produtos e reutiliza categorias com o mesmo nome. Preços promocionais e dados de clientes ficam fora deste formato.</p>
+      <p>A importação cria produtos e reutiliza categorias com o mesmo nome. Dados de clientes ficam fora deste formato.</p>
       <button type="button" className="kat-action" disabled={busy} onClick={() => void run()}><Upload aria-hidden="true" /> Importar produtos</button>
     </>}
     <p role="status">{progress}</p>

@@ -116,3 +116,7 @@ Pedidos mostram comprador, total, itens e situação. A confirmação de pedidos
 ## Importação de catálogo
 
 O painel aceita ZIP no formato documentado Katálu v1 e JSON sem fotos. A importação cria produtos, reaproveita categorias de mesmo nome e preserva SKU, códigos de barras, visibilidade, estoque e variações. Fotos são enviadas ao R2 antes da gravação em uma transação. Um recibo por loja e arquivo impede nova gravação do mesmo backup. Limites de 100 produtos e 25 MB por arquivo. Promoções, metadados da categoria e sinônimos do importador legado seguem pendentes. A leitura do ZIP, a reversão transacional e a repetição do arquivo foram verificadas localmente. O upload autenticado em homologação ainda precisa de validação.
+
+## Promoções, banner e atributos
+
+O editor e o importador permitem preço promocional abaixo do preço normal. A vitrine e o pedido usam o mesmo preço, com precedência para o preço específico da variação. A configuração da vitrine aceita banner com envio pelo R2. O editor de variações aceita um eixo personalizado além de tamanho e cor.

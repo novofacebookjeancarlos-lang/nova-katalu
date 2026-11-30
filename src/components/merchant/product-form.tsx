@@ -27,9 +27,10 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     setBusy(true);
     setError("");
     try {
-      const result = await db.rpc("save_catalog_product_details", {
+      const result = await db.rpc("save_catalog_product_offer", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),
+        promotional_price: form.get("promotion") === "" ? null : Math.round(Number(form.get("promotion")) * 100),
         product_sku: form.get("sku"), product_barcode: form.get("barcode"),
         product_price: Math.round(Number(form.get("price")) * 100), photo_urls: photos,
         options: options.length ? options : [{ id: defaultVariantId, label: "Padrão", stock: Number(form.get("stock")) }],
@@ -54,6 +55,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <div className="row">
           <label>Preço (R$) <input name="price" type="number" min="0" max="21474836.47" step="0.01" required
             defaultValue={product ? (product.price_cents / 100).toFixed(2) : undefined} /></label>
+          <label>Preço promocional (R$) <input name="promotion" type="number" min="0" max="21474836.47" step="0.01"
+            defaultValue={product?.sale_price_cents == null ? "" : (product.sale_price_cents / 100).toFixed(2)} /></label>
           <label>Categoria <select name="category" defaultValue={product?.category_id ?? ""}>
             <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select></label>

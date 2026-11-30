@@ -16,21 +16,35 @@ const values = (input: string) => [...new Set(input.split(",").map(value => valu
 export function VariantEditor({ db, shop, options, onChange, onUploadChange }: Props) {
   const [sizes, setSizes] = useState("");
   const [colors, setColors] = useState("");
+  const [attributeName, setAttributeName] = useState("");
+  const [attributeValues, setAttributeValues] = useState("");
   const [message, setMessage] = useState("");
 
   function generate() {
-    const combinations = (values(sizes).length ? values(sizes) : [""]).flatMap(size =>
-      (values(colors).length ? values(colors) : [""]).map(color => ({
-        label: [size, color].filter(Boolean).join(" / "),
-        attributes: { ...(size && { Tamanho: size }), ...(color && { Cor: color }) },
-      })),
-    ).filter(option => option.label);
-    if (!combinations.length || combinations.length + options.length > 30) {
-      setMessage("Informe tamanhos ou cores e mantenha até 30 variações.");
+    const axes = [
+      ["Tamanho", values(sizes)],
+      ["Cor", values(colors)],
+      [attributeName.trim(), values(attributeValues)],
+    ] as const;
+    if (!!attributeName.trim() !== !!attributeValues.trim() ||
+        /^(cor|tamanho)$/i.test(attributeName.trim())) {
+      setMessage("Dê um nome diferente de Cor e Tamanho e informe os valores do atributo.");
       return;
     }
-    onChange(current => [...current, ...combinations
-      .filter(option => !current.some(existing => existing.label === option.label))
+    const active = axes.filter(([name, choices]) => name && choices.length);
+    if (!active.length || active.reduce((total, [, choices]) => total * choices.length, 1) > 30) {
+      setMessage("Informe os atributos e mantenha até 30 combinações.");
+      return;
+    }
+    const combinations = active.reduce<Record<string, string>[]>((rows, [name, choices]) =>
+      rows.flatMap(row => choices.map(choice => ({ ...row, [name]: choice }))), [{}])
+      .map(attributes => ({ attributes, label: Object.values(attributes).join(" / ") }));
+    const additions = combinations.filter(option => !options.some(existing => existing.label === option.label));
+    if (additions.some(option => option.label.length > 120) || additions.length + options.length > 30) {
+      setMessage("Mantenha até 30 variações e nomes de até 120 caracteres.");
+      return;
+    }
+    onChange(current => [...current, ...additions
       .map(option => ({ ...option, id: crypto.randomUUID(), stock: 0, price_cents: null }))]);
     setMessage("");
   }
@@ -43,6 +57,8 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
     <legend>Variações e estoque</legend>
     <label>Tamanhos separados por vírgula <input value={sizes} onChange={event => setSizes(event.target.value)} placeholder="P, M, G" /></label>
     <label>Cores separadas por vírgula <input value={colors} onChange={event => setColors(event.target.value)} placeholder="Preto, Branco" /></label>
+    <label>Nome do atributo extra <input maxLength={40} value={attributeName} onChange={event => setAttributeName(event.target.value)} placeholder="Material" /></label>
+    <label>Valores do atributo extra <input value={attributeValues} onChange={event => setAttributeValues(event.target.value)} placeholder="Algodão, Linho" /></label>
     <button type="button" onClick={generate}>Gerar combinações</button>
     <p role="status">{message}</p>
     {!options.length && <label>Estoque do produto <input name="stock" type="number" min="0" required defaultValue={0} /></label>}

@@ -54,9 +54,12 @@ export function parseManifest(input: unknown) {
       };
     });
     if (text(item.sku).length > 120 || text(item.barcode).length > 120) throw new Error(`Código muito longo em ${name}.`);
+    const price = integer(item.price, `Preço de ${name}`, 100);
+    const sale = item.sale_price == null || item.sale_price === "" ? null : integer(item.sale_price, `Promoção de ${name}`, 100);
+    if (sale !== null && sale >= price) throw new Error(`A promoção de ${name} deve ser menor que o preço normal.`);
     return {
-      name, category, photos, variants, visible: item.status === undefined || item.status === "active" || item.status === true, description: text(item.description), sku: text(item.sku),
-      barcode: text(item.barcode), price_cents: integer(item.price, `Preço de ${name}`, 100),
+      sale_price_cents: sale, name, category, photos, variants, visible: item.status === undefined || item.status === "active" || item.status === true, description: text(item.description), sku: text(item.sku),
+      barcode: text(item.barcode), price_cents: price,
     };
   });
   return { categories: [...new Set(categories.values())], products };
