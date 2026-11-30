@@ -1,1 +1,38 @@
-{"name":"vitrina-saas","version":"0.1.0","private":true,"type":"module","scripts":{"dev":"vite dev","build":"vite build","check":"tsc --noEmit","test":"node --experimental-strip-types --test tests/*.test.mjs"},"dependencies":{"@supabase/supabase-js":"^2.110.2","@tanstack/react-router":"1.170.45","@tanstack/react-start":"1.168.60","react":"^19.2.0","react-dom":"^19.2.0","tailwindcss":"^4.2.1"},"devDependencies":{"@electric-sql/pglite":"^0.5.8","@lovable.dev/vite-tanstack-config":"2.13.1","@types/node":"^22.16.5","@types/react":"^19.2.0","@types/react-dom":"^19.2.0","axe-core":"^4.14.1","playwright":"^1.65.1","typescript":"^5.8.3","vite":"8.0.16","wrangler":"4.50.0"},"overrides":{"@tanstack/react-router":"1.170.45","@tanstack/router-core":"1.171.38","@tanstack/history":"1.162.5"}}
+{
+  "name": "vitrina-saas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.110.2",
+    "@tanstack/react-router": "1.170.45",
+    "@tanstack/react-start": "1.168.60",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwindcss": "^4.2.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8",
+    "@lovable.dev/vite-tanstack-config": "2.13.1",
+    "@types/node": "^22.16.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.65.1",
+    "typescript": "^5.8.3",
+    "vite": "8.0.16",
+    "wrangler": "4.50.0",
+    "nitro": "3.0.260603-beta"
+  },
+  "overrides": {
+    "@tanstack/react-router": "1.170.45",
+    "@tanstack/router-core": "1.171.38",
+    "@tanstack/history": "1.162.5"
+  }
+}
