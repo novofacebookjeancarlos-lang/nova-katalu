@@ -38,7 +38,7 @@ function Control() {
       !session ? <p><a href="/acesso">Entre com uma conta autorizada</a></p> : !allowed ? <p>Acesso reservado a administradores.</p> : <>
       <section className="card"><h2>Visão geral</h2><p>{shops.length} lojas · {shops.filter(s=>s.subscription==="active"&&!s.suspended_at).length} ativas</p><p>Recebido nas cobranças exibidas: {money(charges.filter(c=>c.status==="paid").reduce((sum,c)=>sum+c.amount_cents,0))}</p></section>
       <section className="card"><h2>Lojas e proprietários</h2>
-        <div className="row"><label>Buscar por loja ou e-mail<input value={search} onChange={e=>setSearch(e.target.value)}/></label>
+        <div className="form-grid"><label>Buscar por loja ou e-mail<input value={search} onChange={e=>setSearch(e.target.value)}/></label>
         <label>Situação<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Todas</option><option value="active">Ativas</option><option value="suspended">Suspensas</option><option value="pending">Pendentes</option></select></label></div>
         {shops.filter(s=>`${s.slug} ${s.email}`.toLowerCase().includes(search.trim().toLowerCase())&&(!filter||(s.suspended_at?"suspended":s.subscription??"pending")===filter)).map(s=><article className="card" key={s.id}>
           <h3>{s.slug}</h3><p>{s.email} · {s.suspended_at?"Suspensa pelo Control":s.subscription??"Sem assinatura"}</p>

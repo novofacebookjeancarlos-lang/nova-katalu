@@ -35,3 +35,7 @@ Centralize as cores em tokens. Use tipografia de sistema (`system-ui, -apple-sys
 ## Operação
 
 Reavalie arquivos manuscritos acima de 300 linhas. Use dados fictícios e recursos dedicados da nova Katálu nas validações. Mantenha um checkout para a assinatura SaaS e concentre a troca de provedor na integração de cobrança. Registre a paridade e as evidências na matriz do projeto.
+
+## Verificação de interface
+
+Use o padrão de campos compartilhado em `src/styles.css`. Em formulários com mais de uma coluna, use `form-grid` e verifique a quebra em telas pequenas. Antes de publicar alterações de interface, execute `npm run check:ui` com Chromium do Playwright instalado (`npx playwright install chromium`). O comando verifica navegação, acessibilidade, largura dos campos e ausência de rolagem horizontal na página em 1440 e 390 px. Para telas ou estados adicionais, registre também a verificação específica no navegador e na matriz do projeto.

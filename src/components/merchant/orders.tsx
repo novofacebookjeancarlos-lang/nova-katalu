@@ -33,7 +33,7 @@ export function Orders({ db, shop, orders, refresh, notify }: {
   }
 
   return <section className="card">
-    <h2>Pedidos</h2>
+    <h2>Pedidos recebidos</h2>
     {!orders.length && <p>Nenhum pedido recebido.</p>}
     {orders.map(order => <details key={order.id} className="merchant-order">
       <summary>{order.buyer} · {money(order.total_cents)} · {order.confirmed_at ? "Confirmado" : statuses[order.status] ?? order.status}</summary>

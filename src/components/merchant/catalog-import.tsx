@@ -70,8 +70,8 @@ export function CatalogImport({ db, shop, refresh }: {
     }
   }
 
-  return <section className="card">
-    <h2>Importar catálogo</h2>
+  return <section className="card merchant-import">
+    <h2>Arquivo de backup</h2>
     <p>Selecione o ZIP de backup da Katálu ou o catalogo.json sem referências a fotos. Até 100 produtos e 25 MB.</p>
     <label>Arquivo de backup <input type="file" accept=".zip,.json" disabled={busy} onChange={select} /></label>
     {backup && <>

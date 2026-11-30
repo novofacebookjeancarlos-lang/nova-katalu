@@ -61,7 +61,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
       <Overview products={products} orders={orders} categories={categories} />}
-    {(step < 7 || section === "configuracao") && <section className="card" id="configuracao"><h2>{step < 7 ? `Configuração da loja · etapa ${step} de 7` : "Configuração da loja"}</h2>
+    {(step < 7 || section === "configuracao") && <section className="card shop-settings" id="configuracao"><h2>{step < 7 ? `Configuração da loja · etapa ${step} de 7` : "Identidade e aparência"}</h2>
       {(step === 2 || step === 7) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
       {(step === 3 || step === 7) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
       {(step === 4 || step === 7) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}
@@ -75,7 +75,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
       {step === 7 && <button onClick={() => void publish()}>Publicar alterações</button>}
     </section>}
     {((step >= 5 && step < 7) || (step === 7 && section === "previa")) &&
-      <section className="card"><h2>Prévia da vitrine</h2><Storefront catalog={catalog} /></section>}
+      <section className="card"><Storefront catalog={catalog} /></section>}
     {step >= 6 && <div hidden={step === 7 && section !== "produtos"}>
       <Products key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}

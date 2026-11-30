@@ -53,24 +53,27 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
     onChange(current => current.map(option => option.id === id ? { ...option, ...patch } : option));
   }
 
-  return <fieldset>
-    <legend>Variações e estoque</legend>
+  return <div className="variant-editor">
+    <div className="form-grid">
     <label>Tamanhos separados por vírgula <input value={sizes} onChange={event => setSizes(event.target.value)} placeholder="P, M, G" /></label>
     <label>Cores separadas por vírgula <input value={colors} onChange={event => setColors(event.target.value)} placeholder="Preto, Branco" /></label>
     <label>Nome do atributo extra <input maxLength={40} value={attributeName} onChange={event => setAttributeName(event.target.value)} placeholder="Material" /></label>
     <label>Valores do atributo extra <input value={attributeValues} onChange={event => setAttributeValues(event.target.value)} placeholder="Algodão, Linho" /></label>
+    </div>
     <button type="button" onClick={generate}>Gerar combinações</button>
     <p role="status">{message}</p>
     {!options.length && <label>Estoque do produto <input name="stock" type="number" min="0" required defaultValue={0} /></label>}
     {options.map(option => <fieldset key={option.id}>
       <legend>{option.label}</legend>
+      <div className="form-grid">
       <label>Nome <input required maxLength={120} value={option.label} onChange={event => update(option.id, { label: event.target.value })} /></label>
       <label>Código da variação (SKU) <input maxLength={120} value={option.sku ?? ""} onChange={event => update(option.id, { sku: event.target.value })} /></label>
       <label>Estoque <input required type="number" min="0" value={option.stock} onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></label>
       <label>Preço em centavos <input type="number" min="0" value={option.price_cents ?? ""} onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : event.target.valueAsNumber })} /></label>
+      </div>
       {option.photo && <><img src={option.photo} width={72} height={72} alt={option.label} /><button type="button" onClick={() => update(option.id, { photo: null })}>Remover foto</button></>}
       <MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />
       <button type="button" onClick={() => onChange(current => current.filter(item => item.id !== option.id))}>Remover variação</button>
     </fieldset>)}
-  </fieldset>;
+  </div>;
 }

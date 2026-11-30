@@ -328,3 +328,33 @@ input, select, textarea { min-height: 44px; margin-top: .25rem; font-weight: 400
 .merchant-order p { margin-top: .7rem; color: var(--muted); }
 
 .shop-banner { display: block; width: 100%; max-height: 22rem; object-fit: cover; }
+
+/* Shared form layout across access, checkout, storefront and administration. */
+:is(form, .shop-settings, .form-grid, .merchant-import, .merchant-filters) label { min-width: 0; font-weight: 550; }
+:is(form, .shop-settings, .form-grid, .merchant-import, .merchant-filters) label > :is(input, select, textarea):not([type=checkbox], [type=radio], [type=color]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: .3rem;
+  font-weight: 400;
+}
+:is(form, .shop-settings) textarea { resize: vertical; }
+:is(form, .shop-settings) fieldset { min-inline-size: 0; }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0 1rem;
+  align-items: end;
+}
+form.form-actions { align-items: end; }
+form.form-actions label { flex: 1 1 14rem; margin: 0; }
+input[type=file]::file-selector-button {
+  min-height: 32px;
+  margin-inline-end: .65rem;
+  border: 0;
+  border-radius: .3rem;
+  padding-inline: .6rem;
+  background: var(--canvas);
+  color: var(--text);
+  cursor: pointer;
+}

@@ -1,0 +1,79 @@
+const { chromium } = require("playwright");
+const axe = require("axe-core");
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+
+const base = "http://127.0.0.1:4187";
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--host", "127.0.0.1", "--port", "4187", "--strictPort"], {
+  env: { ...process.env, VITE_SUPABASE_URL: "https://vitrina-test.supabase.co", VITE_SUPABASE_PUBLISHABLE_KEY: "test-key" },
+  stdio: "ignore",
+});
+async function ready() {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if (server.exitCode !== null) break;
+    if (await fetch(base).then(response => response.ok, () => false)) return;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error("O servidor local de teste não iniciou.");
+}
+
+(async () => {
+  await ready();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
+  try {
+    for (const width of [1440, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test" };
+      await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
+        access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
+      })), user);
+      const fixtures = {
+        stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo"}, onboarding_step: 7 }],
+        subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
+        products: [{id:"p",name:"Vaso",photos:[],price_cents:5000,visible:true,variants:[]}],
+        orders: [], categories: [],
+      };
+      await page.route("https://vitrina-test.supabase.co/**", route => {
+        const key = new URL(route.request().url()).pathname.split("/").at(-1);
+        return route.fulfill({json: fixtures[key] ?? false});
+      });
+      await page.goto(base + "/painel");
+      await page.getByRole("heading",{name:"Visão geral"}).waitFor();
+      await page.addScriptTag({content:axe.source});
+      const violations = await page.evaluate(async () => (await axe.run()).violations.map(item=>item.id));
+      assert.deepEqual(violations, []);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.getByRole("link",{name:"Novo produto"}).click();
+      await page.getByRole("heading",{name:"Novo produto"}).waitFor();
+      const name = page.getByRole("textbox", { name: "Nome", exact: true });
+      assert.ok((await name.boundingBox()).width >= (width === 390 ? 240 : 420), "O campo Nome deve ocupar a coluna");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+      if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
+      const active = page.locator('nav [aria-current="page"]');
+      assert.equal(await active.count(),1);
+      assert.equal((await active.innerText()).trim(),"Produtos");
+      await page.getByRole("link",{name:"Pedidos",exact:true}).click();
+      await page.getByText("Nenhum pedido recebido.").waitFor();
+      if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
+      await page.getByRole("link",{name:"Produtos",exact:true}).click();
+      await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
+      for (const [path, label] of [
+        ["/painel?secao=configuracao", "Nome"],
+        ["/painel?secao=categorias", "Nova categoria"],
+        ["/painel?secao=importar", "Arquivo de backup"],
+        ["/acesso?modo=recuperar", "E-mail"],
+        ["/conta", "Novo e-mail"],
+        ["/checkout", "Endereço da loja"],
+      ]) {
+        await page.goto(base + path);
+        const field = page.getByLabel(label, { exact: true });
+        await field.waitFor();
+        assert.ok((await field.boundingBox()).width >= 200, path + " tem campo estreito");
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path + " tem rolagem lateral");
+      }
+      await page.close();
+      console.log(width+"px: overview, axe, new product, active navigation, orders, product list, configuration, categories, import, access, account and checkout passed");
+    }
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(() => server.kill());

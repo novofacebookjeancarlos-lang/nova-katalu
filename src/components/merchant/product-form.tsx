@@ -44,15 +44,15 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     }
   }
 
-  return <section className="card">
+  return <section className="card product-editor">
     <button type="button" className="merchant-back kat-action" onClick={close} disabled={busy || uploads > 0}><ArrowLeft aria-hidden="true" /> Voltar aos produtos</button>
     <h2>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</h2>
-    <form onSubmit={save}>
-      <fieldset disabled={busy}>
+    <form className="product-editor-form" onSubmit={save}>
+      <fieldset className="product-details" disabled={busy}>
         <legend>Informações do produto</legend>
         <label>Nome <input name="name" required maxLength={120} defaultValue={copying ? `${product?.name.slice(0, 112)} (cópia)` : product?.name} /></label>
         <label>Descrição <textarea name="description" rows={4} defaultValue={product?.description} /></label>
-        <div className="row">
+        <div className="form-grid">
           <label>Preço (R$) <input name="price" type="number" min="0" max="21474836.47" step="0.01" required
             defaultValue={product ? (product.price_cents / 100).toFixed(2) : undefined} /></label>
           <label>Preço promocional (R$) <input name="promotion" type="number" min="0" max="21474836.47" step="0.01"
@@ -61,7 +61,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
             <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select></label>
         </div>
-        <div className="row">
+        <div className="form-grid">
           <label>Código do produto (SKU) <input name="sku" maxLength={120} defaultValue={copying ? "" : product?.sku ?? ""} /></label>
           <label>Código de barras <input name="barcode" maxLength={120} defaultValue={copying ? "" : product?.barcode ?? ""} /></label>
         </div>
@@ -77,11 +77,13 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         </div>)}</div>
       </fieldset>
       <fieldset disabled={busy}>
-        <legend>Estoque</legend>
+        <legend>Estoque e variações</legend>
         <VariantEditor db={db} shop={shop} options={options} onChange={setOptions} onUploadChange={updateUploads} />
       </fieldset>
-      {error && <p role="alert">{error}</p>}
-      <button disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</button>
+      <div className="product-save">
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</button>
+      </div>
     </form>
   </section>;
 }

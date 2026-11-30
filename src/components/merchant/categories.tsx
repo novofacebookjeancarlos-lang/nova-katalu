@@ -6,8 +6,8 @@ export function Categories({ db, shop, categories, refresh, notify }: {
   db: SupabaseClient; shop: string; categories: Category[]; refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   return <section className="card">
-    <h2>Categorias</h2>
-    <form className="row" onSubmit={async event => {
+    <h2>Gerenciar categorias</h2>
+    <form className="row form-actions" onSubmit={async event => {
       event.preventDefault();
       const form = event.currentTarget;
       const name = String(new FormData(form).get("name")).trim();
@@ -21,7 +21,7 @@ export function Categories({ db, shop, categories, refresh, notify }: {
       <button className="kat-action"><Plus aria-hidden="true" /> Adicionar</button>
     </form>
     <div className="merchant-categories">
-      {categories.map(category => <form className="row" key={category.id} onSubmit={async event => {
+      {categories.map(category => <form className="row form-actions" key={category.id} onSubmit={async event => {
         event.preventDefault();
         const name = String(new FormData(event.currentTarget).get("name")).trim();
         const { error } = await db.from("categories").update({ name }).eq("store_id", shop).eq("id", category.id);

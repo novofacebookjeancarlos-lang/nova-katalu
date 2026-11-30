@@ -39,7 +39,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
 
   return <section className="card merchant-products">
     <header className="merchant-heading">
-      <div><h2>Produtos</h2><p>{products.length} {products.length === 1 ? "produto cadastrado" : "produtos cadastrados"}</p></div>
+      <div><h2>Lista de produtos</h2><p>{products.length} {products.length === 1 ? "produto cadastrado" : "produtos cadastrados"}</p></div>
       <button type="button" className="kat-action" onClick={() => setEditor({})}><Plus aria-hidden="true" /> Novo produto</button>
     </header>
     <div className="merchant-filters">

@@ -48,7 +48,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   }
 
   return <section className="card">
-    <h2>Estoque</h2>
+    <h2>Movimentar estoque</h2>
     {variants.length ? <form onSubmit={adjust}>
       <fieldset disabled={busy}>
         <legend>Nova movimentação</legend>
@@ -56,7 +56,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
           <option value="">Selecione</option>
           {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title} ({variant.stock} em estoque)</option>)}
         </select></label>
-        <div className="row">
+        <div className="form-grid">
           <label>Tipo <select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
           <label>Quantidade <input name="quantity" type="number" min="1" max="2147483647" step="1" required /></label>
           <label>Motivo <input name="reason" required maxLength={160} /></label>
