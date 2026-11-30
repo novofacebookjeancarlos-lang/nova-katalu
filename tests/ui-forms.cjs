@@ -49,6 +49,17 @@ async function ready() {
       assert.ok((await name.boundingBox()).width >= (width === 390 ? 240 : 420), "O campo Nome deve ocupar a coluna");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+      await name.fill("Produto de teste");
+      const editor = page.getByRole("navigation", { name: "Seções do editor" });
+      await editor.getByRole("button", { name: "Fotos", exact: true }).click();
+      await page.getByLabel("Enviar fotos", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Criar produto", exact: true }).click();
+      await page.getByLabel("Preço (R$)", { exact: true }).waitFor();
+      await editor.getByRole("button", { name: "Informações", exact: true }).click();
+      assert.equal(await name.inputValue(), "Produto de teste");
+      await page.getByRole("checkbox", { name: /escolher tamanho/ }).check();
+      await editor.getByRole("button", { name: "Variações", exact: true }).click();
+      await page.getByRole("button", { name: "Gerar combinações" }).waitFor();
       if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
       const active = page.locator('nav [aria-current="page"]');
       assert.equal(await active.count(),1);

@@ -18,6 +18,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [visibility, setVisibility] = useState("");
+  const [page, setPage] = useState(1);
   const [sort, setSort] = useState("name");
   const needle = query.trim().toLocaleLowerCase("pt-BR");
   const filtered = products.filter(product =>
@@ -26,6 +27,10 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     (!category || product.category_id === category) &&
     (!visibility || product.visible === (visibility === "visible")),
   ).sort((a, b) => sort === "price" ? a.price_cents - b.price_cents : a.name.localeCompare(b.name, "pt-BR"));
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 20));
+  const currentPage = Math.min(page, pageCount);
+  const pageProducts = filtered.slice((currentPage - 1) * 20, currentPage * 20);
 
   async function toggle(product: MerchantProduct) {
     const { error } = await db.from("products").update({ visible: !product.visible }).eq("id", product.id).eq("store_id", shop);
@@ -44,14 +49,14 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     </header>
     <div className="merchant-filters">
       <label>Buscar produto <span className="merchant-search"><Search aria-hidden="true" /><input type="search" value={query}
-        placeholder="Nome, SKU ou código de barras…" onChange={event => setQuery(event.target.value)} /></span></label>
-      <label>Categoria <select value={category} onChange={event => setCategory(event.target.value)}>
+        placeholder="Nome, SKU ou código de barras…" onChange={event => { setQuery(event.target.value); setPage(1); }} /></span></label>
+      <label>Categoria <select value={category} onChange={event => { setCategory(event.target.value); setPage(1); }}>
         <option value="">Todas as categorias</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
-      <label>Status <select value={visibility} onChange={event => setVisibility(event.target.value)}>
+      <label>Status <select value={visibility} onChange={event => { setVisibility(event.target.value); setPage(1); }}>
         <option value="">Todos os status</option><option value="visible">Ativo</option><option value="hidden">Oculto</option>
       </select></label>
-      <label>Ordem <select value={sort} onChange={event => setSort(event.target.value)}>
+      <label>Ordem <select value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}>
         <option value="name">Nome</option><option value="price">Menor preço</option>
       </select></label>
     </div>
@@ -59,7 +64,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <div className="merchant-table-wrap" tabIndex={0} role="region" aria-label="Lista de produtos">
         <table className="merchant-table">
           <thead><tr>{["Produto", "Categoria", "Preço", "Estoque", "Status", "Ações"].map(heading => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
-          <tbody>{filtered.map(product => <tr key={product.id}>
+          <tbody>{pageProducts.map(product => <tr key={product.id}>
             <th scope="row"><span className="merchant-product-name">
               {product.photos[0] ? <img src={product.photos[0]} alt="" width={40} height={40} loading="lazy" /> : <Image aria-hidden="true" />}
               <span>{product.name}{product.sku && <small className="merchant-sku">{product.sku}</small>}</span>
@@ -75,5 +80,10 @@ export function Products({ db, shop, products, categories, refresh, notify, star
           </tr>)}</tbody>
         </table>
       </div>}
+    {pageCount > 1 && <nav className="row product-list-pagination" aria-label="Paginação de produtos">
+      <button className="kat-outline" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Anterior</button>
+      <span>Página {currentPage} de {pageCount}</span>
+      <button className="kat-outline" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Próxima</button>
+    </nav>}
   </section>;
 }

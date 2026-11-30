@@ -100,39 +100,45 @@
   .merchant-metric { padding: .75rem; }
 }
 
-.product-editor { max-width: 76rem; }
-.product-editor > h2 {
-  margin-block: .65rem 1.15rem;
-  font-size: clamp(1.35rem, 3vw, 1.85rem);
-  letter-spacing: -.025em;
+.product-editor { max-width: 66rem; }
+.product-editor-heading h2 { margin-top: .55rem; font-size: clamp(1.6rem, 4vw, 2.15rem); letter-spacing: -.035em; }
+.product-editor-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-block: 1rem;
+  padding: .35rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
 }
-.product-editor-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 1rem;
+.product-editor-nav button { background: transparent; color: var(--muted); gap: .45rem; }
+.product-editor-nav button:is(:hover, [aria-current=step]) { background: var(--kat-accent-tint); color: var(--accent); }
+.product-editor-section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
 }
-.product-editor .product-editor-form > fieldset { margin: 0; padding: clamp(.8rem, 2vw, 1.25rem); }
-.product-editor .product-details { grid-row: span 2; }
+.product-editor-section legend { padding-inline: .5rem; font-weight: 700; }
+.product-option-switch { display: flex; align-items: center; gap: .65rem; }
+.product-option-switch input { width: 1.15rem; flex: none; }
+.product-editor [hidden] { display: none; }
 .product-editor .variant-editor > fieldset { background: var(--canvas); }
 .product-editor .variant-editor > [role=status]:empty { display: none; }
-.product-editor .variant-editor [type=button]:not(:first-child) { margin-block: .25rem; }
+.product-variants { margin-top: 1rem; }
 .product-save {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: .75rem;
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
+  margin-top: 1rem;
 }
 .product-save p { margin: 0; color: var(--danger); }
 .shop-settings { max-width: 76rem; }
-@media (max-width: 1060px) {
-  .product-editor-form { grid-template-columns: minmax(0, 1fr); }
-  .product-editor .product-details { grid-row: auto; }
-}
 @media (max-width: 460px) {
+  .product-editor-nav button { padding-inline: .6rem; }
   .product-save button { width: 100%; }
 }
+.product-list-pagination { justify-content: flex-end; margin-top: 1rem; }

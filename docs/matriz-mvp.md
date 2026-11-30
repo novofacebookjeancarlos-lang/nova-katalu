@@ -19,3 +19,9 @@ Referência examinada em cópia do ZIP Katálu e no índice da auditoria anterio
 | Visão geral | Identidade da loja no cabeçalho, atalhos do catálogo, indicadores dos dados carregados e pedidos recentes | Chromium local, 1440 e 390 px, com dados fictícios. Nenhuma violação axe na visão geral. |
 | Navegação | Seções acessíveis pela barra lateral e pelo menu recolhível. URLs próprias por seção e destaque do destino atual. | Navegação local entre visão geral, cadastro de produto, pedidos e listagem, em ambas as larguras. |
 | Operação | As telas existentes de catálogo, pedidos, estoque, categorias, importação, configuração e prévia usam o mesmo painel. | TypeScript, testes do projeto e build. Homologação autenticada no Worker pendente. |
+
+## Reconstrução de Produtos
+
+A sessão autenticada da Katálu foi inspecionada nas telas Todos os produtos, Adicionar produto e Editar produto, incluindo informações, fotos, preços, estoque simples, variações e publicação. Na Vitrina, o editor foi dividido nas mesmas etapas funcionais, com validação que abre a seção do campo inválido. A listagem ganhou paginação dos produtos carregados. O editor usa a mesma transação de gravação e mantém a visibilidade existente. A troca de capa rearranja as fotos no cadastro. Endereço editável, múltiplas categorias, Pix, destaque, ações coletivas e as opções avançadas da Katálu requerem trabalho adicional para paridade.
+
+A validação automatizada de interface cobre mudança de seção, preservação do nome, preço obrigatório e abertura da área de variações, com uma loja fictícia.

@@ -62,7 +62,6 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
     </div>
     <button type="button" onClick={generate}>Gerar combinações</button>
     <p role="status">{message}</p>
-    {!options.length && <label>Estoque do produto <input name="stock" type="number" min="0" required defaultValue={0} /></label>}
     {options.map(option => <fieldset key={option.id}>
       <legend>{option.label}</legend>
       <div className="form-grid">
