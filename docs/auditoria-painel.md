@@ -109,4 +109,6 @@ TypeScript, testes locais e build passaram. A jornada autenticada, a revisão em
 
 ## SKU e estoque
 
-SKU de produto e variação, código de barras e busca por identificador implementados. O painel registra entradas e saídas manuais com motivo e saldo final. Os testes locais verificam a gravação dos códigos, isolamento de lojas, saldo insuficiente e histórico. O histórico cobre movimentos feitos pela seção Estoque. A baixa automática por venda e a importação do backup legado continuam pendentes.
+SKU de produto e variação, código de barras e busca por identificador implementados. O painel registra entradas e saídas manuais com motivo e saldo final. Os testes locais verificam a gravação dos códigos, isolamento de lojas, saldo insuficiente e histórico. O histórico cobre movimentos feitos pela seção Estoque. A importação do backup legado continua pendente.
+
+Pedidos mostram comprador, total, itens e situação. A confirmação de pedidos WhatsApp desconta o estoque em uma transação e grava o movimento. O teste local verifica a baixa única mesmo com confirmação repetida. A confirmação de pedido online segue vinculada à futura integração de pagamento.

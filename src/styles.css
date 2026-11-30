@@ -324,3 +324,7 @@ input, select, textarea { min-height: 44px; margin-top: .25rem; font-weight: 400
 }
 
 .merchant-sku { display: block; color: var(--muted); font-weight: 400; }
+
+.merchant-order { border-top: 1px solid var(--line); padding: .9rem 0; }
+.merchant-order summary { cursor: pointer; font-weight: 650; }
+.merchant-order p { margin-top: .7rem; color: var(--muted); }

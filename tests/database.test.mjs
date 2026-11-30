@@ -66,6 +66,16 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal((await order("online")).rows[0].id,(await order("online")).rows[0].id);
   await db.exec("reset role");
   assert.deepEqual((await db.query("select channel,status,total_cents::integer from orders")).rows,[{channel:"online",status:"pending",total_cents:6000}]);
+  const whats = await db.query("select submit_order($1,$2,'whatsapp','Cliente Teste',$3) as id",
+    [shop, "50000000-0000-4000-8000-000000000002", JSON.stringify([{variant_id:variant, quantity:2}])]);
+  const confirm = id => db.query("select confirm_whatsapp_order($1,$2)", [shop, id]);
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);
+  await assert.rejects(confirm((await order("online")).rows[0].id), /indisponível/);
+  await confirm(whats.rows[0].id);
+  await confirm(whats.rows[0].id);
+  assert.equal((await db.query("select stock from variants")).rows[0].stock, 1);
+  assert.equal((await db.query("select count(*)::int as total from stock_adjustments")).rows[0].total, 3);
+  await db.exec("reset role");
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${other}',false)`);
   await assert.rejects(db.query(`select control_store_status('${shop}',true,'Teste sem papel')`), /privilege/i);
   await db.exec(`reset role; insert into platform_admins(user_id) values('${other}'); set role authenticated;`);
