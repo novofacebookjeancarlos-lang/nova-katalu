@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, layouts, type Catalog, type Product, type Theme } from "../lib/catalog";
+import { VariantEditor } from "./variant-editor";
 import { MediaField } from "./media-field";
 import { Storefront } from "./storefront";
 
@@ -49,11 +50,12 @@ function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploaded, setUploaded] = useState<string[]>([]);
+  const [options, setOptions] = useState<Product["variants"]>([]);
   const [editing, setEditing] = useState<Product & { category_id?: string }>();
   const [status, setStatus] = useState("");
   const catalog: Catalog = { id: store.id, slug: store.slug, theme, products };
   const refresh = useCallback(async () => {
-    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,photos,variants(id,label,stock,price_cents)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
+    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,photos,variants(id,label,stock,price_cents,photo,attributes)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
     setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
     if (p.error ?? o.error ?? c.error) setStatus((p.error ?? o.error ?? c.error)?.message ?? "");
   }, [db, store.id]);
@@ -70,16 +72,12 @@ function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
     const form = new FormData(e.currentTarget);
     const id = editing?.id ?? crypto.randomUUID();
     const photos = uploaded;
-    const options = String(form.get("options")).split("\n").filter(line => line.trim()).map((line, index) => {
-      const [label, stock, price] = line.split("|").map(value => value.trim());
-      return { id: editing?.variants[index]?.id, label, stock: stock === "" || stock === undefined ? null : Number(stock), price_cents: price ? Number(price) : null };
-    });
     const { error } = await db.rpc("save_catalog_product", {
       shop: store.id, product: id, category: form.get("category") || null, product_name: form.get("name"),
-      product_description: form.get("description"), product_price: Number(form.get("price")), photo_urls: photos, options,
+      product_description: form.get("description"), product_price: Number(form.get("price")), photo_urls: photos, options: options.length ? options : [{id:crypto.randomUUID(),label:"Padrão",stock:Number(form.get("stock"))}],
     });
     if (error) { setStatus(error.message); return; }
-    setEditing(undefined); setUploaded([]); setStatus("Produto salvo."); await refresh();
+    setEditing(undefined); setUploaded([]); setOptions([]); setStatus("Produto salvo."); await refresh();
   }
 
   async function publish() {
@@ -101,11 +99,26 @@ function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
       <p role="status">{status}</p>
     </section>
     {step >= 5 && <section className="card"><h2>Prévia da vitrine</h2><Storefront catalog={catalog} /></section>}
-    {step >= 6 && <><section className="card"><h2>Produtos</h2><ul>{products.map(p => <li key={p.id}>{p.name} <button onClick={() => { setEditing(p); setUploaded(p.photos); }}>Editar</button></li>)}</ul>
-      <form key={editing?.id ?? "new"} onSubmit={saveProduct}><label>Nome <input name="name" required defaultValue={editing?.name} /></label><label>Descrição <textarea name="description" defaultValue={editing?.description} /></label><label>Preço em centavos <input name="price" type="number" min="0" required defaultValue={editing?.price_cents} /></label><MediaField db={db} shop={store.id} area="product" count={5} onUploaded={urls => setUploaded(current => [...current,...urls].slice(0,5))} /><div className="row">{uploaded.map((url,index) => <div key={url}><img src={url} width={72} height={72} alt={`Foto ${index + 1}`} /><button type="button" onClick={() => setUploaded(current => current.filter(item => item !== url))}>Remover foto {index + 1}</button></div>)}</div><label>Categoria <select name="category" defaultValue={editing?.category_id ?? ""}><option value="">Sem categoria</option>{categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label><label>Variações. Uma por linha, no formato Nome | Estoque | Preço opcional em centavos <textarea name="options" required defaultValue={editing?.variants.map(v => `${v.label} | ${v.stock} | ${v.price_cents ?? ""}`).join("\n") ?? "Padrão | 1"} /></label><button>Salvar produto</button></form>
+    {step >= 6 && <><section className="card"><h2>Produtos</h2><ul>{products.map(p => <li key={p.id}>{p.name} <button onClick={() => { setEditing(p); setUploaded(p.photos); setOptions(p.variants); }}>Editar</button></li>)}</ul>
+      <form key={editing?.id ?? "new"} onSubmit={saveProduct}><label>Nome <input name="name" required defaultValue={editing?.name} /></label><label>Descrição <textarea name="description" defaultValue={editing?.description} /></label><label>Preço em centavos <input name="price" type="number" min="0" required defaultValue={editing?.price_cents} /></label><MediaField db={db} shop={store.id} area="product" count={5} onUploaded={urls => setUploaded(current => [...current,...urls].slice(0,5))} /><div className="row">{uploaded.map((url,index) => <div key={url}><img src={url} width={72} height={72} alt={`Foto ${index + 1}`} /><button type="button" onClick={() => setUploaded(current => current.filter(item => item !== url))}>Remover foto {index + 1}</button></div>)}</div><label>Categoria <select name="category" defaultValue={editing?.category_id ?? ""}><option value="">Sem categoria</option>{categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label><VariantEditor db={db} shop={store.id} options={options} onChange={setOptions} /><button>Salvar produto</button></form>
       {step === 6 && <button disabled={!products.length} onClick={() => void publish()}>Publicar loja</button>}
       <a href={`/loja/${store.slug}`}>Abrir vitrine</a>
-    </section><section className="card"><h2>Categorias</h2><ul>{categories.map(c => <li key={c.id}>{c.name}</li>)}</ul><form onSubmit={async e => { e.preventDefault(); const form = new FormData(e.currentTarget); const {error}=await db.from("categories").insert({store_id:store.id,name:form.get("name")}); if(error)setStatus(error.message); else await refresh(); }}><label>Nova categoria <input name="name" required /></label><button>Adicionar categoria</button></form></section>
+    </section><section className="card"><h2>Categorias</h2><ul>{categories.map(c => <li key={c.id}><form className="row" onSubmit={async event => {
+        event.preventDefault();
+        const name = String(new FormData(event.currentTarget).get("name")).trim();
+        const { error } = await db.from("categories").update({ name }).eq("id", c.id).eq("store_id", store.id);
+        if (error) setStatus(error.message);
+        else { setStatus("Categoria atualizada."); await refresh(); }
+      }}>
+        <label>Categoria <input name="name" required maxLength={100} defaultValue={c.name} /></label>
+        <button>Renomear</button>
+        <button type="button" onClick={async () => {
+          if (!window.confirm(`Excluir a categoria ${c.name}?`)) return;
+          const { error } = await db.from("categories").delete().eq("id", c.id).eq("store_id", store.id);
+          if (error) setStatus(error.code === "23503" ? "Remova o vínculo dos produtos antes de excluir a categoria." : error.message);
+          else { setStatus("Categoria excluída."); await refresh(); }
+        }}>Excluir</button>
+      </form></li>)}</ul><form onSubmit={async e => { e.preventDefault(); const form = new FormData(e.currentTarget); const {error}=await db.from("categories").insert({store_id:store.id,name:form.get("name")}); if(error)setStatus(error.message); else await refresh(); }}><label>Nova categoria <input name="name" required /></label><button>Adicionar categoria</button></form></section>
     <section className="card"><h2>Pedidos</h2><ul>{orders.map(o => <li key={o.id}>{o.buyer} · {o.channel} · {o.status}</li>)}</ul></section></>}
   </>;
 }

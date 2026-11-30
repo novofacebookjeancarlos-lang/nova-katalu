@@ -1,0 +1,98 @@
+# Auditoria do painel do lojista
+
+A primeira etapa cobre a base de produtos, estoque e catálogo. O inventário abaixo foi extraído das rotas autenticadas do ZIP. A lista indica cobertura por área. Cada fluxo ainda precisa de verificação de paridade na interface.
+
+| Área | Estado nesta revisão | Pendências de paridade |
+|---|---|---|
+| Produtos e variações | Editor, foto principal, combinações de tamanho e cor, foto, preço e estoque por variação | Atributos livres, SKU, filtros, importação, promoções, ordenação e fluxos avançados do legado |
+| Categorias | Cadastro, edição, exclusão de categorias sem produtos e vínculo ao produto | Ordenação e múltiplas categorias |
+| Configuração e publicação | Identidade básica, logo, cor, tipografia, layout, WhatsApp e publicação | Domínio, banners, regras e opções avançadas |
+| Vitrine | Busca, foto e estoque da seleção, carrinho | Paridade visual e funcional completa, filtros e compatibilidade de URLs |
+| Pedidos e clientes | Consulta de pedidos | Gestão de pedidos, clientes, segmentos e vendas |
+| Compras e estoque | Estoque unitário por variação | Compras, fornecedores e movimentações de estoque |
+| Financeiro e relatórios | Cobrança SaaS na base existente | Financeiro do lojista, relatórios, visitas e histórico |
+| Marketing e serviços | Inventariado | Campanhas, cupons, tarefas, IA e suporte |
+
+## Imagens no Cloudflare
+
+O envio do painel usa R2 via S3 com aws4fetch, seguindo a integração do legado. Configure no Worker o bucket da nova plataforma, credenciais restritas a esse bucket e a URL HTTPS pública. As variáveis estão em `.env.example`. Imagens antigas continuam acessíveis pelos endereços já gravados. A gravação e a leitura pelo domínio público exigem validação no Worker configurado.
+
+## Rotas no legado
+
+```text
+_app.agente-ia.tsx
+_app.billing.tsx
+_app.categories.tsx
+_app.checkout.tsx
+_app.clientes.$customerId.tsx
+_app.clientes.segmentos.tsx
+_app.clientes.tsx
+_app.compartilhar.tsx
+_app.compras.$purchaseId.tsx
+_app.compras.fornecedores.tsx
+_app.compras.index.tsx
+_app.compras.nova.tsx
+_app.compras.relatorios.tsx
+_app.compras.tsx
+_app.configurar.categorias.tsx
+_app.configurar.identidade.tsx
+_app.configurar.index.tsx
+_app.configurar.loja.tsx
+_app.configurar.produtos.tsx
+_app.configurar.publicar.tsx
+_app.configurar.tsx
+_app.dashboard.tsx
+_app.financeiro.clientes.tsx
+_app.financeiro.contas-pagar.tsx
+_app.financeiro.contas-receber.tsx
+_app.financeiro.custos.tsx
+_app.financeiro.despesas.tsx
+_app.financeiro.estoque.tsx
+_app.financeiro.fluxo.tsx
+_app.financeiro.index.tsx
+_app.financeiro.produtos.tsx
+_app.financeiro.receber.tsx
+_app.financeiro.resultados.tsx
+_app.financeiro.tsx
+_app.historico.tsx
+_app.ia.tsx
+_app.importar.tsx
+_app.inicio.tsx
+_app.loja-virtual.clientes.tsx
+_app.loja-virtual.index.tsx
+_app.loja-virtual.integracoes.tsx
+_app.loja-virtual.pedidos.tsx
+_app.loja-virtual.tsx
+_app.marketing.campanhas.$id.tsx
+_app.marketing.campanhas.index.tsx
+_app.marketing.campanhas.nova.tsx
+_app.marketing.cupons.tsx
+_app.marketing.tsx
+_app.products.$productId.tsx
+_app.products.ai-setup.tsx
+_app.products.ai.tsx
+_app.products.bulk-import.tsx
+_app.products.index.tsx
+_app.products.new.tsx
+_app.relatorios.tsx
+_app.settings.account.tsx
+_app.settings.avancado.tsx
+_app.settings.catalog.tsx
+_app.settings.contact.tsx
+_app.settings.design.tsx
+_app.settings.domain.tsx
+_app.settings.index.tsx
+_app.settings.loja-virtual.tsx
+_app.settings.loja.tsx
+_app.settings.plano.tsx
+_app.settings.promocoes.tsx
+_app.settings.rules.tsx
+_app.settings.tsx
+_app.settings.variacoes.tsx
+_app.suporte.tsx
+_app.tarefas.tsx
+_app.tsx
+_app.vendas.tsx
+_app.vendas_.nova.tsx
+_app.visitas.tsx
+```

@@ -17,6 +17,7 @@ import { Route as ControlRouteImport } from './routes/control'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
+import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as ApiBillingReconcileRouteImport } from './routes/api.billing.reconcile'
 import { Route as ApiBillingStartRouteImport } from './routes/api.billing.start'
@@ -63,6 +64,11 @@ const TermosRoute = TermosRouteImport.update({
   path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMediaRoute = ApiMediaRouteImport.update({
+  id: '/api/media',
+  path: '/api/media',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LojaSlugRoute = LojaSlugRouteImport.update({
   id: '/loja/$slug',
   path: '/loja/$slug',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/api/media': typeof ApiMediaRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/api/media': typeof ApiMediaRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/api/media': typeof ApiMediaRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/privacidade'
     | '/termos'
+    | '/api/media'
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
@@ -161,6 +171,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/privacidade'
     | '/termos'
+    | '/api/media'
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
@@ -176,6 +187,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/privacidade'
     | '/termos'
+    | '/api/media'
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
@@ -192,6 +204,7 @@ export interface RootRouteChildren {
   PainelRoute: typeof PainelRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   TermosRoute: typeof TermosRoute
+  ApiMediaRoute: typeof ApiMediaRoute
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
   ApiBillingReconcileRoute: typeof ApiBillingReconcileRoute
   ApiBillingStartRoute: typeof ApiBillingStartRoute
@@ -256,6 +269,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/media': {
+      id: '/api/media'
+      path: '/api/media'
+      fullPath: '/api/media'
+      preLoaderRoute: typeof ApiMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/loja/$slug': {
       id: '/loja/$slug'
       path: '/loja/$slug'
@@ -315,6 +335,7 @@ const rootRouteChildren: RootRouteChildren = {
   PainelRoute: PainelRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   TermosRoute: TermosRoute,
+  ApiMediaRoute: ApiMediaRoute,
   LojaSlugRoute: LojaSlugRouteWithChildren,
   ApiBillingReconcileRoute: ApiBillingReconcileRoute,
   ApiBillingStartRoute: ApiBillingStartRoute,

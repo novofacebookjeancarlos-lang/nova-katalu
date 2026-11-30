@@ -1,7 +1,7 @@
 export const layouts = ["colecao", "editorial", "grade", "lista"] as const;
 export type Layout = typeof layouts[number];
 export type Theme = { name: string; segment?: string; font?: string; accent?: string; logo?: string; layout: Layout; whatsapp?: string };
-export type Variant = { id: string; label: string; stock: number; price_cents: number | null };
+export type Variant = { id: string; label: string; photo?: string | null; attributes?: Record<string, string>; stock: number; price_cents: number | null };
 export type Product = { id: string; name: string; description: string; price_cents: number; photos: string[]; variants: Variant[] };
 export type Catalog = { id: string; slug: string; theme: Theme; products: Product[] };
 export const defaultTheme: Theme = { name: "Casa Lume", segment: "Objetos para casa", font: "editorial", accent: "#3d5145", layout: "colecao" };

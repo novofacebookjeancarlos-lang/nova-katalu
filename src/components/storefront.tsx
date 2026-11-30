@@ -24,8 +24,9 @@ export function Storefront({ catalog, productId, onAdd }: { catalog: Catalog; pr
 function ProductCard({ product, href, onAdd }: { product: Product; href?: string; onAdd?: (id: string) => void }) {
   const [choice, setChoice] = useState(product.variants[0]?.id ?? "");
   const variant = product.variants.find(v => v.id === choice);
+  const photo = variant?.photo || product.photos[0];
   return <article className="product">
-    {product.photos[0] ? <img src={product.photos[0]} alt={product.name} loading="lazy" /> : <div className="product-placeholder" aria-hidden="true" />}
+    {photo ? <img src={photo} alt={product.name} loading="lazy" /> : <div className="product-placeholder" aria-hidden="true" />}
     <div className="product-body">
       <h2>{href ? <a href={href}>{product.name}</a> : product.name}</h2>
       <p>{product.description}</p>
@@ -33,6 +34,7 @@ function ProductCard({ product, href, onAdd }: { product: Product; href?: string
       {product.variants.length > 0 && <label>Variação <select value={choice} onChange={e => setChoice(e.target.value)}>
         {product.variants.map(v => <option value={v.id} key={v.id}>{v.label}{v.stock === 0 ? " — sem estoque" : ""}</option>)}
       </select></label>}
+      {variant && <p>{Object.entries(variant.attributes ?? {}).map(([name, value]) => `${name}: ${value}`).join(" · ")} · {variant.stock} em estoque</p>}
       {onAdd && <button className="shop-action" disabled={!variant?.stock} onClick={() => onAdd(choice)}>{variant?.stock ? "Adicionar ao carrinho" : "Indisponível"}</button>}
     </div>
   </article>;
