@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Package, Tags, ShoppingBag, SlidersHorizontal, Eye } from "lucide-react";
+import { Package, Warehouse, Tags, ShoppingBag, SlidersHorizontal, Eye } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, layouts, type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import { Storefront } from "../storefront";
 import { Products } from "./products";
+import { Inventory } from "./inventory";
 import { Categories } from "./categories";
 import type { Category, MerchantProduct } from "./types";
 
@@ -13,6 +14,7 @@ type Order = { id: string; channel: string; status: string; buyer: string };
 
 const sections = [
   ["produtos", "Produtos", Package],
+  ["estoque", "Estoque", Warehouse],
   ["categorias", "Categorias", Tags],
   ["pedidos", "Pedidos", ShoppingBag],
   ["configuracao", "Configuração", SlidersHorizontal],
@@ -29,7 +31,7 @@ export function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
   const [status, setStatus] = useState("");
   const catalog: Catalog = { id: store.id, slug: store.slug, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
-    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,photos,visible,variants(id,label,stock,price_cents,photo,attributes)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
+    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
     setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
     if (p.error ?? o.error ?? c.error) setStatus((p.error ?? o.error ?? c.error)?.message ?? "");
   }, [db, store.id]);
@@ -73,6 +75,7 @@ export function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
     </div>}
     {(step === 6 || (step === 7 && section === "categorias")) &&
       <Categories db={db} shop={store.id} categories={categories} refresh={refresh} notify={setStatus} />}
+    {step === 7 && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
     {step === 7 && section === "pedidos" && <section className="card">
       <h2>Pedidos</h2>
       {orders.length ? <table className="merchant-table"><thead><tr><th>Comprador</th><th>Canal</th><th>Status</th></tr></thead>

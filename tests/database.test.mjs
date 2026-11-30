@@ -35,7 +35,21 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal((await db.query("update products set name='Mudou' returning id")).rows.length, 0);
   await assert.rejects(db.query(`insert into categories(store_id,name) values('${shop}','Invasao')`), /row-level/);
   await assert.rejects(db.query(`select publish_store('${shop}')`), /indisponível/);
+  const saveDetails = () => db.query(
+    "select save_catalog_product_details($1,$2,null,'Vaso','',3000,array[]::text[],$3,' VASO ','7891234567890')",
+    [shop, product, JSON.stringify([{ id: variant, label: "Areia", stock: 3, sku: "AREIA" }])],
+  );
+  const adjust = delta => db.query("select adjust_catalog_stock($1,$2,$3,'Conferência') as balance", [shop, variant, delta]);
+  await assert.rejects(saveDetails(), /indisponível/);
+  await assert.rejects(adjust(2), /indisponível/);
   await db.exec(`select set_config('request.jwt.claim.sub','${owner}',false)`);
+  await saveDetails();
+  assert.deepEqual((await db.query("select sku, barcode from products")).rows, [{ sku: "VASO", barcode: "7891234567890" }]);
+  assert.equal((await db.query("select sku from variants")).rows[0].sku, "AREIA");
+  assert.equal((await adjust(2)).rows[0].balance, 5);
+  assert.equal((await adjust(-2)).rows[0].balance, 3);
+  await assert.rejects(adjust(-4), /saldo insuficiente/);
+  assert.equal((await db.query("select count(*)::int as total from stock_adjustments")).rows[0].total, 2);
   await assert.rejects(db.query(`select publish_store('${shop}')`), /Confirme/);
   await db.exec("reset role");
   const settle = (event, outcome, moment = observation) => db.query("select apply_billing_snapshot($1,'sub_test','pay_test',2990,$2,$3,$4)", [event, date, outcome, moment]);

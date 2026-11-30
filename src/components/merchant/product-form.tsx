@@ -13,7 +13,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const [id] = useState(() => (!copying && product?.id) || crypto.randomUUID());
   const [defaultVariantId] = useState(() => crypto.randomUUID());
   const [photos, setPhotos] = useState(product?.photos ?? []);
-  const [options, setOptions] = useState<Variant[]>(() => (product?.variants ?? []).map(variant => copying ? { ...variant, id: crypto.randomUUID() } : variant));
+  const [options, setOptions] = useState<Variant[]>(() => (product?.variants ?? []).map(variant => copying ? { ...variant, id: crypto.randomUUID(), sku: null } : variant));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -27,9 +27,10 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     setBusy(true);
     setError("");
     try {
-      const result = await db.rpc("save_catalog_product", {
+      const result = await db.rpc("save_catalog_product_details", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),
+        product_sku: form.get("sku"), product_barcode: form.get("barcode"),
         product_price: Math.round(Number(form.get("price")) * 100), photo_urls: photos,
         options: options.length ? options : [{ id: defaultVariantId, label: "Padrão", stock: Number(form.get("stock")) }],
       });
@@ -56,6 +57,10 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           <label>Categoria <select name="category" defaultValue={product?.category_id ?? ""}>
             <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select></label>
+        </div>
+        <div className="row">
+          <label>Código do produto (SKU) <input name="sku" maxLength={120} defaultValue={copying ? "" : product?.sku ?? ""} /></label>
+          <label>Código de barras <input name="barcode" maxLength={120} defaultValue={copying ? "" : product?.barcode ?? ""} /></label>
         </div>
       </fieldset>
       <fieldset disabled={busy}>

@@ -106,3 +106,7 @@ Home e entrada do painel reestruturadas com referência direta à Katálu. A ima
 O painel usa a lista de produtos da Katálu como referência. Nesta revisão, a lista tem pesquisa, filtros por categoria e visibilidade, ordenação, fotos, preço e estoque. Ações incluem editar, duplicar e alternar visibilidade. O editor usa reais e mantém fotos e estoque por variação. Categorias, pedidos, configuração e prévia têm seções próprias. Os componentes manuscritos alterados do painel têm até 100 linhas cada.
 
 TypeScript, testes locais e build passaram. A jornada autenticada, a revisão em navegador e o upload no R2 ainda precisam de validação. Importação, SKU, promoções, estoque avançado e demais fluxos do inventário continuam pendentes.
+
+## SKU e estoque
+
+SKU de produto e variação, código de barras e busca por identificador implementados. O painel registra entradas e saídas manuais com motivo e saldo final. Os testes locais verificam a gravação dos códigos, isolamento de lojas, saldo insuficiente e histórico. O histórico cobre movimentos feitos pela seção Estoque. A baixa automática por venda e a importação do backup legado continuam pendentes.

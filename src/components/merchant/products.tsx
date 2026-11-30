@@ -14,8 +14,10 @@ export function Products({ db, shop, products, categories, refresh, notify }: {
   const [category, setCategory] = useState("");
   const [visibility, setVisibility] = useState("");
   const [sort, setSort] = useState("name");
+  const needle = query.trim().toLocaleLowerCase("pt-BR");
   const filtered = products.filter(product =>
-    product.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")) &&
+    [product.name, product.sku, product.barcode, ...product.variants.map(variant => variant.sku)]
+      .some(value => value?.toLocaleLowerCase("pt-BR").includes(needle)) &&
     (!category || product.category_id === category) &&
     (!visibility || product.visible === (visibility === "visible")),
   ).sort((a, b) => sort === "price" ? a.price_cents - b.price_cents : a.name.localeCompare(b.name, "pt-BR"));
@@ -37,7 +39,7 @@ export function Products({ db, shop, products, categories, refresh, notify }: {
     </header>
     <div className="merchant-filters">
       <label>Buscar produto <span className="merchant-search"><Search aria-hidden="true" /><input type="search" value={query}
-        placeholder="Nome do produto…" onChange={event => setQuery(event.target.value)} /></span></label>
+        placeholder="Nome, SKU ou código de barras…" onChange={event => setQuery(event.target.value)} /></span></label>
       <label>Categoria <select value={category} onChange={event => setCategory(event.target.value)}>
         <option value="">Todas as categorias</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
@@ -55,7 +57,7 @@ export function Products({ db, shop, products, categories, refresh, notify }: {
           <tbody>{filtered.map(product => <tr key={product.id}>
             <th scope="row"><span className="merchant-product-name">
               {product.photos[0] ? <img src={product.photos[0]} alt="" width={40} height={40} loading="lazy" /> : <Image aria-hidden="true" />}
-              {product.name}
+              <span>{product.name}{product.sku && <small className="merchant-sku">{product.sku}</small>}</span>
             </span></th>
             <td>{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
             <td>{money(product.price_cents)}</td>

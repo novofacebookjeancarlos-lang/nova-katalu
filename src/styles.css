@@ -322,3 +322,5 @@ input, select, textarea { min-height: 44px; margin-top: .25rem; font-weight: 400
   .merchant-filters { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .merchant-filters select { width: 100%; }
 }
+
+.merchant-sku { display: block; color: var(--muted); font-weight: 400; }
