@@ -15,10 +15,13 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   const date = new Date().toISOString().slice(0, 10);
   const observation = new Date().toISOString();
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-    create schema auth; create table auth.users(id uuid primary key);
+    create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]);
+    create table storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated;
+    create schema auth; create table auth.users(id uuid primary key,email text);
     create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
-    insert into auth.users values ('${owner}'),('${other}');`);
+    insert into auth.users(id,email) values ('${owner}','owner@example.invalid'),('${other}','other@example.invalid');`);
   for (const file of (await readdir("supabase/migrations")).sort()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   await db.exec(`insert into stores(id,owner_id,slug,draft,onboarding_step) values
     ('${shop}','${owner}','loja-a','{"name":"Loja A","layout":"editorial"}',6),('${second}','${other}','loja-b','{}',1);
@@ -26,6 +29,8 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     insert into products(id,store_id,name,price_cents,visible) values('${product}','${shop}','Vaso',3000,true);
     insert into variants(id,store_id,product_id,label,stock) values('${variant}','${shop}','${product}','Areia',3);
     set role authenticated; select set_config('request.jwt.claim.sub','${other}',false);`);
+  await assert.rejects(db.query(`insert into storage.objects values('vitrina-media','${shop}/product/cross-tenant.webp')`), /row-level/);
+  await db.query(`insert into storage.objects values('vitrina-media','${second}/product/owned.webp')`);
   assert.equal((await db.query("select id from products")).rows.length, 0);
   assert.equal((await db.query("update products set name='Mudou' returning id")).rows.length, 0);
   await assert.rejects(db.query(`insert into categories(store_id,name) values('${shop}','Invasao')`), /row-level/);
@@ -47,6 +52,15 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal((await order("online")).rows[0].id,(await order("online")).rows[0].id);
   await db.exec("reset role");
   assert.deepEqual((await db.query("select channel,status,total_cents::integer from orders")).rows,[{channel:"online",status:"pending",total_cents:6000}]);
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${other}',false)`);
+  await assert.rejects(db.query(`select control_store_status('${shop}',true,'Teste sem papel')`), /privilege/i);
+  await db.exec(`reset role; insert into platform_admins(user_id) values('${other}'); set role authenticated;`);
+  await db.query(`select control_store_status('${shop}',true,'Suspensão de teste')`);
+  assert.equal((await read()).rows[0].catalog,null);
+  await db.query(`select control_store_status('${shop}',false,'Reativação de teste')`);
+  assert.equal((await read()).rows[0].catalog.theme.name,"Loja A");
+  assert.equal((await db.query("select count(*)::int as n from admin_events")).rows[0].n,2);
+  await db.exec("reset role");
   await settle("reversed","reversed");
   assert.equal((await read()).rows[0].catalog,null);
   await db.query("select apply_billing_snapshot('renew','sub_test','pay_renew',2990,$1,'paid',now())",[date]);

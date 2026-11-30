@@ -10,8 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcessoRouteImport } from './routes/acesso'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ContaRouteImport } from './routes/conta'
+import { Route as ControlRouteImport } from './routes/control'
 import { Route as PainelRouteImport } from './routes/painel'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as TermosRouteImport } from './routes/termos'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as ApiBillingReconcileRouteImport } from './routes/api.billing.reconcile'
 import { Route as ApiBillingStartRouteImport } from './routes/api.billing.start'
@@ -23,14 +28,39 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcessoRoute = AcessoRouteImport.update({
+  id: '/acesso',
+  path: '/acesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContaRoute = ContaRouteImport.update({
+  id: '/conta',
+  path: '/conta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ControlRoute = ControlRouteImport.update({
+  id: '/control',
+  path: '/control',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PainelRoute = PainelRouteImport.update({
   id: '/painel',
   path: '/painel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LojaSlugRoute = LojaSlugRouteImport.update({
@@ -61,8 +91,13 @@ const LojaSlugProdutoProductRoute = LojaSlugProdutoProductRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/acesso': typeof AcessoRoute
   '/checkout': typeof CheckoutRoute
+  '/conta': typeof ContaRoute
+  '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
@@ -71,8 +106,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/acesso': typeof AcessoRoute
   '/checkout': typeof CheckoutRoute
+  '/conta': typeof ContaRoute
+  '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
@@ -82,8 +122,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/acesso': typeof AcessoRoute
   '/checkout': typeof CheckoutRoute
+  '/conta': typeof ContaRoute
+  '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
@@ -94,8 +139,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/acesso'
     | '/checkout'
+    | '/conta'
+    | '/control'
     | '/painel'
+    | '/privacidade'
+    | '/termos'
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
@@ -104,8 +154,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/acesso'
     | '/checkout'
+    | '/conta'
+    | '/control'
     | '/painel'
+    | '/privacidade'
+    | '/termos'
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
@@ -114,8 +169,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/acesso'
     | '/checkout'
+    | '/conta'
+    | '/control'
     | '/painel'
+    | '/privacidade'
+    | '/termos'
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
@@ -125,8 +185,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AcessoRoute: typeof AcessoRoute
   CheckoutRoute: typeof CheckoutRoute
+  ContaRoute: typeof ContaRoute
+  ControlRoute: typeof ControlRoute
   PainelRoute: typeof PainelRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
+  TermosRoute: typeof TermosRoute
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
   ApiBillingReconcileRoute: typeof ApiBillingReconcileRoute
   ApiBillingStartRoute: typeof ApiBillingStartRoute
@@ -142,6 +207,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/acesso': {
+      id: '/acesso'
+      path: '/acesso'
+      fullPath: '/acesso'
+      preLoaderRoute: typeof AcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/checkout': {
       id: '/checkout'
       path: '/checkout'
@@ -149,11 +221,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/conta': {
+      id: '/conta'
+      path: '/conta'
+      fullPath: '/conta'
+      preLoaderRoute: typeof ContaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/control': {
+      id: '/control'
+      path: '/control'
+      fullPath: '/control'
+      preLoaderRoute: typeof ControlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/painel': {
       id: '/painel'
       path: '/painel'
       fullPath: '/painel'
       preLoaderRoute: typeof PainelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loja/$slug': {
@@ -208,8 +308,13 @@ const LojaSlugRouteWithChildren = LojaSlugRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AcessoRoute: AcessoRoute,
   CheckoutRoute: CheckoutRoute,
+  ContaRoute: ContaRoute,
+  ControlRoute: ControlRoute,
   PainelRoute: PainelRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
+  TermosRoute: TermosRoute,
   LojaSlugRoute: LojaSlugRouteWithChildren,
   ApiBillingReconcileRoute: ApiBillingReconcileRoute,
   ApiBillingStartRoute: ApiBillingStartRoute,
