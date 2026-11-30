@@ -25,12 +25,12 @@ Reconstrua o UX do painel do lojista do zero. Use a auditoria do legado como ref
 | Texto secundário | #475569 |
 | Divisórias decorativas | #E2E8F0 |
 | Contorno de controles | #64748B |
-| Ação principal e foco | #2455A4 |
+| Ação principal e foco | #245EDB |
 | Sucesso | #166534 |
 | Atenção | #92400E |
 | Erro | #B91C1C |
 
-Centralize as cores em tokens. Use tipografia de sistema (`system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`), texto base de 16 px e entrelinha 1,5. Use estados com texto ou ícone além da cor, foco visível e contraste WCAG AA. Revise desktop e celular com Playwright e axe-core quando validar a interface. A cor de ação é provisória até a logo ser definida.
+Centralize as cores em tokens. Use tipografia de sistema (`system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`), texto base de 16 px e entrelinha 1,5. Use estados com texto ou ícone além da cor, foco visível e contraste WCAG AA. Revise desktop e celular com Playwright e axe-core quando validar a interface. Use a Katálu do ZIP como referência visual de navegação, densidade, tabelas e ícones Lucide. A paleta deve continuar centralizada em tokens.
 
 ## Operação
 

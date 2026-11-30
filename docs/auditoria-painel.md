@@ -96,3 +96,7 @@ _app.vendas.tsx
 _app.vendas_.nova.tsx
 _app.visitas.tsx
 ```
+
+## Visual da nova base
+
+Home e entrada do painel reestruturadas com referência direta à Katálu. A imagem da home é uma captura da loja demo do legado e está identificada na legenda. Menu, ações e estado de acesso usam ícones Lucide e tokens de cor. Build, TypeScript e testes locais passaram. A revisão visual do editor autenticado segue pendente.

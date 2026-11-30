@@ -1,16 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { brand } from "../lib/brand";
-import { sample } from "../lib/catalog";
-import { Storefront } from "../components/storefront";
+import { ArrowRight, Boxes, LayoutGrid, Store } from "lucide-react";
 export const Route = createFileRoute("/")({ component: Home });
 function Home() {
-  return <><header className="site-nav"><a className="wordmark" href="/">{brand.name}</a><nav aria-label="Principal"><a href="/loja/demonstracao">Demonstração</a><a href="/acesso">Entrar</a></nav></header>
-    <main><div className="landing">
-      <section className="hero"><span className="eyebrow">{brand.description}</span><h1>Sua loja,<br />do seu jeito.</h1><p>Apresente seus produtos, receba pedidos e publique uma vitrine com a identidade da sua marca.</p>
-        <a className="button" href="/acesso?modo=cadastro">Começar minha loja</a><a className="secondary" href="/loja/demonstracao">Ver uma loja de exemplo</a>
-      </section>
-      <div className="showcase"><Storefront catalog={sample} /></div>
-    </div>
+  return <><header className="site-nav kat-header">
+      <a className="kat-brand" href="/"><Store aria-hidden="true" />{brand.name}</a>
+      <nav aria-label="Principal"><a href="/loja/demonstracao">Ver catálogo</a><a className="kat-outline" href="/acesso">Entrar</a></nav>
+    </header>
+    <main><section className="kat-hero">
+      <div className="kat-hero-copy">
+        <h1>Seu catálogo online,<br />seus produtos em ordem.</h1>
+        <p>Organize fotos, tamanhos e estoque no painel. Compartilhe a vitrine da sua loja e receba os pedidos pelo WhatsApp.</p>
+        <div className="row">
+          <a className="button kat-action" href="/acesso?modo=cadastro">Criar minha loja <ArrowRight aria-hidden="true" /></a>
+          <a className="kat-outline" href="/loja/demonstracao">Ver demonstração</a>
+        </div>
+      </div>
+      <figure className="kat-preview">
+        <figcaption><LayoutGrid aria-hidden="true" /><span>Referência do painel Katálu · Produtos</span></figcaption>
+        <img src="/kat-preview/produtos.webp" width="1500" height="719" alt="Painel Katálu com menu lateral, filtros e lista de produtos com foto, preço e status" fetchPriority="high" />
+      </figure>
+      <div className="kat-feature row"><Boxes aria-hidden="true" /> Produtos, fotos, variações e estoque no mesmo painel</div>
+    </section>
     <section className="shell landing-block" id="planos">
       <h2>Um plano mensal para publicar sua loja</h2>
       <p>Preço de homologação. A oferta comercial será definida antes do lançamento.</p>
