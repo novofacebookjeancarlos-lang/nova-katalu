@@ -1,0 +1,66 @@
+import { Unzip, UnzipInflate } from "fflate";
+import { maxImageBytes } from "../image-types.ts";
+import { parseManifest } from "./manifest.ts";
+
+const maxArchive = 25 * 1024 * 1024;
+const maxExpanded = 60 * 1024 * 1024;
+const manifests = ["catalogo.json", "catalog.json"];
+const mimeTypes = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
+
+const normalizedPath = (path: string) => path.replaceAll("\\", "/").replace(/^\.\//, "");
+
+export async function readBackup(file: File) {
+  if (!file.size || file.size > maxArchive) throw new Error("Use um backup de até 25 MB.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const entries = new Map<string, Uint8Array>();
+  if (/\.zip$/i.test(file.name)) {
+    const paths = new Set<string>();
+    let expanded = 0;
+    let count = 0;
+    const unzip = new Unzip(entry => {
+      if (++count > 800) throw new Error("O ZIP contém mais de 800 arquivos.");
+      const path = normalizedPath(entry.name);
+      const extension = path.split(".").at(-1)?.toLowerCase() ?? "";
+      if (!manifests.includes(path.split("/").at(-1) ?? "") && !Object.hasOwn(mimeTypes, extension)) return;
+      if (paths.has(path)) throw new Error("O ZIP contém nomes de arquivo repetidos.");
+      paths.add(path);
+      let size = 0;
+      const chunks: Uint8Array[] = [];
+      entry.ondata = (error, data, final) => {
+        if (error) throw error;
+        size += data.length;
+        expanded += data.length;
+        if (size > maxImageBytes || expanded > maxExpanded) throw new Error("O conteúdo extraído ultrapassa o limite do importador.");
+        chunks.push(data);
+        if (final) {
+          const output = new Uint8Array(size);
+          let offset = 0;
+          for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
+          entries.set(path, output);
+        }
+      };
+      entry.start();
+    });
+    unzip.register(UnzipInflate);
+    for (let i = 0; i < bytes.length; i += 8192) unzip.push(bytes.subarray(i, i + 8192), i + 8192 >= bytes.length);
+  } else if (/\.json$/i.test(file.name) && file.size <= maxImageBytes) {
+    entries.set("catalogo.json", bytes);
+  }
+  const catalogs = [...entries].filter(([path]) => manifests.includes(path.split("/").at(-1) ?? ""));
+  if (catalogs.length !== 1) throw new Error("O backup precisa conter um único catalogo.json.");
+  const manifest = parseManifest(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(catalogs[0][1])));
+  const photos = new Map<string, File>();
+  const references = manifest.products.flatMap(product => [...product.photos, ...product.variants.map(variant => variant.photo).filter(Boolean)]);
+  for (const reference of new Set(references)) {
+    const path = normalizedPath(reference);
+    const matches = entries.has(path) ? [path] : [...entries.keys()].filter(name => name.endsWith(`/${path}`));
+    const extension = path.split(".").at(-1)?.toLowerCase() as keyof typeof mimeTypes;
+    const data = entries.get(matches[0]);
+    if (matches.length !== 1 || !data?.length || !Object.hasOwn(mimeTypes, extension)) {
+      throw new Error(`Foto ausente ou ambígua no ZIP: ${reference}`);
+    }
+    photos.set(reference, new File([new Uint8Array(data)], path.split("/").at(-1) ?? "foto", { type: mimeTypes[extension] }));
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return { ...manifest, photos, digest: Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("") };
+}

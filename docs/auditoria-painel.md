@@ -112,3 +112,7 @@ TypeScript, testes locais e build passaram. A jornada autenticada, a revisão em
 SKU de produto e variação, código de barras e busca por identificador implementados. O painel registra entradas e saídas manuais com motivo e saldo final. Os testes locais verificam a gravação dos códigos, isolamento de lojas, saldo insuficiente e histórico. O histórico cobre movimentos feitos pela seção Estoque. A importação do backup legado continua pendente.
 
 Pedidos mostram comprador, total, itens e situação. A confirmação de pedidos WhatsApp desconta o estoque em uma transação e grava o movimento. O teste local verifica a baixa única mesmo com confirmação repetida. A confirmação de pedido online segue vinculada à futura integração de pagamento.
+
+## Importação de catálogo
+
+O painel aceita ZIP no formato documentado Katálu v1 e JSON sem fotos. A importação cria produtos, reaproveita categorias de mesmo nome e preserva SKU, códigos de barras, visibilidade, estoque e variações. Fotos são enviadas ao R2 antes da gravação em uma transação. Um recibo por loja e arquivo impede nova gravação do mesmo backup. Limites de 100 produtos e 25 MB por arquivo. Promoções, metadados da categoria e sinônimos do importador legado seguem pendentes. A leitura do ZIP, a reversão transacional e a repetição do arquivo foram verificadas localmente. O upload autenticado em homologação ainda precisa de validação.

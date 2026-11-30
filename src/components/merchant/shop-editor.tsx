@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Package, Warehouse, Tags, ShoppingBag, SlidersHorizontal, Eye } from "lucide-react";
+import { Package, Upload, Warehouse, Tags, ShoppingBag, SlidersHorizontal, Eye } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, layouts, type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
@@ -8,6 +8,7 @@ import { Products } from "./products";
 import { Orders, type Order } from "./orders";
 import { Inventory } from "./inventory";
 import { Categories } from "./categories";
+import { CatalogImport } from "./catalog-import";
 import type { Category, MerchantProduct } from "./types";
 
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null };
@@ -15,6 +16,7 @@ export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding
 
 const sections = [
   ["produtos", "Produtos", Package],
+  ["importar", "Importar", Upload],
   ["estoque", "Estoque", Warehouse],
   ["categorias", "Categorias", Tags],
   ["pedidos", "Pedidos", ShoppingBag],
@@ -76,6 +78,7 @@ export function ShopEditor({ db, store }: { db: SupabaseClient; store: Shop }) {
     </div>}
     {(step === 6 || (step === 7 && section === "categorias")) &&
       <Categories db={db} shop={store.id} categories={categories} refresh={refresh} notify={setStatus} />}
+    {(step === 6 || (step === 7 && section === "importar")) && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {step === 7 && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
     {step === 7 && section === "pedidos" &&
       <Orders db={db} shop={store.id} orders={orders} refresh={refresh} notify={setStatus} />}

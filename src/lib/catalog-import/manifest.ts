@@ -1,0 +1,63 @@
+type Entry = Record<string, unknown>;
+const record = (value: unknown): value is Entry => value !== null && typeof value === "object" && !Array.isArray(value);
+const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
+const list = (value: unknown) => Array.isArray(value) ? value as unknown[] : [];
+const image = (value: unknown) => typeof value === "string" ? value.trim() : text(record(value) ? value.path : "");
+const limit = 100;
+
+function integer(value: unknown, label: string, scale = 1) {
+  const raw = typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN;
+  const number = scale === 1 ? raw : Math.round(raw * scale);
+  if (raw < 0) throw new Error(`${label} inválido.`);
+  if (!Number.isInteger(number) || number < 0 || number > 2147483647) throw new Error(`${label} inválido.`);
+  return number;
+}
+
+export function parseManifest(input: unknown) {
+  if (!record(input) || input.version !== 1 || !Array.isArray(input.products)) {
+    throw new Error("Use um catálogo Katálu v1 com a lista de produtos.");
+  }
+  if (!input.products.length || input.products.length > limit || list(input.categories).length > limit) {
+    throw new Error(`Selecione um backup de 1 a ${limit} produtos e até ${limit} categorias.`);
+  }
+  const categories = new Map<string, string>();
+  for (const entry of list(input.categories)) {
+    if (!record(entry) || !text(entry.external_id) || !text(entry.name) || text(entry.name).length > 100 ||
+        categories.has(text(entry.external_id))) throw new Error("Categoria inválida ou repetida no backup.");
+    categories.set(text(entry.external_id), text(entry.name));
+  }
+  const products = list(input.products).map((item, index) => {
+    if (!record(item)) throw new Error(`Produto ${index + 1} inválido.`);
+    const name = text(item.name);
+    if (!name || name.length > 120) throw new Error(`Produto ${index + 1} sem nome válido.`);
+    const categoryId = text(item.category_external_id);
+    const category = categories.get(categoryId);
+    if (categoryId && !category) throw new Error(`Categoria desconhecida em ${name}.`);
+    const photos = list(item.images).map(image);
+    if (photos.length > 5 || photos.some(photo => !photo)) throw new Error(`Verifique as fotos de ${name} (até 5).`);
+    const cover = Number(item.cover_index ?? 0);
+    if (Number.isInteger(cover) && cover > 0 && cover < photos.length) photos.unshift(...photos.splice(cover, 1));
+    const rows = list(item.variants);
+    if (rows.length > 30) throw new Error(`${name} tem mais de 30 variações.`);
+    if (!rows.length && list(item.attributes).length) throw new Error(`O backup de ${name} precisa incluir as combinações de variações.`);
+    const variants = (rows.length ? rows : [{ stock: item.stock }]).map(row => {
+      if (!record(row)) throw new Error(`Variação inválida em ${name}.`);
+      const attributes = record(row.combination)
+        ? Object.fromEntries(Object.entries(row.combination).map(([key, value]) => [key, text(value)]))
+        : {};
+      const label = Object.values(attributes).join(" / ") || text(row.label) || "Padrão";
+      if (label.length > 120 || text(row.sku).length > 120) throw new Error(`Variação muito longa em ${name}.`);
+      return {
+        label, attributes, sku: text(row.sku), photo: image(row.image),
+        stock: integer(row.stock ?? 0, `Estoque de ${name}`),
+        price_cents: row.price == null || row.price === "" ? null : integer(row.price, `Preço de ${name}`, 100),
+      };
+    });
+    if (text(item.sku).length > 120 || text(item.barcode).length > 120) throw new Error(`Código muito longo em ${name}.`);
+    return {
+      name, category, photos, variants, visible: item.status === undefined || item.status === "active" || item.status === true, description: text(item.description), sku: text(item.sku),
+      barcode: text(item.barcode), price_cents: integer(item.price, `Preço de ${name}`, 100),
+    };
+  });
+  return { categories: [...new Set(categories.values())], products };
+}
