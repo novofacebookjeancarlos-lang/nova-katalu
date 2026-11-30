@@ -22,3 +22,11 @@ A auditoria da Katálu forneceu o inventário de rotas e as evidências por ambi
 ## Skills aplicadas
 
 Frontend Design, UI UX Pro Max e Bencium Controlled orientaram a identidade, formulários e hierarquia da landing e do Control. Composition Patterns e React Best Practices orientaram o compartilhamento da sessão, da mídia e da vitrine. Web Design Guidelines orientou rótulos, feedback e navegação. Supabase e Postgres Best Practices orientaram grants, políticas e trilha administrativa. Asaas Billing delimitou os testes ainda exigidos para a assinatura. Migração Katálu e Writing Plans orientaram esta matriz. Systematic Debugging e Verification Before Completion orientaram o diagnóstico e o registro dos resultados. A revisão de código foi local, sem revisão independente concluída.
+
+## Evidência publicada em 30/11/2026
+
+- Cloudflare Workers, aplicação vitrina-homologacao. Build do commit 2e13c9d implantado.
+- Chrome desktop: home com CTA de cadastro, abertura e renderização do formulário em /acesso e Control anônimo pedindo login.
+- Chrome com viewport 390 × 844: busca por Duna, adição ao carrinho, submissão no modo demonstração e navegação até a página de produto. A demonstração não cria pedido no banco.
+- Supabase hospedado exclusivo: migrações de mídia e Control aplicadas. A validação de RLS da gravação de mídia, suspensão e reativação com histórico foi executada no Postgres local.
+- Jornada autenticada publicada, recebimento de confirmação por e-mail, pagamentos sandbox e teste publicado de duas lojas seguem pendentes. Nenhum dos cinco fluxos completos atingiu o aceite publicado nesta revisão.
