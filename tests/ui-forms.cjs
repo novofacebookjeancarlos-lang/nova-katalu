@@ -50,6 +50,7 @@ async function ready() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       await name.fill("Produto de teste");
+      await page.getByRole("complementary", { name: "Prévia da capa" }).getByText("Produto de teste", { exact: true }).waitFor();
       const editor = page.getByRole("navigation", { name: "Seções do editor" });
       await editor.getByRole("button", { name: "Fotos", exact: true }).click();
       await page.getByLabel("Enviar fotos", { exact: true }).waitFor();

@@ -54,7 +54,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
 
   return <>
     <p className="merchant-feedback" role="status">{status}</p>
-    {step === 7 && section !== "visao-geral" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {step === 7 && section !== "visao-geral" && section !== "produtos" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {step < 7 && <h1 className="merchant-page-title">Configure sua loja</h1>}
     {!dataReady && <p role="status">Carregando dados da loja…</p>}
     {loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
@@ -77,7 +77,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
     {((step >= 5 && step < 7) || (step === 7 && section === "previa")) &&
       <section className="card"><Storefront catalog={catalog} /></section>}
     {step >= 6 && <div hidden={step === 7 && section !== "produtos"}>
-      <Products key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
+      <Products onboarding={step === 6} key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
       {step === 6 && <button disabled={!products.some(product => product.visible)} onClick={() => void publish()}>Publicar loja</button>}

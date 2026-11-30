@@ -5,9 +5,9 @@ import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
 import type { Category, MerchantProduct } from "./types";
 
-export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew }: {
+export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding }: {
   db: SupabaseClient; shop: string; products: MerchantProduct[]; categories: Category[];
-  startNew?: boolean; onCloseNew?: () => void;
+  onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   const [editor, setEditor] = useState<{ product?: MerchantProduct; copy?: boolean } | undefined>(startNew ? {} : undefined);
@@ -38,13 +38,14 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     if (!error) await refresh();
   }
 
-  if (editor) return <ProductForm key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
+  if (editor) return <ProductForm onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
     product={editor.product} copying={editor.copy} close={closeEditor}
     onSaved={async () => { closeEditor(); notify("Produto salvo."); await refresh(); }} />;
 
+  const Title = onboarding ? "h2" : "h1";
   return <section className="card merchant-products">
     <header className="merchant-heading">
-      <div><h2>Lista de produtos</h2><p>{products.length} {products.length === 1 ? "produto cadastrado" : "produtos cadastrados"}</p></div>
+      <div><Title className="product-list-title">Produtos</Title><p>{products.length} {products.length === 1 ? "produto cadastrado" : "produtos cadastrados"}</p></div>
       <button type="button" className="kat-action" onClick={() => setEditor({})}><Plus aria-hidden="true" /> Novo produto</button>
     </header>
     <div className="merchant-filters">

@@ -15,9 +15,9 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number][0];
 
-export function ProductForm({ db, shop, categories, product, copying, close, onSaved }: {
+export function ProductForm({ db, shop, categories, product, copying, close, onSaved, onboarding }: {
   db: SupabaseClient; shop: string; categories: Category[]; product?: MerchantProduct; copying?: boolean;
-  close: () => void; onSaved: () => Promise<void>;
+  onboarding?: boolean; close: () => void; onSaved: () => Promise<void>;
 }) {
   const [id] = useState(() => (!copying && product?.id) || crypto.randomUUID());
   const simpleVariant = product?.variants.length === 1 && product.variants[0].label === "Padrão" &&
@@ -33,6 +33,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     pendingField.current.reportValidity();
     pendingField.current = null;
   }, [section]);
+  const [name, setName] = useState(copying ? `${product?.name.slice(0, 112)} (cópia)` : product?.name ?? "");
   const [photos, setPhotos] = useState(product?.photos ?? []);
   const [options, setOptions] = useState<Variant[]>(() => (simpleVariant ? [] : product?.variants ?? []).map(variant => copying ? { ...variant, id: crypto.randomUUID(), sku: null } : variant));
   const [error, setError] = useState("");
@@ -86,14 +87,16 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     }
   }
 
+  const Title = onboarding ? "h2" : "h1";
   return <section className="product-editor">
     <header className="merchant-heading product-editor-heading">
       <div>
         <button type="button" className="merchant-back kat-action" onClick={close} disabled={busy || uploads > 0}><ArrowLeft aria-hidden="true" /> Voltar aos produtos</button>
-        <h2>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</h2>
+        <Title>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title>
       </div>
       {product && !copying && <span className="merchant-status" data-visible={product.visible}>{product.visible ? "Visível" : "Oculto"}</span>}
     </header>
+    <div className="product-editor-layout">
     <nav className="product-editor-nav" aria-label="Seções do editor">
       {sections.map(([key, label, Icon]) => <button key={key} type="button" aria-current={section === key ? "step" : undefined}
         onClick={() => setSection(key)}><Icon size={17} aria-hidden="true" />{key === "stock" && withOptions ? "Variações" : label}</button>)}
@@ -101,7 +104,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     <form className="product-editor-form" noValidate onSubmit={save}>
       <fieldset className="product-editor-section" data-section="identity" hidden={section !== "identity"} disabled={busy}>
         <legend>Informações do produto</legend>
-        <label>Nome <input name="name" required maxLength={120} defaultValue={copying ? `${product?.name.slice(0, 112)} (cópia)` : product?.name} /></label>
+        <label>Nome <input name="name" required maxLength={120} value={name} onChange={event => setName(event.target.value)} /></label>
         <label>Descrição <textarea name="description" rows={5} defaultValue={product?.description} /></label>
         <label>Categoria <select name="category" defaultValue={product?.category_id ?? ""}>
           <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
@@ -159,5 +162,16 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <button disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : product && !copying ? "Salvar alterações" : "Criar produto"}</button>
       </div>
     </form>
+    <aside className="product-editor-preview" aria-label="Prévia da capa">
+      <div className="product-preview-media">
+        {photos[0] ? <img src={photos[0]} alt="Capa do produto" /> : <Camera size={28} strokeWidth={1.5} aria-hidden="true" />}
+      </div>
+      <div className="product-preview-copy">
+        <span>Prévia da capa</span>
+        <strong>{name.trim() || "Produto sem nome"}</strong>
+        {!photos.length && <button type="button" onClick={() => setSection("photos")}>Adicionar foto</button>}
+      </div>
+    </aside>
+    </div>
   </section>;
 }
