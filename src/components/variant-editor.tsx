@@ -7,12 +7,13 @@ type Props = {
   db: SupabaseClient;
   shop: string;
   options: Variant[];
+  onUploadChange?: (busy: boolean) => void;
   onChange: Dispatch<SetStateAction<Variant[]>>;
 };
 
 const values = (input: string) => [...new Set(input.split(",").map(value => value.trim()).filter(Boolean))];
 
-export function VariantEditor({ db, shop, options, onChange }: Props) {
+export function VariantEditor({ db, shop, options, onChange, onUploadChange }: Props) {
   const [sizes, setSizes] = useState("");
   const [colors, setColors] = useState("");
   const [message, setMessage] = useState("");
@@ -51,7 +52,7 @@ export function VariantEditor({ db, shop, options, onChange }: Props) {
       <label>Estoque <input required type="number" min="0" value={option.stock} onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></label>
       <label>Preço em centavos <input type="number" min="0" value={option.price_cents ?? ""} onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : event.target.valueAsNumber })} /></label>
       {option.photo && <><img src={option.photo} width={72} height={72} alt={option.label} /><button type="button" onClick={() => update(option.id, { photo: null })}>Remover foto</button></>}
-      <MediaField db={db} shop={shop} area="product" onUploaded={([photo]) => update(option.id, { photo })} />
+      <MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />
       <button type="button" onClick={() => onChange(current => current.filter(item => item.id !== option.id))}>Remover variação</button>
     </fieldset>)}
   </fieldset>;

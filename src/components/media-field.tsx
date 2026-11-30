@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { uploadImage } from "../lib/media";
 
-export function MediaField({ db, shop, area, count = 1, onUploaded }: {
-  db: SupabaseClient; shop: string; area: "logo" | "product"; count?: number; onUploaded: (urls: string[]) => void;
+export function MediaField({ db, shop, area, count = 1, onUploaded, onUploadChange }: {
+  db: SupabaseClient; shop: string; area: "logo" | "product"; count?: number; onUploaded: (urls: string[]) => void; onUploadChange?: (busy: boolean) => void;
 }) {
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
@@ -16,6 +16,7 @@ export function MediaField({ db, shop, area, count = 1, onUploaded }: {
         if (!files.length) return;
         if (files.length > count) { setMessage(`Selecione até ${count} imagens.`); return; }
         setBusy(true);
+        onUploadChange?.(true);
         setMessage("Enviando…");
         const urls: string[] = [];
         try {
@@ -26,6 +27,7 @@ export function MediaField({ db, shop, area, count = 1, onUploaded }: {
         } finally {
           if (urls.length) onUploaded(urls);
           setBusy(false);
+          onUploadChange?.(false);
         }
       }} />
     </label><p role="status">{message}</p></div>;

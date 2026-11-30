@@ -17,9 +17,12 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [uploads, setUploads] = useState(0);
+  const updateUploads = (active: boolean) => setUploads(current => current + (active ? 1 : -1));
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || uploads) return;
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
@@ -40,7 +43,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   }
 
   return <section className="card">
-    <button type="button" className="merchant-back kat-action" onClick={close} disabled={busy}><ArrowLeft aria-hidden="true" /> Voltar aos produtos</button>
+    <button type="button" className="merchant-back kat-action" onClick={close} disabled={busy || uploads > 0}><ArrowLeft aria-hidden="true" /> Voltar aos produtos</button>
     <h2>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</h2>
     <form onSubmit={save}>
       <fieldset disabled={busy}>
@@ -57,7 +60,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset disabled={busy}>
         <legend>Fotos</legend>
-        {photos.length < 5 && <MediaField db={db} shop={shop} area="product" count={5 - photos.length}
+        {photos.length < 5 && <MediaField db={db} shop={shop} area="product" count={5 - photos.length} onUploadChange={updateUploads}
           onUploaded={urls => setPhotos(current => [...current, ...urls].slice(0, 5))} />}
         <div className="row">{photos.map((url, index) => <div className="merchant-photo" key={url}>
           <img src={url} width={80} height={80} alt={`Foto ${index + 1}`} />
@@ -67,10 +70,10 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset disabled={busy}>
         <legend>Estoque</legend>
-        <VariantEditor db={db} shop={shop} options={options} onChange={setOptions} />
+        <VariantEditor db={db} shop={shop} options={options} onChange={setOptions} onUploadChange={updateUploads} />
       </fieldset>
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy}>{busy ? "Salvando…" : "Salvar produto"}</button>
+      <button disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</button>
     </form>
   </section>;
 }
