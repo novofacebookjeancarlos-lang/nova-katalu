@@ -1,4 +1,4 @@
-import { AwsClient } from "aws4fetch";
+import { mediaStore } from "../lib/r2.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { publicDb } from "../lib/supabase";
 import { imageExtension, maxImageBytes } from "../lib/image-types";
@@ -6,7 +6,27 @@ import { imageExtension, maxImageBytes } from "../lib/image-types";
 const fail = (status: number, message: string) => Response.json({ message }, { status });
 
 export const Route = createFileRoute("/api/media")({
-  server: { handlers: { POST: async ({ request }) => {
+  server: { handlers: {
+    GET: async ({ request }) => {
+      const key = new URL(request.url).searchParams.get("key") ?? "";
+      const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+      if (!new RegExp(`^vitrina-media/${uuid}/(?:product|logo)/${uuid}\\.(?:jpg|png|webp|avif)$`, "i").test(key)) return fail(404, "Imagem não encontrada.");
+      const object = mediaStore();
+      if (!object) return fail(503, "Armazenamento de imagens indisponível.");
+      try {
+        const result = await object(key);
+        if (result.status === 404) return fail(404, "Imagem não encontrada.");
+        const type = result.headers.get("content-type") ?? "";
+        if (!result.ok || !imageExtension(type)) return fail(502, "Imagem indisponível.");
+        return new Response(result.body, { headers: {
+          "Content-Type": type, "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=31536000, immutable",
+        } });
+      } catch {
+        return fail(502, "Imagem indisponível.");
+      }
+    },
+    POST: async ({ request }) => {
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     const db = publicDb(token);
     if (!token || !db) return fail(401, "Entre para enviar imagens.");
@@ -26,11 +46,8 @@ export const Route = createFileRoute("/api/media")({
     const { data: owns } = await db.rpc("owns_store", { store: shop });
     if (!owns) return fail(403, "Loja indisponível.");
 
-    const { R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL } = process.env;
-    const base = R2_PUBLIC_URL?.replace(/\/+$/, "");
-    if (!R2_ACCOUNT_ID || !R2_BUCKET_NAME || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !base?.startsWith("https://")) {
-      return fail(503, "Armazenamento de imagens indisponível.");
-    }
+    const object = mediaStore();
+    if (!object) return fail(503, "Armazenamento de imagens indisponível.");
 
     const bytes = new Uint8Array(maxImageBytes);
     let length = 0;
@@ -49,11 +66,7 @@ export const Route = createFileRoute("/api/media")({
 
     const key = `vitrina-media/${shop}/${area}/${crypto.randomUUID()}.${extension}`;
     try {
-      const client = new AwsClient({
-        accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY, service: "s3", region: "auto",
-      });
-      const endpoint = `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${encodeURIComponent(R2_BUCKET_NAME)}/${key}`;
-      const result = await client.fetch(endpoint, {
+      const result = await object(key, {
         method: "PUT",
         body: bytes.buffer.slice(0, length),
         headers: { "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable" },
@@ -62,6 +75,8 @@ export const Route = createFileRoute("/api/media")({
     } catch {
       return fail(502, "Falha ao gravar imagem. Tente novamente.");
     }
-    return Response.json({ url: `${base}/${key}` });
+    const url = new URL("/api/media", request.url);
+    url.searchParams.set("key", key);
+    return Response.json({ url: url.href });
   } } },
 });

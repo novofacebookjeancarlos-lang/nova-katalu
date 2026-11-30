@@ -120,3 +120,5 @@ O painel aceita ZIP no formato documentado Katálu v1 e JSON sem fotos. A import
 ## Promoções, banner e atributos
 
 O editor e o importador permitem preço promocional abaixo do preço normal. A vitrine e o pedido usam o mesmo preço, com precedência para o preço específico da variação. A configuração da vitrine aceita banner com envio pelo R2. O editor de variações aceita um eixo personalizado além de tamanho e cor.
+
+O Worker serve os arquivos públicos do catálogo a partir do prefixo da Vitrina no R2. O deploy do Worker de homologação usa `--keep-vars` para preservar as variáveis configuradas no painel.
