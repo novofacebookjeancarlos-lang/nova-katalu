@@ -1,0 +1,22 @@
+import { timingSafeEqual } from "node:crypto";
+import { createFileRoute } from "@tanstack/react-router";
+import { asaas, settle, type Charge } from "../lib/asaas.server";
+export const Route = createFileRoute("/api/billing/webhook")({
+  server: { handlers: { POST: async ({ request }) => {
+    const expected = Buffer.from(process.env.ASAAS_WEBHOOK_TOKEN ?? "");
+    const supplied = Buffer.from(request.headers.get("asaas-access-token") ?? "");
+    if (expected.length < 24 || expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return new Response(null, { status: 401 });
+    try {
+      const body = await request.json();
+      if (typeof body.id !== "string" || typeof body.event !== "string") return new Response(null, { status: 400 });
+      if (!body.event.startsWith("PAYMENT_")) return new Response(null, { status: 204 });
+      const paymentId = body.payment?.id;
+      if (typeof paymentId !== "string" || !/^pay_[a-zA-Z0-9_]+$/.test(paymentId)) return new Response(null, { status: 400 });
+      const observedAt = new Date().toISOString();
+      const charge = await asaas<Charge>(`/payments/${paymentId}`);
+      if (charge.id !== paymentId) return new Response(null, { status: 502 });
+      await settle(body.id, charge, observedAt);
+      return new Response(null, { status: 204 });
+    } catch { return new Response(null, { status: 503 }); }
+  } } },
+});
