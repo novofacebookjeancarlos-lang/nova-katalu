@@ -41,7 +41,12 @@ export function FirstCatalog() {
       if (insertError) throw insertError;
       window.location.replace("/painel");
     } catch {
-      setError("Não foi possível iniciar seu catálogo. Confira se o endereço está disponível.");
+      // Um timeout pode ocorrer depois do INSERT: antes de pedir novo cadastro,
+      // consulte se o catálogo já foi criado para esta conta.
+      const { data: recovered } = await db.from("stores").select("id")
+        .eq("owner_id", session.user.id).limit(1).maybeSingle();
+      if (recovered) window.location.replace("/painel");
+      else setError("Não foi possível iniciar seu catálogo. Confira se o endereço está disponível.");
     } finally {
       setBusy(false);
     }
