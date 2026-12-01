@@ -17,8 +17,8 @@ export const sections = [
 ] as const;
 export type Section = (typeof sections)[number]["id"];
 
-export function Workspace({ section, ready, admin, onboardingStep, signOut, children }: {
-  section: Section; ready?: boolean; admin?: boolean; onboardingStep?: number; signOut?: () => void; children: ReactNode;
+export function Workspace({ section, ready, onboardingStep, signOut, children }: {
+  section: Section; ready?: boolean; onboardingStep?: number; signOut?: () => void; children: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -63,7 +63,6 @@ export function Workspace({ section, ready, admin, onboardingStep, signOut, chil
         <nav className="merchant-account-nav" aria-label="Conta">
           <a href="/checkout"><CreditCard aria-hidden="true" />Assinatura</a>
           <a href="/conta"><UserRound aria-hidden="true" />Minha conta</a>
-          {admin && <a href="/control"><Settings aria-hidden="true" />Control</a>}
           {signOut && <button type="button" onClick={() => { closeMenu(); signOut(); }}><LogOut aria-hidden="true" />Sair da conta</button>}
         </nav>
       </div>
