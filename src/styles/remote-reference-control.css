@@ -168,3 +168,11 @@
   .control-workspace .control-stage { padding: 1rem; }
   .control-workspace .control-sidebar { padding: 0 1rem .7rem; }
 }
+
+/* Blue-on-pale-blue secondary actions must pass WCAG AA text contrast. */
+.control-workspace .design-gallery-secondary {
+  color: #173c98;
+  background: #edf2ff;
+  border-color: #c5d7f6;
+}
+.control-workspace .design-gallery-secondary:hover { background: #e0eaff; }
