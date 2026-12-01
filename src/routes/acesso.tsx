@@ -32,6 +32,7 @@ function Access() {
     if (!db) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
+    const fullName = String(form.get("full_name") ?? "").trim();
     const password = String(form.get("password") ?? "");
     const origin = window.location.origin;
     setBusy(true);
@@ -48,7 +49,7 @@ function Access() {
         if (error) throw error;
         window.location.replace("/painel");
       } else if (modo === "cadastro") {
-        const {data,error} = await db.auth.signUp({email,password,options:{emailRedirectTo:`${origin}/painel`}});
+        const {data,error} = await db.auth.signUp({email,password,options:{emailRedirectTo:`${origin}/painel`, data:{full_name:fullName}}});
         if (error) throw error;
         if (data.session) window.location.replace("/painel");
         else setMessage("Enviamos um link de confirmação. Abra o e-mail para continuar.");
@@ -69,6 +70,11 @@ function Access() {
         <span className="remote-access-feature-icon"><Store size={24} aria-hidden="true" /></span>
         <h2>Seu negócio merece uma vitrine incrível.</h2>
         <p>Cadastre seus produtos, receba pedidos e acompanhe seu crescimento. Tudo em um só lugar.</p>
+        <div className="remote-access-sample" aria-hidden="true"><div className="remote-access-sample-top"><span>Seu painel de vendas</span><span>Hoje</span></div>
+          <div className="remote-access-sample-number">R$ 2.490,00 <span>↗</span></div>
+          <div className="remote-access-sample-bars"><span/><span/><span/><span/><span/><span/><span/></div>
+          <div className="remote-access-sample-foot"><span>Pedidos recebidos</span><strong>32</strong></div>
+        </div>
         <div className="remote-access-benefits"><span><ShieldCheck size={18} /> Uma plataforma completa</span><span><Store size={18} /> Sua loja, do seu jeito</span></div>
       </div>
       <div className="remote-access-orb" aria-hidden="true" />
@@ -85,6 +91,7 @@ function Access() {
         <h1>{modo === "cadastro" ? "Boas-vindas à Vitrina 👋" : modo === "entrar" ? "Bem-vindo de volta" : labels[modo]}</h1>
         <p className="remote-access-caption">{modo === "cadastro" ? "Crie sua conta e comece a montar a loja dos seus sonhos." : modo === "entrar" ? "Entre com suas informações para acessar seu espaço." : "Informe seus dados abaixo para continuar."}</p>
         {db ? <form className="remote-access-form" onSubmit={submit}>
+          {modo === "cadastro" && <label>Seu nome<input type="text" name="full_name" placeholder="Como podemos chamar você?" autoComplete="name" minLength={2} required /></label>}
           {modo !== "redefinir" && <label>E-mail<input type="email" name="email" placeholder="voce@empresa.com.br" autoComplete="email" required /></label>}
           {modo !== "recuperar" && <label>Senha<div className="remote-access-password">
             <input type={showPassword ? "text" : "password"} name="password" placeholder="Mínimo de 8 caracteres" minLength={8} autoComplete={modo==="entrar"?"current-password":"new-password"} required />
