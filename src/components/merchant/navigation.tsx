@@ -1,4 +1,5 @@
 import { BrandLink } from "../brand-link";
+import "../../styles/remote-workspace.css";
 import { ChartNoAxesColumn, UsersRound, CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -17,8 +18,8 @@ export const sections = [
 ] as const;
 export type Section = (typeof sections)[number]["id"];
 
-export function Workspace({ section, ready, admin, signOut, children }: {
-  section: Section; ready?: boolean; admin?: boolean; signOut?: () => void; children: ReactNode;
+export function Workspace({ section, ready, admin, onboardingStep, signOut, children }: {
+  section: Section; ready?: boolean; admin?: boolean; onboardingStep?: number; signOut?: () => void; children: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -26,7 +27,7 @@ export function Workspace({ section, ready, admin, signOut, children }: {
     if (expanded) main.current?.focus();
     setExpanded(false);
   };
-  return <div className="kat-workspace merchant-workspace">
+  return <div className="kat-workspace merchant-workspace" data-onboarding={onboardingStep !== undefined && onboardingStep < 7}>
     <aside className="kat-sidebar merchant-sidebar">
       <div className="merchant-sidebar-header">
         <BrandLink />
@@ -35,6 +36,15 @@ export function Workspace({ section, ready, admin, signOut, children }: {
         </button>
       </div>
       <div id="merchant-navigation" className="merchant-navigation" data-expanded={expanded}>
+        {onboardingStep !== undefined && onboardingStep < 7 && <div className="remote-onboard-rail">
+          <h2>Crie sua loja em poucos passos</h2>
+          <div className="remote-onboard-steps">{(["Cadastro","Informações","Personalização","Publicar"] as const).map((label,i) => {
+            const stage = onboardingStep <= 2 ? 1 : onboardingStep <= 4 ? 2 : 3;
+            return <div key={label} className="remote-onboard-step" data-current={i===stage} data-done={i<stage}>
+              <span>{i<stage ? "✓" : i+1}</span>{label}
+            </div>;
+          })}</div>
+        </div>}
         <nav aria-label="Operação da loja">
           <small className="merchant-nav-label">Gerenciar</small>
           {sections.filter(item => ready || item.id === "visao-geral").map(({ id, icon: Icon, label }) =>
