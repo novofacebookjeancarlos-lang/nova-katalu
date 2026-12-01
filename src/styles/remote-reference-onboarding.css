@@ -246,3 +246,20 @@
   .access-workspace .access-nav .access-mobile-brand { display: inline-flex; }
   .access-workspace .access-content { margin: 1.5rem auto; }
 }
+
+/* During onboarding mobile navigation is the stepper, not the merchant menu. */
+@media(max-width:940px) {
+  .merchant-workspace[data-onboarding=true] .merchant-menu { display: none; }
+  .merchant-workspace[data-onboarding=true] .merchant-navigation,
+  .merchant-workspace[data-onboarding=true] .merchant-navigation[data-expanded=false] {
+    display: flex;
+    min-height: 0;
+    margin-top: 0;
+    padding-bottom: .5rem;
+  }
+  .merchant-workspace[data-onboarding=true] .remote-onboard-rail {
+    display: block;
+    width: 100%;
+    padding: .1rem 0 .5rem;
+  }
+}
