@@ -18,13 +18,13 @@ export function BillingActivation({ db, slug, enabled }: {
       running = true;
       try {
         const { data: shop, error: shopError } = await db.from("stores")
-          .select("id").eq("slug", slug).maybeSingle();
+          .select("id,suspended_at").eq("slug", slug).maybeSingle();
         if (shopError || !shop) throw new Error("Catálogo indisponível.");
         const { data, error } = await db.from("subscriptions")
           .select("status,paid_until").eq("store_id", shop.id).maybeSingle();
         if (error) throw error;
         if (!valid) return;
-        const active = subscriptionAllowsAccess(data);
+        const active = !shop.suspended_at && subscriptionAllowsAccess(data);
         setState(active ? "active" : "pending");
         if (active) window.location.replace("/painel");
       } catch {
