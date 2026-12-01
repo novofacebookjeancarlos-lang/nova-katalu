@@ -1,3 +1,4 @@
+import { BrandLink } from "../components/brand-link";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect,useState,type FormEvent } from "react";
 import { useSession } from "../lib/session";
@@ -58,7 +59,7 @@ function Access() {
     } finally {setBusy(false);}
   }
 
-  return <main className="shell auth-shell"><a className="wordmark" href="/">Vitrina</a><h1>{labels[modo]}</h1>
+  return <main className="shell auth-shell"><BrandLink /><h1>{labels[modo]}</h1>
     {db ? <form className="card" onSubmit={submit}>
       {modo !== "redefinir" && <label>E-mail<input type="email" name="email" autoComplete="email" required /></label>}
       {modo !== "recuperar" && <label>Senha<input type="password" name="password" minLength={8} autoComplete={modo==="entrar"?"current-password":"new-password"} required /></label>}

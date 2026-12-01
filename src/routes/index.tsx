@@ -1,10 +1,10 @@
+import { BrandLink } from "../components/brand-link";
 import { createFileRoute } from "@tanstack/react-router";
-import { brand } from "../lib/brand";
-import { ArrowRight, Boxes, LayoutGrid, Store } from "lucide-react";
+import { ArrowRight, Boxes, LayoutGrid } from "lucide-react";
 export const Route = createFileRoute("/")({ component: Home });
 function Home() {
   return <><header className="site-nav kat-header">
-      <a className="kat-brand" href="/"><Store aria-hidden="true" />{brand.name}</a>
+      <BrandLink />
       <nav aria-label="Principal"><a href="/loja/demonstracao">Ver catálogo</a><a className="kat-outline" href="/acesso">Entrar</a></nav>
     </header>
     <main><section className="kat-hero">
@@ -25,7 +25,7 @@ function Home() {
     <section className="shell landing-block" id="planos">
       <h2>Um plano mensal para publicar sua loja</h2>
       <p>Preço de homologação. A oferta comercial será definida antes do lançamento.</p>
-      <div className="card"><h3>Vitrina Mensal</h3><p>Catálogo público, quatro layouts, carrinho e painel para organizar seus produtos.</p><a className="button" href="/acesso?modo=cadastro">Criar conta</a></div>
+      <div className="card"><h3>Use Link Mensal</h3><p>Catálogo público, cinco layouts, carrinho e painel para organizar seus produtos.</p><a className="button" href="/acesso?modo=cadastro">Criar conta</a></div>
       <table className="plan-table"><caption>Formas de receber pedidos</caption><thead><tr><th scope="col">Recurso</th><th scope="col">Catálogo</th><th scope="col">Loja virtual</th></tr></thead><tbody>
         <tr><th scope="row">Vitrine e variações</th><td>Sim</td><td>Sim</td></tr>
         <tr><th scope="row">Pedido pelo WhatsApp</th><td>Sim</td><td>Opcional</td></tr>
@@ -39,5 +39,5 @@ function Home() {
       <details><summary>Como funciona a assinatura de teste?</summary><p>A cobrança em sandbox usa dados fictícios e a publicação é liberada quando o provedor confirma a mensalidade.</p></details>
     </section>
     </main>
-    <footer className="site-nav"><a href="/">{brand.name}</a><nav aria-label="Informações"><a href="/termos">Termos de homologação</a><a href="/privacidade">Privacidade</a></nav></footer></>;
+    <footer className="site-nav"><BrandLink /><nav aria-label="Informações"><a href="/termos">Termos de homologação</a><a href="/privacidade">Privacidade</a></nav></footer></>;
 }

@@ -1,3 +1,4 @@
+import { BrandLink } from "../brand-link";
 import { CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -26,7 +27,7 @@ export function Workspace({ section, ready, admin, signOut, children }: {
   return <div className="kat-workspace merchant-workspace">
     <aside className="kat-sidebar merchant-sidebar">
       <div className="merchant-sidebar-header">
-        <a className="kat-brand" href="/">vitrina<span>.</span></a>
+        <BrandLink />
         <button className="merchant-menu" type="button" aria-expanded={expanded} aria-controls="merchant-navigation" onClick={() => setExpanded(!expanded)}>
           <Menu aria-hidden="true" /> Menu
         </button>

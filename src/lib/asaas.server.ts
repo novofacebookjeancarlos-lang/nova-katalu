@@ -2,15 +2,15 @@ import { createClient } from "@supabase/supabase-js";
 
 export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; invoiceUrl?: string };
 export function adminDb() {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Banco da Vitrina indisponível.");
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Banco da Use Link indisponível.");
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
 export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
   const key = process.env.ASAAS_SANDBOX_KEY;
-  if (!key) throw new Error("Configure a conta sandbox da Vitrina.");
+  if (!key) throw new Error("Configure a conta sandbox da Use Link.");
   const response = await fetch(`https://api-sandbox.asaas.com/v3${path}`, {
-    ...init, signal: AbortSignal.timeout(15000), headers: { access_token: key, "User-Agent": "Vitrina/0.1", "Content-Type": "application/json" },
+    ...init, signal: AbortSignal.timeout(15000), headers: { access_token: key, "User-Agent": "UseLink/0.1", "Content-Type": "application/json" },
   });
   if (!response.ok) throw new Error(`Asaas respondeu HTTP ${response.status}.`);
   return response.json() as Promise<T>;
