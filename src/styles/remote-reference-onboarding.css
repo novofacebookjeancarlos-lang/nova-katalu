@@ -263,3 +263,33 @@
     padding: .1rem 0 .5rem;
   }
 }
+
+/* Four stages must fit within a 390px viewport without clipping the last circle.
+   The current stage retains its label; completed/future stages keep numbered circles. */
+@media(max-width:430px) {
+  .merchant-workspace[data-onboarding=true] .remote-onboard-steps {
+    display:flex;
+    width:100%;
+    min-width:0;
+    justify-content:space-between;
+    gap:.35rem;
+  }
+  .merchant-workspace[data-onboarding=true] .remote-onboard-step {
+    flex:1 1 0;
+    min-width:0;
+    gap:.25rem;
+    justify-content:center;
+    font-size:0;
+    white-space:nowrap;
+  }
+  .merchant-workspace[data-onboarding=true] .remote-onboard-step[data-current=true] {
+    flex:1.7 1 0;
+    font-size:.7rem;
+  }
+  .merchant-workspace[data-onboarding=true] .remote-onboard-step span {
+    flex:none;
+    font-size:.74rem;
+    width:28px;
+    height:28px;
+  }
+}
