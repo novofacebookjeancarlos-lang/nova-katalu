@@ -36,6 +36,10 @@ async function ready() {
       };
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
+        if (key === "stores" && route.request().method() === "PATCH") {
+          Object.assign(fixtures.stores[0], route.request().postDataJSON());
+          return route.fulfill({ status: 204 });
+        }
         return route.fulfill({json: fixtures[key] ?? false});
       });
       await page.goto(base + "/painel");
@@ -112,6 +116,20 @@ async function ready() {
         assert.ok((await field.boundingBox()).width >= 200, path + " tem campo estreito");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path + " tem rolagem lateral");
       }
+      fixtures.stores[0].onboarding_step = 2;
+      await page.goto(base + "/painel");
+      await page.getByRole("heading", { name: "Vamos começar" }).waitFor();
+      await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Loja retomável");
+      await page.getByRole("button", { name: "Salvar e continuar" }).click();
+      await page.getByRole("heading", { name: "Escolha sua tipografia" }).waitFor();
+      const currentStage = page.locator('[aria-current="step"]');
+      if (await currentStage.isVisible()) assert.match(await currentStage.innerText(), /Personalização/);
+      await page.reload();
+      await page.getByRole("heading", { name: "Escolha sua tipografia" }).waitFor();
+      await page.getByRole("button", { name: "Voltar", exact: true }).click();
+      await page.getByRole("heading", { name: "Vamos começar" }).waitFor();
+      assert.equal(await page.getByRole("textbox", { name: "Nome", exact: true }).inputValue(), "Loja retomável");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.close();
       console.log(width+"px: overview, axe, new product, active navigation, orders, product list, configuration, categories, import, access, account and checkout passed");
     }

@@ -48,8 +48,8 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     </header>
     <div className="kat-content-inner merchant-content-inner">
       {loading ? <p role="status">Carregando lojas…</p> : <>
-        {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} onPublished={draft => {
-          setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step: 7 } : item));
+        {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} onSaved={(draft, onboarding_step) => {
+          setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <section className="card">
             <h1>{store ? "Acesso à loja" : "Crie sua primeira loja"}</h1>

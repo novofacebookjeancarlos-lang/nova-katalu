@@ -19,8 +19,8 @@ import type { Category, MerchantProduct } from "./types";
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
 
 
-export function ShopEditor({ db, store, section, newProduct, onPublished }: {
-  db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; onPublished: (theme: Theme) => void;
+export function ShopEditor({ db, store, section, newProduct, onSaved }: {
+  db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; onSaved: (theme: Theme, step: number) => void;
 }) {
   const creatingProduct = section === "produtos" && newProduct;
   const navigate = useNavigate({ from: "/painel" });
@@ -28,7 +28,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
   const [savingStep, setSavingStep] = useState(false);
   const [uploading, setUploading] = useState(0);
   const trackUpload = (busy: boolean) => setUploading(count => count + (busy ? 1 : -1));
-  const [step, setStep] = useState(Math.max(2, store.onboarding_step));
+  const step = Math.max(2, store.onboarding_step);
   const [products, setProducts] = useState<MerchantProduct[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -50,7 +50,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
     try {
       const { error } = await db.from("stores").update({ draft: theme, onboarding_step: next }).eq("id", store.id);
       if (error) setStatus(error.message);
-      else { setStep(next); setStatus("Configuração salva."); }
+      else { onSaved(theme, next); setStatus("Configuração salva."); }
     } catch {
       setStatus("Não foi possível salvar a etapa. Tente novamente.");
     } finally {
@@ -63,7 +63,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
     if (saved.error) { setStatus(saved.error.message); return; }
     const { error } = await db.rpc("publish_store", { shop: store.id });
     if (error) setStatus(error.message);
-    else { setStep(7); onPublished(theme); setStatus("Loja publicada."); }
+    else { onSaved(theme, 7); setStatus("Loja publicada."); }
   }
 
   return <>

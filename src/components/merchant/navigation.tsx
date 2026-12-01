@@ -39,7 +39,7 @@ export function Workspace({ section, ready, admin, onboardingStep, signOut, chil
           <h2>Crie sua loja em poucos passos</h2>
           <div className="remote-onboard-steps">{(["Cadastro","Informações","Personalização","Publicar"] as const).map((label,i) => {
             const stage = onboardingStep <= 2 ? 1 : onboardingStep <= 4 ? 2 : 3;
-            return <div key={label} className="remote-onboard-step" data-current={i===stage} data-done={i<stage}>
+            return <div key={label} className="remote-onboard-step" aria-current={i === stage ? "step" : undefined} data-current={i===stage} data-done={i<stage}>
               <span>{i<stage ? "✓" : i+1}</span>{label}
             </div>;
           })}</div>

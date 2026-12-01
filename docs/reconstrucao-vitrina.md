@@ -19,3 +19,5 @@ A documentação prévia descreve a análise de 25 capturas. Nesta revisão, o Z
 ## Referência recebida e onboarding
 
 Conferidos os 25 PNGs. As telas 10–19 mostram progresso, campos em área central e estados de formulário. A Vitrina aplicou esses padrões ao fluxo próprio com indicação da etapa, retorno persistido, estado de salvamento e espera por uploads pendentes. As etapas e o contrato de publicação existentes permanecem compatíveis.
+
+O progresso do formulário e da barra lateral agora vem do mesmo registro da loja. A verificação com Playwright cobre avanço, recarga, retorno e recuperação do nome do rascunho, em desktop e celular, com respostas do Supabase simuladas.
