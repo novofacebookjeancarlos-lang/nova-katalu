@@ -74,3 +74,14 @@ Comando, resultado, SHA do commit, migração aplicada ou não aplicada, links p
 - O Control usa `control_metrics()` para lojas cadastradas, assinaturas ativas e receita efetivamente paga nos últimos 30 dias, sem somar apenas os 200 itens exibidos. A função nega acesso a quem não é administrador da plataforma.
 - A migração `202612010009_control_metrics.sql` é **somente código de revisão**, ainda não aplicada ao banco hospedado.
 - Não se confundir com conclusão das fases F2-F4: permanecem pendentes homologação Asaas Sandbox, autenticação e MFA fortes do Control, indicadores por período avançados, paginação no servidor e suporte.
+
+## Lote de implementação avançada — 01/12/2026
+- **Migrações aplicadas ao Supabase NOVO `kzimrbknxnmczssirguu`:** `one_store_and_inclusive_expiry`, `inclusive_billing_coverage`, `asaas_customer_creation_guard`, `control_metrics`, `choose_sales_mode`. Aplicadas individualmente via Supabase e verificadas no histórico; índice único, coluna de reserva e funções presentes.
+- A base de destino tinha uma loja, uma assinatura, nenhuma cobrança e zero proprietário com lojas duplicadas antes da aplicação. Não foram copiados dados da Katálu original.
+- **Migrações ainda não aplicadas:** `202612010011_store_members_foundation.sql` (membros/papéis de loja) e `202612010012_commerce_oauth_foundation.sql` (credenciais criptografadas, estado OAuth). Exigem CI verde e homologação de RLS antes da aplicação.
+- **Cobrança:** conciliação paginada com falha explícita em limite operacional; preço definido no servidor; contratação de loja virtual bloqueada por padrão; cadastro de cobrança exige e-mail confirmado.
+- **Onboarding:** escolha de catálogo vs loja virtual por RPC com autorização e restrição antes de assinatura, recuperação de criação da primeira loja após erro de rede.
+- **Mercado Pago e Melhor Envio:** infraestrutura de OAuth por lojista em branch, tokens AES-256-GCM, estado de uso único e isolamento no banco. Feature `ENABLE_COMMERCE_OAUTH=false` até homologação e configuração dos aplicativos no servidor.
+- **Control:** indicadores globais em SQL seguro; permanece pendente paginação do cadastro, suporte, MFA, auditoria abrangente e métricas segmentadas.
+- **Observabilidade:** não considerar o checkout e-commerce pronto; pagamento do cliente, cotação real de frete, renovação de credenciais e webhooks ainda dependem de implementação/teste completo.
+- O último CI completamente verde pode corresponder a commit anterior; conferir SHA exato antes de promover. Não foi feito merge da branch nem deploy Cloudflare.
