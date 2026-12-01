@@ -118,6 +118,11 @@ async function ready() {
       fixtures.subscriptions = [];
       await page.reload();
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      if (width === 390) {
+        assert.equal(await page.getByRole("button", { name: "Menu", exact: true }).count(), 0);
+        assert.equal(await page.locator(".remote-onboard-steps").isVisible(), true,
+          "etapas precisam estar visíveis no celular sem abrir menu");
+      }
       if (width === 1440) {
         const railColor = await page.locator(".merchant-sidebar").evaluate(element => getComputedStyle(element).backgroundColor);
         assert.equal(railColor, "rgb(23, 60, 152)", "barra lateral precisa manter o azul da referência");
