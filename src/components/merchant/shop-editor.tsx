@@ -106,7 +106,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
       update={values => setTheme(current => ({ ...current, ...values }))} />}
     {salesMode === "storefront" &&
-      ((step === 6 && subscriptionActive) || (step === 7 && section === "configuracao")) &&
+      (step === 6 || (step === 7 && section === "configuracao")) &&
       <MerchantIntegrations db={db} storeId={store.id} />}
     {step < 6 && <OnboardingSteps db={db} storeId={store.id} salesMode={salesMode} onSalesModeChange={chooseMode}
       theme={theme} step={step} saving={savingStep || savingMode} uploading={uploading} trackUpload={trackUpload}
