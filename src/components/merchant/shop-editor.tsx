@@ -16,6 +16,7 @@ import { Inventory } from "./inventory";
 import { Categories } from "./categories";
 import { CatalogImport } from "./catalog-import";
 import type { Category, MerchantProduct } from "./types";
+import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
 
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
 
@@ -104,6 +105,9 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <Overview slug={store.slug} products={products} orders={orders} />}
     {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
       update={values => setTheme(current => ({ ...current, ...values }))} />}
+    {salesMode === "storefront" &&
+      ((step === 6 && subscriptionActive) || (step === 7 && section === "configuracao")) &&
+      <MerchantIntegrations db={db} storeId={store.id} />}
     {step < 6 && <OnboardingSteps db={db} storeId={store.id} salesMode={salesMode} onSalesModeChange={chooseMode}
       theme={theme} step={step} saving={savingStep || savingMode} uploading={uploading} trackUpload={trackUpload}
       update={values => setTheme(current => ({ ...current, ...values }))}
