@@ -229,3 +229,20 @@
 @media(max-width:940px) {
   .merchant-workspace[data-onboarding=true] .merchant-sidebar::after { display: none; }
 }
+
+/* Visual QA at 1920px found legacy access layout centering its rail content
+   vertically and leaking the mobile logo into desktop navigation. */
+.access-workspace .access-rail { justify-content: flex-start; }
+.access-workspace .access-rail-content {
+  margin-top: clamp(1.5rem, 4vw, 3.75rem);
+}
+.access-workspace .access-home { margin-top: auto; }
+.access-workspace .access-content {
+  align-self: start;
+  margin: clamp(3.5rem, 6vw, 6rem) auto 1rem;
+}
+.access-workspace .access-nav .access-mobile-brand { display: none; }
+@media(max-width:47rem) {
+  .access-workspace .access-nav .access-mobile-brand { display: inline-flex; }
+  .access-workspace .access-content { margin: 1.5rem auto; }
+}
