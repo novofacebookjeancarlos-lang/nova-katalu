@@ -2,6 +2,9 @@
 
 ## Decisões de aplicação
 
+**Contrato aprovado de construção — v1 (2026-12-01):** seguir [o plano executável](plano-acao-execucao.md) para as fases e testes. Cada conta de lojista controla uma única loja/catálogo (unicidade no banco), apesar de cada loja ser um tenant independente. A expansão para múltiplas lojas por conta é futura, e o botão de criar/trocar loja não é uma opção de operação. O cadastro e a pré-configuração do catálogo devem ocorrer antes do pagamento; a publicação depende de confirmação do provedor e de ao menos um produto visível. O campo `paid_until` representa o último dia de acesso inclusive, no fuso `America/Sao_Paulo`. Esta decisão prevalece sobre seções legadas inconsistentes; registrar migrações e testes antes da alteração de produção.
+
+
 - Este documento rege a arquitetura, o produto, a segurança e a revisão. O [AGENTS.md](../AGENTS.md) é o ponto de entrada obrigatório. A especificação original, com todos os IDs, está abaixo.
 - Prioridade atual: fundação e estrutura. Preserve os fluxos em homologação. O acabamento visual será retomado após a estrutura.
 - Cloudflare Workers, R2 para imagens e Supabase para banco e autenticação são as escolhas já adotadas. Use apenas um provedor de armazenamento para as novas imagens.
