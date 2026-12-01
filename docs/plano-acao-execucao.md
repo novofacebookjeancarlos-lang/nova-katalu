@@ -18,9 +18,9 @@
 | Fase | Entregável real | Aceite obrigatório | Estado |
 |---|---|---|---|
 | F0 — Integridade | CI verde, estado de branches, banco inventariado, ambientes separados, plano e critérios de arquitetura | `npm ci`, typecheck, testes, build e Playwright em CI | **em execução** |
-| F1 — Contratos | Conta/loja única, vencimento inclusivo, migrações seguras, teste de isolamento | índice no banco, teste de duplicação, vencimento e criação inicial | **implementado na branch, ainda não homologado** |
-| F2 — Identidade | Cadastro, verificação de e-mail, perfil, onboarding pré-pagamento e reentrada | teste ponta a ponta: novo usuário, rascunho, retomada, pagamento pendente | pendente |
-| F3 — Cobrança SaaS | Asaas adapter único, webhook autenticado, idempotência, reconciliação, suspensão e renovação | sandbox: pago, atraso, estorno, retry, eventos fora de ordem | pendente |
+| F1 — Contratos | Conta/loja única, vencimento inclusivo, migrações seguras, teste de isolamento | índice no banco, teste de duplicação, vencimento e criação inicial | **implementado com migrações/testes locais; banco hospedado não alterado** |
+| F2 — Identidade | Cadastro, verificação de e-mail, perfil, onboarding pré-pagamento e reentrada | teste ponta a ponta: novo usuário, rascunho, retomada, pagamento pendente | **parcial: rota primeira loja e rascunho pré-pagamento** |
+| F3 — Cobrança SaaS | Asaas adapter único, webhook autenticado, idempotência, conciliação, suspensão e renovação | sandbox: pago, atraso, estorno, retry, eventos fora de ordem | **parcial: pagador sandbox automático com reserva idempotente; sem homologação Asaas E2E** |
 | F4 — Control | Layout distinto, guarda forte, métricas SQL por período, clientes, catálogos, assinaturas, suporte e auditoria | admin autorizado, não-admin bloqueado, paginação no banco, testes MFA e sessão de suporte | pendente |
 | F5 — Painel lojista | Rotas por feature; CRUD de produtos, categorias, estoque, pedidos, clientes e relatórios; UX consistente | CRUD real autenticado, sem leitura de dados de outra loja | pendente |
 | F6 — Catálogo | Busca, carrinho, WhatsApp, fotos R2, importação, compartilhamento, publicação e domínios | pedido, public API segura, mídia e estoque com conta de teste | pendente |
@@ -58,7 +58,11 @@ Critérios de arquitetura: no máximo 300 linhas por arquivo autoral (componente
 - No estado encontrado: 13 tabelas, 1 loja, 3 produtos, 12 variantes; nenhuma linha em `platform_admins`.
 - `main` CI falhou esperando `Nova loja` em sessão com loja já existente. `npm ci`, `npm run check`, `npm test`, `npm run build` passaram naquele run, não nesta branch.
 - A implementação existente já possui RLS básica e FK composta em catálogo, mas ainda usa `owns_store`, sem membros/papéis.
-- **Neste primeiro lote:** índice único `stores.owner_id`, vencimento inclusivo em `shop_available` e `publish_store`, ajuste no painel para não selecionar múltiplas lojas e teste de fluxo inicial separado. Aplicação no Supabase hospedado e CI ainda dependem de validação.
+- **Primeiro lote na branch:** índice único `stores.owner_id`, vencimento inclusivo em `shop_available`, `publish_store` e `apply_billing_snapshot`, rota `/onboarding` isolada do painel, pré-configuração anterior ao pagamento, polling de ativação e teste de acesso no último dia pago.
+- **Cobrança SaaS Sandbox:** removida exigência de ID manual do cliente Asaas; backend consulta/cria pagador por `externalReference`, com reserva de criação no banco e recuperação antes de nova tentativa. Nova coluna `customer_creating_since`; entradas inválidas devolvem 4xx. Falta validação ponta a ponta com Asaas e documentação dos dois preços comerciais.
+- **Qualidade contínua:** GitHub Actions executa verificação de arquivos autorais alterados com máximo de 300 linhas. A dívida anterior deve ser refatorada em fases.
+- **Evidência intermediária:** GitHub Actions run 46732286200 aprovado com typecheck, testes de banco, build, Playwright e segurança para o commit `80b90857` (antes dos ajustes de pagador Asaas). Builds posteriores precisam de confirmação independente.
+- Aplicação no Supabase hospedado, deploy Cloudflare e teste de cobrança real **não executados**.
 - Não afirmar que pagamentos da loja, frete ou suporte estão prontos: não estão.
 
 ## Evidências exigidas por lote
