@@ -202,3 +202,30 @@
   .merchant-workspace[data-onboarding=true] .remote-onboard-step span { width: 29px; height: 29px; }
   .merchant-workspace[data-onboarding=true] .onboarding-step { max-width: 100%; }
 }
+
+/* Discrete original halftone globe motif, not the Remote/Mobbin artwork. */
+.access-workspace .access-rail::after,
+.merchant-workspace[data-onboarding=true] .merchant-sidebar::after {
+  content: "";
+  position: absolute;
+  left: -60px;
+  bottom: -155px;
+  width: 375px;
+  height: 290px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .62;
+  background: radial-gradient(circle, #4b91ff 0 40%, transparent 44%) 0 0 / 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse, black 48%, transparent 72%);
+  mask-image: radial-gradient(ellipse, black 48%, transparent 72%);
+  transform: rotate(-21deg) skewX(-13deg);
+}
+.access-workspace .access-rail > *,
+.merchant-workspace[data-onboarding=true] .merchant-sidebar-header,
+.merchant-workspace[data-onboarding=true] .merchant-navigation {
+  position: relative;
+  z-index: 1;
+}
+@media(max-width:940px) {
+  .merchant-workspace[data-onboarding=true] .merchant-sidebar::after { display: none; }
+}
