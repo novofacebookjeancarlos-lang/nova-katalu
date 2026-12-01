@@ -136,3 +136,9 @@ O Worker serve os arquivos públicos do catálogo a partir do prefixo da Vitrina
 Clientes tem cadastro, busca por nome, edição e exclusão de contatos por loja. Telefone, quando informado, é único dentro da loja. A lista mostra até 100 resultados por busca. Pedidos existentes continuam com o nome registrado no momento da compra. Vínculo de pedidos a contatos e exportação de dados seguem pendentes.
 
 Faturamento apresenta valor bruto, número de pedidos e ticket médio por período e canal. Considera pedidos WhatsApp confirmados e online pagos, com cancelados fora do agregado. Custos, lucro e integração online completa seguem pendentes. Os testes locais cobrem DAD-03, DAD-04, DAD-06 e SEG-12 para unicidade por loja, leitura e alterações isoladas e total antes e depois do cancelamento.
+
+## Contatos vinculados, exportação e margem
+
+- DAD-03. O lojista vincula explicitamente contatos aos pedidos; o banco rejeita vínculos de outras lojas. Excluir um contato remove o vínculo e preserva o pedido.
+- SEG-12. O CSV inclui nome, telefone e e-mail da loja selecionada. O arquivo é preparado no navegador com proteção contra fórmulas em células.
+- DAD-04 e PED-01. O custo unitário é opcional. O servidor captura o custo total no momento da criação do pedido. A margem bruta usa pedidos pagos ou confirmados e exclui cancelados. Pedidos antigos ou sem custo continuam no faturamento e ficam fora da margem. Taxas, frete e impostos não entram nessa estimativa.

@@ -32,7 +32,7 @@ async function ready() {
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
         products: [{id:"p",name:"Vaso",photos:[],price_cents:5000,visible:true,variants:[]}],
         orders: [], categories: [], customers: [],
-        sales_summary: [{ channel: "whatsapp", order_count: 1, total_cents: 6000 }],
+        sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);

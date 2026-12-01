@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { exportCustomers } from "./export-customers";
+
 type Customer = { id: string; name: string; phone: string | null; email: string | null };
 
 export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
@@ -62,6 +64,13 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
     } finally { setBusy(false); }
   }
 
+  async function download() {
+    setBusy(true); setError("");
+    try { await exportCustomers(db, shop); }
+    catch { setError("Não foi possível exportar os contatos."); }
+    finally { setBusy(false); }
+  }
+
   return <section className="card">
     <h2>{editing ? "Editar cliente" : "Novo cliente"}</h2>
     <form key={editing?.id ?? formVersion} onSubmit={save} className="form-grid">
@@ -74,6 +83,7 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
     {error && <p role="alert">{error}</p>}
     <p role="status">{notice}</p>
     <h2>Contatos da loja</h2>
+    <button type="button" disabled={busy} onClick={() => void download()}>Exportar contatos em CSV</button>
     <form className="row" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
       <label>Buscar por nome <input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label><button>Buscar</button>
     </form>

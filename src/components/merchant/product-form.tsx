@@ -73,10 +73,11 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     setBusy(true);
     setError("");
     try {
-      const result = await db.rpc("save_catalog_product_offer", {
+      const result = await db.rpc("save_catalog_product_cost", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),
         promotional_price: form.get("promotion") === "" ? null : Math.round(Number(form.get("promotion")) * 100),
+        product_cost: form.get("cost") === "" ? null : Math.round(Number(form.get("cost")) * 100),
         product_sku: form.get("sku"), product_barcode: form.get("barcode"),
         product_price: Math.round(Number(form.get("price")) * 100), photo_urls: photos,
         options: withOptions ? options : [{ ...simpleVariant, sku: copying ? null : simpleVariant?.sku, id: defaultVariantId, label: "Padrão", stock: Number(form.get("stock")) }],
@@ -142,6 +143,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <div className="form-grid">
           <label>Preço (R$) <span aria-hidden="true">*</span> <input name="price" type="number" min="0" max="21474836.47" step="0.01" required
             value={price} onChange={event => setPrice(event.target.value)} /></label>
+          <label>Custo unitário (R$) <input name="cost" type="number" min="0" max="21474836.47" step="0.01"
+            defaultValue={product?.cost_cents == null ? "" : (product.cost_cents / 100).toFixed(2)} /></label>
           <label>Preço promocional (R$) <input name="promotion" type="number" min="0" max="21474836.47" step="0.01"
             value={promotion} onChange={event => setPromotion(event.target.value)} /></label>
         </div>
