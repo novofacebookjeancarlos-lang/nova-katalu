@@ -22,6 +22,21 @@ async function ready() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
     for (const width of [1440, 1024, 768, 390]) {
+      const guest = await browser.newPage({ viewport: { width, height: 900 } });
+      await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
+      for (const [mode, heading, output] of [
+        ["entrar", "Acesse seu painel", "login"],
+        ["cadastro", "Crie sua conta", "cadastro"],
+        ["recuperar", "Recupere sua senha", "recuperar"],
+      ]) {
+        await guest.goto(base + "/acesso?modo=" + mode);
+        await guest.getByRole("heading", { name: heading }).waitFor();
+        assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth), width, output + " com rolagem lateral");
+        await guest.addScriptTag({ content: axe.source });
+        assert.deepEqual(await guest.evaluate(async () => (await axe.run()).violations.map(item=>item.id)), []);
+        if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
+      }
+      await guest.close();
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
