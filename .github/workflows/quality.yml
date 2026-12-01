@@ -99,7 +99,7 @@ jobs:
         run: npm run build
       - name: Implantar somente vitrina-homologacao preservando variáveis
         if: steps.access.outputs.enabled == 'true'
-        run: npx wrangler deploy --name vitrina-homologacao --keep-vars
+        run: npx wrangler deploy --config .output/server/wrangler.json --name vitrina-homologacao --keep-vars
       - name: Verificar página de homologação publicada
         if: steps.access.outputs.enabled == 'true'
         run: |
