@@ -133,9 +133,9 @@ async function ready() {
       const currentStage = page.locator('[aria-current="step"]');
       if (await currentStage.isVisible()) assert.match(await currentStage.innerText(), /Personalização/);
       await page.reload();
-      await page.getByRole("heading", { name: "Escolha sua tipografia" }).waitFor();
+      await page.getByRole("heading", { name: "Encontre o estilo da sua marca" }).waitFor();
       await page.getByRole("button", { name: "Voltar", exact: true }).click();
-      await page.getByRole("heading", { name: "Vamos começar" }).waitFor();
+      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
       assert.equal(await page.getByRole("textbox", { name: /Nome da loja/ }).inputValue(), "Loja retomável");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.goto(base + "/loja/demonstracao");
