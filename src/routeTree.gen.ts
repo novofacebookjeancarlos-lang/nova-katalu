@@ -15,6 +15,7 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContaRouteImport } from './routes/conta'
 import { Route as ControlRouteImport } from './routes/control'
 import { Route as PainelRouteImport } from './routes/painel'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
@@ -53,6 +54,11 @@ const ControlRoute = ControlRouteImport.update({
 const PainelRoute = PainelRouteImport.update({
   id: '/painel',
   path: '/painel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
@@ -162,6 +171,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/control'
     | '/painel'
+    | '/onboarding'
     | '/privacidade'
     | '/termos'
     | '/api/media'
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/control'
     | '/painel'
+    | '/onboarding'
     | '/privacidade'
     | '/termos'
     | '/api/media'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/control'
     | '/painel'
+    | '/onboarding'
     | '/privacidade'
     | '/termos'
     | '/api/media'
@@ -214,6 +226,7 @@ export interface RootRouteChildren {
   ContaRoute: typeof ContaRoute
   ControlRoute: typeof ControlRoute
   PainelRoute: typeof PainelRoute
+  OnboardingRoute: typeof OnboardingRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   TermosRoute: typeof TermosRoute
   ApiMediaRoute: typeof ApiMediaRoute
@@ -266,6 +279,13 @@ declare module '@tanstack/react-router' {
       path: '/painel'
       fullPath: '/painel'
       preLoaderRoute: typeof PainelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidade': {
@@ -353,6 +373,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContaRoute: ContaRoute,
   ControlRoute: ControlRoute,
   PainelRoute: PainelRoute,
+  OnboardingRoute: OnboardingRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   TermosRoute: TermosRoute,
   ApiMediaRoute: ApiMediaRoute,
