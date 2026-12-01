@@ -72,6 +72,13 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.deepEqual((await db.query("select name,visible from products where sku='BRUMA'")).rows, [{ name: "Bruma", visible: false }]);
   await assert.rejects(db.query(`select publish_store('${shop}')`), /Confirme/);
   await db.exec("reset role");
+  const claimCustomer = () => db.query(`update subscriptions
+    set customer_creating_since = now()
+    where store_id = $1 and customer_ref is null
+      and customer_creating_since is null returning store_id`, [shop]);
+  assert.equal((await claimCustomer()).rows.length, 1);
+  assert.equal((await claimCustomer()).rows.length, 0, "reserva duplicada de pagador");
+  await db.exec("update subscriptions set customer_creating_since = null");
   const settle = (event, outcome, moment = observation) => db.query("select apply_billing_snapshot($1,'sub_test','pay_test',2990,$2,$3,$4)", [event, date, outcome, moment]);
   await settle("paid","paid");
   const expectedExpiry = (await db.query("select (($1::date + interval '1 month')::date - 1) as last_day", [date])).rows[0].last_day;
