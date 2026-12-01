@@ -1,0 +1,204 @@
+/* Authentication and merchant onboarding, matching references 02–23. */
+.access-workspace {
+  grid-template-columns: minmax(285px, 33.333%) minmax(0,1fr);
+  background: var(--ref-canvas);
+}
+.access-workspace .access-rail {
+  position: relative;
+  overflow: hidden;
+  background: var(--ref-rail);
+  padding: clamp(30px, 3.5vw, 56px);
+}
+.access-workspace .access-rail-content { position: relative; z-index: 1; }
+.access-workspace .access-rail-content > p {
+  margin: 0 0 2.5rem;
+  max-width: 17ch;
+  font-size: clamp(1.4rem, 2vw, 1.85rem);
+  line-height: 1.45;
+  font-weight: 550;
+  letter-spacing: -.025em;
+}
+.access-workspace .access-graphic {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  min-height: 150px;
+}
+.access-workspace .access-window {
+  box-shadow: none;
+  border: 1px solid #d8e3f8;
+  background: #fff;
+  border-radius: 10px;
+}
+.access-workspace .access-tile { border-radius: 9px; }
+.access-workspace .access-main { background: var(--ref-canvas); }
+.access-workspace .access-content { width: min(100%, 33rem); }
+.access-workspace .access-heading { text-align: center; margin: 0 0 2.5rem; }
+.access-workspace .access-heading h1 {
+  margin: .7rem 0 .55rem;
+  color: var(--ref-ink);
+  font-size: clamp(1.7rem, 3vw, 2.15rem);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.access-workspace .access-heading p {
+  margin: 0 auto;
+  max-width: 52ch;
+  color: var(--ref-muted);
+  font-size: .9rem;
+  line-height: 1.65;
+}
+.access-workspace .access-symbol { margin: 0 auto; color: var(--ref-action); }
+.access-workspace .access-fields { gap: 1rem; }
+.access-workspace .access-fields label {
+  margin: 0;
+  color: #404851;
+  font-size: .87rem;
+  font-weight: 500;
+}
+.access-workspace .access-fields input {
+  margin-top: .45rem;
+  min-height: 52px;
+  padding: .7rem 1rem;
+  font-size: 1rem;
+  font-weight: 400;
+  border-radius: 10px;
+  border: 1px solid var(--ref-field-border);
+}
+.access-workspace .access-fields input::placeholder { color: #78818c; }
+.access-workspace .access-fields input:focus { border-color: var(--ref-action); }
+.access-workspace .access-submit {
+  justify-self: center;
+  min-height: 47px;
+  margin: 1.2rem auto .2rem;
+  padding: .65rem 1.6rem;
+  border-radius: var(--ref-radius-action);
+  background: var(--ref-action);
+  font-weight: 550;
+  font-size: .9rem;
+  box-shadow: none;
+}
+.access-workspace .access-submit:hover { background: var(--ref-action-hover); }
+.access-workspace .access-nav a:last-child,
+.access-workspace .access-recover { color: var(--ref-action); font-weight: 550; }
+.access-workspace .access-footer { font-size: .78rem; }
+.merchant-workspace[data-onboarding=true] {
+  grid-template-columns: minmax(285px, 33.333%) minmax(0, 1fr);
+  background: var(--ref-canvas);
+}
+.merchant-workspace[data-onboarding=true] .merchant-sidebar {
+  position: relative;
+  overflow: hidden;
+  background: var(--ref-rail);
+  padding-inline: clamp(26px, 3.5vw, 54px);
+}
+.merchant-workspace[data-onboarding=true] .remote-onboard-rail {
+  position: relative;
+  z-index: 1;
+}
+.merchant-workspace[data-onboarding=true] .remote-onboard-rail h2 {
+  max-width: 17ch;
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  line-height: 1.48;
+  font-weight: 550;
+  letter-spacing: -.025em;
+}
+.merchant-workspace[data-onboarding=true] .remote-onboard-step {
+  min-height: 80px;
+  font-size: .9rem;
+  font-weight: 400;
+  color: #92b5e9;
+}
+.merchant-workspace[data-onboarding=true] .remote-onboard-step[data-current=true] {
+  color: #fff;
+  font-weight: 550;
+}
+.merchant-workspace[data-onboarding=true] .remote-onboard-step span {
+  width: 39px;
+  height: 39px;
+  border: 2px solid #82b0f0;
+  font-size: .88rem;
+}
+.merchant-workspace[data-onboarding=true] .remote-onboard-step[data-done=true] span {
+  background: #2051b8;
+}
+.merchant-workspace[data-onboarding=true] .remote-onboard-step:not(:last-child)::before {
+  left: 18px;
+  height: 39px;
+  top: 60px;
+}
+.merchant-workspace[data-onboarding=true] .merchant-content-inner {
+  max-width: unset;
+  margin: 0;
+  padding: clamp(2rem, 5vw, 5rem);
+}
+.merchant-workspace[data-onboarding=true] .onboarding-step {
+  width: min(100%, 570px);
+  max-width: 570px;
+  margin: auto;
+}
+.merchant-workspace[data-onboarding=true] .onboarding-step h2 {
+  margin: 0 0 1rem;
+  color: var(--ref-ink);
+  text-align: center;
+  font-weight: 650;
+  font-size: clamp(1.65rem, 2.6vw, 2.1rem);
+  letter-spacing: -.025em;
+}
+.merchant-workspace[data-onboarding=true] .onboarding-step-meta {
+  font-size: .83rem;
+  color: var(--ref-muted);
+}
+.merchant-workspace[data-onboarding=true] .onboarding-step .remote-onboarding-copy {
+  color: var(--ref-muted);
+  font-size: .9rem;
+  max-width: 46ch;
+  line-height: 1.65;
+}
+.merchant-workspace[data-onboarding=true] .onboarding-choice {
+  box-shadow: none;
+  border-radius: 10px;
+}
+.merchant-workspace[data-onboarding=true] .onboarding-choice > strong { font-weight: 550; }
+.merchant-workspace[data-onboarding=true] .onboarding-choice > small { font-size: .8rem; }
+.merchant-workspace[data-onboarding=true] .onboarding-actions button:last-child {
+  border-radius: var(--ref-radius-action);
+  background: var(--ref-action);
+  font-weight: 550;
+}
+.merchant-workspace[data-onboarding=true] .onboarding-actions button:last-child:hover {
+  background: var(--ref-action-hover);
+}
+.merchant-workspace[data-onboarding=true] .onboarding-finish-intro {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: clamp(1.75rem, 4vw, 3rem) 1rem;
+}
+.merchant-workspace[data-onboarding=true] .onboarding-finish-intro h2 {
+  font-size: clamp(1.6rem, 2.8vw, 2.05rem);
+  font-weight: 650;
+  line-height: 1.24;
+  letter-spacing: -.025em;
+}
+.merchant-workspace[data-onboarding=true] .onboarding-finish-cta {
+  background: var(--ref-action);
+  border-color: var(--ref-action);
+  border-radius: var(--ref-radius-action);
+  box-shadow: none;
+  font-weight: 550;
+}
+@media(max-width:940px) {
+  .merchant-workspace[data-onboarding=true],
+  .access-workspace { grid-template-columns: 1fr; }
+  .merchant-workspace[data-onboarding=true] .merchant-sidebar {
+    padding-inline: 1.25rem;
+  }
+}
+@media(max-width:740px) {
+  .access-workspace .access-rail { display: none; }
+  .merchant-workspace[data-onboarding=true] .remote-onboard-step { min-height: 40px; font-size: .74rem; }
+  .merchant-workspace[data-onboarding=true] .remote-onboard-step span { width: 29px; height: 29px; }
+  .merchant-workspace[data-onboarding=true] .onboarding-step { max-width: 100%; }
+}
