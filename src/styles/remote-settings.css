@@ -1,7 +1,7 @@
 .remote-settings-layout{min-height:100dvh;display:grid;grid-template-columns:242px minmax(0,1fr);background:#f3f5f9;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#232b3b}
 .remote-settings-nav{background:white;padding:24px 14px;border-right:1px solid #e5eaf2;display:flex;flex-direction:column;min-height:100dvh}
 .remote-settings-brand{padding:4px 10px 27px;border-bottom:1px solid #edf0f5}
-.remote-settings-nav>p{color:#8490a2;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin:31px 12px 12px}
+.remote-settings-nav>p{color:#526175;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin:31px 12px 12px}
 .remote-settings-nav nav{display:grid;gap:5px}
 .remote-settings-nav nav a,.remote-settings-return{display:flex;align-items:center;gap:12px;border-radius:8px;min-height:45px;text-decoration:none;color:#556377;font-size:13px;padding:11px 13px}
 .remote-settings-nav nav a:hover,.remote-settings-return:hover{background:#f2f5fa;color:#285eeb}
@@ -9,7 +9,7 @@
 .remote-settings-return{margin-top:auto;border-top:1px solid #edf0f5;padding-top:23px;border-radius:0}
 .remote-settings-main{min-width:0}
 .remote-settings-header{display:flex;justify-content:space-between;align-items:center;gap:20px;background:#fff;border-bottom:1px solid #e7eaf1;padding:25px clamp(20px,3vw,45px)}
-.remote-settings-header small{color:#7d899b;font-size:12px}
+.remote-settings-header small{color:#526175;font-size:12px}
 .remote-settings-header h1{font-size:26px;letter-spacing:-.045em;margin:5px 0 0}
 .remote-settings-header>span{display:flex;align-items:center;gap:8px;color:#627186;border:1px solid #e4eaf1;border-radius:40px;padding:8px 13px;font-size:12px;white-space:nowrap}
 .remote-settings-content{padding:clamp(20px,4vw,60px);max-width:940px}
