@@ -17,8 +17,8 @@ export const sections = [
 ] as const;
 export type Section = (typeof sections)[number]["id"];
 
-export function Workspace({ section, ready, admin, signOut, children }: {
-  section: Section; ready?: boolean; admin?: boolean; signOut?: () => void; children: ReactNode;
+export function Workspace({ section, ready, admin, signOut, onboarding, children }: {
+  section: Section; ready?: boolean; admin?: boolean; onboarding?: boolean; signOut?: () => void; children: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -26,7 +26,7 @@ export function Workspace({ section, ready, admin, signOut, children }: {
     if (expanded) main.current?.focus();
     setExpanded(false);
   };
-  return <div className="kat-workspace merchant-workspace">
+  return <div className={`kat-workspace merchant-workspace${onboarding ? " vr-onboarding-workspace" : ""}`}>
     <aside className="kat-sidebar merchant-sidebar">
       <div className="merchant-sidebar-header">
         <BrandLink />
