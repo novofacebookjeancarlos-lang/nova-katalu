@@ -50,3 +50,11 @@
 .remote-access-sample-foot strong{color:#204bab;font-size:14px}
 .remote-access-benefits{margin-top:24px}
 @media(max-height:750px) and (min-width:801px){.remote-access-sample{margin:15px 0}.remote-access-story{margin:40px 0 60px}}
+
+.remote-email-overlay{position:fixed;inset:0;z-index:1000;background:#172145a3;display:grid;place-items:center;padding:20px}
+.remote-email-dialog{width:min(100%,440px);background:#fff;color:#202a3a;border-radius:13px;padding:40px 35px;box-shadow:0 24px 68px #0b174d3d;text-align:center}
+.remote-email-illustration{width:98px;height:98px;border-radius:50%;background:#edf2ff;color:#2c64ec;display:grid;place-items:center;font-size:49px;margin:0 auto 25px}
+.remote-email-dialog h2{font-size:24px;font-weight:700;letter-spacing:-.04em;margin:0 0 14px}
+.remote-email-dialog p{font-size:14px;line-height:1.7;color:#536175;margin:0 0 29px}
+.remote-email-dialog strong{color:#273346;overflow-wrap:anywhere}
+.remote-email-dialog button{min-width:140px;min-height:46px;border-radius:24px;background:#2e61ed;color:#fff}
