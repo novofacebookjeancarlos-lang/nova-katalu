@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, layouts, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import { Storefront } from "../storefront";
+import { StorePreview } from "./store-preview";
 import { Products } from "./products";
 import { Orders, type Order } from "../../features/orders";
 import { Customers } from "../../features/customers";
@@ -103,8 +104,8 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
           onClick={() => void saveTheme(step + 1)}>{savingStep ? "Salvando…" : "Salvar e continuar"}</button>}
       </div>
     </section>}
-    {((step >= 5 && step < 7) || (step === 7 && section === "previa")) &&
-      <section className="card"><Storefront catalog={catalog} preview /></section>}
+    {step >= 5 && step < 7 && <section className="card"><Storefront catalog={catalog} preview /></section>}
+    {step === 7 && section === "previa" && <StorePreview catalog={catalog} />}
     {step >= 6 && <div hidden={step === 7 && section !== "produtos"}>
       <Products onboarding={step === 6} key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
