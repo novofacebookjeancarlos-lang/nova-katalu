@@ -59,6 +59,10 @@ export const Route = createFileRoute("/api/billing/start")({
       const payments = await asaas<{ data: Charge[] }>(`/subscriptions/${provider}/payments?limit=20`);
       const invoice = payments.data.find(p => p.status === "PENDING" || p.status === "OVERDUE")?.invoiceUrl;
       return respond(200, invoice ? "Cobrança sandbox disponível." : "Assinatura localizada. Confira a confirmação no painel.", invoice);
-    } catch { return respond(503, "O checkout de teste está indisponível ou em conciliação."); }
+    } catch (cause) {
+      if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas Sandbox.")
+        return respond(422, cause.message);
+      return respond(503, "O checkout de teste está indisponível ou em conciliação.");
+    }
   } } },
 });
