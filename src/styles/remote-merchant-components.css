@@ -59,8 +59,8 @@
 .merchant-content .appearance-swatches button{border-radius:50%;min-width:42px;min-height:42px}
 .merchant-content .appearance-preview{position:sticky;top:20px}
 .merchant-content .appearance-devices{border:1px solid #e1e7f0;border-radius:8px;padding:4px;background:#f8faff}
-.merchant-content .appearance-devices button{border-radius:7px;background:transparent;color:#536175}
-.merchant-content .appearance-devices button[aria-pressed=true]{background:#2962ed;color:#fff}
+.merchant-content .appearance .appearance-devices button{border-radius:7px;background:#fff;color:#344054;transition:none}
+.merchant-content .appearance .appearance-devices button[aria-pressed=true]{background:#214bb7;color:#fff}
 .merchant-content .merchant-order{background:#fff;border:1px solid #e5eaf1;border-radius:9px;padding:17px 20px;margin-bottom:12px}
 .merchant-content .merchant-order summary{color:#202a3a;font-size:14px}
 .merchant-content .merchant-order[open]{border-color:#b9ccf7}

@@ -16,12 +16,26 @@
 | Minha vitrine | Prévia em Desktop, Tablet e Celular, link de divulgação e botão de abertura; catálogo real renderizado pela mesma camada pública. | Teste autenticado de URL, compartilhamento, banner em tela cheia e domínios reais |
 | Conta e assinatura | Perfil, troca de e-mail confirmada por Supabase Auth, recuperação de senha; área Asaas Sandbox com estados, sem alterar integração de cobrança. | Exercitar fluxos reais de e-mail e cobrança de teste com credenciais e webhook válidos |
 | Control | Shell administrativo próprio com navegação lateral e mobile, indicadores, listagem com situação/assinatura/vencimento, detalhes, suspensão/reativação, cobranças e auditoria. | Validar permissões e mutações reais; funções administrativas adicionais não implementadas pelo backend precisam de especificação segura |
-| Catálogo público | Layouts, busca, categorias, fotos, produto específico, botões de WhatsApp e sacola distintos, drawer de sacola e registro de pedidos do catálogo. | Pedido real, estoque e WhatsApp para loja publicada; testes visualizados em capturas locais |
-| Loja virtual | Modo visual separado com grade de varejo, menus de loja, banner inteiro em imagem, tipografia, produtos e coleção; demo `/loja/demonstracao-atelier`. | **Checkout do comprador não disponível**: a RPC `submit_order` do Supabase rejeita `mode='online'`. Integração de pagamento/frete exige projeto específico e credenciais. Não apresentar como checkout pronto |
+| Catálogo público | Moda, Esporte e Beleza compartilham busca, categorias, produto, WhatsApp e sacola. A demo Trama Solar abre em `/loja/~moda`. | Pedido real, estoque e WhatsApp para loja publicada pendentes em homologação. |
+| Loja virtual | Três layouts compartilhados com o catálogo. Demos Ritmo (`/loja/~esporte`) e Casa Âmbar (`/loja/~beleza`) têm pedido simulado na sacola. | **Checkout do comprador não disponível**: a RPC `submit_order` do Supabase rejeita `mode='online'`. Integração de pagamento/frete exige projeto específico e credenciais. Não apresentar como checkout pronto |
 | Login, cadastro e recuperação | Formulários desktop/mobile, validação, senha, confirmação por e-mail, estados de erro e marca Use Link; navegação funcional. | Cadastro, confirmação e redefinição reais em ambiente publicado |
 | Landing (última área) | Hero e conteúdo no padrão da referência 01, marca Use Link oficial, links de planos e catálogo de demonstração, FAQ e mobile. | Capturas comparativas e teste do CTA em homologação |
 | Acessibilidade e responsividade | CI com TypeScript, build, testes e Playwright + axe; 1440, 1024, 768 e 390 px para a plataforma; Control em 1920, 1440, 768 e 390 px. Imagens de todas as telas em artefatos de CI. | Continuar correções da última execução e teste em navegadores reais; o CI usa dados simulados |
 | Homologação Cloudflare Workers | Workflow de deploy condicional criado em `.github/workflows/quality.yml`, com `wrangler deploy --config .output/server/wrangler.json --name vitrina-homologacao --keep-vars` e verificação HTTP. | **BLOQUEADO**: teste de credenciais do run [46696504301](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/46696504301) confirmou as quatro variáveis GitHub Actions vazias; a etapa de deploy foi ignorada. Não houve publicação por esta branch |
+
+## Vitrines públicas de 01/12/2026
+
+| Demo | Referência fornecida | Composição | Conteúdo |
+| --- | --- | --- | --- |
+| Trama Solar | Posthaus | Campanha de moda, categorias horizontais e cards verticais | Banner, 4 categorias e 20 produtos |
+| Ritmo | Authentic Feet e Netshoes | Campanha escura, filtros laterais no desktop e numeração de tênis | Banner, 4 categorias e 20 produtos |
+| Casa Âmbar | Época Cosméticos | Campanha de perfumaria, busca central e fotos quadradas | Banner, 4 categorias e 20 produtos |
+
+Os três temas aparecem na Aparência e no onboarding. Os temas salvos `colecao` e `atelier` abrem em Moda, `grade` e `lista` em Esporte, e `editorial` em Beleza. As demonstrações antigas encaminham para Trama Solar. O prefixo `~` reserva os novos endereços fora do formato permitido para lojas de clientes.
+
+DAD-07 / SEG-16: catálogo real mantém a projeção pública existente, com `Cache-Control: no-store`. A sacola das três demos encerra a simulação localmente. Sem migração, alteração em dados de clientes ou implantação neste lote.
+
+Verificação local em Chromium: banners e 60 fotos, categorias, páginas de produtos, sacola, simulação e axe nos três layouts a 390, 768, 1440 e 1920 px. TypeScript, build e 14 testes automatizados aprovados. O smoke separado acusa três problemas de acessibilidade na landing, reproduzidos também no commit-base `2b5bd14` (contraste, ordem de títulos, regiões).
 
 ## Evidências verificadas
 

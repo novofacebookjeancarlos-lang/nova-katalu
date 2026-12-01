@@ -47,12 +47,11 @@
 .onboarding-layout-preview{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:14px 35px 35px;gap:4px;background:#edf1f7;border:1px solid #e1e7ef;border-radius:7px;padding:8px;margin-bottom:.55rem}
 .onboarding-layout-preview i{display:block;background:#9fb4d4;border-radius:2px}
 .onboarding-layout-preview i:first-child{grid-column:1/-1;background:#688abf}
-.onboarding-layout-preview[data-layout=lista]{grid-template-columns:1fr;grid-template-rows:repeat(6,12px)}
-.onboarding-layout-preview[data-layout=lista] i:first-child{grid-column:auto}
-.onboarding-layout-preview[data-layout=grade]{grid-template-columns:repeat(2,1fr)}
-.onboarding-layout-preview[data-layout=editorial]{grid-template-columns:1.7fr 1fr}
-.onboarding-layout-preview[data-layout=atelier] i{background:#829984}
-.onboarding-layout-preview[data-layout=colecao] i:nth-child(2){grid-row:2/4}
+.onboarding-layout-preview[data-layout=moda] i:first-child{background:#c68f6d}
+.onboarding-layout-preview[data-layout=esporte]{grid-template-columns:.55fr 1fr 1fr}
+.onboarding-layout-preview[data-layout=esporte] i:first-child{background:#4d5b2e}
+.onboarding-layout-preview[data-layout=esporte] i:nth-child(2){grid-row:2/4;background:#bed28d}
+.onboarding-layout-preview[data-layout=beleza] i:first-child{background:#ca91ad;border-radius:2px 8px 8px 2px}
 .onboarding-step .onboarding-actions{margin:2rem 0 0}
 .onboarding-step .onboarding-actions button{min-height:47px;border-radius:24px;padding:.65rem 1.45rem}
 .onboarding-step .onboarding-actions button:last-child{background:#2e61ed;color:#fff}

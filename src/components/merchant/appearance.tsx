@@ -1,13 +1,10 @@
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Eye, Image, LayoutGrid, Palette, Store, Type, Upload } from "lucide-react";
-import { defaultTheme, layouts, type Catalog, type Layout, type Theme } from "../../lib/catalog";
+import { defaultTheme, layoutNames, layouts, resolveLayout, type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import "./appearance.css";
 
-const layoutNames: Record<Layout, string> = {
-  colecao: "Coleção", editorial: "Editorial", grade: "Grade", lista: "Lista", atelier: "Ateliê",
-};
 const fonts = [
   { id: "moderno", name: "Sans-serif moderna", family: "system-ui" },
   { id: "editorial", name: "Georgia e sans-serif", family: "Georgia, serif" },
@@ -28,7 +25,7 @@ export function Appearance({ db, catalog, update, publish }: {
   const updateUpload = (area: string, busy: boolean) =>
     setUploading(current => busy ? [...current, area] : current.filter(item => item !== area));
   const products = catalog.products.slice(0, 4);
-  const productColumns = theme.layout === "lista" ? 1 : theme.layout === "grade" ? 2 : 3;
+  const productColumns = resolveLayout(theme.layout) === "esporte" ? 3 : 4;
 
   return <div className="appearance" id="configuracao">
     <header className="appearance-heading">
@@ -49,7 +46,7 @@ export function Appearance({ db, catalog, update, publish }: {
               <span className="appearance-diagram" data-layout={layout} aria-hidden="true">
                 <span /><span /><span /><span />
               </span>
-              <span className="appearance-choice"><input type="radio" name="appearance-layout" checked={theme.layout === layout}
+              <span className="appearance-choice"><input type="radio" name="appearance-layout" checked={resolveLayout(theme.layout) === layout}
                 onChange={() => update({ layout })} />{layoutNames[layout]}</span>
             </label>)}
           </fieldset>

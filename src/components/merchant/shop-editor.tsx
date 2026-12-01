@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { sections, type Section } from "./navigation";
 import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
+import { defaultTheme, resolveLayout, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
 import { OnboardingSteps } from "./onboarding-steps";
 import { Storefront } from "../storefront";
 import { StorePreview } from "./store-preview";
@@ -27,7 +27,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
 }) {
   const creatingProduct = section === "produtos" && newProduct;
   const navigate = useNavigate({ from: "/painel" });
-  const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft });
+  const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft, layout: resolveLayout(store.draft?.layout) });
   const [savingStep, setSavingStep] = useState(false);
   const [salesMode, setSalesMode] = useState<SalesMode>(store.sales_mode ?? "catalog");
   const [savingMode, setSavingMode] = useState(false);
