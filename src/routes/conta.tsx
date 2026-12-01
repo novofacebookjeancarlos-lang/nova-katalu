@@ -44,7 +44,7 @@ function Account() {
             {session ? <>
               <p className="vr-help">E-mail atual: <strong>{session.user.email}</strong></p>
               <form onSubmit={submit}>
-                <label>Novo endereço de e-mail<input required type="email" name="email" autoComplete="email" placeholder="novo@email.com" /></label>
+                <label>Novo e-mail<input required type="email" name="email" autoComplete="email" placeholder="novo@email.com" /></label>
                 <button disabled={busy}>{busy ? "Salvando…" : "Solicitar alteração"}</button>
               </form>
               {message && <p className="vr-auth-alert" role="status">{message}</p>}
