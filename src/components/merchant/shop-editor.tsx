@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { sections, type Section } from "./navigation";
 import { Appearance } from "./appearance";
 import { Overview } from "./overview";
+import { OnboardingShell } from "./onboarding-shell";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, layouts, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
@@ -55,7 +56,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
     else { setStep(7); onPublished(theme); setStatus("Loja publicada."); }
   }
 
-  return <>
+  return <OnboardingShell step={step}>
     <p className="merchant-feedback" role="status">{status}</p>
     {step === 7 && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {step < 7 && <h1 className="merchant-page-title">Configure sua loja</h1>}
@@ -95,5 +96,5 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
     {step === 7 && section === "faturamento" && <SalesReport db={db} shop={store.id} />}
     {step === 7 && section === "pedidos" &&
       <Orders db={db} shop={store.id} orders={orders} refresh={refresh} notify={setStatus} />}
-  </>;
+  </OnboardingShell>;
 }
