@@ -22,7 +22,7 @@ export function Overview({ products, orders, categories, slug }: {
 
   return <div className="merchant-overview vr-home">
     <header className="merchant-overview-title">
-      <div><h1>Olá, bem-vindo à Vitrina</h1><p>Acompanhe sua loja e veja o que precisa de atenção hoje.</p></div>
+      <div><h2 className="vr-overview-label">Visão geral</h2><h1>Olá, bem-vindo à Vitrina</h1><p>Acompanhe sua loja e veja o que precisa de atenção hoje.</p></div>
       <span className="overview-date"><Clock size={16} aria-hidden="true" /> {date.format(new Date())}</span>
     </header>
     <section className="vr-home-notice" aria-label="Situação da vitrine">
@@ -38,7 +38,7 @@ export function Overview({ products, orders, categories, slug }: {
             <span className="vr-home-task-icon"><ShoppingBag size={20} aria-hidden="true" /></span>
             <span><strong>Acompanhe seus pedidos</strong><small>{pending ? `${pending} aguardando confirmação` : "Confira os pedidos recebidos"}</small></span><ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link to="/painel" search={{ secao: "produtos", novo: true }}>
+          <Link to="/painel" search={{ secao: "produtos", novo: true }} aria-label="Novo produto">
             <span className="vr-home-task-icon"><Plus size={20} aria-hidden="true" /></span>
             <span><strong>Adicione produtos à vitrine</strong><small>Mantenha seu catálogo atualizado</small></span><ArrowRight size={18} aria-hidden="true" />
           </Link>
