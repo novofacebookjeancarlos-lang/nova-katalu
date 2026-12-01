@@ -13,14 +13,12 @@ export function Registry({ rows, columns, empty }: {
   </table></div>;
 }
 
-export function Overview({ stores, charges, events }: ControlData) {
-  const active = stores.filter(store => store.subscription === "active" && !store.suspended_at).length;
-  const received = charges.filter(charge => charge.status === "paid").reduce((sum, charge) => sum + charge.amount_cents, 0);
+export function Overview({ stores, metrics, events }: ControlData) {
   return <>
     <dl className="control-metrics">
-      <div><dt>Lojas cadastradas</dt><dd>{stores.length}</dd></div>
-      <div><dt>Lojas com assinatura ativa</dt><dd>{active}</dd></div>
-      <div><dt>Recebido nas cobranças exibidas</dt><dd>{money(received)}</dd></div>
+      <div><dt>Lojas cadastradas</dt><dd>{metrics.stores_total}</dd></div>
+      <div><dt>Lojas com assinatura ativa</dt><dd>{metrics.subscriptions_active}</dd></div>
+      <div><dt>Receita paga nos últimos 30 dias</dt><dd>{money(metrics.paid_revenue_30d_cents)}</dd></div>
     </dl>
     <section className="control-activity"><h2>Últimas ações administrativas</h2>
       <History events={events.slice(0, 5)} stores={stores} />
