@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { asaas } from "../../lib/asaas.server";
-import { normalizeDocument, validBillingIdentity, type BillingIdentity } from "./billing-document";
+import { asaas } from "../../lib/asaas.server.ts";
+import { normalizeDocument, validBillingIdentity, type BillingIdentity } from "./billing-document.ts";
 
 type Customer = {
   id: string;
