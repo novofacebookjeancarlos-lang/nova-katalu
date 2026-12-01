@@ -28,6 +28,19 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const preparing = !!store && !store.suspended_at && store.onboarding_step < 6;
   const currentSection = ready ? section : "visao-geral";
 
+  useEffect(() => {
+    if (!store || active || store.suspended_at || store.onboarding_step < 6) return;
+    // Assinatura é ativada pelo webhook. O painel só consulta o estado,
+    // nunca libera por clique ou por resposta do browser de pagamento.
+    const refreshOnReturn = () => { if (!document.hidden) void load(); };
+    const timer = window.setInterval(refreshOnReturn, 10_000);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load]);
+
   if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
 
   return <Workspace section={currentSection} ready={ready} onboardingStep={store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
@@ -47,7 +60,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
         }} /> :
           <section className="card">
             <h1>{store ? "Finalize sua assinatura" : "Seu catálogo ainda não foi criado"}</h1>
-            {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "Pré-configuração salva. Confirme a assinatura para adicionar produtos e publicar seu catálogo."}</p>
+            {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "Pré-configuração salva. Assim que o pagamento for confirmado, seu painel será liberado automaticamente."}</p>
               <div className="row"><a className="button" href="/checkout">Ver assinatura</a>
                 <button className="kat-outline" onClick={() => void load()}>Atualizar situação</button></div></>}
             {!store && <a className="button" href="/onboarding">Configurar meu catálogo</a>}
