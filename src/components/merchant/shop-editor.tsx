@@ -8,6 +8,8 @@ import { MediaField } from "../media-field";
 import { Storefront } from "../storefront";
 import { Products } from "./products";
 import { Orders, type Order } from "../../features/orders";
+import { Customers } from "../../features/customers";
+import { SalesReport } from "../../features/billing-reports";
 import { Inventory } from "./inventory";
 import { Categories } from "./categories";
 import { CatalogImport } from "./catalog-import";
@@ -86,6 +88,8 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
       <Categories db={db} shop={store.id} categories={categories} refresh={refresh} notify={setStatus} />}
     {(step === 6 || (step === 7 && section === "importar")) && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {step === 7 && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
+    {step === 7 && section === "clientes" && <Customers db={db} shop={store.id} />}
+    {step === 7 && section === "faturamento" && <SalesReport db={db} shop={store.id} />}
     {step === 7 && section === "pedidos" &&
       <Orders db={db} shop={store.id} orders={orders} refresh={refresh} notify={setStatus} />}
   </>;

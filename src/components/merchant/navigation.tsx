@@ -1,5 +1,5 @@
 import { BrandLink } from "../brand-link";
-import { CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
+import { ChartNoAxesColumn, UsersRound, CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 
@@ -8,6 +8,8 @@ export const sections = [
   { id: "produtos", label: "Produtos", icon: Package },
   { id: "categorias", label: "Categorias", icon: Tags },
   { id: "pedidos", label: "Pedidos", icon: ShoppingBag },
+  { id: "clientes", label: "Clientes", icon: UsersRound },
+  { id: "faturamento", label: "Faturamento", icon: ChartNoAxesColumn },
   { id: "previa", label: "Minha vitrine", icon: Eye },
   { id: "estoque", label: "Estoque", icon: Warehouse },
   { id: "importar", label: "Importar catálogo", icon: Upload },

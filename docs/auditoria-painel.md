@@ -130,3 +130,9 @@ O Worker serve os arquivos públicos do catálogo a partir do prefixo da Vitrina
 - PED-01 e DAD-06. Cancelamento de pedido WhatsApp confirmado devolve estoque uma vez. Pedido ainda sem confirmação não exige ajuste. O teste local verifica repetição, histórico e bloqueio entre lojas.
 - SEG-01 e SEG-13. O workflow de qualidade verifica histórico Git, tipos, testes, build, padrões de segredos no pacote público e a interface. A execução do workflow remoto deve ser verificada no GitHub.
 - SEG-09 e SEG-12. A skill de privacidade foi adicionada. O código atual usa a sessão do Supabase no armazenamento local. Banner, preferências de cookies e revisão comercial da política continuam pendentes.
+
+## Clientes e faturamento
+
+Clientes tem cadastro, busca por nome, edição e exclusão de contatos por loja. Telefone, quando informado, é único dentro da loja. A lista mostra até 100 resultados por busca. Pedidos existentes continuam com o nome registrado no momento da compra. Vínculo de pedidos a contatos e exportação de dados seguem pendentes.
+
+Faturamento apresenta valor bruto, número de pedidos e ticket médio por período e canal. Considera pedidos WhatsApp confirmados e online pagos, com cancelados fora do agregado. Custos, lucro e integração online completa seguem pendentes. Os testes locais cobrem DAD-03, DAD-04, DAD-06 e SEG-12 para unicidade por loja, leitura e alterações isoladas e total antes e depois do cancelamento.

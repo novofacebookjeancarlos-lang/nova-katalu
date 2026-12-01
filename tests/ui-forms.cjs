@@ -31,7 +31,8 @@ async function ready() {
         stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo"}, onboarding_step: 7 }],
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
         products: [{id:"p",name:"Vaso",photos:[],price_cents:5000,visible:true,variants:[]}],
-        orders: [], categories: [],
+        orders: [], categories: [], customers: [],
+        sales_summary: [{ channel: "whatsapp", order_count: 1, total_cents: 6000 }],
       };
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
@@ -79,7 +80,12 @@ async function ready() {
       if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
+      await page.goto(base + "/painel?secao=faturamento");
+      await page.getByRole("heading", { name: "Faturamento", exact: true }).waitFor();
+      await page.getByText(/WhatsApp · 1 ·/).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       for (const [path, label] of [
+        ["/painel?secao=clientes", "Nome"],
         ["/painel?secao=configuracao", "Nome"],
         ["/painel?secao=categorias", "Nova categoria"],
         ["/painel?secao=importar", "Arquivo de backup"],

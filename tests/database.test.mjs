@@ -43,6 +43,11 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await assert.rejects(saveDetails(), /indisponível/);
   await assert.rejects(adjust(2), /indisponível/);
   await db.exec(`select set_config('request.jwt.claim.sub','${owner}',false)`);
+  await db.query("insert into customers(store_id,name,phone) values($1,'Cliente A','5511999999999')", [shop]);
+  await assert.rejects(
+    db.query("insert into customers(store_id,name,phone) values($1,'Duplicado','5511999999999')", [shop]),
+    /duplicate/,
+  );
   await saveDetails();
   assert.deepEqual((await db.query("select sku, barcode from products")).rows, [{ sku: "VASO", barcode: "7891234567890" }]);
   assert.equal((await db.query("select sku from variants")).rows[0].sku, "AREIA");
@@ -89,13 +94,21 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await confirm(whats.rows[0].id);
   assert.equal((await db.query("select stock from variants where id=$1", [variant])).rows[0].stock, 1);
   assert.equal((await db.query("select count(*)::int as total from stock_adjustments")).rows[0].total, 3);
+  const summary = () => db.query("select channel, order_count::int, total_cents::int from sales_summary($1, 30)", [shop]);
+  assert.deepEqual((await summary()).rows, [{ channel: "whatsapp", order_count: 1, total_cents: 6000 }]);
   await cancel(whats.rows[0].id);
   await cancel(whats.rows[0].id);
+  assert.deepEqual((await summary()).rows, []);
   assert.equal((await db.query("select stock from variants where id=$1", [variant])).rows[0].stock, 3);
   assert.equal((await db.query("select status from orders where id=$1", [whats.rows[0].id])).rows[0].status, "canceled");
   assert.equal((await db.query("select count(*)::int as total from stock_adjustments")).rows[0].total, 4);
   await db.exec("reset role");
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${other}',false)`);
+  assert.deepEqual((await summary()).rows, []);
+  assert.equal((await db.query("select name from customers")).rows.length, 0);
+  assert.equal((await db.query("update customers set name='Alterado' where store_id=$1 returning id", [shop])).rows.length, 0);
+  await assert.rejects(db.query("insert into customers(store_id,name) values($1,'Outra loja')", [shop]), /row-level/);
+  await db.query("insert into customers(store_id,name,phone) values($1,'Cliente B','5511999999999')", [second]);
   await assert.rejects(cancel(whats.rows[0].id), /indisponível/);
   await assert.rejects(db.query(`select control_store_status('${shop}',true,'Teste sem papel')`), /privilege/i);
   await db.exec(`reset role; insert into platform_admins(user_id) values('${other}'); set role authenticated;`);
