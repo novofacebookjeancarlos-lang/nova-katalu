@@ -47,22 +47,26 @@ export const Route = createFileRoute("/api/billing/account")({
         .select("status,paid_until,monthly_cents,provider_id,canceled_at")
         .eq("store_id", store.id).maybeSingle();
       if (subError) throw subError;
-      const { data: charges, error: chargesError } = await db.from("billing_charges")
-        .select("due_on,status,amount_cents").eq("store_id", store.id)
-        .order("due_on", { ascending: false }).limit(12);
-      if (chargesError) throw chargesError;
+      const [history, unpaid] = await Promise.all([
+        db.from("billing_charges").select("due_on,status,amount_cents")
+          .eq("store_id", store.id).order("due_on", { ascending: false }).limit(12),
+        db.from("billing_charges").select("due_on,status,amount_cents")
+          .eq("store_id", store.id).in("status", ["pending","late"])
+          .order("due_on", { ascending: true }).limit(1),
+      ]);
+      if (history.error) throw history.error;
+      if (unpaid.error) throw unpaid.error;
       const summary: BillingOverview = {
         store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
         subscription: subscription ? {
           status: subscription.status, paidUntil: subscription.paid_until,
           monthlyCents: subscription.monthly_cents, hasProvider: !!subscription.provider_id,
         } : null,
-        pendingCharge: (() => {
-          const due = charges?.filter(charge => ["pending","late"].includes(charge.status))
-            .sort((a,b) => a.due_on.localeCompare(b.due_on))[0];
-          return due ? { dueOn: due.due_on, status: due.status, amountCents: due.amount_cents } : null;
-        })(),
-        charges: (charges ?? []).map(charge => ({
+        pendingCharge: unpaid.data?.[0] ? {
+          dueOn: unpaid.data[0].due_on, status: unpaid.data[0].status,
+          amountCents: unpaid.data[0].amount_cents,
+        } : null,
+        charges: (history.data ?? []).map(charge => ({
           dueOn: charge.due_on, status: charge.status, amountCents: charge.amount_cents,
         })),
         plans: plans(), sandbox: true,
