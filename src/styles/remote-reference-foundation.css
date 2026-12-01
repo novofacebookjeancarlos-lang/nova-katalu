@@ -1,0 +1,88 @@
+/*
+ * Use Link interface foundation.
+ * Measured from the supplied 25 Remote onboarding reference screenshots:
+ * rail #173c98, canvas #f3f5f9, white surfaces and vivid blue actions.
+ * The ZIP contains PNGs only, not its licensed font or original CSS.
+ */
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
+:root {
+  --ref-font: "DM Sans", "Segoe UI", Arial, sans-serif;
+  --ref-rail: #173c98;
+  --ref-canvas: #f3f5f9;
+  --ref-surface: #ffffff;
+  --ref-action: #2b63f6;
+  --ref-action-hover: #164ed4;
+  --ref-ink: #15191f;
+  --ref-muted: #58626f;
+  --ref-subtle: #818a96;
+  --ref-line: #dce3ec;
+  --ref-field-border: #858d9c;
+  --ref-danger: #aa3945;
+  --ref-focus: #2b63f6;
+  --ref-radius-field: 10px;
+  --ref-radius-panel: 12px;
+  --ref-radius-action: 999px;
+  --ref-ease: 160ms ease;
+}
+:is(.access-workspace, .merchant-workspace, .control-workspace, .control-gate, .remote-settings-layout) {
+  --canvas: var(--ref-canvas);
+  --surface: var(--ref-surface);
+  --text: var(--ref-ink);
+  --muted: var(--ref-muted);
+  --accent: var(--ref-action);
+  --line: var(--ref-line);
+  --vt-ink: var(--ref-ink);
+  --vt-muted: var(--ref-muted);
+  --vt-blue: var(--ref-action);
+  --vt-blue-hover: var(--ref-action-hover);
+  --vt-rail: var(--ref-rail);
+  --vt-canvas: var(--ref-canvas);
+  --vt-line: var(--ref-line);
+  --vt-focus: var(--ref-focus);
+  font-family: var(--ref-font);
+  color: var(--ref-ink);
+  background: var(--ref-canvas);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+:is(.access-workspace, .merchant-workspace, .control-workspace, .control-gate, .remote-settings-layout)
+  :is(h1,h2,h3,h4,dt,dd,button,input,select,textarea) {
+  font-family: var(--ref-font);
+}
+:is(.merchant-content, .control-stage, .remote-settings-content)
+  :is(h1,h2,h3) {
+  font-weight: 600;
+  letter-spacing: -.025em;
+  line-height: 1.26;
+}
+:is(.merchant-content, .control-stage, .remote-settings-content)
+  :is(p,small,dt,td,dd) {
+  line-height: 1.55;
+}
+:is(.merchant-content, .control-stage, .remote-settings-content)
+  :is(input:not([type="checkbox"],[type="radio"],[type="color"]),select,textarea) {
+  min-height: 45px;
+  background: #fff;
+  border: 1px solid var(--ref-field-border);
+  border-radius: var(--ref-radius-field);
+  color: var(--ref-ink);
+  font-weight: 400;
+  font-size: .92rem;
+}
+:is(.access-workspace, .merchant-workspace, .control-workspace, .remote-settings-layout)
+  :is(a,button,input,textarea,select,summary):focus-visible {
+  outline: 3px solid var(--ref-focus);
+  outline-offset: 3px;
+}
+:is(.merchant-workspace, .control-workspace, .remote-settings-layout)
+  :is(button,.button):disabled { opacity: .55; cursor: not-allowed; }
+:is(.access-workspace, .merchant-workspace, .control-workspace, .remote-settings-layout)
+  :is(button,.button,.access-submit) {
+  transition: background-color var(--ref-ease), border-color var(--ref-ease);
+}
+@media(prefers-reduced-motion:reduce) {
+  :is(.access-workspace,.merchant-workspace,.control-workspace,.remote-settings-layout) * {
+    transition: none !important;
+    animation-duration: .01ms !important;
+  }
+}
