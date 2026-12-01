@@ -59,6 +59,16 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /indisponível/);
   await db.query("select choose_store_sales_mode($1,'storefront')", [second]);
   assert.equal((await db.query("select sales_mode from stores where id=$1",[second])).rows[0].sales_mode, "storefront");
+  await db.exec("reset role");
+  await db.query("update stores set onboarding_step=6 where id=$1", [second]);
+  await db.exec("set role authenticated");
+  await db.query("select choose_store_sales_mode($1,'catalog')", [second]);
+  assert.equal((await db.query("select sales_mode from stores where id=$1",[second])).rows[0].sales_mode, "catalog",
+    "lojista pode escolher plano na última etapa antes de contratar");
+  await db.query("select choose_store_sales_mode($1,'storefront')", [second]);
+  await db.exec("reset role");
+  await db.query("update stores set onboarding_step=1 where id=$1", [second]);
+  await db.exec("set role authenticated");
   await assert.rejects(db.query("select choose_store_sales_mode($1,'invalid')", [second]), /inválida/);
   await assert.rejects(db.query(`insert into storage.objects values('vitrina-media','${shop}/product/cross-tenant.webp')`), /row-level/);
   await db.query(`insert into storage.objects values('vitrina-media','${second}/product/owned.webp')`);
