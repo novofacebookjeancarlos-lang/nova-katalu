@@ -37,6 +37,12 @@ async function ready() {
         });
         assert.equal(accessTokens.canvas, "rgb(243, 245, 249)", "fundo de acesso divergente da referência");
         assert.match(accessTokens.font, /DM Sans/, "acesso deve usar a tipografia unificada");
+        if (width >= 768) {
+          assert.equal(await guest.locator(".access-nav .access-mobile-brand").isVisible(), false,
+            "marca exclusiva do celular não deve aparecer ao lado do link desktop");
+          const headingPosition = await guest.getByRole("heading", { name: heading }).boundingBox();
+          assert.ok(headingPosition.y < 300, "formulário de acesso deve começar no topo como a referência");
+        }
         assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth), width, output + " com rolagem lateral");
         await guest.addScriptTag({ content: axe.source });
         assert.deepEqual(await guest.evaluate(async () => (await axe.run()).violations.map(item=>item.id)), []);
