@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useId, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Variant } from "../lib/catalog";
 import { MediaField } from "./media-field";
@@ -13,17 +13,48 @@ type Props = {
 
 const values = (input: string) => [...new Set(input.split(",").map(value => value.trim()).filter(Boolean))];
 
+const presets = {
+  Tamanho: ["PP", "P", "M", "G", "GG", "XG", "G1", "G2", "G3", "G4", "G5", ...Array.from({ length: 21 }, (_, i) => String(i + 30))],
+  Cor: ["Preto", "Branco", "Cinza", "Cinza escuro", "Prata", "Bege", "Nude", "Marrom", "Chocolate", "Caramelo", "Dourado", "Amarelo", "Mostarda", "Laranja", "Coral", "Vermelho", "Vinho", "Marsala", "Rosa", "Rosa claro", "Pink", "Roxo", "Lilás", "Azul", "Azul marinho", "Azul claro", "Turquesa", "Verde", "Verde militar", "Verde menta"],
+};
+type Axis = keyof typeof presets | "custom";
+
 export function VariantEditor({ db, shop, options, onChange, onUploadChange }: Props) {
-  const [sizes, setSizes] = useState("");
-  const [colors, setColors] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const dialogTitle = useId();
+  const [axis, setAxis] = useState<Axis>("Tamanho");
+  const [draft, setDraft] = useState<string[]>([]);
+  const [extra, setExtra] = useState("");
+  const [draftName, setDraftName] = useState("");
+  const [sizes, setSizes] = useState(() => [...new Set(options.flatMap(item => item.attributes?.Tamanho ? [item.attributes.Tamanho] : []))]);
+  const [colors, setColors] = useState(() => [...new Set(options.flatMap(item => item.attributes?.Cor ? [item.attributes.Cor] : []))]);
   const [attributeName, setAttributeName] = useState("");
   const [attributeValues, setAttributeValues] = useState("");
   const [message, setMessage] = useState("");
 
+  function openPicker(next: Axis) {
+    setAxis(next);
+    setDraft(next === "Tamanho" ? sizes : next === "Cor" ? colors : values(attributeValues));
+    setDraftName(attributeName);
+    setExtra("");
+    dialog.current?.showModal();
+  }
+  function confirmPicker() {
+    if (axis === "Tamanho") setSizes(draft);
+    else if (axis === "Cor") setColors(draft);
+    else { setAttributeName(draftName.trim()); setAttributeValues(draft.join(", ")); }
+    dialog.current?.close();
+  }
+  function addValue() {
+    const value = extra.trim();
+    if (value) setDraft(current => [...new Set([...current, value])]);
+    setExtra("");
+  }
+
   function generate() {
     const axes = [
-      ["Tamanho", values(sizes)],
-      ["Cor", values(colors)],
+      ["Tamanho", sizes],
+      ["Cor", colors],
       [attributeName.trim(), values(attributeValues)],
     ] as const;
     if (!!attributeName.trim() !== !!attributeValues.trim() ||
@@ -54,25 +85,49 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
   }
 
   return <div className="variant-editor">
-    <div className="form-grid">
-    <label>Tamanhos separados por vírgula <input value={sizes} onChange={event => setSizes(event.target.value)} placeholder="P, M, G" /></label>
-    <label>Cores separadas por vírgula <input value={colors} onChange={event => setColors(event.target.value)} placeholder="Preto, Branco" /></label>
-    <label>Nome do atributo extra <input maxLength={40} value={attributeName} onChange={event => setAttributeName(event.target.value)} placeholder="Material" /></label>
-    <label>Valores do atributo extra <input value={attributeValues} onChange={event => setAttributeValues(event.target.value)} placeholder="Algodão, Linho" /></label>
+    <p>Escolha as opções que você vende e gere uma combinação para cada conjunto.</p>
+    <div className="variant-picker-actions">
+      <button type="button" onClick={() => openPicker("Tamanho")}>Adicionar Tamanho</button>
+      <button type="button" onClick={() => openPicker("Cor")}>Adicionar Cor</button>
+      <button type="button" onClick={() => openPicker("custom")}>Outra variação</button>
     </div>
-    <button type="button" onClick={generate}>Gerar combinações</button>
+    {([["Tamanho", sizes, setSizes], ["Cor", colors, setColors]] as const).map(([label, options, setOptions]) => options.length > 0 &&
+      <div key={label} className="variant-axis"><strong>{label} ({options.length})</strong><div className="row">
+        {options.map(value => <button key={value} className="kat-outline" type="button" aria-label={`Remover ${value} de ${label}`}
+          onClick={() => setOptions(current => current.filter(item => item !== value))}>{value} ×</button>)}
+      </div></div>)}
+    {attributeName && <p><strong>{attributeName}</strong> {attributeValues}</p>}
+    <button type="button" disabled={!sizes.length && !colors.length && !attributeValues} onClick={generate}>Gerar combinações</button>
+    <dialog className="variant-dialog" ref={dialog} aria-labelledby={dialogTitle} onKeyDown={event => {
+      if (event.key === "Enter" && event.target instanceof HTMLInputElement) { event.preventDefault(); if (event.target.value === extra) addValue(); }
+    }}>
+      <h2 id={dialogTitle}>{axis === "Tamanho" ? "Escolher tamanhos" : axis === "Cor" ? "Escolher cores" : "Outra variação"}</h2>
+      {axis === "custom" && <label>Nome da opção<input maxLength={40} value={draftName} onChange={event => setDraftName(event.target.value)} placeholder="Material, sabor ou voltagem" /></label>}
+      <div className="variant-chips">
+        {[...new Set([...(axis === "custom" ? [] : presets[axis]), ...draft])].map(value =>
+          <button type="button" key={value} aria-pressed={draft.includes(value)}
+            onClick={() => setDraft(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value])}>{value}</button>)}
+      </div>
+      <label>Adicionar outro valor<input maxLength={40} value={extra} onChange={event => setExtra(event.target.value)} /></label>
+      <div className="row">
+        <button type="button" className="kat-outline" disabled={!extra.trim()} onClick={addValue}>Adicionar</button>
+        <button type="button" className="kat-outline" onClick={() => dialog.current?.close()}>Cancelar</button>
+        <button type="button" disabled={axis === "custom" && (!draftName.trim() || !draft.length || /^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</button>
+      </div>
+    </dialog>
     <p role="status">{message}</p>
-    {options.map(option => <fieldset key={option.id}>
+    {options.length > 0 && <h3>Combinações ({options.length}) · Estoque total: {options.reduce((sum, item) => sum + item.stock, 0)}</h3>}
+    <div className="variant-combinations">{options.map(option => <fieldset key={option.id}>
       <legend>{option.label}</legend>
       <div className="form-grid">
       <label>Nome <input required maxLength={120} value={option.label} onChange={event => update(option.id, { label: event.target.value })} /></label>
       <label>Código da variação (SKU) <input maxLength={120} value={option.sku ?? ""} onChange={event => update(option.id, { sku: event.target.value })} /></label>
       <label>Estoque <input required type="number" min="0" value={option.stock} onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></label>
-      <label>Preço em centavos <input type="number" min="0" value={option.price_cents ?? ""} onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : event.target.valueAsNumber })} /></label>
+      <label>Preço (R$) <input type="number" min="0" max="21474836.47" step="0.01" value={option.price_cents == null ? "" : option.price_cents / 100} onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : Math.round(event.target.valueAsNumber * 100) })} /></label>
       </div>
       {option.photo && <><img src={option.photo} width={72} height={72} alt={option.label} /><button type="button" onClick={() => update(option.id, { photo: null })}>Remover foto</button></>}
       <MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />
       <button type="button" onClick={() => onChange(current => current.filter(item => item.id !== option.id))}>Remover variação</button>
-    </fieldset>)}
+    </fieldset>)}</div>
   </div>;
 }

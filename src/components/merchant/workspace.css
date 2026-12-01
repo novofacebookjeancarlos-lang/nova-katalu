@@ -301,3 +301,17 @@
 }
 
 .product-preview-prices del { color: var(--muted); font-size: .82rem; }
+
+.variant-picker-actions, .variant-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+.variant-picker-actions button, .variant-chips button {
+  background: var(--surface); color: var(--text); border: 1px solid var(--line);
+}
+.variant-chips button[aria-pressed=true] { background: var(--kat-accent-tint); color: var(--accent); border-color: var(--accent); }
+.variant-axis { padding: .65rem; margin-bottom: .65rem; border-radius: .45rem; background: var(--canvas); }
+.variant-dialog {
+  position: fixed; inset: 0; margin: auto; width: min(36rem, calc(100% - 2rem)); max-height: 85dvh;
+  overflow: auto; padding: 1.25rem; border: 1px solid var(--line); border-radius: .75rem;
+  background: var(--surface); color: var(--text);
+}
+.variant-dialog::backdrop { background: rgb(15 23 42 / .45); }
+.variant-combinations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .75rem; }

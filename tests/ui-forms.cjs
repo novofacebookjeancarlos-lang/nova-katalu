@@ -60,7 +60,16 @@ async function ready() {
       assert.equal(await name.inputValue(), "Produto de teste");
       await page.getByRole("checkbox", { name: /escolher tamanho/ }).check();
       await editor.getByRole("button", { name: "Variações", exact: true }).click();
-      await page.getByRole("button", { name: "Gerar combinações" }).waitFor();
+      await page.getByRole("button", { name: "Adicionar Tamanho" }).click();
+      const sizes = page.getByRole("dialog", { name: "Escolher tamanhos" });
+      for (const size of ["P", "M"]) await sizes.getByRole("button", { name: size, exact: true }).click();
+      await sizes.getByRole("button", { name: "Confirmar" }).click();
+      await page.getByRole("button", { name: "Adicionar Cor" }).click();
+      const colors = page.getByRole("dialog", { name: "Escolher cores" });
+      for (const color of ["Preto", "Branco"]) await colors.getByRole("button", { name: color, exact: true }).click();
+      await colors.getByRole("button", { name: "Confirmar" }).click();
+      await page.getByRole("button", { name: "Gerar combinações" }).click();
+      await page.getByRole("heading", { name: /Combinações \(4\)/ }).waitFor();
       if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
       const active = page.getByRole("navigation", { name: "Operação da loja" }).locator('[aria-current="page"]');
       assert.equal(await active.count(),1);
