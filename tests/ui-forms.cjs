@@ -51,6 +51,11 @@ async function ready() {
       };
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
+        if (key === "stores" && route.request().method() === "POST") {
+          const payload = route.request().postDataJSON();
+          fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
+          return route.fulfill({ status: 201, body: "", headers: { "content-type": "application/json" } });
+        }
         if (key === "stores" && route.request().method() === "PATCH") {
           Object.assign(fixtures.stores[0], route.request().postDataJSON());
           return route.fulfill({ status: 204 });
@@ -80,6 +85,10 @@ async function ready() {
       await brand.fill("Ateliê Aurora");
       await page.getByText("/loja/atelie-aurora").waitFor();
       assert.equal(await page.getByRole("button", { name: "Continuar a configuração" }).isEnabled(), true);
+      await page.getByRole("button", { name: "Continuar a configuração" }).click();
+      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      assert.equal(fixtures.stores[0].slug, "atelie-aurora");
+      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
       fixtures.stores = existingStores;
       // O onboarding deve permanecer editável antes do pagamento.
       const oldStep = fixtures.stores[0].onboarding_step;
