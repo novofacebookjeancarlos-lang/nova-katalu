@@ -37,10 +37,11 @@
 }
 .appearance-diagram span { background:#dce4ef; border-radius:.2rem; }
 .appearance-diagram span:first-child { grid-column:1/-1; background:#afbfda; }
-.appearance-diagram[data-layout="editorial"] { grid-template-columns:2fr 1fr 1fr; }
-.appearance-diagram[data-layout="grade"] { grid-template-columns:repeat(2,1fr); grid-template-rows:12px 1fr 1fr; }
-.appearance-diagram[data-layout="lista"] { grid-template-columns:1fr; grid-template-rows:10px repeat(3,1fr); }
-.appearance-diagram[data-layout="atelier"] span:first-child { background:#657963; }
+.appearance-diagram[data-layout="moda"] span:first-child { background:#c68f6d; }
+.appearance-diagram[data-layout="esporte"] { grid-template-columns:.55fr 1fr 1fr; }
+.appearance-diagram[data-layout="esporte"] span:first-child { background:#4d5b2e; }
+.appearance-diagram[data-layout="esporte"] span:nth-child(2) { background:#bed28d; }
+.appearance-diagram[data-layout="beleza"] span:first-child { background:#ca91ad; border-radius:.2rem .9rem .9rem .2rem; }
 .appearance-media { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.55fr); gap:1rem; }
 .appearance-upload { min-width:0; }
 .appearance-image {

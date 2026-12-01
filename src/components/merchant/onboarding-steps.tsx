@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Check, Image as ImageIcon, Upload } from "lucide-react";
-import { layouts, type SalesMode, type Theme } from "../../lib/catalog";
+import { layoutNames, layouts, resolveLayout, type SalesMode, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import "./onboarding-steps.css";
 
@@ -15,9 +15,6 @@ const typography = [
   { id: "editorial", title: "Editorial", example: "Sua marca", family: "Georgia, serif", detail: "Sofisticada e atemporal" },
   { id: "classico", title: "Clássica", example: "Sua marca", family: "Palatino, Georgia, serif", detail: "Tradicional e acolhedora" },
 ];
-const layoutNames: Record<(typeof layouts)[number], string> = {
-  colecao: "Coleção", editorial: "Editorial", grade: "Grade", lista: "Lista", atelier: "Ateliê",
-};
 const palettes = ["#3d5145", "#173c98", "#a84932", "#24262e", "#883c62"];
 
 export function OnboardingSteps({ db, storeId, salesMode, onSalesModeChange, theme, step, saving, uploading, update, trackUpload, onNext, onBack }: {
@@ -110,14 +107,14 @@ export function OnboardingSteps({ db, storeId, salesMode, onSalesModeChange, the
 
     {step === 5 && <fieldset className="onboarding-choice-grid onboarding-layout-grid">
       <legend>Layout da vitrine</legend>
-      {layouts.map(layout => <label key={layout} className="onboarding-choice" data-selected={theme.layout === layout}>
-        <input type="radio" name="onboarding-layout" value={layout} checked={theme.layout === layout}
+      {layouts.map(layout => <label key={layout} className="onboarding-choice" data-selected={resolveLayout(theme.layout) === layout}>
+        <input type="radio" name="onboarding-layout" value={layout} checked={resolveLayout(theme.layout) === layout}
           onChange={() => update({ layout })} />
         <span className="onboarding-layout-preview" data-layout={layout} aria-hidden="true">
           <i /><i /><i /><i /><i /><i />
         </span>
         <strong>{layoutNames[layout]}</strong>
-        {theme.layout === layout && <Check className="onboarding-choice-check" size={17} aria-hidden="true" />}
+        {resolveLayout(theme.layout) === layout && <Check className="onboarding-choice-check" size={17} aria-hidden="true" />}
       </label>)}
     </fieldset>}
 

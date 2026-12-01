@@ -62,12 +62,14 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
     </div>
     {lines.length > 0 && <form className="vs-bag-order" onSubmit={order} aria-busy={busy}>
       <div className="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>
-      <p>O pedido será registrado e você poderá combinar a finalização diretamente com a loja pelo WhatsApp.</p>
-      <label>Como podemos chamar você?
-        <input name="buyer" required minLength={2} maxLength={120} autoComplete="name" placeholder="Seu nome" />
-      </label>
+      {catalog.id === "demo" ? <p>Esta é uma loja de demonstração. Você pode simular o pedido.</p> : <>
+        <p>O pedido será registrado e você poderá combinar a finalização diretamente com a loja pelo WhatsApp.</p>
+        <label>Como podemos chamar você?
+          <input name="buyer" required minLength={2} maxLength={120} autoComplete="name" placeholder="Seu nome" />
+        </label>
+      </>}
       <button className="vs-bag-checkout" disabled={busy}>
-        {busy ? "Registrando pedido…" : "Registrar meu pedido"} <ArrowRight size={18} aria-hidden="true" />
+        {catalog.id === "demo" ? "Simular pedido" : busy ? "Registrando pedido…" : "Registrar meu pedido"} <ArrowRight size={18} aria-hidden="true" />
       </button>
     </form>}
   </dialog>;

@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CircleHelp, Info, MessageCircle, Search, ShoppingBag } from "lucide-react";
 import { useState, type CSSProperties } from "react";
-import { readableAccent, type Catalog } from "../../lib/catalog";
+import { readableAccent, resolveLayout, type Catalog } from "../../lib/catalog";
+import { storeDemos } from "../../lib/store-demos";
 import { whatsappContact } from "./contact";
 import { ProductDetail, ProductTile, type AddProduct } from "./product";
 import "./storefront.css";
@@ -15,6 +16,8 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const { theme, slug, products } = catalog;
+  const layout = resolveLayout(theme.layout);
+  const demo = catalog.id === "demo" ? storeDemos.find(item => item.slug === slug) : undefined;
   const accent = readableAccent(theme.accent);
   const isStorefront = catalog.sales_mode === "storefront";
   const contact = preview ? undefined : whatsappContact(theme.whatsapp);
@@ -37,13 +40,17 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
     </>;
   }
 
-  return <section className="vs-store" data-layout={theme.layout} data-font={theme.font} data-sales-mode={catalog.sales_mode ?? "catalog"}
+  return <section className="vs-store" data-layout={layout} data-font={demo ? undefined : theme.font} data-sales-mode={catalog.sales_mode ?? "catalog"}
     style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties}>
+    {demo && !preview && <nav className="vs-demo-nav" aria-label="Lojas de demonstração">
+      {storeDemos.map(item => <Link key={item.slug} to="/loja/$slug" params={{ slug: item.slug }}
+        aria-current={item.slug === slug ? "page" : undefined}>{item.name}</Link>)}
+    </nav>}
     <header className="vs-top">
       {preview ? <strong>{theme.name}</strong> : <Link to="/loja/$slug" params={{ slug }} className="vs-brand">
         {theme.logo && <img src={theme.logo} alt="" />}{theme.name}
       </Link>}
-      {isStorefront && !preview && <nav className="vs-store-menu" aria-label="Navegação da loja"><a href="#produtos">Produtos</a>{contact && <a href={contact} target="_blank" rel="noopener noreferrer">Contato</a>}</nav>}
+      {!preview && !productId && <nav className="vs-store-menu" aria-label="Navegação da loja"><a href="#produtos">Produtos</a>{contact && <a href={contact} target="_blank" rel="noopener noreferrer">Contato</a>}</nav>}
       {!preview && <div className="vs-actions">
         {contact && <a href={contact} target="_blank" rel="noopener noreferrer" className="vs-secondary" aria-label="Falar com a loja"><CircleHelp size={19} aria-hidden="true" /></a>}
         {onOpenBag && <button type="button" className="vs-secondary" onClick={onOpenBag}><ShoppingBag size={18} aria-hidden="true" /> Sacola ({cartCount})</button>}
@@ -52,22 +59,29 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
     {productId ? <div className="vs-wrap">
       <Link to="/loja/$slug" params={{ slug }} className="vs-back"><ArrowLeft size={18} aria-hidden="true" /> Voltar à vitrine</Link>
       {selected ? <><ProductDetail key={selected.id} product={selected} phone={productPhone} onAdd={onAdd} />
-        {theme.layout === "atelier" && products.length > 1 && <section className="vs-related">
-          <h2>Da mesma vitrine</h2><div className="vs-products">{products.filter(product => product.id !== selected.id).slice(0, 4).map(product =>
+        {products.some(product => product.id !== selected.id && product.category === selected.category) && <section className="vs-related">
+          <h2>Da mesma vitrine</h2><div className="vs-products">{products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, 4).map(product =>
             <ProductTile key={product.id} product={product} slug={slug} onAdd={onAdd} phone={productPhone} />)}</div>
         </section>}
       </> : <h1>Produto indisponível</h1>}
     </div> : <>
-      {theme.banner ? <figure className="vs-banner"><img src={theme.banner} alt={`Banner de ${theme.name}`} fetchPriority="high" /></figure> :
+      {demo ? <div className="vs-campaign">
+        <div className="vs-campaign-copy"><p>{demo.segment}</p><h1>{demo.headline}</h1>
+          <a className="vs-primary" href="#produtos">Ver produtos <ArrowRight size={17} aria-hidden="true" /></a>
+        </div>
+        <img src={theme.banner} alt="" fetchPriority="high" />
+      </div> : theme.banner ? <figure className="vs-banner"><img src={theme.banner} alt={`Banner de ${theme.name}`} fetchPriority="high" /></figure> :
         <div className="vs-masthead">{theme.segment && <p>{theme.segment}</p>}<h1>{theme.name}</h1></div>}
-      <div className="vs-wrap vs-discovery">
+      <div className="vs-wrap vs-discovery" id="produtos">
         <div className="vs-discovery-head">
-          <div>{theme.banner && <h1 className="vs-store-title">{theme.name}</h1>}<h2>{isStorefront ? "Nossa coleção" : theme.layout === "atelier" ? "Coleções" : "Produtos"}</h2>{isStorefront && <p className="vs-store-intro">{products.length} {products.length === 1 ? "produto disponível" : "produtos disponíveis"} para você conhecer.</p>}</div>
-          {theme.layout === "colecao" && categories.length > 0 && <a href="#produtos" className="vs-back">Explorar produtos <ArrowRight size={17} aria-hidden="true" /></a>}
+          <div>{theme.banner && !demo && <h1 className="vs-store-title">{theme.name}</h1>}
+            <h2>{layout === "moda" ? "A coleção" : demo && layout === "esporte" ? "Encontre seu tênis" : "Explore a vitrine"}</h2>
+            <p className="vs-store-intro" role="status">{results.length} {results.length === 1 ? "produto" : "produtos"}</p>
+          </div>
         </div>
         <div className="vs-browse">
           <div className="vs-controls">{filters()}</div>
-          <div className="vs-results" id="produtos">
+          <div className="vs-results">
             {results.length ? <div className="vs-products">{results.map(product => <ProductTile key={product.id}
               product={product} slug={slug} preview={preview} phone={productPhone} onAdd={onAdd} />)}</div> :
               <p className="vs-empty" role="status">{query || category ? "Nenhum produto corresponde à busca." : "Nenhum produto publicado."}</p>}
@@ -75,7 +89,7 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
         </div>
       </div>
     </>}
-    {isStorefront && !preview && <div className="vs-wrap vs-store-checkout-information" role="status">
+    {isStorefront && !preview && !demo && <div className="vs-wrap vs-store-checkout-information" role="status">
       <Info size={20} aria-hidden="true" />
       <div><strong>Atendimento para compras</strong><p>O checkout online ainda não está disponível. Explore os produtos e entre em contato com a loja para consultar condições de compra.</p></div>
       {contact && <a href={contact} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} aria-hidden="true" /> Falar com a loja</a>}

@@ -27,7 +27,7 @@ export function ProductTile({ product, slug, preview, onAdd, phone }: {
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}.`);
   return <article className="vs-tile">
     <div className="vs-tile-image">
-      {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label="Abrir detalhes pela imagem"><ProductImage src={product.photos[0]} /></Link>}
+      {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver foto e detalhes de ${product.name}`}><ProductImage src={product.photos[0]} /></Link>}
       {!available && <span className="vs-badge">Esgotado</span>}
     </div>
     <div className="vs-tile-body">
@@ -36,9 +36,9 @@ export function ProductTile({ product, slug, preview, onAdd, phone }: {
       <Price product={product} />
       {!preview && (onAdd || contact) && <div className="vs-actions">
         {onAdd && available && (single ?
-          <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar ${product.name} à sacola`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button> :
-          <Link className="vs-secondary" to="/loja/$slug/produto/$product" params={params} aria-label={`Escolher variação de ${product.name}`}>Selecionar opções</Link>)}
-        {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`Enviar ${product.name} pelo WhatsApp`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
+          <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar à sacola: ${product.name}`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button> :
+          <Link className="vs-secondary" to="/loja/$slug/produto/$product" params={params} aria-label={`Selecionar opções: ${product.name}`}>Selecionar opções</Link>)}
+        {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp: ${product.name}`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
       </div>}
     </div>
   </article>;

@@ -1,16 +1,17 @@
-import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
 import { ShoppingBag } from "../components/public-shop/bag";
-import { atelierDemo } from "../lib/atelier-demo";
+import { getStoreDemo } from "../lib/store-demos";
 import { Storefront } from "../components/storefront";
-import { sample, type Catalog } from "../lib/catalog";
+import { type Catalog } from "../lib/catalog";
 import { publicDb } from "../lib/supabase";
 
 export const Route = createFileRoute("/loja/$slug")({
   staleTime: 0,
   loader: async ({ params }): Promise<Catalog | null> => {
-    if (params.slug === atelierDemo.slug) return atelierDemo;
-    if (params.slug === sample.slug) return sample;
+    const demo = getStoreDemo(params.slug);
+    if (demo && demo.slug !== params.slug) throw redirect({ to: "/loja/$slug", params: { slug: demo.slug } });
+    if (demo) return demo;
     const db = publicDb();
     if (!db) return null;
     const { data, error } = await db.rpc("public_catalog", { shop_slug: params.slug });
@@ -54,7 +55,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     setCart({}); setRequestKey(undefined);
   }
 
-  const canOrder = catalog.sales_mode !== "storefront";
+  const canOrder = catalog.id === "demo" || catalog.sales_mode !== "storefront";
   function openBag() {
     if (bag.current && !bag.current.open) bag.current.showModal();
   }

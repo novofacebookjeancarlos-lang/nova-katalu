@@ -55,9 +55,9 @@ async function ready() {
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
       })), user);
       const fixtures = {
-        stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo", segment: "Moda e acessórios", banner: "/atelier/banner.webp"}, onboarding_step: 7 }],
+        stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo", segment: "Moda e acessórios", banner: "/store-demos/moda-banner.webp"}, onboarding_step: 7 }],
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
-        products: [{id:"p",name:"Vaso",photos:["/atelier/bolsa.webp"],price_cents:5000,visible:true,variants:[]}],
+        products: [{id:"p",name:"Vaso",photos:["/store-demos/moda-4-1.webp"],price_cents:5000,visible:true,variants:[]}],
         orders: [], categories: [], customers: [],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
@@ -265,12 +265,15 @@ async function ready() {
       if (process.env.APPEARANCE_SCREENSHOTS) {
         await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
       }
-      await page.getByRole("radio", { name: "Lista", exact: true }).check();
-      assert.equal(await preview.locator("ul").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length), 1);
+      const layout = page.getByRole("group", { name: "Layout da loja" });
+      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Esporte", "Beleza"]);
+      await layout.getByRole("radio", { name: "Esporte", exact: true }).check();
+      await preview.getByRole("button", { name: "Desktop" }).click();
+      assert.equal(await preview.locator("ul").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length), 3);
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
       await preview.getByText("Nova vitrine", { exact: true }).waitFor();
       await page.addScriptTag({ content: axe.source });
-      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))), []);
       for (const [path, label] of [
         ["/painel?secao=clientes", "Buscar por nome"],
         ["/painel?secao=configuracao", "Nome"],
@@ -356,18 +359,37 @@ async function ready() {
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
       assert.equal(await page.getByRole("textbox", { name: /Nome da loja/ }).inputValue(), "Loja retomável");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      await page.goto(base + "/loja/demonstracao-atelier");
-      await page.getByRole("heading", { name: "Nossa coleção" }).waitFor();
-      assert.equal(await page.locator(".vs-store").getAttribute("data-sales-mode"), "storefront");
-      await page.getByRole("status").getByText("O checkout online ainda não está disponível.",{exact:false}).waitFor();
-      assert.equal(await page.getByRole("heading", { name: "Camisa Linho Natural" }).count(), 1);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Loja virtual com rolagem lateral");
-      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/loja-virtual-${width}.png`,fullPage:true});
+      for (const [slug, layout, mode, category] of [
+        ["~moda", "moda", "catalog", "Blusas"],
+        ["~esporte", "esporte", "storefront", "Corrida"],
+        ["~beleza", "beleza", "storefront", "Perfumaria"],
+      ]) {
+        await page.goto(base + "/loja/" + slug);
+        const store = page.locator(".vs-store");
+        await store.waitFor();
+        assert.equal(await store.getAttribute("data-layout"), layout);
+        assert.equal(await store.getAttribute("data-sales-mode"), mode);
+        assert.equal(await store.locator(".vs-tile").count(), 20);
+        assert.equal(await store.locator(".vs-campaign img").evaluate(async image => {
+          await image.decode();
+          return image.naturalWidth > 0;
+        }), true);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " com rolagem lateral");
+        await page.addScriptTag({ content: axe.source });
+        assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+        if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${slug}-${width}.png`});
+        const categoryButton = page.getByRole("button", { name: category, exact: true });
+        for (let attempt = 0; attempt < 5 && (await categoryButton.getAttribute("aria-pressed")) !== "true"; attempt++) {
+          await categoryButton.click();
+          await store.locator(".vs-store-intro").filter({ hasText: "5 produtos" }).waitFor({ timeout: 800 }).catch(() => {});
+        }
+        assert.equal(await store.locator(".vs-store-intro").innerText(), "5 produtos", slug);
+        assert.equal(await store.locator(".vs-tile").count(), 5);
+      }
       await page.goto(base + "/loja/demonstracao");
-      await page.getByRole("heading", { name: "Casa Lume" }).waitFor();
-      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/catalogo-${width}.png`, fullPage: true});
-      await page.getByRole("link", { name: "Vaso Duna" }).click();
-      await page.getByRole("heading", { name: "Vaso Duna" }).waitFor();
+      await page.waitForURL("**/loja/~moda");
+      await page.getByRole("link", { name: "Camisa Linho Areia", exact: true }).click();
+      await page.getByRole("heading", { name: "Camisa Linho Areia" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produto-publico-${width}.png`, fullPage: true});
       const add = page.getByRole("button", { name: "Adicionar ao carrinho" });
       const bag = page.getByRole("dialog", { name: /Minha sacola/ });
@@ -375,7 +397,9 @@ async function ready() {
         await add.click();
         await bag.waitFor({ timeout: 500 }).catch(() => {});
       }
-      await bag.getByText("Vaso Duna").waitFor({ timeout: 5000 });
+      await bag.getByText("Camisa Linho Areia").waitFor({ timeout: 5000 });
+      await bag.getByRole("button", { name: "Simular pedido" }).click();
+      await bag.getByRole("status").filter({ hasText: "Demonstração. Nenhum pedido foi enviado." }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/sacola-${width}.png`, fullPage: true});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.close();

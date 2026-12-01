@@ -9,6 +9,7 @@
 - Prioridade atual: fundação e estrutura. Preserve os fluxos em homologação. O acabamento visual será retomado após a estrutura.
 - Cloudflare Workers, R2 para imagens e Supabase para banco e autenticação são as escolhas já adotadas. Use apenas um provedor de armazenamento para as novas imagens.
 - A assinatura SaaS usa hoje Asaas Sandbox. A seção 11.1 descreve Mercado Pago como alvo da especificação. Trate a troca como migração explícita do adaptador único de cobrança, com aceites registrados. O pagamento do comprador pela conta do lojista pertence à fase Loja Virtual e tem fluxo próprio.
+- As vitrines de catálogo e loja pública oferecem três layouts (Moda, Esporte e Beleza), conforme a revisão de 01/12/2026. Esta seleção substitui a contagem histórica de quatro layouts na especificação abaixo.
 - O escopo de lançamento da seção 17 define a prioridade. Importação, promoções e banners já disponíveis em homologação são compatibilidade existente. Preserve-os durante a reorganização.
 - PGlite, Node Test Runner e Playwright são o ponto de partida verificável. Vitest, Zod, CI e demais requisitos da especificação entram conforme a fase e permanecem pendentes até existir evidência.
 - A seção 19 lista candidatas. Leia e revise cada skill ou integração antes de instalar. Use primeiro as skills já registradas no repositório.
