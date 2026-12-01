@@ -52,7 +52,13 @@ async function ready() {
       const name = page.getByRole("textbox", { name: "Nome", exact: true });
       assert.ok((await name.boundingBox()).width >= (width === 390 ? 240 : 420), "O campo Nome deve ocupar a coluna");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+      {
+        const findings = await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+          id: item.id, nodes: item.nodes.map(node => ({ target: node.target, failure: node.failureSummary }))
+        })));
+        if (findings.length) console.error("Accessibility findings (page state):", JSON.stringify(findings));
+        assert.deepEqual(findings.map(item => item.id), []);
+      }
       await name.fill("Produto de teste");
       await page.getByRole("complementary", { name: "Prévia da capa" }).getByText("Produto de teste", { exact: true }).waitFor();
       const editor = page.getByRole("navigation", { name: "Seções do editor" });
@@ -99,7 +105,13 @@ async function ready() {
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
       await preview.getByText("Nova vitrine", { exact: true }).waitFor();
       await page.addScriptTag({ content: axe.source });
-      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+      {
+        const findings = await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+          id: item.id, nodes: item.nodes.map(node => ({ target: node.target, failure: node.failureSummary }))
+        })));
+        if (findings.length) console.error("Accessibility findings (page state):", JSON.stringify(findings));
+        assert.deepEqual(findings.map(item => item.id), []);
+      }
       for (const [path, label] of [
         ["/painel?secao=clientes", "Nome"],
         ["/painel?secao=configuracao", "Nome"],
