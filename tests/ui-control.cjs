@@ -53,6 +53,7 @@ async function ready() {
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
       await page.getByText(/50,00/).waitFor();
+      if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-visao-geral-${width}.png`,fullPage:true});
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -73,12 +74,15 @@ async function ready() {
 
       await page.getByRole("link", { name: "Cobranças" }).click();
       await page.getByRole("cell", { name: "Paga" }).waitFor();
+      if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-cobrancas-${width}.png`,fullPage:true});
       await page.getByRole("link", { name: "Histórico administrativo" }).click();
       await page.getByRole("cell", { name: "Teste de auditoria" }).waitFor();
+      if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-auditoria-${width}.png`,fullPage:true});
       admin = false;
       const readsBeforeDenial = registryReads;
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Acesso reservado a administradores" }).waitFor();
+      if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-acesso-negado-${width}.png`,fullPage:true});
       assert.equal(registryReads, readsBeforeDenial);
       await page.close();
       console.log(`Control ${width}px: navegação, acessibilidade, busca, suspensão, auditoria e acesso negado`);
