@@ -15,3 +15,7 @@ Base auditada: `fdece55`. A branch `rebuild/vitrina-foundation` parte do código
 | Operação | TanStack Start, React, Supabase, Cloudflare R2, Asaas e CI no GitHub. Manter as integrações existentes durante o corte por etapas. |
 
 A documentação prévia descreve a análise de 25 capturas. Nesta revisão, o ZIP de referência estava indisponível e a URL do fluxo não carregou na consulta. As decisões da primeira entrega usam a paleta registrada e uma composição própria da Vitrina. A confirmação visual com as capturas originais segue pendente.
+
+## Referência recebida e onboarding
+
+Conferidos os 25 PNGs. As telas 10–19 mostram progresso, campos em área central e estados de formulário. A Vitrina aplicou esses padrões ao fluxo próprio com indicação da etapa, retorno persistido, estado de salvamento e espera por uploads pendentes. As etapas e o contrato de publicação existentes permanecem compatíveis.

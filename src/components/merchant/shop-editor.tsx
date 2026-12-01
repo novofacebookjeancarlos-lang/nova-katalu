@@ -25,6 +25,9 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
   const creatingProduct = section === "produtos" && newProduct;
   const navigate = useNavigate({ from: "/painel" });
   const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft });
+  const [savingStep, setSavingStep] = useState(false);
+  const [uploading, setUploading] = useState(0);
+  const trackUpload = (busy: boolean) => setUploading(count => count + (busy ? 1 : -1));
   const [step, setStep] = useState(Math.max(2, store.onboarding_step));
   const [products, setProducts] = useState<MerchantProduct[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -42,9 +45,17 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
   useEffect(() => { void refresh(); }, [refresh]);
 
   async function saveTheme(next: number) {
-    const { error } = await db.from("stores").update({ draft: theme, onboarding_step: next }).eq("id", store.id);
-    if (error) setStatus(error.message);
-    else { setStep(next); setStatus("Configuração salva."); }
+    setSavingStep(true);
+    setStatus("");
+    try {
+      const { error } = await db.from("stores").update({ draft: theme, onboarding_step: next }).eq("id", store.id);
+      if (error) setStatus(error.message);
+      else { setStep(next); setStatus("Configuração salva."); }
+    } catch {
+      setStatus("Não foi possível salvar a etapa. Tente novamente.");
+    } finally {
+      setSavingStep(false);
+    }
   }
 
   async function publish() {
@@ -66,19 +77,23 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
       <Overview slug={store.slug} products={products} orders={orders} categories={categories} />}
     {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
       update={values => setTheme(current => ({ ...current, ...values }))} />}
-    {step < 7 && <section className="card shop-settings" id="configuracao"><h2>{step === 2 ? "Vamos começar" : step === 3 ? "Escolha sua tipografia" : step === 4 ? "Personalize sua loja" : step === 5 ? "Escolha seu layout" : "Sua loja está quase pronta"}</h2>
+    {step < 7 && <section className="card shop-settings onboarding-step" id="configuracao"><p className="onboarding-counter">Etapa {step - 1} de 5</p><h2>{step === 2 ? "Vamos começar" : step === 3 ? "Escolha sua tipografia" : step === 4 ? "Personalize sua loja" : step === 5 ? "Escolha seu layout" : "Sua loja está quase pronta"}</h2>
       <p className="remote-onboarding-copy">{step === 2 ? "Conte um pouco sobre seu negócio para prepararmos seu espaço." : step === 3 ? "Escolha a personalidade visual dos títulos da sua loja." : step === 4 ? "Adicione sua identidade visual e os canais de contato." : step === 5 ? "Defina como seus produtos serão apresentados aos clientes." : "Revise seus produtos e publique quando estiver pronto."}</p>
       <p>Modo de venda: <strong>{store.sales_mode === "storefront" ? "Loja Virtual" : "Catálogo por WhatsApp"}</strong></p>
       {(step === 2) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
       {(step === 3) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
-      {(step === 4) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}
+      {(step === 4) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploadChange={trackUpload} onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}
       {(step === 5) && <label>Layout <select value={theme.layout} onChange={e => setTheme({ ...theme, layout: e.target.value as Theme["layout"] })}>{layouts.map(l => <option key={l}>{l}</option>)}</select></label>}
       {(step === 4) && <fieldset><legend>Banner da vitrine</legend>
         {theme.banner && <><img className="shop-banner" src={theme.banner} alt="Banner atual" />
           <button type="button" onClick={() => setTheme(current => ({ ...current, banner: undefined }))}>Remover banner</button></>}
-        <MediaField db={db} shop={store.id} area="product" onUploaded={([banner]) => setTheme(current => ({ ...current, banner }))} />
+        <MediaField db={db} shop={store.id} area="product" onUploadChange={trackUpload} onUploaded={([banner]) => setTheme(current => ({ ...current, banner }))} />
       </fieldset>}
-      {step < 6 && <button disabled={step === 2 && !theme.name.trim()} onClick={() => void saveTheme(step + 1)}>Salvar e continuar</button>}
+      <div className="onboarding-actions">
+        {step > 2 && <button type="button" className="onboarding-back" disabled={savingStep || uploading > 0} onClick={() => void saveTheme(step - 1)}>Voltar</button>}
+        {step < 6 && <button type="button" disabled={savingStep || uploading > 0 || (step === 2 && !theme.name.trim())}
+          onClick={() => void saveTheme(step + 1)}>{savingStep ? "Salvando…" : "Salvar e continuar"}</button>}
+      </div>
     </section>}
     {((step >= 5 && step < 7) || (step === 7 && section === "previa")) &&
       <section className="card"><Storefront catalog={catalog} /></section>}
