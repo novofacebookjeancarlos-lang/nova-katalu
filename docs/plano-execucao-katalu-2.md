@@ -28,3 +28,7 @@
 | P2 | **Acabamento visual.** Aplicar a referência visual da Katálu aos fluxos consolidados. | Revisão desktop e celular no painel e na vitrine, com teclado, axe-core e evidência visual. |
 
 A próxima alteração de código começa em P0.1. O recorte do primeiro lançamento é o modo Catálogo. IA, PDV, afiliados, white-label e automações internas permanecem fora desse corte. Preserve os recursos que já funcionam na nova base.
+
+## Andamento de P0.1
+
+O modo de venda fica no registro da loja e é exposto pela projeção pública. Lojas existentes iniciam como Catálogo. A operação normal do lojista não habilita um checkout online antes da integração. Na vitrine Catálogo, o carrinho registra solicitações WhatsApp. O banco bloqueia novos pedidos online e impede pedidos WhatsApp no modo Loja Virtual. Os pedidos já registrados permanecem disponíveis. O link legado `/l/<slug>` encaminha para `/loja/<slug>`. Links antigos de produto, categorias, domínios próprios e separação completa das configurações continuam na fila.

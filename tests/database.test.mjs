@@ -78,11 +78,22 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   const read = () => db.query("select public_catalog('loja-a') as catalog");
   const published = (await read()).rows[0].catalog;
   assert.equal(published.products[0].category, "Importadas");
+  assert.equal(published.sales_mode, "catalog");
   assert.equal(published.theme.layout,"editorial");
   assert.equal(published.products[0].variants[0].stock,3);
   const order = mode => db.query("select submit_order($1,$2,$3,'Cliente Teste',$4) as id",[shop,request,mode,JSON.stringify([{variant_id:variant,quantity:2}])]);
-  assert.equal((await order("online")).rows[0].id,(await order("online")).rows[0].id);
+  await assert.rejects(order("online"), /Canal de pedido indisponível/);
   await db.exec("reset role");
+  await db.query("update stores set sales_mode='storefront' where id=$1", [shop]);
+  await db.exec("set role anon");
+  assert.equal((await read()).rows[0].catalog.sales_mode, "storefront");
+  await assert.rejects(order("whatsapp"), /Canal de pedido indisponível/);
+  await assert.rejects(order("online"), /Canal de pedido indisponível/);
+  await db.exec("reset role");
+  await db.query("update stores set sales_mode='catalog' where id=$1", [shop]);
+  const legacyOnline = (await db.query(
+    "insert into orders(store_id,request_id,channel,status,buyer,total_cents,items) values ($1,$2,'online','pending','Pedido legado',6000,'[]') returning id", [shop, request],
+  )).rows[0].id;
   assert.deepEqual((await db.query("select channel,status,total_cents::integer from orders")).rows,[{channel:"online",status:"pending",total_cents:6000}]);
   await db.query("update products set cost_cents=1100 where id=$1", [product]);
   const whats = await db.query("select submit_order($1,$2,'whatsapp','Cliente Teste',$3) as id",
@@ -90,7 +101,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   const cancel = id => db.query("select cancel_whatsapp_order($1,$2)", [shop, id]);
   const confirm = id => db.query("select confirm_whatsapp_order($1,$2)", [shop, id]);
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);
-  await assert.rejects(confirm((await order("online")).rows[0].id), /indisponível/);
+  await assert.rejects(confirm(legacyOnline), /indisponível/);
   await db.query("update orders set customer_id=(select id from customers where name='Cliente A') where id=$1", [whats.rows[0].id]);
   assert.equal((await db.query("select customer_id is not null as linked from orders where id=$1", [whats.rows[0].id])).rows[0].linked, true);
   await db.query("update products set cost_cents=2100 where id=$1", [product]);

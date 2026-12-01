@@ -45,16 +45,17 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     const id = requestKey ?? crypto.randomUUID();
     setRequestKey(id);
     setBusy(true);
-    const mode = String(form.get("mode"));
+    const mode = "whatsapp";
     const { data, error } = await db.rpc("submit_order", { shop: catalog.id, request_key: id, mode, customer_name: form.get("buyer"), basket: Object.entries(cart).map(([variant_id, quantity]) => ({ variant_id, quantity })) });
     setBusy(false);
     if (error) { setMessage(error.message); return; }
-    setMessage(mode === "online" ? `Pedido ${data} criado. Aguardando pagamento.` : `Pedido ${data} registrado.`);
+    setMessage(`Pedido ${data} registrado.`);
     const phone = catalog.theme.whatsapp?.replace(/\D/g, "");
-    if (mode === "whatsapp" && phone && /^\d{10,15}$/.test(phone)) setWhatsapp(`https://wa.me/${phone}?text=${encodeURIComponent(`Olá! Meu pedido é ${data}.`)}`);
+    if (phone && /^\d{10,15}$/.test(phone)) setWhatsapp(`https://wa.me/${phone}?text=${encodeURIComponent(`Olá! Meu pedido é ${data}.`)}`);
     setCart({}); setRequestKey(undefined);
   }
 
+  const canOrder = catalog.sales_mode !== "storefront";
   const isAtelier = catalog.theme.layout === "atelier";
   const Layout = isAtelier ? AtelierStorefront : Storefront;
   function openBag() {
@@ -71,7 +72,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     setMessage("");
   }
   return <main className={isAtelier ? "atelier-page" : "shell"}><Layout key={catalog.slug} catalog={catalog} productId={product}
-    onOpenBag={isAtelier ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={(id, quantity = 1) => {
+    onOpenBag={isAtelier && canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={canOrder ? (id, quantity = 1) => {
       if (busy) return;
       const stock = catalog.products.flatMap(item => item.variants).find(variant => variant.id === id)?.stock ?? 0;
       if ((cart[id] ?? 0) + quantity > stock) {
@@ -83,7 +84,8 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
       openBag();
       setMessage("Produto adicionado à sacola.");
       setRequestKey(undefined);
-    }} /><Outlet />
+    } : undefined} /><Outlet />
+    {!canOrder && <p role="status">Compras online em preparação. Consulte os produtos disponíveis na vitrine.</p>}
     {isAtelier ? <AtelierBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} /> :
     <section className="card" id="carrinho"><h2>Carrinho</h2>
       {Object.entries(cart).map(([id, quantity]) => {
@@ -93,7 +95,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
           setCart(current => Object.fromEntries(Object.entries(current).filter(([key]) => key !== id))); setRequestKey(undefined);
         }}>Remover</button></p>;
       })}
-      {Object.keys(cart).length > 0 ? <form onSubmit={order}><label>Seu nome <input name="buyer" required minLength={2} maxLength={120} /></label><label>Canal <select name="mode"><option value="whatsapp">Pedido pelo WhatsApp</option><option value="online">Compra pela loja</option></select></label><button disabled={busy}>Criar pedido</button></form> : <p>Seu carrinho está vazio.</p>}
+      {Object.keys(cart).length > 0 ? <form onSubmit={order}><label>Seu nome <input name="buyer" required minLength={2} maxLength={120} /></label><button disabled={busy}>Registrar pedido para WhatsApp</button></form> : <p>Seu carrinho está vazio.</p>}
       <p role="status">{message}</p>{whatsapp && <a href={whatsapp}>Continuar pelo WhatsApp</a>}
     </section>}
   </main>;

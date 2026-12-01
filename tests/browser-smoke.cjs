@@ -23,7 +23,7 @@ const assert = require("node:assert/strict");
     await page.getByRole("heading",{name:"Bandeja Horizonte"}).waitFor({state:"hidden",timeout:8000});
     await page.getByRole("button",{name:"Adicionar ao carrinho"}).click();
     await page.getByRole("textbox",{name:"Seu nome"}).fill("Cliente Exemplo");
-    await page.getByRole("button",{name:"Criar pedido"}).click();
+    await page.getByRole("button",{name:"Registrar pedido para WhatsApp"}).click();
     await page.getByText("Demonstração. Nenhum pedido foi enviado.").waitFor();
     await page.addScriptTag({ content: axe.source });
     const shop = await page.evaluate(() => axe.run());

@@ -54,8 +54,7 @@ export function AtelierBag({ dialog, catalog, cart, change, order, busy, message
       {items.length > 0 && <form className="atelier-bag-summary" onSubmit={order}>
         <div className="atelier-bag-subtotal"><strong>Subtotal</strong><strong>{money(subtotal)}</strong></div>
         <label>Seu nome<input name="buyer" required minLength={2} maxLength={120} autoComplete="name" placeholder="Como podemos chamar você?" /></label>
-        <label>Como quer fazer o pedido?<select name="mode"><option value="whatsapp">Pelo WhatsApp</option><option value="online">Pela loja</option></select></label>
-        <button className="atelier-primary" disabled={busy}>{busy ? "Registrando pedido…" : "Finalizar pedido"}</button>
+        <button className="atelier-primary" disabled={busy}>{busy ? "Registrando pedido…" : "Registrar pedido para WhatsApp"}</button>
         <button className="atelier-bag-continue" type="button" onClick={close}>Continuar comprando</button>
       </form>}
     </div>

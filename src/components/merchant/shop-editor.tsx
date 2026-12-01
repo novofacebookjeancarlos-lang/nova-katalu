@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { sections, type Section } from "./navigation";
 import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { defaultTheme, layouts, type Catalog, type Theme } from "../../lib/catalog";
+import { defaultTheme, layouts, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import { Storefront } from "../storefront";
 import { Products } from "./products";
@@ -15,7 +15,7 @@ import { Categories } from "./categories";
 import { CatalogImport } from "./catalog-import";
 import type { Category, MerchantProduct } from "./types";
 
-export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null };
+export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
 
 
 export function ShopEditor({ db, store, section, newProduct, onPublished }: {
@@ -31,7 +31,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
   const [dataReady, setDataReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [status, setStatus] = useState("");
-  const catalog: Catalog = { id: store.id, slug: store.slug, theme, products: products.filter(product => product.visible) };
+  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: store.sales_mode, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
     const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
     setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
@@ -64,6 +64,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
     {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
       <Overview slug={store.slug} products={products} orders={orders} categories={categories} />}
     {(step < 7 || section === "configuracao") && <section className="card shop-settings" id="configuracao"><h2>{step < 7 ? `Configuração da loja · etapa ${step} de 7` : "Identidade e aparência"}</h2>
+      <p>Modo de venda: <strong>{store.sales_mode === "storefront" ? "Loja Virtual" : "Catálogo por WhatsApp"}</strong></p>
       {(step === 2 || step === 7) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
       {(step === 3 || step === 7) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
       {(step === 4 || step === 7) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}

@@ -13,7 +13,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const [admin, setAdmin] = useState(false);
   const [message, setMessage] = useState("");
   const load = useCallback(async () => {
-    const [shopList, billing, role] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until"), db.rpc("is_platform_admin")]);
+    const [shopList, billing, role] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until"), db.rpc("is_platform_admin")]);
     setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []); setAdmin(role.data === true);
     if (shopList.error ?? billing.error) setMessage((shopList.error ?? billing.error)?.message ?? "");
     setLoading(false);
