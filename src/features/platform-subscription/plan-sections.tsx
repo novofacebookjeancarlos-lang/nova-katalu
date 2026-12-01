@@ -73,6 +73,7 @@ export function AvailablePlans({ overview, changing, onChoose }: {
           </ul>
           {current ? <span className="my-plan-option-action" aria-current="true">Seu plano selecionado</span> :
             !plan.available ? <p className="my-plan-option-hint">A contratação será habilitada após homologação dos pagamentos e entregas.</p> :
+            !overview.store ? <p className="my-plan-option-hint">Crie seu catálogo para contratar este plano.</p> :
             selectable ? <button className="my-plan-option-action my-plan-option-select" type="button"
               onClick={() => onChoose(plan.id)} disabled={changing}>
               {changing ? "Atualizando…" : "Escolher este plano"}
