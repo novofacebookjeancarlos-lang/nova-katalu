@@ -1,0 +1,23 @@
+.remote-settings-layout{min-height:100dvh;display:grid;grid-template-columns:242px minmax(0,1fr);background:#f3f5f9;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#232b3b}
+.remote-settings-nav{background:white;padding:24px 14px;border-right:1px solid #e5eaf2;display:flex;flex-direction:column;min-height:100dvh}
+.remote-settings-brand{padding:4px 10px 27px;border-bottom:1px solid #edf0f5}
+.remote-settings-nav>p{color:#8490a2;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin:31px 12px 12px}
+.remote-settings-nav nav{display:grid;gap:5px}
+.remote-settings-nav nav a,.remote-settings-return{display:flex;align-items:center;gap:12px;border-radius:8px;min-height:45px;text-decoration:none;color:#556377;font-size:13px;padding:11px 13px}
+.remote-settings-nav nav a:hover,.remote-settings-return:hover{background:#f2f5fa;color:#285eeb}
+.remote-settings-nav nav a[href="/conta"],.remote-settings-nav nav a[href="/checkout"]{font-weight:600}
+.remote-settings-return{margin-top:auto;border-top:1px solid #edf0f5;padding-top:23px;border-radius:0}
+.remote-settings-main{min-width:0}
+.remote-settings-header{display:flex;justify-content:space-between;align-items:center;gap:20px;background:#fff;border-bottom:1px solid #e7eaf1;padding:25px clamp(20px,3vw,45px)}
+.remote-settings-header small{color:#7d899b;font-size:12px}
+.remote-settings-header h1{font-size:26px;letter-spacing:-.045em;margin:5px 0 0}
+.remote-settings-header>span{display:flex;align-items:center;gap:8px;color:#627186;border:1px solid #e4eaf1;border-radius:40px;padding:8px 13px;font-size:12px;white-space:nowrap}
+.remote-settings-content{padding:clamp(20px,4vw,60px);max-width:940px}
+.remote-settings-subtitle{color:#667488;font-size:14px;margin-bottom:25px}
+.remote-settings-content .card{background:#fff;border:1px solid #e5eaf2;border-radius:12px;padding:clamp(22px,3vw,35px);margin:0 0 20px}
+.remote-settings-content label{font-size:13px;font-weight:600;color:#536076}
+.remote-settings-content input{min-height:53px;border:1px solid #b9c5d5;border-radius:9px;width:100%;margin-top:8px;padding:12px 15px}
+.remote-settings-content button{border-radius:26px;background:#2e61ed;min-height:47px;padding:11px 27px}
+.remote-settings-content a{color:#245ce8;font-weight:600}
+.remote-settings-content .card p{color:#59687b;font-size:14px}
+@media(max-width:740px){.remote-settings-layout{display:block}.remote-settings-nav{min-height:0;padding:15px}.remote-settings-brand{padding:0 0 12px;border:0}.remote-settings-nav>p,.remote-settings-return{display:none}.remote-settings-nav nav{display:flex;overflow-x:auto}.remote-settings-nav nav a{white-space:nowrap}.remote-settings-header{padding:20px}.remote-settings-header h1{font-size:23px}.remote-settings-header>span{display:none}.remote-settings-content{padding:20px 15px}}
