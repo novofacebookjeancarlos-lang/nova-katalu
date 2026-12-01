@@ -17,13 +17,13 @@ export function CreateStoreDialog({ create }: { create: (slug: string) => Promis
     setSaving(true);
     setError("");
     try {
-      if (slug.length < 3 || !validStoreSlug(slug)) throw new Error("Escolha um nome de marca válido e não reservado.");
+      if (slug.length < 3 || !validStoreSlug(slug)) throw new Error("Escolha um nome válido e não reservado.");
       await create(slug);
       setName("");
       dialog.current?.close();
       form.reset();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível criar a loja.");
+      setError(cause instanceof Error ? cause.message : "Não foi possível iniciar seu catálogo.");
     } finally {
       setSaving(false);
     }
@@ -31,14 +31,14 @@ export function CreateStoreDialog({ create }: { create: (slug: string) => Promis
 
   return <>
     <button type="button" className="merchant-create-trigger" onClick={() => { setError(""); dialog.current?.showModal(); address.current?.focus(); }}>
-      <Plus size={18} aria-hidden="true" /> Nova loja
+      <Plus size={18} aria-hidden="true" /> Começar meu catálogo
     </button>
     <dialog ref={dialog} className="merchant-dialog" aria-labelledby="new-shop-title" onCancel={event => { if (saving) event.preventDefault(); }}>
       <form onSubmit={submit}>
         <header><span className="merchant-dialog-icon"><Store size={21} aria-hidden="true" /></span>
           <button type="button" className="merchant-dialog-close" aria-label="Fechar" disabled={saving} onClick={() => dialog.current?.close()}><X size={19} /></button>
         </header>
-        <h2 id="new-shop-title">Criar loja</h2>
+        <h2 id="new-shop-title">Criar catálogo</h2>
         <label>Nome da sua marca
           <input ref={address} name="brand" required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="Minha loja" />
           {slug && <small>Endereço: {storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN ?? "")}</small>}
