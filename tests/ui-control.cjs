@@ -78,6 +78,18 @@ async function ready() {
       await page.getByRole("link", { name: "Histórico administrativo" }).click();
       await page.getByRole("cell", { name: "Teste de auditoria" }).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-auditoria-${width}.png`,fullPage:true});
+      await page.getByRole("link", { name: "Biblioteca de interface" }).click();
+      await page.getByRole("heading", { name: "Design system Use Link" }).waitFor();
+      await page.getByRole("button", { name: "Abrir diálogo" }).click();
+      const galleryDialog = page.getByRole("dialog", { name: "Diálogo de demonstração" });
+      await galleryDialog.waitFor();
+      await galleryDialog.getByRole("button", { name: "Confirmar" }).click();
+      await galleryDialog.waitFor({ state: "hidden" });
+      await page.getByText("Exemplo confirmado", { exact: false }).waitFor();
+      await page.addScriptTag({ content: axe.source });
+      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Biblioteca com rolagem lateral");
+      if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/design-system-${width}.png`,fullPage:true});
       admin = false;
       const readsBeforeDenial = registryReads;
       await page.goto(base + "/control");
