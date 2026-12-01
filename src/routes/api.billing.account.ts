@@ -1,0 +1,95 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { adminDb, asaas } from "../lib/asaas.server";
+import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
+import {
+  findRenewalInvoice, safeAsaasInvoiceUrl, type BillingOverview,
+  type PlanOption, type RemoteInvoice,
+} from "../features/platform-subscription/plan-account";
+
+const reply = (status: number, data: object) =>
+  Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+
+function plans(): PlanOption[] {
+  let catalogPrice: number | null = null;
+  let storefrontPrice: number | null = null;
+  try { catalogPrice = amountForSalesMode("catalog"); } catch { /* unconfigured */ }
+  try { storefrontPrice = amountForSalesMode("storefront"); } catch { /* not released */ }
+  return [
+    {
+      id: "catalog", title: "Catálogo", detail: "Venda por WhatsApp",
+      monthlyCents: catalogPrice, available: catalogPrice !== null,
+      features: ["Vitrine personalizada", "Produtos e categorias", "Pedidos por WhatsApp"],
+    },
+    {
+      id: "storefront", title: "Loja Virtual", detail: "Checkout e entregas",
+      monthlyCents: storefrontPrice, available: storefrontPrice !== null,
+      features: ["Tudo do catálogo", "Pagamento pelo Mercado Pago", "Entrega pelo Melhor Envio"],
+    },
+  ];
+}
+
+export const Route = createFileRoute("/api/billing/account")({
+  server: { handlers: { GET: async ({ request }) => {
+    const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+    if (!token) return reply(401, { message: "Entre na sua conta." });
+    try {
+      const db = adminDb();
+      const { data: auth, error: authError } = await db.auth.getUser(token);
+      if (authError || !auth.user) return reply(401, { message: "Sessão expirada. Entre novamente." });
+      const { data: store, error: storeError } = await db.from("stores")
+        .select("id,slug,sales_mode,onboarding_step").eq("owner_id", auth.user.id)
+        .limit(1).maybeSingle();
+      if (storeError) throw storeError;
+      if (!store) return reply(200, {
+        store: null, subscription: null, pendingCharge: null, plans: plans(), sandbox: true,
+      } satisfies BillingOverview);
+      const { data: subscription, error: subError } = await db.from("subscriptions")
+        .select("status,paid_until,monthly_cents,provider_id,canceled_at")
+        .eq("store_id", store.id).maybeSingle();
+      if (subError) throw subError;
+      const { data: charges, error: chargesError } = await db.from("billing_charges")
+        .select("due_on,status,amount_cents").eq("store_id", store.id)
+        .in("status", ["pending", "late"]).order("due_on", { ascending: true }).limit(1);
+      if (chargesError) throw chargesError;
+      const summary: BillingOverview = {
+        store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
+        subscription: subscription ? {
+          status: subscription.status, paidUntil: subscription.paid_until,
+          monthlyCents: subscription.monthly_cents, hasProvider: !!subscription.provider_id,
+        } : null,
+        pendingCharge: charges?.[0] ? {
+          dueOn: charges[0].due_on, status: charges[0].status, amountCents: charges[0].amount_cents,
+        } : null,
+        plans: plans(), sandbox: true,
+      };
+      if (new URL(request.url).searchParams.get("invoice") !== "1") return reply(200, summary);
+      if (!subscription?.provider_id) return reply(200, {
+        invoice: null, message: "Ainda não existe cobrança recorrente vinculada a esta loja.",
+      });
+      // Read-only renewal: the subscription itself creates monthly charges.
+      const all: RemoteInvoice[] = [];
+      for (let offset = 0; offset < 500; offset += 100) {
+        const page = await asaas<{ data: RemoteInvoice[]; hasMore?: boolean }>(
+          `/subscriptions/${encodeURIComponent(subscription.provider_id)}/payments?limit=100&offset=${offset}`,
+        );
+        if (!Array.isArray(page.data) || (page.hasMore && page.data.length === 0))
+          throw new Error("Asaas retornou uma lista incompleta.");
+        if (page.data.some(item => item.subscription && item.subscription !== subscription.provider_id))
+          throw new Error("Cobrança de outra assinatura.");
+        all.push(...page.data);
+        if (!page.hasMore) {
+          const payment = findRenewalInvoice(all);
+          if (!payment) return reply(200, {
+            invoice: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas.",
+          });
+          const invoice = safeAsaasInvoiceUrl(payment.invoiceUrl);
+          if (!invoice) return reply(503, { message: "O link da cobrança ainda não está disponível. Consulte novamente." });
+          return reply(200, { invoice, dueOn: payment.dueDate, message: "Mensalidade disponível para pagamento no Asaas Sandbox." });
+        }
+      }
+      return reply(503, { message: "Não foi possível verificar todas as mensalidades. Tente novamente." });
+    } catch {
+      return reply(503, { message: "Não foi possível consultar sua assinatura agora." });
+    }
+  } } },
+});
