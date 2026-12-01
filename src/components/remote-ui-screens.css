@@ -148,7 +148,7 @@
 .merchant-workspace .product-editor-nav button,
 .merchant-workspace :is(button,.button).product-status-tabs,
 .merchant-workspace .appearance-devices button {
-  background:transparent;color:#6d7688;border:0;border-radius:0;box-shadow:none;font-size:.83rem;padding:.7rem .1rem;
+  background:transparent;color:#536075;border:0;border-radius:0;box-shadow:none;font-size:.83rem;padding:.7rem .1rem;
 }
 .merchant-workspace .product-status-tabs button[aria-pressed=true] {border-bottom:2px solid var(--vr-blue);color:var(--vr-blue);font-weight:700;}
 .merchant-workspace .product-status-tabs button span {margin-left:.3rem;color:#526077;}
@@ -160,7 +160,7 @@
 .merchant-workspace .merchant-table tbody tr:hover {background:#fafbfe;}
 .merchant-workspace .product-editor-nav {padding:0;border:0;background:transparent;gap:.35rem;}
 .merchant-workspace .product-editor-nav button {border-radius:6px!important;padding:.75rem .9rem!important;text-align:left;min-height:42px;}
-.merchant-workspace .product-editor-nav button[aria-current=step] {color:var(--vr-blue);background:#e9efff;box-shadow:none;border:0;font-weight:700;}
+.merchant-workspace .product-editor-nav button[aria-current=step] {color:#1b4fb4;background:#e9efff;box-shadow:none;border:0;font-weight:700;}
 .merchant-workspace .product-editor-form {background:#fff;border:1px solid var(--vr-border);border-radius:8px;}
 .merchant-workspace .product-editor-section {border-color:var(--vr-border);}
 .merchant-workspace .product-editor-section legend {color:var(--vr-ink);}
