@@ -54,9 +54,24 @@ export function FirstCatalog() {
   if (existing) return <Navigate to="/painel" replace />;
 
   return <main className="access-workspace">
+    <aside className="access-rail" aria-label="Apresentação da plataforma">
+      <BrandLink href="/" className="access-brand" />
+      <div className="access-rail-content">
+        <p>Seu catálogo começa com a sua marca.</p>
+        <div className="access-graphic" aria-hidden="true">
+          <div className="access-window"><Store size={38} /></div>
+          <div className="access-tile access-tile-one" />
+          <div className="access-tile access-tile-two" />
+        </div>
+      </div>
+      <a className="access-home" href="/">Voltar ao site</a>
+    </aside>
     <section className="access-main">
+      <nav className="access-nav" aria-label="Navegação">
+        <BrandLink href="/" className="access-brand access-mobile-brand" />
+        <span>Pré-configuração</span>
+      </nav>
       <div className="access-content">
-        <BrandLink href="/" />
         <header className="access-heading">
           <span className="access-symbol"><Store aria-hidden="true" /></span>
           <h1>Comece pelo seu catálogo</h1>
