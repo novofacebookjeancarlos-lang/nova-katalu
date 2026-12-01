@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Activity, ArrowLeft, CreditCard, LayoutDashboard, ShieldCheck, Store as StoreIcon } from "lucide-react";
 import { useSession } from "../../lib/session";
+import { BrandLink } from "../../components/brand-link";
 import { loadControlData, setSuspension, type ControlData, type Store } from "./repository";
 import { StoreRegistry } from "./stores";
 import { Charges, History, Overview } from "./views";
@@ -54,7 +55,7 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
   return <main className="control-workspace">
     <aside className="control-sidebar" aria-label="Navegação do Control">
       <div className="control-global">
-        <strong><span className="control-brand-icon"><ShieldCheck size={19} aria-hidden="true" /></span> Vitrina <span>Control</span></strong>
+        <div className="control-brand-line"><BrandLink href="/control" className="control-brand-link" /><span>Control</span></div>
       </div>
       <div className="control-nav-caption">Administração</div>
       <nav className="control-sections" aria-label="Áreas administrativas">
