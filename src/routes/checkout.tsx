@@ -121,7 +121,9 @@ function MerchantPlan() {
       });
       const payload = await response.json() as { invoice?: string; message?: string };
       if (!response.ok) throw new Error(payload.message || "Não foi possível iniciar a assinatura.");
-      setInvoice(safeAsaasInvoiceUrl(payload.invoice) ?? "");
+      const safe = safeAsaasInvoiceUrl(payload.invoice);
+      if (payload.invoice && !safe) throw new Error("O provedor não retornou um link seguro de pagamento Sandbox.");
+      setInvoice(safe ?? "");
       setMessage(payload.message || "Mensalidade preparada no Asaas Sandbox.");
       setWaiting(true);
       await reload(true);
