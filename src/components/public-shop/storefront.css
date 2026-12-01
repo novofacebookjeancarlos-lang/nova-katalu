@@ -138,3 +138,75 @@
   .vs-store .vs-tile .vs-actions>:is(button,a){width:100%;flex:auto}
 }
 @media(prefers-reduced-motion:reduce){.vs-store .vs-tile{transition:none}}
+
+/* Distinct virtual-store merchandising layout; catalog mode keeps its own compact design. */
+.vs-store[data-sales-mode=storefront]{
+  --vs-canvas:#fff;
+  --vs-line:#e6e8ed;
+  background:#fff;
+}
+.vs-store[data-sales-mode=storefront] .vs-top{
+  min-height:86px;
+  box-shadow:0 2px 8px #11182708;
+  gap:1rem 2rem;
+}
+.vs-store[data-sales-mode=storefront] .vs-brand{
+  font-size:clamp(1.15rem,2vw,1.45rem);
+  font-weight:750;
+  letter-spacing:-.035em;
+}
+.vs-store-menu{display:flex;align-items:center;justify-content:center;gap:clamp(.8rem,3vw,2rem);margin-inline:auto}
+.vs-store-menu a{
+  color:var(--vs-text);font-size:.88rem;font-weight:620;text-decoration:none;
+  border-bottom:2px solid transparent;padding:.65rem 0;
+}
+.vs-store-menu a:hover{border-color:var(--vs-accent)}
+.vs-store[data-sales-mode=storefront] .vs-wrap{
+  max-width:1500px;
+  padding-block:clamp(2rem,5cqi,5rem);
+}
+.vs-store[data-sales-mode=storefront] .vs-discovery-head{
+  align-items:end;margin-bottom:clamp(1.25rem,3cqi,2.25rem)
+}
+.vs-store[data-sales-mode=storefront] .vs-store-title{
+  font-size:.78rem;color:var(--vs-muted);letter-spacing:.055em;text-transform:uppercase;
+  font-weight:700;margin-bottom:.65rem;
+}
+.vs-store[data-sales-mode=storefront] .vs-discovery-head h2{
+  font-size:clamp(1.75rem,3.5cqi,2.7rem);letter-spacing:-.045em;
+}
+.vs-store-intro{margin:.55rem 0 0;font-size:.88rem;color:var(--vs-muted)}
+.vs-store[data-sales-mode=storefront] .vs-search{max-width:none}
+.vs-store[data-sales-mode=storefront] .vs-search>span{font-size:.81rem;font-weight:630;color:var(--vs-muted)}
+.vs-store[data-sales-mode=storefront] .vs-products{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(.8rem,2cqi,1.6rem);
+}
+.vs-store[data-sales-mode=storefront] .vs-tile{
+  border:0;border-radius:0;box-shadow:none;
+  transition:transform .18s ease;
+}
+.vs-store[data-sales-mode=storefront] .vs-tile:hover{border:0;box-shadow:none;transform:translateY(-3px)}
+.vs-store[data-sales-mode=storefront] .vs-media{aspect-ratio:4/5;border-radius:.5rem}
+.vs-store[data-sales-mode=storefront] .vs-tile-body{padding:1rem .2rem 1rem}
+.vs-store[data-sales-mode=storefront] .vs-tile-body h3{font-size:1rem}
+.vs-store[data-sales-mode=storefront] .vs-price strong{font-size:1.13rem}
+.vs-store[data-sales-mode=storefront] .vs-badge{border-radius:99px}
+.vs-store[data-sales-mode=storefront] .vs-masthead{padding-block:clamp(3rem,8cqi,7rem);text-align:center}
+.vs-store[data-sales-mode=storefront] .vs-masthead h1{font-size:clamp(2.5rem,6cqi,5.8rem);letter-spacing:-.07em}
+.vs-store[data-sales-mode=storefront] .vs-masthead p{font-size:.85rem;font-weight:650;letter-spacing:.13em;text-transform:uppercase}
+.vs-store[data-sales-mode=storefront] .vs-banner img{width:100%;max-height:min(55vw,680px);object-fit:cover}
+@container vs (max-width:1000px){
+  .vs-store[data-sales-mode=storefront] .vs-products{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container vs (max-width:700px){
+  .vs-store[data-sales-mode=storefront] .vs-products{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vs-store-menu{order:3;width:100%;justify-content:center;margin:0}
+  .vs-store[data-sales-mode=storefront] .vs-top{padding-block:.8rem}
+}
+@container vs (max-width:420px){
+  .vs-store[data-sales-mode=storefront] .vs-tile-body{padding:.7rem .15rem}
+  .vs-store[data-sales-mode=storefront] .vs-tile-body h3{font-size:.9rem}
+  .vs-store[data-sales-mode=storefront] .vs-store-menu a{font-size:.82rem}
+}
+@media(prefers-reduced-motion:reduce){.vs-store[data-sales-mode=storefront] .vs-tile{transition:none}.vs-store[data-sales-mode=storefront] .vs-tile:hover{transform:none}}
