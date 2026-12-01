@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { Dialog } from "../../ui/vitrina/dialog";
 import { exportCustomers } from "./export-customers";
 
 type Customer = { id: string; name: string; phone: string | null; email: string | null };
@@ -8,10 +9,10 @@ type Customer = { id: string; name: string; phone: string | null; email: string 
 export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
   const [rows, setRows] = useState<Customer[]>();
   const [editing, setEditing] = useState<Customer>();
+  const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [formVersion, setFormVersion] = useState(0);
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
 
@@ -46,7 +47,7 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
         return;
       }
       setEditing(undefined);
-      setFormVersion(version => version + 1);
+      setFormOpen(false);
       setNotice("Cliente salvo.");
       await load();
     } finally { setBusy(false); }
@@ -71,27 +72,37 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
     finally { setBusy(false); }
   }
 
-  return <section className="card">
-    <h2>{editing ? "Editar cliente" : "Novo cliente"}</h2>
-    <form key={editing?.id ?? formVersion} onSubmit={save} className="form-grid">
-      <label>Nome <input name="name" required maxLength={120} defaultValue={editing?.name} /></label>
-      <label>Telefone <input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone ?? ""} /></label>
-      <label>E-mail <input name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></label>
-      <div className="row"><button disabled={busy}>Salvar cliente</button>
-        {editing && <button type="button" disabled={busy} onClick={() => setEditing(undefined)}>Voltar</button>}</div>
-    </form>
-    {error && <p role="alert">{error}</p>}
+  return <section className="vt-management" aria-label="Contatos da loja">
+    <header><h2>Contatos da loja</h2><div className="vt-actions">
+      <button className="vt-secondary" type="button" disabled={busy} onClick={() => void download()}>Exportar CSV</button>
+      <button type="button" onClick={() => { setEditing(undefined); setError(""); setFormOpen(true); }}>Novo cliente</button>
+    </div></header>
     <p role="status">{notice}</p>
-    <h2>Contatos da loja</h2>
-    <button type="button" disabled={busy} onClick={() => void download()}>Exportar contatos em CSV</button>
-    <form className="row" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
-      <label>Buscar por nome <input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label><button>Buscar</button>
-    </form>
-    {!rows ? <p role="status">Carregando clientes…</p> : !rows.length ? <p>Nenhum cliente encontrado.</p> :
-      <ul>{rows.map(customer => <li key={customer.id} className="row">
-        <span>{[customer.name, customer.phone, customer.email].filter(Boolean).join(" · ")}</span>
-        <button type="button" disabled={busy} onClick={() => setEditing(customer)} aria-label={`Editar ${customer.name}`}>Editar</button>
-        <button type="button" disabled={busy} onClick={() => void remove(customer)} aria-label={`Excluir ${customer.name}`}>Excluir</button>
-      </li>)}</ul>}
+    {!formOpen && error && <p role="alert">{error}</p>}
+    <div className="vt-list">
+      <form className="vt-toolbar" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
+        <label>Buscar por nome<input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label>
+        <button type="submit" className="vt-secondary">Buscar</button>
+      </form>
+      {!rows ? <p role="status">Carregando clientes…</p> : !rows.length ? <p>Nenhum cliente encontrado.</p> :
+        <div className="vt-scroll"><table><thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead>
+          <tbody>{rows.map(customer => <tr key={customer.id}>
+            <th scope="row">{customer.name}</th><td>{customer.phone ?? "—"}</td><td>{customer.email ?? "—"}</td>
+            <td><div className="vt-actions">
+              <button className="vt-secondary" type="button" disabled={busy} onClick={() => { setEditing(customer); setError(""); setFormOpen(true); }} aria-label={`Editar ${customer.name}`}>Editar</button>
+              <button className="vt-secondary" type="button" disabled={busy} onClick={() => void remove(customer)} aria-label={`Excluir ${customer.name}`}>Excluir</button>
+            </div></td>
+          </tr>)}</tbody></table></div>}
+    </div>
+    {formOpen && <Dialog title={editing ? "Editar cliente" : "Novo cliente"} busy={busy} onClose={() => setFormOpen(false)}>
+      <form onSubmit={save}>
+        <label>Nome<input name="name" required maxLength={120} defaultValue={editing?.name} /></label>
+        <label>Telefone<input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone ?? ""} /></label>
+        <label>E-mail<input name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></label>
+        {error && <p role="alert">{error}</p>}
+        <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</button>
+          <button disabled={busy}>Salvar cliente</button></footer>
+      </form>
+    </Dialog>}
   </section>;
 }

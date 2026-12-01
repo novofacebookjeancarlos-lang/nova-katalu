@@ -112,7 +112,7 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
       {step === 6 && <button disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>{savingStep ? "Aguarde…" : "Publicar loja"}</button>}
     </div>}
     {(step === 6 || (step === 7 && section === "categorias")) &&
-      <Categories db={db} shop={store.id} categories={categories} refresh={refresh} notify={setStatus} />}
+      <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={setStatus} />}
     {(step === 6 || (step === 7 && section === "importar")) && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {step === 7 && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
     {step === 7 && section === "clientes" && <Customers db={db} shop={store.id} />}

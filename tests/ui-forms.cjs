@@ -110,9 +110,9 @@ async function ready() {
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       for (const [path, label] of [
-        ["/painel?secao=clientes", "Nome"],
+        ["/painel?secao=clientes", "Buscar por nome"],
         ["/painel?secao=configuracao", "Nome"],
-        ["/painel?secao=categorias", "Nova categoria"],
+        ["/painel?secao=categorias", "Buscar categorias"],
         ["/painel?secao=importar", "Arquivo de backup"],
         ["/acesso?modo=recuperar", "E-mail"],
         ["/conta", "Novo e-mail"],
