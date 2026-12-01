@@ -1,43 +1,95 @@
 import { BrandLink } from "../components/brand-link";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Boxes, LayoutGrid } from "lucide-react";
+import { ArrowDown, ArrowRight, BarChart3, CheckCircle2, ChevronRight, ClipboardList, LayoutGrid, Menu, Package, ShoppingBag, Store, UsersRound } from "lucide-react";
+import "../styles/remote-landing.css";
+
 export const Route = createFileRoute("/")({ component: Home });
-function Home() {
-  return <><header className="site-nav kat-header">
-      <BrandLink />
-      <nav aria-label="Principal"><a href="/loja/demonstracao">Ver catálogo</a><a className="kat-outline" href="/acesso">Entrar</a></nav>
-    </header>
-    <main><section className="kat-hero">
-      <div className="kat-hero-copy">
-        <h1>Seu catálogo online,<br />seus produtos em ordem.</h1>
-        <p>Organize fotos, tamanhos e estoque no painel. Compartilhe a vitrine da sua loja e receba os pedidos pelo WhatsApp.</p>
-        <div className="row">
-          <a className="button kat-action" href="/acesso?modo=cadastro">Criar minha loja <ArrowRight aria-hidden="true" /></a>
-          <a className="kat-outline" href="/loja/demonstracao">Ver demonstração</a>
+
+function DashboardIllustration() {
+  return <div className="remote-landing-preview" aria-label="Ilustração do painel administrativo da Vitrina">
+    <aside className="remote-landing-preview-nav" aria-hidden="true">
+      <span className="remote-landing-preview-symbol">V</span>
+      <LayoutGrid size={15}/><ShoppingBag size={15}/><Package size={15}/><UsersRound size={15}/><BarChart3 size={15}/>
+    </aside>
+    <div className="remote-landing-preview-main">
+      <header><div><strong>Boa tarde, lojista 👋</strong><small>Veja como está sua loja hoje.</small></div><span>Visão geral</span></header>
+      <div className="remote-landing-preview-content">
+        <h3>Seu negócio em um só lugar</h3>
+        <div className="remote-landing-preview-stats">
+          <div><span>Produtos ativos</span><strong>128</strong><small>Seu catálogo organizado</small></div>
+          <div><span>Pedidos recebidos</span><strong>36</strong><small>Novas oportunidades</small></div>
+          <div><span>Clientes</span><strong>240</strong><small>Seu negócio crescendo</small></div>
+        </div>
+        <div className="remote-landing-preview-lower">
+          <div><h4>Organize seus próximos passos</h4>
+            <p><CheckCircle2 size={15}/> Cadastre seus melhores produtos</p>
+            <p><CheckCircle2 size={15}/> Personalize a identidade da loja</p>
+            <p><CheckCircle2 size={15}/> Compartilhe a vitrine com clientes</p>
+          </div>
+          <div><h4>Pedidos recentes</h4><span className="remote-landing-preview-order">Pedido #1024 <b>Recebido</b></span><span className="remote-landing-preview-order">Pedido #1023 <b>Confirmado</b></span></div>
         </div>
       </div>
-      <figure className="kat-preview">
-        <figcaption><LayoutGrid aria-hidden="true" /><span>Referência do painel Katálu · Produtos</span></figcaption>
-        <img src="/kat-preview/produtos.webp" width="1500" height="719" alt="Painel Katálu com menu lateral, filtros e lista de produtos com foto, preço e status" fetchPriority="high" />
-      </figure>
-      <div className="kat-feature row"><Boxes aria-hidden="true" /> Produtos, fotos, variações e estoque no mesmo painel</div>
+    </div>
+  </div>;
+}
+function Home() {
+  return <>
+    <div className="remote-landing-purple">
+      <header className="remote-landing-nav">
+        <div className="remote-landing-nav-left"><div className="remote-landing-brand"><BrandLink /></div>
+          <nav aria-label="Principal" className="remote-landing-links">
+            <a href="#recursos">Plataforma</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#perguntas">Dúvidas</a>
+            <a className="remote-landing-nav-menu" href="#recursos"><Menu size={17} aria-hidden="true" /> Menu</a>
+          </nav>
+        </div>
+        <nav aria-label="Minha conta" className="remote-landing-nav-actions">
+          <a href="/acesso">Entrar</a><a href="/acesso?modo=cadastro">Criar conta <ArrowRight size={16} aria-hidden="true" /></a>
+        </nav>
+      </header>
+      <main>
+        <section className="remote-landing-hero">
+          <div className="remote-landing-hero-copy">
+            <h1>Sua loja online, pronta para vender.</h1>
+            <p>Uma plataforma para criar seu catálogo, organizar produtos, acompanhar pedidos e vender mais. Simples de configurar, fácil de administrar.</p>
+            <div className="remote-landing-ctas"><a href="/acesso?modo=cadastro">Criar minha loja <ArrowRight size={18} aria-hidden="true"/></a><a href="#como-funciona">Como funciona <ChevronRight size={18} aria-hidden="true"/></a></div>
+          </div>
+          <DashboardIllustration />
+        </section>
+        <section className="remote-landing-industries" aria-label="Ideal para seu negócio">
+          <span>MODA E ACESSÓRIOS</span><span>BELEZA</span><span>VAREJO</span><span>DECORAÇÃO</span><span>PRODUTOS DIGITAIS</span>
+        </section>
+        <a className="remote-landing-scroll" href="#recursos" aria-label="Ver recursos"><ArrowDown size={25} aria-hidden="true"/></a>
+      </main>
+    </div>
+    <section className="remote-landing-section" id="recursos">
+      <div className="remote-landing-section-heading"><small>PLATAFORMA VITRINA</small><h2>O essencial para sua loja funcionar bem.</h2><p>Mais controle para você. Uma experiência mais simples para seus clientes.</p></div>
+      <div className="remote-landing-features">
+        <article><span><Package size={25}/></span><h3>Catálogo organizado</h3><p>Cadastre produtos, fotos, preços, categorias e variações no mesmo lugar.</p></article>
+        <article><span><ShoppingBag size={25}/></span><h3>Gestão de pedidos</h3><p>Acompanhe o que seus clientes solicitaram e organize o atendimento.</p></article>
+        <article><span><Store size={25}/></span><h3>Sua identidade visual</h3><p>Personalize a aparência da vitrine com logo, cores, banner e layout.</p></article>
+      </div>
     </section>
-    <section className="shell landing-block" id="planos">
-      <h2>Um plano mensal para publicar sua loja</h2>
-      <p>Preço de homologação. A oferta comercial será definida antes do lançamento.</p>
-      <div className="card"><h3>Use Link Mensal</h3><p>Catálogo público, cinco layouts, carrinho e painel para organizar seus produtos.</p><a className="button" href="/acesso?modo=cadastro">Criar conta</a></div>
-      <table className="plan-table"><caption>Formas de receber pedidos</caption><thead><tr><th scope="col">Recurso</th><th scope="col">Catálogo</th><th scope="col">Loja virtual</th></tr></thead><tbody>
-        <tr><th scope="row">Vitrine e variações</th><td>Sim</td><td>Sim</td></tr>
-        <tr><th scope="row">Pedido pelo WhatsApp</th><td>Sim</td><td>Opcional</td></tr>
-        <tr><th scope="row">Pagamento no site</th><td>—</td><td>Em integração</td></tr>
-      </tbody></table>
+    <section className="remote-landing-process" id="como-funciona">
+      <div className="remote-landing-section-heading"><small>COMECE EM POUCOS PASSOS</small><h2>Do cadastro à sua primeira venda.</h2></div>
+      <div className="remote-landing-steps">
+        <article><span>01</span><h3>Crie sua conta</h3><p>Cadastre-se e escolha como deseja vender.</p></article>
+        <article><span>02</span><h3>Configure sua loja</h3><p>Adicione sua marca, produtos e informações.</p></article>
+        <article><span>03</span><h3>Compartilhe sua vitrine</h3><p>Mostre seu catálogo aos clientes e acompanhe os pedidos.</p></article>
+      </div>
+      <a href="/acesso?modo=cadastro" className="remote-landing-dark-cta">Começar agora <ArrowRight size={18} aria-hidden="true"/></a>
     </section>
-    <section className="shell landing-block"><h2>Conheça o painel</h2><p>Os pedidos ficam disponíveis para conferência. O editor reúne fotos, categorias, variações e estoque de cada produto.</p><a href="/painel">Abrir painel do lojista</a></section>
-    <section className="shell landing-block"><h2>Perguntas frequentes</h2>
-      <details><summary>Como publico minha loja?</summary><p>Crie sua conta, confirme a assinatura e siga a configuração de nome, cores, layout e primeiro produto.</p></details>
-      <details><summary>Consigo mudar o layout depois?</summary><p>Sim. Edite o tema no painel e publique as alterações quando estiverem prontas.</p></details>
-      <details><summary>Como funciona a assinatura de teste?</summary><p>A cobrança em sandbox usa dados fictícios e a publicação é liberada quando o provedor confirma a mensalidade.</p></details>
+    <section className="remote-landing-section remote-landing-plans" id="planos">
+      <div className="remote-landing-section-heading"><small>PLANOS</small><h2>Escolha como quer vender.</h2><p>Uma solução para apresentar produtos e outra para vender pela internet.</p></div>
+      <div className="remote-landing-plan-grid">
+        <article><span>CATÁLOGO</span><h3>Catálogo público</h3><p>Mostre seus produtos e receba pedidos pelo WhatsApp.</p><div><CheckCircle2 size={17}/> Produtos e categorias</div><div><CheckCircle2 size={17}/> Fotos e variações</div><div><CheckCircle2 size={17}/> Vitrine personalizada</div><a href="/acesso?modo=cadastro">Criar catálogo <ArrowRight size={17}/></a></article>
+        <article><span>LOJA VIRTUAL</span><h3>Loja online</h3><p>Prepare sua estrutura para vendas completas pela internet.</p><div><CheckCircle2 size={17}/> Gestão de produtos</div><div><CheckCircle2 size={17}/> Organização de pedidos</div><div><CheckCircle2 size={17}/> Ferramentas para vender</div><a href="/acesso?modo=cadastro">Criar loja virtual <ArrowRight size={17}/></a></article>
+      </div>
     </section>
-    </main>
-    <footer className="site-nav"><BrandLink /><nav aria-label="Informações"><a href="/termos">Termos de homologação</a><a href="/privacidade">Privacidade</a></nav></footer></>;
+    <section className="remote-landing-section remote-landing-faq" id="perguntas"><div className="remote-landing-section-heading"><small>PERGUNTAS FREQUENTES</small><h2>Ficou alguma dúvida?</h2></div>
+      <details><summary>Como publico minha loja?</summary><p>Crie sua conta, configure sua vitrine e conclua as etapas disponíveis no painel.</p></details>
+      <details><summary>Posso alterar o visual depois?</summary><p>Sim. No painel você pode mudar cores, layout e imagens da sua loja e publicar as alterações.</p></details>
+      <details><summary>Posso receber pedidos pelo WhatsApp?</summary><p>Sim. O catálogo permite que seus clientes enviem pedidos diretamente pelo WhatsApp.</p></details>
+    </section>
+    <footer className="remote-landing-footer"><BrandLink/><p>Organize sua loja. Amplie suas vendas.</p><nav aria-label="Informações"><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/acesso">Entrar</a></nav></footer>
+  </>;
 }
