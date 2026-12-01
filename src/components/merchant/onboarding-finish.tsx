@@ -1,4 +1,5 @@
 import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
+import "./onboarding-finish.css";
 
 export function OnboardingFinish({ subscriptionActive, salesMode }: {
   subscriptionActive: boolean;
