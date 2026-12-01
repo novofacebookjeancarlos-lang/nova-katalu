@@ -62,7 +62,7 @@ export function Workspace({ section, ready, onboardingStep, signOut, children }:
           })}
         </nav>
         <nav className="merchant-account-nav" aria-label="Conta">
-          <a href="/checkout"><CreditCard aria-hidden="true" />Assinatura</a>
+          <a href="/checkout"><CreditCard aria-hidden="true" />Meu plano</a>
           <a href="/conta"><UserRound aria-hidden="true" />Minha conta</a>
           {signOut && <button type="button" onClick={() => { closeMenu(); signOut(); }}><LogOut aria-hidden="true" />Sair da conta</button>}
         </nav>
