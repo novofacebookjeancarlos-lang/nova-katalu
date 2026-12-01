@@ -59,11 +59,19 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
   }
 
   async function publish() {
-    const saved = await db.from("stores").update({ draft: theme, onboarding_step: Math.max(6,step) }).eq("id", store.id);
-    if (saved.error) { setStatus(saved.error.message); return; }
-    const { error } = await db.rpc("publish_store", { shop: store.id });
-    if (error) setStatus(error.message);
-    else { onSaved(theme, 7); setStatus("Loja publicada."); }
+    setSavingStep(true);
+    setStatus("");
+    try {
+      const saved = await db.from("stores").update({ draft: theme, onboarding_step: Math.max(6, step) }).eq("id", store.id);
+      if (saved.error) { setStatus(saved.error.message); return; }
+      const { error } = await db.rpc("publish_store", { shop: store.id });
+      if (error) setStatus(error.message);
+      else { onSaved(theme, 7); setStatus("Loja publicada."); }
+    } catch {
+      setStatus("Não foi possível publicar a loja. Tente novamente.");
+    } finally {
+      setSavingStep(false);
+    }
   }
 
   return <>
@@ -101,7 +109,7 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
       <Products onboarding={step === 6} key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
-      {step === 6 && <button disabled={!products.some(product => product.visible)} onClick={() => void publish()}>Publicar loja</button>}
+      {step === 6 && <button disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>{savingStep ? "Aguarde…" : "Publicar loja"}</button>}
     </div>}
     {(step === 6 || (step === 7 && section === "categorias")) &&
       <Categories db={db} shop={store.id} categories={categories} refresh={refresh} notify={setStatus} />}
