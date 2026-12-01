@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, CheckCircle2, Clock3, Package, Plus, ShoppingBag, Store, Tags } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Clock3, Package, Plus, ShoppingBag, Store } from "lucide-react";
 import { money } from "../../lib/brand";
 import type { Order } from "../../features/orders";
 import type { Category, MerchantProduct } from "./types";
@@ -7,8 +7,8 @@ import "./overview.css";
 
 const date = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" });
 
-export function Overview({ products, orders, categories, slug }: {
-  products: MerchantProduct[]; orders: Order[]; categories: Category[]; slug: string;
+export function Overview({ products, orders, slug }: {
+  products: MerchantProduct[]; orders: Order[]; slug: string;
 }) {
   const active = products.filter(product => product.visible);
   const awaiting = orders.filter(order => order.status === "requested" && !order.confirmed_at);
