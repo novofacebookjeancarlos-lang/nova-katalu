@@ -69,7 +69,7 @@ async function ready() {
       assert.deepEqual(violations, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       // Uma conta que já possui uma loja não deve receber um segundo cadastro no painel.
-      // A criação inicial é exercitada em um fluxo separado, quando stores está vazio.
+      // O fluxo de primeira loja (stores vazio) precisa de um teste independente.
       assert.equal(await page.getByRole("button", { name: "Nova loja", exact: true }).count(), 0);
       await page.getByRole("link",{name:"Novo produto"}).click();
       await page.getByRole("heading",{name:"Novo produto"}).waitFor();
