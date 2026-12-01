@@ -47,34 +47,38 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     }
   }
 
-  return <section className="card">
-    <h2>Movimentar estoque</h2>
-    {variants.length ? <form onSubmit={adjust}>
-      <fieldset disabled={busy}>
-        <legend>Nova movimentação</legend>
-        <label>Produto e variação <select name="variant" required>
-          <option value="">Selecione</option>
-          {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title} ({variant.stock} em estoque)</option>)}
-        </select></label>
-        <div className="form-grid">
-          <label>Tipo <select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
-          <label>Quantidade <input name="quantity" type="number" min="1" max="2147483647" step="1" required /></label>
-          <label>Motivo <input name="reason" required maxLength={160} /></label>
-        </div>
-        <button>{busy ? "Registrando…" : "Registrar movimentação"}</button>
-      </fieldset>
-    </form> : <p>Cadastre um produto para movimentar o estoque.</p>}
-    <h3>Movimentações recentes</h3>
-    {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p>Nenhuma movimentação registrada.</p> :
-      <div className="merchant-table-wrap" tabIndex={0} role="region" aria-label="Movimentações recentes">
-        <table className="merchant-table">
-          <thead><tr>{["Produto", "Data", "Movimento", "Saldo", "Motivo"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-          <tbody>{history.map(entry => <tr key={entry.id}>
-            <th scope="row">{variants.find(variant => variant.id === entry.variant_id)?.title ?? "Variação removida"}</th>
-            <td>{new Date(entry.created_at).toLocaleString("pt-BR")}</td>
-            <td>{entry.delta > 0 ? "+" : ""}{entry.delta}</td><td>{entry.balance}</td><td>{entry.reason}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>}
-  </section>;
+  return <div className="vr-module vr-inventory">
+    <header className="vr-module-heading"><div><h1>Estoque</h1><p>Registre entradas e saídas e acompanhe as movimentações.</p></div></header>
+    <section className="card vr-module-card">
+      <div className="vr-section-heading"><div><h2>Nova movimentação</h2><p>Escolha um produto, informe a quantidade e o motivo.</p></div></div>
+      {variants.length ? <form onSubmit={adjust} className="vr-stock-form">
+        <fieldset disabled={busy}>
+          <label>Produto e variação<select name="variant" required>
+            <option value="">Selecione</option>
+            {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title} ({variant.stock} em estoque)</option>)}
+          </select></label>
+          <div className="form-grid">
+            <label>Tipo<select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
+            <label>Quantidade<input name="quantity" type="number" min="1" max="2147483647" step="1" required /></label>
+            <label>Motivo<input name="reason" required maxLength={160} /></label>
+          </div>
+          <button disabled={busy}>{busy ? "Registrando…" : "Registrar movimentação"}</button>
+        </fieldset>
+      </form> : <p className="vr-empty-state">Cadastre um produto para movimentar o estoque.</p>}
+    </section>
+    <section className="card vr-module-card">
+      <div className="vr-section-heading"><div><h2>Movimentações recentes</h2><p>Histórico das alterações de estoque da loja.</p></div></div>
+      {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p className="vr-empty-state">Nenhuma movimentação registrada.</p> :
+        <div className="merchant-table-wrap" tabIndex={0} role="region" aria-label="Movimentações recentes">
+          <table className="merchant-table">
+            <thead><tr>{["Produto", "Data", "Movimento", "Saldo", "Motivo"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+            <tbody>{history.map(entry => <tr key={entry.id}>
+              <th scope="row">{variants.find(variant => variant.id === entry.variant_id)?.title ?? "Variação removida"}</th>
+              <td>{new Date(entry.created_at).toLocaleString("pt-BR")}</td>
+              <td>{entry.delta > 0 ? "+" : ""}{entry.delta}</td><td>{entry.balance}</td><td>{entry.reason}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+    </section>
+  </div>;
 }
