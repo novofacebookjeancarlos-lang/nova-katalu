@@ -3,11 +3,11 @@
 :root {
   --vr-navy: #173c98;
   --vr-navy-deep: #133581;
-  --vr-blue: #2662ef;
+  --vr-blue: #2b63f6;
   --vr-blue-hover: #174bd3;
   --vr-ink: #171b2b;
   --vr-subtle: #626b80;
-  --vr-canvas: #f4f6fa;
+  --vr-canvas: #f3f5f9;
   --vr-panel: #ffffff;
   --vr-border: #e2e6ef;
   --vr-field: #cbd2df;
@@ -109,7 +109,7 @@
 .vr-onboarding-panel .shop-settings label {margin:1rem 0;font-size:.85rem;}
 .vr-onboarding-panel .shop-settings button {margin-top:1rem;}
 /* Reference screens 24–25: white nav, pale canvas and plain rectangular modules. */
-.merchant-workspace {--kat-sidebar:234px;grid-template-columns:var(--kat-sidebar) minmax(0,1fr);background:#f4f6fa;}
+.merchant-workspace {--kat-sidebar:234px;grid-template-columns:var(--kat-sidebar) minmax(0,1fr);background:#f3f5f9;}
 .merchant-sidebar {background:#fff;border-right:1px solid #e8ebf1;padding-inline:.85rem;}
 .merchant-sidebar-header {border-color:#e8ebf1;}
 .merchant-sidebar .merchant-nav-label {font-size:.69rem;letter-spacing:.055em;text-transform:uppercase;color:#526077;font-weight:700;}
@@ -117,7 +117,7 @@
 .merchant-sidebar .merchant-navigation nav :is(a,button) svg {width:17px;height:17px;}
 .merchant-sidebar .merchant-navigation nav a[aria-current=page] {color:var(--vr-blue);background:#eff4ff;font-weight:700;}
 .merchant-sidebar .merchant-navigation nav :is(a,button):hover {background:#f4f6fb;}
-.merchant-content {min-width:0;background:#f4f6fa;}
+.merchant-content {min-width:0;background:#f3f5f9;}
 .merchant-content .merchant-topbar {background:#fff;border-bottom:1px solid #e8ebf1;min-height:68px;}
 .merchant-store-avatar {background:#eff4ff;color:#245bd5;border-radius:7px;}
 .merchant-content .merchant-content-inner {padding:clamp(1.4rem,2.5vw,2.6rem);}
