@@ -10,12 +10,13 @@ export type SubscriptionSummary = {
   paidUntil: string | null; monthlyCents: number; hasProvider: boolean;
 };
 export type ChargeSummary = {
-  dueOn: string; status: "pending" | "late"; amountCents: number;
+  dueOn: string; status: "pending" | "late" | "paid" | "reversed" | "canceled"; amountCents: number;
 };
 export type BillingOverview = {
   store: { id: string; slug: string; mode: PlanId; onboardingStep: number } | null;
   subscription: SubscriptionSummary | null;
   pendingCharge: ChargeSummary | null;
+  charges: ChargeSummary[];
   plans: PlanOption[];
   sandbox: true;
 };
