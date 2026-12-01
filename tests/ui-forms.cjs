@@ -40,6 +40,14 @@ async function ready() {
           Object.assign(fixtures.stores[0], route.request().postDataJSON());
           return route.fulfill({ status: 204 });
         }
+        if (key === "public_catalog") return route.fulfill({ json: {
+          id: "shop-online", slug: "online-exemplo", sales_mode: "storefront",
+          theme: { name: "Ateliê Online", segment: "Moda contemporânea", accent: "#3d5145", layout: "grade",
+            font: "moderno", banner: "/atelier/banner.webp", whatsapp: "5562999999999" },
+          products: [{ id: "fashion-1", name: "Camisa Linho Natural", category: "Camisas",
+            description: "Camisa de linho com caimento leve.", price_cents: 18990, sale_price_cents: null,
+            photos: ["/atelier/camisa.webp"], variants: [{ id: "fashion-m", label: "M", price_cents: null, stock: 8 }] }],
+        }}); 
         return route.fulfill({json: fixtures[key] ?? false});
       });
       await page.goto(base + "/");
@@ -156,6 +164,12 @@ async function ready() {
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
       assert.equal(await page.getByRole("textbox", { name: /Nome da loja/ }).inputValue(), "Loja retomável");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.goto(base + "/loja/online-exemplo");
+      await page.getByRole("heading", { name: "Nossa coleção" }).waitFor();
+      assert.equal(await page.locator(".vs-store").getAttribute("data-sales-mode"), "storefront");
+      assert.equal(await page.getByRole("heading", { name: "Camisa Linho Natural" }).count(), 1);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Loja virtual com rolagem lateral");
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/loja-virtual-${width}.png`,fullPage:true});
       await page.goto(base + "/loja/demonstracao");
       await page.getByRole("heading", { name: "Casa Lume" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/catalogo-${width}.png`, fullPage: true});
