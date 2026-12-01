@@ -2,6 +2,7 @@ import { ChartNoAxesColumn, UsersRound, CreditCard, Eye, LayoutDashboard, LogOut
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { BrandLink } from "../brand-link";
+import "./navigation-shell.css";
 
 export const sections = [
   { id: "visao-geral", label: "Visão geral", icon: LayoutDashboard },
