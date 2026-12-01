@@ -315,3 +315,34 @@
 }
 .variant-dialog::backdrop { background: rgb(15 23 42 / .45); }
 .variant-combinations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .75rem; }
+
+.product-editor-layout { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+.product-editor-heading { align-items: end; }
+.product-editor-heading .merchant-back { min-height: 36px; }
+.product-editor-heading :is(h1,h2) { margin-bottom: .3rem; }
+.product-editor-heading p { margin-bottom: 0; font-size: .85rem; }
+.product-photo-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr)); gap: .55rem; }
+.product-photo-gallery .merchant-photo { position: relative; min-width: 0; }
+.product-photo-gallery img { width: 100%; height: auto; aspect-ratio: 1.1; object-fit: cover; }
+.product-photo-gallery .merchant-icon { width: 100%; font-size: .76rem; }
+.product-photo-gallery .merchant-icon[aria-label^="Remover"] { position: absolute; top: .3rem; right: .3rem; width: auto; }
+.product-photo-cover { display: block; margin-top: .3rem; padding: .45rem; color: var(--accent); background: var(--kat-accent-tint); border-radius: .35rem; font-size: .76rem; }
+.product-photo-upload { min-width: 0; padding: .65rem; background: var(--canvas); border-radius: .5rem; }
+.variant-table-wrap { overflow-x: auto; }
+.variant-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .78rem; }
+.variant-table :is(th, td) { padding: .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.variant-table thead { background: var(--canvas); }
+.variant-table input { width: 100%; min-width: 4.25rem; }
+.variant-table input[type=file] { width: 100%; min-width: 8rem; }
+.variant-table td label { margin: 0; }
+.variant-table td [role=status]:empty { display: none; }
+.variant-photo { display: flex; align-items: center; }
+@media(max-width:760px) {
+  .product-editor-layout { grid-template-columns: minmax(0,1fr); }
+  .product-photo-upload { grid-column: 1 / -1; }
+  .variant-table :is(tbody, tr) { display: block; }
+  .variant-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .variant-table tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-bottom: 1px solid var(--line); }
+  .variant-table :is(th,td) { border: 0; }
+  .variant-table tbody th, .variant-table tbody td:first-of-type { grid-column: 1/-1; }
+}

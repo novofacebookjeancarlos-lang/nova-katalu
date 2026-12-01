@@ -1,6 +1,6 @@
 import { money } from "../../lib/brand";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Camera, ClipboardList, Eye, Layers, Star, Tag, X } from "lucide-react";
+import { ArrowLeft, Camera, ClipboardList, Eye, Layers, Tag, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Variant } from "../../lib/catalog";
 import { MediaField } from "../media-field";
@@ -125,15 +125,17 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       <fieldset className="product-editor-section" data-section="photos" id={`product-${id}-photos`} disabled={busy}>
         <legend><small>02</small> Fotos do produto</legend>
         <p>A primeira foto é a capa do produto. Você pode adicionar até cinco.</p>
-        {photos.length < 5 && <MediaField db={db} shop={shop} area="product" count={5 - photos.length} onUploadChange={updateUploads}
-          onUploaded={urls => setPhotos(current => [...new Set([...current, ...urls])].slice(0, 5))} />}
-        <div className="row">{photos.map((url, index) => <div className="merchant-photo" key={url}>
-          <img src={url} width={100} height={100} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
+        <div className="product-photo-gallery">{photos.map((url, index) => <div className="merchant-photo" key={url}>
+          <img src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
+          {index === 0 && <span className="product-photo-cover">✓ Capa</span>}
           {index > 0 && <button type="button" className="merchant-icon" aria-label={`Usar foto ${index + 1} como capa`}
-            onClick={() => setPhotos(current => [url, ...current.filter(item => item !== url)])}><Star aria-hidden="true" /></button>}
+            onClick={() => setPhotos(current => [url, ...current.filter(item => item !== url)])}>Definir capa</button>}
           <button type="button" className="merchant-icon" aria-label={`Remover foto ${index + 1}`}
             onClick={() => setPhotos(current => current.filter(item => item !== url))}><X aria-hidden="true" /></button>
-        </div>)}</div>
+        </div>)}
+        {photos.length < 5 && <div className="product-photo-upload"><MediaField db={db} shop={shop} area="product" count={5 - photos.length} onUploadChange={updateUploads}
+          onUploaded={urls => setPhotos(current => [...new Set([...current, ...urls])].slice(0, 5))} /></div>}
+        </div>
       </fieldset>
       <fieldset className="product-editor-section" data-section="prices" id={`product-${id}-prices`} disabled={busy}>
         <legend><small>03</small> Preços</legend>

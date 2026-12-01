@@ -117,17 +117,32 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
     </dialog>
     <p role="status">{message}</p>
     {options.length > 0 && <h3>Combinações ({options.length}) · Estoque total: {options.reduce((sum, item) => sum + item.stock, 0)}</h3>}
-    <div className="variant-combinations">{options.map(option => <fieldset key={option.id}>
-      <legend>{option.label}</legend>
-      <div className="form-grid">
-      <label>Nome <input required maxLength={120} value={option.label} onChange={event => update(option.id, { label: event.target.value })} /></label>
-      <label>Código da variação (SKU) <input maxLength={120} value={option.sku ?? ""} onChange={event => update(option.id, { sku: event.target.value })} /></label>
-      <label>Estoque <input required type="number" min="0" value={option.stock} onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></label>
-      <label>Preço (R$) <input type="number" min="0" max="21474836.47" step="0.01" value={option.price_cents == null ? "" : option.price_cents / 100} onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : Math.round(event.target.valueAsNumber * 100) })} /></label>
-      </div>
-      {option.photo && <><img src={option.photo} width={72} height={72} alt={option.label} /><button type="button" onClick={() => update(option.id, { photo: null })}>Remover foto</button></>}
-      <MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />
-      <button type="button" onClick={() => onChange(current => current.filter(item => item.id !== option.id))}>Remover variação</button>
-    </fieldset>)}</div>
+    {options.length > 0 && <div className="variant-table-wrap" role="region" aria-label="Combinações" tabIndex={0}>
+      <table className="variant-table">
+        <thead><tr>{["Variação", "Foto", "Estoque", "Preço (R$)", "SKU", "Ações"].map(label =>
+          <th key={label} scope="col">{label}</th>)}</tr></thead>
+        <tbody>{options.map(option => <tr key={option.id}>
+          <th scope="row"><input aria-label={`Nome de ${option.label}`} required maxLength={120} value={option.label}
+            onChange={event => update(option.id, { label: event.target.value })} /></th>
+          <td>
+            {option.photo && <div className="variant-photo">
+              <img src={option.photo} width={36} height={36} alt="" />
+              <button className="merchant-icon" type="button" aria-label={`Remover foto de ${option.label}`}
+                onClick={() => update(option.id, { photo: null })}>×</button>
+            </div>}
+            <MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />
+          </td>
+          <td><input aria-label={`Estoque de ${option.label}`} required type="number" min="0" max="2147483647" value={option.stock}
+            onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></td>
+          <td><input aria-label={`Preço de ${option.label}`} type="number" min="0" max="21474836.47" step="0.01"
+            value={option.price_cents == null ? "" : option.price_cents / 100}
+            onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : Math.round(event.target.valueAsNumber * 100) })} /></td>
+          <td><input aria-label={`SKU de ${option.label}`} maxLength={120} value={option.sku ?? ""}
+            onChange={event => update(option.id, { sku: event.target.value })} /></td>
+          <td><button className="merchant-icon" type="button" aria-label={`Remover ${option.label}`}
+            onClick={() => onChange(current => current.filter(item => item.id !== option.id))}>×</button></td>
+        </tr>)}</tbody>
+      </table>
+    </div>}
   </div>;
 }
