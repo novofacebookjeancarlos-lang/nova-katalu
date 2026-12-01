@@ -2,7 +2,7 @@ name: Qualidade
 
 # Evita dezenas de builds e navegadores simultâneos a cada novo commit.
 concurrency:
-  group: qualidade-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: qualidade-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-commerce-v2
   cancel-in-progress: true
 
 on:
