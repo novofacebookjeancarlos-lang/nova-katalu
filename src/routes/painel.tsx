@@ -4,6 +4,8 @@ import { Merchant } from "../components/merchant";
 import { Workspace, sections, type Section } from "../components/merchant/navigation";
 import { useSession } from "../lib/session";
 import "../components/merchant/workspace.css";
+import "../styles/remote-workspace.css";
+import "../styles/remote-merchant-components.css";
 
 export const Route = createFileRoute("/painel")({
   component: Panel,
