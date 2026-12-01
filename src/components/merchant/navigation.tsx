@@ -17,8 +17,15 @@ export const sections = [
 ] as const;
 export type Section = (typeof sections)[number]["id"];
 
-export function Workspace({ section, ready, admin, signOut, children }: {
-  section: Section; ready?: boolean; admin?: boolean; signOut?: () => void; children: ReactNode;
+const navGroups: { label: string; ids: Section[] }[] = [
+  { label: "Início", ids: ["visao-geral"] },
+  { label: "Vendas", ids: ["pedidos", "clientes", "faturamento"] },
+  { label: "Catálogo", ids: ["produtos", "categorias", "estoque", "importar", "previa"] },
+  { label: "Personalização", ids: ["configuracao"] },
+];
+
+export function Workspace({ section, ready, admin, signOut, onboarding, children }: {
+  section: Section; ready?: boolean; admin?: boolean; onboarding?: boolean; signOut?: () => void; children: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -26,7 +33,7 @@ export function Workspace({ section, ready, admin, signOut, children }: {
     if (expanded) main.current?.focus();
     setExpanded(false);
   };
-  return <div className="kat-workspace merchant-workspace">
+  return <div className={`kat-workspace merchant-workspace${onboarding ? " vr-onboarding-workspace" : ""}`}>
     <aside className="kat-sidebar merchant-sidebar">
       <div className="merchant-sidebar-header">
         <BrandLink />
@@ -36,12 +43,19 @@ export function Workspace({ section, ready, admin, signOut, children }: {
       </div>
       <div id="merchant-navigation" className="merchant-navigation" data-expanded={expanded}>
         <nav aria-label="Operação da loja">
-          <small className="merchant-nav-label">Gerenciar</small>
-          {sections.filter(item => ready || item.id === "visao-geral").map(({ id, icon: Icon, label }) =>
-            <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
-              activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} activeProps={{ "aria-current": section === id ? "page" : undefined }} onClick={closeMenu}>
-              <Icon aria-hidden="true" />{label}
-            </Link>)}
+          {navGroups.map(group => {
+            const items = sections.filter(item => group.ids.includes(item.id) && (ready || item.id === "visao-geral"));
+            if (!items.length) return null;
+            return <div className="merchant-nav-group" key={group.label}>
+              <small className="merchant-nav-label">{group.label}</small>
+              {items.map(({ id, icon: Icon, label }) =>
+                <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
+                  activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined}
+                  activeProps={{ "aria-current": section === id ? "page" : undefined }} onClick={closeMenu}>
+                  <Icon aria-hidden="true" />{label}
+                </Link>)}
+            </div>;
+          })}
         </nav>
         <nav className="merchant-account-nav" aria-label="Conta">
           <a href="/checkout"><CreditCard aria-hidden="true" />Assinatura</a>

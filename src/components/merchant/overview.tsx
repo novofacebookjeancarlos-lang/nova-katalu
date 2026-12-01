@@ -13,55 +13,68 @@ export function Overview({ products, orders, categories, slug }: {
   const active = products.filter(product => product.visible).length;
   const pending = orders.filter(order => order.status === "requested" && !order.confirmed_at).length;
   const metrics = [
-    ["Produtos ativos", active, `de ${products.length} cadastrados`, Package, "produtos"],
-    ["Categorias", categories.length, "No seu catálogo", Tags, "categorias"],
-    ["A confirmar", pending, "Pedidos aguardando você", ShoppingBag, "pedidos"],
+    ["Produtos publicados", active, `de ${products.length} cadastrados`, Package, "produtos"],
+    ["Pedidos a confirmar", pending, "Aguardando atendimento", ShoppingBag, "pedidos"],
+    ["Categorias", categories.length, "Organize seu catálogo", Tags, "categorias"],
   ] as const;
   const sample = products.find(product => product.visible && product.photos[0]);
   const href = `/loja/${slug}`;
 
-  return <div className="merchant-overview">
+  return <div className="merchant-overview vr-home">
     <header className="merchant-overview-title">
-      <div><h1>Visão geral</h1><p>Tudo pronto para um novo dia de vendas.</p></div>
-      <span className="overview-date"><Clock size={16} aria-hidden="true" /> Hoje, {date.format(new Date())}</span>
+      <div><h2 className="vr-overview-label">Visão geral</h2><h1>Olá, bem-vindo à Vitrina</h1><p>Acompanhe sua loja e veja o que precisa de atenção hoje.</p></div>
+      <span className="overview-date"><Clock size={16} aria-hidden="true" /> {date.format(new Date())}</span>
     </header>
-    <div className="overview-live"><Check size={18} aria-hidden="true" />
-      <div><strong>Sua vitrine está no ar</strong><small>{slug}</small></div>
-      <a href={href}>Visitar vitrine ↗</a>
+    <section className="vr-home-notice" aria-label="Situação da vitrine">
+      <Check size={17} aria-hidden="true" />
+      <div><strong>Sua vitrine está publicada</strong><p>Os clientes já podem acessar seus produtos pelo endereço da loja.</p></div>
+      <a href={href}>Abrir vitrine <ArrowRight size={15} aria-hidden="true" /></a>
+    </section>
+    <div className="vr-home-top">
+      <section className="card vr-home-tasks">
+        <header><div><h2>O que fazer agora</h2><p>Próximos passos para manter sua loja pronta para vender.</p></div></header>
+        <div className="vr-home-task-list">
+          <Link to="/painel" search={{ secao: "pedidos" }}>
+            <span className="vr-home-task-icon"><ShoppingBag size={20} aria-hidden="true" /></span>
+            <span><strong>Acompanhe seus pedidos</strong><small>{pending ? `${pending} aguardando confirmação` : "Confira os pedidos recebidos"}</small></span><ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link to="/painel" search={{ secao: "produtos", novo: true }}>
+            <span className="vr-home-task-icon"><Plus size={20} aria-hidden="true" /></span>
+            <span><strong>Novo produto</strong><small>Cadastre novidades no catálogo</small></span><ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link to="/painel" search={{ secao: "configuracao" }}>
+            <span className="vr-home-task-icon"><Store size={20} aria-hidden="true" /></span>
+            <span><strong>Personalize sua loja</strong><small>Atualize logo, banner, cores e layout</small></span><ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+      <section className="card vr-home-quick">
+        <h2>Sua vitrine está pronta</h2>
+        <p>Compartilhe seu catálogo com seus clientes e comece a receber pedidos.</p>
+        <a className="button" href={href}>Ver minha vitrine <ArrowRight size={16} aria-hidden="true" /></a>
+        {sample && <div className="vr-home-highlight"><img src={sample.photos[0]} alt="" width={46} height={46} /><div><strong>{sample.name}</strong><small>Produto em destaque</small></div></div>}
+      </section>
     </div>
-    <div className="merchant-metrics">
+    <div className="merchant-metrics vr-home-metrics">
       {metrics.map(([label, value, detail, Icon, section]) =>
         <Link key={section} className="merchant-metric" to="/painel" search={{ secao: section }}>
           <span>{label}</span><Icon size={18} aria-hidden="true" /><strong>{value}</strong><small>{detail}</small>
         </Link>)}
     </div>
-    <div className="overview-split">
-      <section className="card merchant-recent">
-        <header className="merchant-heading"><h2>Pedidos recentes</h2>
-          <Link to="/painel" search={{ secao: "pedidos" }}>Ver todos <ArrowRight size={14} aria-hidden="true" /></Link>
-        </header>
-        {orders.length ? <div className="overview-orders">
-          <div className="overview-order-labels" aria-hidden="true"><span>Pedido / cliente</span><span>Data</span><span>Total</span><span>Status</span></div>
-          <ul>{orders.slice(0, 4).map(order => {
-            const waiting = !order.confirmed_at && order.status === "requested";
-            const status = (order.status === "requested" && order.confirmed_at) || order.status === "paid" ? "Confirmado" :
-              waiting ? "A confirmar" : order.status === "canceled" ? "Cancelado" : "Aguardando pagamento";
-            return <li key={order.id}><strong>{order.buyer}</strong><time dateTime={order.created_at}>{orderDate.format(new Date(order.created_at))}</time>
-              <strong>{money(order.total_cents)}</strong><span className="order-chip" data-pending={waiting}>{status}</span></li>;
-          })}</ul>
-        </div> : <p>Nenhum pedido recebido ainda.</p>}
-        {pending > 0 && <p>{pending} {pending === 1 ? "pedido aguarda" : "pedidos aguardam"} confirmação.</p>}
-      </section>
-      <div>
-        <section className="card overview-actions">
-          <h2>O que vamos fazer hoje?</h2>
-          <Link to="/painel" search={{ secao: "produtos", novo: true }}><Plus size={18} aria-hidden="true" /> <span>Novo produto<small>Cadastre novidades no catálogo.</small></span> <ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link to="/painel" search={{ secao: "configuracao" }}><Store size={18} aria-hidden="true" /> <span>Editar a vitrine<small>Personalize a aparência da sua loja.</small></span> <ArrowRight size={14} aria-hidden="true" /></Link>
-        </section>
-        {sample && <section className="overview-catalog"><h2>Seu catálogo em dia</h2><a href={href}>
-          <img src={sample.photos[0]} width={44} height={44} alt="" /><span>{sample.name}<small>Disponível na vitrine</small></span>
-        </a></section>}
-      </div>
-    </div>
+    <section className="card merchant-recent vr-home-orders">
+      <header className="merchant-heading"><h2>Pedidos recentes</h2>
+        <Link to="/painel" search={{ secao: "pedidos" }}>Ver todos <ArrowRight size={14} aria-hidden="true" /></Link>
+      </header>
+      {orders.length ? <div className="overview-orders">
+        <div className="overview-order-labels" aria-hidden="true"><span>Pedido / cliente</span><span>Data</span><span>Total</span><span>Status</span></div>
+        <ul>{orders.slice(0, 4).map(order => {
+          const waiting = !order.confirmed_at && order.status === "requested";
+          const status = (order.status === "requested" && order.confirmed_at) || order.status === "paid" ? "Confirmado" :
+            waiting ? "A confirmar" : order.status === "canceled" ? "Cancelado" : "Aguardando pagamento";
+          return <li key={order.id}><strong>{order.buyer}</strong><time dateTime={order.created_at}>{orderDate.format(new Date(order.created_at))}</time>
+            <strong>{money(order.total_cents)}</strong><span className="order-chip" data-pending={waiting}>{status}</span></li>;
+        })}</ul>
+      </div> : <p className="vr-home-empty">Os pedidos recebidos aparecerão aqui.</p>}
+    </section>
   </div>;
 }

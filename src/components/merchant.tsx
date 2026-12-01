@@ -33,7 +33,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const ready = active && store?.onboarding_step === 7;
   const currentSection = ready ? section : "visao-geral";
 
-  return <Workspace section={currentSection} ready={ready} admin={admin} signOut={() => void db.auth.signOut()}>
+  return <Workspace section={currentSection} ready={ready} admin={admin} onboarding={!!store && active && !ready} signOut={() => void db.auth.signOut()}>
     <header className="kat-topbar merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
