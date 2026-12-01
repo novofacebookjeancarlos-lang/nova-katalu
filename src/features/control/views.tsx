@@ -6,10 +6,10 @@ export function Registry({ rows, columns, empty }: {
   rows: { id: string; cells: ReactNode[] }[]; columns: string[]; empty: string;
 }) {
   if (!rows.length) return <p className="control-empty">{empty}</p>;
-  return <div className="control-table-wrap"><table className="control-table">
-    <thead><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
-    <tbody>{rows.map(({ id, cells }) => <tr key={id}>{cells.map((cell, index) =>
-      index === 0 ? <th scope="row" key={columns[index]}>{cell}</th> : <td key={columns[index]}>{cell}</td>)}</tr>)}</tbody>
+  return <div className="control-table-wrap"><table className="control-table" role="table">
+    <thead role="rowgroup"><tr role="row">{columns.map(column => <th role="columnheader" scope="col" key={column}>{column}</th>)}</tr></thead>
+    <tbody role="rowgroup">{rows.map(({ id, cells }) => <tr role="row" key={id}>{cells.map((cell, index) =>
+      index === 0 ? <th role="rowheader" scope="row" key={columns[index]}>{cell}</th> : <td role="cell" key={columns[index]}><span aria-hidden="true" className="control-cell-label">{columns[index]}</span><span>{cell}</span></td>)}</tr>)}</tbody>
   </table></div>;
 }
 

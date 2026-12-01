@@ -39,3 +39,14 @@
 .control-empty { background:white; border:1px solid var(--ctrl-line); color:var(--ctrl-muted); padding:1rem; border-radius:.8rem; }
 .control-notice:empty { display:none; }
 .control-workspace .vt-dialog textarea { width:100%; }
+.control-cell-label { display:none; }
+@media (max-width: 580px) {
+  .control-table,.control-table tbody { display:block; }
+  .control-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .control-table tbody tr { display:grid; padding:.45rem .85rem; border-bottom:1px solid var(--ctrl-line); }
+  .control-table tbody tr:last-child { border-bottom:0; }
+  .control-table tbody :is(th,td) { padding:.35rem 0; border:0; }
+  .control-table tbody th { font-size:1rem; }
+  .control-table tbody td { display:grid; grid-template-columns:minmax(5rem,.6fr) minmax(0,1fr); align-items:center; gap:.6rem; }
+  .control-cell-label { display:block; color:var(--ctrl-muted); }
+}

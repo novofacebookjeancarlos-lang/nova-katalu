@@ -13,3 +13,9 @@
 | Login, recuperação e onboarding | Em andamento | Confirmação, retomada e publicação |
 | Landing | Última área | Capturas da plataforma reconstruída |
 | Homologação | Pendente | CI, build publicado e verificação em quatro larguras |
+
+## Ponto de continuidade
+
+As 25 referências foram inspecionadas individualmente em `referencias-remotas.md`. Control, autenticação, produtos, estoque, importação e vitrine foram integrados na branch. TypeScript, build, testes de banco local e Playwright com respostas simuladas passaram em 1440 e 390 px na integração inicial. A revisão isolada do Control passou nas quatro larguras. A atualização de tabela móvel deve ser reverificada após integração.
+
+A próxima etapa é concluir o catálogo interno do design system e substituir shell, dashboard, onboarding, aparência, Minha vitrine, conta e assinatura. Em seguida validar integrações reais, comparar capturas, retirar os estilos restantes da base antiga, reconstruir a landing e publicar a branch em homologação. Pagamento do comprador, frete e feed de vídeos ainda carecem de implementação ou homologação. O main não recebeu esta reconstrução.
