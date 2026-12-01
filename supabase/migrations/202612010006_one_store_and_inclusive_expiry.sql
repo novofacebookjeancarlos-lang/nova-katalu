@@ -2,6 +2,8 @@
 -- futura, dependente de um contrato explícito de múltiplas lojas.
 -- Falha intencionalmente se houver duplicatas: verificar antes do deploy.
 create unique index stores_owner_unique_v1 on public.stores(owner_id);
+-- O novo índice único substitui o índice simples original.
+drop index if exists public.stores_owner;
 
 -- paid_until é inclusivo. O fuso de faturamento da plataforma é São Paulo.
 create or replace function public.shop_available(store uuid) returns boolean
