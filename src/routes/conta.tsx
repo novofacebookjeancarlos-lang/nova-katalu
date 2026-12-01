@@ -3,6 +3,7 @@ import { AtSign, ArrowRight, CircleCheck, KeyRound, Mail, ShieldCheck, UserRound
 import { useState, type FormEvent } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { useSession } from "../lib/session";
+import { brand } from "../lib/brand";
 import "../styles/settings-forms.css";
 
 export const Route = createFileRoute("/conta")({ component: Account, ssr: false });
@@ -51,7 +52,7 @@ function Account() {
         <section className="settings-panel" aria-labelledby="settings-profile-title">
           <div className="settings-panel-head">
             <span className="settings-panel-icon"><UserRound size={20} aria-hidden="true" /></span>
-            <div><h2 id="settings-profile-title">Informações da conta</h2><p>Seus dados de identificação na Vitrina.</p></div>
+            <div><h2 id="settings-profile-title">Informações da conta</h2><p>Seus dados de identificação na {brand.name}.</p></div>
           </div>
           <dl className="settings-details">
             <div><dt><Mail size={16} aria-hidden="true" /> E-mail de acesso</dt><dd>{session.user.email ?? "Não informado"}</dd></div>
