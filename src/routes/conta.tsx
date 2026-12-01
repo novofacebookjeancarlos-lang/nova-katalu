@@ -1,3 +1,4 @@
+import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState,type FormEvent } from "react";
 import { useSession } from "../lib/session";
@@ -19,11 +20,11 @@ function Account() {
     } catch(error) {setMessage(error instanceof Error?error.message:"Não foi possível atualizar.");}
     finally {setBusy(false);}
   }
-  return <main className="shell auth-shell"><a href="/painel">Painel</a><h1>Minha conta</h1>
+  return <RemoteSettingsShell title="Minha conta" subtitle="Gerencie os dados e a segurança do seu acesso.">
     {session ? <form className="card" onSubmit={submit}><p>E-mail atual: {session.user.email}</p>
       <label>Novo e-mail<input required type="email" name="email" autoComplete="email"/></label>
       <button disabled={busy}>Solicitar alteração</button><p role="status">{message}</p>
     </form> : <p><a href="/acesso">Entre para acessar sua conta</a></p>}
     <a href="/acesso?modo=recuperar">Redefinir senha por e-mail</a>
-  </main>;
+  </RemoteSettingsShell>;
 }
