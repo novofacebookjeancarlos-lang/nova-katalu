@@ -33,6 +33,10 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     db.query("insert into stores(owner_id,slug) values($1,'segunda-loja')", [other]),
     /duplicate key/,
   );
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /indisponível/);
+  await db.query("select choose_store_sales_mode($1,'storefront')", [second]);
+  assert.equal((await db.query("select sales_mode from stores where id=$1",[second])).rows[0].sales_mode, "storefront");
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'invalid')", [second]), /inválida/);
   await assert.rejects(db.query(`insert into storage.objects values('vitrina-media','${shop}/product/cross-tenant.webp')`), /row-level/);
   await db.query(`insert into storage.objects values('vitrina-media','${second}/product/owned.webp')`);
   assert.equal((await db.query("select id from products")).rows.length, 0);
@@ -81,6 +85,9 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.exec("update subscriptions set customer_creating_since = null");
   const settle = (event, outcome, moment = observation) => db.query("select apply_billing_snapshot($1,'sub_test','pay_test',2990,$2,$3,$4)", [event, date, outcome, moment]);
   await settle("paid","paid");
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /assinatura iniciada|pré-configuração/i);
+  await db.exec("reset role");
   const expectedExpiry = (await db.query("select (($1::date + interval '1 month')::date - 1) as last_day", [date])).rows[0].last_day;
   assert.equal(
     new Date((await db.query("select paid_until from subscriptions where store_id=$1", [shop])).rows[0].paid_until).getTime(),
