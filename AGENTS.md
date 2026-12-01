@@ -11,7 +11,7 @@ Antes de planejar ou alterar código, leia [Katálu 2.0 — Especificação de c
 
 ## Skills obrigatórias
 
-Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/` e siga seu roteiro. Use `docs/skills.md` para localizar a origem e a revisão. Se uma skill estiver indisponível ou entrar em conflito com uma regra do projeto, registre o motivo e a decisão. Na entrega, registre as skills usadas, as evidências, o estado e as pendências.
+Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/` e siga seu roteiro. Consulte a [tabela de skills por área](docs/skills.md#skills-por-área) para escolher os guias da tarefa e localizar a origem e a revisão. Use também `workers-best-practices` para configuração ou revisão de Workers. Se uma skill estiver indisponível ou entrar em conflito com uma regra do projeto, registre o motivo e a decisão. Na entrega, registre as skills usadas, as evidências, o estado e as pendências.
 
 | Trabalho | Skills a consultar |
 |---|---|
