@@ -20,8 +20,9 @@ const layoutNames: Record<(typeof layouts)[number], string> = {
 };
 const palettes = ["#3d5145", "#173c98", "#a84932", "#24262e", "#883c62"];
 
-export function OnboardingSteps({ db, storeId, salesMode, theme, step, saving, uploading, update, trackUpload, onNext, onBack }: {
-  db: SupabaseClient; storeId: string; salesMode?: SalesMode; theme: Theme; step: number;
+export function OnboardingSteps({ db, storeId, salesMode, onSalesModeChange, theme, step, saving, uploading, update, trackUpload, onNext, onBack }: {
+  db: SupabaseClient; storeId: string; salesMode?: SalesMode; onSalesModeChange: (mode: SalesMode) => void;
+  theme: Theme; step: number;
   saving: boolean; uploading: number; update: (change: Partial<Theme>) => void;
   trackUpload: (busy: boolean) => void; onNext: () => void; onBack: () => void;
 }) {
@@ -38,6 +39,22 @@ export function OnboardingSteps({ db, storeId, salesMode, theme, step, saving, u
     <h2 id="onboarding-step-title">{content.title}</h2>
     <p className="remote-onboarding-copy">{content.copy}</p>
     <p className="onboarding-sales-mode">Modalidade: <strong>{salesMode === "storefront" ? "Loja virtual" : "Catálogo por WhatsApp"}</strong></p>
+
+    {step === 2 && <fieldset className="onboarding-choice-grid">
+      <legend>Como deseja vender?</legend>
+      <label className="onboarding-choice" data-selected={salesMode !== "storefront"}>
+        <input type="radio" name="sales-mode" value="catalog" checked={salesMode !== "storefront"}
+          disabled={saving} onChange={() => onSalesModeChange("catalog")} />
+        <strong>Catálogo por WhatsApp</strong>
+        <small>Contratação em teste: o cliente fecha o pedido pelo WhatsApp</small>
+      </label>
+      <label className="onboarding-choice" data-selected={salesMode === "storefront"}>
+        <input type="radio" name="sales-mode" value="storefront" checked={salesMode === "storefront"}
+          disabled={saving} onChange={() => onSalesModeChange("storefront")} />
+        <strong>Loja virtual</strong>
+        <small>Checkout Mercado Pago e Melhor Envio ainda não homologados; contratação indisponível</small>
+      </label>
+    </fieldset>}
 
     {step === 2 && <div className="onboarding-fields">
       <label>Nome da loja <input required autoComplete="organization" maxLength={100} value={theme.name}
