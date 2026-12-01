@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { browserDb } from "../lib/supabase";
 import { brand } from "../lib/brand";
+import { BillingActivation } from "../features/platform-subscription/billing-activation";
 import "../styles/settings-forms.css";
 
 export const Route = createFileRoute("/checkout")({ component: Checkout, ssr: false });
@@ -14,6 +15,7 @@ function Checkout() {
   const [error, setError] = useState(false);
   const [invoice, setInvoice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [monitorPayment, setMonitorPayment] = useState(false);
   const [slug, setSlug] = useState("");
   const [billingName, setBillingName] = useState("");
 
@@ -40,6 +42,7 @@ function Checkout() {
     setMessage("");
     setInvoice("");
     setError(false);
+    setMonitorPayment(false);
     try {
       const { data } = await db.auth.getSession();
       if (!data.session) {
@@ -60,6 +63,7 @@ function Checkout() {
       }
       if (payload.invoice?.startsWith("https://")) setInvoice(payload.invoice);
       setMessage(payload.message || "Cobrança preparada com sucesso.");
+      setMonitorPayment(true);
     } catch {
       setError(true);
       setMessage("Falha ao consultar checkout. Tente novamente.");
@@ -99,6 +103,7 @@ function Checkout() {
       </form> : <p role="alert">O banco de teste não está conectado. Verifique a configuração do ambiente.</p>}
       {message && <p className="settings-notice" data-error={error} role={error ? "alert" : "status"}>
         {!error && <CircleCheck size={18} aria-hidden="true" />}{message}</p>}
+      {db && <BillingActivation db={db} slug={slug} enabled={monitorPayment} />}
       {invoice && <div className="settings-billing-actions">
         <a className="settings-primary" href={invoice} target="_blank" rel="noopener noreferrer">
           Abrir cobrança de teste <ExternalLink size={17} aria-hidden="true" />
