@@ -1,5 +1,10 @@
 name: Qualidade
 
+# Evita dezenas de builds e navegadores simultâneos a cada novo commit.
+concurrency:
+  group: qualidade-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
   push:
