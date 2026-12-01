@@ -1,9 +1,11 @@
 import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
 import "./onboarding-finish.css";
 
-export function OnboardingFinish({ subscriptionActive, salesMode }: {
+export function OnboardingFinish({ subscriptionActive, salesMode, onEdit, saving }: {
   subscriptionActive: boolean;
   salesMode: "catalog" | "storefront";
+  onEdit: () => void;
+  saving: boolean;
 }) {
   return <section className="onboarding-finish-intro" aria-labelledby="onboarding-finish-title">
     <span className="onboarding-finish-step">Última etapa · 5 de 5</span>
@@ -30,8 +32,11 @@ export function OnboardingFinish({ subscriptionActive, salesMode }: {
       </div> : <a className="onboarding-finish-cta" href="/checkout">
         Escolher assinatura <ArrowRight size={18} aria-hidden="true" />
       </a>}
+      <button type="button" className="onboarding-finish-edit" disabled={saving} onClick={onEdit}>
+        {saving ? "Salvando…" : "Editar configuração básica"}
+      </button>
       <p className="onboarding-finish-note">
-        Sua vitrine ainda não está publicada. Você pode voltar e ajustar a configuração.
+        Sua vitrine continua privada até a assinatura ser ativada.
       </p>
     </>}
   </section>;
