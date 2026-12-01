@@ -81,3 +81,9 @@ src/styles/remote-workspace.css
 Clientes e Categorias têm listagens, busca e formulários sob demanda. A base compartilhada inclui diálogo nativo, tabelas e tokens da área de gestão. Os contratos de Supabase permanecem os mesmos.
 
 Critérios ainda abertos: comparação individual das 25 referências, catálogo de componentes, demais telas, Control, vitrines, autenticação, auditoria completa de paridade, capturas nas quatro larguras e publicação em homologação. O próximo passo é isolar os serviços de gestão e completar os componentes fundamentais antes de substituir o shell.
+
+## Continuidade
+
+Pedidos passou de itens expansíveis a tabela com busca, canal, detalhes em diálogo e confirmação contextual. Faturamento passou a indicadores e tabela por canal, com ausência de dados sinalizada.
+
+Na retomada, integrar e testar as frentes de Control, catálogo, autenticação e produtos/estoque/importação; completar tokens, componentes, página interna de homologação e app shell; concluir as demais telas, onboarding, integrações e exclusão dos componentes substituídos. Capturar antes/depois em 390, 768, 1440 e 1920 px e executar os quatro comandos de validação. Landing e publicação entram após aceite. Nenhuma tela possui aceite visual final nesta revisão.
