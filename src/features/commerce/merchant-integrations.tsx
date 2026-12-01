@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { ArrowUpRight, CheckCircle2, Link2, PlugZap, ShieldCheck, Unplug } from "lucide-react";
+import "./merchant-integrations.css";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CommerceProvider } from "./oauth-crypto.server";
 
@@ -58,21 +60,44 @@ export function MerchantIntegrations({ db, storeId }: {
     }
   }
 
-  return <section className="card" aria-labelledby="merchant-integrations-title">
-    <h2 id="merchant-integrations-title">Integrações da loja virtual</h2>
-    <p>Conecte somente suas próprias contas. O acesso é autorizado no site do provedor; tokens e segredos nunca aparecem no painel.</p>
-    {providers.map(item => {
-      const connected = connections.find(connection => connection.provider === item.id);
-      return <div className="row" key={item.id}>
-        <strong>{item.label}</strong>
-        <span>{connected ? "Conta conectada" : "Não conectada"}</span>
-        <button type="button" disabled={!!busy}
-          onClick={() => void act(item.id, !!connected)}>
-          {busy === item.id ? "Processando…" : connected ? "Desconectar" : "Conectar conta"}
-        </button>
-      </div>;
-    })}
-    <p role="status">{notice}</p>
-    <small>Conexões em ambiente de testes. Checkout e frete reais só serão liberados após homologação.</small>
+  return <section className="merchant-connections" aria-labelledby="merchant-integrations-title">
+    <header className="merchant-connections-heading">
+      <span className="merchant-connections-mark"><PlugZap size={22} aria-hidden="true" /></span>
+      <div>
+        <h2 id="merchant-integrations-title">Contas conectadas</h2>
+        <p>Gerencie os serviços usados pela sua loja virtual. Cada conexão pertence exclusivamente à sua conta.</p>
+      </div>
+    </header>
+    <div className="merchant-connections-list">
+      {providers.map(item => {
+        const connected = connections.find(connection => connection.provider === item.id);
+        return <div className="merchant-connection" key={item.id}>
+          <div className="merchant-connection-main">
+            <span className="merchant-provider-symbol" aria-hidden="true">{item.id === "mercadopago" ? "MP" : "ME"}</span>
+            <div className="merchant-provider-info">
+              <h3>{item.label}</h3>
+              <span className="merchant-provider-description">
+                {item.id === "mercadopago" ? "Pagamentos dos pedidos da loja" : "Cotação e gestão de entregas"}
+              </span>
+              <span className="merchant-provider-status" data-connected={!!connected}>
+                {connected ? <CheckCircle2 size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                {connected ? "Conectada" : "Não conectada"}
+              </span>
+            </div>
+          </div>
+          <button type="button" className="merchant-connection-action"
+            data-disconnect={!!connected} disabled={!!busy}
+            onClick={() => void act(item.id, !!connected)}>
+            {connected ? <Unplug size={16} aria-hidden="true" /> : <ArrowUpRight size={16} aria-hidden="true" />}
+            {busy === item.id ? "Processando…" : connected ? "Desconectar" : "Conectar"}
+          </button>
+        </div>;
+      })}
+    </div>
+    {notice && <p className="merchant-connections-feedback" role="status">{notice}</p>}
+    <div className="merchant-connections-note">
+      <ShieldCheck size={17} aria-hidden="true" />
+      <p>Conexões em ambiente de testes. Pagamentos e fretes reais dependem da homologação.</p>
+    </div>
   </section>;
 }
