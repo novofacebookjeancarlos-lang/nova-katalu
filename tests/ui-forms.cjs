@@ -71,6 +71,22 @@ async function ready() {
       // Um lojista com catálogo existente não vê ação para criar outra loja.
       assert.equal(await page.getByRole("button", { name: "Começar meu catálogo", exact: true }).count(), 0);
       assert.equal(await page.getByRole("combobox", { name: "Trocar loja" }).count(), 0);
+      // Fluxo separado: conta recém-criada sem loja inicia o catálogo.
+      const existingStores = fixtures.stores;
+      fixtures.stores = [];
+      await page.reload();
+      await page.getByRole("heading", { name: "Crie sua primeira loja" }).waitFor();
+      const createCatalog = page.getByRole("button", { name: "Começar meu catálogo" });
+      await createCatalog.click();
+      const createDialog = page.getByRole("dialog", { name: "Criar catálogo" });
+      await createDialog.waitFor();
+      assert.equal(await createDialog.getByRole("textbox").evaluate(element => document.activeElement === element), true);
+      await page.keyboard.press("Escape");
+      await createDialog.waitFor({ state: "hidden" });
+      assert.equal(await createCatalog.evaluate(element => document.activeElement === element), true);
+      fixtures.stores = existingStores;
+      await page.reload();
+      await page.getByRole("heading", { name: "Visão geral" }).waitFor();
       await page.getByRole("link",{name:"Novo produto"}).click();
       await page.getByRole("heading",{name:"Novo produto"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/editor-produto-${width}.png`, fullPage: true});
