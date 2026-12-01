@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, type Charge } from "../lib/asaas.server";
+import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
 
 type RemoteSubscription = { id: string; customer: string; externalReference: string };
 const respond = (status: number, message: string, invoice?: string) => Response.json({ message, invoice }, { status, headers: { "Cache-Control": "no-store" } });
@@ -12,12 +13,13 @@ export const Route = createFileRoute("/api/billing/start")({
       const db = adminDb();
       const { data: session } = await db.auth.getUser(token);
       if (!session.user) return respond(401, "Entre para continuar.");
-      const { slug, customerId } = await request.json();
-      if (typeof slug !== "string" || typeof customerId !== "string" || !/^cus_[a-zA-Z0-9_]+$/.test(customerId)) return respond(400, "Informe a loja e o cliente sandbox.");
-      const { data: shop } = await db.from("stores").select("id").eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
-      if (!shop) return respond(404, "Loja não encontrada no seu painel.");
-      const customer = await asaas<{ id: string; externalReference?: string }>(`/customers/${customerId}`);
-      if (customer.id !== customerId || customer.externalReference !== shop.id) return respond(409, "Vincule o cliente fictício ao UUID da loja no Asaas sandbox.");
+      const { slug, billingName, cpfCnpj } = await request.json();
+      if (typeof slug !== "string" || typeof billingName !== "string" || typeof cpfCnpj !== "string")
+        return respond(400, "Informe o nome, CPF/CNPJ e seu catálogo.");
+      const { data: shop } = await db.from("stores").select("id,onboarding_step")
+        .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
+      if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
+      if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
       const cents = Number(process.env.MONTHLY_CENTS ?? 2990);
       if (!Number.isSafeInteger(cents) || cents <= 0) return respond(503, "Preço de teste inválido.");
       const { error: upsertError } = await db.from("subscriptions").upsert({ store_id: shop.id, monthly_cents: cents }, { onConflict: "store_id", ignoreDuplicates: true });
@@ -25,7 +27,11 @@ export const Route = createFileRoute("/api/billing/start")({
       const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).single();
       if (readError) throw readError;
       if (local.canceled_at) return respond(409, "Assinatura cancelada. A reativação ainda exige operação assistida.");
-      if (local.customer_ref && local.customer_ref !== customerId) return respond(409, "Esta loja já tem um cliente de cobrança vinculado.");
+      if (!session.user.email) return respond(400, "Confirme o e-mail da conta.");
+      const customerId = await getOrCreateAsaasCustomer(db, shop.id, {
+        name: billingName, cpfCnpj, email: session.user.email,
+      });
+      if (local.customer_ref && local.customer_ref !== customerId) return respond(409, "Pagador inconsistente; conciliação necessária.");
 
       let provider = local.provider_id as string | null;
       if (!provider) {
