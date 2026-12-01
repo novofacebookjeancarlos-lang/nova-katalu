@@ -58,6 +58,14 @@ async function ready() {
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
       await page.getByText(/50,00/).waitFor();
+      const controlPalette = await page.locator(".control-workspace").evaluate(element => {
+        const style = getComputedStyle(element);
+        const rail = getComputedStyle(document.querySelector(".control-sidebar"));
+        return { canvas: style.backgroundColor, font: style.fontFamily, rail: rail.backgroundColor };
+      });
+      assert.equal(controlPalette.canvas, "rgb(243, 245, 249)");
+      assert.equal(controlPalette.rail, "rgb(250, 252, 255)");
+      assert.match(controlPalette.font, /DM Sans/);
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-visao-geral-${width}.png`,fullPage:true});
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
