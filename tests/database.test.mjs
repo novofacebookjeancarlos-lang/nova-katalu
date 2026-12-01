@@ -164,8 +164,12 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [other]);
   await assert.rejects(cancel(whats.rows[0].id), /indisponível/);
   await assert.rejects(db.query(`select control_store_status('${shop}',true,'Teste sem papel')`), /privilege/i);
+  await assert.rejects(db.query("select * from control_metrics()"), /privilege/i);
   await db.exec(`reset role; insert into platform_admins(user_id) values('${other}'); set role authenticated;`);
+  const getMetrics = () => db.query("select stores_total::int as stores_total, subscriptions_active::int as active, paid_revenue_30d_cents::int as revenue from control_metrics()");
+  assert.deepEqual((await getMetrics()).rows, [{ stores_total: 2, active: 1, revenue: 2990 }]);
   await db.query(`select control_store_status('${shop}',true,'Suspensão de teste')`);
+  assert.equal((await getMetrics()).rows[0].active, 0);
   assert.equal((await read()).rows[0].catalog,null);
   await db.query(`select control_store_status('${shop}',false,'Reativação de teste')`);
   assert.equal((await read()).rows[0].catalog.theme.name,"Loja A");
