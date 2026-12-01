@@ -20,7 +20,7 @@ export function Categories({ db, shop, categories, refresh, notify }: {
         notify("Categoria adicionada.");
         await refresh();
       }}>
-        <label>Nome da categoria<input name="name" required maxLength={100} placeholder="Ex.: Acessórios" /></label>
+        <label>Nova categoria<input name="name" required maxLength={100} placeholder="Ex.: Acessórios" /></label>
         <button className="kat-action"><Plus aria-hidden="true" /> Adicionar categoria</button>
       </form>
     </section>
