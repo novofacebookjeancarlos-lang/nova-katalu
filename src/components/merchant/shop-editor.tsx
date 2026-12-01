@@ -110,7 +110,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       update={values => setTheme(current => ({ ...current, ...values }))}
       onBack={() => void saveTheme(step - 1)} onNext={() => void saveTheme(step + 1)} />}
     {step === 6 && <div className="onboarding-final-layout">
-      <OnboardingFinish subscriptionActive={subscriptionActive} salesMode={salesMode} />
+      <OnboardingFinish subscriptionActive={subscriptionActive} salesMode={salesMode} saving={savingStep} onEdit={() => void saveTheme(5)} />
       <details className="onboarding-preview-disclosure">
         <summary>Visualizar prévia da vitrine</summary>
         <div className="onboarding-preview-stage"><Storefront catalog={catalog} preview /></div>
