@@ -72,6 +72,8 @@ export const Route = createFileRoute("/api/billing/account")({
         plans: plans(), sandbox: true,
       };
       if (new URL(request.url).searchParams.get("invoice") !== "1") return reply(200, summary);
+      if (subscription?.status === "canceled")
+        return reply(409, { message: "Assinatura cancelada. Consulte suporte para reativação." });
       if (!subscription?.provider_id) return reply(200, {
         invoice: null, message: "Ainda não existe cobrança recorrente vinculada a esta loja.",
       });
