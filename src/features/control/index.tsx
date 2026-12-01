@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Activity, ArrowLeft, CreditCard, LayoutDashboard, Palette, ShieldCheck, Store as StoreIcon } from "lucide-react";
+import { Activity, LogOut, CreditCard, LayoutDashboard, Palette, ShieldCheck, Store as StoreIcon } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { BrandLink } from "../../components/brand-link";
 import { loadControlData, setSuspension, type ControlData, type Store } from "./repository";
@@ -23,7 +23,7 @@ export function Control({ section }: { section: ControlSection }) {
   const { db, session } = useSession();
   if (!db) return <main className="control-gate"><h1>Banco indisponível</h1></main>;
   if (session === undefined) return <main className="control-gate"><p role="status">Carregando sessão…</p></main>;
-  if (!session) return <main className="control-gate"><h1>Acesso administrativo</h1><a href="/acesso">Entrar com uma conta autorizada</a></main>;
+  if (!session) return <main className="control-gate"><h1>Acesso administrativo</h1><a href="/acesso?admin=true">Entrar com uma conta autorizada</a></main>;
   return <AdminWorkspace key={session.user.id} db={db} section={section} />;
 }
 
@@ -52,7 +52,7 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>
   </main>;
   if (data === undefined) return <main className="control-gate"><p role="status">Verificando acesso administrativo…</p></main>;
-  if (data === null) return <main className="control-gate"><h1>Acesso reservado a administradores</h1><a href="/painel">Voltar ao painel</a></main>;
+  if (data === null) return <main className="control-gate"><h1>Acesso reservado a administradores</h1><a href="/acesso?admin=true" onClick={event => { event.preventDefault(); void db.auth.signOut().then(() => window.location.replace("/acesso?admin=true")); }}>Trocar conta administrativa</a></main>;
 
   return <main className="control-workspace">
     <aside className="control-sidebar" aria-label="Navegação do Control">
@@ -67,7 +67,7 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
           </a>)}
       </nav>
       <div className="control-sidebar-footer">
-        <a href="/painel"><ArrowLeft size={17} aria-hidden="true" /> Painel do lojista</a>
+        <a href="/acesso?admin=true" onClick={event => { event.preventDefault(); void db.auth.signOut().then(() => window.location.replace("/acesso?admin=true")); }}><LogOut size={17} aria-hidden="true" /> Sair do Control</a>
         <span><ShieldCheck size={15} aria-hidden="true" /> Acesso administrativo</span>
       </div>
     </aside>
