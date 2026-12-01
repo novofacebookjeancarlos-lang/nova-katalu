@@ -4,6 +4,7 @@ import { ExternalLink, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
 import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
+import { subscriptionAllowsAccess } from "../features/platform-subscription/access-status";
 
 type Subscription = { store_id: string; status: string; paid_until: string | null };
 export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean }) {
@@ -20,8 +21,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   useEffect(() => { void load(); }, [load]);
   const store = stores[0];
   const subscription = subscriptions.find(item => item.store_id === store?.id);
-  const active = subscription?.status === "active" && !store?.suspended_at &&
-    (subscription.paid_until ?? "") >= new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date());
+  const active = !store?.suspended_at && subscriptionAllowsAccess(subscription);
   const ready = active && store?.onboarding_step === 7;
   // O rascunho do catálogo é configurado antes da assinatura. Publicação
   // continua condicionada ao pagamento confirmado no banco.
