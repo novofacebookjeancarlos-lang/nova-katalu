@@ -1,10 +1,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Plus, Store, X } from "lucide-react";
 import "./shell.css";
+import { normalizeStoreSlug, validStoreSlug, storeAddress } from "../../../lib/host-routing";
 
 export function CreateStoreDialog({ create }: { create: (slug: string) => Promise<void> }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const address = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState("");
+  const slug = normalizeStoreSlug(name);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -14,7 +17,9 @@ export function CreateStoreDialog({ create }: { create: (slug: string) => Promis
     setSaving(true);
     setError("");
     try {
-      await create(String(new FormData(form).get("slug")));
+      if (slug.length < 3 || !validStoreSlug(slug)) throw new Error("Escolha um nome de marca válido e não reservado.");
+      await create(slug);
+      setName("");
       dialog.current?.close();
       form.reset();
     } catch (cause) {
@@ -34,8 +39,9 @@ export function CreateStoreDialog({ create }: { create: (slug: string) => Promis
           <button type="button" className="merchant-dialog-close" aria-label="Fechar" disabled={saving} onClick={() => dialog.current?.close()}><X size={19} /></button>
         </header>
         <h2 id="new-shop-title">Criar loja</h2>
-        <label>Endereço da nova loja
-          <input ref={address} name="slug" required pattern="[a-z0-9][a-z0-9-]{1,62}[a-z0-9]" placeholder="minha-loja" />
+        <label>Nome da sua marca
+          <input ref={address} name="brand" required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="Minha loja" />
+          {slug && <small>Endereço: {storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN ?? "")}</small>}
         </label>
         {error && <p role="alert">{error}</p>}
         <footer>
