@@ -21,8 +21,8 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1440, 1024, 768, 390]) {
-      const guest = await browser.newPage({ viewport: { width, height: 900 } });
+    for (const width of [1920, 1440, 1024, 768, 390]) {
+      const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
         ["entrar", "Acesse seu painel", "login"],
@@ -43,7 +43,7 @@ async function ready() {
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
       }
       await guest.close();
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
