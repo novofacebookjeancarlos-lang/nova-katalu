@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, Store } from "lucide-react";
-import { CreateStoreDialog } from "./merchant/admin/create-store-dialog";
+import { Navigate } from "@tanstack/react-router";
 import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
 
@@ -20,11 +20,6 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   useEffect(() => { void load(); }, [load]);
   const store = stores[0];
   const subscription = subscriptions.find(item => item.store_id === store?.id);
-  async function create(slug: string) {
-    const { error } = await db.from("stores").insert({ owner_id: user, slug });
-    if (error) throw new Error(error.message);
-    await load();
-  }
   const active = subscription?.status === "active" && !store?.suspended_at &&
     (subscription.paid_until ?? "") >= new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date());
   const ready = active && store?.onboarding_step === 7;
@@ -32,6 +27,8 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   // continua condicionada ao pagamento confirmado no banco.
   const preparing = !!store && !store.suspended_at && store.onboarding_step < 6;
   const currentSection = ready ? section : "visao-geral";
+
+  if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
 
   return <Workspace section={currentSection} ready={ready} onboardingStep={store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
     <header className="merchant-topbar">
@@ -49,11 +46,11 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <section className="card">
-            <h1>{store ? "Finalize sua assinatura" : "Crie sua primeira loja"}</h1>
+            <h1>{store ? "Finalize sua assinatura" : "Seu catálogo ainda não foi criado"}</h1>
             {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "Pré-configuração salva. Confirme a assinatura para adicionar produtos e publicar seu catálogo."}</p>
               <div className="row"><a className="button" href="/checkout">Ver assinatura</a>
                 <button className="kat-outline" onClick={() => void load()}>Atualizar situação</button></div></>}
-            {!store && <CreateStoreDialog create={create} />}
+            {!store && <a className="button" href="/onboarding">Configurar meu catálogo</a>}
           </section>}
       </>}
       <p className="merchant-feedback" role="status">{message}</p>
