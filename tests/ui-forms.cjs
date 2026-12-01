@@ -56,6 +56,10 @@ async function ready() {
           fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
           return route.fulfill({ status: 201, body: "", headers: { "content-type": "application/json" } });
         }
+        if (key === "choose_store_sales_mode") {
+          fixtures.stores[0].sales_mode = route.request().postDataJSON().mode;
+          return route.fulfill({ json: null });
+        }
         if (key === "stores" && route.request().method() === "PATCH") {
           Object.assign(fixtures.stores[0], route.request().postDataJSON());
           return route.fulfill({ status: 204 });
@@ -99,6 +103,10 @@ async function ready() {
       fixtures.subscriptions = [];
       await page.reload();
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      await page.getByRole("radio", { name: /Loja virtual/ }).check();
+      assert.equal(fixtures.stores[0].sales_mode, "storefront");
+      await page.getByRole("radio", { name: /Catálogo por WhatsApp/ }).check();
+      assert.equal(fixtures.stores[0].sales_mode, "catalog");
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
       // Na etapa final sem pagamento, não pode editar/publicar produtos,
       // mas deve existir um caminho explícito para contratar a assinatura.
