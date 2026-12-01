@@ -72,7 +72,7 @@ export function DesignSystem() {
     </section>
     <section className="design-gallery-panel" aria-labelledby="design-gallery-data">
       <div className="design-gallery-panel-head"><h3 id="design-gallery-data">Tabelas e estados vazios</h3><small>Sem dados reais</small></div>
-      <div className="design-gallery-demo-table"><table><thead><tr><th scope="col">Produto</th><th scope="col">Estoque</th><th scope="col">Situação</th></tr></thead>
+      <div className="design-gallery-demo-table" role="region" aria-label="Tabela demonstrativa de produtos" tabIndex={0}><table><thead><tr><th scope="col">Produto</th><th scope="col">Estoque</th><th scope="col">Situação</th></tr></thead>
         <tbody><tr><th scope="row">Produto de demonstração</th><td>12 unidades</td><td><span className="design-gallery-pill">Ativo</span></td></tr>
         <tr><th scope="row">Outra opção</th><td>0 unidades</td><td><span className="design-gallery-pill" data-state="warning">Esgotado</span></td></tr></tbody>
       </table></div>
