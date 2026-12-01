@@ -17,16 +17,18 @@ export function Orders({ db, shop, orders, refresh, notify }: {
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   const [busy, setBusy] = useState<string>();
-  async function confirm(order: Order) {
-    if (busy || !window.confirm("Confirmar o pedido e dar baixa no estoque?")) return;
+  async function updateOrder(order: Order, action: "confirm" | "cancel") {
+    const canceling = action === "cancel";
+    const prompt = canceling ? "Cancelar o pedido? Se houve baixa, os itens voltarão ao estoque." : "Confirmar o pedido e dar baixa no estoque?";
+    if (busy || !window.confirm(prompt)) return;
     setBusy(order.id);
     try {
-      const { error } = await db.rpc("confirm_whatsapp_order", { shop, order_id: order.id });
+      const { error } = await db.rpc(canceling ? "cancel_whatsapp_order" : "confirm_whatsapp_order", { shop, order_id: order.id });
       if (error) return notify(error.message);
-      notify("Pedido confirmado e estoque atualizado.");
+      notify(canceling ? "Pedido cancelado." : "Pedido confirmado e estoque atualizado.");
       await refresh();
     } catch {
-      notify("Não foi possível confirmar o pedido.");
+      notify(canceling ? "Não foi possível cancelar o pedido." : "Não foi possível confirmar o pedido.");
     } finally {
       setBusy(undefined);
     }
@@ -36,15 +38,17 @@ export function Orders({ db, shop, orders, refresh, notify }: {
     <h2>Pedidos recebidos</h2>
     {!orders.length && <p>Nenhum pedido recebido.</p>}
     {orders.map(order => <details key={order.id} className="merchant-order">
-      <summary>{order.buyer} · {money(order.total_cents)} · {order.confirmed_at ? "Confirmado" : statuses[order.status] ?? order.status}</summary>
+      <summary>{order.buyer} · {money(order.total_cents)} · {order.status === "requested" && order.confirmed_at ? "Confirmado" : statuses[order.status] ?? order.status}</summary>
       <p>{order.channel === "whatsapp" ? "WhatsApp" : "Online"} · {new Date(order.created_at).toLocaleString("pt-BR")}</p>
       <ul>{order.items.map(item => <li key={item.variant}>
         {item.quantity} × {item.name} · {item.label} · {money(item.price_cents)}
       </li>)}</ul>
       {order.channel === "whatsapp" && order.status === "requested" && !order.confirmed_at &&
-        <button type="button" disabled={!!busy} onClick={() => void confirm(order)}>
+        <button type="button" disabled={!!busy} onClick={() => void updateOrder(order, "confirm")}>
           {busy === order.id ? "Confirmando…" : "Confirmar pedido"}
         </button>}
+      {order.channel === "whatsapp" && order.status === "requested" &&
+        <button className="kat-outline" type="button" disabled={!!busy} onClick={() => void updateOrder(order, "cancel")}>Cancelar pedido</button>}
     </details>)}
   </section>;
 }

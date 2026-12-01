@@ -46,3 +46,5 @@ Consulte as skills correspondentes à tarefa. Os links externos orientam a adoç
 | Slug, domínio próprio, DNS e certificados | [katalu-dominios](../.agents/skills/katalu-dominios/SKILL.md) |
 | Cadastro de clientes, relatórios, exportação e LGPD | [katalu-clientes-financeiro](../.agents/skills/katalu-clientes-financeiro/SKILL.md) |
 | Configuração e implementação do Worker | [workers-best-practices](../.agents/skills/workers-best-practices/SKILL.md) · [Cloudflare, revisão ff191de](https://github.com/cloudflare/skills/tree/ff191de7d903788eceaf516a514ae7d3b56b924a/skills/workers-best-practices) |
+
+- [katalu-privacidade](../.agents/skills/katalu-privacidade/SKILL.md) — cookies, armazenamento local, consentimento, política e testes.

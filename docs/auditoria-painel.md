@@ -122,3 +122,11 @@ O painel aceita ZIP no formato documentado Katálu v1 e JSON sem fotos. A import
 O editor e o importador permitem preço promocional abaixo do preço normal. A vitrine e o pedido usam o mesmo preço, com precedência para o preço específico da variação. A configuração da vitrine aceita banner com envio pelo R2. O editor de variações aceita um eixo personalizado além de tamanho e cor.
 
 O Worker serve os arquivos públicos do catálogo a partir do prefixo da Vitrina no R2. O deploy do Worker de homologação usa `--keep-vars` para preservar as variáveis configuradas no painel.
+
+## Fundação e cancelamento de pedidos
+
+- ARQ-03 e ARQ-04. O módulo de pedidos expõe um ponto de entrada em `src/features/orders/index.ts`. Os demais módulos ainda aguardam reorganização.
+- ARQ-07. A migração remota `public_catalog_category` corresponde à versão local `202612010001_public_catalog_category.sql`. O teste local reconstrói o banco a partir do Git e verifica o nome da categoria na projeção pública.
+- PED-01 e DAD-06. Cancelamento de pedido WhatsApp confirmado devolve estoque uma vez. Pedido ainda sem confirmação não exige ajuste. O teste local verifica repetição, histórico e bloqueio entre lojas.
+- SEG-01 e SEG-13. O workflow de qualidade verifica histórico Git, tipos, testes, build, padrões de segredos no pacote público e a interface. A execução do workflow remoto deve ser verificada no GitHub.
+- SEG-09 e SEG-12. A skill de privacidade foi adicionada. O código atual usa a sessão do Supabase no armazenamento local. Banner, preferências de cookies e revisão comercial da política continuam pendentes.

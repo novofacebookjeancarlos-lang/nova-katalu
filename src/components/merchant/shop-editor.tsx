@@ -7,7 +7,7 @@ import { defaultTheme, layouts, type Catalog, type Theme } from "../../lib/catal
 import { MediaField } from "../media-field";
 import { Storefront } from "../storefront";
 import { Products } from "./products";
-import { Orders, type Order } from "./orders";
+import { Orders, type Order } from "../../features/orders";
 import { Inventory } from "./inventory";
 import { Categories } from "./categories";
 import { CatalogImport } from "./catalog-import";

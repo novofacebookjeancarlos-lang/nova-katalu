@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Clock, Package, Plus, ShoppingBag, Store, Tags } from "lucide-react";
 import { money } from "../../lib/brand";
-import type { Order } from "./orders";
+import type { Order } from "../../features/orders";
 import type { Category, MerchantProduct } from "./types";
 
 const date = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
@@ -44,7 +44,7 @@ export function Overview({ products, orders, categories, slug }: {
           <div className="overview-order-labels" aria-hidden="true"><span>Pedido / cliente</span><span>Data</span><span>Total</span><span>Status</span></div>
           <ul>{orders.slice(0, 4).map(order => {
             const waiting = !order.confirmed_at && order.status === "requested";
-            const status = order.confirmed_at || order.status === "paid" ? "Confirmado" :
+            const status = (order.status === "requested" && order.confirmed_at) || order.status === "paid" ? "Confirmado" :
               waiting ? "A confirmar" : order.status === "canceled" ? "Cancelado" : "Aguardando pagamento";
             return <li key={order.id}><strong>{order.buyer}</strong><time dateTime={order.created_at}>{orderDate.format(new Date(order.created_at))}</time>
               <strong>{money(order.total_cents)}</strong><span className="order-chip" data-pending={waiting}>{status}</span></li>;
