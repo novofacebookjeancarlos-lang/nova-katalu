@@ -346,3 +346,17 @@
   .variant-table :is(th,td) { border: 0; }
   .variant-table tbody th, .variant-table tbody td:first-of-type { grid-column: 1/-1; }
 }
+
+.variant-axis button.kat-outline, .variant-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--text);
+}
+.variant-color-dot {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid rgb(15 23 42 / .25);
+  border-radius: 50%;
+  flex: none;
+}

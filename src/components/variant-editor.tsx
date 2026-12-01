@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Variant } from "../lib/catalog";
+import { colorSwatch, retailColors } from "../lib/variant-colors";
 import { MediaField } from "./media-field";
 
 type Props = {
@@ -15,9 +16,14 @@ const values = (input: string) => [...new Set(input.split(",").map(value => valu
 
 const presets = {
   Tamanho: ["PP", "P", "M", "G", "GG", "XG", "G1", "G2", "G3", "G4", "G5", ...Array.from({ length: 21 }, (_, i) => String(i + 30))],
-  Cor: ["Preto", "Branco", "Cinza", "Cinza escuro", "Prata", "Bege", "Nude", "Marrom", "Chocolate", "Caramelo", "Dourado", "Amarelo", "Mostarda", "Laranja", "Coral", "Vermelho", "Vinho", "Marsala", "Rosa", "Rosa claro", "Pink", "Roxo", "Lilás", "Azul", "Azul marinho", "Azul claro", "Turquesa", "Verde", "Verde militar", "Verde menta"],
+  Cor: Object.keys(retailColors),
 };
 type Axis = keyof typeof presets | "custom";
+
+function ColorDot({ value }: { value: string }) {
+  const color = colorSwatch(value);
+  return color ? <span className="variant-color-dot" aria-hidden="true" style={{ backgroundColor: color }} /> : null;
+}
 
 export function VariantEditor({ db, shop, options, onChange, onUploadChange }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -94,7 +100,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
     {([["Tamanho", sizes, setSizes], ["Cor", colors, setColors]] as const).map(([label, options, setOptions]) => options.length > 0 &&
       <div key={label} className="variant-axis"><strong>{label} ({options.length})</strong><div className="row">
         {options.map(value => <button key={value} className="kat-outline" type="button" aria-label={`Remover ${value} de ${label}`}
-          onClick={() => setOptions(current => current.filter(item => item !== value))}>{value} ×</button>)}
+          onClick={() => setOptions(current => current.filter(item => item !== value))}>{label === "Cor" && <ColorDot value={value} />}{value} ×</button>)}
       </div></div>)}
     {attributeName && <p><strong>{attributeName}</strong> {attributeValues}</p>}
     <button type="button" disabled={!sizes.length && !colors.length && !attributeValues} onClick={generate}>Gerar combinações</button>
@@ -106,7 +112,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
       <div className="variant-chips">
         {[...new Set([...(axis === "custom" ? [] : presets[axis]), ...draft])].map(value =>
           <button type="button" key={value} aria-pressed={draft.includes(value)}
-            onClick={() => setDraft(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value])}>{value}</button>)}
+            onClick={() => setDraft(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value])}>{axis === "Cor" && <ColorDot value={value} />}{value}</button>)}
       </div>
       <label>Adicionar outro valor<input maxLength={40} value={extra} onChange={event => setExtra(event.target.value)} /></label>
       <div className="row">
