@@ -70,7 +70,10 @@ export async function exchangeAuthorizationCode(
     signal: AbortSignal.timeout(15_000),
     headers: {
       "Content-Type": "application/json",
-      ...(provider === "melhorenvio" ? { Accept: "application/json", "User-Agent": "Katálu (OAuth Sandbox)" } : {}),
+      ...(provider === "melhorenvio" ? {
+        Accept: "application/json",
+        "User-Agent": required(process.env.ME_USER_AGENT, "ME_USER_AGENT"),
+      } : {}),
     },
     body: JSON.stringify(payload),
   });
