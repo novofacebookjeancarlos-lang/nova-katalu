@@ -74,3 +74,14 @@
 .vt-import-summary div { border-radius:.6rem; background:var(--vt-catalog-soft); padding:.7rem; }
 .vt-import-summary dd { font-weight:750; font-size:1.2rem; margin:0; }
 .vt-import-products { margin:0; padding-inline-start:1.1rem; }
+
+/* Preserve a comfortable editing column on tablets even with the merchant sidebar. */
+@media(max-width:1100px){
+  .vt-entry-layout{grid-template-columns:minmax(0,1fr)}
+  .vt-entry-nav{grid-column:auto}
+  .vt-entry-form{width:100%}
+  .vt-entry-preview{width:100%;max-width:440px}
+}
+@media(max-width:610px){
+  .vt-entry-preview{max-width:none}
+}
