@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Activity, ArrowLeft, CreditCard, LayoutDashboard, ShieldCheck, Store as StoreIcon } from "lucide-react";
+import { Activity, ArrowLeft, CreditCard, LayoutDashboard, Palette, ShieldCheck, Store as StoreIcon } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { BrandLink } from "../../components/brand-link";
 import { loadControlData, setSuspension, type ControlData, type Store } from "./repository";
 import { StoreRegistry } from "./stores";
 import { Charges, History, Overview } from "./views";
+import { DesignSystem } from "./design-system";
 import "./control.css";
 
 export const controlSections = {
@@ -13,6 +14,7 @@ export const controlSections = {
   lojas: { title: "Lojas e proprietários", icon: StoreIcon },
   cobrancas: { title: "Cobranças", icon: CreditCard },
   auditoria: { title: "Histórico administrativo", icon: Activity },
+  componentes: { title: "Biblioteca de interface", icon: Palette },
 };
 
 export type ControlSection = keyof typeof controlSections;
@@ -80,6 +82,7 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
         {section === "lojas" && <StoreRegistry stores={data.stores} changeStatus={changeStatus} />}
         {section === "cobrancas" && <Charges {...data} />}
         {section === "auditoria" && <History {...data} />}
+        {section === "componentes" && <DesignSystem />}
       </div>
     </div>
   </main>;
