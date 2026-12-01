@@ -178,3 +178,33 @@
  .vr-control .vr-store-card form {display:grid;}
 }
 @media(prefers-reduced-motion:reduce) { .vr-auth *, .vr-control *, .merchant-workspace * {transition:none!important;animation:none!important;} }
+
+
+/* Hide the legacy merchant sidebar while the standalone three-step onboarding is active. */
+.vr-onboarding-workspace {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:100dvh;}
+.vr-onboarding-workspace > .merchant-sidebar, .vr-onboarding-workspace .merchant-topbar {display:none;}
+.vr-onboarding-workspace > .merchant-content {grid-column:1;grid-row:1;min-height:100dvh;}
+.vr-onboarding-workspace .merchant-content-inner {padding:0;max-width:none;margin:0;}
+.vr-onboarding-workspace .vr-onboarding-shell {margin:0;min-height:100dvh;}
+.vr-onboarding-rail .use-link-brand {color:#fff;}
+.vr-onboarding-rail .use-link-brand img {background:transparent;max-width:38px;max-height:38px;}
+.vr-onboarding-rail > div:nth-child(2) {margin-top:3rem;}
+.vr-onboarding-rail h2 {font-size:clamp(1.15rem,2vw,1.65rem);line-height:1.38;max-width:16rem;margin-bottom:3rem;}
+.vr-onboarding-steps {gap:0;position:relative;}
+.vr-onboarding-steps li {position:relative;min-height:76px;align-items:flex-start;padding-top:.1rem;}
+.vr-onboarding-steps li:not(:last-child)::after {content:"";position:absolute;left:13px;top:28px;bottom:0;border-left:1px solid #80a6ee;}
+.vr-onboarding-rail-footer {display:grid;gap:.75rem;margin-top:auto;}
+.vr-onboarding-rail-footer a {color:#c3d4f8;text-decoration:none;font-size:.82rem;}
+.vr-onboarding-panel[data-wide=true] {width:min(100%,1050px);}
+.vr-onboarding-panel .merchant-page-title {text-align:center;margin:0 0 1.3rem;font-size:1.95rem;}
+.vr-onboarding-panel .merchant-feedback:empty {display:none;}
+.vr-onboarding-panel .shop-settings {box-shadow:none;}
+.vr-onboarding-panel .shop-settings > button {width:100%;max-width:240px;}
+.vr-onboarding-panel .shop-settings :is(input,select):not([type=color]) {width:100%;}
+@media(max-width:760px) {
+ .vr-onboarding-rail > div:nth-child(2){margin-top:0;}
+ .vr-onboarding-rail h2 {margin:0 0 .8rem;max-width:none;}
+ .vr-onboarding-steps li {min-height:0;padding:0;}
+ .vr-onboarding-steps li::after{display:none;}
+ .vr-onboarding-rail-footer{display:none;}
+}
