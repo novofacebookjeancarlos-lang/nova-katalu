@@ -15,6 +15,8 @@ export const Route = createFileRoute("/api/billing/start")({
       const db = adminDb();
       const { data: session } = await db.auth.getUser(token);
       if (!session.user) return respond(401, "Entre para continuar.");
+      if (!session.user.email || !session.user.email_confirmed_at)
+        return respond(403, "Confirme seu endereço de e-mail antes de contratar.");
       const body = await request.json().catch(() => null);
       const { slug, billingName, cpfCnpj } = body ?? {};
       if (typeof slug !== "string" || typeof billingName !== "string" ||
