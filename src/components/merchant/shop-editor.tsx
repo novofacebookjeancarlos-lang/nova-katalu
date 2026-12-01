@@ -66,7 +66,8 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
       <Overview slug={store.slug} products={products} orders={orders} categories={categories} />}
     {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
       update={values => setTheme(current => ({ ...current, ...values }))} />}
-    {step < 7 && <section className="card shop-settings" id="configuracao"><h2>{`Configuração da loja · etapa ${step} de 7`}</h2>
+    {step < 7 && <section className="card shop-settings" id="configuracao"><h2>{step === 2 ? "Vamos começar" : step === 3 ? "Escolha sua tipografia" : step === 4 ? "Personalize sua loja" : step === 5 ? "Escolha seu layout" : "Sua loja está quase pronta"}</h2>
+      <p className="remote-onboarding-copy">{step === 2 ? "Conte um pouco sobre seu negócio para prepararmos seu espaço." : step === 3 ? "Escolha a personalidade visual dos títulos da sua loja." : step === 4 ? "Adicione sua identidade visual e os canais de contato." : step === 5 ? "Defina como seus produtos serão apresentados aos clientes." : "Revise seus produtos e publique quando estiver pronto."}</p>
       <p>Modo de venda: <strong>{store.sales_mode === "storefront" ? "Loja Virtual" : "Catálogo por WhatsApp"}</strong></p>
       {(step === 2) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
       {(step === 3) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
