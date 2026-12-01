@@ -27,7 +27,7 @@ export function ProductTile({ product, slug, preview, onAdd, phone }: {
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}.`);
   return <article className="vs-tile">
     <div className="vs-tile-image">
-      {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver detalhes de ${product.name}`}><ProductImage src={product.photos[0]} /></Link>}
+      {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label="Abrir detalhes pela imagem"><ProductImage src={product.photos[0]} /></Link>}
       {!available && <span className="vs-badge">Esgotado</span>}
     </div>
     <div className="vs-tile-body">
