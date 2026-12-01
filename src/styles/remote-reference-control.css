@@ -62,8 +62,8 @@
 }
 .control-workspace .control-topbar h1 {
   color: var(--ref-ink);
-  font-size: clamp(1.6rem,2.5vw,2.15rem);
-  font-weight: 650;
+  font-size: clamp(1.45rem,2vw,1.8rem);
+  font-weight: 600;
   letter-spacing: -.025em;
   line-height: 1.25;
 }
