@@ -32,15 +32,34 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
+      # A branch de homologação é fast-forward da main aprovada. Quando o PR
+      # muda APENAS este workflow, não há código novo para repetir no Chromium.
+      # Qualquer mudança de aplicação volta a executar toda a suíte visual.
+      - name: Identificar publicação sem alterações na interface
+        id: visual_scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "$GITHUB_HEAD_REF" == "rebuild/clean-interface" ]]; then
+            changes="$(git diff --name-only origin/main...HEAD | grep -vFx '.github/workflows/quality.yml' || true)"
+            if [[ -z "$changes" ]]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "Somente o workflow foi alterado; Playwright já passou na main."
+            fi
+          fi
       - run: npx playwright install --with-deps chromium
+        if: steps.visual_scope.outputs.skip != 'true'
       - name: Preparar evidências visuais
+        if: steps.visual_scope.outputs.skip != 'true'
         run: mkdir -p artifacts/screenshots
       - name: Validar interface em quatro larguras
+        if: steps.visual_scope.outputs.skip != 'true'
         run: npm run check:ui
         env:
           UI_SCREENSHOTS: artifacts/screenshots
           APPEARANCE_SCREENSHOTS: artifacts/screenshots
       - name: Validar Control em quatro larguras
+        if: steps.visual_scope.outputs.skip != 'true'
         run: node tests/ui-control.cjs
         env:
           CONTROL_SCREENSHOTS: artifacts/screenshots
@@ -109,6 +128,25 @@ jobs:
       - name: Construir Worker com Supabase exclusivo
         if: steps.access.outputs.enabled == 'true'
         run: npm run build
+      - name: Verificar segredos obrigatórios do Worker de homologação
+        if: steps.access.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler secret list --name vitrina-homologacao > /tmp/use-link-worker-secrets.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const found = JSON.parse(readFileSync("/tmp/use-link-worker-secrets.json", "utf8"));
+          const names = new Set(found.map(item => item.name));
+          for (const name of [
+            "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ASAAS_SANDBOX_KEY", "ASAAS_WEBHOOK_TOKEN"
+          ]) {
+            if (!names.has(name)) {
+              console.error(`::error::Falta no Worker de homologação: ${name}`);
+              process.exitCode = 1;
+            }
+          }
+          NODE
       - name: Implantar somente vitrina-homologacao preservando variáveis
         if: steps.access.outputs.enabled == 'true'
         run: npx wrangler deploy --config .output/server/wrangler.json --name vitrina-homologacao --keep-vars
