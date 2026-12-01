@@ -85,6 +85,16 @@ async function ready() {
       await createDialog.waitFor({ state: "hidden" });
       assert.equal(await createCatalog.evaluate(element => document.activeElement === element), true);
       fixtures.stores = existingStores;
+      // O onboarding deve permanecer editável antes do pagamento.
+      const oldStep = fixtures.stores[0].onboarding_step;
+      const existingSubscriptions = fixtures.subscriptions;
+      fixtures.stores[0].onboarding_step = 2;
+      fixtures.subscriptions = [];
+      await page.reload();
+      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
+      fixtures.stores[0].onboarding_step = oldStep;
+      fixtures.subscriptions = existingSubscriptions;
       await page.reload();
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
       await page.getByRole("link",{name:"Novo produto"}).click();
