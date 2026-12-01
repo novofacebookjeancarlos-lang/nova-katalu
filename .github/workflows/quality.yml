@@ -26,7 +26,25 @@ jobs:
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npx playwright install --with-deps chromium
-      - run: npm run check:ui
+      - name: Preparar evidências visuais
+        run: mkdir -p artifacts/screenshots
+      - name: Validar interface em quatro larguras
+        run: npm run check:ui
+        env:
+          UI_SCREENSHOTS: artifacts/screenshots
+          APPEARANCE_SCREENSHOTS: artifacts/screenshots
+      - name: Validar Control em quatro larguras
+        run: node tests/ui-control.cjs
+        env:
+          CONTROL_SCREENSHOTS: artifacts/screenshots
+      - name: Publicar evidências de homologação visual
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vitrina-ui-${{ github.run_id }}
+          path: artifacts/screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
 
   secrets:
     runs-on: ubuntu-latest
