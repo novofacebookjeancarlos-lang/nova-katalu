@@ -1,3 +1,4 @@
+import "../components/remote-ui.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Store } from "lucide-react";
 import { Merchant } from "../components/merchant";
