@@ -1,5 +1,14 @@
 # Nova Katálu
 
+## Fonte obrigatória
+
+Antes de planejar ou alterar código, leia [Katálu 2.0 — Especificação de construção](docs/especificacao-katalu-2.md), incluindo as decisões de aplicação. Use-a junto das regras aqui. Em caso de conflito, registre a divergência antes de alterar um contrato em uso.
+
+- Trabalhe na ordem da seção 18, começando por fundação e estrutura. A auditoria existente registra as capacidades já entregues e suas pendências.
+- No plano e na revisão, cite os IDs aplicáveis. Para cada achado, indique arquivo, linha, severidade e correção.
+- Organize por feature, com contratos públicos, rotas finas e migrações versionadas. Preserve o comportamento durante a reorganização.
+- Antes de declarar conclusão, registre verificações executadas, resultado, ambiente e lacunas na auditoria. Consulte a seção 16 para os fluxos críticos e a seção 15 para os critérios de segurança.
+
 ## Skills obrigatórias
 
 Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/` e siga seu roteiro. Use `docs/skills.md` para localizar a origem e a revisão. Se uma skill estiver indisponível ou entrar em conflito com uma regra do projeto, registre o motivo e a decisão. Na entrega, registre as skills usadas, as evidências, o estado e as pendências.
