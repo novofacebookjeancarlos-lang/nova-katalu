@@ -25,7 +25,7 @@ export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean })
   const maySubmit = modo !== "redefinir" || Boolean(session);
 
   useEffect(() => {
-    if (session && !recovery && modo === "entrar") window.location.replace(admin ? "/control" : "/painel");
+    if (session && !recovery && modo === "entrar") window.location.replace(admin ? "/control" : modo === "cadastro" ? "/onboarding" : "/painel");
   }, [session, recovery, modo, admin]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
