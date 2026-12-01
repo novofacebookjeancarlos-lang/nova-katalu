@@ -7,6 +7,7 @@
 .merchant-navigation nav{display:grid;gap:3px}
 .merchant-navigation .merchant-account-nav{margin-top:auto;border-top:1px solid #edf0f4;padding-top:18px}
 .merchant-sidebar nav :is(a,button){min-height:43px;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:550;color:#536175;gap:12px}
+.merchant-sidebar nav.merchant-account-nav button{background:transparent;border:0;box-shadow:none;width:100%;justify-content:flex-start;text-align:left;color:#536175}
 .merchant-sidebar nav :is(a,button) svg{width:17px;height:17px}
 .merchant-sidebar nav [aria-current=page]{background:#edf2ff;color:#2456d8;font-weight:700}
 .merchant-sidebar nav :is(a,button):hover{background:#f2f5fb;text-decoration:none}
