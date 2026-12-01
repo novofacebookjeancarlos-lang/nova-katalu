@@ -122,6 +122,18 @@ async function ready() {
         assert.equal(await page.getByRole("button", { name: "Menu", exact: true }).count(), 0);
         assert.equal(await page.locator(".remote-onboard-steps").isVisible(), true,
           "etapas precisam estar visíveis no celular sem abrir menu");
+        const fit = await page.locator(".remote-onboard-steps").evaluate(el => {
+          const stepperRight = el.getBoundingClientRect().right;
+          const markers = [...el.querySelectorAll(".remote-onboard-step span")];
+          return {
+            count: markers.length,
+            right: Math.max(...markers.map(marker => marker.getBoundingClientRect().right)),
+            stepperRight,
+          };
+        });
+        assert.equal(fit.count, 4, "as quatro etapas devem existir");
+        assert.ok(fit.right <= Math.min(width, fit.stepperRight) + 1,
+          "a quarta etapa não pode ficar cortada no celular");
       }
       if (width === 1440) {
         const railColor = await page.locator(".merchant-sidebar").evaluate(element => getComputedStyle(element).backgroundColor);
