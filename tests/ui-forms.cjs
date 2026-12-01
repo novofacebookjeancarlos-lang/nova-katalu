@@ -81,6 +81,30 @@ async function ready() {
         }
         return route.fulfill({json: fixtures[key] ?? false});
       });
+      await page.route("**/api/billing/account**", route => {
+        const params = new URL(route.request().url()).searchParams;
+        if (params.get("invoice") === "1") return route.fulfill({json:{
+          invoice: "https://sandbox.asaas.com/i/mensalidade-teste",
+          message: "Mensalidade disponível para pagamento no Asaas Sandbox.",
+        }});
+        const shop = fixtures.stores[0];
+        const subscription = fixtures.subscriptions[0];
+        return route.fulfill({ json: {
+          store: shop ? {id: shop.id,slug: shop.slug,mode: shop.sales_mode ?? "catalog",onboardingStep:shop.onboarding_step} : null,
+          subscription: subscription ? {
+            status: subscription.status,paidUntil: subscription.paid_until ?? null,
+            monthlyCents: subscription.monthly_cents ?? 2990,
+            hasProvider: !!subscription.hasProvider,
+          } : null,
+          pendingCharge: null,charges:[],sandbox:true,
+          plans:[
+            {id:"catalog",title:"Catálogo",detail:"Venda por WhatsApp",monthlyCents:2990,available:true,
+              features:["Vitrine personalizada","Produtos e categorias","Pedidos por WhatsApp"]},
+            {id:"storefront",title:"Loja Virtual",detail:"Checkout e entregas",monthlyCents:null,available:false,
+              features:["Tudo do catálogo","Pagamento pelo Mercado Pago","Entrega pelo Melhor Envio"]},
+          ],
+        }});
+      });
       await page.goto(base + "/");
       await page.getByRole("heading", { name: "Sua loja online, pronta para vender." }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
@@ -254,7 +278,6 @@ async function ready() {
         ["/painel?secao=importar", "Arquivo de backup"],
         ["/acesso?modo=recuperar", "E-mail"],
         ["/conta", "Novo endereço de e-mail"],
-        ["/checkout", "Endereço da loja"],
       ]) {
         await page.goto(base + path);
         const field = page.getByLabel(label, { exact: true });
@@ -271,6 +294,44 @@ async function ready() {
           await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${path.includes("acesso") ? "acesso" : path.slice(1)}-${width}.png`, fullPage: true});
         }
       }
+      // A assinatura é uma área do lojista, não um console técnico do Asaas.
+      await page.goto(base + "/checkout");
+      await page.getByRole("heading", { name: "Meu plano", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "Planos para sua loja" }).waitFor();
+      await page.locator(".my-plan-state").getByText("Ativo").waitFor();
+      assert.equal(await page.getByText("01/01/2099").count(), 1);
+      assert.equal(await page.getByText("Endereço da loja").count(), 0);
+      assert.equal(await page.getByText("Gerar ou recuperar cobrança").count(), 0);
+      assert.equal(await page.getByRole("button", { name: "Ver mensalidade" }).count(), 0,
+        "loja sem assinatura Asaas não deve prometer renovação vinculada");
+      assert.equal(await page.getByRole("article", { name: "Loja Virtual" })
+        .getByText("Upgrade em breve").count(), 1);
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({
+        path: `${process.env.UI_SCREENSHOTS}/meu-plano-ativo-${width}.png`, fullPage:true,
+      });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      fixtures.stores[0].onboarding_step = 6;
+      fixtures.subscriptions = [];
+      await page.reload();
+      await page.getByRole("button", { name: "Continuar para pagamento" }).waitFor();
+      assert.equal(await page.getByLabel("CPF ou CNPJ fictício de teste").count(), 0);
+      await page.getByRole("button", { name: "Continuar para pagamento" }).click();
+      await page.getByLabel("CPF ou CNPJ fictício de teste").waitFor();
+      fixtures.stores[0].sales_mode = "storefront";
+      await page.reload();
+      await page.getByRole("article", { name: "Loja Virtual" }).getByText("Em preparação").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Continuar para pagamento" }).count(), 0);
+      await page.getByRole("article", { name: "Catálogo" })
+        .getByRole("button", { name: "Escolher este plano" }).click();
+      await page.getByRole("button", { name: "Continuar para pagamento" }).waitFor();
+      assert.equal(fixtures.stores[0].sales_mode, "catalog");
+      fixtures.stores[0].onboarding_step = 7;
+      fixtures.subscriptions = [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01",monthly_cents:2990,hasProvider:true}];
+      await page.reload();
+      await page.getByRole("button", { name: "Ver mensalidade" }).click();
+      assert.equal(await page.getByRole("link", { name: /Abrir mensalidade no Asaas Sandbox/ })
+        .getAttribute("href"), "https://sandbox.asaas.com/i/mensalidade-teste");
+      fixtures.subscriptions[0].hasProvider = false;
       await page.goto(base + "/painel?secao=previa");
       await page.getByRole("heading", { name: "Veja sua loja pelos olhos do cliente" }).waitFor();
       const device = page.getByRole("group", { name: "Largura da visualização" });

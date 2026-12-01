@@ -23,6 +23,7 @@ import { Route as LSlugRouteImport } from './routes/l.$slug'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as ApiBillingReconcileRouteImport } from './routes/api.billing.reconcile'
 import { Route as ApiBillingStartRouteImport } from './routes/api.billing.start'
+import { Route as ApiBillingAccountRouteImport } from './routes/api.billing.account'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api.billing.webhook'
 import { Route as ApiIntegrationsStartRouteImport } from './routes/api.integrations.start'
 import { Route as ApiIntegrationsCallbackRouteImport } from './routes/api.integrations.callback'
@@ -99,6 +100,11 @@ const ApiBillingStartRoute = ApiBillingStartRouteImport.update({
   path: '/api/billing/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBillingAccountRoute = ApiBillingAccountRouteImport.update({
+  id: '/api/billing/account',
+  path: '/api/billing/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
   id: '/api/billing/webhook',
   path: '/api/billing/webhook',
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
+  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
+  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
+  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
+    | '/api/billing/account'
     | '/api/billing/webhook'
     | '/api/integrations/start'
     | '/api/integrations/callback'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
+    | '/api/billing/account'
     | '/api/billing/webhook'
     | '/api/integrations/start'
     | '/api/integrations/callback'
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/loja/$slug'
     | '/api/billing/reconcile'
     | '/api/billing/start'
+    | '/api/billing/account'
     | '/api/billing/webhook'
     | '/api/integrations/start'
     | '/api/integrations/callback'
@@ -270,6 +282,7 @@ export interface RootRouteChildren {
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
   ApiBillingReconcileRoute: typeof ApiBillingReconcileRoute
   ApiBillingStartRoute: typeof ApiBillingStartRoute
+  ApiBillingAccountRoute: typeof ApiBillingAccountRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiIntegrationsStartRoute: typeof ApiIntegrationsStartRoute
   ApiIntegrationsCallbackRoute: typeof ApiIntegrationsCallbackRoute
@@ -376,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/billing/account': {
+      id: '/api/billing/account'
+      path: '/api/billing/account'
+      fullPath: '/api/billing/account'
+      preLoaderRoute: typeof ApiBillingAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/billing/webhook': {
       id: '/api/billing/webhook'
       path: '/api/billing/webhook'
@@ -441,6 +461,7 @@ const rootRouteChildren: RootRouteChildren = {
   LojaSlugRoute: LojaSlugRouteWithChildren,
   ApiBillingReconcileRoute: ApiBillingReconcileRoute,
   ApiBillingStartRoute: ApiBillingStartRoute,
+  ApiBillingAccountRoute: ApiBillingAccountRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiIntegrationsStartRoute: ApiIntegrationsStartRoute,
   ApiIntegrationsCallbackRoute: ApiIntegrationsCallbackRoute,
