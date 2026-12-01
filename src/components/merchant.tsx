@@ -28,9 +28,12 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const active = subscription?.status === "active" && !store?.suspended_at &&
     (subscription.paid_until ?? "") >= new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date());
   const ready = active && store?.onboarding_step === 7;
+  // O rascunho do catálogo é configurado antes da assinatura. Publicação
+  // continua condicionada ao pagamento confirmado no banco.
+  const preparing = !!store && !store.suspended_at && store.onboarding_step < 6;
   const currentSection = ready ? section : "visao-geral";
 
-  return <Workspace section={currentSection} ready={ready} onboardingStep={active && store ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
+  return <Workspace section={currentSection} ready={ready} onboardingStep={store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
     <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
@@ -42,12 +45,12 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     </header>
     <div className="merchant-content-inner">
       {loading ? <p role="status">Carregando lojas…</p> : <>
-        {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} onSaved={(draft, onboarding_step) => {
+        {(active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <section className="card">
-            <h1>{store ? "Acesso à loja" : "Crie sua primeira loja"}</h1>
-            {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "A assinatura precisa estar ativa para acessar a loja."}</p>
+            <h1>{store ? "Finalize sua assinatura" : "Crie sua primeira loja"}</h1>
+            {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "Pré-configuração salva. Confirme a assinatura para adicionar produtos e publicar seu catálogo."}</p>
               <div className="row"><a className="button" href="/checkout">Ver assinatura</a>
                 <button className="kat-outline" onClick={() => void load()}>Atualizar situação</button></div></>}
             {!store && <CreateStoreDialog create={create} />}
