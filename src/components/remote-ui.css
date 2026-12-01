@@ -245,3 +245,33 @@
 .vr-control-feedback {position:sticky;bottom:1rem;padding:.75rem 1rem;background:#e9efff;border:1px solid #c5d7fc;border-radius:8px;color:#173c98;}
 @media(max-width:900px) { .vr-control-layout{grid-template-columns:minmax(0,1fr);} .vr-control-sidebar{position:static;height:auto;padding:1rem;border-right:0;border-bottom:1px solid var(--vr-border);} .vr-control-sidebar .use-link-brand{margin:0 0 .8rem;} .vr-control-sidebar nav{display:flex;overflow-x:auto;gap:.35rem;} .vr-control-sidebar nav a{white-space:nowrap;} }
 @media(max-width:600px) { .vr-control .vr-summary-grid{grid-template-columns:1fr;} .vr-control-filters{grid-template-columns:1fr;} .vr-control .vr-store-card form{grid-template-columns:1fr;} .vr-control-table{min-width:570px;} }
+
+
+/* Account, privacy-friendly credential settings and platform billing. */
+.vr-settings-page,.vr-billing-page {max-width:1180px;}
+.vr-account .vr-page-header .use-link-brand {margin-bottom:1.2rem;}
+.vr-account .vr-page-header p {font-size:.88rem;color:var(--vr-subtle);margin:0;}
+.vr-settings-grid {display:grid;grid-template-columns:225px minmax(0,1fr);gap:2rem;align-items:start;}
+.vr-settings-side {display:grid;gap:.3rem;position:sticky;top:1.5rem;}
+.vr-settings-side a {display:flex;align-items:center;padding:.75rem .8rem;border-radius:6px;color:#616c7f;text-decoration:none;font-size:.85rem;font-weight:550;}
+.vr-settings-side a[aria-current=page],.vr-settings-side a:hover {color:var(--vr-blue);background:#e9efff;}
+.vr-settings-content {display:grid;gap:1rem;max-width:750px;}
+.vr-settings-content .card {margin:0;}
+.vr-settings-content .card h2 {margin-bottom:1rem;font-size:1.2rem;}
+.vr-settings-content form {display:grid;gap:1rem;}
+.vr-settings-content form label {margin:0;}
+.vr-settings-content form :is(input,select) {width:100%;max-width:430px;}
+.vr-settings-content form button {justify-self:start;}
+.vr-help {color:var(--vr-subtle);font-size:.86rem;line-height:1.65;}
+.vr-text-link {font-size:.86rem;font-weight:650;color:var(--vr-blue);text-decoration:none;}
+.vr-billing-content {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,.7fr);gap:1.25rem;align-items:start;}
+.vr-billing-content .card {margin:0;}
+.vr-billing-form {display:grid;gap:1rem;max-width:470px;}
+.vr-billing-form label {margin:0;}
+.vr-billing-form input {width:100%;}
+.vr-billing-form button {margin-top:.5rem;justify-self:start;}
+@media(max-width:760px) {
+ .vr-settings-grid,.vr-billing-content {grid-template-columns:minmax(0,1fr);}
+ .vr-settings-side {display:flex;gap:.3rem;overflow-x:auto;position:static;}
+ .vr-settings-side a {white-space:nowrap;}
+}
