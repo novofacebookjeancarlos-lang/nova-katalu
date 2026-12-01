@@ -4,7 +4,7 @@
  * rail #173c98, canvas #f3f5f9, white surfaces and vivid blue actions.
  * The ZIP contains PNGs only, not its licensed font or original CSS.
  */
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
+/* Font stylesheet is linked from the document head, not processed by Vite CSS. */
 :root {
   --ref-font: "DM Sans", "Segoe UI", Arial, sans-serif;
   --ref-rail: #173c98;
