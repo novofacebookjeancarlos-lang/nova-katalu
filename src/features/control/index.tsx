@@ -52,23 +52,34 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
   if (data === null) return <main className="control-gate"><h1>Acesso reservado a administradores</h1><a href="/painel">Voltar ao painel</a></main>;
 
   return <main className="control-workspace">
-    <header className="control-global">
-      <strong><ShieldCheck size={22} aria-hidden="true" /> Vitrina Control</strong>
-      <a href="/painel"><ArrowLeft size={16} aria-hidden="true" /> Painel do lojista</a>
-    </header>
-    <nav className="control-sections" aria-label="Administração da plataforma">
-      {(Object.entries(controlSections) as [ControlSection, (typeof controlSections)[ControlSection]][]).map(([id, { title, icon: Icon }]) =>
-        <a href={id === "resumo" ? "/control" : `/control?secao=${id}`} key={id} aria-current={section === id ? "page" : undefined}>
-          <Icon size={17} aria-hidden="true" /> {title}
-        </a>)}
-    </nav>
-    <div className="control-stage">
-      <h1>{controlSections[section].title}</h1>
-      <p role="status" className="control-notice">{notice}</p>
-      {section === "resumo" && <Overview {...data} />}
-      {section === "lojas" && <StoreRegistry stores={data.stores} changeStatus={changeStatus} />}
-      {section === "cobrancas" && <Charges {...data} />}
-      {section === "auditoria" && <History {...data} />}
+    <aside className="control-sidebar" aria-label="Navegação do Control">
+      <div className="control-global">
+        <strong><span className="control-brand-icon"><ShieldCheck size={19} aria-hidden="true" /></span> Vitrina <span>Control</span></strong>
+      </div>
+      <div className="control-nav-caption">Administração</div>
+      <nav className="control-sections" aria-label="Áreas administrativas">
+        {(Object.entries(controlSections) as [ControlSection, (typeof controlSections)[ControlSection]][]).map(([id, { title, icon: Icon }]) =>
+          <a href={id === "resumo" ? "/control" : `/control?secao=${id}`} key={id} aria-current={section === id ? "page" : undefined}>
+            <Icon size={18} aria-hidden="true" /><span>{title}</span>
+          </a>)}
+      </nav>
+      <div className="control-sidebar-footer">
+        <a href="/painel"><ArrowLeft size={17} aria-hidden="true" /> Painel do lojista</a>
+        <span><ShieldCheck size={15} aria-hidden="true" /> Acesso administrativo</span>
+      </div>
+    </aside>
+    <div className="control-main">
+      <header className="control-topbar">
+        <div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div>
+        <span><ShieldCheck size={17} aria-hidden="true" /> Ambiente administrativo</span>
+      </header>
+      <div className="control-stage">
+        <p role="status" className="control-notice">{notice}</p>
+        {section === "resumo" && <Overview {...data} />}
+        {section === "lojas" && <StoreRegistry stores={data.stores} changeStatus={changeStatus} />}
+        {section === "cobrancas" && <Charges {...data} />}
+        {section === "auditoria" && <History {...data} />}
+      </div>
     </div>
   </main>;
 }
