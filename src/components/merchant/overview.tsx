@@ -1,67 +1,53 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Clock, Package, Plus, ShoppingBag, Store, Tags } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Package, Plus, ShoppingBag, Store, Tags } from "lucide-react";
 import { money } from "../../lib/brand";
 import type { Order } from "../../features/orders";
 import type { Category, MerchantProduct } from "./types";
+import "./overview.css";
 
-const date = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
-const orderDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+const date = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" });
 
 export function Overview({ products, orders, categories, slug }: {
   products: MerchantProduct[]; orders: Order[]; categories: Category[]; slug: string;
 }) {
-  const active = products.filter(product => product.visible).length;
-  const pending = orders.filter(order => order.status === "requested" && !order.confirmed_at).length;
+  const active = products.filter(product => product.visible);
+  const awaiting = orders.filter(order => order.status === "requested" && !order.confirmed_at);
   const metrics = [
-    ["Produtos ativos", active, `de ${products.length} cadastrados`, Package, "produtos"],
-    ["Categorias", categories.length, "No seu catálogo", Tags, "categorias"],
-    ["A confirmar", pending, "Pedidos aguardando você", ShoppingBag, "pedidos"],
+    ["Pedidos a confirmar", awaiting.length, ShoppingBag, "pedidos"],
+    ["Produtos ativos", active.length, Package, "produtos"],
+    ["Categorias", categories.length, Tags, "categorias"],
   ] as const;
-  const sample = products.find(product => product.visible && product.photos[0]);
-  const href = `/loja/${slug}`;
 
-  return <div className="merchant-overview">
-    <header className="merchant-overview-title">
-      <div><h1>Visão geral</h1><p>Tudo pronto para um novo dia de vendas.</p></div>
-      <span className="overview-date"><Clock size={16} aria-hidden="true" /> Hoje, {date.format(new Date())}</span>
+  return <div className="merchant-home">
+    <header className="merchant-home-intro">
+      <div><h1>Visão geral</h1><p>Acompanhe os pedidos e organize seu catálogo.</p></div>
+      <Link className="button" to="/painel" search={{ secao: "produtos", novo: true }}><Plus size={18} aria-hidden="true" /> Novo produto</Link>
     </header>
-    <div className="overview-live"><Check size={18} aria-hidden="true" />
-      <div><strong>Sua vitrine está no ar</strong><small>{slug}</small></div>
-      <a href={href}>Visitar vitrine ↗</a>
+    <div className="merchant-home-metrics">
+      {metrics.map(([label, count, Icon, section]) => <Link to="/painel" search={{ secao: section }} key={section}>
+        <Icon size={18} aria-hidden="true" /><span>{label}</span><strong>{count}</strong><ArrowUpRight size={16} aria-hidden="true" />
+      </Link>)}
     </div>
-    <div className="merchant-metrics">
-      {metrics.map(([label, value, detail, Icon, section]) =>
-        <Link key={section} className="merchant-metric" to="/painel" search={{ secao: section }}>
-          <span>{label}</span><Icon size={18} aria-hidden="true" /><strong>{value}</strong><small>{detail}</small>
-        </Link>)}
-    </div>
-    <div className="overview-split">
-      <section className="card merchant-recent">
-        <header className="merchant-heading"><h2>Pedidos recentes</h2>
-          <Link to="/painel" search={{ secao: "pedidos" }}>Ver todos <ArrowRight size={14} aria-hidden="true" /></Link>
-        </header>
-        {orders.length ? <div className="overview-orders">
-          <div className="overview-order-labels" aria-hidden="true"><span>Pedido / cliente</span><span>Data</span><span>Total</span><span>Status</span></div>
-          <ul>{orders.slice(0, 4).map(order => {
-            const waiting = !order.confirmed_at && order.status === "requested";
-            const status = (order.status === "requested" && order.confirmed_at) || order.status === "paid" ? "Confirmado" :
-              waiting ? "A confirmar" : order.status === "canceled" ? "Cancelado" : "Aguardando pagamento";
-            return <li key={order.id}><strong>{order.buyer}</strong><time dateTime={order.created_at}>{orderDate.format(new Date(order.created_at))}</time>
-              <strong>{money(order.total_cents)}</strong><span className="order-chip" data-pending={waiting}>{status}</span></li>;
-          })}</ul>
-        </div> : <p>Nenhum pedido recebido ainda.</p>}
-        {pending > 0 && <p>{pending} {pending === 1 ? "pedido aguarda" : "pedidos aguardam"} confirmação.</p>}
+    <div className="merchant-home-grid">
+      <section aria-labelledby="recent-title" className="merchant-home-orders">
+        <header><h2 id="recent-title">Pedidos recentes</h2><Link to="/painel" search={{ secao: "pedidos" }}>Ver pedidos <ArrowRight size={15} aria-hidden="true" /></Link></header>
+        {orders.length > 0 ? <ul>{orders.slice(0, 5).map(order => {
+          const status = order.status === "paid" || (order.status === "requested" && order.confirmed_at) ? "Confirmado" :
+            order.status === "requested" ? "A confirmar" : order.status === "canceled" ? "Cancelado" : "Aguardando pagamento";
+          return <li key={order.id}><div><strong>{order.buyer}</strong><time dateTime={order.created_at}>{date.format(new Date(order.created_at))}</time></div>
+            <div><strong>{money(order.total_cents)}</strong><span>{status}</span></div></li>;
+        })}</ul> : <div className="merchant-home-empty"><ShoppingBag size={24} aria-hidden="true" /><p>Nenhum pedido recebido ainda.</p></div>}
       </section>
-      <div>
-        <section className="card overview-actions">
-          <h2>O que vamos fazer hoje?</h2>
-          <Link to="/painel" search={{ secao: "produtos", novo: true }}><Plus size={18} aria-hidden="true" /> <span>Novo produto<small>Cadastre novidades no catálogo.</small></span> <ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link to="/painel" search={{ secao: "configuracao" }}><Store size={18} aria-hidden="true" /> <span>Editar a vitrine<small>Personalize a aparência da sua loja.</small></span> <ArrowRight size={14} aria-hidden="true" /></Link>
-        </section>
-        {sample && <section className="overview-catalog"><h2>Seu catálogo em dia</h2><a href={href}>
-          <img src={sample.photos[0]} width={44} height={44} alt="" /><span>{sample.name}<small>Disponível na vitrine</small></span>
-        </a></section>}
-      </div>
+      <section aria-labelledby="catalog-title" className="merchant-home-catalog">
+        <header><h2 id="catalog-title">Catálogo</h2><Store size={19} aria-hidden="true" /></header>
+        <ul>{active.slice(0, 3).map(product => <li key={product.id}>
+          {product.photos[0] ? <img src={product.photos[0]} alt="" /> : <Package size={18} aria-hidden="true" />}
+          <span>{product.name}</span>
+        </li>)}</ul>
+        {active.length === 0 && <p>Nenhum produto ativo.</p>}
+        <Link to="/painel" search={{ secao: "configuracao" }}>Editar aparência <ArrowRight size={15} aria-hidden="true" /></Link>
+        <a href={`/loja/${encodeURIComponent(slug)}`}>Abrir vitrine <ArrowUpRight size={15} aria-hidden="true" /></a>
+      </section>
     </div>
   </div>;
 }

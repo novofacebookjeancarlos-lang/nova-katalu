@@ -1,4 +1,3 @@
-import { BrandLink } from "../brand-link";
 import { ChartNoAxesColumn, UsersRound, CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -29,7 +28,7 @@ export function Workspace({ section, ready, admin, onboardingStep, signOut, chil
   return <div className="kat-workspace merchant-workspace" data-onboarding={onboardingStep !== undefined && onboardingStep < 7}>
     <aside className="kat-sidebar merchant-sidebar">
       <div className="merchant-sidebar-header">
-        <BrandLink />
+        <Link className="merchant-vitrina-brand" to="/painel"><Store size={19} aria-hidden="true" /> Vitrina</Link>
         <button className="merchant-menu" type="button" aria-expanded={expanded} aria-controls="merchant-navigation" onClick={() => setExpanded(!expanded)}>
           <Menu aria-hidden="true" /> Menu
         </button>
@@ -45,12 +44,20 @@ export function Workspace({ section, ready, admin, onboardingStep, signOut, chil
           })}</div>
         </div>}
         <nav aria-label="Operação da loja">
-          <small className="merchant-nav-label">Gerenciar</small>
-          {sections.filter(item => ready || item.id === "visao-geral").map(({ id, icon: Icon, label }) =>
-            <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
-              activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} activeProps={{ "aria-current": section === id ? "page" : undefined }} onClick={closeMenu}>
-              <Icon aria-hidden="true" />{label}
-            </Link>)}
+          {([
+            ["Operação", ["visao-geral", "pedidos", "clientes", "faturamento"]],
+            ["Catálogo", ["produtos", "categorias", "estoque", "importar"]],
+            ["Loja", ["configuracao", "previa"]],
+          ] as const).map(([group, ids]) => {
+            const links = sections.filter(item => (ready || item.id === "visao-geral") && ids.some(id => id === item.id));
+            return links.length ? <div className="merchant-nav-group" key={group}>
+              <small className="merchant-nav-label">{group}</small>
+              {links.map(({ id, icon: Icon, label }) => <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
+                activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} activeProps={{ "aria-current": section === id ? "page" : undefined }} onClick={closeMenu}>
+                <Icon aria-hidden="true" />{label}
+              </Link>)}
+            </div> : null;
+          })}
         </nav>
         <nav className="merchant-account-nav" aria-label="Conta">
           <a href="/checkout"><CreditCard aria-hidden="true" />Assinatura</a>
