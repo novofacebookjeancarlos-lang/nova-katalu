@@ -49,6 +49,6 @@ test("renovação: somente cobrança mensal existente e URL Asaas confiável", (
   assert.equal(safeAsaasInvoiceUrl(existing[2].invoiceUrl), existing[2].invoiceUrl);
   for (const bad of [
     "http://sandbox.asaas.com/i/id", "https://sandbox.asaas.com.evil.test/i/x",
-    "javascript:alert(1)", "https://other.test/i/x", "https://x:y@sandbox.asaas.com/i/id",
+    "javascript:alert(1)", "https://www.asaas.com/i/real", "https://other.test/i/x", "https://x:y@sandbox.asaas.com/i/id",
   ]) assert.equal(safeAsaasInvoiceUrl(bad), null);
 });
