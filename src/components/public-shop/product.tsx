@@ -36,9 +36,9 @@ export function ProductTile({ product, slug, preview, onAdd, phone }: {
       <Price product={product} />
       {!preview && (onAdd || contact) && <div className="vs-actions">
         {onAdd && available && (single ?
-          <button type="button" className="vs-secondary" aria-label={`Adicionar ${product.name} à sacola`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button> :
+          <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar ${product.name} à sacola`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button> :
           <Link className="vs-secondary" to="/loja/$slug/produto/$product" params={params} aria-label={`Escolher variação de ${product.name}`}>Selecionar opções</Link>)}
-        {contact && <a className="vs-secondary" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`Enviar ${product.name} pelo WhatsApp`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
+        {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`Enviar ${product.name} pelo WhatsApp`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
       </div>}
     </div>
   </article>;
