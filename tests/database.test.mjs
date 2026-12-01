@@ -74,6 +74,8 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.exec("reset role");
   const settle = (event, outcome, moment = observation) => db.query("select apply_billing_snapshot($1,'sub_test','pay_test',2990,$2,$3,$4)", [event, date, outcome, moment]);
   await settle("paid","paid");
+  const expectedExpiry = (await db.query("select (($1::date + interval '1 month')::date - 1) as last_day", [date])).rows[0].last_day;
+  assert.equal((await db.query("select paid_until from subscriptions where store_id=$1", [shop])).rows[0].paid_until, expectedExpiry);
   // O último dia pago ainda é um dia válido; usa a data de negócio do banco.
   await db.exec("update subscriptions set paid_until = (now() at time zone 'America/Sao_Paulo')::date");
   await settle("paid","paid");
