@@ -142,3 +142,31 @@ Faturamento apresenta valor bruto, número de pedidos e ticket médio por perío
 - DAD-03. O lojista vincula explicitamente contatos aos pedidos; o banco rejeita vínculos de outras lojas. Excluir um contato remove o vínculo e preserva o pedido.
 - SEG-12. O CSV inclui nome, telefone e e-mail da loja selecionada. O arquivo é preparado no navegador com proteção contra fórmulas em células.
 - DAD-04 e PED-01. O custo unitário é opcional. O servidor captura o custo total no momento da criação do pedido. A margem bruta usa pedidos pagos ou confirmados e exclui cancelados. Pedidos antigos ou sem custo continuam no faturamento e ficam fora da margem. Taxas, frete e impostos não entram nessa estimativa.
+
+
+## Comparação com o Supabase legado em 01/12/2026
+
+Leitura dos catálogos do PostgreSQL e inventário de Edge Functions dos dois projetos. Os totais abrangem tabelas, políticas e rotinas no esquema `public`, buckets no esquema `storage` e histórico de migrações aplicado. RLS habilitada é um indicador de configuração. A equivalência de acesso precisa ser verificada por papel e por loja (DAD-01 e DAD-06).
+
+| Indicador | Katálu legada | Nova Katálu |
+|---|---:|---:|
+| Tabelas públicas | 181 | 13 |
+| Tabelas públicas com RLS ativa | 181 | 13 |
+| Políticas no esquema público | 219 | 18 |
+| Rotinas SQL no esquema público | 243 | 21 |
+| Migrações aplicadas | 268 | 15 |
+| Buckets Supabase Storage | 8 | 1 |
+| Edge Functions implantadas | 1 | 0 |
+
+| Frente | Equivalência e lacuna |
+|---|---|
+| Loja e acesso | Nova tem lojas, assinatura e administrador da plataforma. Legado tem equipe e permissões (`store_users`), planos, licenças, flags e domínio próprio. Fechar papéis de equipe, configuração tipada e domínio conforme a fase (DAD-02). |
+| Produtos | Nova tem produtos, categorias, variantes, fotos, SKU, custo, promoção simples e ajustes de estoque. Legado tem múltiplas categorias por produto, biblioteca de atributos por loja, imagens como registros próprios e regras de compra. Priorizar os contratos compartilhados e a migração de relações (DAD-03). |
+| Vitrine | Nova já publica catálogo com tema, categorias e banner. Legado tem visitas, cupons, campanhas, promoções por regras e domínios. Priorizar configurações específicas do Catálogo e compatibilidade de URLs (DAD-07). |
+| Vendas | Nova tem pedidos WhatsApp, baixa e devolução, contatos vinculados e margem bruta. Legado tem itens normalizados e financeiro ampliado. Preservar snapshots, estados de pedido e histórico no piloto. Compras, PDV, contas a pagar e despesas ficam fora da primeira versão. |
+| Assinaturas | Nova tem um fluxo SaaS no Asaas Sandbox. Legado tem múltiplos modelos de assinatura, pagamento, eventos e uma Edge Function administrativa. Mapear quais registros representam assinaturas vigentes antes de migrar. |
+| Loja Virtual | Legado tem conexões de pagamento, estados OAuth, cotações, volumes, remessas e checkout. A nova base tem pedido online pendente. Pagamento do comprador, frete e webhooks ficam na fase Loja Virtual. |
+| Arquivos e operação | Legado tem buckets de imagens, logos, banners, importação, backups e módulos internos. Nova serve uploads pelo Cloudflare R2. O piloto precisa validar referências, permissões, leitura e restauração. |
+| Fora do lançamento | IA, automações internas de WhatsApp, afiliados, white-label, PDV e outros módulos fora do escopo definido na especificação. |
+
+Ordem sugerida para o modo Catálogo: validar papéis e isolamento, completar configurações e relações de catálogo, homologar ciclo SaaS e privacidade, depois ensaiar uma migração com uma loja e comparar produtos, mídia, pedidos, contatos e estado da assinatura. Esta comparação não valida cada política, rotina, integração externa ou backup em execução.
