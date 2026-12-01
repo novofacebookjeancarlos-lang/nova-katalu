@@ -80,3 +80,12 @@
   .onboarding-finish-plan { flex-basis: 100%; margin: .1rem 0 0; }
   .onboarding-finish-intro .onboarding-finish-cta { width: 100%; }
 }
+
+/* Progress rail: quieter typography to match the setup form. */
+.merchant-workspace[data-onboarding=true] .remote-onboard-rail h2 {
+  max-width: 20ch; font-size: clamp(1.3rem, 2vw, 1.5rem);
+  font-weight: 590; line-height: 1.38; letter-spacing: -.02em;
+}
+.merchant-workspace[data-onboarding=true] .remote-onboard-step[data-current=true] {
+  font-weight: 620;
+}
