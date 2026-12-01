@@ -15,7 +15,8 @@ Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/`
 
 | Trabalho | Skills a consultar |
 |---|---|
-| Layout, fluxos e formulários | frontend-design, ui-ux-pro-max, bencium-controlled-ux-designer |
+| Identidade visual e redesign | vitrina-design-system (referência Remote obrigatória) |
+| Layout, fluxos e formulários | vitrina-design-system, frontend-design, ui-ux-pro-max, bencium-controlled-ux-designer |
 | Componentes e revisão da interface | composition-patterns, react-best-practices, web-design-guidelines |
 | Segurança, segredos, webhooks, Cloudflare e revisão defensiva | cloudflare-security-audit |
 | Banco, Auth, RPCs e RLS | supabase, supabase-postgres-best-practices |
@@ -24,6 +25,8 @@ Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/`
 | Planejamento, erros e entrega | writing-plans, systematic-debugging ao investigar falhas, requesting-code-review e verification-before-completion |
 
 ## Direção visual
+
+A referência visual aprovada pelo proprietário é o fluxo Remote documentado em `.agents/skills/vitrina-design-system/SKILL.md`. Ela substitui a direção visual anterior para o redesign; os tokens abaixo são provisórios até a verificação dos prints. A referência do legado permanece funcional, não visual. Landing page por último. Não alterar Katálu original.
 
 Reconstrua o UX do painel do lojista do zero. Use a auditoria do legado como referência funcional. Substitua as telas antigas por etapas à medida que os fluxos novos estiverem disponíveis. Preserve os dados e os contratos usados pela vitrine durante essa troca.
 
