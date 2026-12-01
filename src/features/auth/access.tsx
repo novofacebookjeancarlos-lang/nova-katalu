@@ -1,100 +1,113 @@
-import { EmailConfirmation } from "./email-confirmation";
-import { BrandLink } from "../../components/brand-link";
-import { ArrowRight, Eye, EyeOff, Store, ShieldCheck } from "lucide-react";
-import "../../styles/remote-auth.css";
-import { useEffect,useState,type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, Store } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "../../lib/session";
-
+import { passwordMinimum, submitCredentials } from "./credentials";
+import { EmailConfirmation } from "./email-confirmation";
 import type { Mode } from "./modes";
+import "./access.css";
 
-const labels: Record<Mode,string> = {
-  entrar:"Entrar", cadastro:"Criar conta", recuperar:"Recuperar senha", redefinir:"Definir nova senha",
-};
+const copy = {
+  entrar: { heading: "Acesse seu painel", description: "Entre para gerenciar suas lojas na Vitrina.", action: "Entrar no painel" },
+  cadastro: { heading: "Crie sua conta", description: "Comece a montar sua primeira loja na Vitrina.", action: "Criar minha conta" },
+  recuperar: { heading: "Recupere sua senha", description: "Informe o e-mail que você usa para acessar a Vitrina.", action: "Enviar link de recuperação" },
+  redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
+} satisfies Record<Mode, { heading: string; description: string; action: string }>;
 
 export function Access({ modo }: { modo: Mode }) {
-  const { db,session,recovery } = useSession();
-  const [message,setMessage] = useState("");
-  const [busy,setBusy] = useState(false);
-  const [showPassword,setShowPassword] = useState(false);
-  const [emailPending,setEmailPending] = useState("");
+  const { db, session, recovery } = useSession();
+  const [notice, setNotice] = useState<{ message: string; error?: boolean; field?: "repeat" }>();
+  const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const { heading, description, action } = copy[modo];
+  const maySubmit = modo !== "redefinir" || Boolean(session);
+
   useEffect(() => {
     if (session && !recovery && modo === "entrar") window.location.replace("/painel");
-  },[session,recovery,modo]);
+  }, [session, recovery, modo]);
 
-  async function submit(event:FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!db) return;
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
-    const fullName = String(form.get("full_name") ?? "").trim();
-    const password = String(form.get("password") ?? "");
-    const origin = window.location.origin;
+    if (!db || busy || !maySubmit) return;
     setBusy(true);
-    setMessage("");
+    setNotice(undefined);
+    const form = event.currentTarget;
     try {
-      if (modo === "recuperar") {
-        const {error} = await db.auth.resetPasswordForEmail(email,{redirectTo:`${origin}/acesso?modo=redefinir`});
-        if (error) throw error;
-        setMessage("Se houver uma conta para esse endereço, confira as instruções no e-mail.");
-      } else if (modo === "redefinir") {
-        if (!session) throw new Error("Abra o link de recuperação recebido por e-mail.");
-        if (password !== form.get("repeat")) throw new Error("As senhas precisam ser iguais.");
-        const {error} = await db.auth.updateUser({password});
-        if (error) throw error;
+      const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session));
+      if (result.kind === "panel") {
         window.location.replace("/painel");
-      } else if (modo === "cadastro") {
-        const {data,error} = await db.auth.signUp({email,password,options:{emailRedirectTo:`${origin}/painel`, data:{full_name:fullName}}});
-        if (error) throw error;
-        if (data.session) window.location.replace("/painel");
-        else { setMessage("Enviamos um link de confirmação. Abra o e-mail para continuar."); setEmailPending(email); }
+      } else if (result.kind === "confirmation") {
+        setPendingEmail(result.email);
+        setNotice({ message: "Enviamos um link de confirmação. Abra o e-mail para continuar." });
+      } else if (result.kind === "recovery") {
+        setNotice({ message: "Se houver uma conta para esse endereço, confira as instruções no e-mail." });
       } else {
-        const {error} = await db.auth.signInWithPassword({email,password});
-        if (error) throw error;
-        window.location.replace("/painel");
+        setNotice({ message: result.message, error: true, field: result.field });
+        if (result.field) form.querySelector<HTMLInputElement>('[name="repeat"]')?.focus();
       }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Tente novamente.");
-    } finally {setBusy(false);}
+    } catch {
+      setNotice({ message: "O acesso está indisponível no momento. Tente novamente.", error: true });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  return <main className="remote-access">
-    <aside className="remote-access-sidebar" aria-label="Apresentação da plataforma">
-      <BrandLink />
-      <div className="remote-access-story">
-        <span className="remote-access-feature-icon"><Store size={24} aria-hidden="true" /></span>
-        <h2>Seu negócio merece uma vitrine incrível.</h2>
-        <p>Cadastre seus produtos, receba pedidos e acompanhe seu crescimento. Tudo em um só lugar.</p>
-        <div className="remote-access-benefits"><span><ShieldCheck size={18} /> Uma plataforma completa</span><span><Store size={18} /> Sua loja, do seu jeito</span></div>
+  return <main className="access-workspace">
+    <aside className="access-rail" aria-label="Vitrina">
+      <a className="access-brand" href="/"><Store size={21} aria-hidden="true" /> Vitrina</a>
+      <div className="access-rail-content">
+        <p>Da primeira vitrine ao próximo pedido.</p>
+        <div className="access-graphic" aria-hidden="true">
+          <div className="access-window"><Store size={38} /></div>
+          <div className="access-tile access-tile-one" /><div className="access-tile access-tile-two" />
+        </div>
       </div>
-      <div className="remote-access-orb" aria-hidden="true" />
-      <small>Vitrina · Seu negócio online</small>
+      <a className="access-home" href="/"><ArrowLeft size={16} aria-hidden="true" /> Voltar para o site</a>
     </aside>
-    <section className="remote-access-panel">
-      <nav className="remote-access-switch" aria-label="Opções de acesso">
-        {modo === "cadastro" ? <>Já tem uma conta? <a href="/acesso">Entrar</a></> :
-        <>É novo por aqui? <a href="/acesso?modo=cadastro">Criar conta</a></>}
+
+    <section className="access-main" aria-labelledby="access-heading">
+      <nav className="access-nav" aria-label="Acesso">
+        <a className="access-brand access-mobile-brand" href="/"><Store size={21} aria-hidden="true" /> Vitrina</a>
+        {modo === "entrar" ? <a href="/acesso?modo=cadastro">Criar conta <ArrowRight size={15} aria-hidden="true" /></a> :
+          <a href="/acesso">Voltar ao login <ArrowRight size={15} aria-hidden="true" /></a>}
       </nav>
-      <div className="remote-access-center">
-        <div className="remote-access-mobile-brand"><BrandLink /></div>
-        <span className="remote-access-mark"><Store size={24} aria-hidden="true" /></span>
-        <h1>{modo === "cadastro" ? "Boas-vindas à Vitrina" : modo === "entrar" ? "Bem-vindo de volta" : labels[modo]}</h1>
-        <p className="remote-access-caption">{modo === "cadastro" ? "Crie sua conta e comece a montar a loja dos seus sonhos." : modo === "entrar" ? "Entre com suas informações para acessar seu espaço." : "Informe seus dados abaixo para continuar."}</p>
-        {db ? <form className="remote-access-form" onSubmit={submit}>
-          {modo === "cadastro" && <label>Seu nome<input type="text" name="full_name" placeholder="Como podemos chamar você?" autoComplete="name" minLength={2} required /></label>}
-          {modo !== "redefinir" && <label>E-mail<input type="email" name="email" placeholder="voce@empresa.com.br" autoComplete="email" required /></label>}
-          {modo !== "recuperar" && <label>Senha<div className="remote-access-password">
-            <input type={showPassword ? "text" : "password"} name="password" placeholder="Mínimo de 8 caracteres" minLength={8} autoComplete={modo==="entrar"?"current-password":"new-password"} required />
-            <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
-          </div></label>}
-          {modo === "redefinir" && <label>Repita a senha<input type="password" name="repeat" autoComplete="new-password" required /></label>}
-          {modo === "entrar" && <a className="remote-access-forgot" href="/acesso?modo=recuperar">Esqueceu a senha?</a>}
-          {modo === "cadastro" && <p className="remote-access-agreement">Ao criar a conta, você concorda com os <a href="/termos">Termos de uso</a> e a <a href="/privacidade">Política de privacidade</a>.</p>}
-          <button className="remote-access-submit" disabled={busy}>{busy?"Aguarde…":modo === "cadastro" ? "Criar minha conta" : modo === "entrar" ? "Entrar no painel" : labels[modo]} {!busy && <ArrowRight size={17} aria-hidden="true" />}</button>
-          {message && <p className="remote-access-status" role="status">{message}</p>}
-        </form> : <p role="alert">Banco indisponível.</p>}
-        <p className="remote-access-bottom">{modo === "cadastro" ? "Já tem uma conta?" : "Ainda não tem uma conta?"} <a href={modo === "cadastro" ? "/acesso" : "/acesso?modo=cadastro"}>{modo === "cadastro" ? "Entrar" : "Começar agora"}</a></p>
+
+      <div className="access-content">
+        <header className="access-heading">
+          <span className="access-symbol" aria-hidden="true"><KeyRound size={22} /></span>
+          <h1 id="access-heading">{heading}</h1><p>{description}</p>
+        </header>
+        {!db ? <p className="access-feedback" role="alert">Banco indisponível.</p> : <form className="access-fields" onSubmit={submit} aria-busy={busy}>
+          {modo === "cadastro" && <label>Seu nome<input name="full_name" autoComplete="name" minLength={2} required /></label>}
+          {modo !== "redefinir" && <label>E-mail<input type="email" name="email" autoComplete="email" required /></label>}
+          {modo !== "recuperar" && <div className="access-password">
+            <label htmlFor="access-password">Senha</label>
+            <div>
+              <input id="access-password" name="password" required type={showPassword ? "text" : "password"}
+                minLength={passwordMinimum} autoComplete={modo === "entrar" ? "current-password" : "new-password"}
+                aria-describedby={modo !== "entrar" ? "access-password-hint" : undefined} />
+              <button type="button" className="access-password-toggle" onClick={() => setShowPassword(value => !value)}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button>
+            </div>
+            {modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
+              <small id="access-password-hint">Use pelo menos {passwordMinimum} caracteres.</small>}
+          </div>}
+          {modo === "redefinir" && <label>Repita a senha<input name="repeat" type="password" autoComplete="new-password" required
+            aria-invalid={notice?.field === "repeat"} aria-describedby={notice?.field === "repeat" ? "access-notice" : undefined} /></label>}
+          {modo === "redefinir" && !maySubmit && <p className="access-feedback" role="status">{session === undefined ?
+            "Verificando o link de recuperação…" : <>Abra o link recebido por e-mail ou <a href="/acesso?modo=recuperar">solicite outro</a>.</>}</p>}
+          {notice && <p id="access-notice" className="access-feedback" data-error={notice.error} role={notice.error ? "alert" : "status"}>{notice.message}</p>}
+          <button className="access-submit" disabled={busy || !maySubmit}>
+            {busy ? <>Aguarde… <LoaderCircle className="access-spinner" size={18} aria-hidden="true" /></> : <>{action} <ArrowRight size={16} aria-hidden="true" /></>}
+          </button>
+        </form>}
       </div>
+
+      <footer className="access-footer">
+        {modo === "cadastro" && <p>Ao criar uma conta, você concorda com os documentos abaixo.</p>}
+        <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a>
+      </footer>
     </section>
-    {emailPending && <EmailConfirmation email={emailPending} onClose={() => setEmailPending("")} />}
+    {pendingEmail && <EmailConfirmation email={pendingEmail} onClose={() => setPendingEmail("")} />}
   </main>;
 }

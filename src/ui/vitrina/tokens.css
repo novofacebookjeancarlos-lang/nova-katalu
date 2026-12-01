@@ -1,0 +1,12 @@
+:root {
+  --vt-ink: #18243a;
+  --vt-muted: #4d5c72;
+  --vt-blue: #254dcc;
+  --vt-rail: #173c98;
+  --vt-surface: #ffffff;
+  --vt-canvas: #f3f5f9;
+  --vt-line: #e0e6f0;
+  --vt-radius: 1rem;
+  --vt-gap: 1rem;
+  --vt-focus: #214bc7;
+}

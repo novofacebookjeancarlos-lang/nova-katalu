@@ -1,9 +1,5 @@
+@import "./tokens.css";
 .vt-management,.vt-dialog {
-  --vt-ink:#18243a;
-  --vt-muted:#4d5c72;
-  --vt-blue:#254dcc;
-  --vt-surface:#fff;
-  --vt-line:#e0e6f0;
   color:var(--vt-ink);
 }
 .vt-management header,.vt-dialog header,.vt-actions,.vt-toolbar {
@@ -14,7 +10,7 @@
 .vt-toolbar { padding:.9rem 1rem; border-bottom:1px solid var(--vt-line); }
 .vt-toolbar label { margin:0; flex:1; min-width:min(100%,14rem); }
 .vt-toolbar input,.vt-dialog input { width:100%; }
-.vt-list { border:1px solid var(--vt-line); border-radius:1rem; background:var(--vt-surface); min-width:0; }
+.vt-list { border:1px solid var(--vt-line); border-radius:var(--vt-radius); background:var(--vt-surface); min-width:0; }
 .vt-scroll { overflow:auto; }
 .vt-list table { width:100%; border-collapse:collapse; font-size:.9rem; }
 .vt-list :is(td,th) { text-align:left; padding:.7rem 1rem; border-bottom:1px solid var(--vt-line); overflow-wrap:anywhere; }
