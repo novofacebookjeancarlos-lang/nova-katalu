@@ -97,6 +97,8 @@ async function ready() {
       fixtures.subscriptions = existingSubscriptions;
       await page.reload();
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
+      // Scripts injetados via addScriptTag não sobrevivem à navegação.
+      await page.addScriptTag({ content: axe.source });
       await page.getByRole("link",{name:"Novo produto"}).click();
       await page.getByRole("heading",{name:"Novo produto"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/editor-produto-${width}.png`, fullPage: true});
