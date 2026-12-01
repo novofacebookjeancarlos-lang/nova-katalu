@@ -92,6 +92,18 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal(published.sales_mode, "catalog");
   assert.equal(published.theme.layout,"editorial");
   assert.equal(published.products[0].variants[0].stock,3);
+  // Vigência inclusiva: vitrine disponível no último dia, indisponível no dia seguinte.
+  await db.exec(`reset role; update subscriptions
+    set paid_until = (now() at time zone 'America/Sao_Paulo')::date
+    where store_id = '${shop}'; set role anon;`);
+  assert.notEqual((await read()).rows[0].catalog, null);
+  await db.exec(`reset role; update subscriptions
+    set paid_until = (now() at time zone 'America/Sao_Paulo')::date - 1
+    where store_id = '${shop}'; set role anon;`);
+  assert.equal((await read()).rows[0].catalog, null);
+  await db.exec(`reset role; update subscriptions
+    set paid_until = (now() at time zone 'America/Sao_Paulo')::date + 30
+    where store_id = '${shop}'; set role anon;`);
   const order = mode => db.query("select submit_order($1,$2,$3,'Cliente Teste',$4) as id",[shop,request,mode,JSON.stringify([{variant_id:variant,quantity:2}])]);
   await assert.rejects(order("online"), /Canal de pedido indisponível/);
   await db.exec("reset role");
