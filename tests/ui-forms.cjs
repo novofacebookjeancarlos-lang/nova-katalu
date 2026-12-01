@@ -128,6 +128,15 @@ async function ready() {
           await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${path.includes("acesso") ? "acesso" : path.slice(1)}-${width}.png`, fullPage: true});
         }
       }
+      await page.goto(base + "/painel?secao=previa");
+      await page.getByRole("heading", { name: "Veja sua loja pelos olhos do cliente" }).waitFor();
+      const device = page.getByRole("group", { name: "Largura da visualização" });
+      await device.getByRole("button", { name: "Celular" }).click();
+      assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "mobile");
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/minha-vitrine-${width}.png`, fullPage:true});
+      await device.getByRole("button", { name: "Desktop" }).click();
+      assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "desktop");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       fixtures.stores[0].onboarding_step = 2;
       await page.goto(base + "/painel");
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
