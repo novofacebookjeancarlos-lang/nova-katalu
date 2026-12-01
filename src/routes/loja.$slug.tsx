@@ -82,7 +82,6 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
       setMessage("Produto adicionado à sacola.");
       setRequestKey(undefined);
     } : undefined} /><Outlet />
-    {!canOrder && <p role="status">Compras online em preparação. Consulte os produtos disponíveis na vitrine.</p>}
     {canOrder && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} />}
   </main>;
 }
