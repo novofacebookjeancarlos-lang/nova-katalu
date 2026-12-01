@@ -29,6 +29,10 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     insert into products(id,store_id,name,price_cents,visible) values('${product}','${shop}','Vaso',3000,true);
     insert into variants(id,store_id,product_id,label,stock) values('${variant}','${shop}','${product}','Areia',3);
     set role authenticated; select set_config('request.jwt.claim.sub','${other}',false);`);
+  await assert.rejects(
+    db.query("insert into stores(owner_id,slug) values($1,'segunda-loja')", [other]),
+    /duplicate key/,
+  );
   await assert.rejects(db.query(`insert into storage.objects values('vitrina-media','${shop}/product/cross-tenant.webp')`), /row-level/);
   await db.query(`insert into storage.objects values('vitrina-media','${second}/product/owned.webp')`);
   assert.equal((await db.query("select id from products")).rows.length, 0);
@@ -70,6 +74,8 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.exec("reset role");
   const settle = (event, outcome, moment = observation) => db.query("select apply_billing_snapshot($1,'sub_test','pay_test',2990,$2,$3,$4)", [event, date, outcome, moment]);
   await settle("paid","paid");
+  // O último dia pago ainda é um dia válido; usa a data de negócio do banco.
+  await db.exec("update subscriptions set paid_until = (now() at time zone 'America/Sao_Paulo')::date");
   await settle("paid","paid");
   await settle("late","late");
   assert.equal((await db.query("select status from subscriptions")).rows[0].status,"active");
