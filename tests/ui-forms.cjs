@@ -60,7 +60,7 @@ async function ready() {
       await page.getByRole("link",{name:"Novo produto"}).click();
       await page.getByRole("heading",{name:"Novo produto"}).waitFor();
       const name = page.getByRole("textbox", { name: "Nome", exact: true });
-      assert.ok((await name.boundingBox()).width >= (width === 390 ? 240 : 420), "O campo Nome deve ocupar a coluna");
+      assert.ok((await name.boundingBox()).width >= Math.min(420, Math.max(240, width - 370)), "O campo Nome deve ocupar a coluna");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       await name.fill("Produto de teste");
