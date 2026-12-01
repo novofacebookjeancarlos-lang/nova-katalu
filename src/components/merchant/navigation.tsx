@@ -4,13 +4,13 @@ import { Link } from "@tanstack/react-router";
 
 export const sections = [
   { id: "visao-geral", label: "Visão geral", icon: LayoutDashboard },
-  { id: "pedidos", label: "Pedidos", icon: ShoppingBag },
   { id: "produtos", label: "Produtos", icon: Package },
   { id: "categorias", label: "Categorias", icon: Tags },
+  { id: "pedidos", label: "Pedidos", icon: ShoppingBag },
+  { id: "previa", label: "Minha vitrine", icon: Eye },
   { id: "estoque", label: "Estoque", icon: Warehouse },
   { id: "importar", label: "Importar catálogo", icon: Upload },
   { id: "configuracao", label: "Configuração da loja", icon: Settings },
-  { id: "previa", label: "Prévia da vitrine", icon: Eye },
 ] as const;
 export type Section = (typeof sections)[number]["id"];
 

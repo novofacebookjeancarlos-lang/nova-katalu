@@ -1,3 +1,4 @@
+import { money } from "../../lib/brand";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Camera, ClipboardList, Eye, Layers, Star, Tag, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -28,6 +29,9 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const hasSavedOptions = !copying && Boolean(product?.variants.length && !simpleVariant);
   const [withOptions, setWithOptions] = useState(() => Boolean(product?.variants.length && !simpleVariant));
   const [name, setName] = useState(copying ? `${product?.name.slice(0, 112)} (cópia)` : product?.name ?? "");
+  const [price, setPrice] = useState(product ? (product.price_cents / 100).toFixed(2) : "");
+  const [promotion, setPromotion] = useState(product?.sale_price_cents == null ? "" : (product.sale_price_cents / 100).toFixed(2));
+  const [category, setCategory] = useState(product?.category_id ?? "");
   const [photos, setPhotos] = useState(product?.photos ?? []);
   const [options, setOptions] = useState<Variant[]>(() => (simpleVariant ? [] : product?.variants ?? []).map(variant => copying ? { ...variant, id: crypto.randomUUID(), sku: null } : variant));
   const [error, setError] = useState("");
@@ -109,7 +113,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <legend><small>01</small> Informações do produto</legend>
         <label>Nome <span aria-hidden="true">*</span> <input name="name" required maxLength={120} value={name} onChange={event => setName(event.target.value)} /></label>
         <label>Descrição <textarea name="description" rows={5} defaultValue={product?.description} /></label>
-        <label>Categoria <select name="category" defaultValue={product?.category_id ?? ""}>
+        <label>Categoria <select name="category" value={category} onChange={event => setCategory(event.target.value)}>
           <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select></label>
         <label className="product-option-switch"><input type="checkbox" checked={withOptions} disabled={hasSavedOptions} onChange={event => {
@@ -135,9 +139,9 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <legend><small>03</small> Preços</legend>
         <div className="form-grid">
           <label>Preço (R$) <span aria-hidden="true">*</span> <input name="price" type="number" min="0" max="21474836.47" step="0.01" required
-            defaultValue={product ? (product.price_cents / 100).toFixed(2) : undefined} /></label>
+            value={price} onChange={event => setPrice(event.target.value)} /></label>
           <label>Preço promocional (R$) <input name="promotion" type="number" min="0" max="21474836.47" step="0.01"
-            defaultValue={product?.sale_price_cents == null ? "" : (product.sale_price_cents / 100).toFixed(2)} /></label>
+            value={promotion} onChange={event => setPromotion(event.target.value)} /></label>
         </div>
       </fieldset>
       <fieldset className="product-editor-section" data-section="stock" id={`product-${id}-stock`} disabled={busy}>
@@ -170,8 +174,13 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         {photos[0] ? <img src={photos[0]} alt="Capa do produto" /> : <Camera size={28} strokeWidth={1.5} aria-hidden="true" />}
       </div>
       <div className="product-preview-copy">
-        <span>Como aparece no catálogo</span>
+        <span>{categories.find(item => item.id === category)?.name}</span>
         <strong>{name.trim() || "Produto sem nome"}</strong>
+        {price !== "" && <div className="row product-preview-prices">
+          {promotion !== "" && Number(promotion) < Number(price) ? <>
+            <del>{money(Math.round(Number(price) * 100))}</del><b>{money(Math.round(Number(promotion) * 100))}</b>
+          </> : <b>{money(Math.round(Number(price) * 100))}</b>}
+        </div>}
         {!photos.length && <button type="button" onClick={() => navigateSection("photos")}>Adicionar foto</button>}
       </div>
     </aside>
