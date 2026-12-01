@@ -1,0 +1,93 @@
+name: Publicar nova Katálu na Cloudflare
+
+# Publicação intencional e auditável; nunca disparar deploy só por merge.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacao:
+        description: 'Digite PUBLICAR-NOVA-KATALU para implantar o Worker novo'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nova-katalu-publicacao-producao
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VITE_SUPABASE_URL: ${{ secrets.NOVA_KATALU_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NOVA_KATALU_SUPABASE_PUBLISHABLE_KEY }}
+      WORKER_NAME: ${{ vars.NOVA_KATALU_WORKER_NAME }}
+      HEALTHCHECK_URL: ${{ vars.NOVA_KATALU_PUBLIC_URL }}
+    steps:
+      - name: Conferir escopo e credenciais de publicação
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY WORKER_NAME HEALTHCHECK_URL; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Falta configuração para ${name}"
+              exit 1
+            fi
+          done
+          if [[ "$VITE_SUPABASE_URL" != "https://kzimrbknxnmczssirguu.supabase.co" ]]; then
+            echo "::error::Projeto Supabase incorreto: somente a base nova é permitida."
+            exit 1
+          fi
+          if [[ "$WORKER_NAME" == "vitrina-homologacao" || "$WORKER_NAME" == *"/"* ]]; then
+            echo "::error::Nome do Worker de produção inválido ou reservado para homologação."
+            exit 1
+          fi
+          if [[ "$HEALTHCHECK_URL" != https://* ]]; then
+            echo "::error::A URL pública precisa ser HTTPS."
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/check-client-secrets.mjs
+      - name: Conferir segredos preexistentes do Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler secret list --name "$WORKER_NAME" > /tmp/nova-katalu-secrets.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const records = JSON.parse(readFileSync("/tmp/nova-katalu-secrets.json", "utf8"));
+          const names = new Set(records.map(item => item.name));
+          const required = [
+            "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
+            "ASAAS_SANDBOX_KEY", "ASAAS_WEBHOOK_TOKEN", "BILLING_JOB_TOKEN",
+            "R2_ACCOUNT_ID", "R2_BUCKET_NAME",
+            "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"
+          ];
+          for (const name of required) {
+            if (!names.has(name)) {
+              console.error(`::error::Segredo ausente no Worker: ${name}`);
+              process.exitCode = 1;
+            }
+          }
+          NODE
+      - name: Implantar Worker novo preservando bindings existentes
+        run: npx wrangler deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars
+      - name: Testar página pública após deploy
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 30 "$HEALTHCHECK_URL" -o /dev/null

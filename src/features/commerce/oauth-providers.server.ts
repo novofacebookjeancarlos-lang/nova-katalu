@@ -42,6 +42,7 @@ export function authorizationUrl(
   uri.searchParams.set("state", state);
   if (provider === "mercadopago") {
     uri.searchParams.set("platform_id", "mp");
+    uri.searchParams.set("scope", "offline_access");
     uri.searchParams.set("code_challenge", challenge(verifier));
     uri.searchParams.set("code_challenge_method", "S256");
   } else {
@@ -83,4 +84,39 @@ export async function exchangeAuthorizationCode(
       !Number.isFinite(data.expires_in) || data.expires_in <= 0)
     throw new Error("Resposta de autorização incompleta.");
   return data;
+}
+
+/** Renova tokens rotativos. A resposta deve substituir acesso E refresh juntos. */
+export async function refreshProviderTokens(
+  provider: CommerceProvider, refreshToken: string,
+): Promise<ProviderToken> {
+  if (!refreshToken || refreshToken.length > 4096) throw new Error("Refresh token inválido.");
+  const config = providerConfig(provider);
+  const endpoint = provider === "mercadopago"
+    ? "https://api.mercadopago.com/oauth/token"
+    : "https://sandbox.melhorenvio.com.br/oauth/token";
+  const response = await fetch(endpoint, {
+    method: "POST",
+    signal: AbortSignal.timeout(15_000),
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(provider === "melhorenvio" ? {
+        "User-Agent": required(process.env.ME_USER_AGENT, "ME_USER_AGENT"),
+      } : {}),
+    },
+    body: JSON.stringify({
+      grant_type: "refresh_token",
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      refresh_token: refreshToken,
+    }),
+  });
+  if (!response.ok) throw new Error(`Renovação OAuth indisponível: HTTP ${response.status}`);
+  const token = await response.json() as ProviderToken;
+  if (typeof token.access_token !== "string" || !token.access_token ||
+      typeof token.refresh_token !== "string" || !token.refresh_token ||
+      !Number.isSafeInteger(token.expires_in) || token.expires_in <= 0)
+    throw new Error("Resposta de renovação OAuth inválida.");
+  return token;
 }

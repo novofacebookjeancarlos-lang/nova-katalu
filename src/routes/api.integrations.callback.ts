@@ -57,6 +57,7 @@ export const Route = createFileRoute("/api/integrations/callback")({
         expires_at: expiresAt,
         provider_user_id: response.user_id == null ? null : String(response.user_id),
         connected_at: new Date().toISOString(),
+        refresh_started_at: null,
       }, { onConflict: "store_id,provider" });
       if (saveError) throw saveError;
       return back(request, true);

@@ -33,10 +33,25 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal((await db.query("select has_store_role($1,array['owner']) as access",[second])).rows[0].access,true);
   assert.equal((await db.query("select has_store_role($1,array['owner']) as access",[shop])).rows[0].access,false);
   await assert.rejects(db.query("insert into store_members(store_id,user_id,role) values($1,$2,'owner')",[shop,other]), /permission denied|row-level/);
+  // O token rotativo é reivindicado uma vez: chamadas concorrentes não
+  // podem usar o mesmo refresh token em duas requisições ao provedor.
+  await db.exec("reset role");
+  await db.query(
+    "insert into commerce_connections(store_id,provider,encrypted_access,encrypted_refresh,expires_at) values($1,'mercadopago','encrypted-access','encrypted-refresh',now()-interval '1 minute')",
+    [second],
+  );
+  const claimRefresh = () => db.query(
+    "update commerce_connections set refresh_started_at=now() where store_id=$1 and provider='mercadopago' and refresh_started_at is null returning store_id",
+    [second],
+  );
+  assert.equal((await claimRefresh()).rows.length, 1);
+  assert.equal((await claimRefresh()).rows.length, 0);
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${other}',false)`);
   await assert.rejects(db.query("select * from commerce_connections"), /permission denied/);
   await assert.rejects(db.query("select * from commerce_oauth_attempts"), /permission denied/);
   await assert.rejects(db.query("select * from commerce_connection_status($1)", [shop]), /privilege/);
-  assert.deepEqual((await db.query("select * from commerce_connection_status($1)", [second])).rows, []);
+  const connected = (await db.query("select provider from commerce_connection_status($1)", [second])).rows;
+  assert.deepEqual(connected, [{provider:"mercadopago"}]);
   await assert.rejects(
     db.query("insert into stores(owner_id,slug) values($1,'segunda-loja')", [other]),
     /duplicate key/,

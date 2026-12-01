@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { randomState, stateDigest, seal, unseal, challenge } from "../src/features/commerce/oauth-crypto.server.ts";
-import { authorizationUrl, exchangeAuthorizationCode } from "../src/features/commerce/oauth-providers.server.ts";
+import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens } from "../src/features/commerce/oauth-providers.server.ts";
 
 const shop = "10000000-0000-4000-8000-000000000001";
 const other = "10000000-0000-4000-8000-000000000002";
@@ -45,6 +45,7 @@ test("OAuth: autorização por provedor e troca de código usam callback estáti
     const mp = new URL(authorizationUrl("mercadopago", state, verifier));
     assert.equal(mp.host, "auth.mercadopago.com");
     assert.equal(mp.searchParams.get("state"), state);
+    assert.equal(mp.searchParams.get("scope"), "offline_access");
     assert.equal(mp.searchParams.get("code_challenge"), challenge(verifier));
     const me = new URL(authorizationUrl("melhorenvio", state, verifier));
     assert.equal(me.host, "sandbox.melhorenvio.com.br");
@@ -58,6 +59,42 @@ test("OAuth: autorização por provedor e troca de código usam callback estáti
       return Response.json({ access_token: "test-access", refresh_token: "test-refresh", expires_in: 2592000 });
     };
     assert.equal((await exchangeAuthorizationCode("melhorenvio", "test-code", verifier)).refresh_token, "test-refresh");
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("OAuth: renovação gira os dois tokens e não expõe credenciais do aplicativo", async () => {
+  Object.assign(process.env, env);
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const provider of ["mercadopago", "melhorenvio"]) {
+      globalThis.fetch = async (url, init) => {
+        const expected = provider === "mercadopago"
+          ? "https://api.mercadopago.com/oauth/token"
+          : "https://sandbox.melhorenvio.com.br/oauth/token";
+        assert.equal(String(url), expected);
+        const payload = JSON.parse(init.body);
+        assert.equal(payload.grant_type, "refresh_token");
+        assert.equal(payload.refresh_token, "old-refresh");
+        assert.equal(payload.client_secret, provider === "mercadopago" ? "mp-secret" : "me-secret");
+        return Response.json({
+          access_token: "new-access",
+          refresh_token: "new-refresh",
+          expires_in: 7200,
+        });
+      };
+      const tokens = await refreshProviderTokens(provider, "old-refresh");
+      assert.equal(tokens.access_token, "new-access");
+      assert.equal(tokens.refresh_token, "new-refresh");
+    }
+    globalThis.fetch = async () => Response.json({
+      access_token: "new-access", expires_in: 7200,
+    });
+    await assert.rejects(refreshProviderTokens("mercadopago", "old-refresh"), /inválida/);
   } finally {
     globalThis.fetch = originalFetch;
     for (const [key, value] of Object.entries(old)) {
