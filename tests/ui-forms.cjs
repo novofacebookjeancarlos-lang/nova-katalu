@@ -82,7 +82,7 @@ async function ready() {
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
       await page.goto(base + "/painel?secao=faturamento");
       await page.getByRole("heading", { name: "Faturamento", exact: true }).waitFor();
-      await page.getByText(/WhatsApp · 1 ·/).waitFor();
+      await page.getByRole("row").filter({ hasText: "WhatsApp" }).getByText("R$ 60,00").waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.goto(base + "/painel?secao=configuracao");
       await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
