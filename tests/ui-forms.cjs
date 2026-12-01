@@ -115,7 +115,7 @@ async function ready() {
         ["/painel?secao=categorias", "Buscar categorias"],
         ["/painel?secao=importar", "Arquivo de backup"],
         ["/acesso?modo=recuperar", "E-mail"],
-        ["/conta", "Novo e-mail"],
+        ["/conta", "Novo endereço de e-mail"],
         ["/checkout", "Endereço da loja"],
       ]) {
         await page.goto(base + path);
@@ -126,24 +126,24 @@ async function ready() {
       }
       fixtures.stores[0].onboarding_step = 2;
       await page.goto(base + "/painel");
-      await page.getByRole("heading", { name: "Vamos começar" }).waitFor();
-      await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Loja retomável");
+      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      await page.getByRole("textbox", { name: /Nome da loja/ }).fill("Loja retomável");
       await page.getByRole("button", { name: "Salvar e continuar" }).click();
-      await page.getByRole("heading", { name: "Escolha sua tipografia" }).waitFor();
+      await page.getByRole("heading", { name: "Encontre o estilo da sua marca" }).waitFor();
       const currentStage = page.locator('[aria-current="step"]');
       if (await currentStage.isVisible()) assert.match(await currentStage.innerText(), /Personalização/);
       await page.reload();
       await page.getByRole("heading", { name: "Escolha sua tipografia" }).waitFor();
       await page.getByRole("button", { name: "Voltar", exact: true }).click();
       await page.getByRole("heading", { name: "Vamos começar" }).waitFor();
-      assert.equal(await page.getByRole("textbox", { name: "Nome", exact: true }).inputValue(), "Loja retomável");
+      assert.equal(await page.getByRole("textbox", { name: /Nome da loja/ }).inputValue(), "Loja retomável");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.goto(base + "/loja/demonstracao");
       await page.getByRole("heading", { name: "Casa Lume" }).waitFor();
       await page.getByRole("link", { name: "Vaso Duna" }).click();
       await page.getByRole("heading", { name: "Vaso Duna" }).waitFor();
       const add = page.getByRole("button", { name: "Adicionar ao carrinho" });
-      const bag = page.getByRole("dialog", { name: "Sua sacola" });
+      const bag = page.getByRole("dialog", { name: /Minha sacola/ });
       for (let attempt = 0; attempt < 5 && !await bag.isVisible(); attempt++) {
         await add.click();
         await bag.waitFor({ timeout: 500 }).catch(() => {});
