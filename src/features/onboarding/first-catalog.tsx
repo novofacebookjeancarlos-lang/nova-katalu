@@ -50,7 +50,7 @@ export function FirstCatalog() {
   if (!db) return <main className="access-workspace"><p role="alert">Banco indisponível.</p></main>;
   if (session === undefined || (session && existing === null && !error))
     return <main className="access-workspace"><p role="status">Preparando seu cadastro…</p></main>;
-  if (!session) return <Navigate to="/acesso" replace />;
+  if (!session) return <Navigate to="/acesso" search={{ modo: "entrar", admin: false }} replace />;
   if (existing) return <Navigate to="/painel" replace />;
 
   return <main className="access-workspace">
