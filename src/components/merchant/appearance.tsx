@@ -110,7 +110,7 @@ export function Appearance({ db, catalog, update, publish }: {
           <button type="button" aria-pressed={view === "mobile"} onClick={() => setView("mobile")}>Celular</button>
           <button type="button" aria-pressed={view === "desktop"} onClick={() => setView("desktop")}>Desktop</button>
         </div>
-        <div className="appearance-preview-window" data-view={view}>
+        <div className="appearance-preview-window" data-view={view} aria-label={`Prévia em formato ${view === "mobile" ? "celular" : "desktop"}`}>
           <div className="appearance-preview-brand" style={{ borderColor: theme.accent, fontFamily: fonts.find(font => font.id === theme.font)?.family }}>
             {theme.logo && <img src={theme.logo} alt="" />}<strong>{theme.name || "Sua loja"}</strong>
             {theme.segment && <span>{theme.segment}</span>}
