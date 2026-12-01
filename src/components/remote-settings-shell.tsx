@@ -18,7 +18,7 @@ export function RemoteSettingsShell({ title, subtitle, children }: { title: stri
       <a className="remote-settings-return" href="/painel"><ArrowLeft size={17} aria-hidden="true" /> Voltar ao painel</a>
     </aside>
     <div className="remote-settings-main">
-      <header className="remote-settings-header"><div><small>{path === "/checkout" ? "Assinatura da loja" : "Configurações"}</small><h1>{title}</h1></div><span><ShieldCheck size={17} aria-hidden="true" /> Conta protegida</span></header>
+      <header className="remote-settings-header"><div><small>{path === "/checkout" ? "Assinatura da loja" : "Configurações"}</small><h1>{title}</h1></div>{path !== "/checkout" && <span><ShieldCheck size={17} aria-hidden="true" /> Conta protegida</span>}</header>
       <div className="remote-settings-content"><p className="remote-settings-subtitle">{subtitle}</p>{children}</div>
     </div>
   </main>;
