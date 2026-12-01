@@ -102,3 +102,8 @@
 .control-detail-list dt{font-size:.82rem;color:var(--ctrl-muted)}
 .control-detail-list dd{margin:0;font-size:.85rem;font-weight:600;color:var(--ctrl-ink);overflow-wrap:anywhere}
 @media(max-width:580px){.control-detail-list>div{grid-template-columns:1fr;gap:.2rem}}
+
+.control-brand-line{display:inline-flex;align-items:center;gap:.65rem;min-width:0}
+.control-brand-line .control-brand-link{font-size:1.08rem;font-weight:750;color:var(--ctrl-ink)}
+.control-brand-line .control-brand-link img{width:39px;height:39px}
+.control-brand-line>span{color:var(--ctrl-muted);border-left:1px solid var(--ctrl-line);padding-left:.65rem;font-size:.8rem;font-weight:700}
