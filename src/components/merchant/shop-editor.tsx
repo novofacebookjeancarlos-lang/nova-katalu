@@ -28,6 +28,8 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const navigate = useNavigate({ from: "/painel" });
   const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft });
   const [savingStep, setSavingStep] = useState(false);
+  const [salesMode, setSalesMode] = useState<SalesMode>(store.sales_mode ?? "catalog");
+  const [savingMode, setSavingMode] = useState(false);
   const [uploading, setUploading] = useState(0);
   const trackUpload = (busy: boolean) => setUploading(count => count + (busy ? 1 : -1));
   const step = Math.max(2, store.onboarding_step);
@@ -37,7 +39,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const [dataReady, setDataReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [status, setStatus] = useState("");
-  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: store.sales_mode, theme, products: products.filter(product => product.visible) };
+  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
     const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
     setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
@@ -45,6 +47,21 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     setDataReady(true);
   }, [db, store.id]);
   useEffect(() => { void refresh(); }, [refresh]);
+
+  async function chooseMode(next: SalesMode) {
+    if (savingMode || next === salesMode) return;
+    setSavingMode(true);
+    setStatus("");
+    try {
+      const { error } = await db.rpc("choose_store_sales_mode", { shop: store.id, mode: next });
+      if (error) setStatus(error.message);
+      else setSalesMode(next);
+    } catch {
+      setStatus("Não foi possível atualizar a modalidade. Tente novamente.");
+    } finally {
+      setSavingMode(false);
+    }
+  }
 
   async function saveTheme(next: number) {
     setSavingStep(true);
@@ -87,8 +104,8 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <Overview slug={store.slug} products={products} orders={orders} />}
     {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
       update={values => setTheme(current => ({ ...current, ...values }))} />}
-    {step < 6 && <OnboardingSteps db={db} storeId={store.id} salesMode={store.sales_mode}
-      theme={theme} step={step} saving={savingStep} uploading={uploading} trackUpload={trackUpload}
+    {step < 6 && <OnboardingSteps db={db} storeId={store.id} salesMode={salesMode} onSalesModeChange={chooseMode}
+      theme={theme} step={step} saving={savingStep || savingMode} uploading={uploading} trackUpload={trackUpload}
       update={values => setTheme(current => ({ ...current, ...values }))}
       onBack={() => void saveTheme(step - 1)} onNext={() => void saveTheme(step + 1)} />}
     {step === 6 && <section className="onboarding-finish-intro" aria-label="Última etapa">
