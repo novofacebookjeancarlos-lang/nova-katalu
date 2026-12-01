@@ -61,7 +61,7 @@ export function AvailablePlans({ overview, changing, onChoose }: {
               <h3>{plan.title}</h3><p>{plan.detail}</p>
             </div>
             {current ? <span className="my-plan-chip">Selecionado</span> :
-              !plan.available ? <span className="my-plan-chip my-plan-chip-muted">Em breve</span> :
+              !plan.available ? <span className="my-plan-chip my-plan-chip-muted">{upgrade ? "Upgrade em breve" : "Em breve"}</span> :
               upgrade ? <span className="my-plan-chip">Upgrade</span> : null}
           </div>
           <div className="my-plan-option-price">
