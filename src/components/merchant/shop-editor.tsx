@@ -58,7 +58,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
 
   return <OnboardingShell step={step}>
     <p className="merchant-feedback" role="status">{status}</p>
-    {step === 7 && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {step === 7 && (section === "previa" || section === "importar") && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {step < 7 && <h1 className="merchant-page-title">Configure sua loja</h1>}
     {!dataReady && <p role="status">Carregando dados da loja…</p>}
     {loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
