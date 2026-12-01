@@ -1,12 +1,35 @@
 :root {
-  --vt-ink: #18243a;
-  --vt-muted: #4d5c72;
-  --vt-blue: #254dcc;
-  --vt-rail: #173c98;
-  --vt-surface: #ffffff;
-  --vt-canvas: #f3f5f9;
-  --vt-line: #e0e6f0;
-  --vt-radius: 1rem;
-  --vt-gap: 1rem;
-  --vt-focus: #214bc7;
+  /* Core palette derived from the approved Remote onboarding references */
+  --vt-ink:#18243a;
+  --vt-muted:#4d5c72;
+  --vt-subtle:#718198;
+  --vt-blue:#254dcc;
+  --vt-blue-hover:#183eae;
+  --vt-blue-tint:#edf2ff;
+  --vt-rail:#173c98;
+  --vt-surface:#ffffff;
+  --vt-canvas:#f3f5f9;
+  --vt-line:#e0e6f0;
+  --vt-line-strong:#b7c4d6;
+  --vt-focus:#214bc7;
+  --vt-success:#226842;
+  --vt-success-surface:#eaf6ee;
+  --vt-warning:#865812;
+  --vt-warning-surface:#fff7e6;
+  --vt-danger:#a52c3a;
+  --vt-danger-surface:#fff0f2;
+  --vt-shadow-soft:0 2px 10px #152b4a0d;
+  --vt-shadow-floating:0 18px 50px #0d204a29;
+  --vt-radius-sm:.5rem;
+  --vt-radius-md:.75rem;
+  --vt-radius:1rem;
+  --vt-radius-xl:1.35rem;
+  --vt-gap:.95rem;
+  --vt-space-1:.25rem;
+  --vt-space-2:.5rem;
+  --vt-space-3:.75rem;
+  --vt-space-4:1rem;
+  --vt-space-6:1.5rem;
+  --vt-space-8:2rem;
+  --vt-page-gutter:clamp(1rem,3vw,3rem);
 }
