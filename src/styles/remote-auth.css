@@ -39,20 +39,11 @@
 @media(max-width:800px){.remote-access{display:block}.remote-access-sidebar{display:none}.remote-access-panel{min-height:100dvh}.remote-access-mobile-brand{display:block;width:max-content;margin:0 auto 30px}.remote-access-panel:after{height:25px}}
 @media(max-width:420px){.remote-access-switch{top:16px;right:20px}.remote-access-panel{padding:85px 22px 50px}.remote-access-caption{margin-bottom:28px}}
 
-.remote-access-sample{width:min(100%,290px);padding:17px 18px 14px;background:#fff;color:#223047;border-radius:13px;box-shadow:0 18px 38px #122e764d;transform:rotate(-2deg);margin:25px 0}
-.remote-access-sample-top,.remote-access-sample-foot{display:flex;justify-content:space-between;align-items:center;color:#607088;font-size:11px}
-.remote-access-sample-top span:first-child{font-weight:650;color:#223047}
-.remote-access-sample-number{font-size:24px;font-weight:750;letter-spacing:-.05em;margin:13px 0}
-.remote-access-sample-number span{font-size:14px;color:#26845e;vertical-align:middle}
-.remote-access-sample-bars{height:45px;display:flex;align-items:end;gap:7px;padding-bottom:6px;border-bottom:1px solid #e5eaf2;margin-bottom:10px}
-.remote-access-sample-bars span{background:#a2b9fb;border-radius:4px 4px 0 0;flex:1;height:35%}
-.remote-access-sample-bars span:nth-child(2){height:55%}.remote-access-sample-bars span:nth-child(3){height:40%}.remote-access-sample-bars span:nth-child(4){height:74%;background:#3270f0}.remote-access-sample-bars span:nth-child(5){height:63%}.remote-access-sample-bars span:nth-child(6){height:84%;background:#3270f0}.remote-access-sample-bars span:nth-child(7){height:100%;background:#3270f0}
-.remote-access-sample-foot strong{color:#204bab;font-size:14px}
 .remote-access-benefits{margin-top:24px}
-@media(max-height:750px) and (min-width:801px){.remote-access-sample{margin:15px 0}.remote-access-story{margin:40px 0 60px}}
+@media(max-height:750px) and (min-width:801px){.remote-access-story{margin:40px 0 60px}}
 
-.remote-email-overlay{position:fixed;inset:0;z-index:1000;background:#172145a3;display:grid;place-items:center;padding:20px}
-.remote-email-dialog{width:min(100%,440px);background:#fff;color:#202a3a;border-radius:13px;padding:40px 35px;box-shadow:0 24px 68px #0b174d3d;text-align:center}
+.remote-email-dialog::backdrop{background:#172145a3}
+.remote-email-dialog{position:fixed;inset:0;margin:auto;width:min(calc(100% - 2rem),440px);max-height:calc(100dvh - 2rem);overflow:auto;background:#fff;color:#202a3a;border-radius:13px;padding:40px 35px;box-shadow:0 24px 68px #0b174d3d;text-align:center}
 .remote-email-illustration{width:98px;height:98px;border-radius:50%;background:#edf2ff;color:#2c64ec;display:grid;place-items:center;font-size:49px;margin:0 auto 25px}
 .remote-email-dialog h2{font-size:24px;font-weight:700;letter-spacing:-.04em;margin:0 0 14px}
 .remote-email-dialog p{font-size:14px;line-height:1.7;color:#536175;margin:0 0 29px}
