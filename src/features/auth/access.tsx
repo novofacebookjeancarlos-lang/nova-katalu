@@ -1,15 +1,17 @@
 import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, Store } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "../../lib/session";
+import { brand } from "../../lib/brand";
+import { BrandLink } from "../../components/brand-link";
 import { passwordMinimum, submitCredentials } from "./credentials";
 import { EmailConfirmation } from "./email-confirmation";
 import type { Mode } from "./modes";
 import "./access.css";
 
 const copy = {
-  entrar: { heading: "Acesse seu painel", description: "Entre para gerenciar suas lojas na Vitrina.", action: "Entrar no painel" },
-  cadastro: { heading: "Crie sua conta", description: "Comece a montar sua primeira loja na Vitrina.", action: "Criar minha conta" },
-  recuperar: { heading: "Recupere sua senha", description: "Informe o e-mail que você usa para acessar a Vitrina.", action: "Enviar link de recuperação" },
+  entrar: { heading: "Acesse seu painel", description: `Entre para gerenciar suas lojas na ${brand.name}.`, action: "Entrar no painel" },
+  cadastro: { heading: "Crie sua conta", description: `Comece a montar sua primeira loja na ${brand.name}.`, action: "Criar minha conta" },
+  recuperar: { heading: "Recupere sua senha", description: `Informe o e-mail que você usa para acessar a ${brand.name}.`, action: "Enviar link de recuperação" },
   redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;
 
@@ -53,8 +55,8 @@ export function Access({ modo }: { modo: Mode }) {
   }
 
   return <main className="access-workspace">
-    <aside className="access-rail" aria-label="Vitrina">
-      <a className="access-brand" href="/"><Store size={21} aria-hidden="true" /> Vitrina</a>
+    <aside className="access-rail" aria-label={brand.name}>
+      <BrandLink href="/" className="access-brand" />
       <div className="access-rail-content">
         <p>Da primeira vitrine ao próximo pedido.</p>
         <div className="access-graphic" aria-hidden="true">
@@ -67,7 +69,7 @@ export function Access({ modo }: { modo: Mode }) {
 
     <section className="access-main" aria-labelledby="access-heading">
       <nav className="access-nav" aria-label="Acesso">
-        <a className="access-brand access-mobile-brand" href="/"><Store size={21} aria-hidden="true" /> Vitrina</a>
+        <BrandLink href="/" className="access-brand access-mobile-brand" />
         {modo === "entrar" ? <a href="/acesso?modo=cadastro">Criar conta <ArrowRight size={15} aria-hidden="true" /></a> :
           <a href="/acesso">Voltar ao login <ArrowRight size={15} aria-hidden="true" /></a>}
       </nav>
