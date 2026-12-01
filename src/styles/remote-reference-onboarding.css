@@ -1,5 +1,5 @@
 /* Authentication and merchant onboarding, matching references 02–23. */
-.access-workspace {
+.access-workspace.access-workspace {
   grid-template-columns: minmax(285px, 33.333%) minmax(0,1fr);
   background: var(--ref-canvas);
 }
