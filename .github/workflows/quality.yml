@@ -109,6 +109,25 @@ jobs:
       - name: Construir Worker com Supabase exclusivo
         if: steps.access.outputs.enabled == 'true'
         run: npm run build
+      - name: Verificar segredos obrigatórios do Worker de homologação
+        if: steps.access.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler secret list --name vitrina-homologacao > /tmp/use-link-worker-secrets.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const found = JSON.parse(readFileSync("/tmp/use-link-worker-secrets.json", "utf8"));
+          const names = new Set(found.map(item => item.name));
+          for (const name of [
+            "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ASAAS_SANDBOX_KEY", "ASAAS_WEBHOOK_TOKEN"
+          ]) {
+            if (!names.has(name)) {
+              console.error(`::error::Falta no Worker de homologação: ${name}`);
+              process.exitCode = 1;
+            }
+          }
+          NODE
       - name: Implantar somente vitrina-homologacao preservando variáveis
         if: steps.access.outputs.enabled == 'true'
         run: npx wrangler deploy --config .output/server/wrangler.json --name vitrina-homologacao --keep-vars
