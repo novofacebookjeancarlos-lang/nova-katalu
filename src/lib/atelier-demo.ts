@@ -10,6 +10,7 @@ const items = [
 ] as const;
 
 export const atelierDemo: Catalog = {
+  sales_mode: "storefront",
   id: "demo",
   slug: "demonstracao-atelier",
   theme: { ...defaultTheme, name: "Ateliê Forma", segment: "Moda contemporânea", layout: "atelier", banner: photo("banner") },
