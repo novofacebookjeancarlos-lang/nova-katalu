@@ -21,8 +21,8 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1440, 1024, 768, 390]) {
-      const guest = await browser.newPage({ viewport: { width, height: 900 } });
+    for (const width of [1920, 1440, 1024, 768, 390]) {
+      const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
         ["entrar", "Acesse seu painel", "login"],
@@ -31,13 +31,25 @@ async function ready() {
       ]) {
         await guest.goto(base + "/acesso?modo=" + mode);
         await guest.getByRole("heading", { name: heading }).waitFor();
+        const accessTokens = await guest.locator(".access-workspace").evaluate(element => {
+          const style = getComputedStyle(element);
+          return { canvas: style.backgroundColor, font: style.fontFamily };
+        });
+        assert.equal(accessTokens.canvas, "rgb(243, 245, 249)", "fundo de acesso divergente da referência");
+        assert.match(accessTokens.font, /DM Sans/, "acesso deve usar a tipografia unificada");
+        if (width >= 768) {
+          assert.equal(await guest.locator(".access-nav .access-mobile-brand").isVisible(), false,
+            "marca exclusiva do celular não deve aparecer ao lado do link desktop");
+          const headingPosition = await guest.getByRole("heading", { name: heading }).boundingBox();
+          assert.ok(headingPosition.y < 300, "formulário de acesso deve começar no topo como a referência");
+        }
         assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth), width, output + " com rolagem lateral");
         await guest.addScriptTag({ content: axe.source });
         assert.deepEqual(await guest.evaluate(async () => (await axe.run()).violations.map(item=>item.id)), []);
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
       }
       await guest.close();
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
@@ -106,6 +118,15 @@ async function ready() {
       fixtures.subscriptions = [];
       await page.reload();
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      if (width === 390) {
+        assert.equal(await page.getByRole("button", { name: "Menu", exact: true }).count(), 0);
+        assert.equal(await page.locator(".remote-onboard-steps").isVisible(), true,
+          "etapas precisam estar visíveis no celular sem abrir menu");
+      }
+      if (width === 1440) {
+        const railColor = await page.locator(".merchant-sidebar").evaluate(element => getComputedStyle(element).backgroundColor);
+        assert.equal(railColor, "rgb(23, 60, 152)", "barra lateral precisa manter o azul da referência");
+      }
       await page.locator('.onboarding-choice:has(input[name="sales-mode"][value="storefront"])').click();
       await page.locator(".onboarding-sales-mode strong").getByText("Loja virtual", { exact: true }).waitFor();
       assert.equal(fixtures.stores[0].sales_mode, "storefront");

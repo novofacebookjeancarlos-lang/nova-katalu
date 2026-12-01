@@ -4,12 +4,12 @@ import { Dialog } from "../../ui/vitrina/dialog";
 import "./design-system.css";
 
 const colors = [
-  { label: "Ação primária", token: "blue", value: "#254dcc" },
+  { label: "Ação primária", token: "blue", value: "#2b63f6" },
   { label: "Navegação", token: "rail", value: "#173c98" },
-  { label: "Títulos", token: "ink", value: "#18243a" },
-  { label: "Texto de apoio", token: "muted", value: "#4d5c72" },
+  { label: "Títulos", token: "ink", value: "#15191f" },
+  { label: "Texto de apoio", token: "muted", value: "#58626f" },
   { label: "Fundo", token: "canvas", value: "#f3f5f9" },
-  { label: "Linhas", token: "line", value: "#e0e6f0" },
+  { label: "Linhas", token: "line", value: "#dce3ec" },
   { label: "Sucesso", token: "success", value: "#226842" },
   { label: "Aviso", token: "warning", value: "#865812" },
   { label: "Erro", token: "danger", value: "#a52c3a" },
@@ -38,9 +38,9 @@ export function DesignSystem() {
     <section className="design-gallery-panel" aria-labelledby="design-gallery-type">
       <div className="design-gallery-panel-head"><h3 id="design-gallery-type">Hierarquia tipográfica</h3><small>Sem serifas no painel</small></div>
       <div className="design-gallery-typography">
-        <div><small>Título de página • 32 px</small><h2>Painel da sua loja</h2></div>
+        <div><small>Título de página • 30–32 px</small><h2>Painel da sua loja</h2></div>
         <div><small>Título de seção • 20 px</small><h3>Informações do produto</h3></div>
-        <div><small>Texto principal • 14 px</small><p>Gerencie informações, pedidos e produtos com clareza e consistência.</p></div>
+        <div><small>Texto principal • 15 px</small><p>Gerencie informações, pedidos e produtos com clareza e consistência.</p></div>
         <div><small>Texto secundário • 13 px</small><p className="design-gallery-muted">As informações complementares devem ser legíveis e tranquilas.</p></div>
       </div>
     </section>

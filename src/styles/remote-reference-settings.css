@@ -1,0 +1,112 @@
+/* Account, subscription and settings use the same field/action grammar. */
+.remote-settings-layout {
+  grid-template-columns: 248px minmax(0,1fr);
+  color: var(--ref-ink);
+}
+.remote-settings-layout .remote-settings-nav {
+  background: #fafcff;
+  border-color: #e3e8f0;
+}
+.remote-settings-layout .remote-settings-nav > p {
+  font-size: .74rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.remote-settings-layout .remote-settings-nav nav a {
+  color: #4c5867;
+  border-radius: 7px;
+  font-size: .85rem;
+  font-weight: 450;
+}
+.remote-settings-layout .remote-settings-nav nav a[aria-current=page] {
+  color: #194dad;
+  background: #eaf3fe;
+  font-weight: 600;
+}
+.remote-settings-layout .remote-settings-header {
+  background: var(--ref-canvas);
+  border-bottom: 0;
+  padding-block: 1.6rem;
+}
+.remote-settings-layout .remote-settings-header h1 {
+  margin: .3rem 0 0;
+  font-size: clamp(1.55rem,2.6vw,2.1rem);
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.remote-settings-layout .remote-settings-content {
+  max-width: 1060px;
+}
+.remote-settings-layout .remote-settings-content .card,
+.remote-settings-layout .remote-settings-content .settings-panel {
+  background: #fff;
+  border: 1px solid #e5e9f0;
+  border-radius: var(--ref-radius-panel);
+  box-shadow: none;
+}
+.remote-settings-layout .remote-settings-content label {
+  font-size: .85rem;
+  font-weight: 500;
+  color: #4c5664;
+}
+.remote-settings-layout .remote-settings-content button,
+.remote-settings-layout .remote-settings-content .settings-primary {
+  font-size: .87rem;
+  font-weight: 550;
+  border-radius: var(--ref-radius-action);
+  min-height: 46px;
+  box-shadow: none;
+}
+.remote-settings-layout .remote-settings-content button:not(.settings-outline):hover {
+  background: var(--ref-action-hover);
+}
+.merchant-settings-page .merchant-settings-eyebrow {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: .03em;
+}
+.merchant-settings-page .merchant-settings-heading h1 {
+  color: var(--ref-ink);
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.merchant-settings-page .merchant-settings-heading p {
+  font-size: .93rem;
+  color: var(--ref-muted);
+}
+.merchant-settings-page .merchant-settings-tabs {
+  border-color: #dde5ef;
+  background: #eaf0f8;
+  border-radius: 10px;
+}
+.merchant-settings-page .merchant-settings-tabs button {
+  color: #4d5a6b;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.merchant-settings-page .merchant-settings-tabs button[aria-selected=true] {
+  color: #1950b6;
+  font-weight: 600;
+}
+.merchant-settings-page .merchant-connections,
+.merchant-settings-page .merchant-connection {
+  box-shadow: none;
+  border-color: #e4e9f1;
+}
+.merchant-settings-page .merchant-connections-heading h2,
+.merchant-settings-page .merchant-provider-info h3 {
+  font-weight: 600;
+}
+.merchant-settings-page .merchant-connection-action {
+  font-size: .84rem;
+  font-weight: 550;
+  border-radius: var(--ref-radius-action);
+}
+.merchant-settings-page .merchant-connections-note {
+  background: #f3f5f9;
+}
+@media(max-width:740px) {
+  .remote-settings-layout { display:block; }
+  .remote-settings-layout .remote-settings-content { padding: 1rem; }
+}
