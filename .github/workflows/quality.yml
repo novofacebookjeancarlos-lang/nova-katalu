@@ -84,6 +84,10 @@ jobs:
         shell: bash
         run: |
           if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$VITE_SUPABASE_URL" && -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
+            if [[ "$VITE_SUPABASE_URL" != "https://kzimrbknxnmczssirguu.supabase.co" ]]; then
+              echo "::error::Homologação bloqueada: projeto Supabase diferente da nova Katálu."
+              exit 1
+            fi
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
