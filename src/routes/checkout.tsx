@@ -17,6 +17,7 @@ function Checkout() {
   const [busy, setBusy] = useState(false);
   const [monitorPayment, setMonitorPayment] = useState(false);
   const [slug, setSlug] = useState("");
+  const [salesMode, setSalesMode] = useState<"catalog" | "storefront" | null>(null);
   const [billingName, setBillingName] = useState("");
 
   useEffect(() => {
@@ -27,9 +28,12 @@ function Checkout() {
       const user = auth.session?.user;
       if (!user || !current) return;
       setBillingName(String(user.user_metadata?.full_name ?? ""));
-      const { data: store } = await db.from("stores").select("slug")
+      const { data: store } = await db.from("stores").select("slug,sales_mode")
         .eq("owner_id", user.id).limit(1).maybeSingle();
-      if (current && store?.slug) setSlug(store.slug);
+      if (current && store?.slug) {
+        setSlug(store.slug);
+        setSalesMode(store.sales_mode === "storefront" ? "storefront" : "catalog");
+      }
     })();
     return () => { current = false; };
   }, [db]);
@@ -97,6 +101,9 @@ function Checkout() {
             minLength={11} maxLength={20} placeholder="Somente dados de teste" required disabled={busy} />
         </label>
         {!slug && <p role="status">Primeiro <a href="/onboarding">configure seu catálogo</a>.</p>}
+        {salesMode === "storefront" && <p role="note">Modalidade selecionada: loja virtual.
+          O checkout Mercado Pago e o frete Melhor Envio ainda não foram homologados;
+          a contratação ficará bloqueada pelo servidor até a liberação oficial.</p>}
         <button className="settings-primary" type="submit" disabled={busy || !slug}>
           {busy ? "Preparando cobrança…" : "Gerar ou recuperar cobrança"} <ArrowRight size={17} aria-hidden="true" />
         </button>
