@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { sections, type Section } from "./navigation";
+import { Appearance } from "./appearance";
 import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, layouts, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
@@ -56,26 +57,27 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
 
   return <>
     <p className="merchant-feedback" role="status">{status}</p>
-    {step === 7 && section !== "visao-geral" && section !== "produtos" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {step === 7 && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {step < 7 && <h1 className="merchant-page-title">Configure sua loja</h1>}
     {!dataReady && <p role="status">Carregando dados da loja…</p>}
     {loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
       <Overview slug={store.slug} products={products} orders={orders} categories={categories} />}
-    {(step < 7 || section === "configuracao") && <section className="card shop-settings" id="configuracao"><h2>{step < 7 ? `Configuração da loja · etapa ${step} de 7` : "Identidade e aparência"}</h2>
+    {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
+      update={values => setTheme(current => ({ ...current, ...values }))} />}
+    {step < 7 && <section className="card shop-settings" id="configuracao"><h2>{`Configuração da loja · etapa ${step} de 7`}</h2>
       <p>Modo de venda: <strong>{store.sales_mode === "storefront" ? "Loja Virtual" : "Catálogo por WhatsApp"}</strong></p>
-      {(step === 2 || step === 7) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
-      {(step === 3 || step === 7) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
-      {(step === 4 || step === 7) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}
-      {(step === 5 || step === 7) && <label>Layout <select value={theme.layout} onChange={e => setTheme({ ...theme, layout: e.target.value as Theme["layout"] })}>{layouts.map(l => <option key={l}>{l}</option>)}</select></label>}
-      {(step === 4 || step === 7) && <fieldset><legend>Banner da vitrine</legend>
+      {(step === 2) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
+      {(step === 3) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
+      {(step === 4) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}
+      {(step === 5) && <label>Layout <select value={theme.layout} onChange={e => setTheme({ ...theme, layout: e.target.value as Theme["layout"] })}>{layouts.map(l => <option key={l}>{l}</option>)}</select></label>}
+      {(step === 4) && <fieldset><legend>Banner da vitrine</legend>
         {theme.banner && <><img className="shop-banner" src={theme.banner} alt="Banner atual" />
           <button type="button" onClick={() => setTheme(current => ({ ...current, banner: undefined }))}>Remover banner</button></>}
         <MediaField db={db} shop={store.id} area="product" onUploaded={([banner]) => setTheme(current => ({ ...current, banner }))} />
       </fieldset>}
       {step < 6 && <button disabled={step === 2 && !theme.name.trim()} onClick={() => void saveTheme(step + 1)}>Salvar e continuar</button>}
-      {step === 7 && <button onClick={() => void publish()}>Publicar alterações</button>}
     </section>}
     {((step >= 5 && step < 7) || (step === 7 && section === "previa")) &&
       <section className="card"><Storefront catalog={catalog} /></section>}

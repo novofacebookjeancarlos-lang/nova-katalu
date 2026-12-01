@@ -28,9 +28,9 @@ async function ready() {
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
       })), user);
       const fixtures = {
-        stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo"}, onboarding_step: 7 }],
+        stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo", segment: "Moda e acessórios", banner: "/atelier/banner.webp"}, onboarding_step: 7 }],
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
-        products: [{id:"p",name:"Vaso",photos:[],price_cents:5000,visible:true,variants:[]}],
+        products: [{id:"p",name:"Vaso",photos:["/atelier/bolsa.webp"],price_cents:5000,visible:true,variants:[]}],
         orders: [], categories: [], customers: [],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
@@ -84,6 +84,19 @@ async function ready() {
       await page.getByRole("heading", { name: "Faturamento", exact: true }).waitFor();
       await page.getByText(/WhatsApp · 1 ·/).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.goto(base + "/painel?secao=configuracao");
+      await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
+      const preview = page.getByRole("complementary", { name: "Prévia da vitrine" });
+      await preview.getByText("Vaso", { exact: true }).waitFor();
+      if (process.env.APPEARANCE_SCREENSHOTS) {
+        await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
+      }
+      await page.getByRole("radio", { name: "Lista", exact: true }).check();
+      assert.equal(await preview.locator("ul").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length), 1);
+      await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
+      await preview.getByText("Nova vitrine", { exact: true }).waitFor();
+      await page.addScriptTag({ content: axe.source });
+      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       for (const [path, label] of [
         ["/painel?secao=clientes", "Nome"],
         ["/painel?secao=configuracao", "Nome"],

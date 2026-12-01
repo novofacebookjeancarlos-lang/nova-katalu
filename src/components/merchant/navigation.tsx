@@ -13,7 +13,7 @@ export const sections = [
   { id: "previa", label: "Minha vitrine", icon: Eye },
   { id: "estoque", label: "Estoque", icon: Warehouse },
   { id: "importar", label: "Importar catálogo", icon: Upload },
-  { id: "configuracao", label: "Configuração da loja", icon: Settings },
+  { id: "configuracao", label: "Aparência", icon: Settings },
 ] as const;
 export type Section = (typeof sections)[number]["id"];
 

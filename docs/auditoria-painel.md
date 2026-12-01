@@ -170,3 +170,9 @@ Leitura dos catálogos do PostgreSQL e inventário de Edge Functions dos dois pr
 | Fora do lançamento | IA, automações internas de WhatsApp, afiliados, white-label, PDV e outros módulos fora do escopo definido na especificação. |
 
 Ordem sugerida para o modo Catálogo: validar papéis e isolamento, completar configurações e relações de catálogo, homologar ciclo SaaS e privacidade, depois ensaiar uma migração com uma loja e comparar produtos, mídia, pedidos, contatos e estado da assinatura. Esta comparação não valida cada política, rotina, integração externa ou backup em execução.
+
+## Aparência do lojista
+
+- Entregue na rota `/painel?secao=configuracao`. A tela separa layout, logo e banner, cor, tipografia e dados da loja. A prévia lateral usa o rascunho e os produtos visíveis. A publicação reutiliza a operação existente (ARQ-03 e ARQ-10).
+- Verificado localmente com Chromium e dados fictícios em 1440 e 390 px. Os testes confirmam a atualização da prévia, a navegação, a ausência de rolagem lateral e de alertas axe na tela. Build, TypeScript e testes de banco também passaram.
+- A prévia é resumida. A reprodução fiel de todos os layouts e a aplicação do padrão às demais telas ficam pendentes.
