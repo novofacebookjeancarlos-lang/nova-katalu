@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { AtelierBag } from "../components/atelier/bag";
 import { AtelierStorefront } from "../components/atelier/storefront";
 import { atelierDemo } from "../lib/atelier-demo";
 import { Storefront } from "../components/storefront";
@@ -29,6 +30,7 @@ function Shop() {
 }
 
 function ShopContent({ catalog, product }: { catalog: Catalog; product?: string }) {
+  const bag = useRef<HTMLDialogElement>(null);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
   const [requestKey, setRequestKey] = useState<string>();
@@ -55,18 +57,35 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
 
   const isAtelier = catalog.theme.layout === "atelier";
   const Layout = isAtelier ? AtelierStorefront : Storefront;
+  function openBag() {
+    if (bag.current && !bag.current.open) bag.current.showModal();
+  }
+  function changeQuantity(id: string, quantity: number) {
+    setCart(current => {
+      if (quantity > 0) return { ...current, [id]: quantity };
+      const { [id]: removed, ...remaining } = current;
+      return remaining;
+    });
+    setRequestKey(undefined);
+    setWhatsapp("");
+    setMessage("");
+  }
   return <main className={isAtelier ? "atelier-page" : "shell"}><Layout key={catalog.slug} catalog={catalog} productId={product}
-    cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={(id, quantity = 1) => {
+    onOpenBag={isAtelier ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={(id, quantity = 1) => {
+      if (busy) return;
       const stock = catalog.products.flatMap(item => item.variants).find(variant => variant.id === id)?.stock ?? 0;
       if ((cart[id] ?? 0) + quantity > stock) {
+        openBag();
         setMessage(`Limite de estoque: ${stock} unidades.`);
         return;
       }
-      setCart({ ...cart, [id]: (cart[id] ?? 0) + quantity });
+      changeQuantity(id, (cart[id] ?? 0) + quantity);
+      openBag();
       setMessage("Produto adicionado à sacola.");
       setRequestKey(undefined);
     }} /><Outlet />
-    <section className={isAtelier ? "card atelier-cart" : "card"} id="carrinho"><h2>Carrinho</h2>
+    {isAtelier ? <AtelierBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} /> :
+    <section className="card" id="carrinho"><h2>Carrinho</h2>
       {Object.entries(cart).map(([id, quantity]) => {
         const p = catalog.products.find(p => p.variants.some(v => v.id === id));
         const v = p?.variants.find(v => v.id === id);
@@ -76,6 +95,6 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
       })}
       {Object.keys(cart).length > 0 ? <form onSubmit={order}><label>Seu nome <input name="buyer" required minLength={2} maxLength={120} /></label><label>Canal <select name="mode"><option value="whatsapp">Pedido pelo WhatsApp</option><option value="online">Compra pela loja</option></select></label><button disabled={busy}>Criar pedido</button></form> : <p>Seu carrinho está vazio.</p>}
       <p role="status">{message}</p>{whatsapp && <a href={whatsapp}>Continuar pelo WhatsApp</a>}
-    </section>
+    </section>}
   </main>;
 }

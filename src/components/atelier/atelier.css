@@ -78,3 +78,49 @@
   .atelier-thumbs button { width: 52px; }
   .atelier-buy { position: sticky; bottom: 0; z-index: 2; background: white; padding: .65rem 0; }
 }
+
+.atelier-header button.atelier-bag { background: #f2f5fc; color: #1f3f85; padding: .55rem .75rem; }
+.atelier-bag span { background: #214fc6; color: white; border-radius: 99px; min-width: 1.35rem; text-align: center; }
+.atelier-card-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: .45rem; margin-top: .75rem; }
+.atelier-card .atelier-card-actions :is(a,button) {
+  display: inline-flex; justify-content: center; align-items: center; gap: .32rem; min-height: 44px;
+  padding: .45rem; border-radius: .4rem; text-align: center; font-size: .78rem;
+}
+.atelier-card-actions a:first-child { color: #126543; background: #e9f7ef; font-weight: 650; }
+.atelier-card-actions svg { flex: none; }
+.atelier-bag-drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; border: 0;
+  width: min(100%, 460px); max-width: none; height: 100dvh; max-height: none;
+  background: #fff; color: #222126; --atelier-blue: #194dd4;
+}
+.atelier-bag-drawer::backdrop { background: rgb(20 25 40 / .45); }
+.atelier-bag-body { display: flex; flex-direction: column; height: 100%; }
+.atelier-bag-header { display: flex; align-items: center; justify-content: space-between; padding: .7rem 1rem; border-bottom: 1px solid #e5e6ea; }
+.atelier-bag-header div { display: flex; align-items: center; gap: .55rem; }
+.atelier-bag-header h2 { margin: 0; }
+.atelier-bag-header span { border-radius: 99px; background: #eef3ff; color: #194394; padding: .12rem .5rem; font-size: .8rem; }
+.atelier-bag-header button, .atelier-stepper button, .atelier-bag-line-total button, .atelier-bag-continue { padding: .4rem; background: transparent; color: #34343b; }
+.atelier-bag-items { flex: 1; overflow-y: auto; padding: 0 1rem 1rem; }
+.atelier-bag-items ul { padding: 0; margin: 0; list-style: none; }
+.atelier-bag-items li { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; gap: .7rem; padding-block: .8rem; border-bottom: 1px solid #e5e6ea; font-size: .87rem; }
+.atelier-bag-photo { width: 68px; height: 80px; overflow: hidden; border-radius: .45rem; background: #eeeae3; }
+.atelier-bag-photo img { width: 100%; height: 100%; object-fit: cover; }
+.atelier-bag-items small { display: block; color: #5b5961; }
+.atelier-stepper { display: inline-flex; align-items: center; gap: .4rem; margin-top: .2rem; }
+.atelier-stepper button { width: 36px; }
+.atelier-bag-line-total { text-align: right; white-space: nowrap; }
+.atelier-bag-line-total button { display: flex; margin-left: auto; }
+.atelier-bag-summary { margin: 0; padding: 1rem; background: #f7f8fa; border-top: 1px solid #e5e6ea; }
+.atelier-bag-summary label { margin-block: .45rem; font-size: .83rem; }
+.atelier-bag-summary .atelier-primary, .atelier-bag-continue { width: 100%; }
+.atelier-bag-subtotal { display: flex; justify-content: space-between; }
+.atelier-bag-empty { display: grid; justify-items: center; gap: .7rem; padding: 3rem 1rem; }
+.atelier-bag-message { margin-block: .75rem; color: #424c64; font-size: .85rem; }
+@media(max-width:700px) {
+  .atelier-card-actions { grid-template-columns: 1fr; }
+  .atelier-bag-summary { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+.atelier-card-actions { align-items: end; }
+.atelier-card-add { min-width: 0; margin: 0; }
+.atelier-card-add :is(select, button) { width: 100%; }
+.atelier-card-add select { min-width: 0; margin-bottom: .35rem; font-size: .75rem; padding-inline: .35rem; }

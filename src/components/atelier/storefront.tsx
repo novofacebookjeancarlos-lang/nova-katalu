@@ -1,14 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Image, Search, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Image, MessageCircle, Search, ShoppingBag } from "lucide-react";
 import { money } from "../../lib/brand";
 import type { Catalog, Product } from "../../lib/catalog";
 import "./atelier.css";
 
-type Props = { catalog: Catalog; productId?: string; onAdd?: (id: string, quantity?: number) => void; cartCount?: number };
+type Props = { catalog: Catalog; productId?: string; onAdd?: (id: string, quantity?: number) => void; cartCount?: number; onOpenBag?: () => void };
 const hasStock = (product: Product) => product.variants.some(variant => variant.stock > 0);
 
-export function AtelierStorefront({ catalog, productId, onAdd, cartCount = 0 }: Props) {
+export function AtelierStorefront({ catalog, productId, onAdd, cartCount = 0, onOpenBag }: Props) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const { theme, products, slug } = catalog;
@@ -29,7 +29,7 @@ export function AtelierStorefront({ catalog, productId, onAdd, cartCount = 0 }: 
             setCategory(name); document.getElementById("atelier-products")?.scrollIntoView();
           }}>{name}</button>)}
       </nav>
-      {onAdd && <a className="atelier-bag" href="#carrinho"><ShoppingBag size={19} aria-hidden="true" /> Sacola <span>{cartCount}</span></a>}
+      {onOpenBag && <button className="atelier-bag" type="button" onClick={onOpenBag}><ShoppingBag size={19} aria-hidden="true" /> Sacola <span>{cartCount}</span></button>}
     </header>
     {productId ? product ? <ProductDetail key={product.id} product={product} home={home} onAdd={onAdd} demo={demo} /> :
       <section className="atelier-inner"><h1>Produto indisponível</h1><a href={home}>Voltar ao catálogo</a></section> : <>
@@ -56,12 +56,12 @@ export function AtelierStorefront({ catalog, productId, onAdd, cartCount = 0 }: 
             <input type="search" aria-label="Buscar produtos" placeholder="Buscar produtos" value={query} onChange={event => setQuery(event.target.value)} />
           </label>
         </div>
-        <ProductGrid products={filtered} slug={slug} demo={demo} />
+        <ProductGrid products={filtered} slug={slug} demo={demo} onAdd={onAdd} phone={theme.whatsapp} />
         {!filtered.length && <p>Nenhum produto encontrado.</p>}
       </section>
     </>}
     {product && <section className="atelier-inner atelier-related">
-      <h2>Você também pode gostar</h2><ProductGrid products={products.filter(item => item.id !== product.id).slice(0, 4)} slug={slug} demo={demo} />
+      <h2>Você também pode gostar</h2><ProductGrid products={products.filter(item => item.id !== product.id).slice(0, 4)} slug={slug} demo={demo} onAdd={onAdd} phone={theme.whatsapp} />
     </section>}
     <footer className="atelier-footer"><strong>{theme.name}</strong><a href={home}>Catálogo</a>
       {theme.whatsapp && /^\d{10,15}$/.test(theme.whatsapp.replace(/\D/g, "")) && <a href={`https://wa.me/${theme.whatsapp.replace(/\D/g, "")}`}>Contato</a>}
@@ -69,7 +69,15 @@ export function AtelierStorefront({ catalog, productId, onAdd, cartCount = 0 }: 
   </div>;
 }
 
-function ProductGrid({ products, slug, demo }: { products: Product[]; slug: string; demo: boolean }) {
+function shareProduct(event: React.MouseEvent<HTMLAnchorElement>, slug: string, product: Product, phone?: string) {
+  const url = new URL(`/loja/${slug}/produto/${product.id}`, window.location.origin);
+  const number = phone?.replace(/\D/g, "") ?? "";
+  const recipient = /^\d{10,15}$/.test(number) ? number : "";
+  const message = recipient ? `Olá! Tenho interesse em ${product.name}. ${url.href}` : `${product.name} · ${url.href}`;
+  event.currentTarget.href = `https://wa.me/${recipient}?text=${encodeURIComponent(message)}`;
+}
+
+function ProductGrid({ products, slug, demo, onAdd, phone }: { products: Product[]; slug: string; demo: boolean; onAdd?: Props["onAdd"]; phone?: string }) {
   return <div className="atelier-grid">{products.map(product => <article className="atelier-card" key={product.id}>
     <Link to="/loja/$slug/produto/$product" params={{ slug, product: product.id }}>
       <div className="atelier-card-media">
@@ -81,6 +89,23 @@ function ProductGrid({ products, slug, demo }: { products: Product[]; slug: stri
       <h3>{product.name}</h3>
     </Link>
     <Price product={product} demo={demo} />
+    {onAdd && <div className="atelier-card-actions">
+      <a href={`https://wa.me/?text=${encodeURIComponent(product.name)}`} target="_blank" rel="noopener noreferrer"
+        aria-label={`Enviar ${product.name} pelo WhatsApp`} onClick={event => shareProduct(event, slug, product, phone)}>
+        <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+      </a>
+      {hasStock(product) ? <form className="atelier-card-add" onSubmit={event => {
+        event.preventDefault();
+        const id = product.variants.length === 1 ? product.variants[0].id : String(new FormData(event.currentTarget).get("variant"));
+        if (product.variants.some(item => item.id === id && item.stock > 0)) onAdd(id);
+      }}>
+        {product.variants.length > 1 && <select name="variant" aria-label={`Escolher opção de ${product.name}`} required defaultValue="">
+          <option value="">Escolha uma opção</option>
+          {product.variants.map(item => <option key={item.id} value={item.id} disabled={!item.stock}>{item.label}{!item.stock ? " · Esgotado" : ""}</option>)}
+        </select>}
+        <button className="atelier-primary" type="submit"><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button>
+      </form> : <button className="atelier-primary" type="button" disabled>Esgotado</button>}
+    </div>}
   </article>)}</div>;
 }
 
