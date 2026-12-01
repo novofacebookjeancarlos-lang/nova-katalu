@@ -435,3 +435,17 @@
 .vr-categories .vr-category-row button {min-height:44px;}
 .vr-categories .vr-category-row .merchant-icon {min-width:44px;max-width:44px;}
 @media(max-width:620px) { .vr-categories .vr-category-row{display:grid;grid-template-columns:minmax(0,1fr) auto;} .vr-categories .vr-category-row label{grid-column:1/-1;min-width:0;} }
+
+
+.merchant-sidebar .merchant-navigation nav {display:grid;gap:0;}
+.merchant-sidebar .merchant-nav-group {display:grid;gap:.18rem;margin-bottom:1.2rem;}
+.merchant-sidebar .merchant-nav-group .merchant-nav-label {margin:.4rem .75rem .55rem;}
+.merchant-sidebar .merchant-account-nav {border-top:1px solid var(--vr-border);padding-top:1rem;}
+.vr-inventory .vr-stock-form {margin:0;}
+.vr-inventory .vr-stock-form fieldset {padding:0;border:0;min-inline-size:0;margin:0;display:grid;gap:1.2rem;}
+.vr-inventory .vr-stock-form label {font-size:.85rem;margin:0;}
+.vr-inventory .vr-stock-form > fieldset > label {max-width:720px;}
+.vr-inventory .vr-stock-form :is(input,select) {width:100%;}
+.vr-inventory .vr-stock-form .form-grid {align-items:start;gap:1rem;}
+.vr-inventory .vr-stock-form button {justify-self:start;}
+@media(max-width:760px) { .merchant-sidebar .merchant-navigation nav {gap:.4rem;} .merchant-sidebar .merchant-nav-group {margin-bottom:.75rem;} }
