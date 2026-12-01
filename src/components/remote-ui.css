@@ -275,3 +275,50 @@
  .vr-settings-side {display:flex;gap:.3rem;overflow-x:auto;position:static;}
  .vr-settings-side a {white-space:nowrap;}
 }
+
+
+/* Merchant home, composed like Remote dashboard references 24–25. */
+.vr-home .merchant-overview-title {margin-bottom:1.2rem;}
+.vr-home .merchant-overview-title h1 {margin:0 0 .35rem;font-size:clamp(1.6rem,2.5vw,2.1rem);}
+.vr-home .merchant-overview-title p {color:var(--vr-subtle);font-size:.88rem;}
+.vr-home .overview-date {color:#788399;font-size:.84rem;}
+.vr-home-notice {display:flex;align-items:flex-start;gap:1rem;padding:.9rem 1.15rem;margin:0 0 1.4rem;
+  background:#fff7e8;border:1px solid #f3deb0;border-radius:6px;color:#725210;}
+.vr-home-notice > svg {flex:none;margin-top:.1rem;color:#b07611;}
+.vr-home-notice > div {flex:1;}
+.vr-home-notice strong {font-size:.87rem;}
+.vr-home-notice p {font-size:.78rem;color:#876b37;margin:.2rem 0 0;}
+.vr-home-notice a {display:flex;align-items:center;gap:.35rem;font-size:.8rem;color:#725210;font-weight:650;white-space:nowrap;}
+.vr-home-top {display:grid;grid-template-columns:minmax(0,1.75fr) minmax(250px,.82fr);gap:1rem;margin-bottom:1rem;align-items:stretch;}
+.vr-home-top .card {margin:0;padding:1.5rem;}
+.vr-home-top h2 {font-size:1.03rem;font-weight:750;letter-spacing:-.025em;margin:0 0 .35rem;}
+.vr-home-top p {color:var(--vr-subtle);font-size:.83rem;line-height:1.6;margin:0;}
+.vr-home-task-list {display:grid;margin-top:1.3rem;}
+.vr-home-task-list a {display:flex;align-items:center;gap:1rem;padding:.88rem 0;text-decoration:none;border-top:1px solid #edf0f5;}
+.vr-home-task-icon {width:40px;height:40px;background:#eff4ff;color:var(--vr-blue);border-radius:8px;display:grid;place-items:center;flex:none;}
+.vr-home-task-list a > span:nth-child(2) {flex:1;min-width:0;}
+.vr-home-task-list a strong,.vr-home-task-list a small {display:block;font-size:.83rem;}
+.vr-home-task-list a strong {color:var(--vr-ink);font-weight:650;}
+.vr-home-task-list a small {font-size:.75rem;color:var(--vr-subtle);margin-top:.2rem;}
+.vr-home-task-list a > svg {color:#a0abc0;flex:none;}
+.vr-home-quick {display:flex;flex-direction:column;align-items:flex-start;}
+.vr-home-quick .button {margin-top:1.6rem;gap:.5rem;}
+.vr-home-highlight {border-top:1px solid var(--vr-border);display:flex;gap:.75rem;align-items:center;width:100%;padding-top:1.1rem;margin-top:auto;}
+.vr-home-highlight img {object-fit:cover;border-radius:6px;}
+.vr-home-highlight strong,.vr-home-highlight small {display:block;font-size:.8rem;}
+.vr-home-highlight small {color:var(--vr-subtle);margin-top:.22rem;}
+.vr-home-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1rem;}
+.vr-home .vr-home-metrics .merchant-metric {grid-template-columns:1fr auto;align-items:start;}
+.vr-home .vr-home-metrics .merchant-metric span {font-size:.84rem;color:var(--vr-subtle);}
+.vr-home .vr-home-metrics .merchant-metric svg {color:var(--vr-blue);}
+.vr-home .vr-home-metrics .merchant-metric strong {font-size:2rem;margin-top:.7rem;}
+.vr-home .vr-home-metrics .merchant-metric small {grid-column:1/-1;color:var(--vr-subtle);}
+.vr-home-orders {margin:0!important;}
+.vr-home-orders .merchant-heading {margin-bottom:1.1rem;}
+.vr-home-orders .merchant-heading h2 {margin:0;}
+.vr-home-orders .merchant-heading a {color:var(--vr-blue);text-decoration:none;font-size:.82rem;font-weight:650;}
+.vr-home-orders .overview-order-labels {border-radius:4px;}
+.vr-home-empty {font-size:.86rem;color:var(--vr-subtle);padding:1.25rem 0 0;}
+@media(max-width:1100px) { .vr-home-top{grid-template-columns:minmax(0,1fr);} .vr-home-quick{min-height:180px;} .vr-home-highlight{margin-top:1.25rem;} }
+@media(max-width:760px) { .vr-home-notice{flex-wrap:wrap;} .vr-home-notice a{margin-left:1.9rem;} .vr-home-metrics{grid-template-columns:1fr 1fr;} .vr-home-metrics .merchant-metric:last-child{grid-column:1/-1;} }
+@media(max-width:450px) { .vr-home-metrics{grid-template-columns:1fr;} .vr-home-metrics .merchant-metric:last-child{grid-column:auto;} }
