@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, Image, MessageCircle, Search, ShoppingBag } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Image, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
 import { money } from "../../lib/brand";
 import type { Catalog, Product } from "../../lib/catalog";
 import "./atelier.css";
@@ -78,7 +78,21 @@ function shareProduct(event: React.MouseEvent<HTMLAnchorElement>, slug: string, 
 }
 
 function ProductGrid({ products, slug, demo, onAdd, phone }: { products: Product[]; slug: string; demo: boolean; onAdd?: Props["onAdd"]; phone?: string }) {
-  return <div className="atelier-grid">{products.map(product => <article className="atelier-card" key={product.id}>
+  const picker = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState<Product>();
+  const [choice, setChoice] = useState("");
+  function quickAdd(product: Product) {
+    if (!onAdd) return;
+    if (product.variants.length === 1 && product.variants[0].stock > 0) {
+      onAdd(product.variants[0].id);
+      return;
+    }
+    setPending(product);
+    setChoice("");
+    picker.current?.showModal();
+  }
+
+  return <><div className="atelier-grid">{products.map(product => <article className="atelier-card" key={product.id}>
     <Link to="/loja/$slug/produto/$product" params={{ slug, product: product.id }}>
       <div className="atelier-card-media">
         {product.photos[0] && <img src={product.photos[0]} alt="" loading="lazy" />}
@@ -90,23 +104,36 @@ function ProductGrid({ products, slug, demo, onAdd, phone }: { products: Product
     </Link>
     <Price product={product} demo={demo} />
     {onAdd && <div className="atelier-card-actions">
+      <button className="atelier-primary" type="button" disabled={!hasStock(product)} onClick={() => quickAdd(product)}>
+        <ShoppingBag size={16} aria-hidden="true" /> {hasStock(product) ? "Adicionar à sacola" : "Esgotado"}
+      </button>
       <a href={`https://wa.me/?text=${encodeURIComponent(product.name)}`} target="_blank" rel="noopener noreferrer"
-        aria-label={`Enviar ${product.name} pelo WhatsApp`} onClick={event => shareProduct(event, slug, product, phone)}>
-        <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+        aria-label={`Enviar ${product.name} pelo WhatsApp`} title="WhatsApp" onClick={event => shareProduct(event, slug, product, phone)}>
+        <MessageCircle size={19} aria-hidden="true" />
       </a>
-      {hasStock(product) ? <form className="atelier-card-add" onSubmit={event => {
-        event.preventDefault();
-        const id = product.variants.length === 1 ? product.variants[0].id : String(new FormData(event.currentTarget).get("variant"));
-        if (product.variants.some(item => item.id === id && item.stock > 0)) onAdd(id);
-      }}>
-        {product.variants.length > 1 && <select name="variant" aria-label={`Escolher opção de ${product.name}`} required defaultValue="">
-          <option value="">Escolha uma opção</option>
-          {product.variants.map(item => <option key={item.id} value={item.id} disabled={!item.stock}>{item.label}{!item.stock ? " · Esgotado" : ""}</option>)}
-        </select>}
-        <button className="atelier-primary" type="submit"><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button>
-      </form> : <button className="atelier-primary" type="button" disabled>Esgotado</button>}
     </div>}
-  </article>)}</div>;
+  </article>)}</div>
+  <dialog ref={picker} className="atelier-quick-add" aria-label="Escolher variação" onClick={event => {
+    if (event.target === event.currentTarget) picker.current?.close();
+  }}>
+    {pending && <div className="atelier-quick-content">
+      <header><h2>Escolher variação</h2><button type="button" aria-label="Fechar" onClick={() => picker.current?.close()}><X size={20} /></button></header>
+      <div className="atelier-quick-product">
+        {pending.photos[0] && <img src={pending.photos[0]} alt="" />}
+        <div><strong>{pending.name}</strong><Price product={pending} override={pending.variants.find(item => item.id === choice)?.price_cents} demo={false} /></div>
+      </div>
+      <fieldset className="atelier-choices"><legend>Opções disponíveis</legend>
+        {pending.variants.map(item => <button key={item.id} type="button" disabled={!item.stock} aria-pressed={choice === item.id}
+          onClick={() => setChoice(item.id)}>{item.label}</button>)}
+      </fieldset>
+      <button type="button" className="atelier-primary atelier-quick-confirm" disabled={!choice} onClick={() => {
+        const item = pending.variants.find(variant => variant.id === choice && variant.stock > 0);
+        if (!item) return;
+        picker.current?.close();
+        onAdd?.(item.id);
+      }}><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button>
+    </div>}
+  </dialog></>;
 }
 
 function Price({ product, override, demo }: { product: Product; override?: number | null; demo: boolean }) {
