@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, CircleHelp, Search, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleHelp, Info, MessageCircle, Search, ShoppingBag } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { readableAccent, type Catalog } from "../../lib/catalog";
 import { whatsappContact } from "./contact";
@@ -18,7 +18,7 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const accent = readableAccent(theme.accent);
   const isStorefront = catalog.sales_mode === "storefront";
   const contact = preview ? undefined : whatsappContact(theme.whatsapp);
-  const productPhone = !preview && catalog.sales_mode !== "storefront" ? theme.whatsapp : undefined;
+  const productPhone = !preview ? theme.whatsapp : undefined;
   const selected = products.find(product => product.id === productId);
   const categories = [...new Set(products.flatMap(product => product.category ? [product.category] : []))];
   const needle = query.trim().toLocaleLowerCase("pt-BR");
@@ -75,6 +75,11 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
         </div>
       </div>
     </>}
+    {isStorefront && !preview && <div className="vs-wrap vs-store-checkout-information" role="status">
+      <Info size={20} aria-hidden="true" />
+      <div><strong>Atendimento para compras</strong><p>O checkout online ainda não está disponível. Explore os produtos e entre em contato com a loja para consultar condições de compra.</p></div>
+      {contact && <a href={contact} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} aria-hidden="true" /> Falar com a loja</a>}
+    </div>}
     {!preview && <footer className="vs-footer"><span>{theme.name}</span>{contact && <a href={contact}>Contato da loja</a>}</footer>}
   </section>;
 }
