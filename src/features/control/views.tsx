@@ -18,7 +18,7 @@ export function Overview({ stores, metrics, events }: ControlData) {
     <dl className="control-metrics">
       <div><dt>Lojas cadastradas</dt><dd>{metrics.stores_total}</dd></div>
       <div><dt>Lojas com assinatura ativa</dt><dd>{metrics.subscriptions_active}</dd></div>
-      <div><dt>Receita paga nos últimos 30 dias</dt><dd>{money(metrics.paid_revenue_30d_cents)}</dd></div>
+      <div><dt>Cobranças reconhecidas como pagas nos últimos 30 dias</dt><dd>{money(metrics.paid_revenue_30d_cents)}</dd></div>
     </dl>
     <section className="control-activity"><h2>Últimas ações administrativas</h2>
       <History events={events.slice(0, 5)} stores={stores} />
