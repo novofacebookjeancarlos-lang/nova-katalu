@@ -27,7 +27,7 @@ export function ProductTile({ product, slug, preview, onAdd, phone }: {
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}.`);
   return <article className="vs-tile">
     <div className="vs-tile-image">
-      <ProductImage src={product.photos[0]} />
+      {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver detalhes de ${product.name}`}><ProductImage src={product.photos[0]} /></Link>}
       {!available && <span className="vs-badge">Esgotado</span>}
     </div>
     <div className="vs-tile-body">
@@ -36,9 +36,9 @@ export function ProductTile({ product, slug, preview, onAdd, phone }: {
       <Price product={product} />
       {!preview && (onAdd || contact) && <div className="vs-actions">
         {onAdd && available && (single ?
-          <button type="button" className="vs-secondary" aria-label={`Adicionar ${product.name} à sacola`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> Adicionar</button> :
-          <Link className="vs-secondary" to="/loja/$slug/produto/$product" params={params} aria-label={`Escolher variação de ${product.name}`}>Escolher variação</Link>)}
-        {contact && <a className="vs-secondary" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`Consultar ${product.name} pelo WhatsApp`}><MessageCircle size={17} aria-hidden="true" /></a>}
+          <button type="button" className="vs-secondary" aria-label={`Adicionar ${product.name} à sacola`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button> :
+          <Link className="vs-secondary" to="/loja/$slug/produto/$product" params={params} aria-label={`Escolher variação de ${product.name}`}>Selecionar opções</Link>)}
+        {contact && <a className="vs-secondary" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`Enviar ${product.name} pelo WhatsApp`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
       </div>}
     </div>
   </article>;
@@ -81,7 +81,7 @@ export function ProductDetail({ product, onAdd, phone }: { product: Product; onA
           <ShoppingBag size={18} aria-hidden="true" /> {max ? "Adicionar ao carrinho" : "Indisponível"}
         </button>
       </div>}
-      {contact && <a className="vs-secondary" href={contact} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Consultar pelo WhatsApp</a>}
+      {contact && <a className="vs-secondary" href={contact} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Enviar produto pelo WhatsApp</a>}
     </div>
   </article>;
 }
