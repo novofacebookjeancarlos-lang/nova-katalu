@@ -41,8 +41,11 @@ async function ready() {
       await page.goto(base + "/painel");
       await page.getByRole("heading",{name:"Visão geral"}).waitFor();
       await page.addScriptTag({content:axe.source});
-      const violations = await page.evaluate(async () => (await axe.run()).violations.map(item=>item.id));
-      assert.deepEqual(violations, []);
+      const violations = await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+        id: item.id, nodes: item.nodes.map(node => ({ target: node.target, failure: node.failureSummary }))
+      })));
+      if (violations.length) console.error("Accessibility findings:", JSON.stringify(violations));
+      assert.deepEqual(violations.map(item => item.id), []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.getByRole("link",{name:"Novo produto"}).click();
       await page.getByRole("heading",{name:"Novo produto"}).waitFor();
