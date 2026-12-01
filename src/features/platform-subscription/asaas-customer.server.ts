@@ -62,15 +62,29 @@ export async function getOrCreateAsaasCustomer(
   if (!claim) throw new Error("Cadastro em conciliação. Verifique a referência antes de repetir.");
 
   // NÃO liberar a reserva se a resposta for incerta: o Asaas pode ter criado.
-  const created = await asaas<Customer>("/customers", {
-    method: "POST",
-    body: JSON.stringify({
-      name: identity.name.trim(),
-      cpfCnpj: normalizeDocument(identity.cpfCnpj),
-      email: identity.email.trim(),
-      externalReference: storeId,
-    }),
-  });
+  let created: Customer;
+  try {
+    created = await asaas<Customer>("/customers", {
+      method: "POST",
+      body: JSON.stringify({
+        name: identity.name.trim(),
+        cpfCnpj: normalizeDocument(identity.cpfCnpj),
+        email: identity.email.trim(),
+        externalReference: storeId,
+      }),
+    });
+  } catch (cause) {
+    // Uma rejeição explícita de validação (4xx) não cria o pagador.
+    // Timeout, 5xx ou resposta ambígua mantêm a reserva para conciliação.
+    if (cause instanceof Error && /^Asaas respondeu HTTP (400|422)\.$/.test(cause.message)) {
+      const { error: releaseError } = await db.from("subscriptions")
+        .update({ customer_creating_since: null })
+        .eq("store_id", storeId).is("customer_ref", null);
+      if (releaseError) throw releaseError;
+      throw new Error("Dados de faturamento recusados pelo Asaas Sandbox.");
+    }
+    throw cause;
+  }
   const customerId = verified(created, storeId);
   await saveCustomer(db, storeId, customerId);
   return customerId;
