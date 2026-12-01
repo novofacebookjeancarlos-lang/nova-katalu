@@ -29,6 +29,10 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     insert into products(id,store_id,name,price_cents,visible) values('${product}','${shop}','Vaso',3000,true);
     insert into variants(id,store_id,product_id,label,stock) values('${variant}','${shop}','${product}','Areia',3);
     set role authenticated; select set_config('request.jwt.claim.sub','${other}',false);`);
+  assert.equal((await db.query("select count(*)::int as n from store_members")).rows[0].n,1);
+  assert.equal((await db.query("select has_store_role($1,array['owner']) as access",[second])).rows[0].access,true);
+  assert.equal((await db.query("select has_store_role($1,array['owner']) as access",[shop])).rows[0].access,false);
+  await assert.rejects(db.query("insert into store_members(store_id,user_id,role) values($1,$2,'owner')",[shop,other]), /permission denied|row-level/);
   await assert.rejects(
     db.query("insert into stores(owner_id,slug) values($1,'segunda-loja')", [other]),
     /duplicate key/,
