@@ -29,6 +29,22 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     insert into products(id,store_id,name,price_cents,visible) values('${product}','${shop}','Vaso',3000,true);
     insert into variants(id,store_id,product_id,label,stock) values('${variant}','${shop}','${product}','Areia',3);
     set role authenticated; select set_config('request.jwt.claim.sub','${other}',false);`);
+  assert.equal((await db.query("select count(*)::int as n from store_members")).rows[0].n,1);
+  assert.equal((await db.query("select has_store_role($1,array['owner']) as access",[second])).rows[0].access,true);
+  assert.equal((await db.query("select has_store_role($1,array['owner']) as access",[shop])).rows[0].access,false);
+  await assert.rejects(db.query("insert into store_members(store_id,user_id,role) values($1,$2,'owner')",[shop,other]), /permission denied|row-level/);
+  await assert.rejects(db.query("select * from commerce_connections"), /permission denied/);
+  await assert.rejects(db.query("select * from commerce_oauth_attempts"), /permission denied/);
+  await assert.rejects(db.query("select * from commerce_connection_status($1)", [shop]), /privilege/);
+  assert.deepEqual((await db.query("select * from commerce_connection_status($1)", [second])).rows, []);
+  await assert.rejects(
+    db.query("insert into stores(owner_id,slug) values($1,'segunda-loja')", [other]),
+    /duplicate key/,
+  );
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /indisponível/);
+  await db.query("select choose_store_sales_mode($1,'storefront')", [second]);
+  assert.equal((await db.query("select sales_mode from stores where id=$1",[second])).rows[0].sales_mode, "storefront");
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'invalid')", [second]), /inválida/);
   await assert.rejects(db.query(`insert into storage.objects values('vitrina-media','${shop}/product/cross-tenant.webp')`), /row-level/);
   await db.query(`insert into storage.objects values('vitrina-media','${second}/product/owned.webp')`);
   assert.equal((await db.query("select id from products")).rows.length, 0);
@@ -68,8 +84,25 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.deepEqual((await db.query("select name,visible from products where sku='BRUMA'")).rows, [{ name: "Bruma", visible: false }]);
   await assert.rejects(db.query(`select publish_store('${shop}')`), /Confirme/);
   await db.exec("reset role");
+  const claimCustomer = () => db.query(`update subscriptions
+    set customer_creating_since = now()
+    where store_id = $1 and customer_ref is null
+      and customer_creating_since is null returning store_id`, [shop]);
+  assert.equal((await claimCustomer()).rows.length, 1);
+  assert.equal((await claimCustomer()).rows.length, 0, "reserva duplicada de pagador");
+  await db.exec("update subscriptions set customer_creating_since = null");
   const settle = (event, outcome, moment = observation) => db.query("select apply_billing_snapshot($1,'sub_test','pay_test',2990,$2,$3,$4)", [event, date, outcome, moment]);
   await settle("paid","paid");
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /assinatura iniciada|pré-configuração/i);
+  await db.exec("reset role");
+  const expectedExpiry = (await db.query("select (($1::date + interval '1 month')::date - 1) as last_day", [date])).rows[0].last_day;
+  assert.equal(
+    new Date((await db.query("select paid_until from subscriptions where store_id=$1", [shop])).rows[0].paid_until).getTime(),
+    new Date(expectedExpiry).getTime(),
+  );
+  // O último dia pago ainda é um dia válido; usa a data de negócio do banco.
+  await db.exec("update subscriptions set paid_until = (now() at time zone 'America/Sao_Paulo')::date");
   await settle("paid","paid");
   await settle("late","late");
   assert.equal((await db.query("select status from subscriptions")).rows[0].status,"active");
@@ -81,6 +114,18 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal(published.sales_mode, "catalog");
   assert.equal(published.theme.layout,"editorial");
   assert.equal(published.products[0].variants[0].stock,3);
+  // Vigência inclusiva: vitrine disponível no último dia, indisponível no dia seguinte.
+  await db.exec(`reset role; update subscriptions
+    set paid_until = (now() at time zone 'America/Sao_Paulo')::date
+    where store_id = '${shop}'; set role anon;`);
+  assert.notEqual((await read()).rows[0].catalog, null);
+  await db.exec(`reset role; update subscriptions
+    set paid_until = (now() at time zone 'America/Sao_Paulo')::date - 1
+    where store_id = '${shop}'; set role anon;`);
+  assert.equal((await read()).rows[0].catalog, null);
+  await db.exec(`reset role; update subscriptions
+    set paid_until = (now() at time zone 'America/Sao_Paulo')::date + 30
+    where store_id = '${shop}'; set role anon;`);
   const order = mode => db.query("select submit_order($1,$2,$3,'Cliente Teste',$4) as id",[shop,request,mode,JSON.stringify([{variant_id:variant,quantity:2}])]);
   await assert.rejects(order("online"), /Canal de pedido indisponível/);
   await db.exec("reset role");
@@ -134,8 +179,12 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [other]);
   await assert.rejects(cancel(whats.rows[0].id), /indisponível/);
   await assert.rejects(db.query(`select control_store_status('${shop}',true,'Teste sem papel')`), /privilege/i);
+  await assert.rejects(db.query("select * from control_metrics()"), /privilege/i);
   await db.exec(`reset role; insert into platform_admins(user_id) values('${other}'); set role authenticated;`);
+  const getMetrics = () => db.query("select stores_total::int as stores_total, subscriptions_active::int as active, paid_revenue_30d_cents::int as revenue from control_metrics()");
+  assert.deepEqual((await getMetrics()).rows, [{ stores_total: 2, active: 1, revenue: 2990 }]);
   await db.query(`select control_store_status('${shop}',true,'Suspensão de teste')`);
+  assert.equal((await getMetrics()).rows[0].active, 0);
   assert.equal((await read()).rows[0].catalog,null);
   await db.query(`select control_store_status('${shop}',false,'Reativação de teste')`);
   assert.equal((await read()).rows[0].catalog.theme.name,"Loja A");

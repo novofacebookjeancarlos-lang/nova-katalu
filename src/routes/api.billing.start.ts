@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, type Charge } from "../lib/asaas.server";
+import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
+import { validBillingIdentity } from "../features/platform-subscription/billing-document";
+import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 
 type RemoteSubscription = { id: string; customer: string; externalReference: string };
 const respond = (status: number, message: string, invoice?: string) => Response.json({ message, invoice }, { status, headers: { "Cache-Control": "no-store" } });
@@ -12,27 +15,51 @@ export const Route = createFileRoute("/api/billing/start")({
       const db = adminDb();
       const { data: session } = await db.auth.getUser(token);
       if (!session.user) return respond(401, "Entre para continuar.");
-      const { slug, customerId } = await request.json();
-      if (typeof slug !== "string" || typeof customerId !== "string" || !/^cus_[a-zA-Z0-9_]+$/.test(customerId)) return respond(400, "Informe a loja e o cliente sandbox.");
-      const { data: shop } = await db.from("stores").select("id").eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
-      if (!shop) return respond(404, "Loja não encontrada no seu painel.");
-      const customer = await asaas<{ id: string; externalReference?: string }>(`/customers/${customerId}`);
-      if (customer.id !== customerId || customer.externalReference !== shop.id) return respond(409, "Vincule o cliente fictício ao UUID da loja no Asaas sandbox.");
-      const cents = Number(process.env.MONTHLY_CENTS ?? 2990);
-      if (!Number.isSafeInteger(cents) || cents <= 0) return respond(503, "Preço de teste inválido.");
+      if (!session.user.email || !session.user.email_confirmed_at)
+        return respond(403, "Confirme seu endereço de e-mail antes de contratar.");
+      const body = await request.json().catch(() => null);
+      const { slug, billingName, cpfCnpj } = body ?? {};
+      if (typeof slug !== "string" || typeof billingName !== "string" ||
+          typeof cpfCnpj !== "string" || !session.user.email)
+        return respond(400, "Informe o nome, CPF/CNPJ e seu catálogo.");
+      const identity = { name: billingName, cpfCnpj, email: session.user.email };
+      if (!validBillingIdentity(identity)) return respond(400, "Dados de faturamento inválidos.");
+      const { data: shop } = await db.from("stores").select("id,onboarding_step,sales_mode")
+        .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
+      if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
+      if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
+      let cents: number;
+      try {
+        cents = amountForSalesMode(shop.sales_mode);
+      } catch (cause) {
+        return respond(409, cause instanceof Error ? cause.message : "Plano indisponível.");
+      }
       const { error: upsertError } = await db.from("subscriptions").upsert({ store_id: shop.id, monthly_cents: cents }, { onConflict: "store_id", ignoreDuplicates: true });
       if (upsertError) throw upsertError;
       const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).single();
       if (readError) throw readError;
       if (local.canceled_at) return respond(409, "Assinatura cancelada. A reativação ainda exige operação assistida.");
-      if (local.customer_ref && local.customer_ref !== customerId) return respond(409, "Esta loja já tem um cliente de cobrança vinculado.");
+      if (local.monthly_cents !== cents) {
+        if (local.provider_id || local.paid_until || local.status !== "pending")
+          return respond(409, "Preço da assinatura divergente. Conciliação necessária antes de cobrar.");
+        const { data: updated, error: priceError } = await db.from("subscriptions")
+          .update({ monthly_cents: cents }).eq("store_id", shop.id)
+          .is("provider_id", null).is("paid_until", null).eq("status", "pending")
+          .select("monthly_cents").maybeSingle();
+        if (priceError || !updated)
+          return respond(409, "A assinatura mudou durante a contratação. Consulte novamente.");
+        local.monthly_cents = updated.monthly_cents;
+      }
+      const customerId = await getOrCreateAsaasCustomer(db, shop.id, identity);
+      if (local.customer_ref && local.customer_ref !== customerId) return respond(409, "Pagador inconsistente; conciliação necessária.");
 
       let provider = local.provider_id as string | null;
       if (!provider) {
         const reference = `vitrina-${shop.id}`;
-        const found = await asaas<{ data: RemoteSubscription[] }>(`/subscriptions?externalReference=${reference}&customer=${customerId}&limit=10`);
+        const found = await asaas<{ data: RemoteSubscription[]; hasMore?: boolean }>(`/subscriptions?externalReference=${reference}&customer=${customerId}&limit=100`);
         const matching = found.data.filter(item => item.externalReference === reference && item.customer === customerId);
-        if (matching.length > 1) return respond(409, "Mais de uma assinatura no provedor. Concilie antes de continuar.");
+        if (found.hasMore || matching.length > 1)
+          return respond(409, "Busca incompleta ou assinaturas duplicadas no Asaas. Conciliação necessária.");
         provider = matching[0]?.id ?? null;
         if (!provider) {
           // A claimed POST with unknown outcome is recovered by reference on retry.
@@ -51,6 +78,10 @@ export const Route = createFileRoute("/api/billing/start")({
       const payments = await asaas<{ data: Charge[] }>(`/subscriptions/${provider}/payments?limit=20`);
       const invoice = payments.data.find(p => p.status === "PENDING" || p.status === "OVERDUE")?.invoiceUrl;
       return respond(200, invoice ? "Cobrança sandbox disponível." : "Assinatura localizada. Confira a confirmação no painel.", invoice);
-    } catch { return respond(503, "O checkout de teste está indisponível ou em conciliação."); }
+    } catch (cause) {
+      if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas Sandbox.")
+        return respond(422, cause.message);
+      return respond(503, "O checkout de teste está indisponível ou em conciliação.");
+    }
   } } },
 });

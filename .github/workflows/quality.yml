@@ -1,5 +1,10 @@
 name: Qualidade
 
+# Evita dezenas de builds e navegadores simultâneos a cada novo commit.
+concurrency:
+  group: qualidade-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-commerce-v2
+  cancel-in-progress: true
+
 on:
   pull_request:
   push:
@@ -15,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -22,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: node scripts/check-architecture.mjs
       - run: npm test
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs

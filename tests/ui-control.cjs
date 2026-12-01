@@ -31,11 +31,16 @@ async function ready() {
       const events = [];
       let admin = true;
       let registryReads = 0;
+      let metricsReads = 0;
       const mutations = [];
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if (key === "is_platform_admin") return route.fulfill({ json: admin });
         if (key === "control_stores") { registryReads++; return route.fulfill({ json: [store] }); }
+        if (key === "control_metrics") { metricsReads++; return route.fulfill({ json: [{
+          stores_total: 1, subscriptions_active: store.suspended_at ? 0 : 1,
+          paid_revenue_30d_cents: 5000, paid_charges_30d: 1,
+        }] }); }
         if (key === "billing_charges") return route.fulfill({ json: [{ provider_payment_id: "fixture-charge", store_id: store.id, amount_cents: 5000, status: "paid", due_on: "2026-12-01" }] });
         if (key === "admin_events") return route.fulfill({ json: events });
         if (key === "control_store_status") {
@@ -93,10 +98,12 @@ async function ready() {
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/design-system-${width}.png`,fullPage:true});
       admin = false;
       const readsBeforeDenial = registryReads;
+      const metricsBeforeDenial = metricsReads;
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Acesso reservado a administradores" }).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-acesso-negado-${width}.png`,fullPage:true});
       assert.equal(registryReads, readsBeforeDenial);
+      assert.equal(metricsReads, metricsBeforeDenial, "RPC global não pode ser chamada sem papel admin");
       await page.close();
       console.log(`Control ${width}px: navegação, acessibilidade, busca, suspensão, auditoria e acesso negado`);
     }

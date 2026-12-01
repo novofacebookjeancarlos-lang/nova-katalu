@@ -1,0 +1,67 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { randomState, stateDigest, seal, unseal, challenge } from "../src/features/commerce/oauth-crypto.server.ts";
+import { authorizationUrl, exchangeAuthorizationCode } from "../src/features/commerce/oauth-providers.server.ts";
+
+const shop = "10000000-0000-4000-8000-000000000001";
+const other = "10000000-0000-4000-8000-000000000002";
+const secret = randomBytes(32).toString("base64");
+const env = {
+  INTEGRATIONS_ENCRYPTION_KEY: secret,
+  MP_CLIENT_ID: "111", MP_CLIENT_SECRET: "mp-secret",
+  MP_REDIRECT_URI: "https://app.example.test/api/integrations/callback",
+  ME_CLIENT_ID: "222", ME_CLIENT_SECRET: "me-secret",
+  ME_REDIRECT_URI: "https://app.example.test/api/integrations/callback",
+  ME_USER_AGENT: "Katalu Tests (contato@example.test)",
+};
+const old = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
+
+test("OAuth: state imprevisível e tokens criptografados por loja e provedor", () => {
+  Object.assign(process.env, env);
+  try {
+    const a = randomState();
+    assert.notEqual(randomState(), a);
+    assert.equal(stateDigest(a).length, 64);
+    assert.equal(challenge(a).length, 43);
+    const ciphertext = seal("access_token_super_secreto", shop, "mercadopago");
+    assert.ok(!ciphertext.includes("access_token"));
+    assert.equal(unseal(ciphertext, shop, "mercadopago"), "access_token_super_secreto");
+    assert.throws(() => unseal(ciphertext, other, "mercadopago"));
+    assert.throws(() => unseal(ciphertext, shop, "melhorenvio"));
+  } finally {
+    for (const [key, value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("OAuth: autorização por provedor e troca de código usam callback estático", async () => {
+  Object.assign(process.env, env);
+  const originalFetch = globalThis.fetch;
+  try {
+    const state = randomState();
+    const verifier = randomState();
+    const mp = new URL(authorizationUrl("mercadopago", state, verifier));
+    assert.equal(mp.host, "auth.mercadopago.com");
+    assert.equal(mp.searchParams.get("state"), state);
+    assert.equal(mp.searchParams.get("code_challenge"), challenge(verifier));
+    const me = new URL(authorizationUrl("melhorenvio", state, verifier));
+    assert.equal(me.host, "sandbox.melhorenvio.com.br");
+    assert.match(me.searchParams.get("scope") ?? "", /shipping-calculate/);
+    globalThis.fetch = async (url, init) => {
+      assert.equal(String(url), "https://sandbox.melhorenvio.com.br/oauth/token");
+      assert.match(init.headers["User-Agent"], /contato@example.test/);
+      const body = JSON.parse(init.body);
+      assert.equal(body.code, "test-code");
+      assert.equal(body.redirect_uri, env.ME_REDIRECT_URI);
+      return Response.json({ access_token: "test-access", refresh_token: "test-refresh", expires_in: 2592000 });
+    };
+    assert.equal((await exchangeAuthorizationCode("melhorenvio", "test-code", verifier)).refresh_token, "test-refresh");
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});

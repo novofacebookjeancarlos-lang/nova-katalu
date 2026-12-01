@@ -37,7 +37,7 @@ export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean })
     try {
       const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session));
       if (result.kind === "panel") {
-        window.location.replace(admin ? "/control" : "/painel");
+        window.location.replace(admin ? "/control" : modo === "cadastro" ? "/onboarding" : "/painel");
       } else if (result.kind === "confirmation") {
         setPendingEmail(result.email);
         setNotice({ message: "Enviamos um link de confirmação. Abra o e-mail para continuar." });

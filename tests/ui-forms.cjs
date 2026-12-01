@@ -51,6 +51,15 @@ async function ready() {
       };
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
+        if (key === "stores" && route.request().method() === "POST") {
+          const payload = route.request().postDataJSON();
+          fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
+          return route.fulfill({ status: 201, body: "", headers: { "content-type": "application/json" } });
+        }
+        if (key === "choose_store_sales_mode") {
+          fixtures.stores[0].sales_mode = route.request().postDataJSON().mode;
+          return route.fulfill({ json: null });
+        }
         if (key === "stores" && route.request().method() === "PATCH") {
           Object.assign(fixtures.stores[0], route.request().postDataJSON());
           return route.fulfill({ status: 204 });
@@ -65,17 +74,55 @@ async function ready() {
       await page.getByRole("heading",{name:"Visão geral"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/painel-${width}.png`, fullPage: true});
       await page.addScriptTag({content:axe.source});
-      const violations = await page.evaluate(async () => (await axe.run()).violations.map(item=>item.id));
+      const violations = await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+        id: item.id, targets: item.nodes.map(node => ({ target: node.target, summary: node.failureSummary }))
+      })));
       assert.deepEqual(violations, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const createStore = page.getByRole("button", { name: "Nova loja", exact: true });
-      await createStore.click();
-      const createDialog = page.getByRole("dialog", { name: "Criar loja" });
-      await createDialog.waitFor();
-      assert.equal(await createDialog.getByRole("textbox").evaluate(element => document.activeElement === element), true);
-      await page.keyboard.press("Escape");
-      await createDialog.waitFor({ state: "hidden" });
-      assert.equal(await createStore.evaluate(element => document.activeElement === element), true);
+      // Um lojista com catálogo existente não vê ação para criar outra loja.
+      assert.equal(await page.getByRole("link", { name: "Configurar meu catálogo" }).count(), 0);
+      assert.equal(await page.getByRole("combobox", { name: "Trocar loja" }).count(), 0);
+      // Conta nova vai para onboarding próprio, nunca para botão de criar loja no painel.
+      const existingStores = fixtures.stores;
+      fixtures.stores = [];
+      await page.reload();
+      await page.getByRole("heading", { name: "Comece pelo seu catálogo" }).waitFor();
+      const brand = page.getByRole("textbox", { name: "Nome da sua marca" });
+      await brand.fill("Ateliê Aurora");
+      await page.getByText("/loja/atelie-aurora").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Continuar a configuração" }).isEnabled(), true);
+      await page.getByRole("button", { name: "Continuar a configuração" }).click();
+      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      assert.equal(fixtures.stores[0].slug, "atelie-aurora");
+      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
+      fixtures.stores = existingStores;
+      // O onboarding deve permanecer editável antes do pagamento.
+      const oldStep = fixtures.stores[0].onboarding_step;
+      const existingSubscriptions = fixtures.subscriptions;
+      fixtures.stores[0].onboarding_step = 2;
+      fixtures.subscriptions = [];
+      await page.reload();
+      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      await page.locator('.onboarding-choice:has(input[name="sales-mode"][value="storefront"])').click();
+      await page.locator(".onboarding-sales-mode strong").getByText("Loja virtual", { exact: true }).waitFor();
+      assert.equal(fixtures.stores[0].sales_mode, "storefront");
+      await page.locator('.onboarding-choice:has(input[name="sales-mode"][value="catalog"])').click();
+      await page.locator(".onboarding-sales-mode strong").getByText("Catálogo por WhatsApp", { exact: true }).waitFor();
+      assert.equal(fixtures.stores[0].sales_mode, "catalog");
+      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
+      // Na etapa final sem pagamento, não pode editar/publicar produtos,
+      // mas deve existir um caminho explícito para contratar a assinatura.
+      fixtures.stores[0].onboarding_step = 6;
+      await page.reload();
+      await page.getByRole("heading", { name: "Configuração salva. Escolha sua assinatura" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Contratar assinatura" }).getAttribute("href"), "/checkout");
+      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
+      fixtures.stores[0].onboarding_step = oldStep;
+      fixtures.subscriptions = existingSubscriptions;
+      await page.reload();
+      await page.getByRole("heading", { name: "Visão geral" }).waitFor();
+      // Scripts injetados via addScriptTag não sobrevivem à navegação.
+      await page.addScriptTag({ content: axe.source });
       await page.getByRole("link",{name:"Novo produto"}).click();
       await page.getByRole("heading",{name:"Novo produto"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/editor-produto-${width}.png`, fullPage: true});

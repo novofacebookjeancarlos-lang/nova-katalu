@@ -32,7 +32,7 @@ export async function submitCredentials(
       if (fullName.length < 2) return failure("Informe seu nome com pelo menos dois caracteres.");
       const { data, error } = await db.auth.signUp({
         email, password,
-        options: { emailRedirectTo: `${origin}/painel`, data: { full_name: fullName } },
+        options: { emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName } },
       });
       if (error?.code === "weak_password") return failure("Escolha uma senha mais forte e tente novamente.");
       if (error) return failure("Não foi possível criar a conta. Confira os dados e tente novamente.");

@@ -2,6 +2,9 @@
 
 ## Fonte obrigatória
 
+Leia também [Plano de ação e execução](docs/plano-acao-execucao.md). Decisões vigentes para a v1: uma conta de lojista tem uma única loja; `paid_until` inclui o dia de vencimento no fuso de São Paulo; a criação da loja faz parte da jornada de cadastro/pré-configuração. As instruções históricas de múltiplas lojas são referência para evolução futura, não autorização para oferecer troca/criação de lojas no painel. A publicação em produção requer homologação e validação explícita.
+
+
 Antes de planejar ou alterar código, leia [Katálu 2.0 — Especificação de construção](docs/especificacao-katalu-2.md), incluindo as decisões de aplicação. Use-a junto das regras aqui. Em caso de conflito, registre a divergência antes de alterar um contrato em uso.
 
 - Trabalhe na ordem da seção 18, começando por fundação e estrutura. A auditoria existente registra as capacidades já entregues e suas pendências.

@@ -1,0 +1,38 @@
+/* Estrutura básica do painel; independente do fluxo de criação do catálogo. */
+.merchant-workspace {
+  display: grid;
+  grid-template-columns: minmax(13.5rem, 16rem) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--canvas);
+}
+.merchant-sidebar {
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 0 1rem 1rem;
+  max-height: 100dvh;
+  overflow: auto;
+}
+.merchant-navigation nav :is(a, button) {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+  background: transparent;
+}
+.merchant-nav-label { display: block; }
+.merchant-content .merchant-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .merchant-workspace { grid-template-columns: minmax(0, 1fr); }
+  .merchant-sidebar { max-height: none; overflow: visible; }
+  .merchant-sidebar:has(.merchant-navigation[data-expanded="true"]) {
+    max-height: 75dvh;
+    overflow: auto;
+  }
+}

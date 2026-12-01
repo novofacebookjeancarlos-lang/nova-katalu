@@ -15,6 +15,7 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContaRouteImport } from './routes/conta'
 import { Route as ControlRouteImport } from './routes/control'
 import { Route as PainelRouteImport } from './routes/painel'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
@@ -23,6 +24,9 @@ import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as ApiBillingReconcileRouteImport } from './routes/api.billing.reconcile'
 import { Route as ApiBillingStartRouteImport } from './routes/api.billing.start'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api.billing.webhook'
+import { Route as ApiIntegrationsStartRouteImport } from './routes/api.integrations.start'
+import { Route as ApiIntegrationsCallbackRouteImport } from './routes/api.integrations.callback'
+import { Route as ApiIntegrationsDisconnectRouteImport } from './routes/api.integrations.disconnect'
 import { Route as LojaSlugProdutoProductRouteImport } from './routes/loja.$slug.produto.$product'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +57,11 @@ const ControlRoute = ControlRouteImport.update({
 const PainelRoute = PainelRouteImport.update({
   id: '/painel',
   path: '/painel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
@@ -95,6 +104,21 @@ const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
   path: '/api/billing/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiIntegrationsStartRoute = ApiIntegrationsStartRouteImport.update({
+  id: '/api/integrations/start',
+  path: '/api/integrations/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiIntegrationsCallbackRoute = ApiIntegrationsCallbackRouteImport.update({
+  id: '/api/integrations/callback',
+  path: '/api/integrations/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiIntegrationsDisconnectRoute = ApiIntegrationsDisconnectRouteImport.update({
+  id: '/api/integrations/disconnect',
+  path: '/api/integrations/disconnect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LojaSlugProdutoProductRoute = LojaSlugProdutoProductRouteImport.update({
   id: '/produto/$product',
   path: '/produto/$product',
@@ -108,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
@@ -116,6 +141,9 @@ export interface FileRoutesByFullPath {
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
+  '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/loja/$slug/produto/$product': typeof LojaSlugProdutoProductRoute
 }
 export interface FileRoutesByTo {
@@ -125,6 +153,7 @@ export interface FileRoutesByTo {
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
@@ -133,6 +162,9 @@ export interface FileRoutesByTo {
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
+  '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/loja/$slug/produto/$product': typeof LojaSlugProdutoProductRoute
 }
 export interface FileRoutesById {
@@ -143,6 +175,7 @@ export interface FileRoutesById {
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/painel': typeof PainelRoute
+  '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
@@ -151,6 +184,9 @@ export interface FileRoutesById {
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
+  '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/loja/$slug/produto/$product': typeof LojaSlugProdutoProductRoute
 }
 export interface FileRouteTypes {
@@ -162,6 +198,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/control'
     | '/painel'
+    | '/onboarding'
     | '/privacidade'
     | '/termos'
     | '/api/media'
@@ -170,6 +207,9 @@ export interface FileRouteTypes {
     | '/api/billing/reconcile'
     | '/api/billing/start'
     | '/api/billing/webhook'
+    | '/api/integrations/start'
+    | '/api/integrations/callback'
+    | '/api/integrations/disconnect'
     | '/loja/$slug/produto/$product'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -179,6 +219,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/control'
     | '/painel'
+    | '/onboarding'
     | '/privacidade'
     | '/termos'
     | '/api/media'
@@ -187,6 +228,9 @@ export interface FileRouteTypes {
     | '/api/billing/reconcile'
     | '/api/billing/start'
     | '/api/billing/webhook'
+    | '/api/integrations/start'
+    | '/api/integrations/callback'
+    | '/api/integrations/disconnect'
     | '/loja/$slug/produto/$product'
   id:
     | '__root__'
@@ -196,6 +240,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/control'
     | '/painel'
+    | '/onboarding'
     | '/privacidade'
     | '/termos'
     | '/api/media'
@@ -204,6 +249,9 @@ export interface FileRouteTypes {
     | '/api/billing/reconcile'
     | '/api/billing/start'
     | '/api/billing/webhook'
+    | '/api/integrations/start'
+    | '/api/integrations/callback'
+    | '/api/integrations/disconnect'
     | '/loja/$slug/produto/$product'
   fileRoutesById: FileRoutesById
 }
@@ -214,6 +262,7 @@ export interface RootRouteChildren {
   ContaRoute: typeof ContaRoute
   ControlRoute: typeof ControlRoute
   PainelRoute: typeof PainelRoute
+  OnboardingRoute: typeof OnboardingRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   TermosRoute: typeof TermosRoute
   ApiMediaRoute: typeof ApiMediaRoute
@@ -222,6 +271,9 @@ export interface RootRouteChildren {
   ApiBillingReconcileRoute: typeof ApiBillingReconcileRoute
   ApiBillingStartRoute: typeof ApiBillingStartRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiIntegrationsStartRoute: typeof ApiIntegrationsStartRoute
+  ApiIntegrationsCallbackRoute: typeof ApiIntegrationsCallbackRoute
+  ApiIntegrationsDisconnectRoute: typeof ApiIntegrationsDisconnectRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -266,6 +318,13 @@ declare module '@tanstack/react-router' {
       path: '/painel'
       fullPath: '/painel'
       preLoaderRoute: typeof PainelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidade': {
@@ -324,6 +383,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/integrations/start': {
+      id: '/api/integrations/start'
+      path: '/api/integrations/start'
+      fullPath: '/api/integrations/start'
+      preLoaderRoute: typeof ApiIntegrationsStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/integrations/callback': {
+      id: '/api/integrations/callback'
+      path: '/api/integrations/callback'
+      fullPath: '/api/integrations/callback'
+      preLoaderRoute: typeof ApiIntegrationsCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/integrations/disconnect': {
+      id: '/api/integrations/disconnect'
+      path: '/api/integrations/disconnect'
+      fullPath: '/api/integrations/disconnect'
+      preLoaderRoute: typeof ApiIntegrationsDisconnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/loja/$slug/produto/$product': {
       id: '/loja/$slug/produto/$product'
       path: '/produto/$product'
@@ -353,6 +433,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContaRoute: ContaRoute,
   ControlRoute: ControlRoute,
   PainelRoute: PainelRoute,
+  OnboardingRoute: OnboardingRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   TermosRoute: TermosRoute,
   ApiMediaRoute: ApiMediaRoute,
@@ -361,6 +442,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingReconcileRoute: ApiBillingReconcileRoute,
   ApiBillingStartRoute: ApiBillingStartRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiIntegrationsStartRoute: ApiIntegrationsStartRoute,
+  ApiIntegrationsCallbackRoute: ApiIntegrationsCallbackRoute,
+  ApiIntegrationsDisconnectRoute: ApiIntegrationsDisconnectRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, Store } from "lucide-react";
-import { CreateStoreDialog } from "./merchant/admin/create-store-dialog";
+import { Navigate } from "@tanstack/react-router";
 import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
+import { subscriptionAllowsAccess } from "../features/platform-subscription/access-status";
 
 type Subscription = { store_id: string; status: string; paid_until: string | null };
 export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean }) {
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<Shop[]>([]);
-  const [chosen, setChosen] = useState("");
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [message, setMessage] = useState("");
   const load = useCallback(async () => {
@@ -19,43 +19,51 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     setLoading(false);
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);
-  const store = stores.find(item => item.id === chosen) ?? stores[0];
+  const store = stores[0];
   const subscription = subscriptions.find(item => item.store_id === store?.id);
-  async function create(slug: string) {
-    const { data, error } = await db.from("stores").insert({ owner_id: user, slug }).select("id").single();
-    if (error) throw new Error(error.message);
-    setChosen(data.id);
-    await load();
-  }
-  const active = subscription?.status === "active" && !store?.suspended_at &&
-    (subscription.paid_until ?? "") > new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date());
+  const active = !store?.suspended_at && subscriptionAllowsAccess(subscription);
   const ready = active && store?.onboarding_step === 7;
+  // O rascunho do catálogo é configurado antes da assinatura. Publicação
+  // continua condicionada ao pagamento confirmado no banco.
+  const preparing = !!store && !store.suspended_at && store.onboarding_step <= 6;
   const currentSection = ready ? section : "visao-geral";
 
-  return <Workspace section={currentSection} ready={ready} onboardingStep={active && store ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
+  useEffect(() => {
+    if (!store || active || store.suspended_at || store.onboarding_step < 6) return;
+    // Assinatura é ativada pelo webhook. O painel só consulta o estado,
+    // nunca libera por clique ou por resposta do browser de pagamento.
+    const refreshOnReturn = () => { if (!document.hidden) void load(); };
+    const timer = window.setInterval(refreshOnReturn, 10_000);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load]);
+
+  if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
+
+  return <Workspace section={currentSection} ready={ready} onboardingStep={store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
     <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
-        <div><small>Loja selecionada</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
+        <div><small>Meu catálogo</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
       </div>
       <div className="row">
-        {stores.length > 1 && <select aria-label="Trocar loja" value={store?.id} onChange={event => setChosen(event.target.value)}>
-          {stores.map(item => <option key={item.id} value={item.id}>{item.draft?.name || item.slug}</option>)}
-        </select>}
         {ready && <a className="kat-outline" href={`/loja/${store.slug}`}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
       </div>
     </header>
     <div className="merchant-content-inner">
       {loading ? <p role="status">Carregando lojas…</p> : <>
-        {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} onSaved={(draft, onboarding_step) => {
+        {(active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <section className="card">
-            <h1>{store ? "Acesso à loja" : "Crie sua primeira loja"}</h1>
-            {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "A assinatura precisa estar ativa para acessar a loja."}</p>
+            <h1>{store ? "Finalize sua assinatura" : "Seu catálogo ainda não foi criado"}</h1>
+            {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "Pré-configuração salva. Assim que o pagamento for confirmado, seu painel será liberado automaticamente."}</p>
               <div className="row"><a className="button" href="/checkout">Ver assinatura</a>
                 <button className="kat-outline" onClick={() => void load()}>Atualizar situação</button></div></>}
-            {!store && <CreateStoreDialog create={create} />}
+            {!store && <a className="button" href="/onboarding">Configurar meu catálogo</a>}
           </section>}
       </>}
       <p className="merchant-feedback" role="status">{message}</p>
