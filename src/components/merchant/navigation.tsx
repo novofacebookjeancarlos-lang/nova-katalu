@@ -1,5 +1,6 @@
 import { BrandLink } from "../brand-link";
 import "../../styles/remote-workspace.css";
+import "../../styles/remote-merchant-components.css";
 import { ChartNoAxesColumn, UsersRound, CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
