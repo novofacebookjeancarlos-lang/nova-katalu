@@ -15,18 +15,18 @@ const copy = {
   redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;
 
-export function Access({ modo }: { modo: Mode }) {
+export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean }) {
   const { db, session, recovery } = useSession();
   const [notice, setNotice] = useState<{ message: string; error?: boolean; field?: "repeat" }>();
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
-  const { heading, description, action } = copy[modo];
+  const { heading, description, action } = admin ? { heading: "Acesso administrativo", description: "Área exclusiva da administração da plataforma.", action: "Entrar no Control" } : copy[modo];
   const maySubmit = modo !== "redefinir" || Boolean(session);
 
   useEffect(() => {
-    if (session && !recovery && modo === "entrar") window.location.replace("/painel");
-  }, [session, recovery, modo]);
+    if (session && !recovery && modo === "entrar") window.location.replace(admin ? "/control" : "/painel");
+  }, [session, recovery, modo, admin]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,7 +37,7 @@ export function Access({ modo }: { modo: Mode }) {
     try {
       const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session));
       if (result.kind === "panel") {
-        window.location.replace("/painel");
+        window.location.replace(admin ? "/control" : "/painel");
       } else if (result.kind === "confirmation") {
         setPendingEmail(result.email);
         setNotice({ message: "Enviamos um link de confirmação. Abra o e-mail para continuar." });
@@ -54,11 +54,11 @@ export function Access({ modo }: { modo: Mode }) {
     }
   }
 
-  return <main className="access-workspace">
+  return <main className="access-workspace" data-admin={admin}>
     <aside className="access-rail" aria-label={brand.name}>
       <BrandLink href="/" className="access-brand" />
       <div className="access-rail-content">
-        <p>Da primeira vitrine ao próximo pedido.</p>
+        <p>{admin ? "Administração da plataforma" : "Da primeira vitrine ao próximo pedido."}</p>
         <div className="access-graphic" aria-hidden="true">
           <div className="access-window"><Store size={38} /></div>
           <div className="access-tile access-tile-one" /><div className="access-tile access-tile-two" />
@@ -70,7 +70,7 @@ export function Access({ modo }: { modo: Mode }) {
     <section className="access-main" aria-labelledby="access-heading">
       <nav className="access-nav" aria-label="Acesso">
         <BrandLink href="/" className="access-brand access-mobile-brand" />
-        {modo === "entrar" ? <a href="/acesso?modo=cadastro">Criar conta <ArrowRight size={15} aria-hidden="true" /></a> :
+        {admin ? <span>Control • acesso restrito</span> : modo === "entrar" ? <a href="/acesso?modo=cadastro">Criar conta <ArrowRight size={15} aria-hidden="true" /></a> :
           <a href="/acesso">Voltar ao login <ArrowRight size={15} aria-hidden="true" /></a>}
       </nav>
 
@@ -91,7 +91,7 @@ export function Access({ modo }: { modo: Mode }) {
               <button type="button" className="access-password-toggle" onClick={() => setShowPassword(value => !value)}
                 aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button>
             </div>
-            {modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
+            {admin ? null : modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
               <small id="access-password-hint">Use pelo menos {passwordMinimum} caracteres.</small>}
           </div>}
           {modo === "redefinir" && <label>Repita a senha<input name="repeat" type="password" autoComplete="new-password" required
