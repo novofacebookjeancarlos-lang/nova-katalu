@@ -82,7 +82,7 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
     {loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
-      <Overview slug={store.slug} products={products} orders={orders} categories={categories} />}
+      <Overview slug={store.slug} products={products} orders={orders} />}
     {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
       update={values => setTheme(current => ({ ...current, ...values }))} />}
     {step < 7 && <section className="card shop-settings onboarding-step" id="configuracao"><p className="onboarding-counter">Etapa {step - 1} de 5</p><h2>{step === 2 ? "Vamos começar" : step === 3 ? "Escolha sua tipografia" : step === 4 ? "Personalize sua loja" : step === 5 ? "Escolha seu layout" : "Sua loja está quase pronta"}</h2>
