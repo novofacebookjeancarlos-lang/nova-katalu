@@ -107,3 +107,34 @@
   .vs-discovery-head > a { display:none; }
   .vs-tile-body { padding:.65rem; }
 }
+
+
+/* Storefront conversion surfaces: product actions remain distinct by purpose. */
+.vs-store .vs-tile{
+  display:flex;flex-direction:column;border:1px solid var(--vs-line);
+  border-radius:1rem;box-shadow:0 3px 12px #172e4b0a;
+  transition:border-color .16s,box-shadow .16s;
+}
+.vs-store .vs-tile:hover{border-color:#aabac9;box-shadow:0 10px 26px #172e4b13}
+.vs-store .vs-tile-image-link{display:block;text-decoration:none}
+.vs-store .vs-tile-image-link:focus-visible{outline:3px solid var(--vs-accent);outline-offset:-3px}
+.vs-store .vs-tile-body{flex:1;display:flex;flex-direction:column;gap:.3rem}
+.vs-store .vs-tile-body h3{font-weight:700;line-height:1.35;margin:.2rem 0 .5rem}
+.vs-store .vs-tile .vs-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:auto;padding-top:.9rem}
+.vs-store .vs-tile .vs-actions>:is(button,a){flex:1;min-width:min(100%,7.6rem);text-align:center;white-space:normal}
+.vs-store .vs-cart-action{background:var(--vs-accent,#173c98);color:var(--vs-ink,#fff)}
+.vs-store .vs-whatsapp-action{background:#ebf8f1;color:#175c3f;border:1px solid #ccebdc}
+.vs-store .vs-whatsapp-action:hover{background:#ddf4e8}
+.vs-store .vs-secondary:disabled{opacity:.65;cursor:not-allowed}
+.vs-store .vs-detail-info .vs-whatsapp-action{margin-top:.8rem;display:inline-flex}
+.vs-store .vs-tile .vs-price strong{font-size:1.1rem;font-variant-numeric:tabular-nums}
+.vs-store .vs-tile .vs-price del{font-size:.85rem}
+.vs-store .vs-tile .vs-badge{background:white;box-shadow:0 3px 12px #0e223b1c}
+.vs-store .vs-tile :is(button,a):focus-visible{outline:3px solid var(--vs-accent);outline-offset:2px}
+.vs-store .vs-controls .vs-filters button{border:1px solid var(--vs-line);background:white;color:var(--vs-muted)}
+.vs-store .vs-controls .vs-filters button[aria-pressed=true]{background:var(--vs-accent);color:var(--vs-ink);border-color:var(--vs-accent)}
+@container vs (max-width:520px){
+  .vs-store .vs-tile .vs-actions{flex-direction:column}
+  .vs-store .vs-tile .vs-actions>:is(button,a){width:100%;flex:auto}
+}
+@media(prefers-reduced-motion:reduce){.vs-store .vs-tile{transition:none}}
