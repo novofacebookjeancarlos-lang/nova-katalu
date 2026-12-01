@@ -31,6 +31,12 @@ async function ready() {
       ]) {
         await guest.goto(base + "/acesso?modo=" + mode);
         await guest.getByRole("heading", { name: heading }).waitFor();
+        const accessTokens = await guest.locator(".access-workspace").evaluate(element => {
+          const style = getComputedStyle(element);
+          return { canvas: style.backgroundColor, font: style.fontFamily };
+        });
+        assert.equal(accessTokens.canvas, "rgb(243, 245, 249)", "fundo de acesso divergente da referência");
+        assert.match(accessTokens.font, /DM Sans/, "acesso deve usar a tipografia unificada");
         assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth), width, output + " com rolagem lateral");
         await guest.addScriptTag({ content: axe.source });
         assert.deepEqual(await guest.evaluate(async () => (await axe.run()).violations.map(item=>item.id)), []);
@@ -106,6 +112,10 @@ async function ready() {
       fixtures.subscriptions = [];
       await page.reload();
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      if (width === 1440) {
+        const railColor = await page.locator(".merchant-sidebar").evaluate(element => getComputedStyle(element).backgroundColor);
+        assert.equal(railColor, "rgb(23, 60, 152)", "barra lateral precisa manter o azul da referência");
+      }
       await page.locator('.onboarding-choice:has(input[name="sales-mode"][value="storefront"])').click();
       await page.locator(".onboarding-sales-mode strong").getByText("Loja virtual", { exact: true }).waitFor();
       assert.equal(fixtures.stores[0].sales_mode, "storefront");
