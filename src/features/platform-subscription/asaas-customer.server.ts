@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas } from "../../lib/asaas.server";
+import { normalizeDocument, validBillingIdentity, type BillingIdentity } from "./billing-document";
 
 type Customer = {
   id: string;
@@ -7,20 +8,6 @@ type Customer = {
   cpfCnpj?: string | null;
 };
 type CustomerList = { data: Customer[]; hasMore?: boolean };
-type BillingIdentity = { name: string; cpfCnpj: string; email: string };
-
-export function normalizeDocument(document: string) {
-  return document.replace(/\D/g, "");
-}
-
-export function validBillingIdentity(identity: BillingIdentity) {
-  const digits = normalizeDocument(identity.cpfCnpj);
-  return identity.name.trim().length >= 3 &&
-    identity.name.trim().length <= 120 &&
-    [11, 14].includes(digits.length) &&
-    /^\S+@\S+\.\S+$/.test(identity.email);
-}
-
 function verified(customer: Customer, storeId: string) {
   if (!/^cus_[a-zA-Z0-9_]+$/.test(customer.id) ||
       customer.externalReference !== storeId) {
