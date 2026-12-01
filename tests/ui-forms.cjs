@@ -305,7 +305,7 @@ async function ready() {
       assert.equal(await page.getByRole("button", { name: "Ver mensalidade" }).count(), 0,
         "loja sem assinatura Asaas não deve prometer renovação vinculada");
       assert.equal(await page.getByRole("article", { name: "Loja Virtual" })
-        .getByText("Em breve").count(), 1);
+        .getByText("Upgrade em breve").count(), 1);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({
         path: `${process.env.UI_SCREENSHOTS}/meu-plano-ativo-${width}.png`, fullPage:true,
       });
@@ -319,7 +319,7 @@ async function ready() {
       await page.getByLabel("CPF ou CNPJ fictício de teste").waitFor();
       fixtures.stores[0].sales_mode = "storefront";
       await page.reload();
-      await page.getByRole("article", { name: "Loja Virtual" }).getByText("Em breve").waitFor();
+      await page.getByRole("article", { name: "Loja Virtual" }).getByText("Em preparação").waitFor();
       assert.equal(await page.getByRole("button", { name: "Continuar para pagamento" }).count(), 0);
       await page.getByRole("article", { name: "Catálogo" })
         .getByRole("button", { name: "Escolher este plano" }).click();
