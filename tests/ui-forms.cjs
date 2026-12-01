@@ -100,6 +100,13 @@ async function ready() {
       await page.reload();
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
+      // Na etapa final sem pagamento, não pode editar/publicar produtos,
+      // mas deve existir um caminho explícito para contratar a assinatura.
+      fixtures.stores[0].onboarding_step = 6;
+      await page.reload();
+      await page.getByRole("heading", { name: "Configuração salva. Escolha sua assinatura" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Contratar assinatura" }).getAttribute("href"), "/checkout");
+      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
       fixtures.stores[0].onboarding_step = oldStep;
       fixtures.subscriptions = existingSubscriptions;
       await page.reload();
