@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, type Charge } from "../lib/asaas.server";
 import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
 import { validBillingIdentity } from "../features/platform-subscription/billing-document";
+import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 
 type RemoteSubscription = { id: string; customer: string; externalReference: string };
 const respond = (status: number, message: string, invoice?: string) => Response.json({ message, invoice }, { status, headers: { "Cache-Control": "no-store" } });
@@ -21,26 +22,32 @@ export const Route = createFileRoute("/api/billing/start")({
         return respond(400, "Informe o nome, CPF/CNPJ e seu catálogo.");
       const identity = { name: billingName, cpfCnpj, email: session.user.email };
       if (!validBillingIdentity(identity)) return respond(400, "Dados de faturamento inválidos.");
-      const { data: shop } = await db.from("stores").select("id,onboarding_step")
+      const { data: shop } = await db.from("stores").select("id,onboarding_step,sales_mode")
         .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
       if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
       if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
-      const cents = Number(process.env.MONTHLY_CENTS ?? 2990);
-      if (!Number.isSafeInteger(cents) || cents <= 0) return respond(503, "Preço de teste inválido.");
+      let cents: number;
+      try {
+        cents = amountForSalesMode(shop.sales_mode);
+      } catch (cause) {
+        return respond(409, cause instanceof Error ? cause.message : "Plano indisponível.");
+      }
       const { error: upsertError } = await db.from("subscriptions").upsert({ store_id: shop.id, monthly_cents: cents }, { onConflict: "store_id", ignoreDuplicates: true });
       if (upsertError) throw upsertError;
       const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).single();
       if (readError) throw readError;
       if (local.canceled_at) return respond(409, "Assinatura cancelada. A reativação ainda exige operação assistida.");
+      if (local.monthly_cents !== cents) return respond(409, "Preço da assinatura divergente. Conciliação necessária antes de cobrar.");
       const customerId = await getOrCreateAsaasCustomer(db, shop.id, identity);
       if (local.customer_ref && local.customer_ref !== customerId) return respond(409, "Pagador inconsistente; conciliação necessária.");
 
       let provider = local.provider_id as string | null;
       if (!provider) {
         const reference = `vitrina-${shop.id}`;
-        const found = await asaas<{ data: RemoteSubscription[] }>(`/subscriptions?externalReference=${reference}&customer=${customerId}&limit=10`);
+        const found = await asaas<{ data: RemoteSubscription[]; hasMore?: boolean }>(`/subscriptions?externalReference=${reference}&customer=${customerId}&limit=100`);
         const matching = found.data.filter(item => item.externalReference === reference && item.customer === customerId);
-        if (matching.length > 1) return respond(409, "Mais de uma assinatura no provedor. Concilie antes de continuar.");
+        if (found.hasMore || matching.length > 1)
+          return respond(409, "Busca incompleta ou assinaturas duplicadas no Asaas. Conciliação necessária.");
         provider = matching[0]?.id ?? null;
         if (!provider) {
           // A claimed POST with unknown outcome is recovered by reference on retry.
