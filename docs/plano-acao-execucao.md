@@ -21,7 +21,7 @@
 | F1 — Contratos | Conta/loja única, vencimento inclusivo, migrações seguras, teste de isolamento | índice no banco, teste de duplicação, vencimento e criação inicial | **implementado com migrações/testes locais; banco hospedado não alterado** |
 | F2 — Identidade | Cadastro, verificação de e-mail, perfil, onboarding pré-pagamento e reentrada | teste ponta a ponta: novo usuário, rascunho, retomada, pagamento pendente | **parcial: rota primeira loja e rascunho pré-pagamento** |
 | F3 — Cobrança SaaS | Asaas adapter único, webhook autenticado, idempotência, conciliação, suspensão e renovação | sandbox: pago, atraso, estorno, retry, eventos fora de ordem | **parcial: pagador sandbox automático com reserva idempotente; sem homologação Asaas E2E** |
-| F4 — Control | Layout distinto, guarda forte, métricas SQL por período, clientes, catálogos, assinaturas, suporte e auditoria | admin autorizado, não-admin bloqueado, paginação no banco, testes MFA e sessão de suporte | pendente |
+| F4 — Control | Layout distinto, guarda forte, métricas SQL por período, clientes, catálogos, assinaturas, suporte e auditoria | admin autorizado, não-admin bloqueado, paginação no banco, testes MFA e sessão de suporte | **parcial: indicadores globais por RPC privilegiada e testes de negação** |
 | F5 — Painel lojista | Rotas por feature; CRUD de produtos, categorias, estoque, pedidos, clientes e relatórios; UX consistente | CRUD real autenticado, sem leitura de dados de outra loja | pendente |
 | F6 — Catálogo | Busca, carrinho, WhatsApp, fotos R2, importação, compartilhamento, publicação e domínios | pedido, public API segura, mídia e estoque com conta de teste | pendente |
 | F7 — Loja virtual | OAuth Mercado Pago e Melhor Envio por lojista, cotações, checkout, pagamento, webhook e reembolso | compra sandbox completa com valores calculados pelo servidor | pendente |
@@ -67,3 +67,10 @@ Critérios de arquitetura: no máximo 300 linhas por arquivo autoral (componente
 
 ## Evidências exigidas por lote
 Comando, resultado, SHA do commit, migração aplicada ou não aplicada, links para CI, imagens desktop/mobile, testes reais/sandbox, achados de segurança e pendências. Se falhar, corrigir antes de promover; nunca maquiar teste.
+
+## Lote de continuidade — onboarding, ativação e Control (01/12/2026)
+- Etapa 6 do onboarding pré-pagamento apresenta uma chamada explícita para a assinatura, sem liberar a edição/publicação dos produtos antes de confirmação.
+- Checkout agora monitora a ativação pelo Supabase e retorna automaticamente ao painel quando o estado válido for confirmado; a regra de acesso está centralizada e testada na virada do dia em São Paulo.
+- O Control usa `control_metrics()` para lojas cadastradas, assinaturas ativas e receita efetivamente paga nos últimos 30 dias, sem somar apenas os 200 itens exibidos. A função nega acesso a quem não é administrador da plataforma.
+- A migração `202612010009_control_metrics.sql` é **somente código de revisão**, ainda não aplicada ao banco hospedado.
+- Não se confundir com conclusão das fases F2-F4: permanecem pendentes homologação Asaas Sandbox, autenticação e MFA fortes do Control, indicadores por período avançados, paginação no servidor e suporte.
