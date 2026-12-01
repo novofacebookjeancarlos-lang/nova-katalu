@@ -1,0 +1,66 @@
+import { useState } from "react";
+import { ArrowUpRight, Check, Copy, Laptop, Monitor, Smartphone } from "lucide-react";
+import type { Catalog } from "../../lib/catalog";
+import { Storefront } from "../storefront";
+import "./store-preview.css";
+
+type Device = "desktop" | "tablet" | "mobile";
+const devices = [
+  { id: "desktop", label: "Desktop", icon: Monitor },
+  { id: "tablet", label: "Tablet", icon: Laptop },
+  { id: "mobile", label: "Celular", icon: Smartphone },
+] as const;
+
+export function StorePreview({ catalog }: { catalog: Catalog }) {
+  const [device, setDevice] = useState<Device>("desktop");
+  const [feedback, setFeedback] = useState("");
+  const path = `/loja/${encodeURIComponent(catalog.slug)}`;
+
+  async function copyLink() {
+    const url = new URL(path, window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setFeedback("Link copiado. Compartilhe sua vitrine com seus clientes.");
+    } catch {
+      setFeedback(`Não foi possível copiar automaticamente. Use: ${url}`);
+    }
+  }
+
+  return <div className="store-preview">
+    <header className="store-preview-head">
+      <div>
+        <span className="store-preview-eyebrow">Minha vitrine</span>
+        <h1>Veja sua loja pelos olhos do cliente</h1>
+        <p>Confira como seus produtos, banner e identidade visual aparecem antes de compartilhar.</p>
+      </div>
+      <a href={path} target="_blank" rel="noopener noreferrer" className="store-preview-open">
+        Abrir vitrine <ArrowUpRight size={17} aria-hidden="true" />
+      </a>
+    </header>
+    <div className="store-preview-toolbar">
+      <div className="store-preview-devices" role="group" aria-label="Largura da visualização">
+        {devices.map(({ id, label, icon: Icon }) => <button key={id} type="button"
+          aria-pressed={device === id} onClick={() => setDevice(id)}>
+          <Icon size={17} aria-hidden="true" />{label}
+        </button>)}
+      </div>
+      <div className="store-preview-link">
+        <span title={path}>{path}</span>
+        <button type="button" onClick={() => void copyLink()}>
+          {feedback.startsWith("Link copiado") ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          Copiar link
+        </button>
+      </div>
+    </div>
+    {feedback && <p className="store-preview-feedback" role="status">{feedback}</p>}
+    <div className="store-preview-stage" data-device={device}>
+      <div className="store-preview-frame">
+        <div className="store-preview-browser" aria-hidden="true">
+          <span className="store-preview-dots"><i /><i /><i /></span>
+          <span>{catalog.slug}.vitrina</span>
+        </div>
+        <Storefront catalog={catalog} preview />
+      </div>
+    </div>
+  </div>;
+}

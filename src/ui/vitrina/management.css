@@ -1,0 +1,28 @@
+@import "./tokens.css";
+.vt-management,.vt-dialog {
+  color:var(--vt-ink);
+}
+.vt-management header,.vt-dialog header,.vt-actions,.vt-toolbar {
+  display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
+}
+.vt-management header { margin-bottom:1rem; }
+.vt-management h2,.vt-dialog h2 { margin:0; font-size:1.3rem; }
+.vt-toolbar { padding:.9rem 1rem; border-bottom:1px solid var(--vt-line); }
+.vt-toolbar label { margin:0; flex:1; min-width:min(100%,14rem); }
+.vt-toolbar input,.vt-dialog input { width:100%; }
+.vt-list { border:1px solid var(--vt-line); border-radius:var(--vt-radius); background:var(--vt-surface); min-width:0; }
+.vt-scroll { overflow:auto; }
+.vt-list table { width:100%; border-collapse:collapse; font-size:.9rem; }
+.vt-list :is(td,th) { text-align:left; padding:.7rem 1rem; border-bottom:1px solid var(--vt-line); overflow-wrap:anywhere; }
+.vt-list thead { color:var(--vt-muted); background:#f6f8fc; }
+.vt-list p { margin:0; padding:1rem; }
+.vt-list td:last-child { width:1%; white-space:nowrap; }
+.merchant-content :is(.vt-management,.vt-dialog) .vt-secondary { color:var(--vt-blue); background:#edf2ff; }
+.vt-dialog {
+  position:fixed; inset:0; margin:auto; width:min(calc(100% - 2rem),32rem); max-height:calc(100dvh - 2rem);
+  overflow:auto; background:var(--vt-surface); border:1px solid var(--vt-line); padding:1.5rem;
+  border-radius:1.15rem; box-shadow:0 22px 85px #0e23503d;
+}
+.vt-dialog::backdrop { background:#17274475; }
+.vt-dialog footer { display:flex; justify-content:flex-end; gap:.65rem; flex-wrap:wrap; margin-top:1.25rem; }
+.merchant-content .vt-dialog .vt-danger { background:#a51d2a; color:white; }

@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Dialog } from "../../ui/vitrina/dialog";
+import "./catalog-operations.css";
 import type { MerchantProduct } from "./types";
 
 type Adjustment = { id: string; variant_id: string; delta: number; balance: number; reason: string; created_at: string };
@@ -10,6 +12,9 @@ export function Inventory({ db, shop, products, refresh, notify }: {
 }) {
   const [history, setHistory] = useState<Adjustment[]>([]);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("");
   const [historyError, setHistoryError] = useState("");
   const variants = products.flatMap(product => product.variants.map(variant => ({
     ...variant, title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
@@ -34,40 +39,60 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     const values = new FormData(form);
     const quantity = Number(values.get("quantity")) * (values.get("direction") === "out" ? -1 : 1);
     setBusy(true);
+    setError("");
     try {
       const { error } = await db.rpc("adjust_catalog_stock", {
         shop, variation: values.get("variant"), quantity, reason: values.get("reason"),
       });
-      if (error) { notify(error.message); return; }
-      form.reset();
+      if (error) { setError(error.message); return; }
+      setOpen(false);
       notify("Movimentação registrada.");
       await refresh();
+    } catch {
+      setError("Não foi possível registrar a movimentação.");
     } finally {
       setBusy(false);
     }
   }
 
-  return <section className="card">
-    <h2>Movimentar estoque</h2>
-    {variants.length ? <form onSubmit={adjust}>
-      <fieldset disabled={busy}>
-        <legend>Nova movimentação</legend>
-        <label>Produto e variação <select name="variant" required>
-          <option value="">Selecione</option>
-          {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title} ({variant.stock} em estoque)</option>)}
-        </select></label>
-        <div className="form-grid">
-          <label>Tipo <select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
-          <label>Quantidade <input name="quantity" type="number" min="1" max="2147483647" step="1" required /></label>
-          <label>Motivo <input name="reason" required maxLength={160} /></label>
-        </div>
-        <button>{busy ? "Registrando…" : "Registrar movimentação"}</button>
-      </fieldset>
-    </form> : <p>Cadastre um produto para movimentar o estoque.</p>}
+  const visible = variants.filter(variant => variant.title.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR")));
+  const unavailable = variants.filter(variant => variant.stock === 0).length;
+  return <section className="vt-catalog vt-stock" aria-label="Controle de estoque">
+    <header className="vt-catalog-heading">
+      <div><h2>Saldos por variação</h2><p>{variants.length} variações · {unavailable} sem estoque</p></div>
+      <button type="button" disabled={!variants.length} onClick={() => { setError(""); setOpen(true); }}>Registrar movimentação</button>
+    </header>
+    <div className="vt-surface">
+      <div className="vt-toolbar"><label>Buscar variações<input type="search" value={filter} onChange={event => setFilter(event.target.value)} /></label></div>
+      {visible.length ? <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Saldos por variação">
+        <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
+          <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row">{variant.title}</th><td>{variant.stock} un.</td>
+            <td><span className="vt-stage" data-visible={variant.stock > 0}>{variant.stock > 0 ? "Em estoque" : "Sem estoque"}</span></td></tr>)}</tbody></table>
+      </div> : <p>{variants.length ? "Nenhuma variação corresponde à busca." : "Cadastre um produto para movimentar o estoque."}</p>}
+    </div>
+    {open && <Dialog title="Movimentar estoque" busy={busy} onClose={() => setOpen(false)}>
+      <form onSubmit={adjust}>
+        <fieldset className="vt-entry-fields" disabled={busy}>
+          <label>Produto e variação<select name="variant" required>
+            <option value="">Selecione</option>
+            {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title} ({variant.stock} em estoque)</option>)}
+          </select></label>
+          <div className="form-grid">
+            <label>Tipo<select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
+            <label>Quantidade<input name="quantity" type="number" min="1" max="2147483647" step="1" required /></label>
+          </div>
+          <label>Motivo<input name="reason" required maxLength={160} /></label>
+        </fieldset>
+        {error && <p role="alert" className="vt-error">{error}</p>}
+        <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
+          <button disabled={busy}>{busy ? "Registrando…" : "Registrar movimentação"}</button></footer>
+      </form>
+    </Dialog>}
+    <section className="vt-surface vt-stock-history" aria-label="Movimentações recentes">
     <h3>Movimentações recentes</h3>
     {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p>Nenhuma movimentação registrada.</p> :
-      <div className="merchant-table-wrap" tabIndex={0} role="region" aria-label="Movimentações recentes">
-        <table className="merchant-table">
+      <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Movimentações recentes">
+        <table className="vt-table">
           <thead><tr>{["Produto", "Data", "Movimento", "Saldo", "Motivo"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{history.map(entry => <tr key={entry.id}>
             <th scope="row">{variants.find(variant => variant.id === entry.variant_id)?.title ?? "Variação removida"}</th>
@@ -76,5 +101,6 @@ export function Inventory({ db, shop, products, refresh, notify }: {
           </tr>)}</tbody>
         </table>
       </div>}
+    </section>
   </section>;
 }

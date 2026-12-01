@@ -90,3 +90,7 @@
   .appearance-media { grid-template-columns:1fr; }
   .appearance-heading button { width:100%; }
 }
+
+@media(max-width:1100px){
+  .appearance .form-grid{grid-template-columns:minmax(0,1fr)}
+}

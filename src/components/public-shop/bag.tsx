@@ -1,0 +1,74 @@
+import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag as BagIcon, Trash2, X } from "lucide-react";
+import type { FormEvent, RefObject } from "react";
+import { money } from "../../lib/brand";
+import type { Catalog } from "../../lib/catalog";
+import { ProductImage } from "./product";
+import "./bag.css";
+
+type Props = {
+  dialog: RefObject<HTMLDialogElement | null>; catalog: Catalog; cart: Record<string, number>;
+  change: (id: string, quantity: number) => void; order: (event: FormEvent<HTMLFormElement>) => void;
+  busy: boolean; message: string; whatsapp: string;
+};
+
+export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp }: Props) {
+  const lines = catalog.products.flatMap(product => product.variants.filter(variant => cart[variant.id] > 0).map(variant => ({
+    product, variant, quantity: cart[variant.id], unit: variant.price_cents ?? product.sale_price_cents ?? product.price_cents,
+  })));
+  const itemCount = lines.reduce((total, line) => total + line.quantity, 0);
+  const subtotal = lines.reduce((total, line) => total + line.unit * line.quantity, 0);
+  const close = () => dialog.current?.close();
+
+  return <dialog className="vs-bag" ref={dialog} aria-labelledby="vs-bag-title">
+    <header className="vs-bag-header">
+      <div><span>Seu pedido na {catalog.theme.name}</span><h2 id="vs-bag-title">Minha sacola <small>{itemCount} {itemCount === 1 ? "item" : "itens"}</small></h2></div>
+      <button className="vs-bag-close" type="button" aria-label="Fechar sacola" onClick={close}><X size={21} aria-hidden="true" /></button>
+    </header>
+    <div className="vs-bag-lines">
+      {lines.length > 0 ? <ul className="vs-bag-items">{lines.map(({ product, variant, quantity, unit }) => <li key={variant.id}>
+        <div className="vs-bag-thumb"><ProductImage src={variant.photo || product.photos[0]} alt={product.name} /></div>
+        <div className="vs-bag-item-info">
+          <strong>{product.name}</strong>
+          {variant.label !== "Padrão" && <span>{variant.label}</span>}
+          <span className="vs-bag-unit">{money(unit)} / unidade</span>
+          <div className="vs-bag-item-controls">
+            <div className="vs-bag-stepper" role="group" aria-label={`Quantidade de ${product.name}`}>
+              <button type="button" aria-label={`Diminuir quantidade de ${product.name}`} disabled={busy || quantity <= 1}
+                onClick={() => change(variant.id, quantity - 1)}><Minus size={15} aria-hidden="true" /></button>
+              <span aria-live="polite">{quantity}</span>
+              <button type="button" aria-label={`Aumentar quantidade de ${product.name}`} disabled={busy || quantity >= variant.stock}
+                onClick={() => change(variant.id, quantity + 1)}><Plus size={15} aria-hidden="true" /></button>
+            </div>
+            <button type="button" className="vs-bag-remove" disabled={busy}
+              aria-label={`Remover ${product.name} da sacola`} onClick={() => change(variant.id, 0)}>
+              <Trash2 size={15} aria-hidden="true" /> Remover
+            </button>
+          </div>
+        </div>
+        <strong className="vs-bag-line-total">{money(unit * quantity)}</strong>
+      </li>)}</ul> : !whatsapp && <div className="vs-bag-empty">
+        <span><BagIcon size={31} aria-hidden="true" /></span>
+        <h3>Sua sacola está vazia</h3>
+        <p>Escolha produtos da vitrine e adicione aqui para montar seu pedido.</p>
+        <button type="button" className="vs-bag-continue" onClick={close}>Explorar produtos <ArrowRight size={17} aria-hidden="true" /></button>
+      </div>}
+      {message && <p className="vs-bag-message" role="status">{message}</p>}
+      {whatsapp && <div className="vs-bag-confirmed">
+        <CheckCircle2 size={34} aria-hidden="true" />
+        <strong>Pedido registrado</strong>
+        <p>Agora envie sua solicitação para a loja pelo WhatsApp.</p>
+        <a className="vs-bag-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">Continuar no WhatsApp <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>}
+    </div>
+    {lines.length > 0 && <form className="vs-bag-order" onSubmit={order} aria-busy={busy}>
+      <div className="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>
+      <p>O pedido será registrado e você poderá combinar a finalização diretamente com a loja pelo WhatsApp.</p>
+      <label>Como podemos chamar você?
+        <input name="buyer" required minLength={2} maxLength={120} autoComplete="name" placeholder="Seu nome" />
+      </label>
+      <button className="vs-bag-checkout" disabled={busy}>
+        {busy ? "Registrando pedido…" : "Registrar meu pedido"} <ArrowRight size={18} aria-hidden="true" />
+      </button>
+    </form>}
+  </dialog>;
+}

@@ -1,5 +1,6 @@
+import "./catalog-operations.css";
 import { money } from "../../lib/brand";
-import { useState, type FormEvent } from "react";
+import { useState, useLayoutEffect, useRef, type FormEvent } from "react";
 import { ArrowLeft, Camera, ClipboardList, Eye, Layers, Tag, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Variant } from "../../lib/catalog";
@@ -40,9 +41,18 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const [uploads, setUploads] = useState(0);
   const updateUploads = (active: boolean) => setUploads(current => current + (active ? 1 : -1));
 
+  const invalidField = useRef<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>(null);
+  useLayoutEffect(() => {
+    const field = invalidField.current;
+    if (!field) return;
+    invalidField.current = null;
+    field.focus();
+    field.reportValidity();
+  }, [section]);
+
   function navigateSection(key: Section) {
     setSection(key);
-    document.getElementById(`product-${id}-${key}`)?.scrollIntoView({ block: "start" });
+
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -55,8 +65,13 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     );
     if (invalid) {
       const target = invalid.closest<HTMLElement>("[data-section]")?.dataset.section as Section;
-      setSection(target);
-      invalid.reportValidity();
+      if (target && target !== section) {
+        invalidField.current = invalid;
+        navigateSection(target);
+      } else {
+        invalid.focus();
+        invalid.reportValidity();
+      }
       return;
     }
     const form = new FormData(event.currentTarget);
@@ -92,54 +107,54 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   }
 
   const Title = onboarding ? "h2" : "h1";
-  return <section className="product-editor">
-    <header className="merchant-heading product-editor-heading">
+  return <section className="vt-catalog vt-product-entry">
+    <header className="vt-catalog-heading">
       <div>
-        <button type="button" className="merchant-back kat-action" onClick={close} disabled={busy || uploads > 0}><ArrowLeft aria-hidden="true" /> Produtos</button>
+        <button type="button" className="vt-secondary" onClick={close} disabled={busy || uploads > 0}><ArrowLeft aria-hidden="true" /> Produtos</button>
         <Title>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title><p>Os campos com * são obrigatórios.</p>
       </div>
-      <div className="row product-heading-actions">
-        <button type="button" className="kat-outline" onClick={close} disabled={busy || uploads > 0}>Cancelar</button>
+      <div className="vt-actions">
+        <button type="button" className="vt-secondary" onClick={close} disabled={busy || uploads > 0}>Cancelar</button>
         <button type="submit" form={`editor-${id}`} disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</button>
       </div>
     </header>
-    {error && <p role="alert" className="product-error">{error}</p>}
-    <div className="product-editor-layout">
-    <nav className="product-editor-nav" aria-label="Seções do editor">
-      {sections.map(([key, label]) => <button key={key} type="button" aria-current={section === key ? "step" : undefined}
-        onClick={() => navigateSection(key)}>{key === "stock" && withOptions ? "Variações" : label}</button>)}
+    {error && <p role="alert" className="vt-error">{error}</p>}
+    <div className="vt-entry-layout">
+    <nav className="vt-entry-nav" aria-label="Seções do editor">
+      {sections.map(([key, label, Icon]) => <button key={key} type="button" aria-current={section === key ? "step" : undefined}
+        onClick={() => navigateSection(key)}><Icon size={17} aria-hidden="true" /> {key === "stock" && withOptions ? "Variações" : label}</button>)}
     </nav>
-    <form id={`editor-${id}`} className="product-editor-form" noValidate onSubmit={save}>
-      <fieldset className="product-editor-section" data-section="identity" id={`product-${id}-identity`} disabled={busy}>
-        <legend><small>01</small> Informações do produto</legend>
+    <form id={`editor-${id}`} className="vt-entry-form" noValidate onSubmit={save}>
+      <fieldset className="vt-entry-fields" data-section="identity" hidden={section !== "identity"} id={`product-${id}-identity`} disabled={busy}>
+        <legend>Informações do produto</legend>
         <label>Nome <span aria-hidden="true">*</span> <input name="name" required maxLength={120} value={name} onChange={event => setName(event.target.value)} /></label>
         <label>Descrição <textarea name="description" rows={5} defaultValue={product?.description} /></label>
         <label>Categoria <select name="category" value={category} onChange={event => setCategory(event.target.value)}>
           <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select></label>
-        <label className="product-option-switch"><input type="checkbox" checked={withOptions} disabled={hasSavedOptions} onChange={event => {
+        <label className="vt-option"><input type="checkbox" checked={withOptions} disabled={hasSavedOptions} onChange={event => {
           if (!event.target.checked && options.length && !window.confirm("Salvar sem opções removerá as variações deste produto. Continuar?")) return;
           setWithOptions(event.target.checked);
         }} /> O cliente precisa escolher tamanho, cor ou outra opção</label>
         {hasSavedOptions && <p>Este produto já tem variações cadastradas. Edite suas combinações na seção Variações.</p>}
       </fieldset>
-      <fieldset className="product-editor-section" data-section="photos" id={`product-${id}-photos`} disabled={busy}>
-        <legend><small>02</small> Fotos do produto</legend>
+      <fieldset className="vt-entry-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
+        <legend>Fotos do produto</legend>
         <p>A primeira foto é a capa do produto. Você pode adicionar até cinco.</p>
-        <div className="product-photo-gallery">{photos.map((url, index) => <div className="merchant-photo" key={url}>
+        <div className="vt-photos">{photos.map((url, index) => <div className="vt-photo" key={url}>
           <img src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
-          {index === 0 && <span className="product-photo-cover">✓ Capa</span>}
-          {index > 0 && <button type="button" className="merchant-icon" aria-label={`Usar foto ${index + 1} como capa`}
+          {index === 0 && <span className="vt-photo-cover">✓ Capa</span>}
+          {index > 0 && <button type="button" className="vt-secondary" aria-label={`Usar foto ${index + 1} como capa`}
             onClick={() => setPhotos(current => [url, ...current.filter(item => item !== url)])}>Definir capa</button>}
-          <button type="button" className="merchant-icon" aria-label={`Remover foto ${index + 1}`}
+          <button type="button" className="vt-secondary" aria-label={`Remover foto ${index + 1}`}
             onClick={() => setPhotos(current => current.filter(item => item !== url))}><X aria-hidden="true" /></button>
         </div>)}
-        {photos.length < 5 && <div className="product-photo-upload"><MediaField db={db} shop={shop} area="product" count={5 - photos.length} onUploadChange={updateUploads}
+        {photos.length < 5 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={5 - photos.length} onUploadChange={updateUploads}
           onUploaded={urls => setPhotos(current => [...new Set([...current, ...urls])].slice(0, 5))} /></div>}
         </div>
       </fieldset>
-      <fieldset className="product-editor-section" data-section="prices" id={`product-${id}-prices`} disabled={busy}>
-        <legend><small>03</small> Preços</legend>
+      <fieldset className="vt-entry-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
+        <legend>Preços</legend>
         <div className="form-grid">
           <label>Preço (R$) <span aria-hidden="true">*</span> <input name="price" type="number" min="0" max="21474836.47" step="0.01" required
             value={price} onChange={event => setPrice(event.target.value)} /></label>
@@ -149,39 +164,39 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
             value={promotion} onChange={event => setPromotion(event.target.value)} /></label>
         </div>
       </fieldset>
-      <fieldset className="product-editor-section" data-section="stock" id={`product-${id}-stock`} disabled={busy}>
-        <legend><small>04</small> {withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</legend>
+      <fieldset className="vt-entry-fields" data-section="stock" hidden={section !== "stock"} id={`product-${id}-stock`} disabled={busy}>
+        <legend>{withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</legend>
         <div hidden={withOptions}><label>Quantidade em estoque <input name="stock" type="number" min="0" max="2147483647" required
           disabled={withOptions} defaultValue={simpleVariant?.stock ?? 0} /></label></div>
         <div className="form-grid">
           <label>Código do produto (SKU) <input name="sku" maxLength={120} defaultValue={copying ? "" : product?.sku ?? ""} /></label>
           <label>Código de barras <input name="barcode" maxLength={120} defaultValue={copying ? "" : product?.barcode ?? ""} /></label>
         </div>
-        <fieldset className="product-variants" hidden={!withOptions} disabled={!withOptions}>
+        <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
           <legend>Combinações</legend>
           <VariantEditor db={db} shop={shop} options={options} onChange={setOptions} onUploadChange={updateUploads} />
         </fieldset>
       </fieldset>
-      <fieldset className="product-editor-section" data-section="visibility" id={`product-${id}-visibility`} disabled={busy}>
-        <legend><small>05</small> Visibilidade no catálogo</legend>
+      <fieldset className="vt-entry-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>
+        <legend>Visibilidade no catálogo</legend>
         <p>{product && !copying
           ? product.visible ? "Este produto está visível no catálogo." : "Este produto está oculto no catálogo."
           : "Ao criar, o produto ficará visível no catálogo publicado."}</p>
         <p>Você pode alterar a visibilidade pela lista de produtos.</p>
       </fieldset>
-      <div className="product-save">
+      <div className="vt-entry-submit">
         <button disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : product && !copying ? "Salvar alterações" : "Criar produto"}</button>
       </div>
     </form>
-    <aside className="product-editor-preview" aria-label="Prévia da capa">
+    <aside className="vt-entry-preview" aria-label="Prévia da capa">
       <h2>Prévia na vitrine</h2>
-      <div className="product-preview-media">
+      <div className="vt-preview-image">
         {photos[0] ? <img src={photos[0]} alt="Capa do produto" /> : <Camera size={28} strokeWidth={1.5} aria-hidden="true" />}
       </div>
-      <div className="product-preview-copy">
+      <div className="vt-preview-info">
         <span>{categories.find(item => item.id === category)?.name}</span>
         <strong>{name.trim() || "Produto sem nome"}</strong>
-        {price !== "" && <div className="row product-preview-prices">
+        {price !== "" && <div className="vt-preview-prices">
           {promotion !== "" && Number(promotion) < Number(price) ? <>
             <del>{money(Math.round(Number(price) * 100))}</del><b>{money(Math.round(Number(promotion) * 100))}</b>
           </> : <b>{money(Math.round(Number(price) * 100))}</b>}

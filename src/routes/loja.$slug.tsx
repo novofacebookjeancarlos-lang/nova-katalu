@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
-import { AtelierBag } from "../components/atelier/bag";
+import { ShoppingBag } from "../components/public-shop/bag";
 import { atelierDemo } from "../lib/atelier-demo";
 import { Storefront } from "../components/storefront";
 import { sample, type Catalog } from "../lib/catalog";
@@ -68,7 +68,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     setWhatsapp("");
     setMessage("");
   }
-  return <main className={catalog.theme.layout === "atelier" ? "atelier-page" : undefined}><Storefront key={catalog.slug} catalog={catalog} productId={product}
+  return <main className="vs-page"><Storefront key={catalog.slug} catalog={catalog} productId={product}
     onOpenBag={canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={canOrder ? (id, quantity = 1) => {
       if (busy) return;
       const stock = catalog.products.flatMap(item => item.variants).find(variant => variant.id === id)?.stock ?? 0;
@@ -82,7 +82,6 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
       setMessage("Produto adicionado à sacola.");
       setRequestKey(undefined);
     } : undefined} /><Outlet />
-    {!canOrder && <p role="status">Compras online em preparação. Consulte os produtos disponíveis na vitrine.</p>}
-    {canOrder && <AtelierBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} />}
+    {canOrder && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} />}
   </main>;
 }

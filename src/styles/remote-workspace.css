@@ -105,3 +105,8 @@
 .merchant-nav-group + .merchant-nav-group {
   margin-top: .85rem;
 }
+
+.merchant-vitrina-brand.use-link-brand{display:inline-flex;align-items:center;gap:.6rem;font-weight:750;color:#17243d;text-decoration:none}
+.merchant-vitrina-brand.use-link-brand img{width:40px;height:40px;border-radius:.65rem;background:#172238;padding:.2rem;object-fit:contain}
+.merchant-workspace[data-onboarding=true] .merchant-vitrina-brand.use-link-brand{color:#fff}
+.merchant-vitrina-brand.use-link-brand:focus-visible{outline:3px solid var(--vt-focus,#214bc7);outline-offset:3px}

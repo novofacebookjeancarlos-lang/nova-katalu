@@ -4,9 +4,10 @@ import { sections, type Section } from "./navigation";
 import { Appearance } from "./appearance";
 import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { defaultTheme, layouts, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
-import { MediaField } from "../media-field";
+import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
+import { OnboardingSteps } from "./onboarding-steps";
 import { Storefront } from "../storefront";
+import { StorePreview } from "./store-preview";
 import { Products } from "./products";
 import { Orders, type Order } from "../../features/orders";
 import { Customers } from "../../features/customers";
@@ -82,37 +83,33 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
     {loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
-      <Overview slug={store.slug} products={products} orders={orders} categories={categories} />}
+      <Overview slug={store.slug} products={products} orders={orders} />}
     {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
       update={values => setTheme(current => ({ ...current, ...values }))} />}
-    {step < 7 && <section className="card shop-settings onboarding-step" id="configuracao"><p className="onboarding-counter">Etapa {step - 1} de 5</p><h2>{step === 2 ? "Vamos começar" : step === 3 ? "Escolha sua tipografia" : step === 4 ? "Personalize sua loja" : step === 5 ? "Escolha seu layout" : "Sua loja está quase pronta"}</h2>
-      <p className="remote-onboarding-copy">{step === 2 ? "Conte um pouco sobre seu negócio para prepararmos seu espaço." : step === 3 ? "Escolha a personalidade visual dos títulos da sua loja." : step === 4 ? "Adicione sua identidade visual e os canais de contato." : step === 5 ? "Defina como seus produtos serão apresentados aos clientes." : "Revise seus produtos e publique quando estiver pronto."}</p>
-      <p>Modo de venda: <strong>{store.sales_mode === "storefront" ? "Loja Virtual" : "Catálogo por WhatsApp"}</strong></p>
-      {(step === 2) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
-      {(step === 3) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
-      {(step === 4) && <><label>Cor <input type="color" value={theme.accent} onChange={e => setTheme({ ...theme, accent: e.target.value })} /></label><MediaField db={db} shop={store.id} area="logo" onUploadChange={trackUpload} onUploaded={([logo]) => setTheme(current => ({...current,logo}))} /><label>WhatsApp com DDI <input value={theme.whatsapp ?? ""} onChange={e => setTheme({ ...theme, whatsapp: e.target.value })} /></label></>}
-      {(step === 5) && <label>Layout <select value={theme.layout} onChange={e => setTheme({ ...theme, layout: e.target.value as Theme["layout"] })}>{layouts.map(l => <option key={l}>{l}</option>)}</select></label>}
-      {(step === 4) && <fieldset><legend>Banner da vitrine</legend>
-        {theme.banner && <><img className="shop-banner" src={theme.banner} alt="Banner atual" />
-          <button type="button" onClick={() => setTheme(current => ({ ...current, banner: undefined }))}>Remover banner</button></>}
-        <MediaField db={db} shop={store.id} area="product" onUploadChange={trackUpload} onUploaded={([banner]) => setTheme(current => ({ ...current, banner }))} />
-      </fieldset>}
-      <div className="onboarding-actions">
-        {step > 2 && <button type="button" className="onboarding-back" disabled={savingStep || uploading > 0} onClick={() => void saveTheme(step - 1)}>Voltar</button>}
-        {step < 6 && <button type="button" disabled={savingStep || uploading > 0 || (step === 2 && !theme.name.trim())}
-          onClick={() => void saveTheme(step + 1)}>{savingStep ? "Salvando…" : "Salvar e continuar"}</button>}
-      </div>
+    {step < 6 && <OnboardingSteps db={db} storeId={store.id} salesMode={store.sales_mode}
+      theme={theme} step={step} saving={savingStep} uploading={uploading} trackUpload={trackUpload}
+      update={values => setTheme(current => ({ ...current, ...values }))}
+      onBack={() => void saveTheme(step - 1)} onNext={() => void saveTheme(step + 1)} />}
+    {step === 6 && <section className="onboarding-finish-intro" aria-label="Última etapa">
+      <span className="onboarding-counter">Etapa 5 de 5</span>
+      <h2>Seu catálogo está quase no ar</h2>
+      <p>Adicione pelo menos um produto visível. Depois, publique a vitrine e compartilhe o link com seus clientes.</p>
     </section>}
-    {((step >= 5 && step < 7) || (step === 7 && section === "previa")) &&
-      <section className="card"><Storefront catalog={catalog} preview /></section>}
+    {step >= 5 && step < 7 && <section className="card"><Storefront catalog={catalog} preview /></section>}
+    {step === 7 && section === "previa" && <StorePreview catalog={catalog} />}
     {step >= 6 && <div hidden={step === 7 && section !== "produtos"}>
       <Products onboarding={step === 6} key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
-      {step === 6 && <button disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>{savingStep ? "Aguarde…" : "Publicar loja"}</button>}
+      {step === 6 && <div className="onboarding-finish-actions">
+        {!products.some(product => product.visible) && <p role="status">Publique pelo menos um produto para habilitar esta etapa.</p>}
+        <button disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
+          {savingStep ? "Publicando…" : "Publicar minha vitrine"}
+        </button>
+      </div>}
     </div>}
     {(step === 6 || (step === 7 && section === "categorias")) &&
-      <Categories db={db} shop={store.id} categories={categories} refresh={refresh} notify={setStatus} />}
+      <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={setStatus} />}
     {(step === 6 || (step === 7 && section === "importar")) && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {step === 7 && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
     {step === 7 && section === "clientes" && <Customers db={db} shop={store.id} />}

@@ -1,0 +1,52 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Mode } from "./modes";
+
+export const passwordMinimum = 8;
+
+type Result =
+  | { kind: "panel" }
+  | { kind: "confirmation"; email: string }
+  | { kind: "recovery" }
+  | { kind: "error"; message: string; field?: "repeat" };
+
+export async function submitCredentials(
+  db: SupabaseClient,
+  mode: Mode,
+  fields: FormData,
+  origin: string,
+  hasSession: boolean,
+): Promise<Result> {
+  const email = String(fields.get("email") ?? "").trim();
+  const password = String(fields.get("password") ?? "");
+  const failure = (message: string): Result => ({ kind: "error", message });
+
+  switch (mode) {
+    case "entrar": {
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error?.code === "email_not_confirmed") return failure("Confirme seu e-mail antes de entrar.");
+      if (error?.code === "invalid_credentials") return failure("Confira o e-mail e a senha e tente novamente.");
+      return error ? failure("Não foi possível entrar agora. Tente novamente.") : { kind: "panel" };
+    }
+    case "cadastro": {
+      const fullName = String(fields.get("full_name") ?? "").trim();
+      if (fullName.length < 2) return failure("Informe seu nome com pelo menos dois caracteres.");
+      const { data, error } = await db.auth.signUp({
+        email, password,
+        options: { emailRedirectTo: `${origin}/painel`, data: { full_name: fullName } },
+      });
+      if (error?.code === "weak_password") return failure("Escolha uma senha mais forte e tente novamente.");
+      if (error) return failure("Não foi possível criar a conta. Confira os dados e tente novamente.");
+      return data.session ? { kind: "panel" } : { kind: "confirmation", email };
+    }
+    case "recuperar": {
+      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/acesso?modo=redefinir` });
+      return error ? failure("Não foi possível enviar as instruções agora. Tente novamente.") : { kind: "recovery" };
+    }
+    case "redefinir": {
+      if (!hasSession) return failure("Abra o link de recuperação enviado ao seu e-mail.");
+      if (password !== fields.get("repeat")) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
+      const { error } = await db.auth.updateUser({ password });
+      return error ? failure("Não foi possível atualizar a senha. Solicite um novo link e tente novamente.") : { kind: "panel" };
+    }
+  }
+}

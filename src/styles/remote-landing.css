@@ -21,7 +21,7 @@
 .remote-landing-ctas a:hover{background:#eae3ff}
 .remote-landing-preview{height:clamp(380px,34vw,525px);min-width:620px;border:10px solid #e6e1ff;border-right:0;border-radius:28px 0 0 28px;background:#f4f6fa;color:#273243;display:grid;grid-template-columns:46px minmax(0,1fr);box-shadow:0 25px 62px #220a7866;transform:translateX(0);overflow:hidden}
 .remote-landing-preview-nav{display:flex;flex-direction:column;align-items:center;gap:26px;padding:16px 8px;background:#fff;border-right:1px solid #e9edf4;color:#75849d}
-.remote-landing-preview-symbol{width:26px;height:26px;border-radius:8px;background:#2e63f0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.remote-landing-preview-symbol{width:27px;height:27px;border-radius:8px;background:#172238;display:block;object-fit:contain;padding:3px}
 .remote-landing-preview-main{min-width:0}
 .remote-landing-preview-main>header{background:#fbfcfe;border-bottom:1px solid #e9edf4;padding:20px 24px;display:flex;justify-content:space-between;gap:10px;font-size:13px}
 .remote-landing-preview-main>header strong,.remote-landing-preview-main>header small{display:block}
@@ -80,3 +80,15 @@
 @media(max-width:1170px){.remote-landing-links a:not(.remote-landing-nav-menu){display:none}.remote-landing-nav-menu{display:inline-flex!important}.remote-landing-hero{padding-left:clamp(28px,6vw,85px)}.remote-landing-hero h1{font-size:clamp(52px,6.8vw,78px)}.remote-landing-preview{min-width:540px}.remote-landing-industries{flex-wrap:wrap;justify-content:center}}
 @media(max-width:800px){.remote-landing-nav{padding:20px}.remote-landing-links{display:none}.remote-landing-brand{padding:6px 12px}.remote-landing-hero{grid-template-columns:1fr;padding:55px 24px 45px;gap:50px}.remote-landing-hero h1{font-size:clamp(48px,12vw,73px);max-width:14ch}.remote-landing-hero p{font-size:17px;max-width:43ch}.remote-landing-preview{min-width:0;width:100%;height:370px;border-right:10px solid #e6e1ff;border-radius:22px}.remote-landing-features,.remote-landing-steps{grid-template-columns:1fr}.remote-landing-industries{gap:20px}.remote-landing-plan-grid{grid-template-columns:1fr}.remote-landing-footer{flex-wrap:wrap}}
 @media(max-width:480px){.remote-landing-nav-actions a:first-child{display:none}.remote-landing-nav-actions a{padding:10px 14px;font-size:12px}.remote-landing-hero{padding:52px 18px 35px}.remote-landing-hero h1{font-size:clamp(43px,12.5vw,61px)}.remote-landing-ctas a{width:100%}.remote-landing-preview{height:310px;grid-template-columns:34px minmax(0,1fr);border-width:6px}.remote-landing-preview-nav{gap:18px}.remote-landing-preview-main>header{padding:12px}.remote-landing-preview-content{padding:12px}.remote-landing-preview-stats{gap:6px}.remote-landing-preview-stats>div{padding:9px;min-height:91px}.remote-landing-preview-stats strong{font-size:20px}.remote-landing-preview-stats span,.remote-landing-preview-stats small{font-size:9px}.remote-landing-preview-lower{gap:6px}.remote-landing-preview-lower>div{padding:10px}.remote-landing-preview-lower p{font-size:9px;gap:4px}.remote-landing-preview-order{font-size:9px}.remote-landing-industries{font-size:12px;gap:14px}.remote-landing-section,.remote-landing-process{padding:65px 18px}.remote-landing-footer{padding:35px 20px}.remote-landing-footer nav{flex-wrap:wrap}}
+
+/* Final marketing polish: strong keyboard focus, visible demo action and usable mobile hero. */
+.remote-landing-purple :is(a,button):focus-visible,.remote-landing-section :is(a,summary):focus-visible,.remote-landing-process a:focus-visible,.remote-landing-footer a:focus-visible{outline:3px solid #f8d85c;outline-offset:4px}
+.remote-landing-preview{border-color:#e7e0ff}
+.remote-landing-plan-grid article{box-shadow:0 2px 12px #26105a0a}
+.remote-landing-plan-grid article:nth-child(2){box-shadow:0 16px 35px #5010ea12}
+.remote-landing-features article{transition:box-shadow .2s ease,transform .2s ease}
+.remote-landing-features article:hover{box-shadow:0 15px 35px #20243914;transform:translateY(-3px)}
+.remote-landing-faq details[open]{border-bottom-color:#684ad6}
+.remote-landing-faq summary::marker{color:#5832dc}
+@media(max-width:600px){.remote-landing-hero p{line-height:1.5}.remote-landing-ctas a{min-height:50px}.remote-landing-features article{min-height:0;padding:1.5rem}.remote-landing-nav-actions a{min-height:42px}}
+@media(prefers-reduced-motion:reduce){.remote-landing-features article{transition:none}.remote-landing-features article:hover{transform:none}}

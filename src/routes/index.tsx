@@ -1,4 +1,5 @@
 import { BrandLink } from "../components/brand-link";
+import { brand } from "../lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, BarChart3, CheckCircle2, ChevronRight, ClipboardList, LayoutGrid, Menu, Package, ShoppingBag, Store, UsersRound } from "lucide-react";
 import "../styles/remote-landing.css";
@@ -6,15 +7,15 @@ import "../styles/remote-landing.css";
 export const Route = createFileRoute("/")({ component: Home });
 
 function DashboardIllustration() {
-  return <div className="remote-landing-preview" aria-label="Ilustração do painel administrativo da Vitrina">
+  return <div className="remote-landing-preview" aria-label="Exemplo ilustrativo da interface administrativa Use Link">
     <aside className="remote-landing-preview-nav" aria-hidden="true">
-      <span className="remote-landing-preview-symbol">V</span>
+      <img className="remote-landing-preview-symbol" src={brand.logo} alt="" />
       <LayoutGrid size={15}/><ShoppingBag size={15}/><Package size={15}/><UsersRound size={15}/><BarChart3 size={15}/>
     </aside>
     <div className="remote-landing-preview-main">
-      <header><div><strong>Boa tarde, lojista 👋</strong><small>Veja como está sua loja hoje.</small></div><span>Visão geral</span></header>
+      <header><div><strong>Bem-vindo ao seu painel</strong><small>Exemplo demonstrativo da interface.</small></div><span>Visão geral</span></header>
       <div className="remote-landing-preview-content">
-        <h3>Seu negócio em um só lugar</h3>
+        <h3>Gestão simples, do produto ao pedido</h3>
         <div className="remote-landing-preview-stats">
           <div><span>Produtos ativos</span><strong>128</strong><small>Seu catálogo organizado</small></div>
           <div><span>Pedidos recebidos</span><strong>36</strong><small>Novas oportunidades</small></div>
@@ -51,7 +52,7 @@ function Home() {
           <div className="remote-landing-hero-copy">
             <h1>Sua loja online, pronta para vender.</h1>
             <p>Uma plataforma para criar seu catálogo, organizar produtos, acompanhar pedidos e vender mais. Simples de configurar, fácil de administrar.</p>
-            <div className="remote-landing-ctas"><a href="/acesso?modo=cadastro">Criar minha loja <ArrowRight size={18} aria-hidden="true"/></a><a href="#como-funciona">Como funciona <ChevronRight size={18} aria-hidden="true"/></a></div>
+            <div className="remote-landing-ctas"><a href="/acesso?modo=cadastro">Criar minha loja <ArrowRight size={18} aria-hidden="true"/></a><a href="/loja/demonstracao">Ver catálogo de demonstração <ChevronRight size={18} aria-hidden="true"/></a></div>
           </div>
           <DashboardIllustration />
         </section>
@@ -62,7 +63,7 @@ function Home() {
       </main>
     </div>
     <section className="remote-landing-section" id="recursos">
-      <div className="remote-landing-section-heading"><small>PLATAFORMA VITRINA</small><h2>O essencial para sua loja funcionar bem.</h2><p>Mais controle para você. Uma experiência mais simples para seus clientes.</p></div>
+      <div className="remote-landing-section-heading"><small>PLATAFORMA {brand.name.toUpperCase()}</small><h2>O essencial para sua loja funcionar bem.</h2><p>Mais controle para você. Uma experiência mais simples para seus clientes.</p></div>
       <div className="remote-landing-features">
         <article><span><Package size={25}/></span><h3>Catálogo organizado</h3><p>Cadastre produtos, fotos, preços, categorias e variações no mesmo lugar.</p></article>
         <article><span><ShoppingBag size={25}/></span><h3>Gestão de pedidos</h3><p>Acompanhe o que seus clientes solicitaram e organize o atendimento.</p></article>
@@ -79,7 +80,7 @@ function Home() {
       <a href="/acesso?modo=cadastro" className="remote-landing-dark-cta">Começar agora <ArrowRight size={18} aria-hidden="true"/></a>
     </section>
     <section className="remote-landing-section remote-landing-plans" id="planos">
-      <div className="remote-landing-section-heading"><small>PLANOS</small><h2>Escolha como quer vender.</h2><p>Uma solução para apresentar produtos e outra para vender pela internet.</p></div>
+      <div className="remote-landing-section-heading"><small>PLANOS</small><h2>Escolha como quer vender.</h2><p>Comece com a modalidade que atende à sua operação e personalize sua vitrine.</p></div>
       <div className="remote-landing-plan-grid">
         <article><span>CATÁLOGO</span><h3>Catálogo público</h3><p>Mostre seus produtos e receba pedidos pelo WhatsApp.</p><div><CheckCircle2 size={17}/> Produtos e categorias</div><div><CheckCircle2 size={17}/> Fotos e variações</div><div><CheckCircle2 size={17}/> Vitrine personalizada</div><a href="/acesso?modo=cadastro">Criar catálogo <ArrowRight size={17}/></a></article>
         <article><span>LOJA VIRTUAL</span><h3>Loja online</h3><p>Prepare sua estrutura para vendas completas pela internet.</p><div><CheckCircle2 size={17}/> Gestão de produtos</div><div><CheckCircle2 size={17}/> Organização de pedidos</div><div><CheckCircle2 size={17}/> Ferramentas para vender</div><a href="/acesso?modo=cadastro">Criar loja virtual <ArrowRight size={17}/></a></article>

@@ -1,30 +1,92 @@
-import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState,type FormEvent } from "react";
+import { AtSign, ArrowRight, CircleCheck, KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { useSession } from "../lib/session";
-export const Route = createFileRoute("/conta")({component:Account,ssr:false});
+import { brand } from "../lib/brand";
+import "../styles/settings-forms.css";
+
+export const Route = createFileRoute("/conta")({ component: Account, ssr: false });
 
 function Account() {
-  const {db,session} = useSession();
-  const [message,setMessage] = useState("");
-  const [busy,setBusy] = useState(false);
-  async function submit(event:FormEvent<HTMLFormElement>) {
+  const { db, session } = useSession();
+  const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!db || !session) return;
+    if (!db || !session || busy) return;
+    const form = event.currentTarget;
+    const email = String(new FormData(form).get("email") ?? "").trim();
+    if (email.toLowerCase() === session.user.email?.toLowerCase()) {
+      setIsError(true);
+      setMessage("Informe um endereço diferente do e-mail atual.");
+      return;
+    }
     setBusy(true);
+    setMessage("");
+    setIsError(false);
     try {
-      const email = String(new FormData(event.currentTarget).get("email")).trim();
-      const {error} = await db.auth.updateUser({email},{emailRedirectTo:`${window.location.origin}/conta`});
+      const { error } = await db.auth.updateUser({ email }, {
+        emailRedirectTo: `${window.location.origin}/conta`,
+      });
       if (error) throw error;
-      setMessage("Confira a confirmação da alteração no e-mail.");
-    } catch(error) {setMessage(error instanceof Error?error.message:"Não foi possível atualizar.");}
-    finally {setBusy(false);}
+      setMessage("Enviamos instruções para confirmar a alteração. Confira seus e-mails.");
+      form.reset();
+    } catch (error) {
+      setIsError(true);
+      setMessage(error instanceof Error ? error.message : "Não foi possível solicitar a alteração.");
+    } finally {
+      setBusy(false);
+    }
   }
-  return <RemoteSettingsShell title="Minha conta" subtitle="Gerencie os dados e a segurança do seu acesso.">
-    {session ? <form className="card" onSubmit={submit}><p>E-mail atual: {session.user.email}</p>
-      <label>Novo e-mail<input required type="email" name="email" autoComplete="email"/></label>
-      <button disabled={busy}>Solicitar alteração</button><p role="status">{message}</p>
-    </form> : <p><a href="/acesso">Entre para acessar sua conta</a></p>}
-    <a href="/acesso?modo=recuperar">Redefinir senha por e-mail</a>
+
+  return <RemoteSettingsShell title="Minha conta" subtitle="Seus dados, acesso e segurança em um só lugar.">
+    {session === undefined ? <p role="status">Carregando informações da conta…</p> : !session || !db ?
+      <section className="settings-panel"><h2>Acesse suas configurações</h2>
+        <p>Entre na sua conta para gerenciar os dados e a segurança.</p>
+        <a className="settings-primary" href="/acesso">Entrar na minha conta <ArrowRight size={17} aria-hidden="true" /></a>
+      </section> :
+      <>
+        <section className="settings-panel" aria-labelledby="settings-profile-title">
+          <div className="settings-panel-head">
+            <span className="settings-panel-icon"><UserRound size={20} aria-hidden="true" /></span>
+            <div><h2 id="settings-profile-title">Informações da conta</h2><p>Seus dados de identificação na {brand.name}.</p></div>
+          </div>
+          <dl className="settings-details">
+            <div><dt><Mail size={16} aria-hidden="true" /> E-mail de acesso</dt><dd>{session.user.email ?? "Não informado"}</dd></div>
+            <div><dt><ShieldCheck size={16} aria-hidden="true" /> Identificação da conta</dt><dd className="settings-id">{session.user.id}</dd></div>
+          </dl>
+        </section>
+        <section className="settings-panel" aria-labelledby="settings-email-title">
+          <div className="settings-panel-head">
+            <span className="settings-panel-icon"><AtSign size={20} aria-hidden="true" /></span>
+            <div><h2 id="settings-email-title">Alterar endereço de e-mail</h2>
+              <p>Enviaremos uma confirmação antes de atualizar o acesso.</p></div>
+          </div>
+          <form onSubmit={submit} className="settings-form" aria-busy={busy}>
+            <label htmlFor="account-email">Novo endereço de e-mail
+              <input id="account-email" name="email" required type="email" autoComplete="email"
+                placeholder="seuemail@exemplo.com" disabled={busy} />
+            </label>
+            <button type="submit" className="settings-primary" disabled={busy}>
+              {busy ? "Enviando confirmação…" : "Solicitar alteração"} <ArrowRight size={17} aria-hidden="true" />
+            </button>
+            {message && <p className="settings-notice" data-error={isError} role={isError ? "alert" : "status"}>
+              {!isError && <CircleCheck size={18} aria-hidden="true" />}{message}</p>}
+          </form>
+        </section>
+        <section className="settings-panel settings-security" aria-labelledby="settings-security-title">
+          <div className="settings-panel-head">
+            <span className="settings-panel-icon"><KeyRound size={20} aria-hidden="true" /></span>
+            <div><h2 id="settings-security-title">Senha e segurança</h2>
+              <p>Você pode redefinir sua senha usando um link enviado ao seu e-mail.</p></div>
+          </div>
+          <a className="settings-outline" href="/acesso?modo=recuperar">
+            Redefinir senha por e-mail <ArrowRight size={17} aria-hidden="true" />
+          </a>
+        </section>
+      </>}
   </RemoteSettingsShell>;
 }

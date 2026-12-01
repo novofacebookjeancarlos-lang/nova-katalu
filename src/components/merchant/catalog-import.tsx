@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from "react";
-import { Upload } from "lucide-react";
+import "./catalog-operations.css";
+import { FileArchive, Upload } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { readBackup } from "../../lib/catalog-import/archive";
 import { uploadImage } from "../../lib/media";
@@ -7,6 +8,7 @@ import { uploadImage } from "../../lib/media";
 export function CatalogImport({ db, shop, refresh }: {
   db: SupabaseClient; shop: string; refresh: () => Promise<void>;
 }) {
+  const [filename, setFilename] = useState("");
   const [backup, setBackup] = useState<Awaited<ReturnType<typeof readBackup>>>();
   const [uploaded, setUploaded] = useState(new Map<string, string>());
   const [busy, setBusy] = useState(false);
@@ -20,6 +22,7 @@ export function CatalogImport({ db, shop, refresh }: {
     setBusy(true);
     setError("");
     setProgress("Verificando o arquivo…");
+    setFilename(file.name);
     setBackup(undefined);
     setUploaded(new Map());
     try {
@@ -70,16 +73,33 @@ export function CatalogImport({ db, shop, refresh }: {
     }
   }
 
-  return <section className="card merchant-import">
-    <h2>Arquivo de backup</h2>
-    <p>Selecione o ZIP de backup da Katálu ou o catalogo.json sem referências a fotos. Até 100 produtos e 25 MB.</p>
-    <label>Arquivo de backup <input type="file" accept=".zip,.json" disabled={busy} onChange={select} /></label>
-    {backup && <>
-      <p>{backup.products.length} produtos · {backup.categories.length} categorias · {backup.photos.size} fotos</p>
-      <p>A importação cria produtos e reutiliza categorias com o mesmo nome. Dados de clientes ficam fora deste formato.</p>
-      <button type="button" className="kat-action" disabled={busy} onClick={() => void run()}><Upload aria-hidden="true" /> Importar produtos</button>
-    </>}
-    <p role="status">{progress}</p>
-    {error && <p role="alert">{error}</p>}
+  return <section className="vt-catalog vt-import" aria-label="Importar backup de catálogo">
+    <ol className="vt-import-steps" aria-label="Etapas da importação">
+      <li aria-current={!backup ? "step" : undefined}>Selecionar arquivo</li>
+      <li aria-current={backup ? "step" : undefined}>Conferir e importar</li>
+    </ol>
+    <div className="vt-surface vt-import-work">
+      {!backup ? <>
+        <FileArchive size={28} aria-hidden="true" />
+        <h2>Escolha um backup</h2>
+        <p>Use o ZIP da Katálu ou o catalogo.json sem referências a fotos. Limite de 100 produtos e 25 MB.</p>
+        <label>Arquivo de backup<input type="file" accept=".zip,.json" disabled={busy} onChange={select} /></label>
+      </> : <>
+        <div><strong>Arquivo verificado</strong><h2>{filename}</h2></div>
+        <dl className="vt-import-summary">
+          <div><dt>Produtos</dt><dd>{backup.products.length}</dd></div>
+          <div><dt>Categorias</dt><dd>{backup.categories.length}</dd></div>
+          <div><dt>Fotos</dt><dd>{backup.photos.size}</dd></div>
+        </dl>
+        <ul className="vt-import-products">{backup.products.slice(0, 5).map((product, index) => <li key={index}>{product.name}</li>)}</ul>
+        <p>Categorias com o mesmo nome serão reaproveitadas.</p>
+        <div className="vt-actions">
+          <button type="button" className="vt-secondary" disabled={busy} onClick={() => { setBackup(undefined); setError(""); setProgress(""); }}>Trocar arquivo</button>
+          <button type="button" disabled={busy} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar produtos</button>
+        </div>
+      </>}
+      <p role="status">{progress}</p>
+      {error && <p role="alert" className="vt-error">{error}</p>}
+    </div>
   </section>;
 }

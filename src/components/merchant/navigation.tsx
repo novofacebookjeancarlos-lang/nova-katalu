@@ -1,6 +1,7 @@
 import { ChartNoAxesColumn, UsersRound, CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { BrandLink } from "../brand-link";
 
 export const sections = [
   { id: "visao-geral", label: "Visão geral", icon: LayoutDashboard },
@@ -28,7 +29,7 @@ export function Workspace({ section, ready, admin, onboardingStep, signOut, chil
   return <div className="merchant-workspace" data-onboarding={onboardingStep !== undefined && onboardingStep < 7}>
     <aside className="merchant-sidebar">
       <div className="merchant-sidebar-header">
-        <Link className="merchant-vitrina-brand" to="/painel"><Store size={19} aria-hidden="true" /> Vitrina</Link>
+        <BrandLink href="/painel" className="merchant-vitrina-brand" />
         <button className="merchant-menu" type="button" aria-expanded={expanded} aria-controls="merchant-navigation" onClick={() => setExpanded(!expanded)}>
           <Menu aria-hidden="true" /> Menu
         </button>

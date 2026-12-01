@@ -24,6 +24,12 @@ Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/`
 | Paridade funcional | migracao-katalu |
 | Planejamento, erros e entrega | writing-plans, systematic-debugging ao investigar falhas, requesting-code-review e verification-before-completion |
 
+## Reconstrução da apresentação
+
+No frontend reconstruído, use os componentes e tokens de `src/ui/vitrina`. A implementação rejeitada serve apenas para levantar regras, dados e contratos. Remova arquivos visuais substituídos quando a paridade for verificada. As referências da Remote orientam princípios de composição; a Vitrina tem composição e identidade próprias.
+
+Antes de integrar uma tela, registre a evidência na matriz, inclua navegação por teclado e estados de carregamento, vazio e erro, e verifique 390, 768, 1440 e 1920 px. Preserve isolamento entre lojas e autorização do Control durante a substituição.
+
 ## Direção visual
 
 A referência visual aprovada pelo proprietário é o fluxo Remote documentado em `.agents/skills/vitrina-design-system/SKILL.md`. Ela substitui a direção visual anterior para o redesign; os tokens abaixo são provisórios até a verificação dos prints. A referência do legado permanece funcional, não visual. Landing page por último. Não alterar Katálu original.

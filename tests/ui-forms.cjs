@@ -21,7 +21,22 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 1024, 768, 390]) {
+      const guest = await browser.newPage({ viewport: { width, height: 900 } });
+      await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
+      for (const [mode, heading, output] of [
+        ["entrar", "Acesse seu painel", "login"],
+        ["cadastro", "Crie sua conta", "cadastro"],
+        ["recuperar", "Recupere sua senha", "recuperar"],
+      ]) {
+        await guest.goto(base + "/acesso?modo=" + mode);
+        await guest.getByRole("heading", { name: heading }).waitFor();
+        assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth), width, output + " com rolagem lateral");
+        await guest.addScriptTag({ content: axe.source });
+        assert.deepEqual(await guest.evaluate(async () => (await axe.run()).violations.map(item=>item.id)), []);
+        if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
+      }
+      await guest.close();
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
@@ -42,8 +57,13 @@ async function ready() {
         }
         return route.fulfill({json: fixtures[key] ?? false});
       });
+      await page.goto(base + "/");
+      await page.getByRole("heading", { name: "Sua loja online, pronta para vender." }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/landing-${width}.png`, fullPage: true });
       await page.goto(base + "/painel");
       await page.getByRole("heading",{name:"Visão geral"}).waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/painel-${width}.png`, fullPage: true});
       await page.addScriptTag({content:axe.source});
       const violations = await page.evaluate(async () => (await axe.run()).violations.map(item=>item.id));
       assert.deepEqual(violations, []);
@@ -58,8 +78,9 @@ async function ready() {
       assert.equal(await createStore.evaluate(element => document.activeElement === element), true);
       await page.getByRole("link",{name:"Novo produto"}).click();
       await page.getByRole("heading",{name:"Novo produto"}).waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/editor-produto-${width}.png`, fullPage: true});
       const name = page.getByRole("textbox", { name: "Nome", exact: true });
-      assert.ok((await name.boundingBox()).width >= (width === 390 ? 240 : 420), "O campo Nome deve ocupar a coluna");
+      assert.ok((await name.boundingBox()).width >= Math.min(420, Math.max(240, width - 370)), "O campo Nome deve ocupar a coluna");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       await name.fill("Produto de teste");
@@ -89,12 +110,15 @@ async function ready() {
       assert.equal((await active.innerText()).trim(),"Produtos");
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.getByText("Nenhum pedido recebido.").waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/pedidos-${width}.png`, fullPage: true});
       if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
       await page.goto(base + "/painel?secao=faturamento");
       await page.getByRole("heading", { name: "Faturamento", exact: true }).waitFor();
-      await page.getByText(/WhatsApp · 1 ·/).waitFor();
+      await page.getByRole("rowheader", { name: "WhatsApp" }).waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/faturamento-${width}.png`, fullPage: true});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.goto(base + "/painel?secao=configuracao");
       await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
@@ -110,45 +134,74 @@ async function ready() {
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       for (const [path, label] of [
-        ["/painel?secao=clientes", "Nome"],
+        ["/painel?secao=clientes", "Buscar por nome"],
         ["/painel?secao=configuracao", "Nome"],
-        ["/painel?secao=categorias", "Nova categoria"],
+        ["/painel?secao=categorias", "Buscar categorias"],
         ["/painel?secao=importar", "Arquivo de backup"],
         ["/acesso?modo=recuperar", "E-mail"],
-        ["/conta", "Novo e-mail"],
+        ["/conta", "Novo endereço de e-mail"],
         ["/checkout", "Endereço da loja"],
       ]) {
         await page.goto(base + path);
         const field = page.getByLabel(label, { exact: true });
         await field.waitFor();
+        if (process.env.UI_SCREENSHOTS) {
+          const area = path.startsWith("/painel?secao=") ? path.split("=").at(-1) : null;
+          if (["clientes","categorias","importar"].includes(area)) {
+            await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${area}-${width}.png`, fullPage: true});
+          }
+        }
         assert.ok((await field.boundingBox()).width >= 200, path + " tem campo estreito");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path + " tem rolagem lateral");
+        if (process.env.UI_SCREENSHOTS && ["/acesso?modo=recuperar","/conta","/checkout"].includes(path)) {
+          await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${path.includes("acesso") ? "acesso" : path.slice(1)}-${width}.png`, fullPage: true});
+        }
       }
+      await page.goto(base + "/painel?secao=previa");
+      await page.getByRole("heading", { name: "Veja sua loja pelos olhos do cliente" }).waitFor();
+      const device = page.getByRole("group", { name: "Largura da visualização" });
+      await device.getByRole("button", { name: "Celular" }).click();
+      assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "mobile");
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/minha-vitrine-${width}.png`, fullPage:true});
+      await device.getByRole("button", { name: "Desktop" }).click();
+      assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "desktop");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       fixtures.stores[0].onboarding_step = 2;
       await page.goto(base + "/painel");
-      await page.getByRole("heading", { name: "Vamos começar" }).waitFor();
-      await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Loja retomável");
+      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-${width}.png`,fullPage:true});
+      await page.getByRole("textbox", { name: /Nome da loja/ }).fill("Loja retomável");
       await page.getByRole("button", { name: "Salvar e continuar" }).click();
-      await page.getByRole("heading", { name: "Escolha sua tipografia" }).waitFor();
+      await page.getByRole("heading", { name: "Encontre o estilo da sua marca" }).waitFor();
       const currentStage = page.locator('[aria-current="step"]');
       if (await currentStage.isVisible()) assert.match(await currentStage.innerText(), /Personalização/);
       await page.reload();
-      await page.getByRole("heading", { name: "Escolha sua tipografia" }).waitFor();
+      await page.getByRole("heading", { name: "Encontre o estilo da sua marca" }).waitFor();
       await page.getByRole("button", { name: "Voltar", exact: true }).click();
-      await page.getByRole("heading", { name: "Vamos começar" }).waitFor();
-      assert.equal(await page.getByRole("textbox", { name: "Nome", exact: true }).inputValue(), "Loja retomável");
+      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      assert.equal(await page.getByRole("textbox", { name: /Nome da loja/ }).inputValue(), "Loja retomável");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.goto(base + "/loja/demonstracao-atelier");
+      await page.getByRole("heading", { name: "Nossa coleção" }).waitFor();
+      assert.equal(await page.locator(".vs-store").getAttribute("data-sales-mode"), "storefront");
+      await page.getByRole("status").getByText("O checkout online ainda não está disponível.",{exact:false}).waitFor();
+      assert.equal(await page.getByRole("heading", { name: "Camisa Linho Natural" }).count(), 1);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Loja virtual com rolagem lateral");
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/loja-virtual-${width}.png`,fullPage:true});
       await page.goto(base + "/loja/demonstracao");
       await page.getByRole("heading", { name: "Casa Lume" }).waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/catalogo-${width}.png`, fullPage: true});
       await page.getByRole("link", { name: "Vaso Duna" }).click();
       await page.getByRole("heading", { name: "Vaso Duna" }).waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produto-publico-${width}.png`, fullPage: true});
       const add = page.getByRole("button", { name: "Adicionar ao carrinho" });
-      const bag = page.getByRole("dialog", { name: "Sua sacola" });
+      const bag = page.getByRole("dialog", { name: /Minha sacola/ });
       for (let attempt = 0; attempt < 5 && !await bag.isVisible(); attempt++) {
         await add.click();
         await bag.waitFor({ timeout: 500 }).catch(() => {});
       }
       await bag.getByText("Vaso Duna").waitFor({ timeout: 5000 });
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/sacola-${width}.png`, fullPage: true});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.close();
       console.log(width+"px: overview, axe, new product, active navigation, orders, product list, configuration, categories, import, access, account and checkout passed");
