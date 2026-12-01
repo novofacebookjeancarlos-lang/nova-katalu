@@ -71,27 +71,46 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
     finally { setBusy(false); }
   }
 
-  return <section className="card">
-    <h2>{editing ? "Editar cliente" : "Novo cliente"}</h2>
-    <form key={editing?.id ?? formVersion} onSubmit={save} className="form-grid">
-      <label>Nome <input name="name" required maxLength={120} defaultValue={editing?.name} /></label>
-      <label>Telefone <input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone ?? ""} /></label>
-      <label>E-mail <input name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></label>
-      <div className="row"><button disabled={busy}>Salvar cliente</button>
-        {editing && <button type="button" disabled={busy} onClick={() => setEditing(undefined)}>Voltar</button>}</div>
-    </form>
-    {error && <p role="alert">{error}</p>}
-    <p role="status">{notice}</p>
-    <h2>Contatos da loja</h2>
-    <button type="button" disabled={busy} onClick={() => void download()}>Exportar contatos em CSV</button>
-    <form className="row" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
-      <label>Buscar por nome <input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label><button>Buscar</button>
-    </form>
-    {!rows ? <p role="status">Carregando clientes…</p> : !rows.length ? <p>Nenhum cliente encontrado.</p> :
-      <ul>{rows.map(customer => <li key={customer.id} className="row">
-        <span>{[customer.name, customer.phone, customer.email].filter(Boolean).join(" · ")}</span>
-        <button type="button" disabled={busy} onClick={() => setEditing(customer)} aria-label={`Editar ${customer.name}`}>Editar</button>
-        <button type="button" disabled={busy} onClick={() => void remove(customer)} aria-label={`Excluir ${customer.name}`}>Excluir</button>
-      </li>)}</ul>}
-  </section>;
+  return <div className="vr-module vr-customers">
+    <header className="merchant-heading vr-module-heading">
+      <div><h1>Clientes</h1><p>Organize seus contatos e acompanhe os clientes da sua loja.</p></div>
+      <button type="button" className="kat-outline" disabled={busy} onClick={() => void download()}>Exportar contatos em CSV</button>
+    </header>
+    <section className="card vr-module-card">
+      <h2>{editing ? "Editar cliente" : "Adicionar cliente"}</h2>
+      <p className="vr-module-subtitle">Preencha as informações para manter seu cadastro atualizado.</p>
+      <form key={editing?.id ?? formVersion} onSubmit={save} className="form-grid">
+        <label>Nome<input name="name" required maxLength={120} defaultValue={editing?.name} /></label>
+        <label>Telefone<input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone ?? ""} /></label>
+        <label>E-mail<input name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></label>
+        <div className="row vr-module-actions"><button disabled={busy}>{busy ? "Salvando…" : editing ? "Salvar alterações" : "Salvar cliente"}</button>
+          {editing && <button className="vr-quiet-button" type="button" disabled={busy} onClick={() => setEditing(undefined)}>Cancelar edição</button>}</div>
+      </form>
+      {error && <p role="alert" className="vr-inline-error">{error}</p>}
+      {notice && <p role="status" className="vr-inline-success">{notice}</p>}
+    </section>
+    <section className="card vr-module-card">
+      <div className="vr-section-heading">
+        <div><h2>Contatos da loja</h2><p>Gerencie os clientes cadastrados.</p></div>
+        <span>{rows?.length ?? 0} contatos exibidos</span>
+      </div>
+      <form className="row vr-search-form" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
+        <label>Buscar por nome<input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} placeholder="Digite um nome" /></label>
+        <button>Buscar</button>
+      </form>
+      {!rows ? <p role="status">Carregando clientes…</p> : !rows.length ? <p className="vr-empty-state">Nenhum cliente encontrado.</p> :
+        <div className="merchant-table-wrap" tabIndex={0} role="region" aria-label="Clientes cadastrados">
+          <table className="merchant-table vr-customer-table">
+            <thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead>
+            <tbody>{rows.map(customer => <tr key={customer.id}>
+              <td><strong>{customer.name}</strong></td><td>{customer.phone || "—"}</td><td>{customer.email || "—"}</td>
+              <td className="vr-table-actions">
+                <button className="vr-quiet-button" type="button" disabled={busy} onClick={() => setEditing(customer)} aria-label={`Editar ${customer.name}`}>Editar</button>
+                <button className="vr-danger-button" type="button" disabled={busy} onClick={() => void remove(customer)} aria-label={`Excluir ${customer.name}`}>Excluir</button>
+              </td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+    </section>
+  </div>;
 }
