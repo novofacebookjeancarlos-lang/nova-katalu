@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Image, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
+import { ArrowLeft, Image, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
 import { money } from "../../lib/brand";
 import type { Catalog, Product } from "../../lib/catalog";
 import "./atelier.css";
@@ -35,11 +35,7 @@ export function AtelierStorefront({ catalog, productId, onAdd, cartCount = 0, on
       <section className="atelier-inner"><h1>Produto indisponível</h1><a href={home}>Voltar ao catálogo</a></section> : <>
       <section className="atelier-inner">
         {theme.banner ? <div className="atelier-hero">
-          <img src={theme.banner} alt="" fetchPriority="high" />
-          <div>{theme.segment && <small>{theme.segment}</small>}<h1>{demo ? "Menos excesso. Mais você." : theme.name}</h1>
-            {demo && <p>Peças essenciais para vestir bem, todos os dias.</p>}
-            <a className="atelier-primary" href="#atelier-products">Ver coleção <ArrowRight size={15} aria-hidden="true" /></a>
-          </div>
+          <img src={theme.banner} alt={theme.name} fetchPriority="high" />
         </div> : <h1>{theme.name}</h1>}
         {categories.length > 0 && <nav className="atelier-categories" aria-label="Filtrar por categoria">
           <button type="button" aria-pressed={!category} onClick={() => setCategory("")}><span><ShoppingBag size={22} aria-hidden="true" /></span>Todos</button>
