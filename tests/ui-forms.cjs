@@ -70,7 +70,9 @@ async function ready() {
       await page.getByRole("heading",{name:"Visão geral"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/painel-${width}.png`, fullPage: true});
       await page.addScriptTag({content:axe.source});
-      const violations = await page.evaluate(async () => (await axe.run()).violations.map(item=>item.id));
+      const violations = await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+        id: item.id, targets: item.nodes.map(node => ({ target: node.target, summary: node.failureSummary }))
+      })));
       assert.deepEqual(violations, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       // Um lojista com catálogo existente não vê ação para criar outra loja.
