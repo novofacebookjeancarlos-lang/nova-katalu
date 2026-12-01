@@ -184,6 +184,7 @@ async function ready() {
       await page.goto(base + "/loja/demonstracao-atelier");
       await page.getByRole("heading", { name: "Nossa coleção" }).waitFor();
       assert.equal(await page.locator(".vs-store").getAttribute("data-sales-mode"), "storefront");
+      await page.getByRole("status").getByText("O checkout online ainda não está disponível.",{exact:false}).waitFor();
       assert.equal(await page.getByRole("heading", { name: "Camisa Linho Natural" }).count(), 1);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Loja virtual com rolagem lateral");
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/loja-virtual-${width}.png`,fullPage:true});
