@@ -1,0 +1,40 @@
+/* Vitrina access rebuilt against Remote onboarding screenshots 02–09. */
+.remote-access{--ra-blue:#173c98;--ra-action:#2e61ed;--ra-ink:#202633;display:grid;grid-template-columns:minmax(320px,33.333%) minmax(0,1fr);min-height:100dvh;color:var(--ra-ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.remote-access-sidebar{min-height:100dvh;background:var(--ra-blue);color:#fff;position:relative;overflow:hidden;padding:clamp(25px,3.4vw,55px);display:flex;flex-direction:column}
+.remote-access-sidebar .use-link-brand,.remote-access-sidebar .kat-brand{color:#fff;position:relative;z-index:2}
+.remote-access-sidebar .use-link-brand img{background:transparent}
+.remote-access-story{z-index:2;margin:auto 0;max-width:350px}
+.remote-access-feature-icon,.remote-access-mark{display:grid;place-items:center;background:#2c66e9;color:white;border-radius:50%;width:46px;height:46px;margin-bottom:24px}
+.remote-access-sidebar h2{font-size:clamp(27px,2.7vw,39px);font-weight:650;letter-spacing:-.04em;line-height:1.22;margin-bottom:18px}
+.remote-access-sidebar p{font-size:15px;line-height:1.7;color:#dbe6ff}
+.remote-access-benefits{display:grid;gap:17px;margin-top:30px;color:#e7edff;font-size:14px}
+.remote-access-benefits span{display:flex;align-items:center;gap:12px}
+.remote-access-sidebar>small{color:#d0dcfb;font-size:12px;position:relative;z-index:2}
+.remote-access-orb{width:480px;height:250px;position:absolute;bottom:-170px;left:-100px;border:26px solid #316eff;border-radius:50%;background:repeating-radial-gradient(ellipse,transparent 0 15px,#347aff 16px 19px,transparent 20px 29px);transform:rotate(-16deg)}
+.remote-access-panel{position:relative;display:grid;place-items:center;background:white;padding:95px 25px 75px;min-width:0}
+.remote-access-panel:after{content:"";position:absolute;bottom:0;height:45px;left:0;right:0;background:#f3f5f9;clip-path:ellipse(75% 100% at 50% 100%);pointer-events:none}
+.remote-access-switch{position:absolute;top:28px;right:clamp(24px,4vw,60px);color:#677283;font-size:13px;z-index:2}
+.remote-access a{color:#245ce8;font-weight:650;text-decoration:none}
+.remote-access a:hover{text-decoration:underline}
+.remote-access-center{width:min(100%,440px);position:relative;z-index:1}
+.remote-access-mobile-brand{display:none}
+.remote-access-mark{background:#ebf1ff;color:#2962ed;border-radius:14px;margin:0 auto 21px}
+.remote-access-center h1{font-size:clamp(27px,2.8vw,37px);text-align:center;letter-spacing:-.045em;line-height:1.2;font-weight:700;margin:0 0 13px}
+.remote-access-caption{text-align:center;font-size:14px;color:#697486;line-height:1.55;margin:0 auto 39px;max-width:38ch}
+.remote-access-form{display:grid;gap:20px;margin:0}
+.remote-access-form>label{font-size:13px;font-weight:600;color:#465062;margin:0}
+.remote-access-form input:not([type=checkbox]){display:block;width:100%;height:55px;border-radius:9px;border:1px solid #b9c1cd;background:#fff;font-size:15px;padding:0 15px;margin-top:8px;min-width:0}
+.remote-access-form input:focus{border-color:#2962ed;box-shadow:0 0 0 3px #eaf0ff}
+.remote-access-form input::placeholder{color:#929bab}
+.remote-access-password{position:relative}
+.remote-access-password input{padding-right:55px!important}
+.remote-access-password button{position:absolute;right:6px;top:13px;background:transparent;color:#667287;border:0;min-height:40px;height:40px;width:40px;padding:0}
+.remote-access-password button:hover{background:#f4f6fa}
+.remote-access-forgot{text-align:right;font-size:13px;margin-top:-10px}
+.remote-access-agreement{font-size:12px;color:#6b7585;line-height:1.65;margin:0}
+.remote-access .remote-access-submit{justify-self:center;border-radius:26px;background:var(--ra-action);color:#fff;border:0;display:flex;align-items:center;gap:11px;min-height:48px;min-width:175px;padding:11px 25px;font-size:14px;margin-top:8px}
+.remote-access .remote-access-submit:hover{background:#1b50dc}
+.remote-access-status{font-size:13px;padding:13px 15px;border:1px solid #c7d9ff;border-radius:9px;color:#2252a4;background:#f3f7ff}
+.remote-access-bottom{text-align:center;font-size:13px;color:#697486;margin:28px 0 0}
+@media(max-width:800px){.remote-access{display:block}.remote-access-sidebar{display:none}.remote-access-panel{min-height:100dvh}.remote-access-mobile-brand{display:block;width:max-content;margin:0 auto 30px}.remote-access-panel:after{height:25px}}
+@media(max-width:420px){.remote-access-switch{top:16px;right:20px}.remote-access-panel{padding:85px 22px 50px}.remote-access-caption{margin-bottom:28px}}
