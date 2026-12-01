@@ -32,3 +32,17 @@
   .store-preview-stage{min-height:320px}
 }
 @media(prefers-reduced-motion:reduce){.store-preview-frame{transition:none}}
+
+/* Override legacy generic button styling so only one viewport choice appears selected. */
+.merchant-workspace .store-preview-toolbar .store-preview-devices button{
+  border:0;background:transparent;color:#4d5c72;box-shadow:none;
+}
+.merchant-workspace .store-preview-toolbar .store-preview-devices button[aria-pressed="true"]{
+  background:#fff;color:#254dcc;box-shadow:0 1px 4px #17274423;
+}
+.merchant-workspace .store-preview-toolbar .store-preview-devices button[aria-pressed="false"]:hover{
+  background:#e7eefc;color:#254dcc;
+}
+.merchant-workspace .store-preview-toolbar .store-preview-devices button:focus-visible{
+  outline:3px solid #254dcc;outline-offset:2px;
+}
