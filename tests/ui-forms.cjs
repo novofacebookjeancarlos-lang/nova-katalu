@@ -123,8 +123,8 @@ async function ready() {
       assert.equal(await page.getByRole("button", { name: /Conectar/ }).count(), 0);
       assert.equal(await page.getByText("Mercado Pago").count(), 0);
       assert.equal(await page.getByText("Melhor Envio").count(), 0);
-      const preview = page.getByText("Visualizar prévia da vitrine");
-      await preview.waitFor();
+      const previewToggle = page.getByText("Visualizar prévia da vitrine");
+      await previewToggle.waitFor();
       assert.equal(await page.locator(".onboarding-preview-disclosure").getAttribute("open"), null);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-conclusao-${width}.png`, fullPage: true});
       fixtures.stores[0].sales_mode = "storefront";
