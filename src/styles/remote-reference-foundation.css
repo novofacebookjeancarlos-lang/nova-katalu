@@ -24,7 +24,7 @@
   --ref-radius-action: 999px;
   --ref-ease: 160ms ease;
 }
-:is(.access-workspace, .merchant-workspace, .control-workspace, .control-gate, .remote-settings-layout) {
+:is(.access-workspace.access-workspace, .merchant-workspace.merchant-workspace, .control-workspace.control-workspace, .control-gate.control-gate, .remote-settings-layout.remote-settings-layout) {
   --canvas: var(--ref-canvas);
   --surface: var(--ref-surface);
   --text: var(--ref-ink);
