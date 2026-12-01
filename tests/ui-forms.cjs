@@ -127,6 +127,10 @@ async function ready() {
       await previewToggle.waitFor();
       assert.equal(await page.locator(".onboarding-preview-disclosure").getAttribute("open"), null);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-conclusao-${width}.png`, fullPage: true});
+      await page.getByRole("button", { name: "Editar configuração básica" }).click();
+      await page.getByRole("heading", { name: "Organize a apresentação" }).waitFor();
+      assert.equal(fixtures.stores[0].onboarding_step, 5);
+      fixtures.stores[0].onboarding_step = 6;
       fixtures.stores[0].sales_mode = "storefront";
       await page.reload();
       await page.getByRole("heading", { name: "Sua loja está configurada" }).waitFor();
