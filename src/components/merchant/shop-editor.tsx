@@ -20,8 +20,9 @@ import type { Category, MerchantProduct } from "./types";
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
 
 
-export function ShopEditor({ db, store, section, newProduct, onSaved }: {
-  db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; onSaved: (theme: Theme, step: number) => void;
+export function ShopEditor({ db, store, section, newProduct, subscriptionActive, onSaved }: {
+  db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; subscriptionActive: boolean;
+  onSaved: (theme: Theme, step: number) => void;
 }) {
   const creatingProduct = section === "produtos" && newProduct;
   const navigate = useNavigate({ from: "/painel" });
@@ -92,12 +93,16 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
       onBack={() => void saveTheme(step - 1)} onNext={() => void saveTheme(step + 1)} />}
     {step === 6 && <section className="onboarding-finish-intro" aria-label="Última etapa">
       <span className="onboarding-counter">Etapa 5 de 5</span>
-      <h2>Seu catálogo está quase no ar</h2>
-      <p>Adicione pelo menos um produto visível. Depois, publique a vitrine e compartilhe o link com seus clientes.</p>
+      <h2>{subscriptionActive ? "Seu catálogo está quase no ar" : "Configuração salva. Escolha sua assinatura"}</h2>
+      {subscriptionActive ? <p>Adicione pelo menos um produto visível. Depois, publique a vitrine e compartilhe o link.</p> :
+        <>
+          <p>Você concluiu a pré-configuração. O catálogo ainda não está publicado; contrate sua assinatura para cadastrar produtos e continuar.</p>
+          <a className="button" href="/checkout">Contratar assinatura</a>
+        </>}
     </section>}
     {step >= 5 && step < 7 && <section className="card"><Storefront catalog={catalog} preview /></section>}
     {step === 7 && section === "previa" && <StorePreview catalog={catalog} />}
-    {step >= 6 && <div hidden={step === 7 && section !== "produtos"}>
+    {step >= 6 && (step !== 6 || subscriptionActive) && <div hidden={step === 7 && section !== "produtos"}>
       <Products onboarding={step === 6} key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
@@ -108,9 +113,9 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
         </button>
       </div>}
     </div>}
-    {(step === 6 || (step === 7 && section === "categorias")) &&
+    {((step === 6 && subscriptionActive) || (step === 7 && section === "categorias")) &&
       <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={setStatus} />}
-    {(step === 6 || (step === 7 && section === "importar")) && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
+    {((step === 6 && subscriptionActive) || (step === 7 && section === "importar")) && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {step === 7 && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
     {step === 7 && section === "clientes" && <Customers db={db} shop={store.id} />}
     {step === 7 && section === "faturamento" && <SalesReport db={db} shop={store.id} />}
