@@ -1,3 +1,4 @@
+import { AtelierStorefront } from "./atelier/storefront";
 import { useState, type CSSProperties } from "react";
 import { readableAccent, type Catalog, type Product } from "../lib/catalog";
 import { money } from "../lib/brand";
@@ -7,6 +8,7 @@ export function Storefront({ catalog, productId, onAdd }: { catalog: Catalog; pr
   const { theme } = catalog;
   const accent = readableAccent(theme.accent);
   const products = catalog.products.filter(p => productId ? p.id === productId : p.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR").trim()));
+  if (theme.layout === "atelier") return <AtelierStorefront catalog={catalog} productId={productId} onAdd={onAdd} />;
   return <section className="shop" data-layout={theme.layout} data-font={theme.font} style={{ "--shop-accent": accent.bg, "--shop-ink": accent.fg } as CSSProperties}>
     {theme.banner && <img className="shop-banner" src={theme.banner} alt="" />}
     <header className="shop-title">

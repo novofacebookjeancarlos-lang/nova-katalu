@@ -1,0 +1,129 @@
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ArrowLeft, ArrowRight, Image, Search, ShoppingBag } from "lucide-react";
+import { money } from "../../lib/brand";
+import type { Catalog, Product } from "../../lib/catalog";
+import "./atelier.css";
+
+type Props = { catalog: Catalog; productId?: string; onAdd?: (id: string, quantity?: number) => void; cartCount?: number };
+const hasStock = (product: Product) => product.variants.some(variant => variant.stock > 0);
+
+export function AtelierStorefront({ catalog, productId, onAdd, cartCount = 0 }: Props) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const { theme, products, slug } = catalog;
+  const home = `/loja/${slug}`;
+  const product = products.find(item => item.id === productId);
+  const categories = [...new Set(products.flatMap(item => item.category ? [item.category] : []))];
+  const filtered = products.filter(item => (!category || item.category === category) &&
+    item.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
+  const demo = catalog.id === "demo";
+
+  return <div className="atelier-store">
+    {demo && <div className="atelier-strip">Demonstração · coleção Ateliê Forma</div>}
+    <header className="atelier-header">
+      <a className="atelier-brand" href={home}>{theme.logo ? <img src={theme.logo} alt={theme.name} /> : theme.name}</a>
+      <nav aria-label="Categorias da loja">
+        <a href={home}>Início</a>{!productId && categories.slice(0, 5).map(name =>
+          <button key={name} type="button" aria-pressed={!productId && category === name} onClick={() => {
+            setCategory(name); document.getElementById("atelier-products")?.scrollIntoView();
+          }}>{name}</button>)}
+      </nav>
+      {onAdd && <a className="atelier-bag" href="#carrinho"><ShoppingBag size={19} aria-hidden="true" /> Sacola <span>{cartCount}</span></a>}
+    </header>
+    {productId ? product ? <ProductDetail key={product.id} product={product} home={home} onAdd={onAdd} demo={demo} /> :
+      <section className="atelier-inner"><h1>Produto indisponível</h1><a href={home}>Voltar ao catálogo</a></section> : <>
+      <section className="atelier-inner">
+        {theme.banner ? <div className="atelier-hero">
+          <img src={theme.banner} alt="" fetchPriority="high" />
+          <div>{theme.segment && <small>{theme.segment}</small>}<h1>{demo ? "Menos excesso. Mais você." : theme.name}</h1>
+            {demo && <p>Peças essenciais para vestir bem, todos os dias.</p>}
+            <a className="atelier-primary" href="#atelier-products">Ver coleção <ArrowRight size={15} aria-hidden="true" /></a>
+          </div>
+        </div> : <h1>{theme.name}</h1>}
+        {categories.length > 0 && <nav className="atelier-categories" aria-label="Filtrar por categoria">
+          <button type="button" aria-pressed={!category} onClick={() => setCategory("")}><span><ShoppingBag size={22} aria-hidden="true" /></span>Todos</button>
+          {categories.map(name => {
+            const cover = products.find(item => item.category === name && item.photos[0])?.photos[0];
+            return <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>
+              <span>{cover ? <img src={cover} alt="" loading="lazy" /> : <Image size={22} aria-hidden="true" />}</span>{name}
+            </button>;
+          })}
+        </nav>}
+        <div className="atelier-section-head" id="atelier-products">
+          <h2>{category || "Destaques"}</h2>
+          <label className="atelier-search"><Search size={16} aria-hidden="true" />
+            <input type="search" aria-label="Buscar produtos" placeholder="Buscar produtos" value={query} onChange={event => setQuery(event.target.value)} />
+          </label>
+        </div>
+        <ProductGrid products={filtered} slug={slug} demo={demo} />
+        {!filtered.length && <p>Nenhum produto encontrado.</p>}
+      </section>
+    </>}
+    {product && <section className="atelier-inner atelier-related">
+      <h2>Você também pode gostar</h2><ProductGrid products={products.filter(item => item.id !== product.id).slice(0, 4)} slug={slug} demo={demo} />
+    </section>}
+    <footer className="atelier-footer"><strong>{theme.name}</strong><a href={home}>Catálogo</a>
+      {theme.whatsapp && /^\d{10,15}$/.test(theme.whatsapp.replace(/\D/g, "")) && <a href={`https://wa.me/${theme.whatsapp.replace(/\D/g, "")}`}>Contato</a>}
+    </footer>
+  </div>;
+}
+
+function ProductGrid({ products, slug, demo }: { products: Product[]; slug: string; demo: boolean }) {
+  return <div className="atelier-grid">{products.map(product => <article className="atelier-card" key={product.id}>
+    <Link to="/loja/$slug/produto/$product" params={{ slug, product: product.id }}>
+      <div className="atelier-card-media">
+        {product.photos[0] && <img src={product.photos[0]} alt="" loading="lazy" />}
+        {!hasStock(product) ? <span>Esgotado</span> : product.sale_price_cents != null && product.price_cents > 0 &&
+          <span>−{Math.round((1 - product.sale_price_cents / product.price_cents) * 100)}%</span>}
+      </div>
+      {product.category && <small>{product.category}</small>}
+      <h3>{product.name}</h3>
+    </Link>
+    <Price product={product} demo={demo} />
+  </article>)}</div>;
+}
+
+function Price({ product, override, demo }: { product: Product; override?: number | null; demo: boolean }) {
+  const price = override ?? product.sale_price_cents ?? product.price_cents;
+  return <div className="atelier-prices">
+    {override == null && product.sale_price_cents != null && <del>{money(product.price_cents)}</del>} <strong>{money(price)}</strong>
+    {demo && <><small>3x de {money(Math.round(price / 3))} sem juros</small><small>{money(Math.round(price * .95))} no Pix</small></>}
+  </div>;
+}
+
+function ProductDetail({ product, home, onAdd, demo }: { product: Product; home: string; onAdd?: Props["onAdd"]; demo: boolean }) {
+  const [chosen, setChosen] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [photo, setPhoto] = useState("");
+  const variant = product.variants.find(item => item.id === chosen) ?? (product.variants.length === 1 ? product.variants[0] : undefined);
+  const main = photo || variant?.photo || product.photos[0];
+  const stock = variant?.stock ?? 0;
+
+  return <section className="atelier-inner">
+    <a className="atelier-back" href={home}><ArrowLeft size={15} aria-hidden="true" /> Voltar ao catálogo</a>
+    <div className="atelier-detail">
+      <div className="atelier-gallery">
+        <div className="atelier-thumbs">{product.photos.map((url, index) => <button key={url} type="button" aria-pressed={url === main}
+          aria-label={`Ver foto ${index + 1}`} onClick={() => setPhoto(url)}><img src={url} alt="" /></button>)}</div>
+        <div className="atelier-main-photo">{main && <img src={main} alt={product.name} fetchPriority="high" />}</div>
+      </div>
+      <div className="atelier-detail-info">
+        {product.category && <small>{product.category}</small>}
+        <h1>{product.name}</h1><Price product={product} override={variant?.price_cents} demo={demo} />
+        {product.variants.length > 1 && <fieldset className="atelier-choices"><legend>Selecione uma opção</legend>
+          {product.variants.map(item => <button key={item.id} type="button" aria-pressed={item.id === variant?.id} disabled={!item.stock}
+            onClick={() => { setChosen(item.id); setQuantity(1); setPhoto(""); }}>{item.label}</button>)}
+        </fieldset>}
+        {onAdd && <div className="atelier-buy">
+          <label>Quantidade <input type="number" min={1} max={Math.max(1, stock)} value={quantity}
+            onChange={event => setQuantity(Math.min(Math.max(1, Math.floor(event.target.valueAsNumber || 1)), Math.max(1, stock)))} /></label>
+          <button className="atelier-primary" type="button" disabled={!stock} onClick={() => variant && onAdd(variant.id, quantity)}>
+            <ShoppingBag size={18} aria-hidden="true" /> {hasStock(product) ? "Adicionar à sacola" : "Esgotado"}
+          </button>
+        </div>}
+      </div>
+    </div>
+    {product.description && <section className="atelier-description"><h2>Descrição do produto</h2><p>{product.description}</p></section>}
+  </section>;
+}

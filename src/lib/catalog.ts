@@ -1,8 +1,8 @@
-export const layouts = ["colecao", "editorial", "grade", "lista"] as const;
+export const layouts = ["colecao", "editorial", "grade", "lista", "atelier"] as const;
 export type Layout = typeof layouts[number];
 export type Theme = { name: string; segment?: string; font?: string; accent?: string; logo?: string; banner?: string; layout: Layout; whatsapp?: string };
 export type Variant = { id: string; label: string; sku?: string | null; photo?: string | null; attributes?: Record<string, string>; stock: number; price_cents: number | null };
-export type Product = { id: string; name: string; description: string; price_cents: number; sale_price_cents?: number | null; photos: string[]; variants: Variant[] };
+export type Product = { category?: string | null; id: string; name: string; description: string; price_cents: number; sale_price_cents?: number | null; photos: string[]; variants: Variant[] };
 export type Catalog = { id: string; slug: string; theme: Theme; products: Product[] };
 export const defaultTheme: Theme = { name: "Casa Lume", segment: "Objetos para casa", font: "editorial", accent: "#3d5145", layout: "colecao" };
 export const sample: Catalog = {

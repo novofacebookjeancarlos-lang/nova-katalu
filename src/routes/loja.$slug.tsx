@@ -1,5 +1,7 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { AtelierStorefront } from "../components/atelier/storefront";
+import { atelierDemo } from "../lib/atelier-demo";
 import { Storefront } from "../components/storefront";
 import { sample, type Catalog } from "../lib/catalog";
 import { publicDb } from "../lib/supabase";
@@ -7,6 +9,7 @@ import { publicDb } from "../lib/supabase";
 export const Route = createFileRoute("/loja/$slug")({
   staleTime: 0,
   loader: async ({ params }): Promise<Catalog | null> => {
+    if (params.slug === atelierDemo.slug) return atelierDemo;
     if (params.slug === sample.slug) return sample;
     const db = publicDb();
     if (!db) return null;
@@ -21,16 +24,19 @@ export const Route = createFileRoute("/loja/$slug")({
 function Shop() {
   const catalog = Route.useLoaderData();
   const product = useRouterState({ select: s => s.matches.find(m => m.routeId === "/loja/$slug/produto/$product")?.params.product });
+  if (!catalog) return <main className="shell"><h1>Loja indisponível</h1></main>;
+  return <ShopContent key={catalog.slug} catalog={catalog} product={product} />;
+}
+
+function ShopContent({ catalog, product }: { catalog: Catalog; product?: string }) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
   const [requestKey, setRequestKey] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
-  if (!catalog) return <main className="shell"><h1>Loja indisponível</h1></main>;
 
   async function order(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!catalog) return;
     const form = new FormData(e.currentTarget);
     const db = publicDb();
     if (catalog.id === "demo" || !db) { setMessage("Demonstração. Nenhum pedido foi enviado."); return; }
@@ -47,10 +53,20 @@ function Shop() {
     setCart({}); setRequestKey(undefined);
   }
 
-  return <main className="shell"><Storefront catalog={catalog} productId={product} onAdd={id => {
-    setCart(current => ({ ...current, [id]: (current[id] ?? 0) + 1 })); setRequestKey(undefined);
-  }} /><Outlet />
-    <section className="card"><h2>Carrinho</h2>
+  const isAtelier = catalog.theme.layout === "atelier";
+  const Layout = isAtelier ? AtelierStorefront : Storefront;
+  return <main className={isAtelier ? "atelier-page" : "shell"}><Layout key={catalog.slug} catalog={catalog} productId={product}
+    cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={(id, quantity = 1) => {
+      const stock = catalog.products.flatMap(item => item.variants).find(variant => variant.id === id)?.stock ?? 0;
+      if ((cart[id] ?? 0) + quantity > stock) {
+        setMessage(`Limite de estoque: ${stock} unidades.`);
+        return;
+      }
+      setCart({ ...cart, [id]: (cart[id] ?? 0) + quantity });
+      setMessage("Produto adicionado à sacola.");
+      setRequestKey(undefined);
+    }} /><Outlet />
+    <section className={isAtelier ? "card atelier-cart" : "card"} id="carrinho"><h2>Carrinho</h2>
       {Object.entries(cart).map(([id, quantity]) => {
         const p = catalog.products.find(p => p.variants.some(v => v.id === id));
         const v = p?.variants.find(v => v.id === id);
