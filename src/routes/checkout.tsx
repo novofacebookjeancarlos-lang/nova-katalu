@@ -3,6 +3,7 @@ import { ArrowRight, CircleCheck, CreditCard, ExternalLink, FileText, Info, Shie
 import { useMemo, useState, type FormEvent } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { browserDb } from "../lib/supabase";
+import { brand } from "../lib/brand";
 import "../styles/settings-forms.css";
 
 export const Route = createFileRoute("/checkout")({ component: Checkout, ssr: false });
@@ -50,7 +51,7 @@ function Checkout() {
     }
   }
 
-  return <RemoteSettingsShell title="Assinatura" subtitle="Acompanhe e gerencie a cobrança da sua loja na Vitrina.">
+  return <RemoteSettingsShell title="Assinatura" subtitle="Acompanhe e gerencie a cobrança da sua loja na {brand.name}.">
     <div className="settings-test-warning" role="note">
       <Info size={20} aria-hidden="true" />
       <div><strong>Ambiente de teste</strong>Esta integração utiliza o Asaas Sandbox. Preencha apenas dados fictícios; nenhuma cobrança real será realizada por esta tela.</div>
