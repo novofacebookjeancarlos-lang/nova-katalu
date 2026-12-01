@@ -51,7 +51,7 @@ function Checkout() {
     }
   }
 
-  return <RemoteSettingsShell title="Assinatura" subtitle="Acompanhe e gerencie a cobrança da sua loja na {brand.name}.">
+  return <RemoteSettingsShell title="Assinatura" subtitle={`Acompanhe e gerencie a cobrança da sua loja na ${brand.name}.`}>
     <div className="settings-test-warning" role="note">
       <Info size={20} aria-hidden="true" />
       <div><strong>Ambiente de teste</strong>Esta integração utiliza o Asaas Sandbox. Preencha apenas dados fictícios; nenhuma cobrança real será realizada por esta tela.</div>
