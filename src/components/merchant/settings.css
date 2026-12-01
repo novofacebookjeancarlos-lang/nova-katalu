@@ -1,0 +1,32 @@
+.merchant-settings-page { max-width: 1320px; min-width: 0; }
+.merchant-settings-heading { margin-bottom: 1.4rem; }
+.merchant-settings-eyebrow {
+  display: block; font-size: .75rem; font-weight: 650;
+  text-transform: uppercase; letter-spacing: .12em; color: #58718d;
+}
+.merchant-settings-heading h1 {
+  margin: .3rem 0 .35rem; font-size: clamp(1.6rem, 2.8vw, 2.1rem);
+  line-height: 1.2; letter-spacing: -.025em; font-weight: 650; color: #172b48;
+}
+.merchant-settings-heading p { margin: 0; font-size: .93rem; line-height: 1.6; color: #58697f; }
+.merchant-settings-tabs {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .3rem; margin: 0 0 1.5rem;
+  border: 1px solid #dbe3ed; background: #edf2f8; border-radius: 12px;
+}
+.merchant-settings-tabs button {
+  display: inline-flex; justify-content: center; align-items: center; gap: .55rem;
+  min-height: 42px; padding: .55rem 1rem; background: transparent;
+  border: 0; border-radius: 9px; font-size: .875rem; font-weight: 550;
+  color: #52657e; box-shadow: none; white-space: nowrap;
+}
+.merchant-settings-tabs button[aria-selected=true] {
+  background: #fff; color: #183d84; font-weight: 650;
+  box-shadow: 0 1px 3px #1f31551c;
+}
+.merchant-settings-tabs button:focus-visible { outline: 3px solid #3769eb; outline-offset: 2px; }
+.merchant-settings-page [hidden] { display: none !important; }
+@media(max-width: 480px) {
+  .merchant-settings-tabs { width: 100%; display: flex; }
+  .merchant-settings-tabs button { flex: 1; padding-inline: .55rem; }
+}

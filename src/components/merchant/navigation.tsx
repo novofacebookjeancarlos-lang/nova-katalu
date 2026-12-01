@@ -14,7 +14,7 @@ export const sections = [
   { id: "previa", label: "Minha vitrine", icon: Eye },
   { id: "estoque", label: "Estoque", icon: Warehouse },
   { id: "importar", label: "Importar catálogo", icon: Upload },
-  { id: "configuracao", label: "Aparência", icon: Settings },
+  { id: "configuracao", label: "Configurações", icon: Settings },
 ] as const;
 export type Section = (typeof sections)[number]["id"];
 
@@ -37,8 +37,8 @@ export function Workspace({ section, ready, onboardingStep, signOut, children }:
       </div>
       <div id="merchant-navigation" className="merchant-navigation" data-expanded={expanded}>
         {onboardingStep !== undefined && onboardingStep < 7 && <div className="remote-onboard-rail">
-          <h2>Crie sua loja em poucos passos</h2>
-          <div className="remote-onboard-steps">{(["Cadastro","Informações","Personalização","Publicar"] as const).map((label,i) => {
+          <h2>Seu espaço está tomando forma</h2>
+          <div className="remote-onboard-steps">{(["Cadastro","Informações","Personalização","Ativação"] as const).map((label,i) => {
             const stage = onboardingStep <= 2 ? 1 : onboardingStep <= 4 ? 2 : 3;
             return <div key={label} className="remote-onboard-step" aria-current={i === stage ? "step" : undefined} data-current={i===stage} data-done={i<stage}>
               <span>{i<stage ? "✓" : i+1}</span>{label}

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { sections, type Section } from "./navigation";
-import { Appearance } from "./appearance";
 import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
@@ -16,7 +15,8 @@ import { Inventory } from "./inventory";
 import { Categories } from "./categories";
 import { CatalogImport } from "./catalog-import";
 import type { Category, MerchantProduct } from "./types";
-import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
+import { MerchantSettings } from "./settings";
+import { OnboardingFinish } from "./onboarding-finish";
 
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
 
@@ -103,25 +103,20 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
       <Overview slug={store.slug} products={products} orders={orders} />}
-    {step === 7 && section === "configuracao" && <Appearance db={db} catalog={catalog} publish={publish}
-      update={values => setTheme(current => ({ ...current, ...values }))} />}
-    {salesMode === "storefront" &&
-      (step === 6 || (step === 7 && section === "configuracao")) &&
-      <MerchantIntegrations db={db} storeId={store.id} />}
+    {step === 7 && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
+      publish={publish} update={values => setTheme(current => ({ ...current, ...values }))} />}
     {step < 6 && <OnboardingSteps db={db} storeId={store.id} salesMode={salesMode} onSalesModeChange={chooseMode}
       theme={theme} step={step} saving={savingStep || savingMode} uploading={uploading} trackUpload={trackUpload}
       update={values => setTheme(current => ({ ...current, ...values }))}
       onBack={() => void saveTheme(step - 1)} onNext={() => void saveTheme(step + 1)} />}
-    {step === 6 && <section className="onboarding-finish-intro" aria-label="Última etapa">
-      <span className="onboarding-counter">Etapa 5 de 5</span>
-      <h2>{subscriptionActive ? "Seu catálogo está quase no ar" : "Configuração salva. Escolha sua assinatura"}</h2>
-      {subscriptionActive ? <p>Adicione pelo menos um produto visível. Depois, publique a vitrine e compartilhe o link.</p> :
-        <>
-          <p>Você concluiu a pré-configuração. O catálogo ainda não está publicado; contrate sua assinatura para cadastrar produtos e continuar.</p>
-          <a className="button" href="/checkout">Contratar assinatura</a>
-        </>}
-    </section>}
-    {step >= 5 && step < 7 && <section className="card"><Storefront catalog={catalog} preview /></section>}
+    {step === 6 && <div className="onboarding-final-layout">
+      <OnboardingFinish subscriptionActive={subscriptionActive} salesMode={salesMode} saving={savingStep} onEdit={() => void saveTheme(5)} />
+      <details className="onboarding-preview-disclosure">
+        <summary>Visualizar prévia da vitrine</summary>
+        <div className="onboarding-preview-stage"><Storefront catalog={catalog} preview /></div>
+      </details>
+    </div>}
+    {step === 5 && <section className="card onboarding-preview-previous"><Storefront catalog={catalog} preview /></section>}
     {step === 7 && section === "previa" && <StorePreview catalog={catalog} />}
     {step >= 6 && (step !== 6 || subscriptionActive) && <div hidden={step === 7 && section !== "produtos"}>
       <Products onboarding={step === 6} key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
