@@ -39,7 +39,17 @@ export const Route = createFileRoute("/api/billing/start")({
       const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).single();
       if (readError) throw readError;
       if (local.canceled_at) return respond(409, "Assinatura cancelada. A reativação ainda exige operação assistida.");
-      if (local.monthly_cents !== cents) return respond(409, "Preço da assinatura divergente. Conciliação necessária antes de cobrar.");
+      if (local.monthly_cents !== cents) {
+        if (local.provider_id || local.paid_until || local.status !== "pending")
+          return respond(409, "Preço da assinatura divergente. Conciliação necessária antes de cobrar.");
+        const { data: updated, error: priceError } = await db.from("subscriptions")
+          .update({ monthly_cents: cents }).eq("store_id", shop.id)
+          .is("provider_id", null).is("paid_until", null).eq("status", "pending")
+          .select("monthly_cents").maybeSingle();
+        if (priceError || !updated)
+          return respond(409, "A assinatura mudou durante a contratação. Consulte novamente.");
+        local.monthly_cents = updated.monthly_cents;
+      }
       const customerId = await getOrCreateAsaasCustomer(db, shop.id, identity);
       if (local.customer_ref && local.customer_ref !== customerId) return respond(409, "Pagador inconsistente; conciliação necessária.");
 
