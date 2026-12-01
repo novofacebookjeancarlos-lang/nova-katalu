@@ -24,7 +24,7 @@ export function CurrentPlan({ overview, busy, onInvoice }: {
       <div><span>Válido até</span><strong>{formatBillingDate(sub?.paidUntil ?? null)}</strong></div>
       <div><span>Próxima cobrança</span><strong>{formatBillingDate(overview.pendingCharge?.dueOn ?? null)}</strong></div>
     </div>
-    {sub?.hasProvider ? <div className="my-plan-renewal">
+    {sub?.hasProvider && sub.status !== "canceled" ? <div className="my-plan-renewal">
       <span className="my-plan-mini-icon"><RefreshCw size={19} aria-hidden="true" /></span>
       <div>
         <strong>Mensalidade recorrente</strong>
