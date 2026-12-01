@@ -17,6 +17,7 @@ Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/`
 |---|---|
 | Layout, fluxos e formulários | frontend-design, ui-ux-pro-max, bencium-controlled-ux-designer |
 | Componentes e revisão da interface | composition-patterns, react-best-practices, web-design-guidelines |
+| Segurança, segredos, webhooks, Cloudflare e revisão defensiva | cloudflare-security-audit |
 | Banco, Auth, RPCs e RLS | supabase, supabase-postgres-best-practices |
 | Assinatura SaaS | asaas-billing |
 | Paridade funcional | migracao-katalu |
