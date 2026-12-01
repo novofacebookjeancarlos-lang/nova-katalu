@@ -18,3 +18,5 @@
 AccessLint depende de ferramentas Claude/MCP declaradas na skill. Alternativa planejada para a aplicação: Playwright + axe-core. Nenhum script upstream executado.
 
 - asaas-billing e migracao-katalu são skills locais criadas neste projeto, revisão inicial.
+
+- [cloudflare-security-audit](../.agents/skills/cloudflare-security-audit/SKILL.md) — adaptação defensiva local da skill oficial [Cloudflare Security Audit](https://github.com/cloudflare/security-audit-skill/tree/c1c8a8c1471069fb0e188eeaff69b8e8db6564a8), com escopo e critérios da Katálu 2.0.
