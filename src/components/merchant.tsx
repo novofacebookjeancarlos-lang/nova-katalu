@@ -11,11 +11,10 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const [stores, setStores] = useState<Shop[]>([]);
   const [chosen, setChosen] = useState("");
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [admin, setAdmin] = useState(false);
   const [message, setMessage] = useState("");
   const load = useCallback(async () => {
-    const [shopList, billing, role] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until"), db.rpc("is_platform_admin")]);
-    setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []); setAdmin(role.data === true);
+    const [shopList, billing] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until")]);
+    setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []);
     if (shopList.error ?? billing.error) setMessage((shopList.error ?? billing.error)?.message ?? "");
     setLoading(false);
   }, [db, user]);
@@ -33,7 +32,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const ready = active && store?.onboarding_step === 7;
   const currentSection = ready ? section : "visao-geral";
 
-  return <Workspace section={currentSection} ready={ready} onboardingStep={active && store ? store.onboarding_step : undefined} admin={admin} signOut={() => void db.auth.signOut()}>
+  return <Workspace section={currentSection} ready={ready} onboardingStep={active && store ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
     <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
@@ -43,7 +42,6 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
         {stores.length > 1 && <select aria-label="Trocar loja" value={store?.id} onChange={event => setChosen(event.target.value)}>
           {stores.map(item => <option key={item.id} value={item.id}>{item.draft?.name || item.slug}</option>)}
         </select>}
-        {!loading && store && <CreateStoreDialog create={create} />}
         {ready && <a className="kat-outline" href={`/loja/${store.slug}`}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
       </div>
     </header>
