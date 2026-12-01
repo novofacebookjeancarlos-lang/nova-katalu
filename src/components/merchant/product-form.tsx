@@ -1,6 +1,6 @@
 import "./catalog-operations.css";
 import { money } from "../../lib/brand";
-import { useState, type FormEvent } from "react";
+import { useState, useLayoutEffect, useRef, type FormEvent } from "react";
 import { ArrowLeft, Camera, ClipboardList, Eye, Layers, Tag, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Variant } from "../../lib/catalog";
@@ -41,6 +41,15 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const [uploads, setUploads] = useState(0);
   const updateUploads = (active: boolean) => setUploads(current => current + (active ? 1 : -1));
 
+  const invalidField = useRef<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>(null);
+  useLayoutEffect(() => {
+    const field = invalidField.current;
+    if (!field) return;
+    invalidField.current = null;
+    field.focus();
+    field.reportValidity();
+  }, [section]);
+
   function navigateSection(key: Section) {
     setSection(key);
 
@@ -56,8 +65,13 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     );
     if (invalid) {
       const target = invalid.closest<HTMLElement>("[data-section]")?.dataset.section as Section;
-      navigateSection(target);
-      requestAnimationFrame(() => invalid.reportValidity());
+      if (target && target !== section) {
+        invalidField.current = invalid;
+        navigateSection(target);
+      } else {
+        invalid.focus();
+        invalid.reportValidity();
+      }
       return;
     }
     const form = new FormData(event.currentTarget);
