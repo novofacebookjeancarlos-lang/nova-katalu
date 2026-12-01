@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { subscriptionAllowsAccess } from "./access-status";
 
 type AccessState = "checking" | "pending" | "active" | "failed";
 
@@ -23,10 +24,7 @@ export function BillingActivation({ db, slug, enabled }: {
           .select("status,paid_until").eq("store_id", shop.id).maybeSingle();
         if (error) throw error;
         if (!valid) return;
-        const today = new Intl.DateTimeFormat("fr-CA", {
-          timeZone: "America/Sao_Paulo", dateStyle: "short",
-        }).format(new Date());
-        const active = data?.status === "active" && (data.paid_until ?? "") >= today;
+        const active = subscriptionAllowsAccess(data);
         setState(active ? "active" : "pending");
         if (active) window.location.replace("/painel");
       } catch {
