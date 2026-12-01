@@ -103,10 +103,10 @@ async function ready() {
       fixtures.subscriptions = [];
       await page.reload();
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
-      await page.getByRole("radio", { name: /Loja virtual/ }).check();
+      await page.locator('.onboarding-choice:has(input[name="sales-mode"][value="storefront"])').click();
       await page.locator(".onboarding-sales-mode strong").getByText("Loja virtual", { exact: true }).waitFor();
       assert.equal(fixtures.stores[0].sales_mode, "storefront");
-      await page.getByRole("radio", { name: /Catálogo por WhatsApp/ }).check();
+      await page.locator('.onboarding-choice:has(input[name="sales-mode"][value="catalog"])').click();
       await page.locator(".onboarding-sales-mode strong").getByText("Catálogo por WhatsApp", { exact: true }).waitFor();
       assert.equal(fixtures.stores[0].sales_mode, "catalog");
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
