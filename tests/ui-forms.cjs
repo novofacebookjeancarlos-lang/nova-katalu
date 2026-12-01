@@ -130,6 +130,18 @@ async function ready() {
       await page.getByRole("heading", { name: "Vamos começar" }).waitFor();
       assert.equal(await page.getByRole("textbox", { name: "Nome", exact: true }).inputValue(), "Loja retomável");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.goto(base + "/loja/demonstracao");
+      await page.getByRole("heading", { name: "Casa Lume" }).waitFor();
+      await page.getByRole("link", { name: "Vaso Duna" }).click();
+      await page.getByRole("heading", { name: "Vaso Duna" }).waitFor();
+      const add = page.getByRole("button", { name: "Adicionar ao carrinho" });
+      const bag = page.getByRole("dialog", { name: "Sua sacola" });
+      for (let attempt = 0; attempt < 5 && !await bag.isVisible(); attempt++) {
+        await add.click();
+        await bag.waitFor({ timeout: 500 }).catch(() => {});
+      }
+      await bag.getByText("Vaso Duna").waitFor({ timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.close();
       console.log(width+"px: overview, axe, new product, active navigation, orders, product list, configuration, categories, import, access, account and checkout passed");
     }

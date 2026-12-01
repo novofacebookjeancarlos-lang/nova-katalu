@@ -104,7 +104,7 @@ export function ShopEditor({ db, store, section, newProduct, onSaved }: {
       </div>
     </section>}
     {((step >= 5 && step < 7) || (step === 7 && section === "previa")) &&
-      <section className="card"><Storefront catalog={catalog} /></section>}
+      <section className="card"><Storefront catalog={catalog} preview /></section>}
     {step >= 6 && <div hidden={step === 7 && section !== "produtos"}>
       <Products onboarding={step === 6} key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}

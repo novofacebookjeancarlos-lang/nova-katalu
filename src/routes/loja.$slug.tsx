@@ -1,7 +1,6 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
 import { AtelierBag } from "../components/atelier/bag";
-import { AtelierStorefront } from "../components/atelier/storefront";
 import { atelierDemo } from "../lib/atelier-demo";
 import { Storefront } from "../components/storefront";
 import { sample, type Catalog } from "../lib/catalog";
@@ -56,8 +55,6 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   }
 
   const canOrder = catalog.sales_mode !== "storefront";
-  const isAtelier = catalog.theme.layout === "atelier";
-  const Layout = isAtelier ? AtelierStorefront : Storefront;
   function openBag() {
     if (bag.current && !bag.current.open) bag.current.showModal();
   }
@@ -71,8 +68,8 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     setWhatsapp("");
     setMessage("");
   }
-  return <main className={isAtelier ? "atelier-page" : "shell"}><Layout key={catalog.slug} catalog={catalog} productId={product}
-    onOpenBag={isAtelier && canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={canOrder ? (id, quantity = 1) => {
+  return <main className={catalog.theme.layout === "atelier" ? "atelier-page" : undefined}><Storefront key={catalog.slug} catalog={catalog} productId={product}
+    onOpenBag={canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={canOrder ? (id, quantity = 1) => {
       if (busy) return;
       const stock = catalog.products.flatMap(item => item.variants).find(variant => variant.id === id)?.stock ?? 0;
       if ((cart[id] ?? 0) + quantity > stock) {
@@ -86,17 +83,6 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
       setRequestKey(undefined);
     } : undefined} /><Outlet />
     {!canOrder && <p role="status">Compras online em preparação. Consulte os produtos disponíveis na vitrine.</p>}
-    {isAtelier ? <AtelierBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} /> :
-    <section className="card" id="carrinho"><h2>Carrinho</h2>
-      {Object.entries(cart).map(([id, quantity]) => {
-        const p = catalog.products.find(p => p.variants.some(v => v.id === id));
-        const v = p?.variants.find(v => v.id === id);
-        return <p key={id}>{p?.name} · {v?.label} · {quantity} <button type="button" onClick={() => {
-          setCart(current => Object.fromEntries(Object.entries(current).filter(([key]) => key !== id))); setRequestKey(undefined);
-        }}>Remover</button></p>;
-      })}
-      {Object.keys(cart).length > 0 ? <form onSubmit={order}><label>Seu nome <input name="buyer" required minLength={2} maxLength={120} /></label><button disabled={busy}>Registrar pedido para WhatsApp</button></form> : <p>Seu carrinho está vazio.</p>}
-      <p role="status">{message}</p>{whatsapp && <a href={whatsapp}>Continuar pelo WhatsApp</a>}
-    </section>}
+    {canOrder && <AtelierBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} />}
   </main>;
 }
