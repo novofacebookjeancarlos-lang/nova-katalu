@@ -56,7 +56,7 @@ export function safeAsaasInvoiceUrl(candidate: unknown): string | null {
   try {
     const url = new URL(candidate);
     if (url.protocol !== "https:" || url.username || url.password) return null;
-    if (!["sandbox.asaas.com", "www.asaas.com"].includes(url.hostname)) return null;
+    if (url.hostname !== "sandbox.asaas.com") return null;
     return url.toString();
   } catch { return null; }
 }
