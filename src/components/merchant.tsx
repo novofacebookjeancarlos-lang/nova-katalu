@@ -25,7 +25,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const ready = active && store?.onboarding_step === 7;
   // O rascunho do catálogo é configurado antes da assinatura. Publicação
   // continua condicionada ao pagamento confirmado no banco.
-  const preparing = !!store && !store.suspended_at && store.onboarding_step < 6;
+  const preparing = !!store && !store.suspended_at && store.onboarding_step <= 6;
   const currentSection = ready ? section : "visao-geral";
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     </header>
     <div className="merchant-content-inner">
       {loading ? <p role="status">Carregando lojas…</p> : <>
-        {(active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} onSaved={(draft, onboarding_step) => {
+        {(active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <section className="card">
