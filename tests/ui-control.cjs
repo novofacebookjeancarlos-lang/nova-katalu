@@ -36,6 +36,10 @@ async function ready() {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if (key === "is_platform_admin") return route.fulfill({ json: admin });
         if (key === "control_stores") { registryReads++; return route.fulfill({ json: [store] }); }
+        if (key === "control_metrics") return route.fulfill({ json: [{
+          stores_total: 1, subscriptions_active: store.suspended_at ? 0 : 1,
+          paid_revenue_30d_cents: 5000, paid_charges_30d: 1,
+        }] });
         if (key === "billing_charges") return route.fulfill({ json: [{ provider_payment_id: "fixture-charge", store_id: store.id, amount_cents: 5000, status: "paid", due_on: "2026-12-01" }] });
         if (key === "admin_events") return route.fulfill({ json: events });
         if (key === "control_store_status") {
