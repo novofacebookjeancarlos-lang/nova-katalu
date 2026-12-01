@@ -42,6 +42,10 @@ async function ready() {
         }
         return route.fulfill({json: fixtures[key] ?? false});
       });
+      await page.goto(base + "/");
+      await page.getByRole("heading", { name: "Sua loja online, pronta para vender." }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/landing-${width}.png`, fullPage: true });
       await page.goto(base + "/painel");
       await page.getByRole("heading",{name:"Visão geral"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/painel-${width}.png`, fullPage: true});
