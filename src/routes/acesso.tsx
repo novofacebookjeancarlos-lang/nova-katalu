@@ -23,6 +23,7 @@ function Access() {
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
   const [showPassword,setShowPassword] = useState(false);
+  const [emailPending,setEmailPending] = useState("");
   useEffect(() => {
     if (session && !recovery && modo === "entrar") window.location.replace("/painel");
   },[session,recovery,modo]);
@@ -52,7 +53,7 @@ function Access() {
         const {data,error} = await db.auth.signUp({email,password,options:{emailRedirectTo:`${origin}/painel`, data:{full_name:fullName}}});
         if (error) throw error;
         if (data.session) window.location.replace("/painel");
-        else setMessage("Enviamos um link de confirmação. Abra o e-mail para continuar.");
+        else { setMessage("Enviamos um link de confirmação. Abra o e-mail para continuar."); setEmailPending(email); }
       } else {
         const {error} = await db.auth.signInWithPassword({email,password});
         if (error) throw error;
@@ -106,5 +107,13 @@ function Access() {
         <p className="remote-access-bottom">{modo === "cadastro" ? "Já tem uma conta?" : "Ainda não tem uma conta?"} <a href={modo === "cadastro" ? "/acesso" : "/acesso?modo=cadastro"}>{modo === "cadastro" ? "Entrar" : "Começar agora"}</a></p>
       </div>
     </section>
+    {emailPending && <div className="remote-email-overlay" role="presentation">
+      <section className="remote-email-dialog" role="dialog" aria-modal="true" aria-labelledby="remote-email-title">
+        <span className="remote-email-illustration" aria-hidden="true">✉</span>
+        <h2 id="remote-email-title">Confira seu e-mail</h2>
+        <p>Enviamos um link de verificação para <strong>{emailPending}</strong>. Confirme seu endereço para acessar sua loja.</p>
+        <button type="button" onClick={() => setEmailPending("")}>Entendi</button>
+      </section>
+    </div>}
   </main>;
 }
