@@ -89,3 +89,14 @@
 .merchant-workspace[data-onboarding=true] .remote-onboard-step[data-current=true] {
   font-weight: 620;
 }
+
+.onboarding-finish-intro .onboarding-finish-edit {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-top: 1rem; padding: .4rem .6rem; min-height: 36px;
+  background: transparent; border: 0; box-shadow: none;
+  color: #3c5f8f; font-size: .83rem; font-weight: 560;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.onboarding-finish-edit:hover:not(:disabled) { color: #184b92; }
+.onboarding-finish-edit:focus-visible { outline: 3px solid #5885e9; outline-offset: 3px; }
+.onboarding-finish-edit:disabled { opacity: .6; cursor: wait; }
