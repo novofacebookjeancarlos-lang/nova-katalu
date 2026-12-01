@@ -56,6 +56,9 @@ async function ready() {
           fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
           return route.fulfill({ status: 201, body: "", headers: { "content-type": "application/json" } });
         }
+        if (key === "commerce_connection_status") {
+          return route.fulfill({ json: [] });
+        }
         if (key === "choose_store_sales_mode") {
           fixtures.stores[0].sales_mode = route.request().postDataJSON().mode;
           return route.fulfill({ json: null });
@@ -114,9 +117,24 @@ async function ready() {
       // mas deve existir um caminho explícito para contratar a assinatura.
       fixtures.stores[0].onboarding_step = 6;
       await page.reload();
-      await page.getByRole("heading", { name: "Configuração salva. Escolha sua assinatura" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Contratar assinatura" }).getAttribute("href"), "/checkout");
+      await page.getByRole("heading", { name: "Sua loja está configurada" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Escolher assinatura" }).getAttribute("href"), "/checkout");
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
+      assert.equal(await page.getByRole("button", { name: /Conectar/ }).count(), 0);
+      assert.equal(await page.getByText("Mercado Pago").count(), 0);
+      assert.equal(await page.getByText("Melhor Envio").count(), 0);
+      const preview = page.getByText("Visualizar prévia da vitrine");
+      await preview.waitFor();
+      assert.equal(await page.locator(".onboarding-preview-disclosure").getAttribute("open"), null);
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-conclusao-${width}.png`, fullPage: true});
+      fixtures.stores[0].sales_mode = "storefront";
+      await page.reload();
+      await page.getByRole("heading", { name: "Sua loja está configurada" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Escolher assinatura" }).count(), 0);
+      assert.equal(await page.getByText("Mercado Pago").count(), 0);
+      assert.equal(await page.getByText("Melhor Envio").count(), 0);
+      assert.equal(await page.getByText(/A contratação da loja virtual será liberada/).count(), 1);
+      fixtures.stores[0].sales_mode = "catalog";
       fixtures.stores[0].onboarding_step = oldStep;
       fixtures.subscriptions = existingSubscriptions;
       await page.reload();
@@ -167,6 +185,18 @@ async function ready() {
       await page.getByRole("rowheader", { name: "WhatsApp" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/faturamento-${width}.png`, fullPage: true});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      fixtures.stores[0].sales_mode = "storefront";
+      await page.goto(base + "/painel?secao=configuracao");
+      await page.getByRole("heading", { name: "Configurações", exact: true }).waitFor();
+      const settingsTabs = page.getByRole("tablist", { name: "Áreas de configuração" });
+      await settingsTabs.getByRole("tab", { name: "Integrações" }).click();
+      await page.getByRole("heading", { name: "Contas conectadas" }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "Conectar", exact: true }).count(), 2);
+      assert.equal(await page.getByRole("heading", { name: "Aparência", exact: true }).isVisible(), false);
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/integracoes-${width}.png`, fullPage: true});
+      await settingsTabs.getByRole("tab", { name: "Aparência" }).click();
+      await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
+      fixtures.stores[0].sales_mode = "catalog";
       await page.goto(base + "/painel?secao=configuracao");
       await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
       const preview = page.getByRole("complementary", { name: "Prévia da vitrine" });
