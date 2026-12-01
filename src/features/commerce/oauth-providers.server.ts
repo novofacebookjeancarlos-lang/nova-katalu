@@ -1,4 +1,4 @@
-import { challenge, type CommerceProvider } from "./oauth-crypto.server";
+import { challenge, type CommerceProvider } from "./oauth-crypto.server.ts";
 
 type Configuration = { clientId: string; clientSecret: string; redirectUri: string };
 export type ProviderToken = {
