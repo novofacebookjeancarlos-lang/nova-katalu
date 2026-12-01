@@ -69,21 +69,17 @@ async function ready() {
       assert.deepEqual(violations, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       // Um lojista com catálogo existente não vê ação para criar outra loja.
-      assert.equal(await page.getByRole("button", { name: "Começar meu catálogo", exact: true }).count(), 0);
+      assert.equal(await page.getByRole("link", { name: "Configurar meu catálogo" }).count(), 0);
       assert.equal(await page.getByRole("combobox", { name: "Trocar loja" }).count(), 0);
-      // Fluxo separado: conta recém-criada sem loja inicia o catálogo.
+      // Conta nova vai para onboarding próprio, nunca para botão de criar loja no painel.
       const existingStores = fixtures.stores;
       fixtures.stores = [];
       await page.reload();
-      await page.getByRole("heading", { name: "Crie sua primeira loja" }).waitFor();
-      const createCatalog = page.getByRole("button", { name: "Começar meu catálogo" });
-      await createCatalog.click();
-      const createDialog = page.getByRole("dialog", { name: "Criar catálogo" });
-      await createDialog.waitFor();
-      assert.equal(await createDialog.getByRole("textbox").evaluate(element => document.activeElement === element), true);
-      await page.keyboard.press("Escape");
-      await createDialog.waitFor({ state: "hidden" });
-      assert.equal(await createCatalog.evaluate(element => document.activeElement === element), true);
+      await page.getByRole("heading", { name: "Comece pelo seu catálogo" }).waitFor();
+      const brand = page.getByRole("textbox", { name: "Nome da sua marca" });
+      await brand.fill("Ateliê Aurora");
+      await page.getByText("/loja/atelie-aurora").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Continuar a configuração" }).isEnabled(), true);
       fixtures.stores = existingStores;
       // O onboarding deve permanecer editável antes do pagamento.
       const oldStep = fixtures.stores[0].onboarding_step;
