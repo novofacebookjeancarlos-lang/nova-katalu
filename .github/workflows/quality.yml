@@ -80,7 +80,8 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::error::Cloudflare homologação não publicada: faltam CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, VITRINA_SUPABASE_URL ou VITRINA_SUPABASE_PUBLISHABLE_KEY nos segredos deste repositório."\n            exit 1
+            echo "::error::Cloudflare homologação não publicada: faltam CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, VITRINA_SUPABASE_URL ou VITRINA_SUPABASE_PUBLISHABLE_KEY nos segredos deste repositório."
+            exit 1
           fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.access.outputs.enabled == 'true'
