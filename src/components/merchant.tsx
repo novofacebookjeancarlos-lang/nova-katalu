@@ -9,7 +9,6 @@ type Subscription = { store_id: string; status: string; paid_until: string | nul
 export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean }) {
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<Shop[]>([]);
-  const [chosen, setChosen] = useState("");
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [message, setMessage] = useState("");
   const load = useCallback(async () => {
@@ -19,16 +18,15 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     setLoading(false);
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);
-  const store = stores.find(item => item.id === chosen) ?? stores[0];
+  const store = stores[0];
   const subscription = subscriptions.find(item => item.store_id === store?.id);
   async function create(slug: string) {
-    const { data, error } = await db.from("stores").insert({ owner_id: user, slug }).select("id").single();
+    const { error } = await db.from("stores").insert({ owner_id: user, slug });
     if (error) throw new Error(error.message);
-    setChosen(data.id);
     await load();
   }
   const active = subscription?.status === "active" && !store?.suspended_at &&
-    (subscription.paid_until ?? "") > new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date());
+    (subscription.paid_until ?? "") >= new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date());
   const ready = active && store?.onboarding_step === 7;
   const currentSection = ready ? section : "visao-geral";
 
@@ -36,12 +34,9 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
-        <div><small>Loja selecionada</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
+        <div><small>Meu catálogo</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
       </div>
       <div className="row">
-        {stores.length > 1 && <select aria-label="Trocar loja" value={store?.id} onChange={event => setChosen(event.target.value)}>
-          {stores.map(item => <option key={item.id} value={item.id}>{item.draft?.name || item.slug}</option>)}
-        </select>}
         {ready && <a className="kat-outline" href={`/loja/${store.slug}`}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
       </div>
     </header>
