@@ -38,9 +38,9 @@ export function Overview({ products, orders, categories, slug }: {
             <span className="vr-home-task-icon"><ShoppingBag size={20} aria-hidden="true" /></span>
             <span><strong>Acompanhe seus pedidos</strong><small>{pending ? `${pending} aguardando confirmação` : "Confira os pedidos recebidos"}</small></span><ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link to="/painel" search={{ secao: "produtos", novo: true }} aria-label="Novo produto">
+          <Link to="/painel" search={{ secao: "produtos", novo: true }}>
             <span className="vr-home-task-icon"><Plus size={20} aria-hidden="true" /></span>
-            <span><strong>Adicione produtos à vitrine</strong><small>Mantenha seu catálogo atualizado</small></span><ArrowRight size={18} aria-hidden="true" />
+            <span><strong>Novo produto</strong><small>Cadastre novidades no catálogo</small></span><ArrowRight size={18} aria-hidden="true" />
           </Link>
           <Link to="/painel" search={{ secao: "configuracao" }}>
             <span className="vr-home-task-icon"><Store size={20} aria-hidden="true" /></span>
