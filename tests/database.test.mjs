@@ -33,6 +33,10 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal((await db.query("select has_store_role($1,array['owner']) as access",[second])).rows[0].access,true);
   assert.equal((await db.query("select has_store_role($1,array['owner']) as access",[shop])).rows[0].access,false);
   await assert.rejects(db.query("insert into store_members(store_id,user_id,role) values($1,$2,'owner')",[shop,other]), /permission denied|row-level/);
+  await assert.rejects(db.query("select * from commerce_connections"), /permission denied/);
+  await assert.rejects(db.query("select * from commerce_oauth_attempts"), /permission denied/);
+  await assert.rejects(db.query("select * from commerce_connection_status($1)", [shop]), /privilege/);
+  assert.deepEqual((await db.query("select * from commerce_connection_status($1)", [second])).rows, []);
   await assert.rejects(
     db.query("insert into stores(owner_id,slug) values($1,'segunda-loja')", [other]),
     /duplicate key/,
