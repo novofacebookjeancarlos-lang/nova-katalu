@@ -16,6 +16,7 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const [category, setCategory] = useState("");
   const { theme, slug, products } = catalog;
   const accent = readableAccent(theme.accent);
+  const isStorefront = catalog.sales_mode === "storefront";
   const contact = preview ? undefined : whatsappContact(theme.whatsapp);
   const productPhone = !preview && catalog.sales_mode !== "storefront" ? theme.whatsapp : undefined;
   const selected = products.find(product => product.id === productId);
@@ -36,12 +37,13 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
     </>;
   }
 
-  return <section className="vs-store" data-layout={theme.layout} data-font={theme.font}
+  return <section className="vs-store" data-layout={theme.layout} data-font={theme.font} data-sales-mode={catalog.sales_mode ?? "catalog"}
     style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties}>
     <header className="vs-top">
       {preview ? <strong>{theme.name}</strong> : <Link to="/loja/$slug" params={{ slug }} className="vs-brand">
         {theme.logo && <img src={theme.logo} alt="" />}{theme.name}
       </Link>}
+      {isStorefront && !preview && <nav className="vs-store-menu" aria-label="Navegação da loja"><a href="#produtos">Produtos</a>{contact && <a href={contact} target="_blank" rel="noopener noreferrer">Contato</a>}</nav>}
       {!preview && <div className="vs-actions">
         {contact && <a href={contact} target="_blank" rel="noopener noreferrer" className="vs-secondary" aria-label="Falar com a loja"><CircleHelp size={19} aria-hidden="true" /></a>}
         {onOpenBag && <button type="button" className="vs-secondary" onClick={onOpenBag}><ShoppingBag size={18} aria-hidden="true" /> Sacola ({cartCount})</button>}
@@ -60,7 +62,7 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
         <div className="vs-masthead">{theme.segment && <p>{theme.segment}</p>}<h1>{theme.name}</h1></div>}
       <div className="vs-wrap vs-discovery">
         <div className="vs-discovery-head">
-          <div>{theme.banner && <h1 className="vs-store-title">{theme.name}</h1>}<h2>{theme.layout === "atelier" ? "Coleções" : "Produtos"}</h2></div>
+          <div>{theme.banner && <h1 className="vs-store-title">{theme.name}</h1>}<h2>{isStorefront ? "Nossa coleção" : theme.layout === "atelier" ? "Coleções" : "Produtos"}</h2>{isStorefront && <p className="vs-store-intro">{products.length} {products.length === 1 ? "produto disponível" : "produtos disponíveis"} para você conhecer.</p>}</div>
           {theme.layout === "colecao" && categories.length > 0 && <a href="#produtos" className="vs-back">Explorar produtos <ArrowRight size={17} aria-hidden="true" /></a>}
         </div>
         <div className="vs-browse">
