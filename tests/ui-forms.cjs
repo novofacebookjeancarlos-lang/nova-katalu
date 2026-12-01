@@ -48,6 +48,14 @@ async function ready() {
       const violations = await page.evaluate(async () => (await axe.run()).violations.map(item=>item.id));
       assert.deepEqual(violations, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      const createStore = page.getByRole("button", { name: "Nova loja", exact: true });
+      await createStore.click();
+      const createDialog = page.getByRole("dialog", { name: "Criar loja" });
+      await createDialog.waitFor();
+      assert.equal(await createDialog.getByRole("textbox").evaluate(element => document.activeElement === element), true);
+      await page.keyboard.press("Escape");
+      await createDialog.waitFor({ state: "hidden" });
+      assert.equal(await createStore.evaluate(element => document.activeElement === element), true);
       await page.getByRole("link",{name:"Novo produto"}).click();
       await page.getByRole("heading",{name:"Novo produto"}).waitFor();
       const name = page.getByRole("textbox", { name: "Nome", exact: true });

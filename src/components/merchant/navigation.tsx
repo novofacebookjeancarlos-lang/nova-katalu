@@ -25,8 +25,8 @@ export function Workspace({ section, ready, admin, onboardingStep, signOut, chil
     if (expanded) main.current?.focus();
     setExpanded(false);
   };
-  return <div className="kat-workspace merchant-workspace" data-onboarding={onboardingStep !== undefined && onboardingStep < 7}>
-    <aside className="kat-sidebar merchant-sidebar">
+  return <div className="merchant-workspace" data-onboarding={onboardingStep !== undefined && onboardingStep < 7}>
+    <aside className="merchant-sidebar">
       <div className="merchant-sidebar-header">
         <Link className="merchant-vitrina-brand" to="/painel"><Store size={19} aria-hidden="true" /> Vitrina</Link>
         <button className="merchant-menu" type="button" aria-expanded={expanded} aria-controls="merchant-navigation" onClick={() => setExpanded(!expanded)}>
@@ -73,6 +73,6 @@ export function Workspace({ section, ready, admin, onboardingStep, signOut, chil
         .map(({ id, label, icon: Icon }) => <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
           activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} onClick={closeMenu}><Icon size={18} aria-hidden="true" />{label}</Link>)}
     </nav>}
-    <main ref={main} tabIndex={-1} className="kat-content merchant-content">{children}</main>
+    <main ref={main} tabIndex={-1} className="merchant-content">{children}</main>
   </div>;
 }
