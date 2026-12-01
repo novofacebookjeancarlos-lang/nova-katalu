@@ -1,7 +1,6 @@
 import { CreditCard, Eye, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingBag, Store, Tags, Upload, UserRound, Warehouse } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { brand } from "../../lib/brand";
 
 export const sections = [
   { id: "visao-geral", label: "Visão geral", icon: LayoutDashboard },
@@ -27,13 +26,14 @@ export function Workspace({ section, ready, admin, signOut, children }: {
   return <div className="kat-workspace merchant-workspace">
     <aside className="kat-sidebar merchant-sidebar">
       <div className="merchant-sidebar-header">
-        <a className="kat-brand" href="/"><Store aria-hidden="true" />{brand.name}</a>
+        <a className="kat-brand" href="/">vitrina<span>.</span></a>
         <button className="merchant-menu" type="button" aria-expanded={expanded} aria-controls="merchant-navigation" onClick={() => setExpanded(!expanded)}>
           <Menu aria-hidden="true" /> Menu
         </button>
       </div>
       <div id="merchant-navigation" className="merchant-navigation" data-expanded={expanded}>
         <nav aria-label="Operação da loja">
+          <small className="merchant-nav-label">Gerenciar</small>
           {sections.filter(item => ready || item.id === "visao-geral").map(({ id, icon: Icon, label }) =>
             <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
               activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} activeProps={{ "aria-current": section === id ? "page" : undefined }} onClick={closeMenu}>
@@ -48,6 +48,12 @@ export function Workspace({ section, ready, admin, signOut, children }: {
         </nav>
       </div>
     </aside>
+    {ready && <nav className="merchant-mobile-nav" aria-label="Navegação rápida">
+      {([{ id: "visao-geral", label: "Início", icon: LayoutDashboard }, { id: "produtos", label: "Produtos", icon: Package },
+        { id: "pedidos", label: "Pedidos", icon: ShoppingBag }, { id: "previa", label: "Vitrine", icon: Store }] as const)
+        .map(({ id, label, icon: Icon }) => <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
+          activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} onClick={closeMenu}><Icon size={18} aria-hidden="true" />{label}</Link>)}
+    </nav>}
     <main ref={main} tabIndex={-1} className="kat-content merchant-content">{children}</main>
   </div>;
 }

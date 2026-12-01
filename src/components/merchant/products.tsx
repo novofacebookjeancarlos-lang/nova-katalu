@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Image, Pencil, Plus, Search } from "lucide-react";
+import { Copy, Eye, EyeOff, Image, Pencil, Plus, Search } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
@@ -28,9 +28,9 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     (!visibility || product.visible === (visibility === "visible")),
   ).sort((a, b) => sort === "price" ? a.price_cents - b.price_cents : a.name.localeCompare(b.name, "pt-BR"));
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 20));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 8));
   const currentPage = Math.min(page, pageCount);
-  const pageProducts = filtered.slice((currentPage - 1) * 20, currentPage * 20);
+  const pageProducts = filtered.slice((currentPage - 1) * 8, currentPage * 8);
 
   async function toggle(product: MerchantProduct) {
     const { error } = await db.from("products").update({ visible: !product.visible }).eq("id", product.id).eq("store_id", shop);
@@ -43,11 +43,18 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     onSaved={async () => { closeEditor(); notify("Produto salvo."); await refresh(); }} />;
 
   const Title = onboarding ? "h2" : "h1";
-  return <section className="card merchant-products">
+  return <section className="merchant-products">
     <header className="merchant-heading">
-      <div><Title className="product-list-title">Produtos</Title><p>{products.length} {products.length === 1 ? "produto cadastrado" : "produtos cadastrados"}</p></div>
+      <div><Title className="product-list-title">Produtos</Title><p>Seu catálogo, do seu jeito.</p></div>
       <button type="button" className="kat-action" onClick={() => setEditor({})}><Plus aria-hidden="true" /> Novo produto</button>
     </header>
+    <div className="product-status-tabs" aria-label="Status dos produtos">
+      {([["", "Todos", products.length], ["visible", "Ativos", products.filter(item => item.visible).length],
+        ["hidden", "Ocultos", products.filter(item => !item.visible).length]] as const).map(([value, label, count]) =>
+        <button key={value} type="button" aria-pressed={visibility === value}
+          onClick={() => { setVisibility(value); setPage(1); }}>{label} <span>{count}</span></button>)}
+    </div>
+    <div className="product-table-panel">
     <div className="merchant-filters">
       <label>Buscar produto <span className="merchant-search"><Search aria-hidden="true" /><input type="search" value={query}
         placeholder="Nome, SKU ou código de barras…" onChange={event => { setQuery(event.target.value); setPage(1); }} /></span></label>
@@ -64,27 +71,33 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     {!filtered.length ? <p>{products.length ? "Nenhum produto encontrado." : "Cadastre o primeiro produto da loja."}</p> :
       <div className="merchant-table-wrap" tabIndex={0} role="region" aria-label="Lista de produtos">
         <table className="merchant-table">
-          <thead><tr>{["Produto", "Categoria", "Preço", "Estoque", "Status", "Ações"].map(heading => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
+          <thead><tr>{["Produto / SKU", "Categoria", "Preço normal", "Promocional", "Estoque", "Status", "Ações"].map(heading => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
           <tbody>{pageProducts.map(product => <tr key={product.id}>
             <th scope="row"><span className="merchant-product-name">
               {product.photos[0] ? <img src={product.photos[0]} alt="" width={40} height={40} loading="lazy" /> : <Image aria-hidden="true" />}
               <span>{product.name}{product.sku && <small className="merchant-sku">{product.sku}</small>}</span>
             </span></th>
-            <td>{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
+            <td data-field="category">{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
             <td>{money(product.price_cents)}</td>
-            <td>{product.variants.reduce((total, variant) => total + variant.stock, 0)}</td>
-            <td><button className="merchant-status" data-visible={product.visible} type="button" onClick={() => void toggle(product)}
-              aria-label={`${product.visible ? "Ocultar" : "Exibir"} ${product.name}`}>{product.visible ? "Ativo" : "Oculto"}</button></td>
-            <td><button className="merchant-icon" type="button" onClick={() => setEditor({ product })} aria-label={`Editar ${product.name}`}><Pencil aria-hidden="true" /></button>
-              <button className="merchant-icon" type="button" onClick={() => setEditor({ product, copy: true })}
-                aria-label={`Duplicar ${product.name}`}><Copy aria-hidden="true" /></button></td>
+            <td className="product-promo">{product.sale_price_cents != null ? money(product.sale_price_cents) : "—"}</td>
+            <td>{product.variants.reduce((total, variant) => total + variant.stock, 0)} un.</td>
+            <td><span className="merchant-status" data-visible={product.visible}>{product.visible ? "Ativo" : "Oculto"}</span></td>
+            <td className="product-row-actions">
+              <button className="merchant-icon" type="button" onClick={() => setEditor({ product })} aria-label={`Editar ${product.name}`}><Pencil aria-hidden="true" /><span>Editar</span></button>
+              <button className="merchant-icon" type="button" onClick={() => setEditor({ product, copy: true })} aria-label={`Duplicar ${product.name}`}><Copy aria-hidden="true" /><span>Duplicar</span></button>
+              <button className="merchant-icon" type="button" onClick={() => void toggle(product)} aria-label={`${product.visible ? "Ocultar" : "Exibir"} ${product.name}`}>
+                {product.visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}<span>{product.visible ? "Ocultar" : "Exibir"}</span>
+              </button>
+            </td>
           </tr>)}</tbody>
         </table>
       </div>}
-    {pageCount > 1 && <nav className="row product-list-pagination" aria-label="Paginação de produtos">
+    {filtered.length > 0 && <nav className="row product-list-pagination" aria-label="Paginação de produtos">
+      <small>{(currentPage - 1) * 8 + 1}–{Math.min(currentPage * 8, filtered.length)} de {filtered.length} produtos</small>
       <button className="kat-outline" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Anterior</button>
       <span>Página {currentPage} de {pageCount}</span>
       <button className="kat-outline" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Próxima</button>
     </nav>}
+    </div>
   </section>;
 }

@@ -60,7 +60,7 @@ export function ShopEditor({ db, store, section, newProduct, onPublished }: {
     {loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
-      <Overview products={products} orders={orders} categories={categories} />}
+      <Overview slug={store.slug} products={products} orders={orders} categories={categories} />}
     {(step < 7 || section === "configuracao") && <section className="card shop-settings" id="configuracao"><h2>{step < 7 ? `Configuração da loja · etapa ${step} de 7` : "Identidade e aparência"}</h2>
       {(step === 2 || step === 7) && <><label>Nome <input value={theme.name} onChange={e => setTheme({ ...theme, name: e.target.value })} /></label><label>Segmento <input value={theme.segment} onChange={e => setTheme({ ...theme, segment: e.target.value })} /></label></>}
       {(step === 3 || step === 7) && <label>Par de fontes <select value={theme.font} onChange={e => setTheme({ ...theme, font: e.target.value })}><option value="editorial">Georgia e sans-serif</option><option value="moderno">Sans-serif moderna</option><option value="classico">Palatino e sans-serif</option></select></label>}
