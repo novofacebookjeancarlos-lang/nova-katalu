@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 
 export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; invoiceUrl?: string };
 export function adminDb() {
@@ -50,7 +51,14 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
   if (!charge.subscription || !outcome) return;
   const amount = Math.round(charge.value * 100);
   if (!Number.isSafeInteger(amount) || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(charge.dueDate)) throw new Error("Cobrança inválida.");
-  const { data, error } = await adminDb().rpc("apply_billing_snapshot", {
+  const db = adminDb();
+  const environment = asaasEnvironment();
+  await assertBillingEnvironment(db,environment);
+  const { data: linked, error: linkError } = await db.from("subscriptions")
+    .select("provider_environment").eq("provider_id",charge.subscription).maybeSingle();
+  if (linkError || !linked || linked.provider_environment !== environment)
+    throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
+  const { data, error } = await db.rpc("apply_billing_snapshot", {
     event_key: event, subscription_key: charge.subscription, payment_key: charge.id,
     amount, due: charge.dueDate, outcome, observation: observedAt,
   });
