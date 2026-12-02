@@ -1,0 +1,122 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+
+const owner = "10000000-0000-4000-8000-000000000011";
+const shop = "20000000-0000-4000-8000-000000000011";
+const product = "30000000-0000-4000-8000-000000000011";
+const variant = "40000000-0000-4000-8000-000000000011";
+const requestKey = "50000000-0000-4000-8000-000000000011";
+const quote = "60000000-0000-4000-8000-000000000011";
+const basket = JSON.stringify([{ variant_id: variant, quantity: 2 }]);
+
+async function preparedDatabase() {
+  const db = new PGlite();
+  await db.exec([
+    "create role anon; create role authenticated; create role service_role bypassrls;",
+    "create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);",
+    "create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;",
+    "create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $$;",
+    "grant usage on schema auth to authenticated;",
+    "grant execute on function auth.uid(),auth.jwt() to authenticated;",
+    "create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit integer,allowed_mime_types text[]);",
+    "create table storage.objects(bucket_id text,name text);",
+    "alter table storage.objects enable row level security;",
+    "grant usage on schema storage to authenticated;",
+    "grant select,insert,delete on storage.objects to authenticated;",
+  ].join("\n"));
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'owner@example.test',now())",[owner]);
+  for(const migration of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort())
+    await db.exec(await readFile("supabase/migrations/"+migration,"utf8"));
+  await db.query("insert into stores(id,owner_id,slug,draft,published,onboarding_step,sales_mode) values($1,$2,'virtual-real','{}','{\"name\":\"Virtual Real\"}',7,'storefront')",[shop,owner]);
+  await db.query("insert into subscriptions(store_id,provider_id,provider_environment,status,paid_until) values($1,'sub_demo','production','active',(now() at time zone 'America/Sao_Paulo')::date+30)",[shop]);
+  await db.query("insert into billing_charges(provider_payment_id,store_id,amount_cents,due_on,status,observed_at) values('pay_real_fixture',$1,2990,(now() at time zone 'America/Sao_Paulo')::date,'paid',now())",[shop]);
+  await db.query("insert into products(id,store_id,name,price_cents,visible) values($1,$2,'Camiseta',5000,true)",[product,shop]);
+  await db.query("insert into variants(id,store_id,product_id,label,stock) values($1,$2,$3,'M',3)",[variant,shop,product]);
+  await db.exec("update storefront_checkout_runtime set enabled=true");
+  await db.query("insert into storefront_shipping_quotes(id,store_id,request_key,destination_cep,basket,product_total_cents,service_id,service_name,kind,shipping_cents,expires_at) values($1,$2,$3,'74000000',$4,10000,'pickup','Retirada na loja','pickup',1200,now()+interval '20 minutes')",
+    [quote,shop,requestKey,basket]);
+  return db;
+}
+
+test("loja virtual: preço e frete confirmados pelo servidor, pedido idempotente", async () => {
+  const db = await preparedDatabase();
+  try {
+    const start = (items=basket,quoteId=quote) => db.query(
+      "select start_storefront_checkout_delivery($1,$2,'Pessoa de Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb) as id",
+      [shop,requestKey,items,quoteId]);
+    const id=(await start()).rows[0].id;
+    assert.equal((await start()).rows[0].id,id);
+    const order=(await db.query("select total_cents,shipping_cents,status,payment_status,channel from orders where id=$1",[id])).rows[0];
+    const buyer=(await db.query("select buyer_phone,shipping_address from orders where id=$1",[id])).rows[0];
+    assert.equal(buyer.buyer_phone,"11999999999");
+    assert.deepEqual(buyer.shipping_address,{});
+    assert.deepEqual({total:Number(order.total_cents),freight:order.shipping_cents,state:order.status,payment:order.payment_status,channel:order.channel},
+      {total:11200,freight:1200,state:"pending",payment:"pending",channel:"online"});
+    await assert.rejects(start(JSON.stringify([{variant_id:variant,quantity:3}]),quote),/Carrinho|duplicada/i);
+
+    // A reserva ativa impede a venda simultânea de outras duas unidades.
+    const nextRequest="50000000-0000-4000-8000-000000000012",nextQuote="60000000-0000-4000-8000-000000000012";
+    await db.query("insert into storefront_shipping_quotes(id,store_id,request_key,destination_cep,basket,product_total_cents,service_id,service_name,kind,shipping_cents,expires_at) values($1,$2,$3,'74000000',$4,10000,'pickup','Retirada na loja','pickup',1200,now()+interval '10 minutes')",
+      [nextQuote,shop,nextRequest,basket]);
+    await assert.rejects(db.query(
+      "select start_storefront_checkout($1,$2,'Outro Comprador','outro@example.test',$3::jsonb,$4)",
+      [shop,nextRequest,basket,nextQuote]),/Estoque insuficiente/);
+
+    await db.exec("set role anon");
+    await assert.rejects(db.query(
+      "select record_storefront_payment($1,$2,'mp_test',11200,'paid','event_paid_01')",
+      [shop,id]),/permission denied/i);
+    await db.exec("reset role");
+    await assert.rejects(db.query(
+      "select record_storefront_payment($1,$2,'mp_test',100,'paid','event_fake_01')",
+      [shop,id]),/divergente/);
+    const settle=async (event,outcome)=> db.query(
+      "select record_storefront_payment($1,$2,'mp_test',11200,$3,$4) as status",[shop,id,outcome,event]);
+    assert.equal((await settle("event_paid_01","paid")).rows[0].status,"paid");
+    assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,1);
+    assert.equal((await settle("event_paid_01","paid")).rows[0].status,"paid");
+    assert.equal((await settle("event_late_02","failed")).rows[0].status,"paid");
+    assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,1);
+
+    // Estorno idempotente restaura saldo.
+    assert.equal((await settle("event_refund_03","refunded")).rows[0].status,"refunded");
+    assert.equal((await settle("event_refund_03","refunded")).rows[0].status,"refunded");
+    assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,3);
+    assert.equal((await db.query("select status,payment_status from orders where id=$1",[id])).rows[0].payment_status,"refunded");
+    assert.equal((await db.query("select count(*)::int as n from stock_adjustments where store_id=$1",[shop])).rows[0].n,2);
+  } finally { await db.close(); }
+});
+
+test("loja virtual: gate global começa fechado e impede a criação", async () => {
+  const db=await preparedDatabase();
+  try {
+    await db.exec("update storefront_checkout_runtime set enabled=false");
+    await assert.rejects(db.query(
+      "select start_storefront_checkout_delivery($1,$2,'Pessoa de Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb)",
+      [shop,requestKey,basket,quote]),/não homologado/);
+    assert.equal((await db.query("select count(*)::int as n from orders")).rows[0].n,0);
+  } finally { await db.close(); }
+});
+
+test("loja virtual: entrega exige CEP, nome, número, bairro, cidade e UF", async()=>{
+  const db=await preparedDatabase();
+  try {
+    await db.query("update storefront_shipping_quotes set kind='melhorenvio' where id=$1",[quote]);
+    const checkout=address=>db.query(
+      "select start_storefront_checkout_delivery($1,$2,'Pessoa de Teste','pessoa@example.test','11999999999',$3::jsonb,$4,$5::jsonb) as id",
+      [shop,requestKey,basket,quote,JSON.stringify(address)]);
+    await assert.rejects(checkout({}),/Endereço de entrega incompleto/);
+    await assert.rejects(checkout({
+      postalCode:"01100000",street:"Rua Teste",number:"10",
+      district:"Centro",city:"Goiânia",state:"GO",
+    }),/Endereço de entrega incompleto/);
+    const expected={postalCode:"74000000",street:"Rua Teste",number:"10",
+      district:"Centro",city:"Goiânia",state:"GO",complement:"Apto 1"};
+    const id=(await checkout(expected)).rows[0].id;
+    assert.deepEqual((await db.query("select shipping_address from orders where id=$1",[id]))
+      .rows[0].shipping_address,expected);
+    await assert.rejects(checkout({...expected,number:"20"}),/divergentes/);
+  }finally{await db.close();}
+});

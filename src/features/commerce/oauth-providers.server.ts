@@ -24,6 +24,17 @@ export function providerConfig(provider: CommerceProvider): Configuration {
   return { clientId, clientSecret, redirectUri };
 }
 
+export type MerchantEnvironment="sandbox"|"production";
+export function providerEnvironment(
+  provider: CommerceProvider,env:NodeJS.ProcessEnv=process.env,
+):MerchantEnvironment {
+  const prefix=provider==="mercadopago"?"MP":"ME";
+  const mode=env[prefix+"_MODE"] ?? "sandbox";
+  if(mode==="sandbox") return "sandbox";
+  if(mode==="production" && env[prefix+"_PRODUCTION_ENABLED"]==="true") return "production";
+  throw new Error("Ambiente OAuth não autorizado.");
+}
+
 const meScopes = [
   "shipping-calculate", "shipping-generate", "shipping-checkout",
   "shipping-tracking", "orders-read", "cart-read", "cart-write",
@@ -35,7 +46,9 @@ export function authorizationUrl(
   const config = providerConfig(provider);
   const uri = provider === "mercadopago"
     ? new URL("https://auth.mercadopago.com/authorization")
-    : new URL("https://sandbox.melhorenvio.com.br/oauth/authorize");
+    : new URL(providerEnvironment("melhorenvio")==="production"
+      ? "https://www.melhorenvio.com.br/oauth/authorize"
+      : "https://sandbox.melhorenvio.com.br/oauth/authorize");
   uri.searchParams.set("client_id", config.clientId);
   uri.searchParams.set("redirect_uri", config.redirectUri);
   uri.searchParams.set("response_type", "code");
@@ -57,14 +70,19 @@ export async function exchangeAuthorizationCode(
   const config = providerConfig(provider);
   const endpoint = provider === "mercadopago"
     ? "https://api.mercadopago.com/oauth/token"
-    : "https://sandbox.melhorenvio.com.br/oauth/token";
+    : providerEnvironment("melhorenvio")==="production"
+      ? "https://www.melhorenvio.com.br/oauth/token"
+      : "https://sandbox.melhorenvio.com.br/oauth/token";
   const payload = {
     grant_type: "authorization_code",
     client_id: config.clientId,
     client_secret: config.clientSecret,
     redirect_uri: config.redirectUri,
     code,
-    ...(provider === "mercadopago" ? { code_verifier: verifier, test_token: true } : {}),
+    ...(provider === "mercadopago" ? {
+      code_verifier: verifier,
+      test_token: providerEnvironment("mercadopago")==="sandbox",
+    } : {}),
   };
   const response = await fetch(endpoint, {
     method: "POST",
@@ -94,7 +112,9 @@ export async function refreshProviderTokens(
   const config = providerConfig(provider);
   const endpoint = provider === "mercadopago"
     ? "https://api.mercadopago.com/oauth/token"
-    : "https://sandbox.melhorenvio.com.br/oauth/token";
+    : providerEnvironment("melhorenvio")==="production"
+      ? "https://www.melhorenvio.com.br/oauth/token"
+      : "https://sandbox.melhorenvio.com.br/oauth/token";
   const response = await fetch(endpoint, {
     method: "POST",
     signal: AbortSignal.timeout(15_000),
