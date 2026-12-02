@@ -55,7 +55,7 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   await dialog.getByRole("button",{name:"Verificar pagamento"}).click();
   await dialog.getByText("Pagamento confirmado",{exact:true}).waitFor();
   await dialog.getByRole("button",{name:"Concluir"}).click();
-  await page.getByRole("button",{name:/Saldo de IA.*9,90/}).waitFor();
+  await page.getByRole("button",{name:/Saldo de IA.*9\.900/}).waitFor();
   await page.getByRole("button",{name:"Estúdio de imagens"}).click();
   await page.getByRole("heading",{name:"Vamos criar algo para sua vitrine?"}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
