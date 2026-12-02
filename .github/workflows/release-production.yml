@@ -48,8 +48,8 @@ jobs:
             echo "::error::Projeto Supabase incorreto: somente a base nova é permitida."
             exit 1
           fi
-          if [[ "$WORKER_NAME" == "vitrina-homologacao" || "$WORKER_NAME" == *"/"* ]]; then
-            echo "::error::Nome do Worker de produção inválido ou reservado para homologação."
+          if [[ "$WORKER_NAME" != "nova-katalu" ]]; then
+            echo "::error::Somente o Worker oficial nova-katalu pode receber publicações deste repositório."
             exit 1
           fi
           if [[ "$BILLING_ENVIRONMENT" != "production" ]]; then
