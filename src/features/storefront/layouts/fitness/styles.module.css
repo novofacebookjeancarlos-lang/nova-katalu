@@ -34,8 +34,8 @@
 .campaignCopy :global(.vs-primary) { color:#fff; background:var(--fitness-green); }
 
 :global(.vs-store .vs-fitness .vs-tile) { border:1px solid #dce2ea; border-radius:.55rem; }
-.theme :global(.vs-tile .vs-tile-image .vs-media) { aspect-ratio:1.48; background:#f4f2ee; }
-.theme :global(.vs-tile .vs-media img) { object-fit:contain; padding:.45rem; }
+.theme :global(.vs-tile .vs-tile-image .vs-media) { position:relative; aspect-ratio:1.48; background:#f4f2ee; }
+.theme :global(.vs-tile .vs-media img) { position:absolute; inset:0; box-sizing:border-box; object-fit:contain; padding:.45rem; }
 .theme :global(.vs-fitness-card-category) { padding:.3rem .75rem; background:#e4ede8; color:#205340; font-size:.75rem; font-weight:750; }
 .theme :global(.vs-tile-body) { align-items:start; padding:.65rem .75rem; gap:.4rem; }
 .theme :global(.vs-tile .vs-actions) { width:100%; }
@@ -45,11 +45,11 @@
 :global(.vs-store .vs-fitness .vs-tile .vs-badge-offer) { background:#f8d275; color:#38250d; font-weight:750; }
 
 .theme :global(.vs-detail) { grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); max-width:72rem; margin-inline:auto; gap:clamp(1rem,4cqi,3rem); }
-.theme :global(.vs-detail .vs-gallery > .vs-media) { height:clamp(15rem,29cqi,22rem); aspect-ratio:auto; background:#fff; border:1px solid #dce2ea; }
-.theme :global(.vs-detail .vs-gallery > .vs-media img) { object-fit:contain; padding:1rem; }
-.purchase { padding:clamp(1rem,3cqi,1.65rem); border:1px solid #dce2ea; border-radius:1rem; background:#14283b; color:#f4f8fc; }
-.purchase :global(.vs-product-heading h1) { font-size:clamp(1.55rem,3cqi,2.45rem); letter-spacing:-.035em; }
-.purchase :global(.vs-detail-info .vs-price) { border-block:1px solid #62778b; padding-block:.75rem; }
+.theme :global(.vs-detail .vs-gallery > .vs-media) { position:relative; height:clamp(15rem,29cqi,22rem); aspect-ratio:auto; background:#fff; border:1px solid #dce2ea; }
+.theme :global(.vs-detail .vs-gallery > .vs-media img) { position:absolute; inset:0; box-sizing:border-box; object-fit:contain; padding:1rem; }
+.purchase { padding:clamp(1rem,2cqi,1.4rem); border:1px solid #dce2ea; border-radius:.75rem; background:#14283b; color:#f4f8fc; }
+.purchase :global(.vs-product-heading h1) { font-size:clamp(1.55rem,3cqi,2.45rem); letter-spacing:-.035em; margin-bottom:.65rem; }
+.purchase :global(.vs-detail-info .vs-price) { border-block:1px solid #62778b; padding-block:.55rem; margin-bottom:.7rem; line-height:1.25; }
 .purchase :global(.vs-detail-info .vs-price strong) { font-size:clamp(1.65rem,4cqi,2.55rem); color:var(--fitness-lime); }
 .purchase :global(.vs-buy-actions .vs-primary) { flex-basis:100%; min-height:3rem; background:var(--fitness-lime); color:#14283b; font-weight:800; }
 .purchase :global(.vs-availability) { color:#c4ed9f; font-weight:650; }
@@ -93,3 +93,5 @@
 .purchase :global(.vs-variant-grid input:focus-visible + span) { outline-color:var(--fitness-lime); }
 .purchase :global(.vs-buy-actions button:not(.vs-primary)) { color:#14283b; background:#edf3f8; }
 .purchase :global(.vs-buy-actions input) { color:#14283b; }
+
+.purchase :global(.vs-fitness-quantity input::placeholder) { color:#334c61; opacity:1; }
