@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, ExternalLink, LockKeyhole } from "lucide-react";
+import { ArrowRight, CircleCheck, LockKeyhole } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
@@ -28,7 +28,7 @@ export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
         {sandbox ? "A cobrança é processada no Asaas Sandbox. Não use documentos reais." : "A assinatura mensal é cobrada pelo Asaas."}</p>
       <div className="my-plan-form-actions">
         <button type="submit" className="my-plan-primary" disabled={busy}>
-          {busy ? "Preparando pagamento…" : sandbox ? "Gerar mensalidade de teste" : "Gerar mensalidade"} <ArrowRight size={17} aria-hidden="true" />
+          {busy ? "Preparando pagamento…" : sandbox ? "Gerar mensalidade de teste" : "Gerar Pix"} <ArrowRight size={17} aria-hidden="true" />
         </button>
         <button type="button" className="my-plan-quiet" disabled={busy} onClick={() => setShow(false)}>
           Voltar aos planos
@@ -38,15 +38,9 @@ export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
   </section>;
 }
 
-export function BillingFeedback({ message, error, invoice, waiting, sandbox }: {
-  message: string; error: boolean; invoice: string; waiting: boolean; sandbox: boolean;
-}) {
-  if (!message && !invoice && !waiting) return null;
-  return <div className="my-plan-feedback" role={error ? "alert" : "status"} aria-live="polite" data-error={error}>
-    {message && <p>{!error && <CircleCheck size={17} aria-hidden="true" />}{message}</p>}
-    {invoice && <a href={invoice} target="_blank" rel="noopener noreferrer" className="my-plan-primary">
-      {sandbox ? "Abrir mensalidade no Asaas Sandbox" : "Abrir mensalidade no Asaas"} <ExternalLink size={17} aria-hidden="true" />
-    </a>}
-    {waiting && <small>Esta página atualiza a situação do plano quando o pagamento é confirmado pelo webhook.</small>}
+export function BillingFeedback({ message, error }: { message: string; error: boolean }) {
+  if (!message) return null;
+  return <div className="my-plan-feedback" role={error ? "alert" : "status"} data-error={error}>
+    <p>{!error && <CircleCheck size={17} aria-hidden="true" />}{message}</p>
   </div>;
 }

@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { adminDb, asaas, asaasSandbox, type Charge } from "../lib/asaas.server";
+import { adminDb, asaas, type Charge } from "../lib/asaas.server";
 import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
 import { validBillingIdentity } from "../features/platform-subscription/billing-document";
-import { safeAsaasInvoiceUrl } from "../features/platform-subscription/plan-account";
+import { findRenewalInvoice } from "../features/platform-subscription/plan-account";
+import { loadPixPayment } from "../features/platform-subscription/pix-payment.server";
+import type { PixPayment } from "../features/platform-subscription/pix-payment";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 
 type RemoteSubscription = { id: string; customer: string; externalReference: string };
-const respond = (status: number, message: string, invoice?: string) => Response.json({ message, invoice }, { status, headers: { "Cache-Control": "no-store" } });
+const respond = (status: number, message: string, pix?: PixPayment) => Response.json({ message, pix }, { status, headers: { "Cache-Control": "no-store" } });
 
 export const Route = createFileRoute("/api/billing/start")({
   server: { handlers: { POST: async ({ request }) => {
@@ -77,9 +79,11 @@ export const Route = createFileRoute("/api/billing/start")({
         if (error) throw error;
       }
       const payments = await asaas<{ data: Charge[] }>(`/subscriptions/${provider}/payments?limit=20`);
-      const payment = payments.data.find(p => p.status === "PENDING" || p.status === "OVERDUE");
-      const invoice = safeAsaasInvoiceUrl(payment?.invoiceUrl, asaasSandbox()) ?? undefined;
-      return respond(200, invoice ? "Cobrança disponível no Asaas." : "Assinatura localizada. Confira a confirmação no painel.", invoice);
+      if (payments.data.some(payment => payment.subscription && payment.subscription !== provider))
+        throw new Error("Cobrança de outra assinatura.");
+      const payment = findRenewalInvoice(payments.data);
+      if (!payment) return respond(200, "Assinatura localizada. Consulte a mensalidade para verificar a cobrança.");
+      return respond(200, "", await loadPixPayment(payment.id, provider));
     } catch (cause) {
       if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas.")
         return respond(422, cause.message);

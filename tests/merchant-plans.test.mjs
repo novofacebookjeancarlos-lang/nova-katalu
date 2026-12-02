@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   formatBillingDate, formatBillingMoney, subscriptionLabel, canChoosePlan,
-  findRenewalInvoice, safeAsaasInvoiceUrl,
+  findRenewalInvoice,
 } from "../src/features/platform-subscription/plan-account.ts";
 
 test("planos: vigência inclusiva, data legível, dinheiro e situações reais", () => {
@@ -38,25 +38,12 @@ test("planos: mudança só é oferecida antes da primeira cobrança", () => {
   assert.equal(canChoosePlan({ ...overview, store: { ...overview.store, onboardingStep: 7 } }), false);
 });
 
-test("renovação: somente cobrança mensal existente e URL Asaas confiável", () => {
+test("renovação: somente cobrança mensal existente", () => {
   const existing = [
-    { status: "RECEIVED", dueDate: "2026-12-01", invoiceUrl: "https://sandbox.asaas.com/i/paga" },
-    { status: "PENDING", dueDate: "2027-01-01", invoiceUrl: "https://sandbox.asaas.com/i/janeiro" },
-    { status: "OVERDUE", dueDate: "2026-12-01", invoiceUrl: "https://sandbox.asaas.com/i/dezembro" },
+    { status: "RECEIVED", dueDate: "2026-12-01" },
+    { status: "PENDING", dueDate: "2027-01-01" },
+    { status: "OVERDUE", dueDate: "2026-12-01" },
   ];
   assert.equal(findRenewalInvoice(existing)?.dueDate, "2026-12-01");
   assert.equal(findRenewalInvoice([{ status: "RECEIVED", dueDate: "2026-12-01" }]), null);
-  assert.equal(safeAsaasInvoiceUrl(existing[2].invoiceUrl), existing[2].invoiceUrl);
-  for (const bad of [
-    "http://sandbox.asaas.com/i/id", "https://sandbox.asaas.com.evil.test/i/x",
-    "javascript:alert(1)", "https://www.asaas.com/i/real", "https://other.test/i/x", "https://x:y@sandbox.asaas.com/i/id",
-  ]) assert.equal(safeAsaasInvoiceUrl(bad), null);
-});
-
-
-test("aceita fatura Asaas do ambiente de produção e rejeita destinos fora dele", () => {
-  const realInvoice = "https://www.asaas.com/000/i/id";
-  assert.equal(safeAsaasInvoiceUrl(realInvoice, false), realInvoice);
-  assert.equal(safeAsaasInvoiceUrl("https://sandbox.asaas.com/i/id", false), null);
-  assert.equal(safeAsaasInvoiceUrl("https://www.asaas.com:8443/i/id", false), null);
 });

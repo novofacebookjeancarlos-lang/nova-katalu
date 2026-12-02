@@ -85,3 +85,8 @@ Comando, resultado, SHA do commit, migração aplicada ou não aplicada, links p
 - **Control:** indicadores globais em SQL seguro; permanece pendente paginação do cadastro, suporte, MFA, auditoria abrangente e métricas segmentadas.
 - **Observabilidade:** não considerar o checkout e-commerce pronto; pagamento do cliente, cotação real de frete, renovação de credenciais e webhooks ainda dependem de implementação/teste completo.
 - O último CI completamente verde pode corresponder a commit anterior; conferir SHA exato antes de promover. Não foi feito merge da branch nem deploy Cloudflare.
+
+## Checkout Pix no painel — 02/12/2026
+
+- F3, DAD-03 e DAD-04. Primeira mensalidade e renovação exibem o QR Pix e o código copia e cola em `/checkout`. O servidor confere valor em centavos, estado e vínculo na cobrança oficial do Asaas. O status consultado pelo painel é o da cobrança específica da loja, registrado pelo webhook.
+- Validação local com cobrança e confirmação simuladas. Nenhuma migração de banco. A confirmação de um pagamento real depende de pagamento pelo titular.

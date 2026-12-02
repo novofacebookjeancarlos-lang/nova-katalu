@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, CalendarDays, CreditCard, RefreshCw } from "lucide-react";
+import { Check, CalendarDays, QrCode, RefreshCw } from "lucide-react";
 import {
   canChoosePlan, formatBillingDate, formatBillingMoney, subscriptionLabel,
   type BillingOverview, type PlanId,
@@ -31,7 +31,7 @@ export function CurrentPlan({ overview, busy, onInvoice }: {
         <p>O Asaas gera as cobranças do plano mensalmente. Pagamentos por Pix precisam ser realizados a cada cobrança.</p>
       </div>
       <button type="button" className="my-plan-secondary" onClick={onInvoice} disabled={busy}>
-        <CreditCard size={17} aria-hidden="true" /> {busy ? "Consultando…" : "Ver mensalidade"} <ArrowUpRight size={16} aria-hidden="true" />
+        <QrCode size={17} aria-hidden="true" /> {busy ? "Consultando…" : "Ver mensalidade"}
       </button>
     </div> : sub?.paidUntil ? <p className="my-plan-guidance" role="note">
       Este plano tem vigência registrada, mas não possui assinatura recorrente vinculada ao Asaas.

@@ -4,12 +4,15 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { browserDb } from "../lib/supabase";
 import {
-  canChoosePlan, safeAsaasInvoiceUrl, subscriptionLabel,
+  canChoosePlan,
   type BillingOverview, type PlanId,
 } from "../features/platform-subscription/plan-account";
 import { CurrentPlan, AvailablePlans, BillingHistory } from "../features/platform-subscription/plan-sections";
 import { BillingSignup, BillingFeedback } from "../features/platform-subscription/billing-signup";
+import { PixCheckout } from "../features/platform-subscription/pix-checkout";
+import type { PixPayment } from "../features/platform-subscription/pix-payment";
 import "../styles/merchant-plan.css";
+import "../styles/merchant-pix.css";
 
 export const Route = createFileRoute("/checkout")({ component: MerchantPlan, ssr: false });
 
@@ -19,11 +22,10 @@ function MerchantPlan() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [changing, setChanging] = useState(false);
-  const [waiting, setWaiting] = useState(false);
   const [billingName, setBillingName] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
-  const [invoice, setInvoice] = useState("");
+  const [pix, setPix] = useState<PixPayment | null>(null);
 
   const authorized = useCallback(async (url: string, init?: RequestInit) => {
     if (!db) throw new Error("Conexão da conta indisponível.");
@@ -60,22 +62,40 @@ function MerchantPlan() {
   }, [db, reload]);
 
   useEffect(() => {
-    if (!waiting) return;
-    if (subscriptionLabel(overview?.subscription ?? null) === "Ativo") {
-      setWaiting(false);
-      setMessage("Assinatura confirmada! Seu plano está ativo.");
-      setError(false);
-      return;
+    if (!pix) return;
+    const paymentId = pix.id;
+    let disposed = false;
+    let timeout: number;
+    async function checkPayment() {
+      try {
+        const response = await authorized(`/api/billing/account?payment=${encodeURIComponent(paymentId)}`);
+        const result = response.ok ? await response.json() : null;
+        if (disposed) return;
+        if (result?.status === "paid") {
+          setPix(null);
+          setMessage("Pagamento confirmado! A mensalidade já consta na sua assinatura.");
+          void reload(true);
+          return;
+        }
+        if (result?.status === "canceled" || result?.status === "reversed") {
+          setPix(null);
+          setError(true);
+          setMessage("Esta cobrança foi cancelada ou estornada. Consulte sua assinatura.");
+          void reload(true);
+          return;
+        }
+      } catch { /* The next check can recover from a temporary network failure. */ }
+      if (!disposed) timeout = window.setTimeout(checkPayment, 5000);
     }
-    const timer = window.setInterval(() => void reload(true), 10_000);
-    return () => window.clearInterval(timer);
-  }, [waiting, overview, reload]);
+    void checkPayment();
+    return () => { disposed = true; window.clearTimeout(timeout); };
+  }, [pix, authorized, reload]);
 
   async function choosePlan(id: PlanId) {
     if (!db || !overview || !canChoosePlan(overview) || changing ||
         !overview.plans.find(plan => plan.id === id)?.available) return;
     setChanging(true);
-    setInvoice("");
+    setPix(null);
     try {
       const { error: rpcError } = await db.rpc("choose_store_sales_mode", {
         shop: overview.store!.id, mode: id,
@@ -91,16 +111,15 @@ function MerchantPlan() {
   async function loadInvoice() {
     if (busy) return;
     setBusy(true);
-    setInvoice("");
+    setPix(null);
     setError(false);
     setMessage("");
     try {
       const response = await authorized("/api/billing/account?invoice=1");
-      const payload = await response.json() as { invoice?: string | null; message?: string };
+      const payload = await response.json() as { pix?: PixPayment; message?: string };
       if (!response.ok) throw new Error(payload.message || "Não foi possível consultar a mensalidade.");
-      const safe = safeAsaasInvoiceUrl(payload.invoice, overview?.sandbox);
-      if (safe) setInvoice(safe);
-      setMessage(payload.message || "Nenhuma mensalidade em aberto.");
+      setPix(payload.pix ?? null);
+      setMessage(payload.pix ? "" : payload.message || "Nenhuma mensalidade em aberto.");
     } catch (cause) {
       setError(true);
       setMessage(cause instanceof Error ? cause.message : "Consulta indisponível.");
@@ -111,7 +130,7 @@ function MerchantPlan() {
     event.preventDefault();
     if (!overview?.store || busy) return;
     const form = new FormData(event.currentTarget);
-    setBusy(true); setError(false); setMessage(""); setInvoice("");
+    setBusy(true); setError(false); setMessage(""); setPix(null);
     try {
       const response = await authorized("/api/billing/start", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -119,17 +138,15 @@ function MerchantPlan() {
           slug: overview.store.slug, billingName: form.get("billingName"), cpfCnpj: form.get("cpfCnpj"),
         }),
       });
-      const payload = await response.json() as { invoice?: string; message?: string };
+      const payload = await response.json() as { pix?: PixPayment; message?: string };
       if (!response.ok) throw new Error(payload.message || "Não foi possível iniciar a assinatura.");
-      const safe = safeAsaasInvoiceUrl(payload.invoice, overview?.sandbox);
-      if (payload.invoice && !safe) throw new Error("O provedor não retornou um link seguro de pagamento.");
-      setInvoice(safe ?? "");
-      setMessage(payload.message || "Mensalidade preparada no Asaas.");
-      setWaiting(true);
+      setPix(payload.pix ?? null);
+      setMessage(payload.pix ? "" : payload.message || "Consulte a mensalidade para verificar a cobrança.");
       await reload(true);
     } catch (cause) {
       setError(true);
       setMessage(cause instanceof Error ? cause.message : "Pagamento temporariamente indisponível.");
+      await reload(true);
     } finally { setBusy(false); }
   }
 
@@ -144,6 +161,9 @@ function MerchantPlan() {
       {!db ? <p role="alert">Conexão da conta indisponível neste ambiente.</p> :
         loading ? <p role="status" className="my-plan-loading">Carregando as informações do seu plano…</p> :
         overview ? <>
+          {pix && <PixCheckout key={pix.id + pix.expirationDate} payment={pix} planName={selected?.title}
+            busy={busy} onRefresh={() => void loadInvoice()} onClose={() => setPix(null)} />}
+          <BillingFeedback message={message} error={error} />
           {overview.store ? <CurrentPlan overview={overview} busy={busy} onInvoice={() => void loadInvoice()} /> :
             <section className="my-plan-empty-state"><h2>Comece pelo seu catálogo</h2>
               <p>Configure sua primeira loja antes de contratar um plano.</p>
@@ -152,9 +172,8 @@ function MerchantPlan() {
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>
           </p>}
-          {canStart && <BillingSignup name={billingName} onName={setBillingName}
+          {canStart && !pix && <BillingSignup name={billingName} onName={setBillingName}
             busy={busy} sandbox={overview.sandbox} onSubmit={event => void startBilling(event)} />}
-          <BillingFeedback message={message} error={error} invoice={invoice} waiting={waiting} sandbox={overview.sandbox} />
           <BillingHistory overview={overview} />
         </> : <div className="my-plan-error" role="alert"><p>{message || "Não foi possível carregar o plano."}</p>
           <button type="button" onClick={() => void reload()}>Tentar novamente</button></div>}
