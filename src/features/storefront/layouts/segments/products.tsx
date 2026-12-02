@@ -1,0 +1,116 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
+import { useState } from "react";
+import { money } from "../../../../lib/brand";
+import type { Product } from "../../../../lib/catalog";
+import type { StorefrontSettings } from "../../config/defaults";
+import { whatsappContact } from "../../shared/contact";
+import type { AddProduct } from "../../shared/product";
+
+export type Segment = "geral" | "colecoes" | "sneakers" | "rituais";
+export type ItemProps = { product: Product; settings?: StorefrontSettings; segment: Segment; demo: boolean; onAdd?: AddProduct; phone?: string; onDemoContact?: () => void };
+export const segmentLabels: Record<Segment,string> = {geral:"Opções",colecoes:"Tamanho e cor",sneakers:"Numeração",rituais:"Volume ou tonalidade"};
+const original = (product: Product) => product.sale_price_cents ?? product.price_cents;
+export function getDisplayPrice(product: Product) {
+  const amounts = product.variants.filter(v=>v.stock>0).map(v=>v.price_cents ?? original(product)).filter((p):p is number=>p!=null);
+  return amounts.length ? Math.min(...amounts) : original(product);
+}
+export function Photo({ src, alt, eager }: {src?:string|null;alt:string;eager?:boolean}) {
+  return <span className="seg-photo">{src ? <img src={src} alt={alt} loading={eager?"eager":"lazy"} /> : <ImageIcon size={40} aria-hidden="true"/>}</span>;
+}
+function Price({ product, settings, demo, exact }: Pick<ItemProps,"product"|"settings"|"demo"> & {exact?:number|null}) {
+  const amount=exact ?? getDisplayPrice(product);
+  if(!settings || amount==null) return null;
+  const pix=settings.pixPercent ?? 0, installments=settings.installments ?? 1;
+  const shown=pix>0?Math.round(amount*(100-pix)/100):amount;
+  return <div className="seg-prices">
+    {settings.showPromotion!==false && product.price_cents!=null && product.price_cents>amount && <del>{money(product.price_cents)}</del>}
+    <strong>{money(shown)} {pix>0 && <small>no Pix</small>}</strong>
+    {pix>0 && <span>{money(amount)} no cartão</span>}
+    {installments>1 && <span>{demo ? `Até ${installments}x de ${money(Math.ceil(amount/installments))}` : `Até ${installments}x no cartão`}</span>}
+  </div>;
+}
+function Promo({product,settings}:Pick<ItemProps,"product"|"settings">) {
+  const amount=getDisplayPrice(product);
+  return settings && settings.showPromotion!==false && product.price_cents && amount!=null && amount<product.price_cents ?
+    <span className="seg-promo">-{Math.floor(100*(product.price_cents-amount)/product.price_cents)}%</span>:null;
+}
+function Contact({product,phone,onDemoContact}:Pick<ItemProps,"product"|"phone"|"onDemoContact">) {
+  const contact=whatsappContact(phone,"Olá! Tenho interesse em "+product.name+".");
+  return contact ? <a className="seg-contact" href={contact} target="_blank" rel="noopener noreferrer">Consultar no WhatsApp</a> :
+    onDemoContact ? <button type="button" className="seg-contact" onClick={onDemoContact}>WhatsApp</button>:null;
+}
+export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoContact,slug,preview,open,favorite,toggleFavorite}:ItemProps & {
+  slug:string;preview?:boolean;open:()=>void;favorite:boolean;toggleFavorite:()=>void;
+}) {
+  const params={slug,product:product.id};
+  const available=product.variants.filter(v=>v.stock>0);
+  const photo=<Photo src={product.photos[0]} alt={product.name}/>;
+  const name=preview?<button type="button" className="seg-title-button" onClick={open}>{product.name}</button>:
+    <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>;
+  const buttonText=settings?.addLabel || (segment==="colecoes"?"Escolher":segment==="sneakers"?"Comprar":"Adicionar à sacola");
+  return <article className="seg-card" data-store-card>
+    <div className="seg-card-image">
+      {preview?<button className="seg-photo-link" type="button" onClick={open}>{photo}</button>:
+        <Link className="seg-photo-link" to="/loja/$slug/produto/$product" params={params} aria-label={"Ver detalhes de "+product.name}>{photo}</Link>}
+      <Promo product={product} settings={settings}/>
+      <button className="seg-favorite" type="button" aria-label={(favorite?"Remover dos favoritos: ":"Favoritar ")+product.name} aria-pressed={favorite} onClick={toggleFavorite}><Heart size={19}/></button>
+    </div>
+    <div className="seg-card-body">
+      {product.category && <span className="seg-category">{product.category}</span>}
+      <h3>{name}</h3>
+      <Price product={product} settings={settings} demo={demo}/>
+      {segment==="sneakers" && product.variants.length>1 && <span className="seg-card-variants">{available.length} numerações disponíveis</span>}
+      <div className="seg-card-actions">
+        {!available.length ? <button type="button" className="seg-buy" disabled>Esgotado</button> : onAdd && (
+          product.variants.length===1 ? <button type="button" className="seg-buy" onClick={()=>onAdd(available[0]!.id)}>{buttonText}</button> :
+          preview ? <button type="button" className="seg-buy" onClick={open}>{buttonText}</button> :
+          <Link className="seg-buy" to="/loja/$slug/produto/$product" params={params}>{buttonText}</Link>
+        )}
+        <Contact product={product} phone={phone} onDemoContact={onDemoContact}/>
+      </div>
+    </div>
+  </article>;
+}
+export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact}:ItemProps) {
+  const [id,setId]=useState(()=> (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
+  const [photo,setPhoto]=useState<string>();
+  const [quantity,setQuantity]=useState(1);
+  const variant=product.variants.find(v=>v.id===id);
+  const stock=variant?.stock ?? 0;
+  const photos=[...new Set([...product.photos,...product.variants.flatMap(v=>v.photo?[v.photo]:[])])];
+  const active=photo || variant?.photo || photos[0];
+  return <article className="seg-detail" data-store-detail>
+    <div className="seg-gallery">
+      <Photo src={active} alt={product.name} eager/>
+      {photos.length>1 && <div className="seg-thumbs" aria-label="Fotos do produto">
+        {photos.map((src,i)=><button key={src} type="button" aria-label={"Ver foto "+(i+1)} aria-pressed={src===active} onClick={()=>setPhoto(src)}><img src={src} alt=""/></button>)}
+      </div>}
+    </div>
+    <section className="seg-purchase">
+      <span className="seg-category">{product.category}</span>
+      <h1>{product.name}</h1>
+      <Price product={product} settings={settings} demo={demo} exact={variant?.price_cents ?? original(product)}/>
+      {(product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options">
+        <legend>{segmentLabels[segment]}</legend>
+        {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}
+          onClick={()=>{setId(v.id);setQuantity(1);setPhoto(undefined);}}>{v.label}</button>)}
+      </fieldset>}
+      {onAdd && <><div className="seg-qty"><span>Quantidade</span>
+        <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>setQuantity(v=>Math.max(1,v-1))}><Minus size={16}/></button>
+        <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(Math.max(1,stock),Math.max(1,Math.floor(Number(e.target.value)||1))))}/>
+        <button type="button" disabled={quantity>=stock} aria-label="Aumentar quantidade" onClick={()=>setQuantity(v=>Math.min(stock,v+1))}><Plus size={16}/></button>
+      </div><button className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</button></>}
+      <Contact product={product} phone={phone} onDemoContact={onDemoContact}/>
+      <p className="seg-stock" role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
+    </section>
+    {(product.description || variant?.attributes) && <section className="seg-description">
+      <h2>Sobre o produto</h2><p>{product.description}</p>
+      {variant?.attributes && <dl>{Object.entries(variant.attributes).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
+    </section>}
+  </article>;
+}
+export function Back({slug,preview,goBack}:{slug:string;preview?:boolean;goBack:()=>void}){
+  return preview?<button type="button" className="seg-back" onClick={goBack}><ArrowLeft size={16}/> Voltar à vitrine</button>:
+    <Link className="seg-back" to="/loja/$slug" params={{slug}}><ArrowLeft size={16}/> Voltar à vitrine</Link>;
+}
