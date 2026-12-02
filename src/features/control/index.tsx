@@ -7,7 +7,6 @@ import { loadControlData, setSuspension, type ControlData, type Store } from "./
 import { StoreRegistry } from "./stores";
 import { Charges, History, Overview } from "./views";
 import { DesignSystem } from "./design-system";
-import { BetaInvites } from "./beta";
 import { ControlMfa } from "./mfa";
 import "./control.css";
 
@@ -17,7 +16,6 @@ export const controlSections = {
   cobrancas: { title: "Cobranças", icon: CreditCard },
   auditoria: { title: "Histórico administrativo", icon: Activity },
   componentes: { title: "Biblioteca de interface", icon: Palette },
-  beta: { title: "Beta fechado", icon: ShieldCheck },
 };
 
 export type ControlSection = keyof typeof controlSections;
@@ -101,7 +99,6 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
         {section === "cobrancas" && <Charges {...data} />}
         {section === "auditoria" && <History {...data} />}
         {section === "componentes" && <DesignSystem />}
-        {section === "beta" && <BetaInvites db={db} />}
       </div>
     </div>
   </main>;
