@@ -19,6 +19,11 @@ export const Route = createFileRoute("/loja/$slug")({
     if (error) throw new Error("Não foi possível carregar a loja.");
     return data;
   },
+  pendingComponent: () => <main className="shell"><p role="status">Carregando vitrine…</p></main>,
+  errorComponent: ({ reset }) => <main className="shell">
+    <h1>Não foi possível carregar a vitrine</h1>
+    <button type="button" onClick={reset}>Tentar novamente</button>
+  </main>,
   headers: () => ({ "Cache-Control": "no-store" }),
   component: Shop,
 });

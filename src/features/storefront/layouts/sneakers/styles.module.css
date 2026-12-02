@@ -13,3 +13,6 @@
 .theme :global(.vs-gallery > .vs-media) { aspect-ratio:5/4; }
 .theme :global(.vs-gallery > .vs-media img) { object-fit:contain; }
 .theme :global(.vs-detail-info select) { font-weight:650; }
+.theme :global(.vs-tile .vs-media img) { object-fit:contain; background:#f1efec; }
+.theme :global(.vs-top) { border-bottom:3px solid var(--vs-accent); }
+@container (min-width:800px) { .browse aside :global(.vs-filters button) { justify-content:flex-start; } }

@@ -25,6 +25,8 @@ returns jsonb language sql immutable set search_path = '' as $$
   'banner', case when value->>'banner' ~ '^https?://' then value->>'banner' end,
   'accent', case when value->>'accent' ~ '^#[[:xdigit:]]{6}$' then value->>'accent' end,
   'font', case when value->>'font' in ('moderno','editorial','classico') then value->>'font' end,
+  'radius', case when value->>'radius' in ('sm','md','lg') then value->>'radius' end,
+  'buttonStyle', case when value->>'buttonStyle' in ('solid','outline') then value->>'buttonStyle' end,
   'whatsapp', left(value->>'whatsapp',40),
   'settingsByLayout', public.normalize_storefront_layout_options(value->'settingsByLayout'),
   'settings', jsonb_build_object(

@@ -22,10 +22,13 @@ type Props = {
 export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0, preview }: Props) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [size, setSize] = useState("");
   const [notice, setNotice] = useState("");
   const [previewProduct, setPreviewProduct] = useState<string>();
   const { theme, slug } = catalog;
   const model = resolveStorefront(catalog, query, category);
+  const sizes = model.layoutId === "sneakers" ? [...new Set(model.results.flatMap(product => product.variants.map(variant => variant.label)))].filter(label => /^\d{2}$/.test(label)).sort() : [];
+  const results = sizes.includes(size) ? model.results.filter(product => product.variants.some(variant => variant.label === size && variant.stock > 0)) : model.results;
   const Layout = storefrontLayouts[model.layoutId];
   const accent = readableAccent(theme.accent);
   const fonts = typePair(theme.font);
@@ -55,9 +58,14 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
     </header>
   </>;
   const categories = settings?.showCategories !== false && model.categories.length > 0 &&
-    <div className="vs-filters">{["", ...model.categories].map(name => <button type="button" className="vs-secondary"
-      aria-pressed={category === name} key={name} onClick={() => setCategory(name)}>{name || "Todos"}</button>)}</div>;
-  const campaign = <section className="vs-campaign">
+    <div className="vs-navigation"><div className="vs-filters">{["", ...model.categories].map(name => <button type="button" className="vs-secondary"
+      aria-pressed={category === name} key={name} onClick={() => setCategory(name)}>{name || "Todos"}</button>)}</div>
+    {sizes.length > 0 && <label className="vs-size-filter">Filtrar numeração<select value={sizes.includes(size) ? size : ""}
+      onChange={event => setSize(event.target.value)}><option value="">Todas</option>
+      {sizes.map(value => <option value={value} key={value}>{value}</option>)}</select></label>}
+    </div>;
+  const browsing = Boolean(query || category);
+  const campaign = !browsing && <section className="vs-campaign">
     <div className="vs-campaign-copy">
       <h1>{theme.headline || theme.name || "Minha loja"}</h1>{theme.segment && <p>{theme.segment}</p>}
       <a className="vs-primary" href="#produtos" onClick={() => { if (model.sectionOrder && !model.sectionOrder.includes("products")) setQuery(" "); }}>Ver produtos <ArrowRight size={16} aria-hidden="true" /></a>
@@ -68,8 +76,8 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
     preview={preview} onPreview={preview ? () => setPreviewProduct(product.id) : undefined} phone={phone} onAdd={add} pricing={pricing}
     onDemoContact={demo && model.purchase.showWhatsappButton ? () => setNotice(`Demonstração do WhatsApp para ${product.name}.`) : undefined} />;
   const listing = <section className="vs-wrap vs-discovery" id="produtos">
-    <div className="vs-discovery-head"><h2>{category || "Produtos"}</h2><span className="vs-store-intro" role="status">{model.results.length} produtos</span></div>
-    {model.results.length > 0 ? <div className="vs-products">{model.results.map(tile)}</div>
+    <div className="vs-discovery-head"><h2>{category || "Produtos"}</h2><span className="vs-store-intro" role="status">{results.length} produtos</span></div>
+    {results.length > 0 ? <div className="vs-products">{results.map(tile)}</div>
       : <p className="vs-empty" role="status">{query || category ? "Nenhum produto corresponde à busca." : "Nenhum produto publicado."}</p>}
   </section>;
   const related = selected && model.products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, 4);
@@ -82,10 +90,10 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const footer = <footer className="vs-footer"><strong>{theme.name}</strong>
     {contact && <a href={contact} target="_blank" rel="noopener noreferrer">Contato da loja</a>}
   </footer>;
-  return <section className="vs-store" style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg, "--vs-columns": model.columns, "--vs-heading": fonts.heading, "--vs-body": fonts.body } as CSSProperties}>
+  return <section className={theme.buttonStyle === "outline" ? "vs-store vs-outline" : "vs-store"} style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg, "--vs-columns": model.columns, "--vs-card-radius": theme.radius === "sm" ? ".35rem" : theme.radius === "lg" ? "1.3rem" : undefined, "--vs-heading": fonts.heading, "--vs-body": fonts.body } as CSSProperties}>
     {notice && <div className="vs-announcement" role="status">{notice} <button type="button" onClick={() => setNotice("")}>Fechar</button></div>}
     <Suspense fallback={<p className="vs-wrap" role="status">Carregando vitrine…</p>}>
-      <Layout sectionOrder={query || category ? ["categories", "products"] : model.sectionOrder} header={header} categories={categories} campaign={campaign} listing={listing} product={product} footer={footer} />
+      <Layout sectionOrder={browsing && model.sectionOrder && !model.sectionOrder.includes("products") ? ["categories", "products"] : model.sectionOrder} header={header} categories={categories} campaign={campaign} listing={listing} product={product} footer={footer} />
     </Suspense>
   </section>;
 }

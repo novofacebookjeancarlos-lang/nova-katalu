@@ -56,7 +56,7 @@ export function getStoreDemo(slug: string): Catalog | undefined {
   }));
   return {
     id: "demo", slug: demo.slug, sales_mode: demo.mode,
-    theme: { ...defaultTheme, layoutId: demo.layout, settings: { pixPercent: 5, installments: 3 }, name: demo.name, segment: demo.segment, headline: demo.headline, accent: demo.accent, banner: `${base}-banner.webp` },
+    theme: { ...defaultTheme, layoutId: demo.layout, settings: { pixPercent: 5, installments: 3 }, name: demo.name, segment: demo.segment, font: demo.layout === "colecoes" || demo.layout === "rituais" ? "editorial" : "moderno", headline: demo.headline, accent: demo.accent, banner: `${base}-banner.webp` },
     products: categories[0].flatMap((_, index) => categories.map(category => category[index])),
   };
 }
