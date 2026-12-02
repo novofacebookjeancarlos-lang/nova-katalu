@@ -4,13 +4,14 @@ export async function actionContext(db:SupabaseClient,shop:string,prompt:string)
  const text=prompt.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  const orders=/\b(pedido|pedidos|venda|vendas|confirmar|cancelar)\b/.test(text);
  const stock=/\b(estoque|variacao|variacoes|unidade|unidades|repor|reposicao|quantidade)\b/.test(text);
+ const productAction=/\b(editar|edite|alterar|altere|mudar|mude|atualizar|atualize|preco|ocultar|publicar|renomear|desconto)\b/.test(text);
  const [products,variants,orderRows]=await Promise.all([
-  db.from("products").select("id,name,description,price_cents,visible").eq("store_id",shop).order("name").limit(100),
-  stock?db.from("variants").select("id,product_id,label,stock,price_cents,products!inner(name)").eq("store_id",shop).eq("products.store_id",shop).limit(100):Promise.resolve({data:[],error:null}),
+  productAction?db.from("products").select("id,name,price_cents,visible").eq("store_id",shop).order("name").limit(50):Promise.resolve({data:[],error:null}),
+  stock?db.from("variants").select("id,product_id,label,stock,price_cents,products!inner(name)").eq("store_id",shop).eq("products.store_id",shop).limit(50):Promise.resolve({data:[],error:null}),
   orders?db.from("orders").select("id,order_code,status,confirmed_at,total_cents,created_at").eq("store_id",shop).eq("channel","whatsapp").order("created_at",{ascending:false}).limit(50):Promise.resolve({data:[],error:null})
  ]);
  if(products.error||variants.error||orderRows.error)throw Error("AI_DB");
- return {products:products.data??[],variants:variants.data??[],orders:orderRows.data??[],limits:{products:100,variants:100,orders:50}};
+ return {products:products.data??[],variants:variants.data??[],orders:orderRows.data??[],limits:{products:50,variants:50,orders:50}};
 }
 // The model never supplies a trusted snapshot. Resolve it again with the merchant JWT and tenant filter.
 export async function verifyAction(db:SupabaseClient,shop:string,proposal:Proposal|null):Promise<Proposal|null>{
