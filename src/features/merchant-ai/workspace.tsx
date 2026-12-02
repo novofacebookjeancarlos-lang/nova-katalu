@@ -48,8 +48,8 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
  attachmentRef.current=attachments;
  useEffect(()=>()=>{for(const item of attachmentRef.current)URL.revokeObjectURL(item.url);},[]);
  function clearAttachments(){for(const item of attachmentRef.current)URL.revokeObjectURL(item.url);setAttachments([]);attachmentRef.current=[];}
- function addFiles(files:FileList|null){if(!files)return;const list=Array.from(files);if(attachments.length+list.length>4||list.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||!f.size||f.size>5*1024*1024)){setError("Envie até 4 imagens JPG, PNG ou WEBP de até 5 MB cada.");return;}setError("");setAttachments(old=>[...old,...list.map(file=>({file,url:URL.createObjectURL(file)}))]);}
- function removeAttachment(index:number){setAttachments(old=>{URL.revokeObjectURL(old[index].url);return old.filter((_,i)=>i!==index);});}
+ function addFiles(files:FileList|null){if(!files)return;const list=Array.from(files);if(attachmentRef.current.length+list.length>4||list.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||!f.size||f.size>5*1024*1024)){setError("Envie até 4 imagens JPG, PNG ou WEBP de até 5 MB cada.");return;}setError("");const next=[...attachmentRef.current,...list.map(file=>({file,url:URL.createObjectURL(file)}))];attachmentRef.current=next;setAttachments(next);}
+ function removeAttachment(index:number){const old=attachmentRef.current;const item=old[index];if(!item)return;URL.revokeObjectURL(item.url);const next=old.filter((_,i)=>i!==index);attachmentRef.current=next;setAttachments(next);}
  const live=useRef<HTMLDivElement>(null),running=useRef(false);
  const refresh=useCallback(async()=>{try{setData(await call(db,{op:"state",shop}));setError("");}catch(e){setError(userErrorMessage(e,"Não foi possível consultar a Katálu IA. Tente novamente."));}finally{setLoading(false);}},[db,shop]);
  useEffect(()=>{void refresh();},[refresh]);
