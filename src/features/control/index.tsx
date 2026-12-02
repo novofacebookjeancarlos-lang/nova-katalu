@@ -14,6 +14,7 @@ import { Finance } from "./finance";
 import { StoreDetail } from "./store-detail";
 import "./control.css";
 import "./reports.css";
+import { LoadingState } from "../../ui/vitrina/dashboard";
 import { AdminShell } from "../../ui/vitrina/admin-shell";
 
 export const controlSections = {
@@ -30,7 +31,7 @@ export type ControlSection = keyof typeof controlSections;
 export function Control({ section, storeSlug }: { section: ControlSection; storeSlug?: string }) {
   const { db, session } = useSession();
   if (!db) return <main className="control-gate"><BrandLink /><h1>Banco indisponível</h1></main>;
-  if (session === undefined) return <main className="control-gate"><BrandLink /><p role="status">Carregando sessão…</p></main>;
+  if (session === undefined) return <main className="control-gate"><BrandLink /><LoadingState label="Carregando sessão"/></main>;
   if (!session) return <ControlLogin db={db} />;
   return <AdminWorkspace key={session.user.id} db={db} section={section} storeSlug={storeSlug} />;
 }
@@ -61,7 +62,7 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
 
   async function changeStatus(store: Store, reason: string) {
     await setSuspension(db, store, reason);
-    setNotice("Situação atualizada e registrada.");
+    setNotice(store.suspended_at?"Loja reativada. Alteração registrada.":"Loja suspensa. Alteração registrada.");
     try {
       setData(await loadControlData(db));
     } catch {
@@ -74,7 +75,7 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
     <p role="alert">{notice ? `${notice} Não foi possível recarregar os dados.` : "Não foi possível carregar os dados administrativos."}</p>
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>
   </main>;
-  if (data === undefined) return <main className="control-gate"><BrandLink /><p role="status">Verificando acesso administrativo…</p></main>;
+  if (data === undefined) return <main className="control-gate"><BrandLink /><LoadingState label="Verificando acesso administrativo"/></main>;
   if (data === null) return <ControlNotAuthorized db={db} />;
 
   return <AdminShell kind="control" title={controlSections[section].title} navigation={<nav aria-label="Áreas administrativas"><div className="ka-group"><span className="ka-label">Administração</span>{(Object.entries(controlSections) as [ControlSection,(typeof controlSections)[ControlSection]][]).map(([id,{title,icon:Icon}])=><a href={id==="resumo"?"/control":"/control?secao="+id} key={id} aria-current={section===id?"page":undefined} aria-label={title} title={title}><Icon aria-hidden="true"/><span className="ka-text">{title}</span></a>)}</div></nav>}

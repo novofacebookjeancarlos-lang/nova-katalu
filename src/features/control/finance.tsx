@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowDownLeft, CalendarClock, CircleAlert, RotateCcw } from "lucide-react";
-import { Metric } from "../../ui/vitrina/dashboard";
+import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
+import { Metric,LoadingState,AnimatedNumber } from "../../ui/vitrina/dashboard";
 import { money } from "../../lib/brand";
 import { Registry } from "./views";
 import { detailHref } from "./insights";
@@ -56,20 +57,20 @@ export function Finance({ db }: { db: SupabaseClient }) {
       <label>Vencimento final<input type="date" name="end" required defaultValue={filters.end} /></label>
       <label>Loja<input type="search" name="store" placeholder="Endereço da loja" /></label>
       <label>Situação<select name="status"><option value="">Todas</option>{Object.entries(statusLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <button className="control-secondary" type="submit">Aplicar filtros</button>
+      <RippleButton className="control-secondary" type="submit" disabled={loading}>Aplicar filtros</RippleButton>
     </form>
     {error && <p role="alert">{error}</p>}
-    {loading ? <p role="status">Consultando cobranças…</p> : data && <>
+    {loading ? <LoadingState label="Consultando cobranças"/> : data && <>
       <div className="kd-metrics" data-columns="4">
-        <Metric label="Pagas" value={money(data.paid)} icon={<ArrowDownLeft size={18}/>} />
-        <Metric label="A vencer" value={money(data.pending)} icon={<CalendarClock size={18}/>} />
-        <Metric label="Vencidas" value={money(data.late)} icon={<CircleAlert size={18}/>} />
-        <Metric label="Estornadas" value={money(data.reversed)} icon={<RotateCcw size={18}/>} />
+        <Metric label="Pagas" value={<AnimatedNumber currency value={data.paid}/>} icon={<ArrowDownLeft size={18}/>} />
+        <Metric label="A vencer" value={<AnimatedNumber currency value={data.pending}/>} icon={<CalendarClock size={18}/>} />
+        <Metric label="Vencidas" value={<AnimatedNumber currency value={data.late}/>} icon={<CircleAlert size={18}/>} />
+        <Metric label="Estornadas" value={<AnimatedNumber currency value={data.reversed}/>} icon={<RotateCcw size={18}/>} />
       </div>
       <Registry key={page} pageSize={30} columns={["Vencimento", "Loja", "Situação", "Valor", "Referência"]} empty="Nenhuma cobrança neste período."
-        rows={data.rows.map(row => ({id: row.provider_payment_id, cells: [
+        rows={data.rows.map(row => ({id: row.provider_payment_id, sortValues:[row.due_on,row.slug,row.status,row.amount_cents,row.provider_payment_id], cells: [
           localDate.format(new Date(row.due_on)), <a href={detailHref(row.slug)}>{row.slug}</a>,
-          row.status === "pending" && row.due_on < civilDate.format() ? "Vencida" : statusLabels[row.status] ?? row.status,
+          <span className="control-badge" data-status={row.status==="pending"&&row.due_on<civilDate.format()?"late":row.status}>{row.status === "pending" && row.due_on < civilDate.format() ? "Vencida" : statusLabels[row.status] ?? row.status}</span>,
           money(row.amount_cents), row.provider_payment_id,
         ]}))}/>
       {data.total > 30 && <nav aria-label="Páginas de cobranças" className="vt-pagination">

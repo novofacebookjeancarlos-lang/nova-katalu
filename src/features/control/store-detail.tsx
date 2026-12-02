@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Layers, Image, Package, Store as StoreIcon } from "lucide-react";
-import { Metric } from "../../ui/vitrina/dashboard";
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
+import { Metric,LoadingState } from "../../ui/vitrina/dashboard";
 import { money } from "../../lib/brand";
 import { publicStoreDomain, storeAddress } from "../../lib/host-routing";
 import { Charges, History, Registry } from "./views";
@@ -35,7 +36,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
 
   const back = <a href="/control?secao=lojas">← Todas as lojas</a>;
   if (error) return <>{back}<p role="alert">Não foi possível carregar esta loja.</p></>;
-  if (detail === undefined) return <>{back}<p role="status">Carregando detalhes da loja…</p></>;
+  if (detail === undefined) return <>{back}<LoadingState label="Carregando detalhes da loja"/></>;
   if (!detail) return <>{back}<p>Loja não encontrada.</p></>;
   const store = {
     id: detail.id, slug, email: detail.email, suspended_at: detail.suspendedAt,
@@ -64,8 +65,8 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
         <div><dt>Vigência registrada</dt><dd>{detail.subscription?.paidUntil ? date.format(new Date(detail.subscription.paidUntil)) : "—"}</dd></div>
       </dl>
     </section>
-    <nav className="control-row-actions" aria-label="Seções da loja">{(Object.keys(panelLabels) as (keyof typeof panelLabels)[]).map(key =>
-      <button key={key} type="button" className="control-secondary" aria-pressed={panel === key} onClick={() => setPanel(key)}>{panelLabels[key]}</button>)}</nav>
+    <nav className="ctrl-report-segments vitrina-segments" aria-label="Seções da loja"><AnimatedBackground activeId={panel}>{(Object.keys(panelLabels) as (keyof typeof panelLabels)[]).map(key =>
+      <button key={key} data-id={key} type="button" aria-pressed={panel === key} onClick={() => setPanel(key)}>{panelLabels[key]}</button>)}</AnimatedBackground></nav>
     {panel === "products" && <section><h3>Produtos</h3>
       {detail.usage.products > detail.products.length && <p>Exibindo os primeiros {detail.products.length} produtos por nome.</p>}
       <Registry columns={["Produto","Preço","Fotos","Visibilidade"]} empty="Nenhum produto cadastrado."

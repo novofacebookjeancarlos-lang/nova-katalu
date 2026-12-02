@@ -1,0 +1,15 @@
+# Etapa 2 — Control administrativo
+Base: produção após merge do PR #42. Regras de autenticação, autorização e RPCs de banco preservadas; sem migrações novas. A etapa segue os componentes aprovados no painel do lojista.
+
+| Área | Implementação nesta revisão | Validação |
+|---|---|---|
+| Lojas e proprietários | Filtros animados, totais por status, busca e paginação; confirmação de suspensão/reativação em WorkspaceDrawer | Pendente |
+| Tabelas | Ordenação de colunas escalares, paginação e apresentação responsiva | Pendente |
+| Visão geral | Métricas animadas compartilhadas, pesquisa de histórico | Pendente |
+| Uso da plataforma | Ranking com seleção animada, skeleton e métricas | Pendente |
+| Financeiro | Skeleton, estados e métricas animados, filtros e paginação existentes | Pendente |
+| Detalhes da loja | Seletor animado e skeleton | Pendente |
+| Autenticação e código administrativo | Preservados, não reconstruídos nesta revisão | Pendente |
+| Biblioteca, navegação e homologação | Revisão posterior | Pendente |
+
+Componentes reutilizados: [Radix Dialog](https://github.com/radix-ui/primitives/tree/main/packages/react/dialog) em WorkspaceDrawer, [Motion Primitives](https://github.com/ibelick/motion-primitives) AnimatedBackground, [Magic UI](https://github.com/magicuidesign/magicui) RippleButton, conforme licenças registradas na etapa 1. A ordenação desta revisão é local à página de dados retornada; nenhuma mudança na paginação do servidor. Nenhum dado de produção foi alterado.
