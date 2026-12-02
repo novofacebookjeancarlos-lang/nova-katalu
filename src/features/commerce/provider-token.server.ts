@@ -1,6 +1,6 @@
 import { adminDb } from "../../lib/asaas.server.ts";
 import { seal, unseal, type CommerceProvider } from "./oauth-crypto.server.ts";
-import { refreshProviderTokens } from "./oauth-providers.server.ts";
+import { refreshProviderTokens, providerEnvironment } from "./oauth-providers.server.ts";
 
 /**
  * Server-only credential broker. Never expose an access token to the browser.
@@ -11,9 +11,11 @@ export async function getMerchantProviderToken(
 ): Promise<string> {
   const db = adminDb();
   const { data: current, error } = await db.from("commerce_connections")
-    .select("encrypted_access,encrypted_refresh,expires_at,refresh_started_at")
+    .select("encrypted_access,encrypted_refresh,expires_at,refresh_started_at,environment")
     .eq("store_id", storeId).eq("provider", provider).maybeSingle();
   if (error || !current) throw new Error("Conta do provedor não conectada.");
+  if (current.environment !== providerEnvironment(provider))
+    throw new Error("Conta conectada em outro ambiente. Reconecte o provedor.");
   const expiresAt = new Date(current.expires_at).getTime();
   if (Number.isNaN(expiresAt)) throw new Error("Expiração OAuth inválida.");
   if (expiresAt > Date.now() + 5 * 60_000)
