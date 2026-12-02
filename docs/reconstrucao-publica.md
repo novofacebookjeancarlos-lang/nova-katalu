@@ -9,7 +9,7 @@ Branch preparatória baseada na versão em validação do Control. Não publicar
 | Página inicial e seções comerciais | Hero revisado, recursos em composição editorial com imagens existentes, guia Radix responsivo | Pendente |
 | Autenticação e confirmação de e-mail | Botões Magic UI, estados específicos e modal Radix | Pendente |
 | Onboarding | Primeiro cadastro, endereço preliminar e carregamento revisados; etapas do editor pendentes | Pendente |
-| Produtos públicos, galerias e variações | Pendente | Pendente |
+| Produtos públicos, galerias e variações | Ampliação Radix, navegação por teclado, miniaturas e feedback de seleção preservando as cinco identidades | Pendente |
 | Checkout loja virtual | Seleção de frete, formulário, estados de cotação e pagamento revisados | Pendente |
 | Páginas legais, rodapés e responsividade | Pendente | Pendente |
 
@@ -23,3 +23,6 @@ Ações de entrada/cadastro/recuperação/redefinição reaproveitam RippleButto
 
 ## Checkout da loja virtual
 Organização dos dados e recebimento, opções de entrega em cards com rádio nativo, transições de entrada e carregamento distinto para cotação e pagamento, mantendo endpoints, payloads e allowlist do Mercado Pago. Nenhuma alteração de disponibilidade comercial ou integração. Não considerar homologado antes dos testes.
+
+## Galerias de produto
+Ampliação reutilizável implementada nas galerias reais de Moda, Geral, Tênis, Beleza e Suplementos; foco gerenciado por Radix, navegação por setas e Escape, miniaturas e animação com redução de movimento. Mantidas a altura das imagens, a estrutura vertical de Moda/Suplementos, os preços, opções e estoque. Nenhuma foto nova ou fictícia foi adicionada. Validação pendente.

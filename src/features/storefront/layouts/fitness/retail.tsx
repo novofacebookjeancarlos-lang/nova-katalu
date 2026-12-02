@@ -2,7 +2,10 @@ import { BrandIcon, ProductInformation } from "../../shared/store-footer";
 import type { FooterSettings } from "../../config/footer";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Menu, Minus, Plus, Search, ShoppingCart } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { motion,useReducedMotion } from "motion/react";
+import { ProductPhotoZoom } from "../../shared/photo-zoom";
+import { RippleButton } from "../../../../ui/vitrina/motion/ripple-button";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { money } from "../../../../lib/brand";
 import type { Catalog, Product } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
@@ -15,8 +18,8 @@ import { getBanners } from "../../config/banners";
 
 type Props = { catalog: Catalog; productId?: string; onAdd?: AddProduct; onOpenBag?: () => void; cartCount?: number; preview?: boolean };
 type ItemProps = { product: Product; pricing?: StorefrontSettings; demo: boolean; onAdd?: AddProduct; phone?: string };
-function Photo({ src, alt, eager }: { src?: string | null; alt: string; eager?: boolean }) {
-  return <span className="fit-image-frame">{src ? <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} /> : <ImageIcon size={38} aria-hidden="true" />}</span>;
+function Photo({ src, alt, eager, children }: { src?: string | null; alt: string; eager?: boolean; children?:ReactNode }) {
+  return <span className="fit-image-frame">{src ? <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} /> : <ImageIcon size={38} aria-hidden="true" />}{children}</span>;
 }
 function basePrice(product: Product) { return product.sale_price_cents ?? product.price_cents; }
 function displayPrice(product: Product) {
@@ -76,6 +79,7 @@ function RetailCard({ product, pricing, demo, onAdd, phone, slug, preview, open,
 }
 
 function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: ItemProps & {footer?:FooterSettings;slug:string}) {
+  const reduce=useReducedMotion();
   const [choice, setChoice] = useState(() => (product.variants.find(v => v.stock > 0) ?? product.variants[0])?.id);
   const [photo, setPhoto] = useState<string>();
   const [quantity, setQuantity] = useState(1);
@@ -87,8 +91,8 @@ function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: It
   const label = pricing?.addLabel || "Comprar";
   return <article className="fit-detail">
     <div className={"fit-gallery" + (photos.length < 2 ? " single" : "")}>
-      <Photo src={active} alt={product.name} eager />
-      {photos.length > 1 && <div className="fit-thumbs" aria-label="Fotos do produto">{photos.map((url, index) => <button type="button" key={url} onClick={() => setPhoto(url)} aria-label={"Foto " + (index + 1)} aria-pressed={active === url}><img src={url} alt="" /></button>)}</div>}
+      <Photo src={active} alt={product.name} eager>{active&&<ProductPhotoZoom photos={photos} active={active} name={product.name} onSelect={setPhoto}/>}</Photo>
+      {photos.length > 1 && <div className="fit-thumbs" aria-label="Fotos do produto">{photos.map((url, index) => <motion.button whileTap={reduce?undefined:{scale:.94}} type="button" key={url} onClick={() => setPhoto(url)} aria-label={"Foto " + (index + 1)} aria-pressed={active === url}><img src={url} alt="" /></motion.button>)}</div>}
     </div>
     <div className="fit-purchase">
       <h1>{product.name}</h1>
@@ -103,7 +107,7 @@ function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: It
           <input aria-label="Quantidade" type="number" min={1} max={stock} value={quantity} onChange={e => setQuantity(Math.max(1,Math.min(stock, Math.floor(Number(e.target.value)||1))))} />
           <button type="button" aria-label="Aumentar quantidade" disabled={quantity >= stock} onClick={() => setQuantity(n => Math.min(stock,n+1))}><Plus size={16}/></button>
         </div>
-        <button type="button" className="fit-buy" onClick={() => variant && onAdd(variant.id,quantity)}>{label} <ShoppingCart size={24}/></button>
+        <RippleButton type="button" className="fit-buy" onClick={() => variant && onAdd(variant.id,quantity)}>{label} <ShoppingCart size={24}/></RippleButton>
       </>}
       {contact && <a className="fit-contact" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a>}
       <p className="fit-stock" role="status">{stock > 0 ? <><CheckCircle size={20}/><b>EM ESTOQUE.</b></> : <b>ESGOTADO.</b>}</p>
