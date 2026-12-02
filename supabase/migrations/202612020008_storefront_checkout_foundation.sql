@@ -152,9 +152,9 @@ begin
     return previous.id;
   end if;
 
-  select * into quote from public.storefront_shipping_quotes
-    where id=selected_quote and store_id=shop and request_key=start_storefront_checkout.request_key
-      and expires_at>now() for share;
+  select * into quote from public.storefront_shipping_quotes q
+    where q.id=selected_quote and q.store_id=shop and q.request_key=$2
+      and q.expires_at>now() for share;
   if not found then raise exception 'Cotação de frete expirada ou inválida'; end if;
   if quote.basket <> basket then raise exception 'Carrinho foi alterado após o cálculo de frete'; end if;
 
