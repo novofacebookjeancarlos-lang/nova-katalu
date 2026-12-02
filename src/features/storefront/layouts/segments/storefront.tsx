@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Heart, Menu, Phone, Search, ShoppingBag } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { BrandLink } from "../../../../components/brand-link";
@@ -20,6 +20,7 @@ const presets:Record<Segment,{search:string;title:string;categoryTitle:string}> 
   rituais:{search:"Qual produto você procura?",title:"Seus próximos favoritos",categoryTitle:"Encontre seu ritual"},
 };
 export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount=0,preview}:Props){
+  const navigate=useNavigate();
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState("");
   const [size,setSize]=useState("");
@@ -45,14 +46,15 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
   const results=model.results.filter(p=>(!onlyFavorites||favorites.includes(p.id))&&(!size||p.variants.some(v=>v.label===size&&v.stock>0)));
   const browsing=!!query||!!category||!!size||onlyFavorites;
   const enabled=(id:"banner"|"categories"|"products")=>!model.sectionOrder||model.sectionOrder.includes(id);
-  function chooseCategory(name:string){setCategory(name);setOnlyFavorites(false);setSize("");}
+  function backToListing(){if(preview)setPreviewProduct(undefined);else if(currentId)void navigate({to:"/loja/$slug",params:{slug}});}
+  function chooseCategory(name:string){setCategory(name);setOnlyFavorites(false);setSize("");backToListing();}
   function toggle(id:string){setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
   const card=(product:Product)=><SegmentCard key={product.id} product={product} settings={pricing} segment={segment} demo={demo} onAdd={add} phone={phone} slug={slug} preview={preview}
     onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+product.name+"."):undefined}
     open={()=>setPreviewProduct(product.id)} favorite={favorites.includes(product.id)} toggleFavorite={()=>toggle(product.id)}/>;
   const logo=theme.logo?<img src={theme.logo} alt={theme.name}/>:<strong>{theme.name}</strong>;
   const links=<>{model.categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>chooseCategory(name)}>{name}</button>)}</>;
-  const search=settings?.showSearch!==false&&!currentId&&<label className="seg-search"><Search size={20}/><input type="search" aria-label="Buscar produtos" placeholder={preset.search} value={query} onChange={e=>setQuery(e.target.value)}/></label>;
+  const search=settings?.showSearch!==false&&(!currentId||segment==="colecoes")&&<form className="seg-search" onSubmit={event=>{event.preventDefault();backToListing();}}><Search size={20}/><input type="search" aria-label="Buscar produtos" placeholder={preset.search} value={query} onChange={e=>setQuery(e.target.value)}/></form>;
   const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&<section className="seg-categories" aria-label={preset.categoryTitle}>
     <h2>{preset.categoryTitle}</h2><div className="seg-category-grid">{model.categories.map(name=>{
       const src=model.products.find(p=>p.category===name&&p.photos.length)?.photos[0];
@@ -68,24 +70,24 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
   </section>;
   const sections={banner,categories,products:listing};
   const order: ("banner"|"categories"|"products")[]=model.sectionOrder??(segment==="geral"?["categories","banner","products"]:["banner","categories","products"]);
-  return <section className={"seg-store seg-"+segment+(theme.buttonStyle==="outline"?" seg-outline":"")} data-storefront={segment}
+  return <section className={"seg-store seg-"+segment+(currentId&&segment==="colecoes"?" fashion-product-page":"")+(theme.buttonStyle==="outline"?" seg-outline":"")} data-storefront={segment}
     style={{"--seg-accent":accent.bg,"--seg-on-accent":accent.fg,"--seg-columns":model.columns,"--seg-heading":fonts.heading,"--seg-body":fonts.body,"--seg-radius":theme.radius==="sm"?"2px":theme.radius==="lg"?"16px":undefined} as CSSProperties}>
     {settings?.announcement&&<p className="seg-announcement">{settings.announcement}</p>}
     <header className="seg-header"><div className="seg-header-inner">
       {preview?<h2 className="seg-logo">{logo}</h2>:<Link className="seg-logo" to="/loja/$slug" params={{slug}}>{logo}</Link>}
       {search}
       <div className="seg-header-actions">
-        {!currentId&&<button type="button" aria-pressed={onlyFavorites} aria-label="Favoritos" onClick={()=>{setOnlyFavorites(v=>!v);setCategory("");setSize("");setQuery("");}}><Heart size={23}/><span>Favoritos</span></button>}
+        {(!currentId||segment==="colecoes")&&<button type="button" aria-pressed={onlyFavorites} aria-label="Favoritos" onClick={()=>{setOnlyFavorites(v=>!v);setCategory("");setSize("");setQuery("");backToListing();}}><Heart size={23}/><span>Favoritos</span></button>}
         {contact&&<a href={contact} aria-label="Contato da loja" target="_blank" rel="noopener noreferrer"><Phone size={21}/><span>Contato</span></a>}
         {model.purchase.showBag&&onOpenBag&&<button type="button" aria-label={"Sacola, "+cartCount+" itens"} onClick={onOpenBag}><ShoppingBag size={25}/><span>Sacola</span><b className="seg-count">{cartCount}</b></button>}
       </div></div>
     </header>
-    {!currentId&&enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&<nav className="seg-nav" aria-label="Categorias"><div>
+    {(!currentId||segment==="colecoes")&&enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&<nav className="seg-nav" aria-label="Categorias"><div>
       <button type="button" aria-pressed={!category&&!onlyFavorites} onClick={()=>chooseCategory("")}>{segment==="geral"&&<Menu size={20}/>} Todos</button>{links}
     </div></nav>}
     {notice&&<p className="seg-notice" role="status">{notice} <button type="button" onClick={()=>setNotice("")}>Fechar</button></p>}
-    {currentId?<div className="seg-content"><Back slug={slug} preview={preview} goBack={()=>setPreviewProduct(undefined)}/>
-      {selected?<SegmentDetail key={selected.id} product={selected} settings={pricing} segment={segment} demo={demo} onAdd={add} phone={phone} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
+    {currentId?<div className="seg-content">{segment==="colecoes"&&selected?<nav className="fashion-breadcrumb" aria-label="Localização do produto">{preview?<button type="button" onClick={()=>setPreviewProduct(undefined)}>Início</button>:<Link to="/loja/$slug" params={{slug}}>Início</Link>}{selected.category&&<><span aria-hidden="true">›</span><button type="button" onClick={()=>chooseCategory(selected.category||"")}>{selected.category}</button></>}<span aria-hidden="true">›</span><strong>{selected.name}</strong></nav>:<Back slug={slug} preview={preview} goBack={()=>setPreviewProduct(undefined)}/>}
+      {selected?<SegmentDetail key={selected.id} product={selected} settings={pricing} segment={segment} demo={demo} onAdd={add} phone={phone} favorite={favorites.includes(selected.id)} toggleFavorite={()=>toggle(selected.id)} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
       {selected&&model.showRelated&&model.products.some(p=>p.id!==selected.id&&p.category===selected.category)&&<section className="seg-listing"><div className="seg-list-head"><h2>Você também pode gostar</h2></div><div className="seg-grid">{model.products.filter(p=>p.id!==selected.id&&p.category===selected.category).slice(0,4).map(card)}</div></section>}
     </div>:<>{order.map(id=><div key={id}>{sections[id]}</div>)}{browsing&&!order.includes("products")&&listing}</>}
     <footer className="seg-footer"><strong>{theme.name}</strong>{contact&&<a href={contact} target="_blank" rel="noopener noreferrer">Fale conosco</a>}{!preview&&<BrandLink href={brand.website} className="katalu-store-credit"/>}</footer>

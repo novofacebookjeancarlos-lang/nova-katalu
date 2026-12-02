@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useState } from "react";
+import { colorSwatch } from "../../../../lib/variant-colors";
+import { fashionAxes, fashionValues } from "./fashion-options";
 import { money } from "../../../../lib/brand";
 import type { Product } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
@@ -72,7 +74,7 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
     </div>
   </article>;
 }
-export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact}:ItemProps) {
+export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact,favorite=false,toggleFavorite}:ItemProps & {favorite?:boolean;toggleFavorite?:()=>void}) {
   const [id,setId]=useState(()=> (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
   const [photo,setPhoto]=useState<string>();
   const [quantity,setQuantity]=useState(1);
@@ -80,7 +82,27 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
   const stock=variant?.stock ?? 0;
   const photos=[...new Set([...product.photos,...product.variants.flatMap(v=>v.photo?[v.photo]:[])])];
   const active=photo || variant?.photo || photos[0];
-  return <article className="seg-detail" data-store-detail>
+  const fashion=segment==="colecoes";
+  const axes=fashion?fashionAxes(product.variants):null;
+  const chosen=axes?.rows.find(row=>row.variant.id===id)?.attrs??{};
+  const selectVariant=(next:string)=>{setId(next);setQuantity(1);setPhoto(undefined);};
+  const groupedOptions=axes && axes.keys.map(key=>{
+    const preceding=axes.keys.slice(0,axes.keys.indexOf(key));
+    const candidates=axes.rows.filter(row=>preceding.every(axis=>row.attrs[axis]===chosen[axis]));
+    return <fieldset className={"seg-options fashion-options"+(key==="Cor"?" fashion-colors":"")} key={key}>
+      <legend>{key}{key==="Cor"&&chosen[key]?": "+chosen[key]:""}</legend>
+      {fashionValues(candidates,key).map(value=>{
+        const matches=candidates.filter(row=>row.attrs[key]===value && row.variant.stock>0);
+        const next=matches.find(row=>axes.keys.every(axis=>axis===key||row.attrs[axis]===chosen[axis]))??matches[0];
+        const swatch=key==="Cor"?colorSwatch(value):undefined;
+        return <button type="button" key={value} className={swatch?"fashion-swatch":undefined} style={swatch?{backgroundColor:swatch}:undefined}
+          disabled={!next} aria-pressed={chosen[key]===value} aria-label={key+": "+value} title={value} onClick={()=>next&&selectVariant(next.variant.id)}>
+          {swatch?<span aria-hidden="true" className="fashion-swatch-mark"/>:value}
+        </button>;
+      })}
+    </fieldset>;
+  });
+  return <article className={"seg-detail"+(fashion?" fashion-detail":"")} data-store-detail>
     <div className="seg-gallery">
       <Photo src={active} alt={product.name} eager/>
       {photos.length>1 && <div className="seg-thumbs" aria-label="Fotos do produto">
@@ -91,20 +113,24 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
       <span className="seg-category">{product.category}</span>
       <h1>{product.name}</h1>
       <Price product={product} settings={settings} demo={demo} exact={variant?.price_cents ?? original(product)}/>
-      {(product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options">
+      {axes ? groupedOptions : (product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options">
         <legend>{segmentLabels[segment]}</legend>
         {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}
           onClick={()=>{setId(v.id);setQuantity(1);setPhoto(undefined);}}>{v.label}</button>)}
       </fieldset>}
+      {fashion && product.description && <details className="fashion-description" open><summary>Sobre o produto</summary><p>{product.description}</p></details>}
       {onAdd && <><div className="seg-qty"><span>Quantidade</span>
         <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>setQuantity(v=>Math.max(1,v-1))}><Minus size={16}/></button>
         <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(Math.max(1,stock),Math.max(1,Math.floor(Number(e.target.value)||1))))}/>
         <button type="button" disabled={quantity>=stock} aria-label="Aumentar quantidade" onClick={()=>setQuantity(v=>Math.min(stock,v+1))}><Plus size={16}/></button>
-      </div><button className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</button></>}
+      </div><div className={fashion?"fashion-purchase-actions":undefined}>
+        {fashion && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
+        <button className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</button></div></>}
+      {fashion && !onAdd && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
       <Contact product={product} phone={phone} onDemoContact={onDemoContact}/>
       <p className="seg-stock" role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
     </section>
-    {(product.description || variant?.attributes) && <section className="seg-description">
+    {(!fashion && (product.description || variant?.attributes)) && <section className="seg-description">
       <h2>Sobre o produto</h2><p>{product.description}</p>
       {variant?.attributes && <dl>{Object.entries(variant.attributes).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
     </section>}
