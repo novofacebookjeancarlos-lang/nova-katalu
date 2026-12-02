@@ -256,7 +256,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.exec("set role anon");
   assert.notEqual((await read()).rows[0].catalog,null,"trial publicado mantém catálogo sem assinatura paga");
   await db.exec("reset role");
-  await db.query("update beta_access_grants set valid_until=now()-interval '1 minute' where store_id=$1",[shop]);
+  await db.query("update beta_access_grants set valid_from=now()-interval '2 days',valid_until=now()-interval '1 minute' where store_id=$1",[shop]);
   await db.exec("set role anon");
   assert.equal((await read()).rows[0].catalog,null,"trial expirado bloqueia catálogo público");
   await db.exec("reset role");
