@@ -17,7 +17,7 @@ export function ThemePicker({ theme, update, catalog }: { theme: Theme; catalog?
   const demo = getStoreDemo(`~${selected}`);
   const previewCatalog = {
     ...(catalog ?? demo ?? { id: "demo", slug: "~geral" }),
-    theme: { ...theme, banner: theme.banner || demo?.theme.banner, layoutId: selected },
+    theme: { ...theme, layoutId: selected },
     products: catalog?.products.length ? catalog.products : demo?.products ?? [],
   };
 
