@@ -21,8 +21,8 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1440, 1920, 768, 390]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
+    for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
       await page.addInitScript(() => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600,
         user: { id: "demo-admin", aud: "authenticated", email: "admin@example.test" },
@@ -79,6 +79,9 @@ async function ready() {
       await search.clear();
       await page.getByRole("button", { name: "Suspender loja-exemplo" }).click();
       const suspension = page.getByRole("dialog", { name: "Suspender loja" });
+      if (process.env.CONTROL_SCREENSHOTS) {
+        await suspension.screenshot({ path: `${process.env.CONTROL_SCREENSHOTS}/dialog-${width}.png`, animations: "disabled" });
+      }
       await suspension.getByRole("textbox", { name: "Motivo" }).fill("Teste de auditoria");
       await suspension.getByRole("button", { name: "Confirmar suspensão" }).click();
       await page.getByRole("button", { name: "Reativar loja-exemplo" }).waitFor();
@@ -93,12 +96,40 @@ async function ready() {
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-auditoria-${width}.png`,fullPage:true});
       await page.getByRole("link", { name: "Biblioteca de interface" }).click();
       await page.getByRole("heading", { name: "Design system Katálu" }).waitFor();
+      await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.getByRole("button", { name: "Abrir diálogo" }).click();
       const galleryDialog = page.getByRole("dialog", { name: "Diálogo de demonstração" });
       await galleryDialog.waitFor();
+      const galleryTrigger = page.getByRole("button", { name: "Abrir diálogo" });
+      for (let press = 0; press < 4; press++) {
+        await page.keyboard.press("Tab");
+        assert.ok(await galleryDialog.evaluate(dialog =>
+          dialog.contains(document.activeElement) || document.activeElement === document.body
+        ));
+      }
+      await page.keyboard.press("Escape");
+      assert.equal(await galleryDialog.evaluate(dialog =>
+        dialog.getAnimations().some(animation => animation.animationName === "vt-dialog-out")
+      ), true);
+      await galleryDialog.waitFor({ state: "hidden" });
+      assert.ok(await galleryTrigger.evaluate(button => button === document.activeElement));
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await galleryTrigger.click();
+      await galleryDialog.waitFor();
+      assert.equal(await galleryDialog.evaluate(dialog => dialog.getAnimations().length), 0);
+      await page.keyboard.press("Escape");
+      await galleryDialog.waitFor({ state: "hidden" });
+
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await galleryTrigger.click();
+      await galleryDialog.getByRole("button", { name: "Cancelar" }).click();
+      await galleryDialog.waitFor({ state: "hidden" });
+      await galleryTrigger.click();
       await galleryDialog.getByRole("button", { name: "Confirmar" }).click();
       await galleryDialog.waitFor({ state: "hidden" });
       await page.getByText("Exemplo confirmado", { exact: false }).waitFor();
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.addScriptTag({ content: axe.source });
       const galleryViolations = await page.evaluate(async () => (await axe.run()).violations.map(item => ({ id: item.id, targets: item.nodes.map(node => node.target.join(" ")) })));
       assert.deepEqual(galleryViolations, [], "Biblioteca precisa passar integralmente pela auditoria de acessibilidade");

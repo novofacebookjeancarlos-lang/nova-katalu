@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Dialog } from "../../ui/vitrina/dialog";
+import { Dialog, DialogDismiss } from "../../ui/vitrina/dialog";
 import "./catalog-operations.css";
 import type { MerchantProduct } from "./types";
 
@@ -84,7 +84,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
           <label>Motivo<input name="reason" required maxLength={160} /></label>
         </fieldset>
         {error && <p role="alert" className="vt-error">{error}</p>}
-        <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
+        <footer><DialogDismiss>Cancelar</DialogDismiss>
           <button disabled={busy}>{busy ? "Registrando…" : "Registrar movimentação"}</button></footer>
       </form>
     </Dialog>}

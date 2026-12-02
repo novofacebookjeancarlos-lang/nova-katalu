@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Dialog } from "../../ui/vitrina/dialog";
+import { Dialog, DialogDismiss } from "../../ui/vitrina/dialog";
 import type { Store } from "./repository";
 import { Registry } from "./views";
 
@@ -71,14 +71,14 @@ export function StoreRegistry({ stores, changeStatus }: {
         <div><dt>Assinatura</dt><dd>{planLabels[details.subscription ?? "pending"] ?? details.subscription ?? "Pendente"}</dd></div>
         <div><dt>Vencimento registrado</dt><dd>{due(details.paid_until)}</dd></div>
       </dl>
-      <footer><button type="button" className="control-secondary" onClick={() => setDetails(undefined)}>Fechar</button></footer>
+      <footer><DialogDismiss className="control-secondary">Fechar</DialogDismiss></footer>
     </Dialog>}
     {target && <Dialog title={target.suspended_at ? "Reativar loja" : "Suspender loja"} busy={busy} onClose={() => setTarget(undefined)}>
       <form onSubmit={submit}>
         <p>Loja <strong>{target.slug}</strong>. O motivo será registrado no histórico administrativo.</p>
         <label>Motivo<textarea name="reason" required minLength={5} maxLength={300} rows={3} /></label>
         {error && <p role="alert">{error}</p>}
-        <footer><button type="button" className="control-secondary" disabled={busy} onClick={() => setTarget(undefined)}>Cancelar</button>
+        <footer><DialogDismiss className="control-secondary">Cancelar</DialogDismiss>
           <button type="submit" className={target.suspended_at ? undefined : "control-danger"} disabled={busy}>
             {busy ? "Salvando…" : target.suspended_at ? "Confirmar reativação" : "Confirmar suspensão"}</button></footer>
       </form>

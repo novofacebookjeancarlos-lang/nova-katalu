@@ -65,3 +65,7 @@ Use o padrão de campos compartilhado em `src/styles.css`. Em formulários com m
 ## Tipografia da vitrine pública
 
 A vitrine pública usa os pares hospedados no projeto em `src/features/storefront/config/identity.ts`. As fontes são servidas com `font-display: swap`. A recomendação de tipografia de sistema continua para as demais áreas.
+
+## Continuidade do redesign premium
+
+Use [a pesquisa de componentes](docs/pesquisa-ui-premium.md) e [a matriz da reconstrução](docs/reconstrucao-premium.md) para registrar a origem das implementações e o resultado de cada fluxo. Para diálogos administrativos, use `Dialog` e `DialogDismiss` de `src/ui/vitrina/dialog.tsx`. Mantenha o controle nativo de foco e o bloqueio de fechamento enquanto a operação estiver em andamento. Nos testes de animação, confira as larguras 360, 390, 768, 1024, 1440 e 1920 px com movimento normal e reduzido.
