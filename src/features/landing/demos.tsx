@@ -29,7 +29,7 @@ export function DemoGallery() {
         </button>)}
       </div>
       <div className="kl-demo-caption">
-        <div><h3>{current.name}</h3><p>{current.note}</p></div>
+        <div key={current.id} className="kl-case-copy"><h3>{current.name}</h3><p>{current.note}</p></div>
         <a className="kl-button kl-button-light" href={`/loja/~${current.id}`}>Abrir loja de {current.label.toLowerCase()} <ArrowUpRight aria-hidden="true" size={19} /></a>
       </div>
     </div>

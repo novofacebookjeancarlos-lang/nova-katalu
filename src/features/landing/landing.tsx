@@ -3,8 +3,10 @@ import { ArrowDown, ArrowRight, Check, LayoutGrid, Menu, MessageCircle, Package,
 import { BrandLink } from "../../components/brand-link";
 import { brand } from "../../lib/brand";
 import { DemoGallery } from "./demos";
-import { CommercialSections } from "./commercial";
+import { CommercialSections, Plans } from "./commercial";
+import { Showcase, StoreIdentity } from "./showcase";
 import "./landing.css";
+import "./experience.css";
 import "./motion.css";
 
 const signup = "/acesso?modo=cadastro";
@@ -19,6 +21,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
   return <header className="kl-header" data-scrolled={scrolled} onKeyDown={event => {
     if (event.key === "Escape" && open) { setOpen(false); toggle.current?.focus(); }
   }}>
+    <div className="kl-reading-progress" aria-hidden="true" />
     <div className="kl-container kl-nav">
       <BrandLink className="kl-brand" />
       <nav className="kl-links" id="landing-navigation" data-open={open} aria-label="Principal">
@@ -45,7 +48,7 @@ function Hero() {
           <a className="kl-button kl-button-ghost" href="#demos">Ver lojas de demonstração <ArrowDown aria-hidden="true" size={17} /></a>
         </div>
       </div>
-      <div className="kl-hero-visual" aria-hidden="true">
+      <div className="kl-hero-stage"><div className="kl-hero-visual" aria-hidden="true">
         <div className="kl-orbit" />
         <div className="kl-desktop">
           <div className="kl-window"><span /><span /><span /><small>Trama Solar</small></div>
@@ -53,7 +56,7 @@ function Hero() {
         </div>
         <div className="kl-phone"><img src="/landing/product-mobile.webp" alt="" width={320} height={738} /></div>
         <div className="kl-live"><Check size={17} /> Vitrine publicada</div>
-      </div>
+      </div></div>
     </div>
   </section>;
 }
@@ -75,7 +78,7 @@ function Resources({ paused, toggleMotion }: { paused: boolean; toggleMotion: ()
       <button className="kl-pause" type="button" aria-label={paused ? "Reproduzir animações" : "Pausar animações"}
         onClick={toggleMotion}>{paused ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}</button>
     </div>
-    <section className="kl-container kl-section" id="recursos">
+    <section className="kl-container kl-section kl-resources" id="recursos">
       <div className="kl-section-intro" data-reveal>
         <h2>Da vitrine ao pedido, no mesmo lugar.</h2>
         <p>Compartilhe o link da sua loja e cuide dos produtos e dos pedidos pelo painel.</p>
@@ -113,11 +116,18 @@ export function Landing() {
     <div className="kl-marker" ref={marker} aria-hidden="true" />
     <Header scrolled={scrolled} />
     <main>
-      <Hero /><Resources paused={paused} toggleMotion={() => setPaused(value => !value)} /><DemoGallery /><CommercialSections />
+      <Hero />
+      <Resources paused={paused} toggleMotion={() => setPaused(value => !value)} />
+      <Plans />
+      <DemoGallery />
+      <StoreIdentity />
+      <Showcase />
+      <CommercialSections />
     </main>
     <footer className="kl-container kl-footer">
       <BrandLink className="kl-brand" />
       <nav aria-label="Informações">
+        <a href="#recursos">Plataforma</a><a href="#demos">Lojas demo</a><a href="#perguntas">Dúvidas</a>
         <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/acesso">Entrar</a>
       </nav>
       <small>{brand.description}</small>

@@ -134,6 +134,10 @@ async function ready() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/landing-${width}.png`, fullPage: true });
       if ([390, 1440].includes(width)) {
+        const studio = page.getByRole("button", { name: "Gerencie o catálogo", exact: true });
+        await studio.click();
+        assert.equal(await studio.getAttribute("aria-expanded"), "true");
+        await page.getByRole("img", { name: "Tela de produtos do painel da Katálu" }).waitFor();
         const gallery = page.getByRole("button", { name: "Tênis", exact: true });
         await gallery.click();
         await page.getByRole("heading", { name: "Ritmo", exact: true }).waitFor();
