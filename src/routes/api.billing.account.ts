@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
+import { betaAllowsAccess } from "../features/platform-subscription/access-status";
 import {
   findRenewalInvoice, safeAsaasInvoiceUrl, type BillingOverview,
   type PlanOption, type RemoteInvoice,
@@ -72,7 +73,7 @@ export const Route = createFileRoute("/api/billing/account")({
           dueOn: charge.due_on, status: charge.status, amountCents: charge.amount_cents,
         })),
         plans: plans(),
-        beta: betaGrant.data ? { active: !betaGrant.data.revoked_at && betaGrant.data.valid_from <= new Date().toISOString() && betaGrant.data.valid_until > new Date().toISOString(), validUntil: betaGrant.data.valid_until, revoked: !!betaGrant.data.revoked_at } : null,
+        beta: betaGrant.data ? { active: betaAllowsAccess(betaGrant.data), validUntil: betaGrant.data.valid_until, revoked: !!betaGrant.data.revoked_at } : null,
         sandbox: true,
       };
       if (new URL(request.url).searchParams.get("invoice") !== "1") return reply(200, summary);
