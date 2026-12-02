@@ -8,7 +8,7 @@ import { StoreRegistry } from "./stores";
 import { Charges, History, Overview } from "./views";
 import { DesignSystem } from "./design-system";
 import { ControlLogin } from "./login";
-import { ControlMfa } from "./mfa";
+import { ControlCode } from "./access-code";
 import "./control.css";
 import { AdminShell } from "../../ui/vitrina/admin-shell";
 
@@ -34,17 +34,17 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
   const [data, setData] = useState<ControlData | null>();
   const [notice, setNotice] = useState("");
   const [failed, setFailed] = useState(false);
-  const [mfaRequired, setMfaRequired] = useState(false);
+  const [codeRequired, setCodeRequired] = useState(false);
   useEffect(() => {
     let current = true;
     void (async () => {
       const { data: isMember, error: membershipError } = await db.rpc("has_platform_admin_membership");
       if (membershipError) throw membershipError;
       if (isMember) {
-        const { data: level, error: levelError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (levelError) throw levelError;
-        if (level.currentLevel !== "aal2") {
-          if (current) setMfaRequired(true);
+        const { data: unlocked, error: unlockError } = await db.rpc("is_platform_admin");
+        if (unlockError) throw unlockError;
+        if (!unlocked) {
+          if (current) setCodeRequired(true);
           return;
         }
       }
@@ -64,7 +64,7 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
     }
   }
 
-  if (mfaRequired) return <ControlMfa db={db} />;
+  if (codeRequired) return <ControlCode db={db} />;
   if (failed) return <main className="control-gate"><BrandLink /><h1>Control indisponível</h1>
     <p role="alert">{notice ? `${notice} Não foi possível recarregar os dados.` : "Não foi possível carregar os dados administrativos."}</p>
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>
