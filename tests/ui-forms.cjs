@@ -31,7 +31,7 @@ async function ready() {
       ]) {
         await guest.goto(base + "/acesso?modo=" + mode);
         await guest.getByRole("heading", { name: heading }).waitFor();
-        const accessTokens = await guest.locator(".access-workspace").evaluate(element => {
+        const accessTokens = await guest.locator(".ka-auth").evaluate(element => {
           const style = getComputedStyle(element);
           return { canvas: style.backgroundColor, font: style.fontFamily };
         });

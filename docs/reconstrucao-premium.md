@@ -19,3 +19,6 @@ Visão geral do lojista reconstruída em componentes compartilhados; métricas d
 
 ## Commit 3 — Conta, assinatura e componentes de gestão
 Conta e checkout da assinatura passam ao shell compartilhado, mantendo fluxos de autenticação e cobrança. Folha antiga de navegação substituída, seletores redundantes da conta removidos. Tabelas do Control recebem paginação local (15 registros). CSS de gestão e diálogos substituído por estilos tokenizados. Catálogo administrativo começa a consumir tokens comuns; formulários e consultas existentes preservados. Validação pendente.
+
+## Commit 4 — Acesso e início do onboarding
+Novo shell visual de login/cadastro/recuperação e criação inicial da marca, sem utilizar a classe antiga access-workspace. CSS substituído; ilustração usa imagens de demonstração existentes. Autenticação, confirmação de e-mail, criação de loja e validações preservadas. Teste de seleção do novo shell atualizado, mantendo verificações de cor, tipografia, overflow e acessibilidade. Etapas posteriores do onboarding continuam pendentes.

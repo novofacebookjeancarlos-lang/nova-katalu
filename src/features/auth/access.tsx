@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, Store } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "../../lib/session";
 import { brand } from "../../lib/brand";
@@ -54,15 +54,12 @@ export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean })
     }
   }
 
-  return <main className="access-workspace" data-admin={admin}>
+  return <main className="ka-auth" data-admin={admin}>
     <aside className="access-rail" aria-label={brand.name}>
       <BrandLink href="/" className="access-brand" tone="dark" />
       <div className="access-rail-content">
         <p>{admin ? "Administração da plataforma" : "Da primeira vitrine ao próximo pedido."}</p>
-        <div className="access-graphic" aria-hidden="true">
-          <div className="access-window"><Store size={38} /></div>
-          <div className="access-tile access-tile-one" /><div className="access-tile access-tile-two" />
-        </div>
+        <div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div>
       </div>
       <a className="access-home" href="/"><ArrowLeft size={16} aria-hidden="true" /> Voltar para o site</a>
     </aside>
