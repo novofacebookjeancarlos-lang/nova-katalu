@@ -30,7 +30,7 @@ export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
         <button type="submit" className="my-plan-primary" disabled={busy}>
           {busy ? "Preparando pagamento…" : sandbox ? "Gerar mensalidade de teste" : "Gerar Pix"} <ArrowRight size={17} aria-hidden="true" />
         </button>
-        <button type="button" className="my-plan-quiet" disabled={busy} onClick={() => setShow(false)}>
+        <button type="button" className="my-plan-secondary" disabled={busy} onClick={() => setShow(false)}>
           Voltar aos planos
         </button>
       </div>

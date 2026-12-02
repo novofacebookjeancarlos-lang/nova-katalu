@@ -3,7 +3,7 @@
 .merchant-content .merchant-heading{gap:14px}
 .merchant-content .merchant-heading a{color:#255ce6;font-size:13px;text-decoration:none}
 .merchant-content :is(h1,h2,h3):not(:where(.vs-store *, .vs-bag *)){color:#202a3a}
-.merchant-content :is(button,.button,.kat-action):not(:where(.vs-store *, .vs-bag *, .layout-preview-toolbar *)){transition:background-color .15s ease,border-color .15s ease;color:#fff;background:#2962ed;border-radius:9px;font-weight:600}
+button:where(.merchant-content *):not(:where(.vs-store *, .vs-bag *, .layout-preview-toolbar *)){transition:background-color .15s ease,border-color .15s ease;color:#fff;background:#2962ed;border-radius:9px;font-weight:600}
 .merchant-content button:disabled{opacity:.6;cursor:not-allowed}
 .merchant-content :is(.kat-outline,.merchant-icon,.merchant-back,.appearance-quiet){background:#fff;color:#45546a;border:1px solid #d7dfeb;box-shadow:none}
 .merchant-content :is(.kat-outline,.merchant-icon,.merchant-back):hover{background:#f1f5fd;color:#255ce6}

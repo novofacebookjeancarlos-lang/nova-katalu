@@ -403,6 +403,22 @@ async function ready() {
       assert.equal(await page.getByLabel("CPF ou CNPJ fictício de teste").count(), 0);
       await page.getByRole("button", { name: "Continuar para pagamento" }).click();
       await page.getByLabel("CPF ou CNPJ fictício de teste").waitFor();
+      const returnToPlans = page.getByRole("button", { name: "Voltar aos planos" });
+      await returnToPlans.waitFor();
+      assert.equal(await returnToPlans.evaluate(button => getComputedStyle(button).backgroundColor), "rgb(255, 255, 255)");
+      await returnToPlans.hover();
+      assert.ok(["rgb(255, 255, 255)", "rgb(240, 245, 254)"].includes(
+        await returnToPlans.evaluate(button => getComputedStyle(button).backgroundColor),
+      ));
+      await page.addScriptTag({ content: axe.source });
+      assert.deepEqual(await page.evaluate(async () => (await axe.run(".my-plan-form-actions", {
+        runOnly: ["color-contrast"],
+      })).violations.map(item => item.id)), []);
+      if (process.env.UI_SCREENSHOTS) await page.locator(".my-plan-signup-form").screenshot({
+        path: `${process.env.UI_SCREENSHOTS}/contraste-checkout-${width}.png`,
+      });
+      await returnToPlans.click();
+      assert.equal(await page.getByLabel("CPF ou CNPJ fictício de teste").count(), 0);
       fixtures.stores[0].sales_mode = "storefront";
       await page.reload();
       await page.getByRole("article", { name: "Loja Virtual" }).getByText("Em preparação").waitFor();

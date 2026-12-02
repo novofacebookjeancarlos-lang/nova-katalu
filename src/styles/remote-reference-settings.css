@@ -50,16 +50,12 @@
   font-weight: 500;
   color: #4c5664;
 }
-.remote-settings-layout .remote-settings-content button:not(:where(.vs-store *, .vs-bag *, .layout-preview-toolbar *)),
 .remote-settings-layout .remote-settings-content .settings-primary {
   font-size: .87rem;
   font-weight: 550;
   border-radius: var(--ref-radius-action);
   min-height: 46px;
   box-shadow: none;
-}
-.remote-settings-layout .remote-settings-content button:not(.settings-outline, :where(.vs-store *, .vs-bag *, .layout-preview-toolbar *)):hover {
-  background: var(--ref-action-hover);
 }
 .merchant-settings-page .merchant-settings-eyebrow {
   font-weight: 500;
