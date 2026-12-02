@@ -23,17 +23,24 @@ export const Route=createFileRoute("/api/storefront/checkout")({
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
       await requirePublicRateLimit(db,request,basket.storeId,"checkout");
       const {data:quote,error:quoteError}=await db.from("storefront_shipping_quotes")
-        .select("basket,product_total_cents,shipping_cents,expires_at")
+        .select("basket,product_total_cents,shipping_cents,expires_at,kind,destination_cep")
         .eq("id",input.quoteId).eq("store_id",basket.storeId)
         .eq("request_key",input.requestKey).maybeSingle();
       if(quoteError || !quote || Date.parse(quote.expires_at)<=Date.now() ||
           !sameBasket(quote.basket,basket.canonical) ||
           Number(quote.product_total_cents)!==basket.productTotalCents)
         return reply(409,"Cotação expirada ou carrinho alterado. Recalcule o frete.");
-      const {data:orderId,error:orderError}=await db.rpc("start_storefront_checkout",{
+      if(quote.kind==="melhorenvio" && (!input.deliveryAddress ||
+          input.deliveryAddress.postalCode!==quote.destination_cep))
+        return reply(400,"Informe o endereço completo do destinatário.");
+      if(quote.kind==="pickup" && input.deliveryAddress)
+        return reply(400,"Retirada não deve conter endereço de entrega.");
+      const {data:orderId,error:orderError}=await db.rpc("start_storefront_checkout_delivery",{
         shop:basket.storeId,request_key:input.requestKey,
         customer_name:input.buyerName,customer_email:input.buyerEmail,
+        customer_phone:input.buyerPhone,
         basket:basket.canonical,selected_quote:input.quoteId,
+        delivery_address:input.deliveryAddress ?? {},
       });
       if(orderError || typeof orderId!=="string") return reply(409,"Pedido não disponível. Confira o estoque.");
 
