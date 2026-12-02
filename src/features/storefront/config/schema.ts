@@ -8,6 +8,7 @@ export const footerSettings = z.object({
   style: z.enum(["auto","light","dark"]).optional().catch(undefined),
   social: z.object({instagram:optionalText(500),facebook:optionalText(500),youtube:optionalText(500),tiktok:optionalText(500)}).optional().catch(undefined),
   payments: z.array(z.enum(paymentNames)).max(paymentNames.length).optional().catch(undefined),
+  chargeDelivery:optionalBoolean,deliveryFeeCents:z.number().int().min(0).max(99999999).optional().catch(undefined),
   cashPayment:optionalBoolean,delivery:optionalBoolean,pickup:optionalBoolean,pickupAddress:optionalText(500),
   floatingWhatsapp: optionalBoolean, showSecurity: optionalBoolean,
   about:optionalText(5000),privacy:optionalText(5000),returns:optionalText(5000),shipping:optionalText(5000),

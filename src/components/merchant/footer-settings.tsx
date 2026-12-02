@@ -32,7 +32,11 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
       <label className="store-payment-choice"><input type="checkbox" checked={current.delivery!==false} onChange={e=>patch({delivery:e.target.checked})}/><span><strong>Entrega</strong><small>Solicitar endereço completo do comprador</small></span></label>
       <label className="store-payment-choice"><input type="checkbox" checked={current.pickup!==false} onChange={e=>patch({pickup:e.target.checked})}/><span><strong>Retirada na loja</strong><small>Não solicitar endereço do comprador</small></span></label>
       {current.pickup!==false&&<label>Endereço de retirada<input maxLength={500} value={current.pickupAddress??""} placeholder={current.address||"Endereço da loja"} onChange={e=>patch({pickupAddress:e.target.value})}/></label>}
-      <p className="store-config-note">O valor do frete, quando houver, será combinado pelo WhatsApp.</p>
+      {current.delivery!==false&&<div className="store-delivery-fee">
+        <label className="store-payment-choice"><input type="checkbox" checked={current.chargeDelivery===true} onChange={e=>patch({chargeDelivery:e.target.checked})}/><span><strong>Cobrar taxa de entrega</strong><small>Acrescentar uma taxa fixa ao pedido quando o cliente escolher entrega.</small></span></label>
+        {current.chargeDelivery&&<label>Valor da taxa (R$)<input type="number" min="0" max="999999.99" step="0.01" inputMode="decimal" value={current.deliveryFeeCents===undefined?"":current.deliveryFeeCents/100} onChange={e=>{const v=e.target.value;const cents=Math.round(Number(v)*100);if(v==="")patch({deliveryFeeCents:undefined});else if(Number.isSafeInteger(cents)&&cents>=0&&cents<=99999999)patch({deliveryFeeCents:cents});}} placeholder="0,00"/></label>}
+        <p className="store-config-note">{current.chargeDelivery?"A taxa é somada automaticamente ao total e ao cálculo do troco.":"Entrega sem cobrança de taxa."} Retirada na loja não tem taxa.</p>
+      </div>}
     </section>}
     <section className="appearance-card">
       <h2>Redes sociais</h2><p>Informe o link dos perfis que deseja exibir no rodapé. Campos vazios não aparecem.</p>

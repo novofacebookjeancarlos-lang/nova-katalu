@@ -33,11 +33,13 @@ export function orderMessage(receipt:CatalogReceipt,store:string,showPrice:boole
   lines.push("   Quantidade: "+item.quantity);
   if(showPrice)lines.push("   Subtotal: "+money(item.price_cents*item.quantity));
  });
- if(showPrice)lines.push("","*TOTAL: "+money(receipt.total_cents)+"*");
  const c=receipt.checkout;
+ if(showPrice&&c?.fulfillment==="delivery"&&c.delivery_fee_cents!==undefined)lines.push("","Subtotal dos produtos: "+money(receipt.total_cents-c.delivery_fee_cents),"Taxa de entrega: "+(c.delivery_fee_cents?money(c.delivery_fee_cents):"Grátis"));
+ if(!showPrice&&c?.fulfillment==="delivery"&&c.delivery_fee_cents!==undefined)lines.push("","Taxa de entrega: "+(c.delivery_fee_cents?money(c.delivery_fee_cents):"Grátis"));
+ if(showPrice)lines.push("","*TOTAL: "+money(receipt.total_cents)+"*");
  if(c){lines.push("","*PAGAMENTO*",paymentLabelsCatalog[c.payment]);
  if(c.payment==="cash"){lines.push(c.needs_change?"Precisa de troco":"Sem troco");if(c.needs_change&&c.tender_cents!=null)lines.push("Troco para: "+money(c.tender_cents));if(showPrice&&c.change_cents!=null)lines.push("Troco estimado: "+money(c.change_cents));}
- lines.push("","*RECEBIMENTO*",c.fulfillment==="delivery"?"Entrega":"Retirada na loja");if(c.address)lines.push(addressText(c.address));if(c.pickup_address)lines.push(c.pickup_address);if(c.fulfillment==="delivery")lines.push("Frete e prazo a combinar.");}
+ lines.push("","*RECEBIMENTO*",c.fulfillment==="delivery"?"Entrega":"Retirada na loja");if(c.address)lines.push(addressText(c.address));if(c.pickup_address)lines.push(c.pickup_address);if(c.fulfillment==="delivery")lines.push(c.delivery_fee_cents===undefined?"Frete e prazo a combinar.":"Prazo de entrega a confirmar.");}
  lines.push("","Aguardo a confirmação da loja. Obrigado!");
  return lines.join("\n");
 }

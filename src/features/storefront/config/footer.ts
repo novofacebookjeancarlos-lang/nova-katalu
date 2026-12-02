@@ -13,6 +13,8 @@ export type FooterSettings = Partial<Record<FooterTextField,string>> & {
   payments?: PaymentName[];
   cashPayment?: boolean;
   delivery?: boolean;
+  chargeDelivery?: boolean;
+  deliveryFeeCents?: number;
   pickup?: boolean;
   pickupAddress?: string;
   floatingWhatsapp?: boolean;
