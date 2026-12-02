@@ -58,7 +58,7 @@ async function ready() {
         stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo", segment: "Moda e acessórios", banner: "/store-demos/moda-banner.webp"}, onboarding_step: 7 }],
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
         products: [{id:"p",name:"Vaso",photos:["/store-demos/moda-4-1.webp"],price_cents:5000,visible:true,variants:[]}],
-        orders: [], categories: [], customers: [],
+        orders: [], categories: [], customers: [], beta_access_grants: [],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
       await page.route("https://vitrina-test.supabase.co/**", route => {
