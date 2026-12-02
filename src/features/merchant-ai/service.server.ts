@@ -57,7 +57,7 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
  const local=new Date(Date.UTC(read("year"),read("month")-1,read("day"),3));
  local.setUTCDate(local.getUTCDate()-(local.getUTCDay()+6)%7);
  const [cfg,wallet,turns,images,chat,pilot,pending,products,categories]=await Promise.all([
-  admin.from("ai_config").select("enabled,weekly_images,weekly_text,paid_enabled,topups_enabled,pilot_only,minimum_topup_cents,text_cents,image_cents,metered_enabled,weekly_credits").eq("singleton",true).single(),
+  admin.from("ai_config").select("enabled,weekly_images,weekly_text,paid_enabled,topups_enabled,pilot_only,minimum_topup_cents,text_cents,image_cents,metered_enabled,weekly_credits,fx_milli,markup_milli,rates").eq("singleton",true).single(),
   admin.from("ai_wallets").select("balance_cents,blocked_at,credit_remainder").eq("store_id",store.id).maybeSingle(),
   historyPage({admin,store}),
   admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","studio").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString()),
@@ -70,7 +70,9 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
  if(cfg.error||wallet.error||images.error||chat.error||pilot.error||pending.error||products.error||categories.error)throw new Error("AI_DB");
  const credits=await admin.rpc("ai_credit_state",{shop:store.id});if(credits.error)throw Error("AI_DB");
  const enabled=cfg.data.enabled&&aiAvailable()&&(!cfg.data.pilot_only||!!pilot.data)&&!wallet.data?.blocked_at;
- return {enabled,metered_enabled:cfg.data.metered_enabled,paid_enabled:cfg.data.paid_enabled,balance_credits:credits.data.balance_credits,free_credits:credits.data.free_credits,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),...turns};
+ const rates=cfg.data.rates??{image_text:5000,image_input:8000,image_output:30000};
+ const imageScale=(cfg.data.fx_milli??6000)*(cfg.data.markup_milli??4000)/24000000*Math.max(rates.image_text/5000,rates.image_input/8000,rates.image_output/30000);
+ return {enabled,image_min_credits:Math.ceil(750*imageScale),image_max_credits:Math.ceil(6000*imageScale),metered_enabled:cfg.data.metered_enabled,paid_enabled:cfg.data.paid_enabled,balance_credits:credits.data.balance_credits,free_credits:credits.data.free_credits,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),...turns};
 }
 export async function aiPost(request:Request){
  try{
