@@ -43,9 +43,9 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const phone = model.purchase.showWhatsappButton && !preview ? theme.whatsapp : undefined;
   const add = model.purchase.showAddButton ? onAdd : undefined;
   const pricing = model.purchase.showPrice ? settings ?? {} : undefined;
-  const fitnessPricing = model.layoutId === "fitness" && catalog.id !== "demo" && pricing
-    ? { ...pricing, pixPercent: undefined, installments: catalog.sales_mode === "storefront" && onAdd ? pricing.installments : undefined }
-    : pricing;
+  // Payment discounts must be enforced in the server checkout before displaying them.
+  const fitnessPricing = model.layoutId === "fitness" && catalog.sales_mode === "storefront"
+    ? { ...pricing, pixPercent: undefined } : pricing;
   const contact = !preview ? whatsappContact(theme.whatsapp) : undefined;
   const search = settings?.showSearch !== false && <label className="vs-search"><span className="sr-only">Buscar produtos</span>
     <div><Search size={18} aria-hidden="true" /><input type="search" value={query}
