@@ -23,4 +23,5 @@ test("beta vence e pode ser revogado sem simular pagamentos", () => {
   assert.equal(betaAllowsAccess(grant,new Date("2026-12-03T12:00:00.000Z")),false);
   assert.equal(betaAllowsAccess({...grant,revoked_at:"2026-12-02T11:00:00.000Z"},now),false);
   assert.equal(betaAllowsAccess({...grant,valid_from:"2026-12-02T13:00:00.000Z"},now),false);
+  assert.equal(betaAllowsAccess({...grant,valid_from:"2026-12-01T09:00:00-03:00",valid_until:"2026-12-03T09:00:00-03:00"},now),true);
 });
