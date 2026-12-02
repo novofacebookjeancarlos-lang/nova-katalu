@@ -98,7 +98,7 @@ export const Route = createFileRoute("/api/billing/start")({
     } catch (cause) {
       if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas.")
         return respond(422, cause.message);
-      return respond(503, "O checkout de teste está indisponível ou em conciliação.");
+      return respond(503, "O checkout está temporariamente indisponível ou em conciliação.");
     }
   } } },
 });

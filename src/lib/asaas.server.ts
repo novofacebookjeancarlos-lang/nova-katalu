@@ -9,10 +9,16 @@ export function adminDb() {
 
 export type AsaasEnvironment = "sandbox" | "production";
 export function asaasEnvironment(env: NodeJS.ProcessEnv = process.env): AsaasEnvironment {
-  const mode = env.ASAAS_MODE ?? "sandbox";
-  if (mode === "sandbox") return "sandbox";
-  if (mode === "production" && env.ASAAS_PRODUCTION_ENABLED === "true") return "production";
-  throw new Error("Ambiente de cobrança inválido ou não homologado.");
+  // A chave real já configurada no Worker é a origem da operação comercial.
+  // Uma configuração contraditória nunca muda silenciosamente para Sandbox.
+  const mode = env.ASAAS_MODE ?? (env.ASAAS_PRODUCTION_KEY ? "production" : "sandbox");
+  if (mode === "production") {
+    if (!env.ASAAS_PRODUCTION_KEY || env.ASAAS_PRODUCTION_ENABLED === "false")
+      throw new Error("Credencial de produção Asaas não configurada.");
+    return "production";
+  }
+  if (mode === "sandbox" && !env.ASAAS_PRODUCTION_KEY) return "sandbox";
+  throw new Error("Ambiente Asaas inconsistente: produção e Sandbox misturados.");
 }
 export function asaasConfig(env: NodeJS.ProcessEnv = process.env) {
   const mode = asaasEnvironment(env);
