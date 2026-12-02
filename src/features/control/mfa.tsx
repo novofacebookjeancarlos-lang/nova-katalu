@@ -4,11 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Segundo fator obrigatório para operar dados globais da plataforma. */
 export function ControlMfa({ db }: { db: SupabaseClient }) {
+  const [pendingId, setPendingId] = useState("");
   const [factorId, setFactorId] = useState("");
   const [qrCode, setQrCode] = useState("");
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
-  const [state, setState] = useState<"loading" | "enroll" | "verify" | "error">("loading");
+  const [state, setState] = useState<"loading" | "setup" | "enroll" | "verify" | "error">("loading");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -24,21 +25,57 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
           setFactorId(verified.id); setState("verify");
           return;
         }
-        const { data: enrollment, error: enrollError } = await db.auth.mfa.enroll({
-          factorType: "totp", friendlyName: "Control Katálu",
-        });
-        if (enrollError) throw enrollError;
         if (!mounted) return;
-        setFactorId(enrollment.id);
-        setQrCode(enrollment.totp.qr_code);
-        setSecret(enrollment.totp.secret);
-        setState("enroll");
+        const pending = existing.all.find(factor =>
+          factor.factor_type === "totp" && factor.status === "unverified" &&
+          factor.friendly_name === "Control Katálu");
+        setPendingId(pending?.id ?? "");
+        setState("setup");
       } catch {
         if (mounted) { setState("error"); setMessage("Não foi possível iniciar a autenticação de dois fatores."); }
       }
     })();
     return () => { mounted = false; };
   }, [db]);
+
+  async function enroll() {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (pendingId) {
+        const { data, error } = await db.auth.mfa.listFactors();
+        if (error) throw error;
+        const verified = data.totp.find(factor => factor.status === "verified");
+        if (verified) {
+          setFactorId(verified.id);
+          setState("verify");
+          return;
+        }
+        const pending = data.all.find(factor => factor.id === pendingId &&
+          factor.status === "unverified" && factor.factor_type === "totp" &&
+          factor.friendly_name === "Control Katálu");
+        if (pending) {
+          const { error: removalError } = await db.auth.mfa.unenroll({ factorId: pending.id });
+          if (removalError) throw removalError;
+        }
+        setPendingId("");
+      }
+      const { data, error } = await db.auth.mfa.enroll({
+        factorType: "totp", friendlyName: "Control Katálu",
+      });
+      if (error) throw error;
+      setFactorId(data.id);
+      setQrCode(data.totp.qr_code);
+      setSecret(data.totp.secret);
+      setState("enroll");
+    } catch {
+      setState("error");
+      setMessage("Não foi possível configurar o autenticador. Atualize a página para tentar novamente.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,9 +99,15 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
     <h1>Proteja o acesso ao Control</h1>
     <p>O Control exige um código adicional de um aplicativo autenticador antes de mostrar dados dos clientes.</p>
     {state === "loading" && <p role="status">Verificando autenticação de dois fatores…</p>}
+    {state === "setup" && <>
+      {pendingId && <p>Uma configuração anterior ficou pendente. Ao reiniciar, use o novo código QR no seu aplicativo.</p>}
+      <button type="button" disabled={busy} onClick={() => void enroll()}>
+        {busy ? "Preparando…" : pendingId ? "Reiniciar configuração do autenticador" : "Configurar autenticador"}
+      </button>
+    </>}
     {state === "enroll" && <>
       <p>Configure o segundo fator no seu aplicativo autenticador. O código muda periodicamente.</p>
-      {qrCode && <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCode)}`}
+      {qrCode && <img src={qrCode.startsWith("data:image/svg+xml") ? qrCode : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCode)}`}
         alt="Código QR para configurar o aplicativo autenticador" width={220} height={220} />}
       <p>Ou cadastre manualmente esta chave, somente neste dispositivo:</p>
       <code>{secret}</code>
