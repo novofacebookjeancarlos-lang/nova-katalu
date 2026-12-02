@@ -21,6 +21,13 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
   const [name,setName]=useState("");
   const [email,setEmail]=useState("");
   const [cep,setCep]=useState("");
+  const [phone,setPhone]=useState("");
+  const [street,setStreet]=useState("");
+  const [number,setNumber]=useState("");
+  const [district,setDistrict]=useState("");
+  const [city,setCity]=useState("");
+  const [state,setState]=useState("");
+  const [complement,setComplement]=useState("");
   const [requestKey,setRequestKey]=useState("");
   const [quotes,setQuotes]=useState<Quote[]>([]);
   const [selected,setSelected]=useState("");
@@ -34,6 +41,12 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
   },[cartSignature]);
 
   const chosen=quotes.find(q=>q.id===selected);
+  const readyToPay=Boolean(chosen && name.trim().length>=2 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
+    phone.length>=10 && phone.length<=13 &&
+    (chosen.kind==="pickup" || (cep.length===8 &&
+      street.trim().length>=3 && number.trim().length>=1 &&
+      district.trim().length>=2 && city.trim().length>=2 && state.length===2)));
   function changeCep(value:string){
     setCep(value.replace(/\D/g,"").slice(0,8));
     setQuotes([]);setSelected("");setRequestKey("");setMessage("");
@@ -67,7 +80,15 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
           slug:catalog.slug,requestKey,quoteId:chosen.id,
-          buyerName:name.trim(),buyerEmail:email.trim(),basket:basketItems(cart),
+          buyerName:name.trim(),buyerEmail:email.trim(),buyerPhone:phone,
+          ...(chosen.kind==="melhorenvio"?{
+            deliveryAddress:{
+              postalCode:cep,street:street.trim(),number:number.trim(),
+              district:district.trim(),city:city.trim(),state,
+              ...(complement.trim()?{complement:complement.trim()}:{}),
+            },
+          }:{}),
+          basket:basketItems(cart),
         }),
       });
       const payload=await response.json() as CheckoutResponse;
@@ -92,6 +113,11 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
         value={email} onChange={event=>setEmail(event.target.value)}
         autoComplete="email" disabled={busy} placeholder="voce@exemplo.com"/>
     </label>
+    <label>Telefone do comprador (com DDD)
+      <input name="buyerPhone" type="tel" required minLength={10} maxLength={13}
+        value={phone} onChange={event=>setPhone(event.target.value.replace(/\D/g,"").slice(0,13))}
+        autoComplete="tel-national" inputMode="tel" disabled={busy} placeholder="11999999999"/>
+    </label>
     <label>CEP de entrega
       <input name="destinationCep" type="text" inputMode="numeric" required minLength={8} maxLength={8}
         value={cep} onChange={event=>changeCep(event.target.value)}
@@ -109,12 +135,40 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
         {item.service} — {item.priceCents===0 ? "Grátis" : money(item.priceCents)}
       </label>)}
     </fieldset>}
+    {chosen?.kind==="melhorenvio" && <fieldset className="vs-checkout-services">
+      <legend>Endereço completo para entrega</legend>
+      <label>Rua ou avenida
+        <input required minLength={3} maxLength={160} autoComplete="address-line1"
+          value={street} onChange={event=>setStreet(event.target.value)} disabled={busy}/>
+      </label>
+      <label>Número
+        <input required minLength={1} maxLength={20}
+          value={number} onChange={event=>setNumber(event.target.value)} disabled={busy}/>
+      </label>
+      <label>Complemento (opcional)
+        <input maxLength={120} autoComplete="address-line2"
+          value={complement} onChange={event=>setComplement(event.target.value)} disabled={busy}/>
+      </label>
+      <label>Bairro
+        <input required minLength={2} maxLength={100}
+          value={district} onChange={event=>setDistrict(event.target.value)} disabled={busy}/>
+      </label>
+      <label>Cidade
+        <input required minLength={2} maxLength={100} autoComplete="address-level2"
+          value={city} onChange={event=>setCity(event.target.value)} disabled={busy}/>
+      </label>
+      <label>UF
+        <input required minLength={2} maxLength={2} autoComplete="address-level1"
+          value={state} onChange={event=>setState(event.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,2))}
+          disabled={busy} placeholder="SP"/>
+      </label>
+    </fieldset>}
     {chosen && <div className="vs-bag-total-row">
       <span>Total com {chosen.kind==="pickup"?"retirada":"frete"}</span>
       <strong>{money(subtotal+chosen.priceCents)}</strong>
     </div>}
     {chosen && <button type="button" className="vs-bag-checkout"
-      disabled={busy} onClick={()=>void pay()}>
+      disabled={busy || !readyToPay} onClick={()=>void pay()}>
       {busy?"Preparando pagamento…":"Continuar para pagamento seguro"}
     </button>}
     {message && <p role={error?"alert":"status"}>{message}</p>}
