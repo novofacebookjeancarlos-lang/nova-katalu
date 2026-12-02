@@ -30,12 +30,15 @@ async function ready() {
       const store = { id: "demo-store", slug: "loja-exemplo", email: "lojista@example.test", suspended_at: null, subscription: "active", paid_until: null };
       const events = [];
       let admin = true;
+      let locked=false;
+      let unlockAttempts=0;
       let registryReads = 0;
       let metricsReads = 0;
       const mutations = [];
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
-        if (key === "is_platform_admin") return route.fulfill({ json: admin });
+        if(key==="unlock_control_code"){unlockAttempts++;return route.fulfill({json:false});}
+        if (key === "is_platform_admin") return route.fulfill({ json: admin&&!locked });
         if (key === "control_stores") { registryReads++; return route.fulfill({ json: [store] }); }
         if (key === "control_metrics") { metricsReads++; return route.fulfill({ json: [{
           stores_total: 1, subscriptions_active: store.suspended_at ? 0 : 1,
@@ -120,6 +123,17 @@ async function ready() {
       assert.deepEqual(galleryViolations, [], "Biblioteca precisa passar integralmente pela auditoria de acessibilidade");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Biblioteca com rolagem lateral");
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/design-system-${width}.png`,fullPage:true});
+      locked=true;
+      await page.goto(base+"/control");
+      await page.getByRole("heading",{name:"Código de acesso ao Control"}).waitFor();
+      await page.getByLabel("Código de acesso",{exact:true}).fill("codigo-de-teste-invalido");
+      await page.getByRole("button",{name:"Mostrar código de acesso"}).click();
+      assert.equal(await page.getByLabel("Código de acesso",{exact:true}).getAttribute("type"),"text");
+      await page.getByRole("button",{name:"Entrar no Control",exact:true}).click();
+      await page.getByRole("alert").filter({hasText:"Código inválido"}).waitFor();
+      assert.equal(unlockAttempts,1);
+      if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-codigo-${width}.png`});
+      locked=false;
       admin = false;
       const readsBeforeDenial = registryReads;
       const metricsBeforeDenial = metricsReads;

@@ -18,3 +18,6 @@ Navegação mobile do Control reutiliza o menu Radix do lojista, com contenção
 
 ## Continuação — acesso e biblioteca
 Login administrativo, desafio de código e acesso reservado receberam shell independente, exibição opcional da senha/código, feedback de operação e layout responsivo. RPCs, limites de tentativas, bootstrap e autorização não foram alterados. Biblioteca interna passa a demonstrar Drawer Radix, RippleButton, seleção animada, switch e skeleton reais. Ajustadas animações compartilhadas de métricas e visão geral para manter a opacidade do texto durante o movimento, tratando a falha de contraste transitória observada na suíte de produção. Testes do HEAD ainda pendentes.
+
+## Visão geral e desafio de acesso
+Receita dos últimos 30 dias, distribuição por situação dos registros carregados e atividade recente em timeline. Os números vêm exclusivamente das consultas existentes; a distribuição não representa lojas fora da consulta. Teste Playwright estendido para desafio administrativo, exibição de código e rejeição de código inválido com RPC simulada. Link de retorno aponta ao site comercial, não à raiz do subdomínio administrativo. Sem alteração de regras de autorização. CI pendente.
