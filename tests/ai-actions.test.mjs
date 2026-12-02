@@ -29,6 +29,7 @@ test("ações da IA: pagamento vigente, isolamento, propostas obsoletas, estoque
  await db.query("insert into subscriptions(store_id,provider_id,provider_environment) values($1,'sub_ai','production')",[shop]);
  const date=new Date().toISOString().slice(0,10);
  await db.query("select apply_billing_snapshot('event_ai','sub_ai','pay_ai',2990,$1,'paid',now())",[date]);
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,true);
  await db.query("insert into products(id,store_id,name,price_cents,visible) values($1,$2,'Vaso',3000,true),($3,$4,'Outro',2000,true)",[product,shop,foreign,second]);
  await db.query("insert into variants(id,store_id,product_id,label,stock) values($1,$2,$3,'Areia',5)",[variant,shop,product]);
@@ -55,6 +56,8 @@ test("ações da IA: pagamento vigente, isolamento, propostas obsoletas, estoque
  const invalid=await seed({action:"adjust_stock",target_id:variant,delta:-9,reason:"Saída",expected:{stock:8}});
  await assert.rejects(confirm(invalid),/AI_STOCK/);assert.equal(await stock(),8);
  await db.exec("reset role");
+ await db.query("update stores set draft=$2::jsonb where id=$1",[shop,JSON.stringify({name:"Loja AI",layout:"editorial"})]);
+ await db.query("select publish_store($1)",[shop]);
  const order=(await db.query("select submit_order($1,$2,'whatsapp','Cliente Teste',$3) as id",[shop,id(91),JSON.stringify([{variant_id:variant,quantity:2}])])).rows[0].id;
  await db.exec("set role service_role");
  const approve=await seed({action:"confirm_order",target_id:order,expected:{status:"requested",confirmed_at:null}});
