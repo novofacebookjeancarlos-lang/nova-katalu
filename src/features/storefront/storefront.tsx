@@ -45,7 +45,7 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const pricing = model.purchase.showPrice ? settings ?? {} : undefined;
   // Payment discounts must be enforced in the server checkout before displaying them.
   const fitnessPricing = model.layoutId === "fitness" && catalog.sales_mode === "storefront"
-    ? { ...pricing, pixPercent: undefined } : pricing;
+    ? (pricing ? { ...pricing, pixPercent: undefined } : undefined) : pricing;
   const contact = !preview ? whatsappContact(theme.whatsapp) : undefined;
   const search = settings?.showSearch !== false && <label className="vs-search"><span className="sr-only">Buscar produtos</span>
     <div><Search size={18} aria-hidden="true" /><input type="search" value={query}
