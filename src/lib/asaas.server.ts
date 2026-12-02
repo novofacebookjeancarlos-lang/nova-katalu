@@ -6,11 +6,31 @@ export function adminDb() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+export type AsaasEnvironment = "sandbox" | "production";
+export function asaasEnvironment(env: NodeJS.ProcessEnv = process.env): AsaasEnvironment {
+  const mode = env.ASAAS_MODE ?? "sandbox";
+  if (mode === "sandbox") return "sandbox";
+  if (mode === "production" && env.ASAAS_PRODUCTION_ENABLED === "true") return "production";
+  throw new Error("Ambiente de cobrança inválido ou não homologado.");
+}
+export function asaasConfig(env: NodeJS.ProcessEnv = process.env) {
+  const mode = asaasEnvironment(env);
+  const key = mode === "production" ? env.ASAAS_PRODUCTION_KEY : env.ASAAS_SANDBOX_KEY;
+  if (!key) throw new Error("Credencial da cobrança não configurada neste ambiente.");
+  return {
+    mode,
+    key,
+    origin: mode === "production" ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3",
+  } as const;
+}
+
 export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
-  const key = process.env.ASAAS_SANDBOX_KEY;
-  if (!key) throw new Error("Configure a conta sandbox da Use Link.");
-  const response = await fetch(`https://api-sandbox.asaas.com/v3${path}`, {
-    ...init, signal: AbortSignal.timeout(15000), headers: { access_token: key, "User-Agent": "UseLink/0.1", "Content-Type": "application/json" },
+  const config = asaasConfig();
+  if (!path.startsWith("/") || path.startsWith("//")) throw new Error("Endpoint Asaas inválido.");
+  const response = await fetch(`${config.origin}${path}`, {
+    ...init, signal: AbortSignal.timeout(15000), headers: {
+      access_token: config.key, "User-Agent": "UseLink/0.1", "Content-Type": "application/json",
+    },
   });
   if (!response.ok) throw new Error(`Asaas respondeu HTTP ${response.status}.`);
   return response.json() as Promise<T>;
