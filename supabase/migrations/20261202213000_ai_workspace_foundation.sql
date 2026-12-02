@@ -91,7 +91,7 @@ begin
     or (select count(*) from public.ai_turns where store_id=shop and created_at>=now()-interval '1 minute')>=5 then raise exception 'AI_LIMIT'; end if;
   select count(*) into used from public.ai_turns where store_id=shop and mode=channel and created_at>=week_start and state<>'failed' and charge_cents=0;
   insert into public.ai_wallets(store_id) values(shop) on conflict do nothing;
-  if used>=case when channel='studio' then cfg.weekly_images else cfg.weekly_text end then
+  if used >= (case when channel='studio' then cfg.weekly_images else cfg.weekly_text end) then
     cents:=case when channel='studio' then cfg.image_cents else cfg.text_cents end;
     if not cfg.paid_enabled or cents<=0 then raise exception 'AI_CREDITS'; end if;
     update public.ai_wallets set balance_cents=balance_cents-cents where store_id=shop and balance_cents>=cents;

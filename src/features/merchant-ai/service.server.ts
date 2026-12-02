@@ -47,8 +47,9 @@ export async function aiPost(request:Request){
   const input=parsed.data;const scope=await access(request,input.shop);
   if(!scope)return response({message:errors.AI_ACCESS},403);
   const {admin,store,actor}=scope;
+  // Safe rollout: preview works before the optional migration and provider credentials.
+  if(!aiAvailable())return input.op==="state"?response({enabled:false,balance_cents:0,images_left:0,text_left:0,turns:[]}):response({message:errors.AI_DISABLED},503);
   if(input.op==="state")return response(await state(scope));
-  if(!aiAvailable())return response({message:errors.AI_DISABLED},503);
   if(input.op==="confirm"){
    const {error}=await admin.rpc("ai_apply_creation",{shop:store.id,actor,req:input.id});
    if(error)return response({message:errors[error.message]??"Não foi possível cadastrar. Confira os dados ou se o nome já existe."},409);
