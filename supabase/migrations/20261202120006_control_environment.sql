@@ -11,9 +11,7 @@ begin
   (select count(*) from public.stores),
   (select count(*) from public.stores s join public.subscriptions b on b.store_id=s.id
     join public.platform_billing_environment cfg on cfg.singleton=true
-    where s.suspended_at is null and b.status='active'
-      and b.provider_environment=cfg.environment
-      and b.paid_until >= (now() at time zone 'America/Sao_Paulo')::date),
+    where public.store_access_allowed(s.id) and b.provider_environment=cfg.environment),
   (select coalesce(sum(c.amount_cents),0)::bigint
     from public.billing_charges c
     join public.subscriptions b on b.store_id=c.store_id
