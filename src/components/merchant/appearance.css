@@ -37,11 +37,6 @@
 }
 .appearance-diagram span { background:#dce4ef; border-radius:.2rem; }
 .appearance-diagram span:first-child { grid-column:1/-1; background:#afbfda; }
-.appearance-diagram[data-layout="moda"] span:first-child { background:#c68f6d; }
-.appearance-diagram[data-layout="esporte"] { grid-template-columns:.55fr 1fr 1fr; }
-.appearance-diagram[data-layout="esporte"] span:first-child { background:#4d5b2e; }
-.appearance-diagram[data-layout="esporte"] span:nth-child(2) { background:#bed28d; }
-.appearance-diagram[data-layout="beleza"] span:first-child { background:#ca91ad; border-radius:.2rem .9rem .9rem .2rem; }
 .appearance-media { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.55fr); gap:1rem; }
 .appearance-upload { min-width:0; }
 .appearance-image {
@@ -95,3 +90,11 @@
 @media(max-width:1100px){
   .appearance .form-grid{grid-template-columns:minmax(0,1fr)}
 }
+.appearance-preview-window[data-view="mobile"] { max-width:390px; }
+.appearance-preview-window { max-height:680px; overflow:auto; }
+.appearance-section-list { display:grid; gap:.45rem; list-style:none; padding:0; }
+.appearance-section-list li { display:flex; gap:.35rem; align-items:center; border:1px solid var(--line); padding:.35rem .6rem; border-radius:.5rem; }
+.appearance-section-list label { flex:1; }
+.appearance-section-list button { width:44px; padding:0; }
+.appearance-theme-preview { grid-column:1/-1; min-width:0; }
+.appearance-theme-preview > button { margin-bottom:.5rem; }

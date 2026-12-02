@@ -1,0 +1,7 @@
+.theme :global(.vs-top) { background:#fff; }
+.categories { padding:.65rem clamp(1rem,5cqi,5rem); border-bottom:1px solid var(--vs-line); }
+.theme :global(.vs-campaign) { margin-inline:clamp(.75rem,4cqi,4rem); border-radius:1rem; }
+@container (min-width:950px) { .theme :global(.vs-products) { grid-template-columns:repeat(var(--vs-columns,5),minmax(0,1fr)); } }
+
+.customCategories { padding: .75rem clamp(1rem,5cqi,5rem); }
+.theme :global(.vs-tile .vs-media) { aspect-ratio:1; }

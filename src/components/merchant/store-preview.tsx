@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowUpRight, Check, Copy, Laptop, Monitor, Smartphone } from "lucide-react";
 import { storeAddress } from "../../lib/host-routing";
 import type { Catalog } from "../../lib/catalog";
-import { Storefront } from "../storefront";
+import { Storefront } from "../../features/storefront/storefront";
 import "./store-preview.css";
 
 type Device = "desktop" | "tablet" | "mobile";

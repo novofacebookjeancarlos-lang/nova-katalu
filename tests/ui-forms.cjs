@@ -265,13 +265,14 @@ async function ready() {
       if (process.env.APPEARANCE_SCREENSHOTS) {
         await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
       }
-      const layout = page.getByRole("group", { name: "Layout da loja" });
-      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Esporte", "Beleza"]);
-      await layout.getByRole("radio", { name: "Esporte", exact: true }).check();
+      const layout = page.getByRole("group", { name: "Layout da vitrine" });
+      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Geral", "Moda", "Fitness", "Tênis", "Beleza"]);
+      await layout.getByRole("radio", { name: "Tênis", exact: true }).check();
+      await layout.getByRole("button", { name: "Aplicar layout ao rascunho" }).click();
       await preview.getByRole("button", { name: "Desktop" }).click();
-      assert.equal(await preview.locator("ul").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length), 3);
+      await preview.getByRole("complementary", { name: "Categorias de calçados" }).waitFor({ state: "attached" });
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
-      await preview.getByText("Nova vitrine", { exact: true }).waitFor();
+      await preview.getByRole("heading", { name: "Nova vitrine", exact: true }).waitFor();
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))), []);
       for (const [path, label] of [
@@ -359,16 +360,13 @@ async function ready() {
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
       assert.equal(await page.getByRole("textbox", { name: /Nome da loja/ }).inputValue(), "Loja retomável");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      for (const [slug, layout, mode, category] of [
-        ["~moda", "moda", "catalog", "Blusas"],
-        ["~esporte", "esporte", "storefront", "Corrida"],
-        ["~beleza", "beleza", "storefront", "Perfumaria"],
+      for (const [slug, category] of [
+        ["~geral", "Casa e mesa"], ["~colecoes", "Blusas"], ["~fitness", "Creatina"],
+        ["~sneakers", "Corrida"], ["~rituais", "Perfumaria"],
       ]) {
         await page.goto(base + "/loja/" + slug);
         const store = page.locator(".vs-store");
-        await store.waitFor();
-        assert.equal(await store.getAttribute("data-layout"), layout);
-        assert.equal(await store.getAttribute("data-sales-mode"), mode);
+        await store.locator(".vs-tile").first().waitFor();
         assert.equal(await store.locator(".vs-tile").count(), 20);
         assert.equal(await store.locator(".vs-campaign img").evaluate(async image => {
           await image.decode();
@@ -385,11 +383,24 @@ async function ready() {
         }
         assert.equal(await store.locator(".vs-store-intro").innerText(), "5 produtos", slug);
         assert.equal(await store.locator(".vs-tile").count(), 5);
+        if (process.env.UI_SCREENSHOTS && [390, 1440].includes(width)) {
+          const folder = process.env.UI_SCREENSHOTS;
+          await page.screenshot({path: `${folder}/${slug}-categoria-${width}.png`});
+          await store.locator(".vs-tile h3 a").first().click();
+          await store.locator(".vs-detail h1").waitFor();
+          await page.screenshot({path: `${folder}/${slug}-produto-${width}.png`});
+          await store.getByRole("button", { name: "Adicionar ao carrinho" }).click();
+          const dialog = page.getByRole("dialog", { name: /Minha sacola/ });
+          await dialog.waitFor();
+          await page.screenshot({path: `${folder}/${slug}-sacola-${width}.png`});
+          await dialog.getByRole("button", { name: "Fechar sacola" }).click();
+        }
+
       }
       await page.goto(base + "/loja/demonstracao");
-      await page.waitForURL("**/loja/~moda");
-      await page.getByRole("link", { name: "Camisa Linho Areia", exact: true }).click();
-      await page.getByRole("heading", { name: "Camisa Linho Areia" }).waitFor();
+      await page.waitForURL("**/loja/~geral");
+      await page.getByRole("link", { name: "Caneca Índigo", exact: true }).click();
+      await page.getByRole("heading", { name: "Caneca Índigo" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produto-publico-${width}.png`, fullPage: true});
       const add = page.getByRole("button", { name: "Adicionar ao carrinho" });
       const bag = page.getByRole("dialog", { name: /Minha sacola/ });
@@ -397,7 +408,7 @@ async function ready() {
         await add.click();
         await bag.waitFor({ timeout: 500 }).catch(() => {});
       }
-      await bag.getByText("Camisa Linho Areia").waitFor({ timeout: 5000 });
+      await bag.getByText("Caneca Índigo").waitFor({ timeout: 5000 });
       await bag.getByRole("button", { name: "Simular pedido" }).click();
       await bag.getByRole("status").filter({ hasText: "Demonstração. Nenhum pedido foi enviado." }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/sacola-${width}.png`, fullPage: true});

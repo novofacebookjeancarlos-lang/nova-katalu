@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { ImageIcon, MessageCircle, ShoppingBag } from "lucide-react";
 import { useState } from "react";
-import { money } from "../../lib/brand";
-import type { Product } from "../../lib/catalog";
+import { money } from "../../../lib/brand";
+import type { Product } from "../../../lib/catalog";
+import type { StorefrontSettings } from "../config/defaults";
 import { whatsappContact } from "./contact";
 
 export type AddProduct = (id: string, quantity?: number) => void;
@@ -11,15 +12,21 @@ export function ProductImage({ src, alt = "", eager }: { src?: string | null; al
   return <div className="vs-media">{src ? <img src={src} alt={alt} loading={eager ? undefined : "lazy"} /> : <ImageIcon aria-hidden="true" />}</div>;
 }
 
-export function Price({ product, override }: { product: Product; override?: number | null }) {
+export function Price({ product, override, pricing }: { product: Product; override?: number | null; pricing?: StorefrontSettings }) {
+  const amount = override ?? product.sale_price_cents ?? product.price_cents;
+  if (!pricing || amount == null) return null;
+  const percent = pricing.pixPercent ?? 0;
+  const installments = pricing.installments ?? 1;
   return <span className="vs-price">
-    {override == null && product.sale_price_cents != null && <del>{money(product.price_cents)}</del>}
-    <strong>{money(override ?? product.sale_price_cents ?? product.price_cents)}</strong>
+    {override == null && pricing.showPromotion !== false && product.sale_price_cents != null && product.price_cents != null && <del>{money(product.price_cents)}</del>}
+    <strong>{money(amount)}</strong>
+    {percent > 0 && <small className="vs-payment">{money(Math.round(amount * (100 - percent) / 100))} no Pix</small>}
+    {installments > 1 && <small className="vs-payment">{installments}x de {money(Math.ceil(amount / installments))}</small>}
   </span>;
 }
 
-export function ProductTile({ product, slug, preview, onAdd, phone }: {
-  product: Product; slug: string; preview?: boolean; onAdd?: AddProduct; phone?: string;
+export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, pricing, onDemoContact }: {
+  product: Product; slug: string; preview?: boolean; onDemoContact?: () => void; onPreview?: () => void; pricing?: StorefrontSettings; onAdd?: AddProduct; phone?: string;
 }) {
   const params = { slug, product: product.id };
   const available = product.variants.some(variant => variant.stock > 0);
@@ -28,23 +35,25 @@ export function ProductTile({ product, slug, preview, onAdd, phone }: {
   return <article className="vs-tile">
     <div className="vs-tile-image">
       {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver foto e detalhes de ${product.name}`}><ProductImage src={product.photos[0]} /></Link>}
-      {!available && <span className="vs-badge">Esgotado</span>}
+      {!available ? <span className="vs-badge">Esgotado</span> : pricing && pricing.showPromotion !== false && product.sale_price_cents != null && <span className="vs-badge vs-badge-offer">Oferta</span>}
     </div>
     <div className="vs-tile-body">
       {product.category && <span className="vs-category">{product.category}</span>}
-      <h3>{preview ? product.name : <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>}</h3>
-      <Price product={product} />
-      {!preview && (onAdd || contact) && <div className="vs-actions">
+      <h3>{preview ? <button type="button" onClick={onPreview}>{product.name}</button> : <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>}</h3>
+      <Price product={product} pricing={pricing} />
+      {(onAdd || contact || onDemoContact) && <div className="vs-actions">
         {onAdd && available && (single ?
-          <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar à sacola: ${product.name}`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> Adicionar à sacola</button> :
+          <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar à sacola: ${product.name}`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> {pricing?.addLabel || "Adicionar"}</button> :
+          preview ? <button className="vs-secondary" type="button" onClick={onPreview}>Selecionar opções</button> :
           <Link className="vs-secondary" to="/loja/$slug/produto/$product" params={params} aria-label={`Selecionar opções: ${product.name}`}>Selecionar opções</Link>)}
+        {onDemoContact && <button type="button" className="vs-secondary vs-whatsapp-action" onClick={onDemoContact}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</button>}
         {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp: ${product.name}`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
       </div>}
     </div>
   </article>;
 }
 
-export function ProductDetail({ product, onAdd, phone }: { product: Product; onAdd?: AddProduct; phone?: string }) {
+export function ProductDetail({ product, onAdd, phone, pricing, optionLabel }: { product: Product; optionLabel?: string; onAdd?: AddProduct; phone?: string; pricing?: StorefrontSettings }) {
   const [choice, setChoice] = useState(product.variants[0]?.id ?? "");
   const [photo, setPhoto] = useState<string>();
   const [quantity, setQuantity] = useState(1);
@@ -65,9 +74,9 @@ export function ProductDetail({ product, onAdd, phone }: { product: Product; onA
     <div className="vs-detail-info">
       {product.category && <span className="vs-category">{product.category}</span>}
       <h1>{product.name}</h1>
-      <Price product={product} override={variant?.price_cents} />
+      <Price product={product} override={variant?.price_cents} pricing={pricing} />
       {product.description && <p>{product.description}</p>}
-      {product.variants.length > 0 && <label>Variação
+      {product.variants.length > 0 && <label>{optionLabel ?? "Variação"}
         <select value={choice} onChange={event => { setChoice(event.target.value); setPhoto(undefined); setQuantity(1); }}>
           {product.variants.map(item => <option value={item.id} key={item.id}>{item.label}{item.stock ? "" : " — sem estoque"}</option>)}
         </select>

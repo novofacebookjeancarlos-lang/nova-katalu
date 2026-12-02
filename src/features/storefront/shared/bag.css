@@ -54,3 +54,5 @@
  .vs-bag .vs-bag-line-total{grid-column:2;justify-self:start}
  .vs-bag-item-controls{gap:.3rem}
 }
+.vs-bag.vs-bag-page { inset:0; margin:auto; width:min(calc(100% - 1rem),64rem); height:min(90dvh,54rem); border-radius:1rem; }
+.vs-bag.vs-bag-bottom { inset:auto 0 0; margin-inline:auto; width:min(100%,42rem); height:min(88dvh,45rem); border-radius:1rem 1rem 0 0; }

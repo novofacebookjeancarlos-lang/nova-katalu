@@ -1,0 +1,16 @@
+.theme :global(.vs-top) { justify-content:center; }
+.theme :global(.vs-brand) { flex-basis:100%; justify-content:center; }
+.edition { padding:0 clamp(.75rem,6cqi,6rem); }
+.edition :global(.vs-campaign) { border-radius:0; }
+.collections { max-width:80rem; margin:1rem auto; padding-inline:1rem; }
+.collections :global(.vs-filters) { justify-content:center; }
+.theme :global(.vs-tile .vs-media) { aspect-ratio:4/5; }
+.theme :global(.vs-detail) { max-width:67rem; }
+
+.customCategories { padding: .75rem clamp(1rem,5cqi,5rem); }
+@container (min-width:800px) { .theme :global(.vs-products) { grid-template-columns:repeat(var(--vs-columns,3),minmax(0,1fr)); } }
+@container (min-width:800px) {
+ .theme :global(.vs-gallery) { display:grid; grid-template-columns:4rem minmax(0,1fr); gap:.75rem; }
+ .theme :global(.vs-thumbs) { grid-column:1; grid-row:1; flex-direction:column; margin:0; }
+ .theme :global(.vs-gallery > .vs-media) { grid-column:2; }
+}

@@ -1,6 +1,8 @@
+import { StorefrontTypePicker } from "./storefront-type-picker";
+import { ThemePicker } from "./theme-picker";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Check, Image as ImageIcon, Upload } from "lucide-react";
-import { layoutNames, layouts, resolveLayout, type SalesMode, type Theme } from "../../lib/catalog";
+import { type SalesMode, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import "./onboarding-steps.css";
 
@@ -10,13 +12,6 @@ const headings: Record<number, { title: string; copy: string }> = {
   4: { title: "Dê identidade à sua vitrine", copy: "Adicione sua logo, banner e as cores que representam sua marca." },
   5: { title: "Organize a apresentação", copy: "Escolha como seus produtos serão exibidos. Você pode alterar depois." },
 };
-const typography = [
-  { id: "moderno", title: "Moderna", example: "Sua marca", family: "system-ui, sans-serif", detail: "Clara e direta" },
-  { id: "editorial", title: "Editorial", example: "Sua marca", family: "Georgia, serif", detail: "Sofisticada e atemporal" },
-  { id: "classico", title: "Clássica", example: "Sua marca", family: "Palatino, Georgia, serif", detail: "Tradicional e acolhedora" },
-];
-const palettes = ["#3d5145", "#173c98", "#a84932", "#24262e", "#883c62"];
-
 export function OnboardingSteps({ db, storeId, salesMode, onSalesModeChange, theme, step, saving, uploading, update, trackUpload, onNext, onBack }: {
   db: SupabaseClient; storeId: string; salesMode?: SalesMode; onSalesModeChange: (mode: SalesMode) => void;
   theme: Theme; step: number;
@@ -64,25 +59,14 @@ export function OnboardingSteps({ db, storeId, salesMode, onSalesModeChange, the
       </label>
     </div>}
 
-    {step === 3 && <fieldset className="onboarding-choice-grid onboarding-type-grid">
-      <legend>Tipografia dos títulos</legend>
-      {typography.map(option => <label key={option.id} className="onboarding-choice" data-selected={theme.font === option.id}>
-        <input type="radio" name="onboarding-font" value={option.id} checked={theme.font === option.id}
-          onChange={() => update({ font: option.id })} />
-        <span className="onboarding-type-preview" style={{ fontFamily: option.family }}>{option.example}</span>
-        <strong>{option.title}</strong><small>{option.detail}</small>
-        {theme.font === option.id && <Check className="onboarding-choice-check" size={17} aria-hidden="true" />}
-      </label>)}
-    </fieldset>}
+    {step === 3 && <StorefrontTypePicker theme={theme} update={update} />}
 
     {step === 4 && <div className="onboarding-identity">
       <fieldset className="onboarding-palette">
         <legend>Cor principal</legend>
         <p>Aplicada aos botões e destaques dos produtos.</p>
-        <div>{palettes.map(color => <button key={color} type="button" aria-pressed={theme.accent === color}
-          aria-label={`Escolher cor ${color}`} style={{ backgroundColor: color }} onClick={() => update({ accent: color })} />)}
-          <label>Outra cor <input type="color" aria-label="Cor personalizada" value={theme.accent ?? palettes[0]}
-            onChange={event => update({ accent: event.target.value })} /></label></div>
+        <label>Cor personalizada <input type="color" value={theme.accent ?? "#245edb"}
+          onChange={event => update({ accent: event.target.value })} /></label>
       </fieldset>
       <div className="onboarding-media-grid">
         {(["logo", "banner"] as const).map(area => <div className="onboarding-media-card" key={area}>
@@ -105,18 +89,7 @@ export function OnboardingSteps({ db, storeId, salesMode, onSalesModeChange, the
       </label>
     </div>}
 
-    {step === 5 && <fieldset className="onboarding-choice-grid onboarding-layout-grid">
-      <legend>Layout da vitrine</legend>
-      {layouts.map(layout => <label key={layout} className="onboarding-choice" data-selected={resolveLayout(theme.layout) === layout}>
-        <input type="radio" name="onboarding-layout" value={layout} checked={resolveLayout(theme.layout) === layout}
-          onChange={() => update({ layout })} />
-        <span className="onboarding-layout-preview" data-layout={layout} aria-hidden="true">
-          <i /><i /><i /><i /><i /><i />
-        </span>
-        <strong>{layoutNames[layout]}</strong>
-        {resolveLayout(theme.layout) === layout && <Check className="onboarding-choice-check" size={17} aria-hidden="true" />}
-      </label>)}
-    </fieldset>}
+    {step === 5 && <ThemePicker theme={theme} update={update} />}
 
     <div className="onboarding-actions">
       {step > 2 ? <button type="button" className="onboarding-back" disabled={saving || uploading > 0} onClick={onBack}>Voltar</button> : <span />}
