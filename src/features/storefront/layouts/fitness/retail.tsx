@@ -134,6 +134,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
   const contact = !preview ? whatsappContact(theme.whatsapp) : undefined;
   const results = onlyFavorites ? model.results.filter(p => favorites.includes(p.id)) : model.results;
   const browsing = !!query || !!category || onlyFavorites;
+  const banners = getBanners(theme);
   const sectionEnabled = (id: "banner"|"categories"|"products") => !model.sectionOrder || model.sectionOrder.includes(id);
   function toggleFavorite(id: string) { setFavorites(old => old.includes(id) ? old.filter(x => x !== id) : [...old,id]); }
   const card = (product: Product) => <RetailCard key={product.id} product={product} pricing={pricing} demo={demo} phone={phone} onAdd={canAdd}
@@ -150,11 +151,12 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
         {model.purchase.showBag && onOpenBag && <button type="button" className="fit-bag-button" onClick={onOpenBag} aria-label={"Carrinho, "+cartCount+" itens"}><ShoppingCart size={29}/><span className="fit-bag-count">{cartCount}</span></button>}
       </div>
     </div></header>
+    {!currentId && !preview && <h1 className="storefront-page-heading">{theme.name}</h1>}
     {!currentId && settings?.showCategories !== false && sectionEnabled("categories") && !!model.categories.length && <nav className="fit-nav" aria-label="Categorias"><div className="fit-nav-inner">
       <button type="button" className="fit-all" aria-pressed={!category && !onlyFavorites} onClick={() => {setCategory("");setOnlyFavorites(false);}}><Menu size={23}/> CATEGORIAS</button>
       {model.categories.map(name => <button type="button" key={name} aria-pressed={category===name} onClick={() => {setCategory(name);setOnlyFavorites(false);}}>{name}</button>)}
     </div></nav>}
-    {!currentId && !browsing && sectionEnabled("banner") && (Array.isArray(theme.banners) && getBanners(theme).length > 0 ? <BannerCarousel urls={getBanners(theme)} title={theme.headline || theme.name} /> : theme.banner ? <div className="fit-banner"><img src={theme.banner} alt={theme.headline || theme.name} fetchPriority="high"/></div> : <div className="fit-banner-fallback"><h1>{theme.headline || theme.name}</h1></div>)}
+    {!currentId && !browsing && sectionEnabled("banner") && <BannerCarousel urls={banners} title={theme.name}/>}
     <div className="fit-content" id="produtos">
       {currentId ? <>
         {preview ? <button type="button" className="fit-back" onClick={() => setPreviewProduct(undefined)}><ArrowLeft size={16}/> Voltar à vitrine</button> : <Link className="fit-back" to="/loja/$slug" params={{slug}}><ArrowLeft size={16}/> Voltar à vitrine</Link>}

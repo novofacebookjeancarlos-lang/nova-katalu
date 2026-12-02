@@ -15,12 +15,6 @@
 .directory :global(.vs-filters) { flex-wrap:nowrap; overflow:auto; gap:0; scrollbar-width:thin; }
 .directory :global(.vs-filters button) { flex:none; background:#fff; color:#434b54; white-space:nowrap; border-radius:0; border:0; border-bottom:3px solid transparent; padding:.55rem .95rem; text-transform:uppercase; font-size:.78rem; font-weight:650; }
 .directory :global(.vs-filters button[aria-pressed=true]) { color:#141b23; background:#fff; border-bottom-color:#1597cb; }
-.hero,.hero[data-banner=true] { margin:0; display:block; background:white; color:var(--fitness-ink); overflow:hidden; }
-.hero[data-banner=true] .campaignCopy { display:none; }
-.campaignCopy { padding:2rem clamp(1rem,4cqi,4rem); }
-.campaignCopy h1 { font-size:clamp(2rem,4cqi,3.8rem); line-height:1; margin:0 0 1rem; }
-.campaignImage { display:block; width:100%; }
-.campaignImage img { display:block; width:100%; height:auto; max-height:none; aspect-ratio: 1590 / 405; object-fit:cover; object-position:center; }
 .theme :global(.vs-discovery) { max-width:100rem; padding-top:1.3rem; }
 .theme :global(.vs-discovery-head h2) { font-size:clamp(1.25rem,2cqi,1.8rem); font-weight:850; text-transform:uppercase; }
 .theme :global(.vs-products) { gap:.5rem; }
@@ -77,7 +71,6 @@
  .theme :global(.vs-top .vs-search) { flex-basis:100%; max-width:none; order:3; }
  .directoryTitle { display:none; }
  .directory :global(.vs-filters button) { font-size:.72rem; padding:.6rem; }
- .hero .campaignImage img { aspect-ratio:2.2; object-fit:cover; }
  .theme :global(.vs-detail) { grid-template-columns:minmax(0,1fr); }
  .theme :global(.vs-detail .vs-gallery > .vs-media) { height:clamp(14rem,65cqi,20rem); }
  .theme :global(.vs-products) { gap:.35rem; }

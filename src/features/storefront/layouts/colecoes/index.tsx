@@ -1,8 +1,8 @@
 import { orderedSections, type LayoutProps } from "../types";
 import styles from "./styles.module.css";
 
-export default function Colecoes({ header, categories, shortcuts, campaign, listing, product, footer, sectionOrder }: LayoutProps) {
-  const hero = campaign && <section className={`vs-feature ${styles.hero ?? ""}`}><div className={styles.editorial}>{campaign.image}<div>{campaign.subtitle && <p>{campaign.subtitle}</p>}<h1>{campaign.title}</h1>{campaign.action}</div></div></section>;
+export default function Colecoes({ header, categories, shortcuts, banner, listing, product, footer, sectionOrder }: LayoutProps) {
+  const hero = banner ? <section className="vs-feature">{banner}</section> : null;
   const categoryStrip = (categories || shortcuts) && <nav className={styles.collections} aria-label="Coleções">{shortcuts || categories}</nav>;
   const detail = product(({ gallery, heading, purchase, description, specs }) =>
     <>{gallery}<div className={styles.fitting}>{heading}{purchase}{description}{specs}</div></>);

@@ -30,3 +30,10 @@ Frontend Design, UI UX Pro Max e Bencium Controlled orientaram a identidade, for
 - Chrome com viewport 390 × 844: busca por Duna, adição ao carrinho, submissão no modo demonstração e navegação até a página de produto. A demonstração não cria pedido no banco.
 - Supabase hospedado exclusivo: migrações de mídia e Control aplicadas. A validação de RLS da gravação de mídia, suspensão e reativação com histórico foi executada no Postgres local.
 - Jornada autenticada publicada, recebimento de confirmação por e-mail, pagamentos sandbox e teste publicado de duas lojas seguem pendentes. Nenhum dos cinco fluxos completos atingiu o aceite publicado nesta revisão.
+
+### Banner da vitrine
+
+DAD-07 e SEG-16. Os layouts ativos liam o banner de maneiras diferentes e exibiam conteúdo automático quando faltava uma imagem. A vitrine passa a ler a mesma configuração nos cinco layouts. A lista vazia omite a seção, inclusive em lojas com um valor legado em `banner`. A navegação de várias imagens fica abaixo da arte.
+
+- Chromium local com dados de demonstração. Cinco layouts em 390, 768, 1440 e 1920 px com imagem decodificada, proporção preservada, sem texto ou botão na área da imagem e sem rolagem horizontal.
+- A suíte de tipos, os 57 testes automatizados e o build local passaram. A homologação de uma loja real após a publicação permanece pendente.

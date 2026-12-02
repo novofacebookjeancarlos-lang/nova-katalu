@@ -11,15 +11,8 @@
  .theme :global(.vs-thumbs) { grid-column:1; grid-row:1; flex-direction:column; margin:0; }
  .theme :global(.vs-gallery > .vs-media) { grid-column:2; }
 }
-.hero { margin-inline:clamp(1rem,5cqi,5rem); margin-top:.8rem; }
-.editorial { display:grid; grid-template-columns:1.5fr 1fr; background:#eee1d6; }
-.editorial img { width:100%; height:100%; max-height:21rem; object-fit:cover; }
-.editorial > div { align-self:center; padding:clamp(1rem,4cqi,3rem); }
-.editorial h1 { font-size:clamp(1.65rem,4cqi,3.7rem); margin:.35rem 0 1rem; }
-.editorial p { font-size:.82rem; font-weight:700; }
 .collections img { border-radius:50%; }
 .collections { max-width:32rem; margin:1rem auto; }
 .fitting { padding-block:.75rem; }
 .fitting :global(.vs-description) { margin-top:1.5rem; }
 @container (min-width:800px) { .theme :global(.vs-tile .vs-media) { max-height:19rem; } }
-@container (max-width:620px) { .editorial { grid-template-columns:1fr; } .editorial img { max-height:10rem; } }

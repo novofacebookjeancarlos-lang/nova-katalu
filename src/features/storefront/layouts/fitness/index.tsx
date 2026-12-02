@@ -2,15 +2,8 @@ import { Menu } from "lucide-react";
 import { type LayoutProps } from "../types";
 import styles from "./styles.module.css";
 
-export default function Fitness({ header, categories, shortcuts, campaign, listing, product, footer, sectionOrder }: LayoutProps) {
-  const hero = campaign && <section className={`vs-feature ${styles.hero}`} data-banner={Boolean(campaign.image)}>
-    <div className={styles.campaignCopy}>
-      {campaign.subtitle && <p>{campaign.subtitle}</p>}
-      <h1>{campaign.title}</h1>
-      {campaign.action}
-    </div>
-    {campaign.image && <div className={styles.campaignImage}>{campaign.image}</div>}
-  </section>;
+export default function Fitness({ header, categories, shortcuts, banner, listing, product, footer, sectionOrder }: LayoutProps) {
+  const hero = banner ? <section className="vs-feature">{banner}</section> : null;
   const directory = categories && <nav className={styles.directory} aria-label="Tipos de produto">
     <span className={styles.directoryTitle}><Menu size={22} aria-hidden="true" /> Categorias</span>
     {categories}

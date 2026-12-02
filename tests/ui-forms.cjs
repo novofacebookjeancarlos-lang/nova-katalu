@@ -543,10 +543,13 @@ async function ready() {
         const store = page.locator(".vs-store, .fit-store, .seg-store");
         await store.locator(".vs-tile, .fit-card, .seg-card").first().waitFor();
         assert.equal(await store.locator(".vs-tile, .fit-card, .seg-card").count(), 20);
-        assert.equal(await store.locator(".vs-feature img, .fit-banner img, .seg-banner img").evaluate(async image => {
+        assert.equal(await store.locator(".shop-banner-image").evaluate(async image => {
           await image.decode();
-          return image.naturalWidth > 0;
+          return image.naturalWidth > 0 &&
+            Math.abs(image.width * image.naturalHeight / image.naturalWidth - image.height) < image.height * 0.01;
         }), true);
+        assert.equal(await store.locator(".shop-banner-carousel").innerText(), "");
+        assert.equal(await store.locator(".shop-banner-carousel").getByRole("button").count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " com rolagem lateral");
         await page.addScriptTag({ content: axe.source });
         assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
@@ -605,8 +608,10 @@ async function ready() {
         await bag.waitFor({ timeout: 500 }).catch(() => {});
       }
       await bag.getByText("Caneca Índigo").waitFor({ timeout: 5000 });
+      await bag.getByRole("radio", { name: "Pix" }).check();
+      await bag.getByRole("radio", { name: "Retirada na loja" }).check();
       await bag.getByRole("button", { name: "Simular pedido" }).click();
-      await bag.getByRole("status").filter({ hasText: "Demonstração. Nenhum pedido foi enviado." }).waitFor();
+      await bag.getByRole("status").filter({ hasText: "Esta é uma loja de demonstração. Nenhum pedido foi enviado." }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/sacola-${width}.png`, fullPage: true});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.close();

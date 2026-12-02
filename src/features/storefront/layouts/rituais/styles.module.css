@@ -1,4 +1,3 @@
-.hero { padding-inline:clamp(1rem,4cqi,5rem); }
 .routines { padding-inline:1rem; }
 .routines :global(.vs-filters) { justify-content:center; }
 .routines button { border-radius:2rem; }
@@ -11,13 +10,7 @@
 .theme :global(.vs-top) { justify-content:center; background:color-mix(in srgb,var(--vs-accent) 6%,white); }
 .theme :global(.vs-top > .vs-search) { max-width:27rem; }
 .theme :global(.vs-tile .vs-price) { border-top:1px solid var(--vs-line); padding-top:.5rem; }
-.beauty { display:grid; grid-template-columns:1.3fr 1fr; margin-block:1rem; background:#f5e7ee; border-radius:1.6rem; overflow:hidden; }
-.beauty img { width:100%; height:100%; max-height:19rem; object-fit:cover; }
-.beauty > div { align-self:center; padding:clamp(1rem,4cqi,3.5rem); text-align:center; }
-.beauty h1 { font-size:clamp(1.65rem,4cqi,3.6rem); margin:.45rem 0 1rem; }
-.beauty p { font-size:.84rem; margin:0; }
 .routines { max-width:37rem; margin:1rem auto; }
 .routines img { border-radius:50% 50% .65rem .65rem; }
 .fragrance { padding:1.4rem; background:#fff; border-radius:1rem; border:1px solid #ecdde4; }
 .fragrance :global(.vs-description) { padding-top:.65rem; margin-top:.4rem; }
-@container (max-width:600px) { .beauty { grid-template-columns:1fr; } .beauty img { max-height:10rem; } }
