@@ -25,6 +25,10 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     grant execute on function auth.jwt() to authenticated;
     insert into auth.users(id,email) values ('${owner}','owner@example.invalid'),('${other}','other@example.invalid');`);
   for (const file of (await readdir("supabase/migrations")).sort()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+  await db.exec("set role anon");
+  assert.equal((await db.query("select katalu_release_marker() as marker")).rows[0].marker,
+    "paid-20261202120007");
+  await db.exec("reset role");
   await db.exec(`insert into stores(id,owner_id,slug,draft,onboarding_step) values
     ('${shop}','${owner}','loja-a','{"name":"Loja A","layout":"editorial"}',6),('${second}','${other}','loja-b','{}',1);
     insert into subscriptions(store_id,provider_id,provider_environment) values('${shop}','sub_test','production');

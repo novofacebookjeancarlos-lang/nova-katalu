@@ -69,6 +69,19 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
+      - name: Conferir migrações pagas no Supabase antes de implantar
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 \
+            -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_release_marker" \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
+            -H 'Content-Type: application/json' \
+            --data '{}')"
+          if [[ "$marker" != '"paid-20261202120007"' ]]; then
+            echo "::error::Migração comercial ausente ou incompatível. Não publicar o Worker."
+            exit 1
+          fi
       - name: Conferir segredos preexistentes do Worker
         shell: bash
         run: |
