@@ -23,6 +23,7 @@ import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiStorefrontQuoteRouteImport } from './routes/api.storefront.quote'
 import { Route as ApiStorefrontCheckoutRouteImport } from './routes/api.storefront.checkout'
 import { Route as ApiStorefrontMpWebhookRouteImport } from './routes/api.storefront.mp-webhook'
+import { Route as ApiStorefrontStatusRouteImport } from './routes/api.storefront.status'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
@@ -105,6 +106,11 @@ const ApiStorefrontMpWebhookRoute = ApiStorefrontMpWebhookRouteImport.update({
   path: '/api/storefront/mp-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStorefrontStatusRoute = ApiStorefrontStatusRouteImport.update({
+  id: '/api/storefront/status',
+  path: '/api/storefront/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMediaRoute = ApiMediaRouteImport.update({
   id: '/api/media',
   path: '/api/media',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
@@ -227,6 +235,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
@@ -256,6 +265,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
     | '/api/storefront/quote'
@@ -283,6 +293,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
     | '/api/storefront/quote'
@@ -310,6 +321,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
     | '/api/storefront/quote'
@@ -342,6 +354,7 @@ export interface RootRouteChildren {
   ApiStorefrontQuoteRoute: typeof ApiStorefrontQuoteRoute
   ApiStorefrontCheckoutRoute: typeof ApiStorefrontCheckoutRoute
   ApiStorefrontMpWebhookRoute: typeof ApiStorefrontMpWebhookRoute
+  ApiStorefrontStatusRoute: typeof ApiStorefrontStatusRoute
   ApiMediaRoute: typeof ApiMediaRoute
   LSlugRoute: typeof LSlugRoute
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
@@ -461,6 +474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStorefrontMpWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/storefront/status': {
+      id: '/api/storefront/status'
+      path: '/api/storefront/status'
+      fullPath: '/api/storefront/status'
+      preLoaderRoute: typeof ApiStorefrontStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/l/$slug': {
       id: '/l/$slug'
       path: '/l/$slug'
@@ -561,6 +581,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStorefrontQuoteRoute: ApiStorefrontQuoteRoute,
   ApiStorefrontCheckoutRoute: ApiStorefrontCheckoutRoute,
   ApiStorefrontMpWebhookRoute: ApiStorefrontMpWebhookRoute,
+  ApiStorefrontStatusRoute: ApiStorefrontStatusRoute,
   ApiMediaRoute: ApiMediaRoute,
   LSlugRoute: LSlugRoute,
   LojaSlugRoute: LojaSlugRouteWithChildren,
