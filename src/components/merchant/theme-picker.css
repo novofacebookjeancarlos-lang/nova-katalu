@@ -1,24 +1,105 @@
-.layout-demo-picker.appearance-options { display: block; }
-.layout-demo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
-  gap: .75rem;
-  margin-bottom: 1rem;
+.layout-demo-picker.appearance-options {
+  display: block;
+  container: theme-picker / inline-size;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.layout-demo-picker > legend { margin-bottom: .7rem; padding: 0; color: #202a3a; font-size: .9rem; }
+.layout-demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+@container theme-picker (min-width: 450px) {
+  .layout-demo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container theme-picker (min-width: 730px) {
+  .layout-demo-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 .layout-demo-option {
   min-width: 0;
-  border: 1px solid #d7deeb;
-  border-radius: .75rem;
+  border: 1px solid #dce3ef;
+  border-radius: .85rem;
+  background: #fff;
   overflow: hidden;
 }
-.layout-demo-option[data-selected=true] { border-color: var(--vt-blue, #245edb); }
-.layout-demo-option label { display: grid; cursor: pointer; }
-.layout-demo-option img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; }
+.layout-demo-option[data-selected=true] {
+  border-color: var(--vt-blue, #245edb);
+  box-shadow: 0 0 0 1px var(--vt-blue, #245edb);
+}
+.layout-demo-option:has(input:focus-visible) { outline: 2px solid var(--vt-blue, #245edb); outline-offset: 3px; }
+.layout-demo-option label { display: grid; margin: 0; cursor: pointer; }
+.layout-demo-option img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+  object-position: top;
+  background: #f1f4f8;
+}
 .layout-demo-option label span {
   display: flex;
   align-items: center;
-  gap: .4rem;
-  padding: .55rem .65rem 0;
+  gap: .5rem;
+  min-height: 40px;
+  padding: .4rem .7rem 0;
+  color: #202a3a;
+  font-size: .9rem;
   font-weight: 650;
 }
-.layout-demo-option a { display: inline-flex; align-items: center; min-height: 44px; margin: 0 .65rem; }
+.layout-demo-option input[type=radio] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--vt-blue, #245edb);
+}
+.layout-demo-option a {
+  display: flex;
+  align-items: center;
+  gap: .28rem;
+  min-height: 44px;
+  padding: 0 .7rem;
+  color: #455873;
+  font-size: .8rem;
+  text-decoration: none;
+}
+.layout-demo-option a:hover { color: #1745a7; text-decoration: underline; }
+.layout-preview-panel { margin-top: 1rem; border: 1px solid #dce3ef; border-radius: .9rem; background: #fff; }
+.layout-preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .45rem .6rem;
+}
+.layout-demo-picker .layout-preview-toolbar button {
+  min-height: 44px;
+  gap: .4rem;
+  padding: .45rem .65rem;
+  border-radius: .6rem;
+  color: #354a66;
+  background: transparent;
+  font-size: .82rem;
+  line-height: 1.25;
+}
+.layout-demo-picker .layout-preview-toolbar button:hover,
+.layout-demo-picker .layout-preview-toolbar button[aria-pressed=true] { color: #1c469f; background: #eaf1ff; }
+.layout-preview-devices { display: none; gap: .15rem; padding: .15rem; border: 1px solid #e2e8f0; border-radius: .7rem; }
+@container theme-picker (min-width: 550px) {
+  .layout-preview-devices { display: flex; }
+}
+.layout-preview-stage { min-width: 0; padding: clamp(.5rem, 2vw, 1.15rem); border-top: 1px solid #e2e8f0; background: #f3f5f9; border-radius: 0 0 .9rem .9rem; }
+.layout-preview-stage .appearance-preview-window {
+  width: 100%;
+  max-height: min(64vh, 640px);
+  margin-inline: auto;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid #d9e1eb;
+  border-radius: .75rem;
+  background: #fff;
+}
+.layout-preview-stage .appearance-preview-window[data-view=mobile] { max-width: 375px; }
+.layout-preview-stage .appearance-preview-window[data-view=desktop] { max-width: none; }
+.layout-preview-stage .appearance-preview-window:focus-visible { outline: 2px solid var(--vt-blue, #245edb); outline-offset: 3px; }

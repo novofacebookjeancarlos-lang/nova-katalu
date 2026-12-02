@@ -42,7 +42,7 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
     </div>
     <div className="vs-tile-body">
       {product.category && <span className="vs-category">{product.category}</span>}
-      <h3>{preview ? <button type="button" onClick={onPreview}>{product.name}</button> : <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>}</h3>
+      <h3>{preview ? <button className="vs-tile-title" type="button" onClick={onPreview}>{product.name}</button> : <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>}</h3>
       <Price product={product} pricing={pricing} installmentLimit={fitness} />
       {(onAdd || contact || onDemoContact) && <div className="vs-actions">
         {onAdd && available && (single ?

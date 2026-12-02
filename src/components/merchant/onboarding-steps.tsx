@@ -8,9 +8,9 @@ export function OnboardingSteps({ theme, saving, update, onNext }: {
   update: (change: Partial<Theme>) => void;
   onNext: () => void;
 }) {
-  return <section className="card shop-settings onboarding-step" aria-labelledby="onboarding-step-title">
+  return <section className="card shop-settings onboarding-step onboarding-layout-step" aria-labelledby="onboarding-step-title">
     <h2 id="onboarding-step-title">Escolha um layout</h2>
-    <p className="remote-onboarding-copy">Veja as demos. Você também pode trocar o layout no painel.</p>
+    <p className="remote-onboarding-copy">Escolha um modelo e confira a prévia da sua loja.</p>
     <ThemePicker theme={theme} update={update} />
     <div className="onboarding-actions">
       <button type="button" disabled={saving} onClick={onNext}>

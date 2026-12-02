@@ -15,11 +15,11 @@
 .theme :global(.vs-top) { border-bottom:3px solid var(--vs-accent); }
 @container (min-width:800px) { .browse aside :global(.vs-filters button) { justify-content:flex-start; } }
 .hero { padding:1rem clamp(1rem,4cqi,4rem) 0; }
-.launch { position:relative; isolation:isolate; min-height:15rem; display:grid; align-items:center; background:#292b21; color:white; overflow:hidden; }
+.launch { position:relative; isolation:isolate; min-height:clamp(10rem,31cqi,17rem); display:grid; align-items:center; background:#292b21; color:white; overflow:hidden; }
 .launch img { position:absolute; z-index:-2; inset:0 0 0 auto; width:70%; height:100%; object-fit:cover; }
 .launch::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#292b21 19%,#292b21f2 39%,transparent 81%); }
 .launch > div { padding:1.6rem; max-width:32rem; }
-.launch h1 { font-size:clamp(1.65rem,4cqi,3.5rem); margin:0; }
+.launch h1 { color:#fff; font-size:clamp(1.65rem,4cqi,3.5rem); margin:0; }
 .launch p { color:#f3f3ed; margin:.55rem 0 1rem; }
 .launch :global(.vs-primary) { background:#fff; color:#292b21; }
 .shoeHead { grid-column:1/-1; border-bottom:1px solid var(--vs-line); }

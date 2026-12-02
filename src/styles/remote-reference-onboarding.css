@@ -138,7 +138,11 @@
   max-width: 570px;
   margin: auto;
 }
-.merchant-workspace[data-onboarding=true] .onboarding-step h2 {
+.merchant-workspace[data-onboarding=true] .onboarding-step.onboarding-layout-step {
+  width: 100%;
+  max-width: 920px;
+}
+.merchant-workspace[data-onboarding=true] .onboarding-step > h2 {
   margin: 0 0 1rem;
   color: var(--ref-ink);
   text-align: center;
@@ -146,6 +150,7 @@
   font-size: clamp(1.65rem, 2.6vw, 2.1rem);
   letter-spacing: -.025em;
 }
+.merchant-workspace[data-onboarding=true] .onboarding-layout-step > h2 { margin-bottom: .55rem; }
 .merchant-workspace[data-onboarding=true] .onboarding-step-meta {
   font-size: .83rem;
   color: var(--ref-muted);

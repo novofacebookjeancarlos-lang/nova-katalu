@@ -17,7 +17,7 @@
 .remote-settings-content .card{background:#fff;border:1px solid #e5eaf2;border-radius:12px;padding:clamp(22px,3vw,35px);margin:0 0 20px}
 .remote-settings-content label{font-size:13px;font-weight:600;color:#536076}
 .remote-settings-content input{min-height:53px;border:1px solid #b9c5d5;border-radius:9px;width:100%;margin-top:8px;padding:12px 15px}
-.remote-settings-content button{border-radius:26px;background:#2e61ed;min-height:47px;padding:11px 27px}
+.remote-settings-content button:not(:where(.vs-store *, .vs-bag *, .layout-preview-toolbar *)){border-radius:26px;background:#2e61ed;min-height:47px;padding:11px 27px}
 .remote-settings-content a{color:#245ce8;font-weight:600}
 .remote-settings-content .card p{color:#59687b;font-size:14px}
 @media(max-width:740px){.remote-settings-layout{display:block}.remote-settings-nav{min-height:0;padding:15px}.remote-settings-brand{padding:0 0 12px;border:0}.remote-settings-nav>p,.remote-settings-return{display:none}.remote-settings-nav nav{display:flex;overflow-x:auto}.remote-settings-nav nav a{white-space:nowrap}.remote-settings-header{padding:20px}.remote-settings-header h1{font-size:23px}.remote-settings-header>span{display:none}.remote-settings-content{padding:20px 15px}}

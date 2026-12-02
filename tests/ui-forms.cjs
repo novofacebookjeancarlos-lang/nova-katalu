@@ -219,6 +219,29 @@ async function ready() {
         assert.equal(railColor, "rgb(23, 60, 152)", "barra lateral precisa manter o azul da referência");
       }
       assert.equal(await page.getByRole("link", { name: /^Ver demo de / }).count(), 5);
+      await page.getByRole("radio", { name: "Tênis", exact: true }).check();
+      await page.getByRole("button", { name: "Ver prévia na minha vitrine" }).click();
+      const onboardingPreview = page.getByRole("region", { name: "Prévia do layout Tênis" });
+      const previewTitle = onboardingPreview.getByRole("heading", { name: "Ateliê Exemplo", exact: true });
+      await previewTitle.waitFor();
+      assert.equal(await previewTitle.evaluate(node => getComputedStyle(node).color), "rgb(255, 255, 255)");
+      const firstTitle = onboardingPreview.locator(".vs-tile-title").first();
+      assert.equal(await firstTitle.evaluate(node => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
+      assert.equal(await page.getByRole("radio", { name: "Tênis", exact: true }).evaluate(node => node.getBoundingClientRect().width), 16);
+      assert.equal(await onboardingPreview.evaluate(node => node.scrollWidth), await onboardingPreview.evaluate(node => node.clientWidth));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      if (process.env.UI_SCREENSHOTS) {
+        await page.locator(".onboarding-layout-step").screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-layout-${width}.png`});
+      }
+      const desktopPreview = page.getByRole("button", { name: "Computador", exact: true });
+      if (await desktopPreview.isVisible()) {
+        await desktopPreview.click();
+        assert.equal(await onboardingPreview.getAttribute("data-view"), "desktop");
+      }
+      await firstTitle.click();
+      await onboardingPreview.getByRole("button", { name: "Voltar à vitrine" }).waitFor();
+      await page.getByRole("button", { name: "Fechar prévia" }).click();
+      assert.equal(await onboardingPreview.count(), 0);
       await page.getByRole("radio", {name: /fitness/i}).check();
       await page.getByRole("button", {name: "Continuar para assinatura"}).click();
       await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();

@@ -190,3 +190,31 @@
 .vs-buy-actions .vs-fitness-quantity label { display:grid; gap:.25rem; min-width:0; }
 .vs-buy-actions .vs-fitness-quantity input { width:6rem; max-width:100%; min-height:44px; text-align:center; }
 .vs-buy-actions .vs-fitness-quantity > button { flex:0 0 44px; width:44px; min-width:44px; padding-inline:0; }
+.vs-store .vs-tile-title {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: .2rem;
+  font: inherit;
+  text-align: start;
+}
+.vs-store .vs-tile-title:hover { text-decoration: underline; }
+.vs-store .vs-navigation { display: grid; gap: .55rem; margin-block: .75rem; }
+.vs-store .vs-search svg { top: 50%; transform: translateY(-50%); pointer-events: none; }
+.vs-store .vs-search input {
+  min-height: 44px;
+  margin: 0;
+  padding: .5rem .75rem .5rem 2.35rem;
+  background: var(--vs-surface);
+  border: 1px solid #8191a4;
+}
+.vs-store .vs-size-filter select {
+  min-height: 44px;
+  padding: .45rem .65rem;
+  border: 1px solid #8191a4;
+  border-radius: .65rem;
+  background: var(--vs-surface);
+}

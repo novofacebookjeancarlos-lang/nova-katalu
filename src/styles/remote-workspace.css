@@ -59,8 +59,8 @@
 .merchant-workspace[data-onboarding=true] .shop-settings{width:min(100%,580px);border:0;box-shadow:none;background:transparent;padding:0;margin:auto}
 .merchant-workspace[data-onboarding=true] .shop-settings>h2{font-size:clamp(26px,3vw,36px);letter-spacing:-.04em;text-align:center;margin:0 0 45px}
 .merchant-workspace[data-onboarding=true] .shop-settings>p{text-align:center;margin-bottom:23px;color:#536175;font-size:14px}
-.merchant-workspace[data-onboarding=true] .shop-settings label{font-size:13px;font-weight:500;color:#505b6c;margin:0 0 18px}
-.merchant-workspace[data-onboarding=true] .shop-settings :is(input:not([type=color]),select){height:57px;width:100%;border-radius:10px;padding:0 17px;border:1px solid #8e97a8;background:#fff;font-size:15px}
+.merchant-workspace[data-onboarding=true] .shop-settings label:not(:where(.vs-store *, .vs-bag *, .layout-demo-picker *)){font-size:13px;font-weight:500;color:#505b6c;margin:0 0 18px}
+.merchant-workspace[data-onboarding=true] .shop-settings :is(input:not([type=color], [type=radio], [type=checkbox]),select):not(:where(.vs-store *, .vs-bag *)){height:57px;width:100%;border-radius:10px;padding:0 17px;border:1px solid #8e97a8;background:#fff;font-size:15px}
 .merchant-workspace[data-onboarding=true] .shop-settings>button{display:flex;margin:42px auto 0;border-radius:28px;padding:10px 32px;min-height:47px}
 .merchant-workspace[data-onboarding=true] .merchant-page-title{display:none}
 @media(max-width:940px){.merchant-workspace[data-onboarding=true]{grid-template-columns:1fr}.merchant-workspace[data-onboarding=true] .merchant-sidebar{padding:0 24px}.merchant-workspace[data-onboarding=true] .merchant-sidebar-header{height:65px;min-height:65px;margin:0}.remote-onboard-rail{padding:8px 0 14px}.remote-onboard-rail h2{display:none}.remote-onboard-step:not(:last-child):before{display:none}.merchant-workspace[data-onboarding=true] .remote-onboard-steps{display:flex;gap:10px}.remote-onboard-step{min-height:40px;font-size:11px;gap:6px;flex:1}.remote-onboard-step span{width:27px;height:27px}.merchant-workspace[data-onboarding=true] .merchant-content-inner{min-height:70dvh}}
