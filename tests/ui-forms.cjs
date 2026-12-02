@@ -225,7 +225,7 @@ async function ready() {
       const previewTitle = onboardingPreview.getByRole("heading", { name: "Ateliê Exemplo", exact: true });
       await previewTitle.waitFor();
       assert.equal(await previewTitle.evaluate(node => getComputedStyle(node).color), "rgb(255, 255, 255)");
-      const firstTitle = onboardingPreview.locator(".vs-tile-title").first();
+      const firstTitle = onboardingPreview.locator(".vs-tile-title, .seg-title-button").first();
       assert.equal(await firstTitle.evaluate(node => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
       assert.equal(await page.getByRole("radio", { name: "Tênis", exact: true }).evaluate(node => node.getBoundingClientRect().width), 16);
       assert.equal(await onboardingPreview.evaluate(node => node.scrollWidth), await onboardingPreview.evaluate(node => node.clientWidth));
@@ -515,10 +515,10 @@ async function ready() {
         ["~sneakers", "Corrida"], ["~rituais", "Perfumaria"],
       ]) {
         await page.goto(base + "/loja/" + slug);
-        const store = page.locator(".vs-store");
-        await store.locator(".vs-tile").first().waitFor();
-        assert.equal(await store.locator(".vs-tile").count(), 20);
-        assert.equal(await store.locator(".vs-feature img").evaluate(async image => {
+        const store = page.locator(".vs-store, .fit-store, .seg-store");
+        await store.locator(".vs-tile, .fit-card, .seg-card").first().waitFor();
+        assert.equal(await store.locator(".vs-tile, .fit-card, .seg-card").count(), 20);
+        assert.equal(await store.locator(".vs-feature img, .fit-banner img, .seg-banner img").evaluate(async image => {
           await image.decode();
           return image.naturalWidth > 0;
         }), true);
@@ -529,17 +529,21 @@ async function ready() {
         const categoryButton = page.getByRole("button", { name: category, exact: true }).or(page.getByRole("button", { name: `Ver categoria ${category}`, exact: true })).first();
         for (let attempt = 0; attempt < 5 && (await categoryButton.getAttribute("aria-pressed")) !== "true"; attempt++) {
           await categoryButton.click();
-          await store.locator(".vs-store-intro").filter({ hasText: "5 produtos" }).waitFor({ timeout: 800 }).catch(() => {});
+          await store.locator(".vs-store-intro, .fit-section-title small, [data-store-count]").filter({ hasText: "5 produtos" }).waitFor({ timeout: 800 }).catch(() => {});
         }
-        assert.equal(await store.locator(".vs-store-intro").innerText(), "5 produtos", slug);
-        assert.equal(await store.locator(".vs-tile").count(), 5);
+        assert.equal(await store.locator(".vs-store-intro, .fit-section-title small, [data-store-count]").innerText(), "5 produtos", slug);
+        assert.equal(await store.locator(".vs-tile, .fit-card, .seg-card").count(), 5);
         if (process.env.UI_SCREENSHOTS && [390, 1440].includes(width)) {
           const folder = process.env.UI_SCREENSHOTS;
           await page.screenshot({path: `${folder}/${slug}-categoria-${width}.png`});
-          await store.locator(".vs-tile h3 a").first().click();
-          await store.locator(".vs-detail h1").waitFor();
+          await store.locator(".vs-tile h3 a, .fit-card h3 a, .seg-card h3 a").first().click();
+          await store.locator(".vs-detail h1, .fit-detail h1, .seg-detail h1").waitFor();
+          const galleryImage = store.locator(".seg-gallery > .seg-photo img, .fit-gallery > .fit-image-frame img, .vs-gallery > .vs-media img").first();
+          assert.equal(await galleryImage.evaluate(async img => { await img.decode(); return getComputedStyle(img).objectFit; }), "contain", slug + " precisa mostrar a foto inteira");
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " produto com rolagem lateral");
+
           await page.screenshot({path: `${folder}/${slug}-produto-${width}.png`});
-          await store.getByRole("button", { name: "Adicionar ao carrinho" }).click();
+          await store.getByRole("button", { name: /^(Adicionar ao carrinho|Comprar)$/ }).click();
           const dialog = page.getByRole("dialog", { name: /Minha sacola/ });
           await dialog.waitFor();
           await page.screenshot({path: `${folder}/${slug}-sacola-${width}.png`});

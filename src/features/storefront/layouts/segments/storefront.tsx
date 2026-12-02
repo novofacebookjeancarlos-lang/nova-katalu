@@ -74,7 +74,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
       {search}
       <div className="seg-header-actions">
         {!currentId&&<button type="button" aria-pressed={onlyFavorites} aria-label="Favoritos" onClick={()=>{setOnlyFavorites(v=>!v);setCategory("");setSize("");setQuery("");}}><Heart size={23}/><span>Favoritos</span></button>}
-        {contact&&<a href={contact} target="_blank" rel="noopener noreferrer"><Phone size={21}/><span>Contato</span></a>}
+        {contact&&<a href={contact} aria-label="Contato da loja" target="_blank" rel="noopener noreferrer"><Phone size={21}/><span>Contato</span></a>}
         {model.purchase.showBag&&onOpenBag&&<button type="button" aria-label={"Sacola, "+cartCount+" itens"} onClick={onOpenBag}><ShoppingBag size={25}/><span>Sacola</span><b className="seg-count">{cartCount}</b></button>}
       </div></div>
     </header>
@@ -83,7 +83,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
     </div></nav>}
     {notice&&<p className="seg-notice" role="status">{notice} <button type="button" onClick={()=>setNotice("")}>Fechar</button></p>}
     {currentId?<div className="seg-content"><Back slug={slug} preview={preview} goBack={()=>setPreviewProduct(undefined)}/>
-      {selected?<SegmentDetail key={selected.id} product={selected} settings={pricing} segment={segment} demo={demo} onAdd={add} phone={phone}/>:<h1>Produto indisponível</h1>}
+      {selected?<SegmentDetail key={selected.id} product={selected} settings={pricing} segment={segment} demo={demo} onAdd={add} phone={phone} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
       {selected&&model.showRelated&&model.products.some(p=>p.id!==selected.id&&p.category===selected.category)&&<section className="seg-listing"><div className="seg-list-head"><h2>Você também pode gostar</h2></div><div className="seg-grid">{model.products.filter(p=>p.id!==selected.id&&p.category===selected.category).slice(0,4).map(card)}</div></section>}
     </div>:<>{order.map(id=><div key={id}>{sections[id]}</div>)}{browsing&&!order.includes("products")&&listing}</>}
     <footer className="seg-footer"><strong>{theme.name}</strong>{contact&&<a href={contact} target="_blank" rel="noopener noreferrer">Fale conosco</a>}{!preview&&<BrandLink href={brand.website} className="katalu-store-credit"/>}</footer>
