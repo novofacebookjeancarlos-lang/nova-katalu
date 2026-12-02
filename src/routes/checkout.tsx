@@ -151,7 +151,9 @@ function MerchantPlan() {
 
   const selected = overview?.plans.find(plan => plan.id === overview.store?.mode);
   const canStart = !!overview?.store && overview.store.onboardingStep >= 6 &&
-    selected?.available && canChoosePlan(overview);
+    selected?.available && overview.store.mode === "catalog" &&
+    (!overview.subscription || (overview.subscription.status === "pending" &&
+      !overview.subscription.hasProvider && !overview.subscription.paidUntil));
   return <RemoteSettingsShell title="Meu plano"
     subtitle="Consulte sua assinatura, as mensalidades e as opções disponíveis para sua loja.">
     <div className="my-plan-page">
