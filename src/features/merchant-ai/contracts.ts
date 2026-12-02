@@ -14,12 +14,12 @@ export const modelReply=z.object({
  name:name.nullable(),description:z.string().max(3000).nullable(),price_cents:money.nullable(),
  category:z.string().max(100).nullable(),variants:z.array(variant).max(30)
 }).strict();
-export type Proposal=
+export type Proposal=(
  | {action:"update_product";target_id:string;name:string|null;description:string|null;price_cents:number|null;visible:boolean|null}
  | {action:"adjust_stock";target_id:string;stock_delta:number;reason:string}
  | {action:"confirm_order"|"cancel_order";target_id:string}
  | {action:"create_category";name:string}
- | {action:"create_product";name:string;description:string;category:string|null;price_cents:number;variants:{label:string;stock:number;price_cents:number|null;attributes:Record<string,string>}[]};
+ | {action:"create_product";name:string;description:string;category:string|null;price_cents:number;variants:{label:string;stock:number;price_cents:number|null;attributes:Record<string,string>}[]}) & {target_label?:string;expected?:Record<string,unknown>};
 export function parseProposal(raw:unknown):{reply:string;proposal:Proposal|null} {
  const r=modelReply.parse(raw);
  if(r.action==="none")return {reply:r.reply,proposal:null};
