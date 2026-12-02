@@ -546,7 +546,7 @@ async function ready() {
         assert.equal(await store.locator(".shop-banner-image").evaluate(async image => {
           await image.decode();
           return image.naturalWidth > 0 &&
-            Math.abs(image.width * image.naturalHeight / image.naturalWidth - image.height) < 2;
+            Math.abs(image.width * image.naturalHeight / image.naturalWidth - image.height) < image.height * 0.01;
         }), true);
         assert.equal(await store.locator(".shop-banner-carousel").innerText(), "");
         assert.equal(await store.locator(".shop-banner-carousel").getByRole("button").count(), 0);

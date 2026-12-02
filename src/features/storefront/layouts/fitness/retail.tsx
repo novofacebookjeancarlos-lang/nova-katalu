@@ -151,6 +151,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
         {model.purchase.showBag && onOpenBag && <button type="button" className="fit-bag-button" onClick={onOpenBag} aria-label={"Carrinho, "+cartCount+" itens"}><ShoppingCart size={29}/><span className="fit-bag-count">{cartCount}</span></button>}
       </div>
     </div></header>
+    {!currentId && !preview && <h1 className="storefront-page-heading">{theme.name}</h1>}
     {!currentId && settings?.showCategories !== false && sectionEnabled("categories") && !!model.categories.length && <nav className="fit-nav" aria-label="Categorias"><div className="fit-nav-inner">
       <button type="button" className="fit-all" aria-pressed={!category && !onlyFavorites} onClick={() => {setCategory("");setOnlyFavorites(false);}}><Menu size={23}/> CATEGORIAS</button>
       {model.categories.map(name => <button type="button" key={name} aria-pressed={category===name} onClick={() => {setCategory(name);setOnlyFavorites(false);}}>{name}</button>)}
