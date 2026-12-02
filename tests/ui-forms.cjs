@@ -174,7 +174,7 @@ async function ready() {
       await page.getByRole("heading", { name: "Comece pelo seu catálogo" }).waitFor();
       const brand = page.getByRole("textbox", { name: "Nome da sua marca" });
       await brand.fill("Ateliê Aurora");
-      await page.getByText("/loja/atelie-aurora").waitFor();
+      await page.getByText("https://atelie-aurora.kataluu.com.br/").waitFor();
       assert.equal(await page.getByRole("button", { name: "Continuar a configuração" }).isEnabled(), true);
       await page.getByRole("button", { name: "Continuar a configuração" }).click();
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
