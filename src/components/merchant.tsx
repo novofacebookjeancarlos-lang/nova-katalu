@@ -4,24 +4,27 @@ import { ExternalLink, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
 import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
-import { subscriptionAllowsAccess } from "../features/platform-subscription/access-status";
+import { betaAllowsAccess, subscriptionAllowsAccess, type BetaGrant } from "../features/platform-subscription/access-status";
 
 type Subscription = { store_id: string; status: string; paid_until: string | null };
+type ShopGrant = BetaGrant & { store_id: string };
 export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean }) {
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<Shop[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [grants, setGrants] = useState<ShopGrant[]>([]);
   const [message, setMessage] = useState("");
   const load = useCallback(async () => {
-    const [shopList, billing] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until")]);
-    setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []);
-    if (shopList.error ?? billing.error) setMessage((shopList.error ?? billing.error)?.message ?? "");
+    const [shopList, billing, beta] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until"), db.from("beta_access_grants").select("store_id,valid_from,valid_until,revoked_at").eq("owner_id",user)]);
+    setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []); setGrants(beta.data ?? []);
+    if (shopList.error ?? billing.error ?? beta.error) setMessage((shopList.error ?? billing.error ?? beta.error)?.message ?? "");
     setLoading(false);
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);
   const store = stores[0];
   const subscription = subscriptions.find(item => item.store_id === store?.id);
-  const active = !store?.suspended_at && subscriptionAllowsAccess(subscription);
+  const active = !store?.suspended_at && (subscriptionAllowsAccess(subscription) ||
+    betaAllowsAccess(grants.find(item => item.store_id === store?.id)));
   const ready = active && store?.onboarding_step === 7;
   // O rascunho do catálogo é configurado antes da assinatura. Publicação
   // continua condicionada ao pagamento confirmado no banco.
