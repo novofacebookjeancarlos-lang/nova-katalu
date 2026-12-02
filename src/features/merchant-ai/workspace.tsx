@@ -5,7 +5,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags} from "lucide-react";
 import {AnimatedBackground} from "../../ui/vitrina/motion/animated-background";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
-import {centsBRL,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState} from "./contracts";
+import {centsBRL,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState,type HistoryPage} from "./contracts";
 import "./workspace.css";
 
 import {aiToken as token,aiRequest} from "./client";
@@ -29,40 +29,58 @@ function ProposalCard({proposal,applied,busy,onConfirm}:{proposal:Proposal;appli
   {applied?<p className="ai-success"><CheckCircle2 size={17}/> Cadastro concluído.</p>:<><p>Confira os dados. Nada será cadastrado sem sua confirmação.</p><RippleButton type="button" disabled={busy} onClick={onConfirm}>{product?"Confirmar cadastro do produto oculto":"Confirmar criação da categoria"}</RippleButton></>}
  </section>;
 }
-export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;onApplied:(purpose?:Purpose)=>void|Promise<void>}){
+type WorkspaceProps={db:SupabaseClient;shop:string;onApplied:(purpose?:Purpose)=>void|Promise<void>};
+export function AIWorkspace(props:WorkspaceProps){return <ShopAIWorkspace key={props.shop} {...props}/>;}
+function mergeTurns(...pages:Turn[][]){
+ const unique=new Map<string,Turn>();
+ for(const page of pages)for(const turn of page)unique.set(turn.id,turn);
+ return [...unique.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
+}
+function ShopAIWorkspace({db,shop,onApplied}:WorkspaceProps){
  const [data,setData]=useState<WorkspaceState>(),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [mode,setMode]=useState<Mode>("assistant"),[purpose,setPurpose]=useState<Purpose>("banner");
  const [conversation,setConversation]=useState<string>(()=>crypto.randomUUID());
  const [prompt,setPrompt]=useState(""),[busy,setBusy]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[gallery,setGallery]=useState(false);
  const [pending,setPending]=useState<string>();
+ const [archive,setArchive]=useState<Turn[]>([]),[olderHasMore,setOlderHasMore]=useState<boolean>(),[historyBusy,setHistoryBusy]=useState(false);
+ const acceptState=useCallback((next:WorkspaceState)=>{setData(next);setArchive(prev=>mergeTurns(prev,next.turns));},[]);
  const live=useRef<HTMLDivElement>(null),running=useRef(false);
- const refresh=useCallback(async()=>{try{setData(await call(db,{op:"state",shop}));setError("");}catch(e){setError(userErrorMessage(e,"Não foi possível consultar a Katálu IA. Tente novamente."));}finally{setLoading(false);}},[db,shop]);
+ const refresh=useCallback(async()=>{try{acceptState(await call(db,{op:"state",shop}));setError("");}catch(e){setError(userErrorMessage(e,"Não foi possível consultar a Katálu IA. Tente novamente."));}finally{setLoading(false);}},[db,shop,acceptState]);
  useEffect(()=>{void refresh();},[refresh]);
- const turns=data?.turns??[];
+ const turns=archive;
+ const hasMore=olderHasMore??data?.history_has_more??false;
+ async function loadOlder(){
+  const first=turns[0];if(!first||!hasMore||running.current)return;
+  running.current=true;setHistoryBusy(true);setError("");
+  try{const page=await aiRequest<HistoryPage>(db,{op:"history",shop,before:{created_at:first.created_at,id:first.id}});setArchive(prev=>mergeTurns(page.turns,prev));setOlderHasMore(page.history_has_more);}
+  catch(e){setError(userErrorMessage(e,"Não foi possível carregar o histórico anterior."));}
+  finally{running.current=false;setHistoryBusy(false);}
+ }
  const visible=turns.filter(t=>t.conversation_id===conversation);
  const reserved=turns.some(t=>t.state==="reserved");
  useEffect(()=>{live.current?.scrollTo({top:live.current.scrollHeight,behavior:"auto"});},[data,conversation,pending,gallery]);
  function newConversation(next:Mode=mode){setMode(next);setConversation(crypto.randomUUID());setPrompt("");setGallery(false);setHistoryOpen(false);setError("");}
- const conversations=Array.from(new Map(turns.map(t=>[t.conversation_id,t])).values()).reverse();
+ const conversations=Array.from(new Map([...turns].reverse().map(t=>[t.conversation_id,t])).values());
+ const moreHistory=hasMore&&<button type="button" className="ai-gallery-link ai-history-more" disabled={busy||historyBusy} onClick={()=>void loadOlder()}>{historyBusy?"Carregando histórico…":"Carregar histórico anterior"}</button>;
  async function send(event:FormEvent){
   event.preventDefault();
   const value=prompt.trim();if(!value||running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setPending(value);setError("");
-  try{const result=await call(db,{op:"send",shop,id:crypto.randomUUID(),conversation,mode,purpose:mode==="assistant"?"chat":purpose,prompt:value});setData(result);setPrompt("");}
+  try{const result=await call(db,{op:"send",shop,id:crypto.randomUUID(),conversation,mode,purpose:mode==="assistant"?"chat":purpose,prompt:value});acceptState(result);setPrompt("");}
   catch(e){await refresh();setError(userErrorMessage(e,"Não foi possível enviar a mensagem. Tente novamente."));}
   finally{setPending(undefined);running.current=false;setBusy(false);}
  }
  async function confirm(turn:Turn){
   if(running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setError("");
-  try{setData(await call(db,{op:"confirm",shop,id:turn.id}));await onApplied();}
+  try{acceptState(await call(db,{op:"confirm",shop,id:turn.id}));setArchive(prev=>prev.map(t=>t.id===turn.id?{...t,applied_at:t.applied_at??new Date().toISOString()}:t));await onApplied();}
   catch(e){setError(userErrorMessage(e,"Não foi possível concluir o cadastro. Confira os dados e tente novamente."));}
   finally{running.current=false;setBusy(false);}
  }
  async function applyImage(t:Turn,target:string){
   if(running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setError("");
-  try{setData(await call(db,{op:"apply_image",shop,id:t.id,target}));await onApplied(t.purpose);}
+  try{acceptState(await call(db,{op:"apply_image",shop,id:t.id,target}));await onApplied(t.purpose);}
   catch(e){setError(userErrorMessage(e,"Não foi possível aplicar a imagem. Confira o destino."));}
   finally{running.current=false;setBusy(false);}
  }
@@ -71,7 +89,7 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
   <aside className="ai-history" data-open={historyOpen} aria-label="Histórico de conversas">
    <div className="ai-history-top"><span className="ai-mark"><Sparkles size={22}/></span><strong>Katálu IA</strong><button className="ai-mobile-close" type="button" onClick={()=>setHistoryOpen(false)} aria-label="Fechar histórico">×</button></div>
    <RippleButton className="ai-new" type="button" disabled={busy} onClick={()=>newConversation()}><Plus size={17}/> Nova conversa</RippleButton>
-   <div className="ai-history-list"><small>CONVERSAS RECENTES</small>{conversations.length?conversations.map(t=><button type="button" disabled={busy} key={t.conversation_id} aria-current={!gallery&&conversation===t.conversation_id?"page":undefined} onClick={()=>{setMode(t.mode);setConversation(t.conversation_id);setGallery(false);setHistoryOpen(false);setPrompt("");setError("");}}>{t.mode==="studio"?<ImageIcon size={16}/>:<MessageSquare size={16}/>}<span>{t.prompt}</span></button>):<p>Nenhuma conversa ainda.</p>}</div>
+   <div className="ai-history-list"><small>CONVERSAS RECENTES</small>{conversations.length?conversations.map(t=><button type="button" disabled={busy} key={t.conversation_id} aria-current={!gallery&&conversation===t.conversation_id?"page":undefined} onClick={()=>{setMode(t.mode);setConversation(t.conversation_id);setGallery(false);setHistoryOpen(false);setPrompt("");setError("");}}>{t.mode==="studio"?<ImageIcon size={16}/>:<MessageSquare size={16}/>}<span>{t.prompt}</span></button>):<p>Nenhuma conversa ainda.</p>}{moreHistory}</div>
    <button type="button" className="ai-gallery-link" disabled={busy} aria-pressed={gallery} onClick={()=>{setGallery(true);setHistoryOpen(false);}}><ImageIcon size={18}/> Minha galeria</button>
    <div className="ai-private">Histórico exclusivo da sua loja.</div>
   </aside>
@@ -85,7 +103,7 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
    {reserved&&<div className="ai-notice" role="status"><Clock3 size={18}/> Existe uma solicitação em processamento ou conciliação. Atualize o histórico antes de continuar.</div>}
    {error&&<div className="ai-error" role="alert">{error} <button type="button" disabled={busy} onClick={()=>void refresh()}>Atualizar</button></div>}
    <div className="ai-stream" ref={live} aria-busy={loading||busy} aria-label={gallery?"Galeria de imagens":"Conversa"}>
-    {loading?<div className="ai-welcome" role="status">Carregando seu espaço de IA…</div>:gallery?<div className="ai-gallery"><h2>Minhas imagens</h2><p>Artes geradas para a sua loja.</p><div>{turns.filter(t=>t.has_image).map(t=><article key={t.id}><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}<p>{t.prompt}</p></article>)}</div>{!turns.some(t=>t.has_image)&&<p>As imagens geradas aparecerão aqui.</p>}</div>:<>
+    {loading?<div className="ai-welcome" role="status">Carregando seu espaço de IA…</div>:gallery?<div className="ai-gallery"><h2>Minhas imagens</h2><p>Artes geradas para a sua loja.</p><div>{turns.filter(t=>t.has_image).map(t=><article key={t.id}><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}<p>{t.prompt}</p></article>)}</div>{!turns.some(t=>t.has_image)&&<p>As imagens geradas aparecerão aqui.</p>}{moreHistory}</div>:<>
      {!visible.length&&!pending&&<div className="ai-welcome"><span className="ai-welcome-mark"><Sparkles size={33}/></span><h2>{mode==="assistant"?"O que vamos fazer na sua loja hoje?":"Vamos criar algo para sua vitrine?"}</h2><p>{mode==="assistant"?"Peça para preparar um produto ou categoria. Você aprova antes de cadastrar.":"Descreva uma arte para seu banner, categoria ou produto."}</p><div className="ai-suggestions">{(mode==="assistant"?["Cadastre uma camiseta por R$ 79,90","Crie a categoria Lançamentos"]:["Crie um banner de lançamento","Crie uma imagem para minha categoria"]).map(value=><button key={value} type="button" disabled={!data?.enabled||busy} onClick={()=>setPrompt(value)}>{value}</button>)}</div></div>}
      {visible.map(t=><article key={t.id} className="ai-turn"><div className="ai-user">{t.prompt}</div><div className="ai-assistant"><span className="ai-avatar"><Sparkles size={18}/></span><div className="ai-reply">{t.state==="complete"?<><p>{t.reply}</p>{t.has_image&&<><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}</>}{t.proposal&&<ProposalCard proposal={t.proposal} applied={!!t.applied_at} busy={busy||reserved||!data?.enabled} onConfirm={()=>void confirm(t)}/>}</>:<p>{t.state==="failed"?"Não foi possível concluir esta solicitação.":"Solicitação em processamento ou conciliação."}</p>}</div></div></article>)}
      {pending&&<div className="ai-turn"><div className="ai-user">{pending}</div><p className="ai-thinking" role="status"><Sparkles size={17}/> {mode==="studio"?"Criando sua imagem…":"Preparando resposta…"}</p></div>}
@@ -93,8 +111,8 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
    </div>
    {!gallery&&<form className="ai-composer" onSubmit={send}>
     {mode==="studio"&&<div className="ai-purpose" role="group" aria-label="Tipo de imagem">{([{id:"banner",label:"Banner 8:3"},{id:"category",label:"Categoria 1:1"},{id:"product",label:"Produto 1:1"}] as const).map(p=><button key={p.id} type="button" aria-pressed={purpose===p.id} disabled={busy} onClick={()=>setPurpose(p.id)}>{p.label}</button>)}</div>}
-    <label className="sr-only" htmlFor="ai-prompt">Mensagem para a Katálu IA</label><textarea id="ai-prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={mode==="assistant"?"Descreva a tarefa que deseja realizar…":"Descreva a imagem que deseja criar…"} rows={2} maxLength={3000} disabled={!data?.enabled||busy||reserved} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
-    <div className="ai-composer-footer"><small>{mode==="assistant"?"Confira os dados antes de confirmar.":"A imagem é salva na sua galeria privada."}</small><RippleButton type="submit" aria-label="Enviar mensagem" disabled={!data?.enabled||busy||reserved||!prompt.trim()}><ArrowUp size={21}/></RippleButton></div>
+    <label className="sr-only" htmlFor="ai-prompt">Mensagem para a Katálu IA</label><textarea id="ai-prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={mode==="assistant"?"Descreva a tarefa que deseja realizar…":"Descreva a imagem que deseja criar…"} rows={2} maxLength={3000} disabled={!data?.enabled||busy||reserved||historyBusy} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
+    <div className="ai-composer-footer"><small>{mode==="assistant"?"Confira os dados antes de confirmar.":"A imagem é salva na sua galeria privada."}</small><RippleButton type="submit" aria-label="Enviar mensagem" disabled={!data?.enabled||busy||reserved||historyBusy||!prompt.trim()}><ArrowUp size={21}/></RippleButton></div>
    </form>}
    <footer className="ai-footer">A IA pode cometer erros. Revise os dados e as artes. Não compartilhe senhas ou dados sensíveis.</footer>
   </div>
