@@ -368,7 +368,7 @@ async function ready() {
         const store = page.locator(".vs-store");
         await store.locator(".vs-tile").first().waitFor();
         assert.equal(await store.locator(".vs-tile").count(), 20);
-        assert.equal(await store.locator(".vs-campaign img").evaluate(async image => {
+        assert.equal(await store.locator(".vs-feature img").evaluate(async image => {
           await image.decode();
           return image.naturalWidth > 0;
         }), true);
@@ -376,7 +376,7 @@ async function ready() {
         await page.addScriptTag({ content: axe.source });
         assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
         if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${slug}-${width}.png`});
-        const categoryButton = page.getByRole("button", { name: category, exact: true });
+        const categoryButton = page.getByRole("button", { name: category, exact: true }).or(page.getByRole("button", { name: `Ver categoria ${category}`, exact: true })).first();
         for (let attempt = 0; attempt < 5 && (await categoryButton.getAttribute("aria-pressed")) !== "true"; attempt++) {
           await categoryButton.click();
           await store.locator(".vs-store-intro").filter({ hasText: "5 produtos" }).waitFor({ timeout: 800 }).catch(() => {});

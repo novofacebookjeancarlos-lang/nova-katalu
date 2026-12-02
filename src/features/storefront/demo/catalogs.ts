@@ -38,6 +38,14 @@ export const storeDemos: Demo[] = [
   ] },
 ];
 
+const demoDescriptions: Record<LayoutId, string[]> = {
+  geral: ["Peças para servir e arrumar a mesa no dia a dia.", "Objetos para organizar a mesa de trabalho.", "Acessórios para levar na bolsa, na mochila ou no carro.", "Itens para presentear e decorar a casa."],
+  colecoes: ["Use com alfaiataria ou jeans. Compare os tamanhos disponíveis antes de escolher.", "Combine com as blusas da coleção. Confira a numeração disponível.", "Combine com sandália baixa durante o dia ou acessórios para sair à noite.", "Combine com peças claras e texturas naturais da coleção."],
+  fitness: ["Escolha a apresentação disponível antes de adicionar à sacola. Produto demonstrativo.", "Compare as apresentações da vitrine. Produto demonstrativo.", "Confira os sabores e formatos no catálogo de demonstração.", "Acessórios e snacks da seleção de treino, com disponibilidade indicada na vitrine."],
+  sneakers: ["Modelo casual para combinar com jeans e roupas do dia a dia. Confira os números disponíveis.", "Linha de corrida com numeração selecionável na vitrine.", "Seleção de modelos para treino. Confira o tamanho antes de adicionar à sacola.", "Tênis da linha skate com as numerações disponíveis acima."],
+  rituais: ["Seleção de séruns para a rotina de cuidados. Confira o volume disponível.", "Cuidados para a rotina de hidratação. Confira a apresentação disponível.", "Explore as tonalidades da coleção e confira a apresentação.", "Compare os tamanhos disponíveis para experimentar ou presentear."],
+};
+
 export function getStoreDemo(slug: string): Catalog | undefined {
   const target = slug === "demonstracao" ? "~geral" : slug;
   const demo = storeDemos.find(item => item.slug === target);
@@ -48,10 +56,10 @@ export function getStoreDemo(slug: string): Catalog | undefined {
     const price = category.price + index * 1000;
     return {
       id, name, category: category.name,
-      description: `${name} faz parte da seleção de ${category.name.toLocaleLowerCase("pt-BR")} da ${demo.name}.`,
+      description: demoDescriptions[demo.layout][group],
       price_cents: price, sale_price_cents: index % 2 === 0 ? price - 1500 : null,
       photos: [`${base}-${group + 1}-${index + 1}.webp`],
-      variants: category.options.map((label, i) => ({ id: `${id}-${i + 1}`, label, stock: 5 + i, price_cents: null })),
+      variants: category.options.map((label, i) => ({ id: `${id}-${i + 1}`, label, stock: demo.layout === "sneakers" && (index + i) % 7 === 6 ? 0 : 5 + i, price_cents: null })),
     };
   }));
   return {
