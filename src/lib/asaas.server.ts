@@ -42,6 +42,26 @@ const outcomes: Record<string, string> = {
   RECEIVED: "paid", CONFIRMED: "paid", RECEIVED_IN_CASH: "paid",
   REFUNDED: "reversed", CHARGEBACK_REQUESTED: "reversed", CHARGEBACK_DISPUTE: "reversed", DELETED: "canceled",
 };
+export async function isPlatformCharge(subscription: string): Promise<boolean> {
+  const db = adminDb();
+  const { data, error } = await db.from("subscriptions").select("store_id")
+    .eq("provider_id", subscription).maybeSingle();
+  if (error) throw error;
+  if (data) return true;
+
+  const remote = await asaas<{ externalReference?: string; customer?: string }>(
+    `/subscriptions/${encodeURIComponent(subscription)}`,
+  );
+  const reference = /^vitrina-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
+  if (!reference || !remote.customer) return false;
+  const { data: local, error: localError } = await db.from("subscriptions").select("provider_id")
+    .eq("store_id", reference[1]).eq("customer_ref", remote.customer).maybeSingle();
+  if (localError) throw localError;
+  // An event can arrive before checkout saves the Asaas subscription ID. Retry that event.
+  if (local && !local.provider_id) throw new Error("Assinatura do Asaas aguardando vínculo.");
+  return local?.provider_id === subscription;
+}
+
 export function mapStatus(status: string) {
   return outcomes[status];
 }
