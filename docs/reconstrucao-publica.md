@@ -32,3 +32,6 @@ Etapas reais de escolha de layout e ativação ganharam indicadores, feedback de
 
 ## Cobertura e documentos gerais
 Sincronizados os ajustes de testes da etapa 2 (financeiro e prévia de calçados). Incluída cobertura da ampliação real nas cinco demos em desktop e celular, com foto ativa, setas, Escape e retorno de foco. Políticas individuais restauram foco no botão original. Documentos gerais receberam shell responsivo e navegação, mas o texto de homologação permanece exatamente o existente. Conteúdo comercial é pendência explícita, não substituída por texto jurídico inventado. CI integral pendente.
+
+## Integração final
+Control integrado em main no commit b3422e8. Merge de main na branch pública preserva as correções de testes e o workflow; a asserção de nome na prévia passa a verificar a marca real (.seg-logo). Homologação habilitada para a branch pública, com os mesmos gates. Nenhum teste removido. Validação integral e produção ainda não confirmadas.

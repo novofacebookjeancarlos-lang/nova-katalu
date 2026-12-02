@@ -149,6 +149,21 @@ async function ready() {
       assert.equal(registryReads, readsBeforeDenial);
       assert.equal(metricsReads, metricsBeforeDenial, "RPC global não pode ser chamada sem papel admin");
       await page.close();
+      const guest=await browser.newPage({viewport:{width,height:900}});
+      let rejected=0;
+      await guest.route("https://vitrina-test.supabase.co/**",route=>{const path=new URL(route.request().url()).pathname;if(path.endsWith("/token")){rejected++;return route.fulfill({status:400,json:{error_code:"invalid_credentials",msg:"Invalid login credentials"}});}return route.fulfill({json:{}});});
+      await guest.goto(base+"/control");
+      await guest.getByRole("heading",{name:"Entrar no Control",exact:true}).waitFor();
+      await guest.getByLabel("E-mail administrativo",{exact:true}).fill("admin@example.test");
+      await guest.getByLabel("Senha",{exact:true}).fill("invalid-demo-password");
+      await guest.getByRole("button",{name:"Mostrar senha",exact:true}).click();
+      assert.equal(await guest.getByLabel("Senha",{exact:true}).getAttribute("type"),"text");
+      await guest.getByRole("button",{name:"Entrar no Control",exact:true}).click();
+      await guest.getByRole("alert").filter({hasText:"Confira suas credenciais"}).waitFor();
+      assert.equal(rejected,1);
+      assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(process.env.CONTROL_SCREENSHOTS)await guest.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-login-${width}.png`,fullPage:true});
+      await guest.close();
       console.log(`Control ${width}px: navegação, acessibilidade, busca, suspensão, auditoria e acesso negado`);
     }
   } finally {

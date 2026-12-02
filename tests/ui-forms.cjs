@@ -395,7 +395,7 @@ async function ready() {
       await sneakerPreview.getByText("Vaso",{exact:true}).waitFor();
       assert.equal(await sneakerPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
-      await preview.getByRole("heading", { name: "Nova vitrine", exact: true }).waitFor();
+      await sneakerPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))), []);
       for (const [path, label] of [
