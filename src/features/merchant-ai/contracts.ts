@@ -9,16 +9,32 @@ const name=z.string().trim().min(1).max(120);
 const variant=z.object({label:name,stock:z.number().int().min(0).max(1000000),price_cents:money.nullable(),color:z.string().max(40).nullable(),size:z.string().max(40).nullable()}).strict();
 export const modelReply=z.object({
  reply:z.string().min(1).max(10000),
- action:z.enum(["none","create_category","create_product"]),
+ action:z.enum(["none","create_category","create_product","update_product","adjust_stock","confirm_order","cancel_order"]),
+ target_id:uuid.nullable().optional(),stock_delta:z.number().int().min(-1000000).max(1000000).nullable().optional(),visible:z.boolean().nullable().optional(),reason:z.string().trim().min(1).max(160).nullable().optional(),
  name:name.nullable(),description:z.string().max(3000).nullable(),price_cents:money.nullable(),
  category:z.string().max(100).nullable(),variants:z.array(variant).max(30)
 }).strict();
 export type Proposal=
+ | {action:"update_product";target_id:string;name:string|null;description:string|null;price_cents:number|null;visible:boolean|null}
+ | {action:"adjust_stock";target_id:string;stock_delta:number;reason:string}
+ | {action:"confirm_order"|"cancel_order";target_id:string}
  | {action:"create_category";name:string}
  | {action:"create_product";name:string;description:string;category:string|null;price_cents:number;variants:{label:string;stock:number;price_cents:number|null;attributes:Record<string,string>}[]};
 export function parseProposal(raw:unknown):{reply:string;proposal:Proposal|null} {
  const r=modelReply.parse(raw);
  if(r.action==="none")return {reply:r.reply,proposal:null};
+ if(r.action==="update_product"){
+  if(!r.target_id||[r.name,r.description,r.price_cents,r.visible??null].every(v=>v===null))throw Error("Invalid update");
+  return {reply:r.reply,proposal:{action:r.action,target_id:r.target_id,name:r.name,description:r.description,price_cents:r.price_cents,visible:r.visible??null}};
+ }
+ if(r.action==="adjust_stock"){
+  if(!r.target_id||!r.stock_delta||!r.reason)throw Error("Invalid stock adjustment");
+  return {reply:r.reply,proposal:{action:r.action,target_id:r.target_id,stock_delta:r.stock_delta,reason:r.reason}};
+ }
+ if(r.action==="confirm_order"||r.action==="cancel_order"){
+  if(!r.target_id)throw Error("Invalid order");
+  return {reply:r.reply,proposal:{action:r.action,target_id:r.target_id}};
+ }
  if(!r.name)throw new Error("Invalid proposal");
  if(r.action==="create_category"){
    if(r.name.length>100)throw new Error("Invalid category");
