@@ -22,3 +22,6 @@ Conta e checkout da assinatura passam ao shell compartilhado, mantendo fluxos de
 
 ## Commit 4 — Acesso e início do onboarding
 Novo shell visual de login/cadastro/recuperação e criação inicial da marca, sem utilizar a classe antiga access-workspace. CSS substituído; ilustração usa imagens de demonstração existentes. Autenticação, confirmação de e-mail, criação de loja e validações preservadas. Teste de seleção do novo shell atualizado, mantendo verificações de cor, tipografia, overflow e acessibilidade. Etapas posteriores do onboarding continuam pendentes.
+
+## Commit 5 — Isolamento de prévias
+Falha preexistente observada no CI da main (run 46934763777, teste ui-forms linha 227: título da prévia Tênis escuro em vez de branco). Estilos genéricos administrativos excluem descendentes de vitrines antigas e novas. A correção ainda requer execução dos testes; nenhuma alteração em layouts públicos.

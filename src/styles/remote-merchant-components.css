@@ -2,14 +2,14 @@
    Applied to commerce forms without changing underlying business operations. */
 .merchant-content .merchant-heading{gap:14px}
 .merchant-content .merchant-heading a{color:#255ce6;font-size:13px;text-decoration:none}
-.merchant-content :is(h1,h2,h3):not(:where(.vs-store *, .vs-bag *)){color:#202a3a}
-button:where(.merchant-content *):not(:where(.vs-store *, .vs-bag *, .layout-preview-toolbar *)){transition:background-color .15s ease,border-color .15s ease;color:#fff;background:#2962ed;border-radius:9px;font-weight:600}
-.merchant-content button:disabled{opacity:.6;cursor:not-allowed}
+.merchant-content :is(h1,h2,h3):not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)){color:#202a3a}
+button:where(.merchant-content *):not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *, .layout-preview-toolbar *)){transition:background-color .15s ease,border-color .15s ease;color:#fff;background:#2962ed;border-radius:9px;font-weight:600}
+.merchant-content button:not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)):disabled{opacity:.6;cursor:not-allowed}
 .merchant-content :is(.kat-outline,.merchant-icon,.merchant-back,.appearance-quiet){background:#fff;color:#45546a;border:1px solid #d7dfeb;box-shadow:none}
 .merchant-content :is(.kat-outline,.merchant-icon,.merchant-back):hover{background:#f1f5fd;color:#255ce6}
-.merchant-content :is(input,select,textarea):not([type=checkbox],[type=radio],[type=color]){border:1px solid #b7c2d1;border-radius:8px;background:#fff;color:#202a3a;min-height:46px;outline-offset:2px}
-.merchant-content :is(input,select,textarea):focus-visible{border-color:#2962ed;box-shadow:0 0 0 3px #eaf0ff}
-.merchant-content label{font-size:13px;color:#526175;font-weight:600}
+.merchant-content :is(input,select,textarea):not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)):not([type=checkbox],[type=radio],[type=color]){border:1px solid #b7c2d1;border-radius:8px;background:#fff;color:#202a3a;min-height:46px;outline-offset:2px}
+.merchant-content :is(input,select,textarea):not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)):focus-visible{border-color:#2962ed;box-shadow:0 0 0 3px #eaf0ff}
+.merchant-content label:not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)){font-size:13px;color:#526175;font-weight:600}
 .merchant-content :is(.product-table-panel,.appearance-card,.product-editor-section,.merchant-categories,.card){box-shadow:none}
 .merchant-content .product-table-panel{overflow:hidden;background:#fff}
 .merchant-content .product-status-tabs{border-bottom:1px solid #e5eaf1;gap:3px;margin-bottom:16px;padding:0 6px}

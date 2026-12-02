@@ -46,21 +46,21 @@
   -webkit-font-smoothing: antialiased;
 }
 :is(.access-workspace, .merchant-workspace, .control-workspace, .control-gate, .remote-settings-layout)
-  :is(h1,h2,h3,h4,dt,dd,button,input,select,textarea) {
+  :is(h1,h2,h3,h4,dt,dd,button,input,select,textarea):not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)) {
   font-family: var(--ref-font);
 }
 :is(.merchant-content, .control-stage, .remote-settings-content)
-  :is(h1,h2,h3) {
+  :is(h1,h2,h3):not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)) {
   font-weight: 600;
   letter-spacing: -.025em;
   line-height: 1.26;
 }
 :is(.merchant-content, .control-stage, .remote-settings-content)
-  :is(p,small,dt,td,dd) {
+  :is(p,small,dt,td,dd):not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)) {
   line-height: 1.55;
 }
 :is(.merchant-content, .control-stage, .remote-settings-content)
-  :is(input:not([type="checkbox"],[type="radio"],[type="color"]),select,textarea) {
+  :is(input:not([type="checkbox"],[type="radio"],[type="color"]),select,textarea):not(:where(.vs-store *, .vs-bag *, .seg-store *, .fit-store *)) {
   min-height: 45px;
   background: #fff;
   border: 1px solid var(--ref-field-border);
