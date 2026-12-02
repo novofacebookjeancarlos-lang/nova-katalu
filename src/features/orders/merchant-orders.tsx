@@ -109,11 +109,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
     }
   }
 
-  return <section className="orders-workspace" aria-labelledby="orders-title">
-    <header className="orders-intro">
-      <span aria-hidden="true"><ShoppingBag size={19} /></span>
-      <div><h2 id="orders-title">Pedidos recebidos</h2><p>Confira os pedidos, acompanhe pagamentos e registre suas vendas.</p></div>
-    </header>
+  return <section className="orders-workspace" aria-label="Lista e filtros de pedidos">
     <div className="orders-card">
       <div className="orders-filters vitrina-segments" role="group" aria-label="Filtrar por status">
       <AnimatedBackground activeId={filter}>{filters.map(({ id, title, icon: Icon }) => <button key={id} data-id={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
