@@ -27,9 +27,12 @@ export const Route=createFileRoute("/api/storefront/mp-webhook")({
 
     const db=adminDb();
     try{
+      const {data:runtime,error:runtimeError}=await db.from("storefront_checkout_runtime")
+        .select("enabled,environment").eq("singleton",true).single();
+      if(runtimeError || !runtime?.enabled || runtime.environment!==mpMode()) return reply(503);
       const {data:connected,error:connectError}=await db.from("commerce_connections")
         .select("store_id,provider_user_id").eq("provider","mercadopago")
-        .eq("provider_user_id",String(body.user_id)).limit(2);
+        .eq("provider_user_id",String(body.user_id)).eq("environment",mpMode()).limit(2);
       if(connectError || connected?.length!==1) return reply(503);
       const storeId=connected[0].store_id;
       const payment=await readMerchantPayment(storeId,id);
