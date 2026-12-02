@@ -9,6 +9,8 @@ import { resolveStorefront } from "../../config/resolve";
 import { whatsappContact } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
 import "./retail.css";
+import { BannerCarousel } from "../../shared/banner-carousel";
+import { getBanners } from "../../config/banners";
 
 type Props = { catalog: Catalog; productId?: string; onAdd?: AddProduct; onOpenBag?: () => void; cartCount?: number; preview?: boolean };
 type ItemProps = { product: Product; pricing?: StorefrontSettings; demo: boolean; onAdd?: AddProduct; phone?: string };
@@ -149,7 +151,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
       <button type="button" className="fit-all" aria-pressed={!category && !onlyFavorites} onClick={() => {setCategory("");setOnlyFavorites(false);}}><Menu size={23}/> CATEGORIAS</button>
       {model.categories.map(name => <button type="button" key={name} aria-pressed={category===name} onClick={() => {setCategory(name);setOnlyFavorites(false);}}>{name}</button>)}
     </div></nav>}
-    {!currentId && !browsing && sectionEnabled("banner") && (theme.banner ? <div className="fit-banner"><img src={theme.banner} alt={theme.headline || theme.name} fetchPriority="high"/></div> : <div className="fit-banner-fallback"><h1>{theme.headline || theme.name}</h1></div>)}
+    {!currentId && !browsing && sectionEnabled("banner") && (Array.isArray(theme.banners) && getBanners(theme).length > 0 ? <BannerCarousel urls={getBanners(theme)} title={theme.headline || theme.name} /> : theme.banner ? <div className="fit-banner"><img src={theme.banner} alt={theme.headline || theme.name} fetchPriority="high"/></div> : <div className="fit-banner-fallback"><h1>{theme.headline || theme.name}</h1></div>)}
     <div className="fit-content" id="produtos">
       {currentId ? <>
         {preview ? <button type="button" className="fit-back" onClick={() => setPreviewProduct(undefined)}><ArrowLeft size={16}/> Voltar à vitrine</button> : <Link className="fit-back" to="/loja/$slug" params={{slug}}><ArrowLeft size={16}/> Voltar à vitrine</Link>}
