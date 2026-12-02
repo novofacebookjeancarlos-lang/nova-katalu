@@ -1,0 +1,85 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { adminDb } from "../lib/asaas.server";
+import { quoteRequestSchema } from "../features/storefront-checkout/contracts";
+import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
+import { requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
+import { calculateShipping, type ShippingRate } from "../features/storefront-checkout/melhorenvio.server";
+import { storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
+
+const unavailable=() => Response.json({ message:"Frete ainda não disponível nesta loja." },
+  {status:503,headers:{"Cache-Control":"no-store"}});
+
+export const Route=createFileRoute("/api/storefront/quote")({
+  server:{handlers:{POST:async({request})=>{
+    if(!storefrontFeatureEnabled()) return unavailable();
+    const body=quoteRequestSchema.safeParse(await request.json().catch(()=>null));
+    if(!body.success) return Response.json({message:"Confira o CEP e os produtos."},{status:400});
+    const input=body.data;
+    const db=adminDb();
+    try {
+      const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
+      await requirePublicRateLimit(db,request,basket.storeId,"quote");
+      const {data:previous,error:readError}=await db.from("storefront_shipping_quotes")
+        .select("id,basket,service_id,service_name,shipping_cents,expires_at,kind")
+        .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
+      if(readError) throw readError;
+      if(previous?.length){
+        const same=previous.every(quote=>JSON.stringify(quote.basket)===JSON.stringify(basket.canonical));
+        if(!same) return Response.json({message:"Carrinho alterado. Refaça a solicitação de frete."},{status:409});
+        const valid=previous.filter(quote=>Date.parse(quote.expires_at)>Date.now());
+        if(!valid.length) return Response.json({message:"A cotação venceu. Atualize sua sacola."},{status:409});
+        return Response.json({quotes:valid.map(quote=>({
+          id:quote.id,service:quote.service_name,priceCents:quote.shipping_cents,
+          expiresAt:quote.expires_at,kind:quote.kind,
+        }))},{headers:{"Cache-Control":"no-store"}});
+      }
+
+      const rates:({kind:"melhorenvio"|"pickup"} & ShippingRate)[]=[];
+      if(basket.allowPickup){
+        rates.push({kind:"pickup",serviceId:"pickup",name:"Retirar na loja",priceCents:0,days:null});
+      }
+      if(basket.originCep && basket.lines.every(line=>line.width_cm && line.height_cm &&
+         line.length_cm && line.weight_kg)){
+        try {
+          const quoted=await calculateShipping(basket.storeId,basket.originCep,input.destinationCep,
+            basket.lines.map(line=>({
+              id:line.product,quantity:line.quantity,unit_price_cents:line.price_cents,
+              width_cm:line.width_cm!,height_cm:line.height_cm!,
+              length_cm:line.length_cm!,weight_kg:line.weight_kg!,
+            })));
+          for(const item of quoted.slice(0,8)){
+            rates.push({...item,kind:"melhorenvio"});
+          }
+        } catch {
+          if(!rates.length) throw new Error("Melhor Envio indisponível.");
+        }
+      }
+      if(!rates.length) return Response.json({
+        message:"Configure peso, dimensões e CEP de origem ou habilite retirada na loja.",
+      },{status:422});
+      const expiresAt=new Date(Date.now()+10*60_000).toISOString();
+      const payload=rates.map(item=>({
+        store_id:basket.storeId,request_key:input.requestKey,
+        destination_cep:input.destinationCep,basket:basket.canonical,
+        product_total_cents:basket.productTotalCents,service_id:item.serviceId,
+        service_name:item.name,kind:item.kind,shipping_cents:item.priceCents,
+        expires_at:expiresAt,
+      }));
+      const {error:writeError}=await db.from("storefront_shipping_quotes")
+        .upsert(payload,{onConflict:"store_id,request_key,service_id",ignoreDuplicates:true});
+      if(writeError) throw writeError;
+      const {data:confirmed,error:confirmError}=await db.from("storefront_shipping_quotes")
+        .select("id,basket,service_name,shipping_cents,kind,expires_at")
+        .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
+      if(confirmError || !confirmed?.length) throw confirmError ?? new Error("Cotação indisponível.");
+      if(confirmed.some(q=>JSON.stringify(q.basket)!==JSON.stringify(basket.canonical)))
+        return Response.json({message:"Cotação modificada. Refaça o carrinho."},{status:409});
+      return Response.json({quotes:confirmed.map(q=>({
+        id:q.id,service:q.service_name,priceCents:q.shipping_cents,kind:q.kind,
+        expiresAt:q.expires_at,
+      }))},{headers:{"Cache-Control":"no-store"}});
+    } catch {
+      return unavailable();
+    }
+  }}},
+});
