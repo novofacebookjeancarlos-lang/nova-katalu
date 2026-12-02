@@ -116,7 +116,7 @@ export async function aiPost(request:Request){
      admin.from("categories").select("id,name").eq("store_id",store.id).order("name").limit(500)
     ]);
     if(products.error||categories.error)throw Error("AI_DB");
-    const references=attachments.length?[]:selectCatalogReferences(products.data??[],categories.data??[],input.prompt,input.purpose);
+    const references=selectCatalogReferences(products.data??[],categories.data??[],input.prompt,input.purpose,attachments.length>0);
     const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand,references,attachments);
     result={...generated,proposal:null};
    }else{
