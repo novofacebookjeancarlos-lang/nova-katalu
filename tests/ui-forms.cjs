@@ -360,8 +360,9 @@ async function ready() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       fixtures.stores[0].sales_mode = "storefront";
       await page.goto(base+"/painel?secao=faturamento");
-      await page.getByRole("heading",{name:"Faturamento",exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Vendas confirmadas",exact:true}).waitFor();
       await page.getByRole("rowheader",{name:"WhatsApp"}).waitFor();
+      assert.match(await page.locator(".finance-metrics").innerText(),/60,00/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:`${process.env.UI_SCREENSHOTS}/faturamento-loja-${width}.png`,fullPage:true});
       await page.goto(base + "/painel?secao=configuracao");
