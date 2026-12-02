@@ -18,8 +18,13 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   const data={enabled:true,balance_cents:0,images_left:3,text_left:30,topups_enabled:true,minimum_topup_cents:990,text_cents:5,image_cents:50,turns:[],targets:{products:[],categories:[]}};
   const settings={enabled:false,paid_enabled:false,topups_enabled:false,pilot_only:true,weekly_images:3,weekly_text:30,daily_global_limit:100,daily_image_limit:20,minimum_topup_cents:990,text_cents:0,image_cents:0};
   const control={settings,configured:true,worker_enabled:false,text_model:"gpt-6-luna",image_model:"gpt-image-2.5-sunburst",pilots:[],turns:[],topups:[]};let created=0,recargas=0;
-  await page.route("**/api/ai",route=>{
-    const input=route.request().postDataJSON();
+  await page.route("**/api/ai*",route=>{
+    const req=route.request();
+    if(req.method()==="GET"){assert.match(req.headers().authorization,/^Bearer /);return route.fulfill({contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=","base64")});}
+    if(req.headers()["content-type"]?.startsWith("multipart/form-data")){
+     const raw=req.postDataBuffer().toString("utf8");const payload=raw.match(/name="payload"\r\n\r\n([^\r\n]+)/);assert.ok(payload);const input=JSON.parse(payload[1]);assert.equal(input.shop,shop);assert.equal(input.mode,"studio");assert.match(raw,/name="image"; filename="referencia.png"/);data.turns.push({id:input.id,conversation_id:input.conversation,mode:input.mode,purpose:input.purpose,prompt:input.prompt,state:"complete",reply:"Arte criada usando suas imagens de referência.",proposal:null,has_image:false,attachment_count:1,charge_cents:0,created_at:"2026-12-02T12:00:00Z",applied_at:null});return route.fulfill({json:data});
+    }
+    const input=req.postDataJSON();
     assert.match(route.request().headers().authorization,/^Bearer /);
     if(input.op==="control_state")return route.fulfill({json:control});
     if(input.op==="control_probe")return route.fulfill({json:{models:[{model:control.text_model,available:true,status:200},{model:control.image_model,available:true,status:200}]}});
@@ -57,6 +62,21 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   await page.addScriptTag({content:axe.source});await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
   const violations=await page.evaluate(async()=> (await axe.run(document.querySelector(".ai-workspace"))).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.deepEqual(violations,[]);
   if(process.env.AI_SCREENSHOTS)await page.screenshot({path:process.env.AI_SCREENSHOTS+"/ai-chat-"+width+".png",fullPage:true});
+  const photo={name:"referencia.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=","base64")};
+  await page.locator('input[type="file"][aria-label="Selecionar imagens"]').setInputFiles([photo,photo]);
+  await page.getByRole("button",{name:"Remover anexo 2"}).click();
+  await page.getByRole("img",{name:"Anexo 1",exact:true}).waitFor();
+  await prompt.fill("Crie um banner usando esta foto");
+  await page.getByRole("button",{name:"Enviar mensagem"}).click();
+  await page.getByText("Arte criada usando suas imagens de referência.",{exact:true}).waitFor();
+  await page.getByRole("img",{name:"Referência enviada 1",exact:true}).waitFor();
+  if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();
+  await page.getByRole("button",{name:"Nova conversa"}).click();
+  if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();
+  await page.getByRole("button",{name:"Crie um banner usando esta foto",exact:true}).click();
+  await page.getByRole("img",{name:"Referência enviada 1",exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  if(process.env.AI_SCREENSHOTS)await page.screenshot({path:process.env.AI_SCREENSHOTS+"/ai-attachments-"+width+".png",fullPage:true});
   await page.goto(base+"/control?secao=ia");
   await page.getByRole("heading",{name:"Gestão de IA",exact:true}).waitFor();
   await page.getByRole("button",{name:"Verificar acesso aos modelos"}).click();

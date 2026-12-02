@@ -7,6 +7,7 @@ import {mediaStore} from "../../lib/r2.server";
 import {requestSchema,uuid, type WorkspaceState} from "./contracts";
 import {aiAvailable,askAssistant,generateImage} from "./provider.server";
 import {selectCatalogReferences} from "./catalog-image";
+import {attachmentManifest,attachmentKey,parseAttachments,saveAttachments,MAX_MULTIPART_BYTES,type Attachment,type AttachmentType} from "./attachments.server";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente."};
 async function access(request:Request,shop:string){
@@ -34,7 +35,7 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
  const [cfg,wallet,turns,images,chat,pilot,pending,products,categories]=await Promise.all([
   admin.from("ai_config").select("enabled,weekly_images,weekly_text,paid_enabled,topups_enabled,pilot_only,minimum_topup_cents,text_cents,image_cents").eq("singleton",true).single(),
   admin.from("ai_wallets").select("balance_cents,blocked_at").eq("store_id",store.id).maybeSingle(),
-  admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,charge_cents,created_at,applied_at").eq("store_id",store.id).order("created_at",{ascending:false}).limit(100),
+  admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,usage,charge_cents,created_at,applied_at").eq("store_id",store.id).order("created_at",{ascending:false}).limit(100),
   admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","studio").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString()),
   admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","assistant").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString()),
   admin.from("ai_pilot_stores").select("store_id").eq("store_id",store.id).maybeSingle(),
@@ -44,18 +45,44 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
  ]);
  if(cfg.error||wallet.error||turns.error||images.error||chat.error||pilot.error||pending.error||products.error||categories.error)throw new Error("AI_DB");
  const enabled=cfg.data.enabled&&aiAvailable()&&(!cfg.data.pilot_only||!!pilot.data)&&!wallet.data?.blocked_at;
- return {enabled,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),turns:(turns.data??[]).map(({image_key,...turn})=>({...turn,has_image:!!image_key})).reverse()};
+ return {enabled,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),turns:(turns.data??[]).map(({image_key,usage,...turn})=>({...turn,has_image:!!image_key,attachment_count:attachmentManifest(usage).length})).reverse()};
 }
 export async function aiPost(request:Request){
  try{
-  if(!request.body||!request.headers.get("content-type")?.startsWith("application/json"))return response({message:"Solicitação inválida."},400);
+  const type=request.headers.get("content-type")??"";
+  const multipart=type.startsWith("multipart/form-data;");
+  if(!request.body||!multipart&&!type.startsWith("application/json"))return response({message:"Solicitação inválida."},400);
+  let uploadScope:Access|undefined;
+  let attachments:Attachment[]=[];
+  if(multipart){
+   const shop=uuid.safeParse(new URL(request.url).searchParams.get("shop"));
+   if(!shop.success)return response({message:errors.AI_ACCESS},403);
+   uploadScope=await access(request,shop.data);
+   if(!uploadScope)return response({message:errors.AI_ACCESS},403);
+   if(!aiAvailable())return response({message:errors.AI_DISABLED},503);
+  }
+  const limit=multipart?MAX_MULTIPART_BYTES:16000;
+  if(Number(request.headers.get("content-length"))>limit)return response({message:"Mensagem ou imagens excedem o tamanho permitido."},413);
   const reader=request.body.getReader();let size=0;const chunks:Uint8Array[]=[];
-  while(true){const next=await reader.read();if(next.done)break;size+=next.value.length;if(size>16000){await reader.cancel();return response({message:"Mensagem muito longa."},413);}chunks.push(next.value);}
-  let body:unknown;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return response({message:"Solicitação inválida."},400);}
+  while(true){const next=await reader.read();if(next.done)break;size+=next.value.length;if(size>limit){await reader.cancel();return response({message:"Mensagem ou imagens excedem o tamanho permitido."},413);}chunks.push(next.value);}
+  let body:unknown;
+  try{
+   const bytes=new Uint8Array(Buffer.concat(chunks));
+   if(multipart){
+    const form=await new Response(bytes,{headers:{"Content-Type":type}}).formData();
+    const payload=form.get("payload");
+    if(typeof payload!=="string"||payload.length>16000||form.getAll("payload").length!==1)throw Error("AI_ATTACHMENT");
+    body=JSON.parse(payload);
+    attachments=await parseAttachments(form);
+    const parsed=requestSchema.safeParse(body);
+    if(!parsed.success||parsed.data.op!=="send"||parsed.data.shop!==uploadScope?.store.id)throw Error("AI_ATTACHMENT");
+   }else body=JSON.parse(Buffer.from(bytes).toString("utf8"));
+  }catch{return response({message:multipart?"Envie até 4 imagens JPG, PNG ou WEBP de até 5 MB cada.":"Solicitação inválida."},400);}
+
   if(body&&typeof body==="object"&&"op" in body&&typeof body.op==="string"&&body.op.startsWith("control_"))return await aiControl(request,body);
   const parsed=requestSchema.safeParse(body);
   if(!parsed.success)return response({message:"Solicitação inválida."},400);
-  const input=parsed.data;const scope=await access(request,input.shop);
+  const input=parsed.data;const scope=uploadScope??await access(request,input.shop);
   if(!scope)return response({message:errors.AI_ACCESS},403);
   const {admin,store,actor}=scope;
   // Safe rollout: preview works before the optional migration and provider credentials.
@@ -79,7 +106,9 @@ export async function aiPost(request:Request){
   if(error)return response({message:errors[error.message]??"Não foi possível reservar créditos."},409);
   if(!claim?.reserved)return response(await state(scope));
   let result:{reply:string;proposal:unknown;key:string|null;model:string;usage:object};
+  let attachmentTypes:AttachmentType[]=[];
   try{
+   attachmentTypes=await saveAttachments(store.id,input.id,attachments);
    const draft=store.draft??{};const brand={name:String(draft.name??"").slice(0,120),segment:String(draft.segment??"").slice(0,120),accent:String(draft.accent??"").slice(0,20),layoutId:String(draft.layoutId??"geral").slice(0,30)};
    if(input.mode==="studio"){
     const [products,categories]=await Promise.all([
@@ -87,8 +116,8 @@ export async function aiPost(request:Request){
      admin.from("categories").select("id,name").eq("store_id",store.id).order("name").limit(500)
     ]);
     if(products.error||categories.error)throw Error("AI_DB");
-    const references=selectCatalogReferences(products.data??[],categories.data??[],input.prompt,input.purpose);
-    const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand,references);
+    const references=selectCatalogReferences(products.data??[],categories.data??[],input.prompt,input.purpose,attachments.length>0);
+    const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand,references,attachments);
     result={...generated,proposal:null};
    }else{
     const [categories,products,history]=await Promise.all([
@@ -97,17 +126,17 @@ export async function aiPost(request:Request){
      admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(8)
     ]);
     if(categories.error||products.error||history.error)throw new Error("AI_DB");
-    const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))});
+    const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))},attachments);
     result={...answer,key:null};
    }
   }catch(e){
-   const {error:failure}=await admin.rpc("ai_finish",{shop:store.id,req:input.id,ok:false,answer:null,plan:null,object_key:null,model_name:null,model_usage:null});
+   const {error:failure}=await admin.rpc("ai_finish",{shop:store.id,req:input.id,ok:false,answer:null,plan:null,object_key:null,model_name:null,model_usage:{katalu_attachment_types:attachmentTypes}});
    if(failure)return response({message:"Solicitação em conciliação. Não tente gerar novamente."},503);
-   if(e instanceof Error&&e.message==="AI_REFERENCE_REQUIRED")return response({message:"Informe o nome exato de um produto do seu catálogo e confira se ele possui uma foto cadastrada. Nenhum crédito foi consumido."},422);
+   if(e instanceof Error&&e.message==="AI_REFERENCE_REQUIRED")return response({message:"Informe o nome exato de um produto do catálogo ou anexe uma foto. Nenhum crédito foi consumido."},422);
    return response({message:"Não foi possível concluir. A reserva foi liberada."},502);
   }
   // Não estornar se o provedor concluiu mas o resultado da gravação ficou incerto.
-  const {error:finishError}=await admin.rpc("ai_finish",{shop:store.id,req:input.id,ok:true,answer:result.reply,plan:result.proposal,object_key:result.key,model_name:result.model,model_usage:result.usage});
+  const {error:finishError}=await admin.rpc("ai_finish",{shop:store.id,req:input.id,ok:true,answer:result.reply,plan:result.proposal,object_key:result.key,model_name:result.model,model_usage:{...result.usage,katalu_attachment_types:attachmentTypes}});
   if(finishError)return response({message:"Resultado em conciliação. Não envie outra solicitação."},503);
   return response(await state(scope));
  }catch{return response({message:"Katálu IA temporariamente indisponível."},503);}
@@ -117,6 +146,17 @@ export async function aiGet(request:Request){
   const url=new URL(request.url);const shop=uuid.safeParse(url.searchParams.get("shop")),id=uuid.safeParse(url.searchParams.get("image"));
   if(!shop.success||!id.success)return response({message:"Imagem indisponível."},404);
   const scope=await access(request,shop.data);if(!scope)return response({message:errors.AI_ACCESS},403);
+  const attachment=url.searchParams.get("attachment");
+  if(attachment!==null){
+   if(!/^[0-3]$/.test(attachment))return response({message:"Imagem indisponível."},404);
+   const {data,error}=await scope.admin.from("ai_turns").select("usage").eq("store_id",shop.data).eq("id",id.data).in("state",["complete","failed"]).maybeSingle();
+   const index=Number(attachment),type=attachmentManifest(data?.usage)[index];
+   if(error||!type)return response({message:"Imagem indisponível."},404);
+   const storage=mediaStore();if(!storage)return response({message:"Armazenamento indisponível."},503);
+   const photo=await storage(attachmentKey(shop.data,id.data,index,type));
+   if(!photo.ok||photo.headers.get("content-type")!==type)return response({message:"Imagem indisponível."},404);
+   return new Response(photo.body,{headers:{"Content-Type":type,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+  }
   const {data,error}=await scope.admin.from("ai_turns").select("image_key").eq("store_id",shop.data).eq("id",id.data).eq("state","complete").maybeSingle();
   const expected="vitrina-ai/"+shop.data+"/"+id.data+".webp";
   if(error||data?.image_key!==expected)return response({message:"Imagem indisponível."},404);
