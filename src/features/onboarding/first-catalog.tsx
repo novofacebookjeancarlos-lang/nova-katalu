@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "@tanstack/react-router";
 import { ArrowRight, Store } from "lucide-react";
 import { useSession } from "../../lib/session";
-import { normalizeStoreSlug, storeAddress, validStoreSlug } from "../../lib/host-routing";
+import { normalizeStoreSlug, publicStoreDomain, storeAddress, validStoreSlug } from "../../lib/host-routing";
 import { BrandLink } from "../../components/brand-link";
 
 export function FirstCatalog() {
@@ -88,7 +88,7 @@ export function FirstCatalog() {
               value={name} onChange={event => setName(event.target.value)}
               placeholder="Ex.: Ateliê Aurora" disabled={busy || existing !== false} />
           </label>
-          {slug && <p>Seu endereço: <strong>{storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN ?? "")}</strong></p>}
+          {slug && <p>Seu endereço: <strong>{storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)}</strong></p>}
           {error && <p role="alert" className="access-feedback" data-error="true">{error}</p>}
           <button className="access-submit" type="submit" disabled={busy || existing !== false || slug.length < 3 || !validStoreSlug(slug)}>
             {busy ? "Criando catálogo…" : "Continuar a configuração"} <ArrowRight size={17} aria-hidden="true" />

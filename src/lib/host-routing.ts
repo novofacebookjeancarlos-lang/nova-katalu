@@ -1,5 +1,7 @@
 // Canonical host model adapted from Katálu. Preview hosts retain path URLs.
-export const reservedHosts = new Set(["www","app","admin","api","painel","auth","static","cdn","control","demo","assets","mail","email","checkout","support","login","dashboard","suporte","register","cadastro","onboarding","plans","plano","planos","pagamento","pagamentos","webhook","webhooks","katalu","root","help","sobre","contato","public","status","catalogo","formulario","pagina-loja"]);
+export const publicStoreDomain = "kataluu.com.br";
+
+export const reservedHosts = new Set(["www","app","admin","api","painel","auth","static","cdn","control","demo","assets","mail","email","checkout","support","login","dashboard","suporte","register","cadastro","onboarding","plans","plano","planos","pagamento","pagamentos","webhook","webhooks","katalu","root","help","sobre","contato","public","status","catalogo","formulario","pagina-loja","send","rsend"]);
 export function normalizeStoreSlug(name: string) {
   return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/g, "");
 }

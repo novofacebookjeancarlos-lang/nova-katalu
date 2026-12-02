@@ -1,3 +1,4 @@
+import { publicStoreDomain, storeAddress } from "../../lib/host-routing";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, CheckCircle2, Clock3, Package, Plus, ShoppingBag, Store } from "lucide-react";
 import { money } from "../../lib/brand";
@@ -57,7 +58,7 @@ export function Overview({ products, orders, slug }: {
         </li>)}</ul>
         {active.length === 0 && <p>Nenhum produto publicado. Comece adicionando seu primeiro item.</p>}
         <div className="merchant-home-catalog-links"><Link to="/painel" search={{ secao: "configuracao" }}>Personalizar vitrine <ArrowRight size={15} aria-hidden="true" /></Link>
-        <a href={`/loja/${encodeURIComponent(slug)}`} target="_blank" rel="noopener noreferrer">Ver vitrine publicada <ArrowUpRight size={15} aria-hidden="true" /></a></div>
+        <a href={storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)} target="_blank" rel="noopener noreferrer">Ver vitrine publicada <ArrowUpRight size={15} aria-hidden="true" /></a></div>
       </section>
     </div>
   </div>;

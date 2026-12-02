@@ -1,3 +1,4 @@
+import { publicStoreDomain, storeAddress } from "../lib/host-routing";
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, Store } from "lucide-react";
@@ -63,7 +64,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
         <div><small>Meu catálogo</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
       </div>
       <div className="row">
-        {ready && <a className="kat-outline" href={`/loja/${store.slug}`}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
+        {ready && <a className="kat-outline" href={storeAddress(store.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
       </div>
     </header>
     <div className="merchant-content-inner">

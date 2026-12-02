@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, Copy, Laptop, Monitor, Smartphone } from "lucide-react";
-import { storeAddress } from "../../lib/host-routing";
+import { publicStoreDomain, storeAddress } from "../../lib/host-routing";
 import type { Catalog } from "../../lib/catalog";
 import { Storefront } from "../../features/storefront/storefront";
 import "./store-preview.css";
@@ -15,7 +15,7 @@ const devices = [
 export function StorePreview({ catalog }: { catalog: Catalog }) {
   const [device, setDevice] = useState<Device>("desktop");
   const [feedback, setFeedback] = useState("");
-  const path = storeAddress(catalog.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN ?? "");
+  const path = storeAddress(catalog.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain);
 
   async function copyLink() {
     const url = new URL(path, window.location.origin).href;
