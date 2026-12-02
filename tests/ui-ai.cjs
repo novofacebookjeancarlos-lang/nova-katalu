@@ -70,7 +70,9 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   await page.getByRole("button",{name:"Enviar mensagem"}).click();
   await page.getByText("Arte criada usando suas imagens de referência.",{exact:true}).waitFor();
   await page.getByRole("img",{name:"Referência enviada 1",exact:true}).waitFor();
+  if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();
   await page.getByRole("button",{name:"Nova conversa"}).click();
+  if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();
   await page.getByRole("button",{name:"Crie um banner usando esta foto",exact:true}).click();
   await page.getByRole("img",{name:"Referência enviada 1",exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
