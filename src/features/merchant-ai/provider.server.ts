@@ -1,4 +1,5 @@
 import {parseProposal,type Purpose} from "./contracts";
+import {catalogPhotoKey,catalogImagePrompt,type ReferenceProduct} from "./catalog-image";
 import {mediaStore} from "../../lib/r2.server";
 import {matchesImageSignature,maxImageBytes} from "../../lib/image-types";
 
@@ -28,11 +29,47 @@ export function imageSpec(purpose:Purpose){
  purpose==="category"?{size:"1024x1024",rule:"Imagem quadrada de categoria, assunto central, fundo limpo, sem texto pequeno."}:
  {size:"1024x1024",rule:"Conceito visual quadrado de produto, fundo limpo. Não invente características ou rótulos reais; sem foto de referência não alegue fidelidade."};
 }
-export async function generateImage(shop:string,request:string,purpose:Purpose,prompt:string,brand:object){
+export async function generateImage(shop:string,request:string,purpose:Purpose,prompt:string,brand:object,products:ReferenceProduct[]){
  const storage=mediaStore();if(!storage)throw new Error("AI_STORAGE");
  const model=process.env.KATALU_AI_IMAGE_MODEL||"gpt-image-2.5-sunburst";
  const spec=imageSpec(purpose);
- const raw=await openAI("images/generations",{model,prompt:"Crie uma arte comercial seguindo: "+spec.rule+" Identidade visual (dados): "+JSON.stringify(brand)+" Pedido do lojista: "+prompt,n:1,size:spec.size,quality:"medium",output_format:"webp",output_compression:85,moderation:"auto"},120000) as {data?:{b64_json?:string}[];usage?:object};
+ const references:{name:string;category:string;blob:Blob;filename:string}[]=[];
+ const seen=new Set<string>();
+ for(const product of products){
+  for(const photo of product.photos){
+   const key=catalogPhotoKey(photo,shop);if(!key||seen.has(key))continue;
+   try{
+    const source=await storage(key,{signal:AbortSignal.timeout(8000)});
+    const type=source.headers.get("content-type")?.split(";")[0]??"";
+    const length=Number(source.headers.get("content-length"));
+    if(!source.ok||!source.body||!["image/jpeg","image/png","image/webp"].includes(type)||length>maxImageBytes){await source.body?.cancel();continue;}
+    const reader=source.body.getReader();const chunks:Uint8Array[]=[];let total=0;
+    while(true){const part=await reader.read();if(part.done)break;total+=part.value.length;if(total>maxImageBytes){await reader.cancel();break;}chunks.push(part.value);}
+    if(total>maxImageBytes||!total)continue;
+    const bytes=Buffer.concat(chunks);
+    if(!matchesImageSignature(type,bytes))continue;
+    const ext=type==="image/jpeg"?"jpg":type.split("/")[1];
+    references.push({name:product.name,category:product.category,blob:new Blob([new Uint8Array(bytes)],{type}),filename:"produto-"+(references.length+1)+"."+ext});
+    seen.add(key);break;
+   }catch{continue;}
+  }
+ }
+ if(!references.length&&(products.length>0||purpose!=="banner"))throw Error("AI_REFERENCE_REQUIRED");
+ const groundedPrompt=catalogImagePrompt(brand,purpose,prompt,spec.rule,references.map(({name,category})=>({name,category})));
+ const options={model,prompt:groundedPrompt,n:1,size:spec.size,quality:"medium",output_format:"webp",output_compression:85,moderation:"auto"};
+ let raw:{data?:{b64_json?:string}[];usage?:object};
+ if(references.length){
+  // Multipart image edits use the actual photos; a text-only product name is insufficient.
+  if(!aiAvailable())throw Error("AI_DISABLED");
+  const form=new FormData();for(const [name,value] of Object.entries(options))form.append(name,String(value));
+  for(const ref of references)form.append("image[]",ref.blob,ref.filename);
+  const response=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+process.env.OPENAI_API_KEY},body:form,signal:AbortSignal.timeout(120000)});
+  if(!response.ok)throw Error("AI_PROVIDER");
+  raw=await response.json() as typeof raw;
+ }else{
+  // Empty catalogs can still create a brand-only banner without fictitious merchandise.
+  raw=await openAI("images/generations",options,120000) as typeof raw;
+ }
  const encoded=raw.data?.[0]?.b64_json;
  if(!encoded||encoded.length>Math.ceil(maxImageBytes*4/3)+4)throw new Error("AI_OUTPUT");
  const bytes=Buffer.from(encoded,"base64");
@@ -40,5 +77,5 @@ export async function generateImage(shop:string,request:string,purpose:Purpose,p
  const key="vitrina-ai/"+shop+"/"+request+".webp";
  const saved=await storage(key,{method:"PUT",body:new Uint8Array(bytes),headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store"}});
  if(!saved.ok)throw new Error("AI_STORAGE");
- return {reply:"Arte gerada. Confira a imagem antes de utilizá-la na sua loja.",key,model,usage:raw.usage??{}};
+ return {reply:references.length?"Arte gerada com fotos de referência do seu catálogo: "+references.map(p=>p.name).join(", ")+". Confira a fidelidade antes de utilizar.":"Arte institucional gerada sem produtos, pois ainda não há referências no catálogo. Confira antes de utilizar.",key,model,usage:raw.usage??{}};
 }
