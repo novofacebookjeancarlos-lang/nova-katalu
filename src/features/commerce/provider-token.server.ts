@@ -1,4 +1,4 @@
-import { adminDb } from "../../lib/asaas.server";
+import { adminDb } from "../../lib/asaas.server.ts";
 import { seal, unseal, type CommerceProvider } from "./oauth-crypto.server";
 import { refreshProviderTokens } from "./oauth-providers.server";
 
