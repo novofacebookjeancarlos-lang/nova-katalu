@@ -37,3 +37,8 @@ Supabase novo: `kzimrbknxnmczssirguu`. **Não utilizar a base da Katálu anterio
 - [ ] Manter loja virtual de checkout/frete **desligada** até testes completos de Mercado Pago e Melhor Envio por lojista (PR separado).
 
 **Critério de liberação:** somente chamar de "pronto para vender" após deploy e comprovação de pagamento **real**, webhook e assinatura funcionando no próprio domínio. Build e CI aprovados não substituem isso. A fase inicial com poucos lojistas é uma liberação comercial gradual, e **todos pagam**.
+
+## Evidência do Pix na versão comercial
+O painel usa `/api/billing/start` para solicitar ao Asaas uma mensalidade PIX de valor definido no servidor e consulta `/payments/{id}/pixQrCode`. O QR Code e o código copia-e-cola vêm da cobrança oficial da mesma assinatura. A tela consulta `/api/billing/account?payment={id}`, enquanto o registro de pagamento e a liberação da loja dependem exclusivamente da conciliação no Postgres, validada pelo webhook e pelo provedor real.
+
+**Controle de publicação:** o Worker `vitrina-homologacao` observado no painel não é o Worker comercial indicado pelo workflow. Não usar esse Worker como evidência de produção. Confirmar primeiro a URL final, os segredos de servidor (sem exibir valores), o SHA ativo e a migração aplicada no Supabase novo. Provar uma transação real com recibo em `billing_charges`; não atribuir pagamentos ao cliente antes da confirmação.
