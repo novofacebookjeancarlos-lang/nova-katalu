@@ -3,7 +3,7 @@ import { assertBillingEnvironment } from "../features/platform-subscription/bill
 
 export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string };
 export function adminDb() {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Banco da Use Link indisponível.");
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Banco da Katálu indisponível.");
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
@@ -36,7 +36,7 @@ export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
   if (!path.startsWith("/") || path.startsWith("//")) throw new Error("Endpoint Asaas inválido.");
   const response = await fetch(`${config.origin}${path}`, {
     ...init, signal: AbortSignal.timeout(15000), headers: {
-      access_token: config.key, "User-Agent": "UseLink/0.1", "Content-Type": "application/json",
+      access_token: config.key, "User-Agent": "Katalu/0.1", "Content-Type": "application/json",
     },
   });
   if (!response.ok) throw new Error(`Asaas respondeu HTTP ${response.status}.`);

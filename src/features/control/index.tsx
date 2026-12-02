@@ -22,9 +22,9 @@ export type ControlSection = keyof typeof controlSections;
 
 export function Control({ section }: { section: ControlSection }) {
   const { db, session } = useSession();
-  if (!db) return <main className="control-gate"><h1>Banco indisponível</h1></main>;
-  if (session === undefined) return <main className="control-gate"><p role="status">Carregando sessão…</p></main>;
-  if (!session) return <main className="control-gate"><h1>Acesso administrativo</h1><a href="/acesso?admin=true">Entrar com uma conta autorizada</a></main>;
+  if (!db) return <main className="control-gate"><BrandLink /><h1>Banco indisponível</h1></main>;
+  if (session === undefined) return <main className="control-gate"><BrandLink /><p role="status">Carregando sessão…</p></main>;
+  if (!session) return <main className="control-gate"><BrandLink /><h1>Acesso administrativo</h1><a href="/acesso?admin=true">Entrar com uma conta autorizada</a></main>;
   return <AdminWorkspace key={session.user.id} db={db} section={section} />;
 }
 
@@ -63,11 +63,11 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
   }
 
   if (mfaRequired) return <ControlMfa db={db} />;
-  if (failed) return <main className="control-gate"><h1>Control indisponível</h1>
+  if (failed) return <main className="control-gate"><BrandLink /><h1>Control indisponível</h1>
     <p role="alert">{notice ? `${notice} Não foi possível recarregar os dados.` : "Não foi possível carregar os dados administrativos."}</p>
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>
   </main>;
-  if (data === undefined) return <main className="control-gate"><p role="status">Verificando acesso administrativo…</p></main>;
+  if (data === undefined) return <main className="control-gate"><BrandLink /><p role="status">Verificando acesso administrativo…</p></main>;
   if (data === null) return <ControlNotAuthorized db={db} />;
 
   return <main className="control-workspace">
@@ -124,7 +124,7 @@ function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
       setBusy(false);
     }
   }
-  return <main className="control-gate">
+  return <main className="control-gate"><BrandLink />
     <h1>Acesso reservado a administradores</h1>
     <p>Somente o responsável cadastrado pela plataforma pode administrar lojas e cobranças.</p>
     <button type="button" disabled={busy} onClick={() => void initialize()}>

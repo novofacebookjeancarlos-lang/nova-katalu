@@ -30,7 +30,7 @@ export function Workspace({ section, ready, onboardingStep, signOut, children }:
   return <div className="merchant-workspace" data-onboarding={onboardingStep !== undefined && onboardingStep < 7}>
     <aside className="merchant-sidebar">
       <div className="merchant-sidebar-header">
-        <BrandLink href="/painel" className="merchant-vitrina-brand" />
+        <BrandLink href="/painel" className="merchant-vitrina-brand" tone={onboardingStep !== undefined && onboardingStep < 7 ? "dark" : "light"} />
         <button className="merchant-menu" type="button" aria-expanded={expanded} aria-controls="merchant-navigation" onClick={() => setExpanded(!expanded)}>
           <Menu aria-hidden="true" /> Menu
         </button>
