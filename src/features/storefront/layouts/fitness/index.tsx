@@ -1,5 +1,5 @@
 import { LayoutGrid } from "lucide-react";
-import { orderedSections, type LayoutProps } from "../types";
+import { type LayoutProps } from "../types";
 import styles from "./styles.module.css";
 
 export default function Fitness({ header, categories, shortcuts, campaign, listing, product, footer, sectionOrder }: LayoutProps) {
@@ -21,11 +21,11 @@ export default function Fitness({ header, categories, shortcuts, campaign, listi
   return <div className={`vs-fitness ${styles.theme}`}>
     {header}
     {!detail && (!sectionOrder || sectionOrder.includes("categories")) && directory}
-    {detail || orderedSections(sectionOrder, {
-      banner: <div key="banner">{hero}</div>,
-      categories: <div key="categories">{visualCategories}</div>,
-      products: <div key="products">{listing}</div>,
-    }, <>{hero}{visualCategories}{listing}</>)}
+    {detail || <>
+      {(!sectionOrder || sectionOrder.includes("banner")) && hero}
+      {(!sectionOrder || sectionOrder.includes("categories")) && visualCategories}
+      {(!sectionOrder || sectionOrder.includes("products")) && listing}
+    </>}
     {footer}
   </div>;
 }
