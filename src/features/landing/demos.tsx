@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
 const demos = [
@@ -11,6 +11,8 @@ const demos = [
 
 export function DemoGallery() {
   const [active, setActive] = useState(0);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const current = demos[active];
   return <section className="kl-demo" id="demos">
     <div className="kl-container">
@@ -20,7 +22,7 @@ export function DemoGallery() {
       </div>
       <div className="kl-gallery" aria-label="Escolher uma loja de demonstração">
         {demos.map((demo, i) => <button type="button" key={demo.id} className="kl-gallery-option"
-          aria-pressed={active === i} onClick={() => setActive(i)} onFocus={() => setActive(i)}
+          disabled={!ready} aria-pressed={active === i} onClick={() => setActive(i)} onFocus={() => setActive(i)}
           onMouseEnter={() => setActive(i)}>
           <img src={`/landing/${demo.id}.webp`} width={960} height={600} alt="" loading="lazy" />
           <span>{demo.label}</span>
