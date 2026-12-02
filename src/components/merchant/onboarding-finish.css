@@ -100,3 +100,5 @@
 .onboarding-finish-edit:hover:not(:disabled) { color: #184b92; }
 .onboarding-finish-edit:focus-visible { outline: 3px solid #5885e9; outline-offset: 3px; }
 .onboarding-finish-edit:disabled { opacity: .6; cursor: wait; }
+
+.onboarding-finish-intro .onboarding-finish-note{display:flex;align-items:flex-start;justify-content:center;gap:6px;color:var(--vt-muted)}.onboarding-finish-note svg{flex:none;color:var(--vt-success)}.onboarding-finish-edit{gap:6px}.onboarding-finish-cta{transition:background .18s,transform .18s}.onboarding-finish-cta:active{transform:scale(.985)}@media(prefers-reduced-motion:reduce){.onboarding-finish-cta{transition:none}.onboarding-finish-cta:active{transform:none}}

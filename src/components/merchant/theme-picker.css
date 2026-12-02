@@ -103,3 +103,5 @@
 .layout-preview-stage .appearance-preview-window[data-view=mobile] { max-width: 375px; }
 .layout-preview-stage .appearance-preview-window[data-view=desktop] { max-width: none; }
 .layout-preview-stage .appearance-preview-window:focus-visible { outline: 2px solid var(--vt-blue, #245edb); outline-offset: 3px; }
+
+.layout-preview-devices.vitrina-segments{--vt-segment-fill:#eaf1ff;display:none}.layout-demo-picker .layout-preview-devices button[aria-pressed=true]{background:transparent}@container theme-picker (min-width:550px){.layout-preview-devices.vitrina-segments{display:flex}}

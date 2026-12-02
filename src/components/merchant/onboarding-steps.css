@@ -68,3 +68,5 @@
 .onboarding-finish-actions p{margin:0;color:var(--vt-muted);font-size:.85rem;text-align:center}
 .onboarding-finish-actions button{width:min(100%,320px);min-height:48px;border-radius:50px;background:var(--vt-blue);color:white;font-weight:700}
 .onboarding-finish-actions button:disabled{opacity:.55;cursor:not-allowed}
+
+.onboarding-stage-indicator{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 18px}.onboarding-stage-indicator>span{display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:8px;background:var(--vt-canvas);color:var(--vt-muted);font-size:12px;font-weight:650}.onboarding-stage-indicator>span:has(svg){color:var(--vt-success);background:var(--vt-success-surface)}.onboarding-stage-indicator>span[aria-current=step]{background:var(--vt-blue-tint);color:var(--vt-blue-hover)}.onboarding-spin{animation:onboarding-spin .75s linear infinite}@keyframes onboarding-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.onboarding-spin{animation:none}}

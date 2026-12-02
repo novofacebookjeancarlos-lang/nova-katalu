@@ -1,5 +1,7 @@
 import { BrandIcon } from "./store-footer";
 import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag as BagIcon, Trash2, X } from "lucide-react";
+import { AnimatePresence,motion,useReducedMotion } from "motion/react";
+import { RippleButton } from "../../../ui/vitrina/motion/ripple-button";
 import type { CSSProperties, FormEvent, RefObject } from "react";
 import { money } from "../../../lib/brand";
 import { readableAccent, type Catalog } from "../../../lib/catalog";
@@ -18,6 +20,7 @@ type Props = {
 };
 
 export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp }: Props) {
+  const reduce=useReducedMotion();
   const { showPrice } = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings);
   const lines = catalog.products.flatMap(product => product.variants.filter(variant => cart[variant.id] > 0).map(variant => ({
     product, variant, quantity: cart[variant.id], unit: variant.price_cents ?? product.sale_price_cents ?? product.price_cents ?? 0,
@@ -34,8 +37,9 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       <div><span>Seu pedido na {catalog.theme.name}</span><h2 id="vs-bag-title">Minha sacola <small>{itemCount} {itemCount === 1 ? "item" : "itens"}</small></h2></div>
       <button className="vs-bag-close" type="button" aria-label="Fechar sacola" onClick={close}><X size={21} aria-hidden="true" /></button>
     </header>
+    <div className="vs-bag-body">
     <div className="vs-bag-lines">
-      {lines.length > 0 ? <ul className="vs-bag-items">{lines.map(({ product, variant, quantity, unit }) => <li key={variant.id}>
+      {lines.length > 0 ? <ul className="vs-bag-items"><AnimatePresence initial={false}>{lines.map(({ product, variant, quantity, unit }) => <motion.li layout={!reduce} initial={reduce?false:{y:8}} animate={{y:0}} exit={reduce?undefined:{opacity:0,x:12}} transition={{duration:reduce?0:.22}} key={variant.id}>
         <div className="vs-bag-thumb"><ProductImage src={variant.photo || product.photos[0]} alt={product.name} /></div>
         <div className="vs-bag-item-info">
           <strong>{product.name}</strong>
@@ -56,7 +60,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
           </div>
         </div>
         {showPrice && <strong className="vs-bag-line-total">{money(unit * quantity)}</strong>}
-      </li>)}</ul> : !whatsapp && <div className="vs-bag-empty">
+      </motion.li>)}</AnimatePresence></ul> : !whatsapp && <div className="vs-bag-empty">
         <span><BagIcon size={31} aria-hidden="true" /></span>
         <h3>Sua sacola está vazia</h3>
         <p>Escolha produtos da vitrine e adicione aqui para montar seu pedido.</p>
@@ -64,7 +68,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       </div>}
       {message && <p className="vs-bag-message" role="status">{message}</p>}
       {whatsapp && <div className="vs-bag-confirmed">
-        <CheckCircle2 size={34} aria-hidden="true" />
+        <motion.span className="vs-bag-success-icon" initial={reduce?false:{scale:.6}} animate={{scale:1}} transition={reduce?{duration:0}:{type:"spring",bounce:.4,duration:.55}}><CheckCircle2 size={34} aria-hidden="true"/></motion.span>
         <strong>Pedido registrado</strong>
         <p>Agora envie sua solicitação para a loja pelo WhatsApp.</p>
         <a className="vs-bag-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Continuar no WhatsApp</a>
@@ -84,9 +88,10 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
         </label>
       </>}
       {catalog.sales_mode!=="storefront"&&<CatalogCheckoutFields settings={catalog.theme.settings?.footer} subtotal={subtotal} showPrice={showPrice} busy={busy}/>}
-      <button className="vs-bag-checkout" disabled={busy || (catalog.sales_mode!=="storefront" && ((catalog.theme.settings?.footer?.payments?.length===0 && !catalog.theme.settings?.footer?.cashPayment) || (catalog.theme.settings?.footer?.delivery===false && catalog.theme.settings?.footer?.pickup===false)))}>
+      <RippleButton type="submit" className="vs-bag-checkout" disabled={busy || (catalog.sales_mode!=="storefront" && ((catalog.theme.settings?.footer?.payments?.length===0 && !catalog.theme.settings?.footer?.cashPayment) || (catalog.theme.settings?.footer?.delivery===false && catalog.theme.settings?.footer?.pickup===false)))}>
         {catalog.id === "demo" ? "Simular pedido" : busy ? "Registrando pedido…" : "Registrar meu pedido"} <ArrowRight size={18} aria-hidden="true" />
-      </button>
+      </RippleButton>
       </form>)}
+    </div>
   </dialog>;
 }

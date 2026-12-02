@@ -1,3 +1,5 @@
+import {motion,useReducedMotion} from "motion/react";
+import { ArrowUpRight, ClipboardList } from "lucide-react";
 import { ScrollProgress } from "../../ui/vitrina/motion/progress";
 import { BrandIcon } from "../storefront/shared/store-footer";
 import { useEffect, useRef, useState } from "react";
@@ -44,12 +46,14 @@ function Hero() {
   return <section className="kl-hero">
     <div className="kl-container kl-hero-grid">
       <div className="kl-hero-copy">
+        <span className="kl-hero-kicker"><span aria-hidden="true"/> CATÁLOGO DIGITAL · SUA MARCA</span>
         <h1>Sua loja online, pronta para vender.</h1>
         <p>Monte seu catálogo, escolha a aparência da vitrine e receba pedidos pelo WhatsApp. Tudo pronto para compartilhar em um link.</p>
         <div className="kl-hero-actions">
           <a className="kl-button kl-button-mint" href={signup}>Criar minha loja <ArrowRight aria-hidden="true" size={19} /></a>
           <a className="kl-button kl-button-ghost" href="#demos">Ver lojas de demonstração <ArrowDown aria-hidden="true" size={17} /></a>
         </div>
+        <div className="kl-hero-details"><span><Check size={16}/> Layouts personalizáveis</span><span><Check size={16}/> Pedidos pelo WhatsApp</span></div>
       </div>
       <div className="kl-hero-stage"><div className="kl-hero-visual" aria-hidden="true">
         <div className="kl-orbit" />
@@ -64,24 +68,16 @@ function Hero() {
   </section>;
 }
 
-const features = [
-  { icon: LayoutGrid, title: "A vitrine leva sua marca", text: "Escolha um layout e ajuste cores, fontes, logo e banner. Veja a prévia antes de publicar." },
-  { icon: Package, title: "Seu catálogo em ordem", text: "Organize produtos, categorias, fotos, preços e variações em um só painel." },
-  { icon: ShoppingBag, title: "Pedidos pelo WhatsApp", text: "O cliente monta a sacola na vitrine e envia o pedido para a sua loja." },
-  { icon: ShoppingBag, title: "Pedidos no mesmo painel", text: "Consulte o que cada cliente pediu e acompanhe o atendimento." },
-];
-
 function Resources() {
+  const reduce=useReducedMotion();
+  const hover=reduce?undefined:{y:-5};
   return <section className="kl-container kl-section kl-resources" id="recursos">
-    <div className="kl-section-intro" data-reveal>
-      <h2>Da vitrine ao pedido, no mesmo lugar.</h2>
-      <p>Compartilhe o link da sua loja e cuide dos produtos e dos pedidos pelo painel.</p>
-    </div>
+    <div className="kl-section-intro" data-reveal><span className="kl-eyebrow">O seu negócio, conectado</span><h2>Da vitrine ao pedido, no mesmo lugar.</h2><p>Compartilhe o link da sua loja e cuide dos produtos e dos pedidos pelo painel.</p></div>
     <div className="kl-features" data-reveal>
-      {features.map(({ icon: Icon, title, text }) => <article key={title}>
-        <span className="kl-feature-icon">{title === "Pedidos pelo WhatsApp" ? <span style={{fontSize:20}}><BrandIcon name="whatsapp"/></span> : <Icon aria-hidden="true" size={25} />}</span>
-        <h3>{title}</h3><p>{text}</p>
-      </article>)}
+      <motion.article className="kl-feature-editorial" whileHover={hover}><div className="kl-feature-copy"><span className="kl-feature-icon"><LayoutGrid size={23}/></span><h3>A vitrine leva sua marca</h3><p>Escolha um layout e ajuste cores, fontes, logo e banner.</p><a href="#demos">Conhecer os layouts <ArrowUpRight size={16}/></a></div><div className="kl-feature-art kl-feature-art-catalog"><img src="/landing/colecoes.webp" alt="Exemplo de catálogo de moda" width={960} height={600} loading="lazy"/></div></motion.article>
+      <motion.article className="kl-feature-editorial" whileHover={hover}><div className="kl-feature-copy"><span className="kl-feature-icon"><Package size={23}/></span><h3>Seu catálogo em ordem</h3><p>Organize produtos, fotos, preços, estoque e variações em um só painel.</p><a href="#como-funciona">Conhecer o painel <ArrowUpRight size={16}/></a></div><div className="kl-feature-art kl-feature-art-panel"><img src="/kat-preview/produtos.webp" alt="Exemplo de gerenciamento de produtos" loading="lazy"/></div></motion.article>
+      <motion.article className="kl-feature-compact" whileHover={hover}><div className="kl-feature-copy"><span className="kl-feature-icon"><BrandIcon name="whatsapp"/></span><h3>Pedidos pelo WhatsApp</h3><p>Seu cliente monta a sacola e envia o pedido diretamente à loja.</p></div><div className="kl-feature-flow" aria-hidden="true"><span><ShoppingBag size={22}/> Sacola</span><ArrowRight size={18}/><span><BrandIcon name="whatsapp"/> WhatsApp</span></div></motion.article>
+      <motion.article className="kl-feature-compact" whileHover={hover}><div className="kl-feature-copy"><span className="kl-feature-icon"><ClipboardList size={23}/></span><h3>Pedidos no mesmo painel</h3><p>Consulte o que cada cliente pediu e acompanhe seu atendimento.</p></div><div className="kl-feature-flow" aria-hidden="true"><span><ClipboardList size={22}/> Pedido</span><ArrowRight size={18}/><span><Check size={22}/> Venda</span></div></motion.article>
     </div>
   </section>;
 }

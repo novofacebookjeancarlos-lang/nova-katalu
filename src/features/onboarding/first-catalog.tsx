@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "@tanstack/react-router";
-import { ArrowRight, Store } from "lucide-react";
+import {motion,useReducedMotion} from "motion/react";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
+import {LoadingState} from "../../ui/vitrina/dashboard";
+import { ArrowRight, Store, Globe, CheckCircle2, LoaderCircle } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { normalizeStoreSlug, publicStoreDomain, storeAddress, validStoreSlug } from "../../lib/host-routing";
 import "../auth/access.css";
@@ -8,6 +11,7 @@ import { parsePlanId, type PlanOption } from "../platform-subscription/plan-acco
 import { BrandLink } from "../../components/brand-link";
 
 export function FirstCatalog() {
+  const reduce=useReducedMotion();
   const { db, session } = useSession();
   const [existing, setExisting] = useState<boolean | null>(null);
   const [name, setName] = useState("");
@@ -65,7 +69,7 @@ export function FirstCatalog() {
 
   if (!db) return <main className="ka-auth"><p role="alert">Banco indisponível.</p></main>;
   if (session === undefined || (session && existing === null && !error))
-    return <main className="ka-auth"><p role="status">Preparando seu cadastro…</p></main>;
+    return <main className="ka-auth onboarding-loading"><LoadingState label="Preparando seu cadastro"/></main>;
   if (!session) return <Navigate to="/acesso" search={{ modo: "entrar" }} replace />;
   if (existing) return <Navigate to="/painel" replace />;
 
@@ -83,7 +87,7 @@ export function FirstCatalog() {
         <BrandLink href="/" className="access-brand access-mobile-brand" />
         <span>Pré-configuração</span>
       </nav>
-      <div className="access-content">
+      <motion.div className="access-content onboarding-first" initial={reduce?false:{y:15}} animate={{y:0}} transition={{duration:reduce?0:.4}}><div className="onboarding-first-steps" aria-label="Primeiro cadastro"><span><CheckCircle2 size={15}/> Conta criada</span><span aria-current="step"><Store size={15}/> Sua marca</span></div>
         <header className="access-heading">
           <span className="access-symbol"><Store aria-hidden="true" /></span>
           <h1>Comece pelo seu catálogo</h1>
@@ -95,13 +99,13 @@ export function FirstCatalog() {
               value={name} onChange={event => setName(event.target.value)}
               placeholder="Ex.: Ateliê Aurora" disabled={busy || existing !== false} />
           </label>
-          {slug && <p>Seu endereço: <strong>{storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)}</strong></p>}
+          <div className="onboarding-address"><Globe size={20} aria-hidden="true"/><div><small>Seu endereço</small><strong>{slug?storeAddress(slug,import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim()||publicStoreDomain):"suamarca."+publicStoreDomain}</strong><small>{slug&&!validStoreSlug(slug)?"Escolha outro nome: endereço reservado.":"Prévia do endereço, sujeito à disponibilidade."}</small></div></div>
           {error && <p role="alert" className="access-feedback" data-error="true">{error}</p>}
-          <button className="access-submit" type="submit" disabled={busy || existing !== false || slug.length < 3 || !validStoreSlug(slug)}>
-            {busy ? "Criando catálogo…" : "Escolher layout"} <ArrowRight size={17} aria-hidden="true" />
-          </button>
+          <RippleButton className="access-submit" type="submit" disabled={busy || existing !== false || slug.length < 3 || !validStoreSlug(slug)}>
+            {busy?<><LoaderCircle size={17} className="access-spinner"/> Criando catálogo…</>:<>Escolher layout <ArrowRight size={17} aria-hidden="true"/></>}
+          </RippleButton>
         </form>
-      </div>
+      </motion.div>
     </section>
   </main>;
 }

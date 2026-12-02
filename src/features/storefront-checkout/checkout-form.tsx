@@ -1,3 +1,6 @@
+import { motion,useReducedMotion } from "motion/react";
+import { Truck,Store,LoaderCircle,ShieldCheck } from "lucide-react";
+import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { useEffect, useState, type FormEvent } from "react";
 import { money } from "../../lib/brand";
 import type { Catalog } from "../../lib/catalog";
@@ -18,6 +21,8 @@ function basketItems(cart:Record<string,number>):BasketLine[]{
 export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
   catalog:Catalog;cart:Record<string,number>;subtotal:number;
 }){
+  const reduce=useReducedMotion();
+  const [operation,setOperation]=useState<"quote"|"pay">();
   const [name,setName]=useState("");
   const [email,setEmail]=useState("");
   const [cep,setCep]=useState("");
@@ -54,7 +59,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
   async function quote(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy || cep.length!==8) return;
-    setBusy(true);setError(false);setMessage("");
+    setBusy(true);setOperation("quote");setError(false);setMessage("");
     const key=requestKey || crypto.randomUUID();
     setRequestKey(key);
     try{
@@ -70,11 +75,11 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
     }catch(cause){
       setError(true);
       setMessage(cause instanceof Error ? cause.message : "Cotação indisponível.");
-    }finally{setBusy(false)}
+    }finally{setBusy(false);setOperation(undefined)}
   }
   async function pay(){
-    if(!chosen || !requestKey || busy) return;
-    setBusy(true);setError(false);setMessage("");
+    if(!chosen || !requestKey || busy || !readyToPay) return;
+    setBusy(true);setOperation("pay");setError(false);setMessage("");
     try{
       const response=await fetch("/api/storefront/checkout",{
         method:"POST",headers:{"Content-Type":"application/json"},
@@ -98,10 +103,11 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
     }catch(cause){
       setError(true);
       setMessage(cause instanceof Error ? cause.message : "Falha ao abrir pagamento.");
-      setBusy(false);
+      setBusy(false);setOperation(undefined);
     }
   }
-  return <form className="vs-bag-order" onSubmit={event=>void quote(event)} aria-busy={busy}>
+  return <form className="vs-bag-order vs-online-checkout" onSubmit={event=>void quote(event)} aria-busy={busy}>
+    <h3 className="catalog-bag-heading">1. Seus dados</h3>
     <p>Confira seus dados para calcular o frete. O pagamento será realizado no Mercado Pago.</p>
     <label>Seu nome
       <input name="buyerName" required minLength={2} maxLength={120}
@@ -118,24 +124,25 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
         value={phone} onChange={event=>setPhone(event.target.value.replace(/\D/g,"").slice(0,13))}
         autoComplete="tel-national" inputMode="tel" disabled={busy} placeholder="11999999999"/>
     </label>
+    <h3 className="catalog-bag-heading">2. Recebimento</h3>
     <label>CEP de entrega
       <input name="destinationCep" type="text" inputMode="numeric" required minLength={8} maxLength={8}
         value={cep} onChange={event=>changeCep(event.target.value)}
         autoComplete="postal-code" disabled={busy} placeholder="Somente números"/>
     </label>
     <div className="vs-bag-total-row"><span>Produtos</span><strong>{money(subtotal)}</strong></div>
-    <button className="vs-bag-checkout" type="submit" disabled={busy || cep.length!==8}>
-      {busy ? "Conferindo…" : quotes.length ? "Recalcular frete" : "Calcular frete"}
-    </button>
-    {quotes.length>0 && <fieldset className="vs-checkout-services">
+    <RippleButton className="vs-bag-checkout" type="submit" disabled={busy || cep.length!==8}>
+      {operation==="quote"?<><LoaderCircle className="vs-checkout-spin" size={17}/> Conferindo…</>:quotes.length?"Recalcular frete":"Calcular frete"}
+    </RippleButton>
+    {quotes.length>0 && <motion.fieldset className="vs-checkout-services" initial={reduce?false:{y:8}} animate={{y:0}}> 
       <legend>Escolha a entrega</legend>
       {quotes.map(item=><label key={item.id} className="vs-checkout-service">
         <input type="radio" name="shipping" value={item.id} checked={selected===item.id}
           onChange={()=>setSelected(item.id)} disabled={busy}/>
-        {item.service} — {item.priceCents===0 ? "Grátis" : money(item.priceCents)}
+        <span className="vs-checkout-service-icon">{item.kind==="pickup"?<Store size={20}/>:<Truck size={20}/>}</span><span className="vs-checkout-service-name">{item.service}</span><strong>{item.priceCents===0?"Grátis":money(item.priceCents)}</strong>
       </label>)}
-    </fieldset>}
-    {chosen?.kind==="melhorenvio" && <fieldset className="vs-checkout-services">
+    </motion.fieldset>}
+    {chosen?.kind==="melhorenvio" && <motion.fieldset className="vs-checkout-services vs-checkout-address" initial={reduce?false:{y:8}} animate={{y:0}}> 
       <legend>Endereço completo para entrega</legend>
       <label>Rua ou avenida
         <input required minLength={3} maxLength={160} autoComplete="address-line1"
@@ -162,15 +169,16 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
           value={state} onChange={event=>setState(event.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,2))}
           disabled={busy} placeholder="SP"/>
       </label>
-    </fieldset>}
+    </motion.fieldset>}
     {chosen && <div className="vs-bag-total-row">
       <span>Total com {chosen.kind==="pickup"?"retirada":"frete"}</span>
       <strong>{money(subtotal+chosen.priceCents)}</strong>
     </div>}
-    {chosen && <button type="button" className="vs-bag-checkout"
+    {chosen && <RippleButton type="button" className="vs-bag-checkout"
       disabled={busy || !readyToPay} onClick={()=>void pay()}>
-      {busy?"Preparando pagamento…":"Continuar para pagamento seguro"}
-    </button>}
-    {message && <p role={error?"alert":"status"}>{message}</p>}
+      {operation==="pay"?<><LoaderCircle className="vs-checkout-spin" size={17}/> Preparando pagamento…</> : <>Continuar para pagamento seguro <ShieldCheck size={17}/></>}
+    </RippleButton>}
+    {message&&<p className="vs-checkout-feedback" role={error?"alert":"status"} data-error={error}>{message}</p>}
+    <p className="vs-checkout-security"><ShieldCheck size={16}/> Pagamento processado no Mercado Pago.</p>
   </form>;
 }

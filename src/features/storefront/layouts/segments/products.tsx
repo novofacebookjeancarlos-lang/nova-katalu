@@ -2,7 +2,10 @@ import { BrandIcon, ProductInformation } from "../../shared/store-footer";
 import type { FooterSettings } from "../../config/footer";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useState } from "react";
+import { motion,useReducedMotion } from "motion/react";
+import { ProductPhotoZoom } from "../../shared/photo-zoom";
+import { RippleButton } from "../../../../ui/vitrina/motion/ripple-button";
+import { useState, type ReactNode } from "react";
 import { colorSwatch } from "../../../../lib/variant-colors";
 import { fashionAxes, fashionValues } from "./fashion-options";
 import { money } from "../../../../lib/brand";
@@ -19,8 +22,8 @@ export function getDisplayPrice(product: Product) {
   const amounts = product.variants.filter(v=>v.stock>0).map(v=>v.price_cents ?? original(product)).filter((p):p is number=>p!=null);
   return amounts.length ? Math.min(...amounts) : original(product);
 }
-export function Photo({ src, alt, eager }: {src?:string|null;alt:string;eager?:boolean}) {
-  return <span className="seg-photo">{src ? <img src={src} alt={alt} loading={eager?"eager":"lazy"} /> : <ImageIcon size={40} aria-hidden="true"/>}</span>;
+export function Photo({ src, alt, eager, children }: {src?:string|null;alt:string;eager?:boolean;children?:ReactNode}) {
+  return <span className="seg-photo">{src ? <img src={src} alt={alt} loading={eager?"eager":"lazy"} /> : <ImageIcon size={40} aria-hidden="true"/>}{children}</span>;
 }
 function Price({ product, settings, demo, exact }: Pick<ItemProps,"product"|"settings"|"demo"> & {exact?:number|null}) {
   const amount=exact ?? getDisplayPrice(product);
@@ -77,6 +80,7 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
   </article>;
 }
 export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact,favorite=false,toggleFavorite,footer,slug}:ItemProps & {slug:string;favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
+  const reduce=useReducedMotion();
   const [id,setId]=useState(()=> (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
   const [photo,setPhoto]=useState<string>();
   const [quantity,setQuantity]=useState(1);
@@ -106,9 +110,9 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
   });
   return <article className={"seg-detail"+(fashion?" fashion-detail":"")} data-store-detail>
     <div className="seg-gallery">
-      <Photo src={active} alt={product.name} eager/>
+      <Photo src={active} alt={product.name} eager>{active&&<ProductPhotoZoom photos={photos} active={active} name={product.name} onSelect={setPhoto}/>}</Photo>
       {photos.length>1 && <div className="seg-thumbs" aria-label="Fotos do produto">
-        {photos.map((src,i)=><button key={src} type="button" aria-label={"Ver foto "+(i+1)} aria-pressed={src===active} onClick={()=>setPhoto(src)}><img src={src} alt=""/></button>)}
+        {photos.map((src,i)=><motion.button whileTap={reduce?undefined:{scale:.94}} key={src} type="button" aria-label={"Ver foto "+(i+1)} aria-pressed={src===active} onClick={()=>setPhoto(src)}><img src={src} alt=""/></motion.button>)}
       </div>}
     </div>
     <section className="seg-purchase">
@@ -126,7 +130,7 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
         <button type="button" disabled={quantity>=stock} aria-label="Aumentar quantidade" onClick={()=>setQuantity(v=>Math.min(stock,v+1))}><Plus size={16}/></button>
       </div><div className={fashion?"fashion-purchase-actions":undefined}>
         {fashion && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
-        <button className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</button></div></>}
+        <RippleButton className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
       {fashion && !onAdd && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
       <Contact product={product} phone={phone} slug={slug} variant={variant} quantity={quantity} showPrice={!!settings} onDemoContact={onDemoContact}/>
       <p className="seg-stock" role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>

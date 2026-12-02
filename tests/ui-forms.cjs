@@ -395,7 +395,7 @@ async function ready() {
       await sneakerPreview.getByText("Vaso",{exact:true}).waitFor();
       assert.equal(await sneakerPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
-      await preview.getByRole("heading", { name: "Nova vitrine", exact: true }).waitFor();
+      await sneakerPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))), []);
       for (const [path, label] of [
@@ -568,6 +568,23 @@ async function ready() {
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " produto com rolagem lateral");
 
           await page.screenshot({path: `${folder}/${slug}-produto-${width}.png`});
+          const zoom=store.getByRole("button",{name:"Ampliar foto do produto",exact:true});
+          await zoom.click();
+          const title=await store.locator(".fit-detail h1,.seg-detail h1").innerText();
+          const zoomDialog=page.getByRole("dialog",{name:title,exact:true});
+          await zoomDialog.waitFor();
+          const firstSrc=await zoomDialog.locator(".product-zoom-stage img").getAttribute("src");
+          assert.equal(firstSrc,await galleryImage.getAttribute("src"));
+          if(await zoomDialog.getByRole("button",{name:"Próxima foto",exact:true}).count()){
+            await page.keyboard.press("ArrowRight");
+            assert.notEqual(await zoomDialog.locator(".product-zoom-stage img").getAttribute("src"),firstSrc);
+            await page.keyboard.press("ArrowLeft");
+            assert.equal(await zoomDialog.locator(".product-zoom-stage img").getAttribute("src"),firstSrc);
+          }
+          await page.screenshot({path:`${folder}/${slug}-ampliacao-${width}.png`});
+          await page.keyboard.press("Escape");
+          await zoomDialog.waitFor({state:"hidden"});
+          assert.equal(await zoom.evaluate(e=>document.activeElement===e),true);
           await store.getByRole("button", { name: /^(Adicionar ao carrinho|Comprar)$/ }).click();
           const dialog = page.getByRole("dialog", { name: /Minha sacola/ });
           await dialog.waitFor();

@@ -1,3 +1,4 @@
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, Eye, Monitor, Smartphone, X } from "lucide-react";
 import { useId, useState } from "react";
@@ -41,17 +42,10 @@ export function ThemePicker({ theme, update, catalog }: { theme: Theme; catalog?
           {showPreview ? <X size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
           {showPreview ? "Fechar prévia" : "Ver prévia na minha vitrine"}
         </button>
-        {showPreview && <div className="layout-preview-devices" role="group" aria-label="Formato da prévia">
-          <button type="button" aria-pressed={view === "mobile"} onClick={() => setView("mobile")}>
-            <Smartphone size={16} aria-hidden="true" /> Celular
-          </button>
-          <button type="button" aria-pressed={view === "desktop"} onClick={() => setView("desktop")}>
-            <Monitor size={16} aria-hidden="true" /> Computador
-          </button>
-        </div>}
+        {showPreview && <div className="layout-preview-devices vitrina-segments" role="group" aria-label="Formato da prévia"><AnimatedBackground activeId={view}>{(["mobile","desktop"] as const).map(device=><button key={device} type="button" data-id={device} aria-pressed={view===device} onClick={()=>setView(device)}>{device==="mobile"?<Smartphone size={16} aria-hidden="true"/>:<Monitor size={16} aria-hidden="true"/>}{device==="mobile"?"Celular":"Computador"}</button>)}</AnimatedBackground></div>}
       </div>
       <div id={previewId} hidden={!showPreview}>
-        {showPreview && <motion.div className="layout-preview-stage" initial={reduce?false:{opacity:0,y:8}} animate={{opacity:1,y:0}}>
+        {showPreview && <motion.div className="layout-preview-stage" initial={reduce?false:{y:8}} animate={{y:0}}>
           <div className="appearance-preview-window" data-view={view} role="region" tabIndex={0}
             aria-label={`Prévia do layout ${themeNames[selected]}`}>
             <StorefrontPreview key={selected} catalog={previewCatalog} />
