@@ -19,8 +19,10 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     create table storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated;
     create schema auth; create table auth.users(id uuid primary key,email text);
-    create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+    create function auth.uid() returns uuid language sql as $ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
+    create function auth.jwt() returns jsonb language sql stable as $ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $;
     grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
+    grant execute on function auth.jwt() to authenticated;
     insert into auth.users(id,email) values ('${owner}','owner@example.invalid'),('${other}','other@example.invalid');`);
   for (const file of (await readdir("supabase/migrations")).sort()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   await db.exec(`insert into stores(id,owner_id,slug,draft,onboarding_step) values
@@ -218,6 +220,11 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await assert.rejects(db.query("select * from control_metrics()"), /privilege/i);
   await db.exec(`reset role; insert into platform_admins(user_id) values('${other}'); set role authenticated;`);
   const getMetrics = () => db.query("select stores_total::int as stores_total, subscriptions_active::int as active, paid_revenue_30d_cents::int as revenue from control_metrics()");
+  assert.equal((await db.query("select has_platform_admin_membership() as member")).rows[0].member,true);
+  await assert.rejects(getMetrics(),/privilege/i,"admin sem MFA não pode ler dados globais");
+  await assert.rejects(db.query("select issue_beta_invite('owner@example.invalid','550e8400-e29b-41d4-a716-446655440009')"),/privilege/i);
+  await db.query("select set_config('request.jwt.claim.aal','aal2',false)");
+  assert.equal((await db.query("select is_platform_admin() as allowed")).rows[0].allowed,true);
   assert.deepEqual((await getMetrics()).rows, [{ stores_total: 2, active: 1, revenue: 2990 }]);
   await db.query(`select control_store_status('${shop}',true,'Suspensão de teste')`);
   assert.equal((await getMetrics()).rows[0].active, 0);
