@@ -1,3 +1,4 @@
+import {ImageApplication} from "./image-application";
 import {userErrorMessage} from "../../lib/user-errors";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -58,6 +59,14 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
   catch(e){setError(userErrorMessage(e,"Não foi possível concluir o cadastro. Confira os dados e tente novamente."));}
   finally{running.current=false;setBusy(false);}
  }
+ async function applyImage(t:Turn,target:string){
+  if(running.current||!data?.enabled||reserved)return;
+  running.current=true;setBusy(true);setError("");
+  try{setData(await call(db,{op:"apply_image",shop,id:t.id,target}));await onApplied();}
+  catch(e){setError(userErrorMessage(e,"Não foi possível aplicar a imagem. Confira o destino."));}
+  finally{running.current=false;setBusy(false);}
+ }
+ const application=(t:Turn)=><ImageApplication turn={t} shop={shop} targets={data?.targets} disabled={busy||reserved||!data?.enabled} onApply={target=>void applyImage(t,target)}/>;
  return <section className="ai-workspace" aria-label="Katálu IA"><h1 className="sr-only">Katálu IA</h1>
   <aside className="ai-history" data-open={historyOpen} aria-label="Histórico de conversas">
    <div className="ai-history-top"><span className="ai-mark"><Sparkles size={22}/></span><strong>Katálu IA</strong><button className="ai-mobile-close" type="button" onClick={()=>setHistoryOpen(false)} aria-label="Fechar histórico">×</button></div>
@@ -76,9 +85,9 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
    {reserved&&<div className="ai-notice" role="status"><Clock3 size={18}/> Existe uma solicitação em processamento ou conciliação. Atualize o histórico antes de continuar.</div>}
    {error&&<div className="ai-error" role="alert">{error} <button type="button" disabled={busy} onClick={()=>void refresh()}>Atualizar</button></div>}
    <div className="ai-stream" ref={live} aria-busy={loading||busy} aria-label={gallery?"Galeria de imagens":"Conversa"}>
-    {loading?<div className="ai-welcome" role="status">Carregando seu espaço de IA…</div>:gallery?<div className="ai-gallery"><h2>Minhas imagens</h2><p>Artes geradas para a sua loja.</p><div>{turns.filter(t=>t.has_image).map(t=><article key={t.id}><PrivateImage db={db} shop={shop} id={t.id}/><p>{t.prompt}</p></article>)}</div>{!turns.some(t=>t.has_image)&&<p>As imagens geradas aparecerão aqui.</p>}</div>:<>
+    {loading?<div className="ai-welcome" role="status">Carregando seu espaço de IA…</div>:gallery?<div className="ai-gallery"><h2>Minhas imagens</h2><p>Artes geradas para a sua loja.</p><div>{turns.filter(t=>t.has_image).map(t=><article key={t.id}><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}<p>{t.prompt}</p></article>)}</div>{!turns.some(t=>t.has_image)&&<p>As imagens geradas aparecerão aqui.</p>}</div>:<>
      {!visible.length&&!pending&&<div className="ai-welcome"><span className="ai-welcome-mark"><Sparkles size={33}/></span><h2>{mode==="assistant"?"O que vamos fazer na sua loja hoje?":"Vamos criar algo para sua vitrine?"}</h2><p>{mode==="assistant"?"Peça para preparar um produto ou categoria. Você aprova antes de cadastrar.":"Descreva uma arte para seu banner, categoria ou produto."}</p><div className="ai-suggestions">{(mode==="assistant"?["Cadastre uma camiseta por R$ 79,90","Crie a categoria Lançamentos"]:["Crie um banner de lançamento","Crie uma imagem para minha categoria"]).map(value=><button key={value} type="button" disabled={!data?.enabled||busy} onClick={()=>setPrompt(value)}>{value}</button>)}</div></div>}
-     {visible.map(t=><article key={t.id} className="ai-turn"><div className="ai-user">{t.prompt}</div><div className="ai-assistant"><span className="ai-avatar"><Sparkles size={18}/></span><div className="ai-reply">{t.state==="complete"?<><p>{t.reply}</p>{t.has_image&&<PrivateImage db={db} shop={shop} id={t.id}/>}{t.proposal&&<ProposalCard proposal={t.proposal} applied={!!t.applied_at} busy={busy||reserved||!data?.enabled} onConfirm={()=>void confirm(t)}/>}</>:<p>{t.state==="failed"?"Não foi possível concluir esta solicitação.":"Solicitação em processamento ou conciliação."}</p>}</div></div></article>)}
+     {visible.map(t=><article key={t.id} className="ai-turn"><div className="ai-user">{t.prompt}</div><div className="ai-assistant"><span className="ai-avatar"><Sparkles size={18}/></span><div className="ai-reply">{t.state==="complete"?<><p>{t.reply}</p>{t.has_image&&<><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}</>}{t.proposal&&<ProposalCard proposal={t.proposal} applied={!!t.applied_at} busy={busy||reserved||!data?.enabled} onConfirm={()=>void confirm(t)}/>}</>:<p>{t.state==="failed"?"Não foi possível concluir esta solicitação.":"Solicitação em processamento ou conciliação."}</p>}</div></div></article>)}
      {pending&&<div className="ai-turn"><div className="ai-user">{pending}</div><p className="ai-thinking" role="status"><Sparkles size={17}/> {mode==="studio"?"Criando sua imagem…":"Preparando resposta…"}</p></div>}
     </>}
    </div>

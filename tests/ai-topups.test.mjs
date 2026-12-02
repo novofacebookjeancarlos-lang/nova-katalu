@@ -10,7 +10,7 @@ test("recarga Pix avulsa: mínimo, piloto, isolamento, confirmação recebida, i
  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);
  create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
  for(const p of ["20261130185431_202611300001_core.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
- await db.exec("alter table stores add column suspended_at timestamptz;alter table variants add column attributes jsonb not null default '{}';alter table subscriptions add column provider_environment text not null default 'sandbox',add column customer_ref text;");
+ await db.exec("alter table stores add column suspended_at timestamptz;alter table categories add column photo text;alter table variants add column attributes jsonb not null default '{}';alter table subscriptions add column provider_environment text not null default 'sandbox',add column customer_ref text;");
  for(const p of ["20261202213000_ai_workspace_foundation.sql","20261202215500_ai_topups_control.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
  const owner=id(1),other=id(2),shop=id(3),second=id(4);
  await db.query("insert into auth.users values($1),($2)",[owner,other]);
@@ -36,6 +36,18 @@ test("recarga Pix avulsa: mínimo, piloto, isolamento, confirmação recebida, i
  await observe("RECEIVED");await observe("RECEIVED");await observe("PENDING");
  assert.equal(Number((await db.query("select balance_cents from ai_wallets where store_id=$1",[shop])).rows[0].balance_cents),990);
  assert.equal((await db.query("select count(*)::int n from ai_topup_events where topup_id=$1 and event='credit'",[first.id])).rows[0].n,1);
+ const image=id(20),cat=id(21),foreign=id(22);
+ await db.query("insert into categories(id,store_id,name) values($1,$2,'Acessórios'),($3,$4,'Outra')",[cat,shop,foreign,second]);
+ await db.query("insert into ai_turns(id,store_id,actor_id,conversation_id,mode,purpose,prompt,state,image_key) values($1,$2,$3,$4,'studio','category','arte','complete',$5)",[image,shop,owner,id(23),"vitrina-ai/"+shop+"/"+image+".webp"]);
+ await assert.rejects(db.query("select ai_apply_image($1,$2,$3,$4)",[shop,owner,image,foreign]),/AI_NOT_FOUND/);
+ await db.query("select ai_apply_image($1,$2,$3,$4)",[shop,owner,image,cat]);
+ await db.query("select ai_apply_image($1,$2,$3,$4)",[shop,owner,image,cat]);
+ const asset=(await db.query("select photo from categories where id=$1",[cat])).rows[0].photo;
+ assert.ok(asset.includes(shop));assert.ok(asset.includes(image));assert.equal((await db.query("select photo from categories where id=$1",[foreign])).rows[0].photo,null);
+ const banner=id(24);await db.query("insert into ai_turns(id,store_id,actor_id,conversation_id,mode,purpose,prompt,state,image_key) values($1,$2,$3,$4,'studio','banner','banner','complete',$5)",[banner,shop,owner,id(25),"vitrina-ai/"+shop+"/"+banner+".webp"]);
+ await db.query("update stores set draft='{\"name\":\"Draft\",\"banner\":\"old\"}',published='{\"name\":\"Public\",\"banner\":\"live\"}' where id=$1",[shop]);
+ await db.query("select ai_apply_image($1,$2,$3,$1)",[shop,owner,banner]);await db.query("select ai_apply_image($1,$2,$3,$1)",[shop,owner,banner]);
+ const themes=(await db.query("select draft,published from stores where id=$1",[shop])).rows[0];assert.equal(themes.draft.name,"Draft");assert.equal(themes.published.name,"Public");assert.equal(themes.draft.banners.length,2);assert.equal(themes.published.banners.length,2);
  await observe("PARTIALLY_REFUNDED");await observe("RECEIVED");
  assert.equal((await db.query("select state from ai_topups where id=$1",[first.id])).rows[0].state,"review");
  assert.ok((await db.query("select blocked_at from ai_wallets where store_id=$1",[shop])).rows[0].blocked_at);

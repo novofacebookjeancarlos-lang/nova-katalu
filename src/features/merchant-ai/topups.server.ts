@@ -5,7 +5,7 @@ import {saoPauloDate} from "../platform-subscription/access-status";
 import {pixExpiresAt,type PixPayment} from "../platform-subscription/pix-payment";
 import {uuid} from "./contracts";
 type Topup={id:string;store_id:string;amount_cents:number;customer_ref:string;provider_environment:string;provider_id:string|null;attempted_at:string|null;state:string};
-type PixCharge=Charge & {customer?:string;externalReference?:string};
+type PixCharge=Charge & {customer?:string;externalReference?:string;deleted?:boolean};
 const reference=(id:string)=>"katalu-ai-"+id;
 function verify(charge:PixCharge,row:Topup){
  if(!/^pay_[a-zA-Z0-9_]+$/.test(charge.id)||charge.subscription||charge.billingType!=="PIX"||charge.externalReference!==reference(row.id)||charge.customer!==row.customer_ref||Math.round(charge.value*100)!==row.amount_cents||(row.provider_id&&row.provider_id!==charge.id))throw Error("AI_TOPUP_MISMATCH");
@@ -13,7 +13,7 @@ function verify(charge:PixCharge,row:Topup){
 async function observe(db:SupabaseClient,row:Topup,charge:PixCharge){
  verify(charge,row);
  const env=asaasEnvironment();if(row.provider_environment!==env)throw Error("AI_TOPUP_MISMATCH");
- const {data,error}=await db.rpc("ai_observe_topup",{topup:row.id,payment:charge.id,customer:charge.customer,cents:row.amount_cents,environment:env,provider_status:charge.status});
+ const {data,error}=await db.rpc("ai_observe_topup",{topup:row.id,payment:charge.id,customer:charge.customer,cents:row.amount_cents,environment:env,provider_status:charge.deleted===true?"DELETED":charge.status});
  if(error)throw error;
  return String(data);
 }

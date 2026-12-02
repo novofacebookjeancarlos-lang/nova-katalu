@@ -156,3 +156,90 @@ end $$;
 
 revoke all on function public.ai_prepare_topup(uuid,uuid,integer,text),public.ai_observe_topup(uuid,text,text,integer,text,text),public.ai_save_config(uuid,jsonb,uuid,text) from public,anon,authenticated;
 grant execute on function public.ai_prepare_topup(uuid,uuid,integer,text),public.ai_observe_topup(uuid,text,text,integer,text,text),public.ai_save_config(uuid,jsonb,uuid,text) to service_role;
+
+-- Apply a generated asset only after a separate, explicit confirmation.
+create function public.ai_append_banner(theme jsonb, url text) returns jsonb
+language plpgsql immutable security invoker set search_path='' as $$
+declare banners jsonb; existing jsonb;
+begin
+ if theme is null then return null; end if;
+ existing:=theme->'banners';
+ if jsonb_typeof(existing) is distinct from 'array' then
+   existing:=case when coalesce(theme->>'banner','')<>'' then jsonb_build_array(theme->>'banner') else '[]'::jsonb end;
+ end if;
+ select coalesce(jsonb_agg(value order by position),'[]'::jsonb) into banners
+ from jsonb_array_elements(existing) with ordinality as e(value,position) where jsonb_typeof(value)='string' and trim(value#>>'{}')<>'';
+ if not banners @> jsonb_build_array(url) then
+   if jsonb_array_length(banners)>=10 then raise exception 'AI_BANNER_LIMIT'; end if;
+   banners:=banners||jsonb_build_array(url);
+ end if;
+ return theme||jsonb_build_object('banners',banners,'banner',banners->0);
+end $$;
+create function public.ai_apply_image(shop uuid, actor uuid, req uuid, target uuid)
+returns uuid language plpgsql security invoker set search_path='' as $$
+declare turn public.ai_turns%rowtype; asset text; store public.stores%rowtype;
+begin
+ if not exists(select 1 from public.ai_config c where singleton and enabled and
+   (not c.pilot_only or exists(select 1 from public.ai_pilot_stores p where p.store_id=shop))) then raise exception 'AI_DISABLED'; end if;
+ if exists(select 1 from public.ai_wallets where store_id=shop and blocked_at is not null) then raise exception 'AI_WALLET_REVIEW'; end if;
+ select * into store from public.stores s where s.id=shop and s.owner_id=actor and s.suspended_at is null and s.onboarding_step>=6
+ and exists(select 1 from public.subscriptions b where b.store_id=s.id and b.status='active' and b.canceled_at is null and b.paid_until>=(now() at time zone 'America/Sao_Paulo')::date) for update;
+ if not found then raise exception 'AI_ACCESS'; end if;
+ select * into turn from public.ai_turns where store_id=shop and id=req and actor_id=actor and state='complete' and mode='studio' for update;
+ if not found or turn.image_key is distinct from ('vitrina-ai/'||shop::text||'/'||req::text||'.webp') then raise exception 'AI_NOT_FOUND'; end if;
+ if turn.applied_at is not null then
+   if turn.applied_id is distinct from target then raise exception 'AI_CONFLICT'; end if;
+   return turn.applied_id;
+ end if;
+ asset:='https://kataluu.com.br/api/media?key=vitrina-media%2F'||shop::text||'%2Fproduct%2F'||req::text||'.webp';
+ if turn.purpose='banner' and target=shop then
+   update public.stores set draft=public.ai_append_banner(draft,asset),published=public.ai_append_banner(published,asset) where id=shop;
+ elsif turn.purpose='category' then
+   update public.categories set photo=asset where store_id=shop and id=target;
+   if not found then raise exception 'AI_NOT_FOUND'; end if;
+ elsif turn.purpose='product' then
+   update public.products set photos=case when asset=any(photos) then photos else array_append(photos,asset) end
+    where store_id=shop and id=target and (cardinality(photos)<100 or asset=any(photos));
+   if not found then raise exception 'AI_PRODUCT_IMAGE_LIMIT'; end if;
+ else raise exception 'AI_INPUT'; end if;
+ update public.ai_turns set applied_at=now(),applied_id=target where store_id=shop and id=req;
+ return target;
+end $$;
+revoke all on function public.ai_append_banner(jsonb,text),public.ai_apply_image(uuid,uuid,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.ai_append_banner(jsonb,text),public.ai_apply_image(uuid,uuid,uuid,uuid) to service_role;
+
+create or replace function public.ai_apply_creation(shop uuid, actor uuid, req uuid)
+returns uuid language plpgsql security invoker set search_path='' as $$
+declare turn public.ai_turns%rowtype; result_id uuid; category uuid; item jsonb; label text; plan jsonb;
+begin
+  if not exists(select 1 from public.stores s join public.subscriptions b on b.store_id=s.id
+    where s.id=shop and s.owner_id=actor and s.suspended_at is null and s.onboarding_step>=6
+    and b.status='active' and b.paid_until>=(now() at time zone 'America/Sao_Paulo')::date and b.canceled_at is null) then raise exception 'AI_ACCESS'; end if;
+  if not exists(select 1 from public.ai_config c where singleton and enabled and (not c.pilot_only or exists(select 1 from public.ai_pilot_stores p where p.store_id=shop))) then raise exception 'AI_DISABLED'; end if;
+  if exists(select 1 from public.ai_wallets where store_id=shop and blocked_at is not null) then raise exception 'AI_WALLET_REVIEW'; end if;
+  select * into turn from public.ai_turns where id=req and store_id=shop and actor_id=actor and state='complete' and mode='assistant' for update;
+  if not found then raise exception 'AI_NOT_FOUND'; end if;
+  if turn.applied_at is not null then return turn.applied_id; end if;
+  plan:=turn.proposal;
+  if plan is null then raise exception 'AI_INPUT'; end if;
+  if plan->>'action'='create_category' then
+    insert into public.categories(store_id,name) values(shop,trim(plan->>'name')) returning id into result_id;
+  elsif plan->>'action'='create_product' then
+    if jsonb_typeof(plan->'variants') is distinct from 'array' or jsonb_array_length(plan->'variants') not between 1 and 30 then raise exception 'AI_INPUT'; end if;
+    if coalesce(plan->>'category','')<>'' then
+      select id into category from public.categories where store_id=shop and name=plan->>'category';
+      if not found then raise exception 'AI_CATEGORY'; end if;
+    end if;
+    insert into public.products(store_id,category_id,name,description,price_cents,photos,visible)
+      values(shop,category,trim(plan->>'name'),coalesce(plan->>'description',''),(plan->>'price_cents')::int,'{}',false)
+      returning id into result_id;
+    for item in select value from jsonb_array_elements(plan->'variants') loop
+      label:=trim(item->>'label');
+      insert into public.variants(store_id,product_id,label,stock,price_cents,attributes)
+        values(shop,result_id,label,(item->>'stock')::int,nullif(item->>'price_cents','')::int,coalesce(item->'attributes','{}'::jsonb));
+    end loop;
+  else raise exception 'AI_INPUT'; end if;
+  update public.ai_turns set applied_at=now(),applied_id=result_id where store_id=shop and id=req;
+  return result_id;
+end $$;
+
