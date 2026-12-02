@@ -219,3 +219,17 @@ returns jsonb language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function public.ai_cost_nano(text,text,jsonb),public.ai_reserve_metered(uuid,uuid,uuid,uuid,text,text,text),public.ai_finish_metered(uuid,uuid,boolean,text,jsonb,text,text,jsonb),public.ai_credit_state(uuid),public.ai_meter_summary() from public,anon,authenticated;
 grant execute on function public.ai_cost_nano(text,text,jsonb),public.ai_reserve_metered(uuid,uuid,uuid,uuid,text,text,text),public.ai_finish_metered(uuid,uuid,boolean,text,jsonb,text,text,jsonb),public.ai_credit_state(uuid),public.ai_meter_summary() to service_role;
+
+create function public.ai_meter_recent()
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select coalesce(jsonb_agg(to_jsonb(r) order by r.created_at desc),'[]'::jsonb) from (
+ select t.id,t.store_id,coalesce(nullif(s.draft->>'name',''),s.slug) as store_name,s.slug,t.mode,t.purpose,t.state,t.model,t.created_at,t.charge_cents,t.reserved_credits,
+ case when t.reserved_credits>0 then t.paid_credits else case when t.state='complete' then t.charge_cents*10 else 0 end end as paid_credits,
+ t.free_credits,t.metering_review,coalesce(t.cost_nano_usd,public.ai_cost_nano(t.model,t.mode,t.usage)) as cost_nano_usd,
+ case when t.mode='studio' then t.purpose when t.proposal->>'action' in ('create_product','create_category') then t.proposal->>'action' else 'chat' end as operation,
+ t.applied_at is not null as applied
+ from public.ai_turns t join public.stores s on s.id=t.store_id order by t.created_at desc limit 100
+ ) r;
+$$;
+revoke all on function public.ai_meter_recent() from public,anon,authenticated;
+grant execute on function public.ai_meter_recent() to service_role;
