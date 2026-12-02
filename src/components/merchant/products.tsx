@@ -1,3 +1,7 @@
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
+import "./products.css";
+import "../../ui/vitrina/workspace-list.css";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Copy, Eye, EyeOff, Image, Pencil, Plus, Search, Ellipsis } from "lucide-react";
@@ -6,9 +10,9 @@ import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
 import type { Category, MerchantProduct } from "./types";
 
-export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding }: {
+export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding, loading }: {
   db: SupabaseClient; shop: string; products: MerchantProduct[]; categories: Category[];
-  onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
+  loading?: boolean; onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   const [editor, setEditor] = useState<{ product?: MerchantProduct; copy?: boolean } | undefined>(startNew ? {} : undefined);
@@ -22,6 +26,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const [selection, setSelection] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("name");
+  const [saving, setSaving] = useState(false);
   const needle = query.trim().toLocaleLowerCase("pt-BR");
   const filtered = products.filter(product =>
     [product.name, product.sku, product.barcode, ...product.variants.map(variant => variant.sku)]
@@ -36,17 +41,20 @@ export function Products({ db, shop, products, categories, refresh, notify, star
 
   const allSelected = pageProducts.length > 0 && pageProducts.every(item => selection.includes(item.id));
   const selected = products.filter(item => selection.includes(item.id));
-  async function updateSelected(visible: boolean) {
-    if (!selected.length) return;
-    const { error } = await db.from("products").update({ visible }).eq("store_id", shop).in("id", selected.map(item => item.id));
-    notify(error?.message ?? "Visibilidade atualizada.");
-    if (!error) { setSelection([]); await refresh(); }
-  }
-
-  async function toggle(product: MerchantProduct) {
-    const { error } = await db.from("products").update({ visible: !product.visible }).eq("id", product.id).eq("store_id", shop);
-    notify(error?.message ?? (product.visible ? "Produto ocultado." : "Produto visível."));
-    if (!error) await refresh();
+  async function updateVisibility(ids: string[], visible: boolean, bulk = false) {
+    if (!ids.length || saving) return;
+    setSaving(true);
+    try {
+      const { error } = await db.from("products").update({ visible }).eq("store_id", shop).in("id", ids);
+      if (error) { notify(error.message); return; }
+      if (bulk) setSelection([]);
+      notify(bulk ? "Visibilidade atualizada." : visible ? "Produto visível." : "Produto ocultado.");
+      await refresh();
+    } catch {
+      notify("Não foi possível sincronizar a lista. Atualize a página para conferir a visibilidade.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (editor) return <ProductForm onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
@@ -60,14 +68,16 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
     </header>
     <div className="vt-surface">
+    <div className="products-status vitrina-segments" role="group" aria-label="Visibilidade dos produtos">
+      <AnimatedBackground activeId={visibility}>{[["", "Todos"], ["visible", "Ativos"], ["hidden", "Ocultos"]].map(([id, label]) =>
+        <button type="button" key={id} data-id={id} aria-pressed={visibility === id}
+          onClick={() => { setVisibility(id); setPage(1); }}>{label}</button>)}</AnimatedBackground>
+    </div>
     <div className="vt-filter-strip">
       <label>Buscar produto <span className="vt-search"><Search aria-hidden="true" /><input type="search" value={query}
         placeholder="Nome, SKU ou código de barras…" onChange={event => { setQuery(event.target.value); setPage(1); }} /></span></label>
       <label>Categoria <select value={category} onChange={event => { setCategory(event.target.value); setPage(1); }}>
         <option value="">Todas as categorias</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>
-      <label>Status <select value={visibility} onChange={event => { setVisibility(event.target.value); setPage(1); }}>
-        <option value="">Todos os status</option><option value="visible">Ativo</option><option value="hidden">Oculto</option>
       </select></label>
       <label>Ordem <select value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}>
         <option value="name">Nome</option><option value="price">Menor preço</option>
@@ -75,16 +85,24 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     </div>
     {selected.length > 0 && <div className="vt-bulk">
       <span>{selected.length} selecionados</span>
-      <button type="button" className="vt-secondary" onClick={() => void updateSelected(true)}>Exibir</button>
-      <button type="button" className="vt-secondary" onClick={() => void updateSelected(false)}>Ocultar</button>
+      <button type="button" className="vt-secondary" disabled={saving} onClick={() => void updateVisibility(selected.map(item => item.id), true, true)}>Exibir</button>
+      <button type="button" className="vt-secondary" disabled={saving} onClick={() => void updateVisibility(selected.map(item => item.id), false, true)}>Ocultar</button>
       <button type="button" className="vt-secondary" onClick={() => setSelection([])}>Limpar</button>
     </div>}
-    {!filtered.length ? <p>{products.length ? "Nenhum produto encontrado." : "Cadastre o primeiro produto da loja."}</p> :
+    {loading ? <div className="products-skeleton" role="status" aria-label="Carregando produtos">
+      {Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}
+    </div> : !filtered.length ? <div className="products-empty">
+      <Image size={25} aria-hidden="true" />
+      <h3>{products.length ? "Nenhum produto encontrado." : "Cadastre o primeiro produto da loja."}</h3>
+      {products.length > 0 && <button type="button" className="vt-secondary" onClick={() => {
+        setQuery(""); setCategory(""); setVisibility(""); setPage(1);
+      }}>Limpar filtros</button>}
+    </div> :
       <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Lista de produtos">
         <table className="vt-table">
           <thead><tr><th className="vt-select-row" scope="col"><input type="checkbox" aria-label="Selecionar produtos desta página" checked={allSelected}
             onChange={() => setSelection(current => allSelected ? current.filter(id => !pageProducts.some(item => item.id === id)) :
-              [...new Set([...current, ...pageProducts.map(item => item.id)])])} /></th>{["Produto / SKU", "Categoria", "Preço normal", "Promocional", "Estoque", "Status", "Ações"].map(heading => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
+              [...new Set([...current, ...pageProducts.map(item => item.id)])])} /></th>{["Produto / SKU", "Categoria", "Preço", "Estoque", "Status", "Ações"].map((heading, index) => <th scope="col" key={heading} data-product-column={index}>{heading}</th>)}</tr></thead>
           <tbody>{pageProducts.map(product => <tr key={product.id}>
             <td className="vt-select-row"><input type="checkbox" aria-label={`Selecionar ${product.name}`} checked={selection.includes(product.id)}
               onChange={event => { const checked = event.target.checked; setSelection(current => checked ? [...current, product.id] : current.filter(id => id !== product.id)); }} /></td>
@@ -92,18 +110,24 @@ export function Products({ db, shop, products, categories, refresh, notify, star
               {product.photos[0] ? <img src={product.photos[0]} alt="" width={40} height={40} loading="lazy" /> : <Image aria-hidden="true" />}
               <span>{product.name}{(product.sku || product.variants.length > 1) && <small className="vt-item-meta">{[product.sku, product.variants.length > 1 ? `${product.variants.length} variações` : ""].filter(Boolean).join(" · ")}</small>}</span>
             </span></th>
-            <td data-field="category">{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
-            <td>{money(product.price_cents)}</td>
-            <td>{product.sale_price_cents != null ? money(product.sale_price_cents) : "—"}</td>
-            <td>{product.variants.reduce((total, variant) => total + variant.stock, 0)} un.</td>
+            <td data-product-column="1">{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
+            <td className="products-price">{product.sale_price_cents != null
+              ? <><strong>{money(product.sale_price_cents)}</strong><del>{money(product.price_cents)}</del></>
+              : <strong>{money(product.price_cents)}</strong>}</td>
+            <td data-product-column="3">{product.variants.reduce((total, variant) => total + variant.stock, 0)} un.</td>
             <td><span className="vt-stage" data-visible={product.visible}>{product.visible ? "Ativo" : "Oculto"}</span></td>
-            <td><details className="vt-row-menu"><summary aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></summary><div>
-              <button className="vt-secondary" type="button" onClick={() => setEditor({ product })} aria-label={`Editar ${product.name}`}><Pencil aria-hidden="true" /><span>Editar</span></button>
-              <button className="vt-secondary" type="button" onClick={() => setEditor({ product, copy: true })} aria-label={`Duplicar ${product.name}`}><Copy aria-hidden="true" /><span>Duplicar</span></button>
-              <button className="vt-secondary" type="button" onClick={() => void toggle(product)} aria-label={`${product.visible ? "Ocultar" : "Exibir"} ${product.name}`}>
-                {product.visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}<span>{product.visible ? "Ocultar" : "Exibir"}</span>
-              </button>
-            </div></details></td>
+            <td><Menu.Root>
+              <Menu.Trigger className="products-menu-trigger" aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
+              <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end" collisionPadding={10}>
+                <Menu.Item onSelect={() => setEditor({ product })}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
+                <Menu.Item onSelect={() => setEditor({ product, copy: true })}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
+                <Menu.Separator />
+                <Menu.Item disabled={saving} onSelect={() => void updateVisibility([product.id], !product.visible)}>
+                  {product.visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                  {product.visible ? "Ocultar" : "Exibir"}
+                </Menu.Item>
+              </Menu.Content></Menu.Portal>
+            </Menu.Root></td>
           </tr>)}</tbody>
         </table>
       </div>}

@@ -4,23 +4,27 @@ import { StorefrontPreview } from "./storefront-preview";
 import { getStoreDemo } from "../../features/storefront/demo/catalogs";
 import { ThemePicker } from "./theme-picker";
 import { StorefrontSettingsEditor } from "./storefront-settings";
+import { PublishAction } from "./publish-action";
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
+import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Eye, Image, LayoutGrid, Palette, Store, Upload } from "lucide-react";
+import { Eye, Image, LayoutGrid, Palette, Store, Upload, Monitor, Smartphone } from "lucide-react";
 import { defaultTheme, type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import { BannerManager } from "./banner-manager";
 import "./appearance.css";
 
-export function Appearance({ db, catalog, update, publish }: {
+export function Appearance({ db, catalog, update, publish, saving=false }: {
   db: SupabaseClient;
   catalog: Catalog;
   update: (values: Partial<Theme>) => void;
-  publish: () => Promise<void>;
+  publish: () => Promise<boolean>;
+  saving?:boolean;
 }) {
   const { theme } = catalog;
   const [uploading, setUploading] = useState<string[]>([]);
-  const [publishing, setPublishing] = useState(false);
+  const reduce=useReducedMotion();
   const [view, setView] = useState<"desktop" | "mobile">("mobile");
   const updateUpload = (area: string, busy: boolean) =>
     setUploading(current => busy ? [...current, area] : current.filter(item => item !== area));
@@ -30,19 +34,16 @@ export function Appearance({ db, catalog, update, publish }: {
   return <div className="appearance" id="configuracao">
     <header className="appearance-heading">
       <div><h1>Aparência</h1><p>Personalize a identidade visual e o layout da sua vitrine.</p></div>
-      <button type="button" disabled={publishing || uploading.length > 0 || !theme.name.trim()} onClick={async () => {
-        setPublishing(true);
-        try { await publish(); } finally { setPublishing(false); }
-      }}>{publishing ? "Publicando…" : "Publicar alterações"}</button>
+      <PublishAction revision={JSON.stringify(theme)} publish={publish} label="Publicar alterações" disabled={saving||uploading.length>0||!theme.name.trim()}/>
     </header>
-    <div className="appearance-grid">
-      <div className="appearance-sections">
-        <section className="appearance-card">
+    <div className="appearance-grid" data-device={view}>
+      <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>{label}</button>)}</nav>
+        <section className="appearance-card" id="edit-layout">
           <h2><LayoutGrid aria-hidden="true" /> Layout da loja</h2>
           <p>Escolha como seus produtos aparecem na vitrine.</p>
           <ThemePicker theme={theme} update={update} catalog={catalog} />
         </section>
-        <section className="appearance-card">
+        <section className="appearance-card" id="edit-brand">
           <h2><Image aria-hidden="true" /> Logo e banners</h2>
           <p>Imagens exibidas no topo da vitrine.</p>
           <div className="appearance-upload" data-area="logo">
@@ -55,7 +56,7 @@ export function Appearance({ db, catalog, update, publish }: {
           </div>
           <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy => updateUpload("banners", busy)} />
         </section>
-        <section className="appearance-card">
+        <section className="appearance-card" id="edit-style">
           <h2><Palette aria-hidden="true" /> Cor de destaque</h2>
           <p>Defina a cor dos botões e destaques do catálogo.</p>
           <StorefrontTypePicker theme={theme} update={update} />
@@ -66,7 +67,7 @@ export function Appearance({ db, catalog, update, publish }: {
         </section>
         <LayoutOptions theme={theme} update={update} />
         <StorefrontSettingsEditor mode={catalog.sales_mode} settings={theme.settings} onChange={settings => update({ settings })} />
-        <section className="appearance-card">
+        <section className="appearance-card" id="edit-data">
           <h2><Store aria-hidden="true" /> Dados da loja</h2>
           <p>{catalog.sales_mode === "storefront" ? "Loja Virtual" : "Catálogo por WhatsApp"}</p>
           <div className="form-grid">
@@ -77,13 +78,13 @@ export function Appearance({ db, catalog, update, publish }: {
       </div>
       <aside className="appearance-card appearance-preview" aria-labelledby="appearance-preview-title">
         <h2 id="appearance-preview-title"><Eye aria-hidden="true" /> Prévia da vitrine</h2>
-        <div className="appearance-devices" aria-label="Formato da prévia" role="group">
-          <button type="button" aria-pressed={view === "mobile"} onClick={() => setView("mobile")}>Celular</button>
-          <button type="button" aria-pressed={view === "desktop"} onClick={() => setView("desktop")}>Desktop</button>
+        <p className="appearance-preview-note"><span/> Prévia das alterações · não publica automaticamente</p>
+        <div className="appearance-devices vitrina-segments" aria-label="Formato da prévia" role="group">
+          <AnimatedBackground activeId={view}>{(["mobile","desktop"] as const).map(device=><button key={device} type="button" data-id={device} aria-pressed={view===device} onClick={()=>setView(device)}>{device==="mobile"?<Smartphone size={16}/>:<Monitor size={16}/>} {device==="mobile"?"Celular":"Desktop"}</button>)}</AnimatedBackground>
         </div>
-        <div className="appearance-preview-window" data-view={view} aria-label={`Prévia em formato ${view === "mobile" ? "celular" : "desktop"}`}>
+        <motion.div layout={reduce?false:"size"} transition={reduce?{duration:0}:{type:"spring",bounce:.06,duration:.4}} className="appearance-preview-window" data-view={view} aria-label={`Prévia em formato ${view==="mobile"?"celular":"desktop"}`}>
           <StorefrontPreview key={theme.layoutId} catalog={previewCatalog} />
-        </div>
+        </motion.div>
       </aside>
     </div>
   </div>;

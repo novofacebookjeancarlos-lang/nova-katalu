@@ -35,3 +35,8 @@
   --vt-space-8:2rem;
   --vt-page-gutter:clamp(1rem,3vw,3rem);
 }
+
+.vitrina-segments { display:flex;gap:3px;align-items:center;min-width:0; }
+.vitrina-segments > button { position:relative;isolation:isolate; }
+.vitrina-segment-background { position:absolute;inset:0;border-radius:inherit;background:var(--vt-segment-fill,#eceff4);pointer-events:none; }
+.vitrina-segment-label { position:relative;display:inline-flex;align-items:center;gap:6px; }

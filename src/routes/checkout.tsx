@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { LoadingState } from "../ui/vitrina/dashboard";
 import { AlertCircle, ArrowRight, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
@@ -186,7 +187,7 @@ function MerchantPlan() {
       {overview?.sandbox && <p className="my-plan-sandbox"><AlertCircle size={17} aria-hidden="true" />
         Ambiente de homologação · Os pagamentos exibidos usam o Asaas Sandbox.</p>}
       {!db ? <p role="alert">Conexão da conta indisponível neste ambiente.</p> :
-        loading ? <p role="status" className="my-plan-loading">Carregando as informações do seu plano…</p> :
+        loading ? <LoadingState label="Carregando as informações do seu plano"/> :
         overview ? <>
           {pix && <PixCheckout key={pix.id + pix.expirationDate} payment={pix} planName={selected?.title}
             busy={busy} onRefresh={() => void loadInvoice()} onClose={() => setPix(null)} />}

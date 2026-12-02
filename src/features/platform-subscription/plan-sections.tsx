@@ -1,3 +1,5 @@
+import {motion,useReducedMotion} from "motion/react";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { Check, CalendarDays, QrCode, RefreshCw } from "lucide-react";
 import {
   canChoosePlan, formatBillingDate, formatBillingMoney, subscriptionLabel,
@@ -7,10 +9,11 @@ import {
 export function CurrentPlan({ overview, busy, onInvoice }: {
   overview: BillingOverview; busy: boolean; onInvoice: () => void;
 }) {
+  const reduce=useReducedMotion();
   const sub = overview.subscription;
   const status = subscriptionLabel(sub);
   const plan = overview.plans.find(p => p.id === overview.store?.mode);
-  return <section className="my-plan-current" aria-labelledby="current-plan-title">
+  return <motion.section initial={reduce?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} className="my-plan-current" aria-labelledby="current-plan-title">
     <div className="my-plan-current-top">
       <div>
         <p className="my-plan-eyebrow">Minha assinatura</p>
@@ -30,21 +33,22 @@ export function CurrentPlan({ overview, busy, onInvoice }: {
         <strong>Mensalidade recorrente</strong>
         <p>O Asaas gera as cobranças do plano mensalmente. Pagamentos por Pix precisam ser realizados a cada cobrança.</p>
       </div>
-      <button type="button" className="my-plan-secondary" onClick={onInvoice} disabled={busy}>
+      <RippleButton type="button" className="my-plan-secondary" onClick={onInvoice} disabled={busy}>
         <QrCode size={17} aria-hidden="true" /> {busy ? "Consultando…" : "Ver mensalidade"}
-      </button>
+      </RippleButton>
     </div> : sub?.paidUntil ? <p className="my-plan-guidance" role="note">
       Este plano tem vigência registrada, mas não possui assinatura recorrente vinculada ao Asaas.
       Para configurar a renovação, solicite atendimento antes do vencimento.
     </p> : <p className="my-plan-guidance" role="note">
       Sua assinatura será ativada quando o pagamento for confirmado pelo servidor.
     </p>}
-  </section>;
+  </motion.section>;
 }
 
 export function AvailablePlans({ overview, changing, onChoose }: {
   overview: BillingOverview; changing: boolean; onChoose: (id: PlanId) => void;
 }) {
+  const reduce=useReducedMotion();
   const selectable = canChoosePlan(overview);
   return <section className="my-plan-options" aria-labelledby="available-plans-title">
     <div className="my-plan-section-heading">
@@ -55,7 +59,7 @@ export function AvailablePlans({ overview, changing, onChoose }: {
       {overview.plans.map(plan => {
         const current = overview.store?.mode === plan.id;
         const upgrade = plan.id === "storefront" && overview.store?.mode === "catalog";
-        return <article key={plan.id} className="my-plan-option" data-current={current} aria-label={plan.title}>
+        return <motion.article initial={reduce?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} whileHover={reduce?undefined:{y:-3}} key={plan.id} className="my-plan-option" data-current={current} aria-label={plan.title}>
           <div className="my-plan-option-top">
             <div>
               <h3>{plan.title}</h3><p>{plan.detail}</p>
@@ -74,12 +78,12 @@ export function AvailablePlans({ overview, changing, onChoose }: {
           {current ? <span className="my-plan-option-action" aria-current="true">Seu plano selecionado</span> :
             !plan.available ? <p className="my-plan-option-hint">A contratação será habilitada após homologação dos pagamentos e entregas.</p> :
             !overview.store ? <p className="my-plan-option-hint">Crie seu catálogo para contratar este plano.</p> :
-            selectable ? <button className="my-plan-option-action my-plan-option-select" type="button"
+            selectable ? <RippleButton className="my-plan-option-action my-plan-option-select" type="button"
               onClick={() => onChoose(plan.id)} disabled={changing}>
               {changing ? "Atualizando…" : "Escolher este plano"}
-            </button> :
+            </RippleButton> :
             <p className="my-plan-option-hint">Alteração de plano após a contratação requer conciliação financeira e suporte.</p>}
-        </article>;
+        </motion.article>;
       })}
     </div>
   </section>;

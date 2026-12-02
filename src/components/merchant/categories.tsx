@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Dialog } from "../../ui/vitrina/dialog";
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import { Ellipsis, Pencil, Trash2, Tags } from "lucide-react";
+import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import "../../ui/vitrina/workspace-list.css";
 import type { Category, MerchantProduct } from "./types";
 
 export function Categories({ db, shop, categories, products, refresh, notify }: {
@@ -44,14 +47,17 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
         <thead><tr><th scope="col">Categoria</th><th scope="col">Produtos</th><th scope="col">Ações</th></tr></thead>
         <tbody>{filtered.map(category => <tr key={category.id}>
           <th scope="row">{category.name}</th><td>{products.filter(product => product.category_id === category.id).length}</td>
-          <td><div className="vt-actions">
-            <button className="vt-secondary" type="button" aria-label={`Editar ${category.name}`} onClick={() => { setError(""); setAction({ type: "edit", category }); }}>Editar</button>
-            <button className="vt-secondary" type="button" aria-label={`Excluir ${category.name}`} onClick={() => { setError(""); setAction({ type: "delete", category }); }}>Excluir</button>
-          </div></td>
+          <td><Menu.Root>
+            <Menu.Trigger className="vt-secondary" aria-label={`Ações de ${category.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
+            <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end">
+              <Menu.Item onSelect={() => { setError(""); setAction({type:"edit",category}); }}><Pencil size={15} aria-hidden="true"/> Editar</Menu.Item>
+              <Menu.Item onSelect={() => { setError(""); setAction({type:"delete",category}); }}><Trash2 size={15} aria-hidden="true"/> Excluir</Menu.Item>
+            </Menu.Content></Menu.Portal>
+          </Menu.Root></td>
         </tr>)}</tbody>
-      </table></div> : <p>{search.trim() ? "Nenhuma categoria corresponde à busca." : "Crie uma categoria para organizar os produtos da loja."}</p>}
+      </table></div> : <div className="products-empty"><Tags size={22} aria-hidden="true"/><p>{search.trim() ? "Nenhuma categoria corresponde à busca." : "Crie uma categoria para organizar os produtos da loja."}</p></div>}
     </div>
-    {action && <Dialog title={action.type === "new" ? "Nova categoria" : action.type === "edit" ? "Editar categoria" : "Excluir categoria"} busy={busy} onClose={() => setAction(undefined)}>
+    {action && <WorkspaceDrawer description={action.type === "delete" ? "Revise a categoria antes de excluir." : "Organize os produtos da loja por categoria."} title={action.type === "new" ? "Nova categoria" : action.type === "edit" ? "Editar categoria" : "Excluir categoria"} busy={busy} onClose={() => setAction(undefined)}>
       <form onSubmit={submit}>
         {action.type === "delete" ? <p>Excluir a categoria <strong>{name}</strong>?</p> : <label>Nome<input name="name" required maxLength={100} defaultValue={name} /></label>}
         {error && <p role="alert">{error}</p>}
@@ -59,6 +65,6 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
           <button className={action.type === "delete" ? "vt-danger" : undefined} disabled={busy}>{action.type === "delete" ? "Excluir" : "Salvar categoria"}</button>
         </footer>
       </form>
-    </Dialog>}
+    </WorkspaceDrawer>}
   </section>;
 }

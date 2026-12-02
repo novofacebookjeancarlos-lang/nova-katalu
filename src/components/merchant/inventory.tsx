@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Dialog } from "../../ui/vitrina/dialog";
+import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
+import "./products.css";
 import "./catalog-operations.css";
 import type { MerchantProduct } from "./types";
 
@@ -15,6 +17,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
+  const [availability, setAvailability] = useState("all");
   const [historyError, setHistoryError] = useState("");
   const variants = products.flatMap(product => product.variants.map(variant => ({
     ...variant, title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
@@ -55,7 +58,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     }
   }
 
-  const visible = variants.filter(variant => variant.title.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR")));
+  const visible = variants.filter(variant => (availability === "all" || (variant.stock > 0) === (availability === "available")) && variant.title.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR")));
   const unavailable = variants.filter(variant => variant.stock === 0).length;
   return <section className="vt-catalog vt-stock" aria-label="Controle de estoque">
     <header className="vt-catalog-heading">
@@ -63,6 +66,11 @@ export function Inventory({ db, shop, products, refresh, notify }: {
       <button type="button" disabled={!variants.length} onClick={() => { setError(""); setOpen(true); }}>Registrar movimentação</button>
     </header>
     <div className="vt-surface">
+      <div className="products-status vitrina-segments" role="group" aria-label="Disponibilidade em estoque">
+        <AnimatedBackground activeId={availability}>{[["all", "Todas"], ["available", "Em estoque"], ["out", "Sem estoque"]].map(([id, label]) =>
+          <button key={id} data-id={id} type="button" aria-pressed={availability === id} onClick={() => setAvailability(id)}>{label}</button>
+        )}</AnimatedBackground>
+      </div>
       <div className="vt-toolbar"><label>Buscar variações<input type="search" value={filter} onChange={event => setFilter(event.target.value)} /></label></div>
       {visible.length ? <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Saldos por variação">
         <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
@@ -70,7 +78,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
             <td><span className="vt-stage" data-visible={variant.stock > 0}>{variant.stock > 0 ? "Em estoque" : "Sem estoque"}</span></td></tr>)}</tbody></table>
       </div> : <p>{variants.length ? "Nenhuma variação corresponde à busca." : "Cadastre um produto para movimentar o estoque."}</p>}
     </div>
-    {open && <Dialog title="Movimentar estoque" busy={busy} onClose={() => setOpen(false)}>
+    {open && <WorkspaceDrawer title="Movimentar estoque" description="Registre uma entrada ou saída para a variação selecionada." busy={busy} onClose={() => setOpen(false)}>
       <form onSubmit={adjust}>
         <fieldset className="vt-entry-fields" disabled={busy}>
           <label>Produto e variação<select name="variant" required>
@@ -87,7 +95,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
           <button disabled={busy}>{busy ? "Registrando…" : "Registrar movimentação"}</button></footer>
       </form>
-    </Dialog>}
+    </WorkspaceDrawer>}
     <section className="vt-surface vt-stock-history" aria-label="Movimentações recentes">
     <h3>Movimentações recentes</h3>
     {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p>Nenhuma movimentação registrada.</p> :

@@ -6,3 +6,9 @@
 .finance-metrics dd { margin:.35rem 0 0; font-size:clamp(1.2rem,2.4vw,1.75rem); font-weight:720; overflow-wrap:anywhere; }
 .finance-report .vt-toolbar h3 { margin:0; }
 .finance-note { margin-top:1rem; }
+.finance-tabs { flex-wrap:wrap;padding:6px;margin:12px 0;border:1px solid var(--vt-line);border-radius:9px;background:var(--vt-surface); }
+.merchant-content .finance-tabs button { min-height:36px;padding:6px 10px;border:0;border-radius:6px;background:transparent;color:var(--vt-muted);font-weight:650; }
+.merchant-content .finance-tabs button[aria-pressed=true] { color:var(--vt-ink); }
+.catalog-finance .finance-metrics { margin-top:12px; }
+.catalog-drawer .finance-paid-check { display:flex;align-items:center;gap:8px; }
+.catalog-drawer .finance-paid-check input { width:auto; }

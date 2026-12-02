@@ -45,7 +45,17 @@ async function ready() {
         }
         assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth), width, output + " com rolagem lateral");
         await guest.addScriptTag({ content: axe.source });
-        assert.deepEqual(await guest.evaluate(async () => (await axe.run()).violations.map(item=>item.id)), []);
+        // Assess the final rendered palette, without weakening axe checks or disabling motion.
+        await guest.evaluate(async () => {
+          await document.fonts.ready;
+          await Promise.all(document.getAnimations().filter(animation =>
+            animation.effect?.getTiming().iterations !== Infinity
+          ).map(animation => animation.finished.catch(() => {})));
+        });
+        const accessViolations = await guest.evaluate(async () => (await axe.run()).violations.map(item=>({
+          id:item.id, nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))
+        })));
+        assert.deepEqual(accessViolations, []);
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
       }
       await guest.close();

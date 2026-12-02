@@ -1,8 +1,11 @@
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
+import { motion, useReducedMotion } from "motion/react";
+import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { useState } from "react";
 import { ArrowUpRight, Check, Copy, Laptop, Monitor, Smartphone } from "lucide-react";
 import { publicStoreDomain, storeAddress } from "../../lib/host-routing";
 import type { Catalog } from "../../lib/catalog";
-import { Storefront } from "../../features/storefront/storefront";
+import { StorefrontPreview } from "./storefront-preview";
 import "./store-preview.css";
 
 type Device = "desktop" | "tablet" | "mobile";
@@ -13,6 +16,7 @@ const devices = [
 ] as const;
 
 export function StorePreview({ catalog }: { catalog: Catalog }) {
+  const reduce=useReducedMotion();
   const [device, setDevice] = useState<Device>("desktop");
   const [feedback, setFeedback] = useState("");
   const path = storeAddress(catalog.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain);
@@ -39,29 +43,29 @@ export function StorePreview({ catalog }: { catalog: Catalog }) {
       </a>
     </header>
     <div className="store-preview-toolbar">
-      <div className="store-preview-devices" role="group" aria-label="Largura da visualização">
-        {devices.map(({ id, label, icon: Icon }) => <button key={id} type="button"
+      <div className="store-preview-devices vitrina-segments" role="group" aria-label="Largura da visualização">
+        <AnimatedBackground activeId={device}>{devices.map(({ id, label, icon: Icon }) => <button key={id} data-id={id} type="button"
           aria-pressed={device === id} onClick={() => setDevice(id)}>
           <Icon size={17} aria-hidden="true" />{label}
-        </button>)}
+        </button>)}</AnimatedBackground>
       </div>
       <div className="store-preview-link">
         <span title={path}>{path}</span>
-        <button type="button" onClick={() => void copyLink()}>
+        <RippleButton type="button" onClick={() => void copyLink()}>
           {feedback.startsWith("Link copiado") ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
           Copiar link
-        </button>
+        </RippleButton>
       </div>
     </div>
     {feedback && <p className="store-preview-feedback" role="status">{feedback}</p>}
     <div className="store-preview-stage" data-device={device}>
-      <div className="store-preview-frame">
+      <motion.div layout={reduce?false:"size"} transition={reduce?{duration:0}:{type:"spring",bounce:.05,duration:.45}} className="store-preview-frame">
         <div className="store-preview-browser" aria-hidden="true">
           <span className="store-preview-dots"><i /><i /><i /></span>
           <span>{path}</span>
         </div>
-        <Storefront catalog={catalog} preview />
-      </div>
+        <StorefrontPreview catalog={catalog} />
+      </motion.div>
     </div>
   </div>;
 }

@@ -1,5 +1,5 @@
 import { getThemeId } from "../../features/storefront/config/defaults";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { sections, type Section } from "./navigation";
 import { LoadingState } from "../../ui/vitrina/dashboard";
@@ -30,6 +30,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const creatingProduct = section === "produtos" && newProduct;
   const navigate = useNavigate({ from: "/painel" });
   const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft, layoutId: getThemeId(store.draft?.layoutId) });
+  const publishInFlight=useRef(false);
   const [savingStep, setSavingStep] = useState(false);
   const [salesMode, setSalesMode] = useState<SalesMode>(store.sales_mode ?? "catalog");
   const [savingMode, setSavingMode] = useState(false);
@@ -79,20 +80,20 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     }
   }
 
-  async function publish() {
+  async function publish(): Promise<boolean> {
+    if(publishInFlight.current)return false;
+    publishInFlight.current=true;
     setSavingStep(true);
     setStatus("");
     try {
       const saved = await db.from("stores").update({ draft: theme, onboarding_step: Math.max(6, step) }).eq("id", store.id);
-      if (saved.error) { setStatus(saved.error.message); return; }
+      if (saved.error) { setStatus(saved.error.message); return false; }
       const { error } = await db.rpc("publish_store", { shop: store.id });
-      if (error) setStatus(error.message);
-      else { onSaved(theme, 7); setStatus("Loja publicada."); }
+      if (error) { setStatus(error.message); return false; }
+      onSaved(theme, 7); setStatus("Loja publicada."); return true;
     } catch {
-      setStatus("Não foi possível publicar a loja. Tente novamente.");
-    } finally {
-      setSavingStep(false);
-    }
+      setStatus("Não foi possível publicar a loja. Tente novamente."); return false;
+    } finally { publishInFlight.current=false;setSavingStep(false); }
   }
 
   return <>
@@ -105,7 +106,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "visao-geral" && dataReady && !loadFailed &&
       <Overview categories={categories} slug={store.slug} products={products} orders={orders} published={step === 7} />}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
-      publish={publish} update={values => setTheme(current => ({ ...current, ...values }))} />}
+      publish={publish} saving={savingStep} update={values => setTheme(current => ({ ...current, ...values }))} />}
     {step < 6 && <OnboardingSteps theme={theme} saving={savingStep}
       update={values => setTheme(current => ({ ...current, ...values }))}
       onNext={async () => {
@@ -118,7 +119,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     </div>}
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
     {panelOpen && section === "produtos" && <>
-      <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct}
+      <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
       {step === 6 && !creatingProduct && <div className="onboarding-finish-actions">
@@ -132,9 +133,9 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={setStatus} />}
     {panelOpen && section === "importar" && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
-    {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} />}
+    {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
     {panelOpen && section === "pedidos" &&
-      <Orders db={db} shop={store.id} orders={orders} refresh={refresh} notify={setStatus} />}
+      <Orders db={db} shop={store.id} orders={orders} loading={!dataReady} refresh={refresh} notify={setStatus} />}
   </>;
 }

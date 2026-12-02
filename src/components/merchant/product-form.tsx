@@ -1,3 +1,6 @@
+import {motion,AnimatePresence,useReducedMotion} from "motion/react";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import "./catalog-operations.css";
 import { money } from "../../lib/brand";
 import { useState, useLayoutEffect, useRef, type FormEvent } from "react";
@@ -21,6 +24,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   db: SupabaseClient; shop: string; categories: Category[]; product?: MerchantProduct; copying?: boolean;
   onboarding?: boolean; close: () => void; onSaved: () => Promise<void>;
 }) {
+  const reduce=useReducedMotion();
   const simpleVariant = product?.variants.length === 1 && product.variants[0].label === "Padrão" &&
     product.variants[0].price_cents == null && !product.variants[0].sku && !product.variants[0].photo &&
     !Object.keys(product.variants[0].attributes ?? {}).length ? product.variants[0] : undefined;
@@ -113,14 +117,14 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           clear();
           close();
         }}>Descartar rascunho</button>}
-        <button type="submit" form={`editor-${id}`} disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</button>
+        <RippleButton type="submit" form={`editor-${id}`} disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</RippleButton>
       </div>
     </header>
     {error && <p role="alert" className="vt-error">{error}</p>}
     <div className="vt-entry-layout">
-    <nav className="vt-entry-nav" aria-label="Seções do editor">
-      {sections.map(([key, label, Icon]) => <button key={key} type="button" aria-current={section === key ? "step" : undefined}
-        onClick={() => navigateSection(key)}><Icon size={17} aria-hidden="true" /> {key === "stock" && withOptions ? "Variações" : label}</button>)}
+    <nav className="vt-entry-nav vitrina-segments" aria-label="Seções do editor">
+      <AnimatedBackground activeId={section}>{sections.map(([key, label, Icon]) => <button key={key} data-id={key} type="button" aria-current={section === key ? "step" : undefined}
+        onClick={() => navigateSection(key)}><Icon size={17} aria-hidden="true" /> {key === "stock" && withOptions ? "Variações" : label}</button>)}</AnimatedBackground>
     </nav>
     <form id={`editor-${id}`} className="vt-entry-form" noValidate onSubmit={save}>
       <fieldset className="vt-entry-fields" data-section="identity" hidden={section !== "identity"} id={`product-${id}-identity`} disabled={busy}>
@@ -138,15 +142,15 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
         <legend>Fotos do produto</legend>
-        <p>A primeira foto é a capa do produto. Você pode adicionar até cinco.</p>
-        <div className="vt-photos">{photos.map((url, index) => <div className="vt-photo" key={url}>
+        <p>A primeira foto é a capa do produto. Você pode adicionar até 100 fotos.</p>
+        <div className="vt-photos"><AnimatePresence initial={false}>{photos.map((url, index) => <motion.div layout={!reduce&&photos.length<=30} initial={reduce?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0}} className="vt-photo" key={url}>
           <img src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
           {index === 0 && <span className="vt-photo-cover">✓ Capa</span>}
           {index > 0 && <button type="button" className="vt-secondary" aria-label={`Usar foto ${index + 1} como capa`}
             onClick={() => change("photos", current => [url, ...current.filter(item => item !== url)])}>Definir capa</button>}
           <button type="button" className="vt-secondary" aria-label={`Remover foto ${index + 1}`}
             onClick={() => change("photos", current => current.filter(item => item !== url))}><X aria-hidden="true" /></button>
-        </div>)}
+        </motion.div>)}</AnimatePresence>
         {photos.length < 100 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={100 - photos.length} onUploadChange={updateUploads}
           onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])].slice(0, 100))} /></div>}
         </div>
