@@ -135,6 +135,6 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
     {panelOpen && section === "pedidos" &&
-      <Orders db={db} shop={store.id} orders={orders} refresh={refresh} notify={setStatus} />}
+      <Orders db={db} shop={store.id} orders={orders} loading={!dataReady} refresh={refresh} notify={setStatus} />}
   </>;
 }

@@ -1,0 +1,163 @@
+const { chromium } = require("playwright");
+const axe = require("axe-core");
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { mkdir, writeFile } = require("node:fs/promises");
+const path = require("node:path");
+
+const port = process.env.ORDER_PORT || "4197";
+const base = "http://127.0.0.1:" + port;
+const fixtureOrder = {
+  id: "order-a", order_code: "KT-1098", channel: "whatsapp", status: "requested", buyer: "Mariana Ramos",
+  buyer_phone: "5562999990000", total_cents: 19800, created_at: "2026-12-01T14:00:00Z", confirmed_at: null,
+  items: [{ variant: "v1", name: "Camiseta de algodão", label: "Preto · M", quantity: 2, price_cents: 9900 }],
+  catalog_checkout: { payment: "pix", fulfillment: "pickup", pickup_address: "Rua das Flores, 120" },
+};
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--host", "127.0.0.1", "--port", port, "--strictPort"], {
+  env: { ...process.env, VITE_SUPABASE_URL: "https://vitrina-test.supabase.co", VITE_SUPABASE_PUBLISHABLE_KEY: "test-key" },
+  stdio: "ignore",
+});
+
+async function fixture(page) {
+  const orders = [structuredClone(fixtureOrder), ...Array.from({ length: 13 }, (_, i) => ({
+    ...fixtureOrder, id: "other-" + i, buyer: "Cliente " + (i + 1), order_code: "KT-" + (i + 1),
+    channel: "online", status: "paid", created_at: "2026-11-30T14:00:00Z",
+  }))];
+  const calls = [];
+  const store = { id: "demo-shop", slug: "demo-shop", draft: { name: "Ateliê Exemplo" }, onboarding_step: 7 };
+  let fail = true;
+  await page.addInitScript(() => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
+    access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: "demo-user", aud: "authenticated", email: "demo@example.test" },
+  })));
+  await page.route("https://vitrina-test.supabase.co/**", async route => {
+    const key = new URL(route.request().url()).pathname.split("/").at(-1);
+    if (key === "confirm_whatsapp_order") {
+      calls.push(route.request().postDataJSON());
+      assert.deepEqual(calls.at(-1), { shop: store.id, order_id: fixtureOrder.id });
+      if (fail) {
+        fail = false;
+        return route.fulfill({ status: 400, json: { message: "Falha de confirmação para teste." } });
+      }
+      await new Promise(resolve => setTimeout(resolve, 450));
+      orders[0].confirmed_at = "2026-12-02T14:00:00Z";
+      return route.fulfill({ json: null });
+    }
+    const tables = { stores: [store], subscriptions: [{ store_id: store.id, status: "active", paid_until: "2099-01-01" }], merchant_paid_access: true, orders };
+    return route.fulfill({ json: tables[key] ?? [] });
+  });
+  return calls;
+}
+
+async function capture(page, label, width) {
+  if (!process.env.ORDER_EVIDENCE) return;
+  await page.screenshot({ path: path.join(process.env.ORDER_EVIDENCE, label + "-" + width + ".png"), animations: "disabled" });
+}
+
+async function record(page, width) {
+  if (!process.env.ORDER_EVIDENCE || process.env.ORDER_BASELINE || ![390, 1440].includes(width)) return async () => {};
+  const cdp = await page.context().newCDPSession(page);
+  const frames = [];
+  cdp.on("Page.screencastFrame", event => {
+    void cdp.send("Page.screencastFrameAck", { sessionId: event.sessionId }).catch(() => {});
+    frames.push(event);
+  });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 78, maxWidth: 1120, maxHeight: 850, everyNthFrame: 1 });
+  return async () => {
+    await cdp.send("Page.stopScreencast");
+    const folder = path.join(process.env.ORDER_EVIDENCE, "frames-" + width);
+    await mkdir(folder, { recursive: true });
+    const manifest = [];
+    for (const [index, frame] of frames.entries()) {
+      const filename = index + ".jpg";
+      await writeFile(path.join(folder, filename), Buffer.from(frame.data, "base64"));
+      const duration = (frames[index + 1]?.metadata.timestamp ?? frame.metadata.timestamp + .65) - frame.metadata.timestamp;
+      manifest.push("file '" + filename + "'", "duration " + Math.max(.016, duration));
+    }
+    if (frames.length) manifest.push("file '" + (frames.length - 1) + ".jpg'");
+    await writeFile(path.join(folder, "frames.txt"), manifest.join("\n"));
+  };
+}
+
+async function checkAccessibility(page) {
+  await page.addScriptTag({ content: axe.source });
+  const violations = await page.evaluate(async () => (await axe.run()).violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) })));
+  assert.deepEqual(violations, []);
+}
+
+(async () => {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (await fetch(base).then(response => response.ok, () => false)) break;
+    if (server.exitCode !== null || attempt === 59) throw Error("Servidor de pedidos indisponível.");
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
+  try {
+    const sizes = process.env.ORDER_BASELINE ? [390, 1440] : [360, 390, 768, 1024, 1440, 1920];
+    for (const width of sizes) {
+      const page = await browser.newPage({ viewport: { width, height: 870 }, reducedMotion: width === 360 ? "reduce" : "no-preference" });
+      const calls = await fixture(page);
+      await page.goto(base + "/painel?secao=pedidos");
+      const open = page.getByRole("button", { name: "Ver pedido de Mariana Ramos" });
+      await open.waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "A página não deve deslocar lateralmente.");
+      if (process.env.ORDER_BASELINE) {
+        await capture(page, "antes-lista", width);
+        await open.click();
+        await page.getByRole("dialog").waitFor();
+        await capture(page, "antes-pedido", width);
+        await page.close();
+        continue;
+      }
+      await checkAccessibility(page);
+      await capture(page, "depois-lista", width);
+      await page.getByRole("button", { name: "Próxima página" }).click();
+      await page.getByText("Página 2 de 2").waitFor();
+      await page.getByRole("button", { name: "Página anterior" }).click();
+      await page.getByRole("button", { name: "Total", exact: true }).click();
+      assert.equal(await page.getByRole("columnheader", { name: "Total" }).getAttribute("aria-sort"), "descending");
+      await page.getByRole("searchbox", { name: "Buscar pedido" }).fill("KT-1098");
+      const stopRecording = await record(page, width);
+      await open.click();
+      const drawer = page.getByRole("dialog", { name: "Pedido #KT-1098" });
+      await drawer.getByRole("heading", { name: "Itens do pedido" }).waitFor();
+      await checkAccessibility(page);
+      await page.waitForFunction(() => {
+        const panel = document.querySelector(".order-drawer");
+        if (!panel) return false;
+        const { right, bottom } = panel.getBoundingClientRect();
+        return Math.abs(right - innerWidth) < 2 && Math.abs(bottom - innerHeight) < 2;
+      });
+      await capture(page, "depois-pedido", width);
+      const bounds = await drawer.boundingBox();
+      assert.ok(Math.abs(bounds.x + bounds.width - width) < 2);
+      assert.ok(width <= 640 ? bounds.width === width : bounds.y === 0);
+      for (let press = 0; press < 6; press++) {
+        await page.keyboard.press("Tab");
+        assert.ok(await drawer.evaluate(panel => panel.contains(document.activeElement)));
+      }
+      await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Ver pedido de Mariana Ramos");
+      await open.click();
+      await drawer.getByRole("button", { name: "Venda realizada" }).click();
+      await drawer.getByRole("heading", { name: "Confirmar esta venda?" }).waitFor();
+      await capture(page, "depois-revisao", width);
+      await drawer.getByRole("button", { name: "Confirmar venda" }).click();
+      await drawer.getByRole("alert").getByText("Falha de confirmação para teste.").waitFor();
+      await drawer.getByRole("button", { name: "Confirmar venda" }).click();
+      await drawer.getByRole("button", { name: "Salvando…" }).waitFor();
+      await page.keyboard.press("Escape");
+      await drawer.getByRole("heading", { name: "Venda registrada" }).waitFor();
+      assert.equal(calls.length, 2);
+      await capture(page, "depois-confirmacao", width);
+      await drawer.waitFor({ state: "hidden" });
+      await page.getByRole("row").filter({ hasText: "Mariana Ramos" }).getByText("Venda realizada").waitFor();
+      await stopRecording();
+      await page.close();
+      console.log("Pedidos " + width + " px: tabela, foco, erro, confirmação, fechamento e lista atualizada.");
+    }
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.kill());

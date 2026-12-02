@@ -35,6 +35,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Preparar evidências visuais
         run: mkdir -p artifacts/screenshots
+      - name: Validar fluxo de pedidos em seis larguras
+        run: node tests/ui-orders.cjs
       - name: Validar interface em quatro larguras
         run: npm run check:ui
         env:

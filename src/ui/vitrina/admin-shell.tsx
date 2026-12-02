@@ -12,7 +12,7 @@ export function AdminShell({kind,title,navigation,account,children}:{kind:"merch
  const href=kind==="control"?"/control":"/painel";
  return <div className="katalu-admin" data-kind={kind} data-collapsed={collapsed} data-mobile={mobile}>
  <a className="ka-skip" href="#katalu-main">Pular para conteúdo</a>
- <div className="ka-mobile"><BrandLink href={href}/><button type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-controls="ka-rail" onClick={()=>setMobile(!mobile)}>{mobile?<X size={19}/>:<Menu size={19}/>} Menu</button></div>
+ <header className="ka-mobile"><BrandLink href={href}/><button type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-controls="ka-rail" onClick={()=>setMobile(!mobile)}>{mobile?<X size={19}/>:<Menu size={19}/>} Menu</button></header>
  <aside className="ka-rail" id="ka-rail"><div className="ka-rail-head"><BrandLink href={href}/><button className="ka-collapse" type="button" aria-label={collapsed?"Expandir menu":"Recolher menu"} aria-expanded={!collapsed} onClick={()=>{setCollapsed(!collapsed);try{localStorage.setItem("katalu:rail:"+kind,collapsed?"full":"compact");}catch{}}}>{collapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button></div>
  <div className="ka-identity"><span className="ka-mark">{kind==="control"?"C":"K"}</span><span className="ka-text"><strong>{kind==="control"?"Control":"Minha loja"}</strong><small>{kind==="control"?"Administração":"Área do lojista"}</small></span></div>
  <div className="ka-nav" onClick={e=>{if((e.target as HTMLElement).closest("a"))setMobile(false);}}>{navigation}</div><div className="ka-account">{account}</div></aside>
