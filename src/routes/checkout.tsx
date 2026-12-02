@@ -114,7 +114,7 @@ function MerchantPlan() {
       const response = await authorized("/api/billing/account?invoice=1");
       const payload = await response.json() as { invoice?: string | null; message?: string };
       if (!response.ok) throw new Error(payload.message || "Não foi possível consultar a mensalidade.");
-      const safe = safeAsaasInvoiceUrl(payload.invoice);
+      const safe = safeAsaasInvoiceUrl(payload.invoice, overview?.sandbox === false ? "production" : "sandbox");
       if (safe) setInvoice(safe);
       setMessage(payload.message || "Nenhuma mensalidade em aberto.");
     } catch (cause) {
@@ -137,10 +137,10 @@ function MerchantPlan() {
       });
       const payload = await response.json() as { invoice?: string; message?: string };
       if (!response.ok) throw new Error(payload.message || "Não foi possível iniciar a assinatura.");
-      const safe = safeAsaasInvoiceUrl(payload.invoice);
-      if (payload.invoice && !safe) throw new Error("O provedor não retornou um link seguro de pagamento Sandbox.");
+      const safe = safeAsaasInvoiceUrl(payload.invoice, overview?.sandbox === false ? "production" : "sandbox");
+      if (payload.invoice && !safe) throw new Error("O provedor não retornou um link seguro de pagamento.");
       setInvoice(safe ?? "");
-      setMessage(payload.message || "Mensalidade preparada no Asaas Sandbox.");
+      setMessage(payload.message || (overview.sandbox ? "Mensalidade de teste preparada." : "Mensalidade preparada no Asaas."));
       setWaiting(true);
       await reload(true);
     } catch (cause) {
@@ -157,8 +157,10 @@ function MerchantPlan() {
   return <RemoteSettingsShell title="Meu plano"
     subtitle="Consulte sua assinatura, as mensalidades e as opções disponíveis para sua loja.">
     <div className="my-plan-page">
-      <p className="my-plan-sandbox"><AlertCircle size={17} aria-hidden="true" />
-        Ambiente de homologação · Os pagamentos exibidos usam o Asaas Sandbox.</p>
+      {overview?.sandbox === true && <p className="my-plan-sandbox"><AlertCircle size={17} aria-hidden="true" />
+        Ambiente de homologação · Os pagamentos exibidos usam o Asaas Sandbox.</p>}
+      {overview?.sandbox === false && <p className="my-plan-guidance">
+        Assinatura comercial · O pagamento será processado pelo Asaas.</p>}
       {!db ? <p role="alert">Conexão da conta indisponível neste ambiente.</p> :
         loading ? <p role="status" className="my-plan-loading">Carregando as informações do seu plano…</p> :
         overview ? <>
@@ -186,8 +188,8 @@ function MerchantPlan() {
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>
           </p>}
           {canStart && <BillingSignup name={billingName} onName={setBillingName}
-            busy={busy} onSubmit={event => void startBilling(event)} />}
-          <BillingFeedback message={message} error={error} invoice={invoice} waiting={waiting} />
+            busy={busy} sandbox={overview.sandbox} onSubmit={event => void startBilling(event)} />}
+          <BillingFeedback message={message} error={error} invoice={invoice} waiting={waiting} sandbox={overview.sandbox} />
           <BillingHistory overview={overview} />
         </> : <div className="my-plan-error" role="alert"><p>{message || "Não foi possível carregar o plano."}</p>
           <button type="button" onClick={() => void reload()}>Tentar novamente</button></div>}
