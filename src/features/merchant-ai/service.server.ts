@@ -6,6 +6,7 @@ import {publicDb} from "../../lib/supabase";
 import {mediaStore} from "../../lib/r2.server";
 import {requestSchema,uuid, type WorkspaceState} from "./contracts";
 import {aiAvailable,askAssistant,generateImage} from "./provider.server";
+import {selectCatalogReferences} from "./catalog-image";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente."};
 async function access(request:Request,shop:string){
@@ -81,7 +82,13 @@ export async function aiPost(request:Request){
   try{
    const draft=store.draft??{};const brand={name:String(draft.name??"").slice(0,120),segment:String(draft.segment??"").slice(0,120),accent:String(draft.accent??"").slice(0,20),layoutId:String(draft.layoutId??"geral").slice(0,30)};
    if(input.mode==="studio"){
-    const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand);
+    const [products,categories]=await Promise.all([
+     admin.from("products").select("id,name,category_id,photos,visible").eq("store_id",store.id).eq("visible",true).order("name").limit(500),
+     admin.from("categories").select("id,name").eq("store_id",store.id).order("name").limit(500)
+    ]);
+    if(products.error||categories.error)throw Error("AI_DB");
+    const references=selectCatalogReferences(products.data??[],categories.data??[],input.prompt,input.purpose);
+    const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand,references);
     result={...generated,proposal:null};
    }else{
     const [categories,products,history]=await Promise.all([
@@ -93,9 +100,10 @@ export async function aiPost(request:Request){
     const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))});
     result={...answer,key:null};
    }
-  }catch{
+  }catch(e){
    const {error:failure}=await admin.rpc("ai_finish",{shop:store.id,req:input.id,ok:false,answer:null,plan:null,object_key:null,model_name:null,model_usage:null});
    if(failure)return response({message:"Solicitação em conciliação. Não tente gerar novamente."},503);
+   if(e instanceof Error&&e.message==="AI_REFERENCE_REQUIRED")return response({message:"Informe o nome exato de um produto do seu catálogo e confira se ele possui uma foto cadastrada. Nenhum crédito foi consumido."},422);
    return response({message:"Não foi possível concluir. A reserva foi liberada."},502);
   }
   // Não estornar se o provedor concluiu mas o resultado da gravação ficou incerto.
