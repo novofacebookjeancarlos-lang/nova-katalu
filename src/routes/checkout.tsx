@@ -169,7 +169,7 @@ function MerchantPlan() {
         }),
       });
       const payload = await response.json() as { pix?: PixPayment; message?: string };
-      if (!response.ok) throw apiError(response.status, payload.message, billingMessages, "Não foi possível iniciar a assinatura. Tente novamente.");
+      if (!response.ok) throw apiError(response.status, payload.message, billingMessages, "Não foi possível confirmar a cobrança. Consulte sua mensalidade antes de tentar pagar novamente.");
       setPix(payload.pix ?? null);
       setMessage(payload.pix ? "" : approvedMessage(billingMessages, payload.message) ?? "Consulte a mensalidade para verificar a cobrança.");
       await reload(true);
