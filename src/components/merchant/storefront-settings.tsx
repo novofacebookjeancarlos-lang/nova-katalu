@@ -34,7 +34,7 @@ export function StorefrontSettingsEditor({ mode, settings, onChange }: {
       </label>;
     })}
     <div className="form-grid">
-      <label>Barra de aviso<input value={settings?.announcement ?? ""} maxLength={100}
+      <label>Barra de aviso (opcional)<input value={settings?.announcement ?? ""} maxLength={100}
         onChange={event => update({ announcement: event.target.value })} /></label>
       {online && <label>Máximo de parcelas no cartão
         <select value={settings?.installments ?? ""} onChange={event => update({
