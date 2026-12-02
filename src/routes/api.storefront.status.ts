@@ -29,7 +29,7 @@ export const Route=createFileRoute("/api/storefront/status")({
          !runtime.data?.enabled || runtime.data.environment!==mpMode() ||
          sub.data?.status!=="active" || !sub.data.paid_until ||
          sub.data.paid_until<saoPauloDate() ||
-         sub.data.provider_environment!==environment.data?.environment) return off();
+         sub.data.provider_environment!==environment.data?.environment) return { enabled: false };
       const providers=new Set((connections.data??[])
         .filter(item=>item.environment===providerEnvironment(item.provider))
         .map(item=>item.provider));
