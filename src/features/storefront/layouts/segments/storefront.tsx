@@ -80,7 +80,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
       <div className="seg-header-actions">
         {(!currentId||segment==="colecoes")&&<button type="button" aria-pressed={onlyFavorites} aria-label="Favoritos" onClick={()=>{setOnlyFavorites(v=>!v);setCategory("");setSize("");setQuery("");backToListing();}}><Heart size={23}/><span>Favoritos</span></button>}
         {contact&&<a href={contact} aria-label="Contato da loja" target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/><span>Contato</span></a>}
-        {model.purchase.showBag&&onOpenBag&&<button type="button" aria-label={"Sacola, "+cartCount+" itens"} onClick={onOpenBag}><ShoppingBag size={25}/><span>Sacola</span><b className="seg-count" aria-hidden="true">{cartCount}</b></button>}
+        {model.purchase.showBag&&onOpenBag&&<button type="button" aria-label={"Sacola "+cartCount+" itens"} onClick={onOpenBag}><ShoppingBag size={25}/><span>Sacola</span>{" "}<b className="seg-count">{cartCount}</b></button>}
       </div></div>
     </header>
     {!currentId && !preview && <h1 className="storefront-page-heading">{theme.name}</h1>}
