@@ -12,3 +12,5 @@ A solicitação atual amplia explicitamente o escopo da seção 17 da especifica
 
 ## Interface inicial e testes
 Aba Katálu IA integra o painel de lojista existente: dois modos, histórico recente, galeria privada com download autenticado, saldo, quota, composer, estados de loading/erro e cartão de confirmação de cadastro. O painel informa que as recargas ainda não foram ativadas. Testes unitários de schema e teste Postgres PGlite de isolamento, quotas, débito, estorno e cadastro oculto idempotente adicionados. CI e evidência visual pendentes; a migração não foi aplicada remotamente. A escolha de migração versionada segue o padrão do repo, CLI não disponível na sessão.
+
+CI inicial 46976976727: gitleaks aprovado; TypeScript apontou estreitamento de proposta e inferência de UUID. Corrigido contrato discriminado explícito e estado string; nova rodada necessária. npm ci reportou 8 vulnerabilidades na árvore preexistente de dependências (nenhuma dependência nova adicionada); revisar antes da ativação comercial.

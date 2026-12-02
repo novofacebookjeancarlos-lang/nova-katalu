@@ -13,7 +13,10 @@ export const modelReply=z.object({
  name:name.nullable(),description:z.string().max(3000).nullable(),price_cents:money.nullable(),
  category:z.string().max(100).nullable(),variants:z.array(variant).max(30)
 }).strict();
-export function parseProposal(raw:unknown) {
+export type Proposal=
+ | {action:"create_category";name:string}
+ | {action:"create_product";name:string;description:string;category:string|null;price_cents:number;variants:{label:string;stock:number;price_cents:number|null;attributes:Record<string,string>}[]};
+export function parseProposal(raw:unknown):{reply:string;proposal:Proposal|null} {
  const r=modelReply.parse(raw);
  if(r.action==="none")return {reply:r.reply,proposal:null};
  if(!r.name)throw new Error("Invalid proposal");
@@ -24,14 +27,13 @@ export function parseProposal(raw:unknown) {
  if(r.price_cents===null||r.variants.length===0)throw new Error("Incomplete product");
  if(new Set(r.variants.map(v=>v.label.toLocaleLowerCase("pt-BR"))).size!==r.variants.length)throw new Error("Duplicate variants");
  return {reply:r.reply,proposal:{action:r.action,name:r.name,description:r.description??"",category:r.category,price_cents:r.price_cents,
- variants:r.variants.map(({color,size,...v})=>({...v,attributes:{...(color?{Cor:color}:{}),...(size?{Tamanho:size}:{})}}))}};
+ variants:r.variants.map(({color,size,...v})=>{const attributes:Record<string,string>={};if(color)attributes.Cor=color;if(size)attributes.Tamanho=size;return {...v,attributes};})}};
 }
 export const requestSchema=z.discriminatedUnion("op",[
  z.object({op:z.literal("state"),shop:uuid}).strict(),
  z.object({op:z.literal("send"),shop:uuid,id:uuid,conversation:uuid,mode:modeSchema,purpose:purposeSchema,prompt:z.string().trim().min(1).max(3000)}).strict(),
  z.object({op:z.literal("confirm"),shop:uuid,id:uuid}).strict()
 ]);
-export type Proposal=NonNullable<ReturnType<typeof parseProposal>["proposal"]>;
 export type Turn={id:string;conversation_id:string;mode:Mode;purpose:Purpose;prompt:string;state:"reserved"|"complete"|"failed";reply:string|null;proposal:Proposal|null;has_image:boolean;charge_cents:number;created_at:string;applied_at:string|null};
 export type WorkspaceState={enabled:boolean;balance_cents:number;images_left:number;text_left:number;turns:Turn[]};
 export const centsBRL=(cents:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(cents/100);
