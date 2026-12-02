@@ -37,6 +37,6 @@ export const requestSchema=z.discriminatedUnion("op",[
  z.object({op:z.literal("topup_status"),shop:uuid,id:uuid}).strict(),
  z.object({op:z.literal("apply_image"),shop:uuid,id:uuid,target:uuid}).strict()
 ]);
-export type Turn={id:string;conversation_id:string;mode:Mode;purpose:Purpose;prompt:string;state:"reserved"|"complete"|"failed";reply:string|null;proposal:Proposal|null;has_image:boolean;charge_cents:number;created_at:string;applied_at:string|null};
+export type Turn={attachment_count?:number;id:string;conversation_id:string;mode:Mode;purpose:Purpose;prompt:string;state:"reserved"|"complete"|"failed";reply:string|null;proposal:Proposal|null;has_image:boolean;charge_cents:number;created_at:string;applied_at:string|null};
 export type WorkspaceState={enabled:boolean;balance_cents:number;images_left:number;text_left:number;turns:Turn[];topups_enabled?:boolean;minimum_topup_cents?:number;wallet_blocked?:boolean;text_cents?:number;image_cents?:number;targets?:{products:{id:string;name:string}[];categories:{id:string;name:string}[]};pending_topup?:{id:string;amount_cents:number;state:string}|null};
 export const centsBRL=(cents:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(cents/100);
