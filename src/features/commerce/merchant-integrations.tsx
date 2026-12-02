@@ -49,8 +49,9 @@ export function MerchantIntegrations({ db, storeId }: {
         await load();
       } else if (payload.authorizeUrl) {
         const url = new URL(payload.authorizeUrl);
-        const allowed = provider === "mercadopago" ? "auth.mercadopago.com" : "sandbox.melhorenvio.com.br";
-        if (url.protocol !== "https:" || url.host !== allowed) throw new Error("Destino OAuth inválido.");
+        const allowed = provider === "mercadopago" ? ["auth.mercadopago.com"] :
+          ["sandbox.melhorenvio.com.br","www.melhorenvio.com.br"];
+        if (url.protocol !== "https:" || !allowed.includes(url.host)) throw new Error("Destino OAuth inválido.");
         window.location.assign(url.toString());
       }
     } catch (error) {
