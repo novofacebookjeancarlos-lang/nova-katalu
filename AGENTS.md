@@ -65,3 +65,17 @@ Use o padrão de campos compartilhado em `src/styles.css`. Em formulários com m
 ## Tipografia da vitrine pública
 
 A vitrine pública usa os pares hospedados no projeto em `src/features/storefront/config/identity.ts`. As fontes são servidas com `font-display: swap`. A recomendação de tipografia de sistema continua para as demais áreas.
+
+## Regra de performance e cache público (otimização em homologação)
+
+Antes de habilitar qualquer nova camada, leia `docs/performance-baseline.md`, `docs/performance-resultado.md`, `docs/performance-midia.md`, `docs/performance-cobranca.md` e `docs/performance-fases.md`.
+
+- O catálogo público é obtido via server function em `src/features/storefront/catalog.functions.ts` e resolver `catalog.server.ts`. A RPC `public_catalog` continua como fonte oficial. `CATALOG_CACHE=on` habilita Cache API local ao datacenter, com expiração positiva de 60 s e negativa de 30 s. **Padrão OFF**, não há cache CDN pré-Worker ou snapshot R2 implementado. Evite dados pessoais no cache.
+- `STOREFRONT_STATUS_CACHE=on` habilita somente cache do indicador público de disponibilidade por loja (60 s); nunca autoriza checkout. A rota de status ainda existe e o navegador continua consultando-a.
+- `MEDIA_EDGE_CACHE=on` reduz leituras R2 para imagens públicas imutáveis, mas **não** evita a invocação de Worker. `VITE_MEDIA_CLIENT_OPTIMIZATION=on` reduz imagens no navegador antes de enviá-las; esta flag pertence ao bundle frontend e precisa ser definida em build. Ambas OFF inicialmente.
+- O bucket R2 atual contém `vitrina-ai/` **privado**. Jamais abrir o bucket atual por domínio público; separação física e domínio de CDN exigem aprovação e verificação.
+- `BILLING_RECONCILE_FAST_SETTLE=on` reutiliza validação de ambiente e vínculo já realizada na conciliação; OFF por padrão. A rota webhook não usa este caminho. Cron/cursor/varredura diária permanecem pendentes.
+- `/api/health` é checagem leve sem acesso a banco; `?deep=1` exige `x-billing-job-token` válido para checar o ambiente de faturamento. Não confundir HTTP 200 da checagem leve com aprovação financeira.
+- `staleTime: 60s` no router apenas minimiza revalidação do catálogo no mesmo navegador; não substitui invalidação por publicação/suspensão. Operações críticas validam banco na conclusão.
+- Qualquer mudança de cache exige testes tenant A/B, troca de slug e host, suspensão/vencimento, alteração de preço, estoque, janela de consistência, carga em preview, além das verificações do CI.
+- Nunca afirmar redução de consumo sem contagens no Supabase/Workers/R2 antes e depois. Não fazer merge na main, ativar flags ou criar recursos pagos sem aprovação explícita.
