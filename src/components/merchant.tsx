@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
+import { LoadingState } from "../ui/vitrina/dashboard";
 import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
 import { subscriptionAllowsAccess } from "../features/platform-subscription/access-status";
@@ -71,7 +72,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
       </div>
     </header>
     <div className="merchant-content-inner">
-      {loading ? <p role="status">Carregando lojas…</p> : <>
+      {loading ? <LoadingState label="Carregando lojas"/> : <>
         {(active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :

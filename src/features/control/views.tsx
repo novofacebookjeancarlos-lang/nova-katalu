@@ -1,26 +1,32 @@
-import type { ReactNode } from "react";
+import { Activity, CreditCard, Store, ShieldCheck } from "lucide-react";
+import { Metric, EmptyState } from "../../ui/vitrina/dashboard";
+import { useState, type ReactNode } from "react";
 import { money } from "../../lib/brand";
 import type { ControlData } from "./repository";
 
 export function Registry({ rows, columns, empty }: {
   rows: { id: string; cells: ReactNode[] }[]; columns: string[]; empty: string;
 }) {
-  if (!rows.length) return <p className="control-empty">{empty}</p>;
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(rows.length / 15));
+  const current = Math.min(page, pages);
+  const visible = rows.slice((current - 1) * 15, current * 15);
+  if (!rows.length) return <div className="kd-panel"><EmptyState title={empty} description="Os registros disponíveis aparecerão nesta área."/></div>;
   return <div className="control-table-wrap"><table className="control-table" role="table">
     <thead role="rowgroup"><tr role="row">{columns.map(column => <th role="columnheader" scope="col" key={column}>{column}</th>)}</tr></thead>
-    <tbody role="rowgroup">{rows.map(({ id, cells }) => <tr role="row" key={id}>{cells.map((cell, index) =>
+    <tbody role="rowgroup">{visible.map(({ id, cells }) => <tr role="row" key={id}>{cells.map((cell, index) =>
       index === 0 ? <th role="rowheader" scope="row" key={columns[index]}>{cell}</th> : <td role="cell" key={columns[index]}><span aria-hidden="true" className="control-cell-label">{columns[index]}</span><span>{cell}</span></td>)}</tr>)}</tbody>
-  </table></div>;
+  </table>{pages > 1 && <nav className="vt-pagination" aria-label="Paginação dos registros"><small>{(current - 1) * 15 + 1}–{Math.min(current * 15, rows.length)} de {rows.length}</small><button type="button" disabled={current === 1} onClick={() => setPage(current - 1)}>Anterior</button><span>{current} / {pages}</span><button type="button" disabled={current === pages} onClick={() => setPage(current + 1)}>Próxima</button></nav>}</div>;
 }
 
 export function Overview({ stores, metrics, events }: ControlData) {
   return <>
-    <dl className="control-metrics">
-      <div><dt>Lojas cadastradas</dt><dd>{metrics.stores_total}</dd></div>
-      <div><dt>Lojas com assinatura ativa</dt><dd>{metrics.subscriptions_active}</dd></div>
-      <div><dt>Cobranças reconhecidas como pagas nos últimos 30 dias</dt><dd>{money(metrics.paid_revenue_30d_cents)}</dd></div>
-    </dl>
-    <section className="control-activity"><h2>Últimas ações administrativas</h2>
+    <div className="kd-metrics" data-columns="3">
+      <Metric label="Lojas cadastradas" value={metrics.stores_total} icon={<Store size={18}/>} detail="Total da plataforma" action={<a href="/control?secao=lojas">Ver lojas</a>}/>
+      <Metric label="Assinaturas ativas" value={metrics.subscriptions_active} icon={<ShieldCheck size={18}/>} detail="Confirmadas pelo sistema" action={<a href="/control?secao=lojas">Ver assinaturas</a>}/>
+      <Metric label="Receita reconhecida" value={money(metrics.paid_revenue_30d_cents)} icon={<CreditCard size={18}/>} detail="Cobranças pagas nos últimos 30 dias" action={<a href="/control?secao=cobrancas">Ver cobranças</a>}/>
+    </div>
+    <section className="control-activity"><h2><Activity size={18} aria-hidden="true" style={{display:"inline",verticalAlign:"middle",marginRight:8}}/>Últimas ações administrativas</h2>
       <History events={events.slice(0, 5)} stores={stores} />
     </section>
   </>;

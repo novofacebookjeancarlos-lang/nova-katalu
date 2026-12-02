@@ -3,6 +3,7 @@ import { Navigate } from "@tanstack/react-router";
 import { ArrowRight, Store } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { normalizeStoreSlug, publicStoreDomain, storeAddress, validStoreSlug } from "../../lib/host-routing";
+import "../auth/access.css";
 import { BrandLink } from "../../components/brand-link";
 
 export function FirstCatalog() {
@@ -52,22 +53,18 @@ export function FirstCatalog() {
     }
   }
 
-  if (!db) return <main className="access-workspace"><p role="alert">Banco indisponível.</p></main>;
+  if (!db) return <main className="ka-auth"><p role="alert">Banco indisponível.</p></main>;
   if (session === undefined || (session && existing === null && !error))
-    return <main className="access-workspace"><p role="status">Preparando seu cadastro…</p></main>;
+    return <main className="ka-auth"><p role="status">Preparando seu cadastro…</p></main>;
   if (!session) return <Navigate to="/acesso" search={{ modo: "entrar", admin: false }} replace />;
   if (existing) return <Navigate to="/painel" replace />;
 
-  return <main className="access-workspace">
+  return <main className="ka-auth">
     <aside className="access-rail" aria-label="Apresentação da plataforma">
       <BrandLink href="/" className="access-brand" tone="dark" />
       <div className="access-rail-content">
         <p>Seu catálogo começa com a sua marca.</p>
-        <div className="access-graphic" aria-hidden="true">
-          <div className="access-window"><Store size={38} /></div>
-          <div className="access-tile access-tile-one" />
-          <div className="access-tile access-tile-two" />
-        </div>
+        <div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div>
       </div>
       <a className="access-home" href="/">Voltar ao site</a>
     </aside>

@@ -1,0 +1,18 @@
+import {useEffect,useRef,useState,type ReactNode} from "react";
+import {Menu,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
+import {BrandLink} from "../../components/brand-link";
+import "./admin-shell.css";
+export function AdminShell({kind,title,navigation,account,children}:{kind:"merchant"|"control";title:string;navigation:ReactNode;account:ReactNode;children:ReactNode}){
+ const [collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false);
+ const menu=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{try{setCollapsed(localStorage.getItem("katalu:rail:"+kind)==="compact");}catch{}},[kind]);
+ useEffect(()=>{if(!mobile)return;const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){setMobile(false);menu.current?.focus();}};document.addEventListener("keydown",key);return()=>document.removeEventListener("keydown",key);},[mobile]);
+ const href=kind==="control"?"/control":"/painel";
+ return <div className="katalu-admin" data-kind={kind} data-collapsed={collapsed} data-mobile={mobile}>
+ <a className="ka-skip" href="#katalu-main">Pular para conteúdo</a>
+ <div className="ka-mobile"><BrandLink href={href}/><button type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-controls="ka-rail" onClick={()=>setMobile(!mobile)}>{mobile?<X size={19}/>:<Menu size={19}/>} Menu</button></div>
+ <aside className="ka-rail" id="ka-rail"><div className="ka-rail-head"><BrandLink href={href}/><button className="ka-collapse" type="button" aria-label={collapsed?"Expandir menu":"Recolher menu"} aria-expanded={!collapsed} onClick={()=>{setCollapsed(!collapsed);try{localStorage.setItem("katalu:rail:"+kind,collapsed?"full":"compact");}catch{}}}>{collapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button></div>
+ <div className="ka-identity"><span className="ka-mark">{kind==="control"?"C":"K"}</span><span className="ka-text"><strong>{kind==="control"?"Control":"Minha loja"}</strong><small>{kind==="control"?"Administração":"Área do lojista"}</small></span></div>
+ <div className="ka-nav" onClick={e=>{if((e.target as HTMLElement).closest("a"))setMobile(false);}}>{navigation}</div><div className="ka-account">{account}</div></aside>
+ <main className="ka-main" id="katalu-main" tabIndex={-1}><div className="ka-breadcrumb"><span>{kind==="control"?"Control":"Painel"}</span><span aria-hidden="true">/</span><strong>{title}</strong></div><div className="ka-page">{children}</div></main></div>;
+}
