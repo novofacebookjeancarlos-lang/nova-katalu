@@ -54,3 +54,4 @@ A navegação pelas vitrines encontrou problemas de acessibilidade anteriores à
 
 - [x] As cinco vitrines de demonstração passaram no axe e na verificação de largura da página em 360, 390, 768, 1024, 1440 e 1920 px, com movimento reduzido.
 - [x] TypeScript, 39 testes automatizados, build para Workers e inspeção de credenciais privilegiadas no bundle público passaram localmente.
+- [x] Após integrar a atualização de roteamento da main, passaram a checagem de arquitetura, TypeScript, 42 testes automatizados, build e varredura do bundle público. A suíte Playwright de formulários e fluxos passou em 390, 768, 1024, 1440 e 1920 px. O mesmo roteiro passou em uma execução separada a 360 px, largura agora incluída na suíte. Evidências de navegador usam demonstrações locais e respostas de teste.

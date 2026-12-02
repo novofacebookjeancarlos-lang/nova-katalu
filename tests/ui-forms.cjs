@@ -21,7 +21,7 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1920, 1440, 1024, 768, 390]) {
+    for (const width of [1920, 1440, 1024, 768, 390, 360]) {
       const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 }, reducedMotion: "reduce" });
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
@@ -134,7 +134,7 @@ async function ready() {
 
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/landing-${width}.png`, fullPage: true });
-      if ([390, 1440].includes(width)) {
+      if ([360, 390, 1440].includes(width)) {
         const studio = page.getByRole("button", { name: "Gerencie o catálogo", exact: true });
         await studio.click();
         assert.equal(await studio.getAttribute("aria-expanded"), "true");
@@ -199,7 +199,7 @@ async function ready() {
       fixtures.subscriptions = [];
       await page.reload();
       await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
-      if (width === 390) {
+      if (width <= 390) {
         assert.equal(await page.getByRole("button", { name: "Menu", exact: true }).count(), 0);
         assert.equal(await page.locator(".remote-onboard-steps").isVisible(), true,
           "etapas precisam estar visíveis no celular sem abrir menu");
@@ -330,14 +330,14 @@ async function ready() {
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
       assert.equal(await page.locator('input[name="price"]').inputValue(), "24.90");
 
-      if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
+      if (width <= 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
       const active = page.getByRole("navigation", { name: "Operação da loja" }).locator('[aria-current="page"]');
       assert.equal(await active.count(),1);
       assert.equal((await active.innerText()).trim(),"Produtos");
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.getByText("Nenhum pedido recebido.").waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/pedidos-${width}.png`, fullPage: true});
-      if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
+      if (width <= 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
@@ -471,7 +471,7 @@ async function ready() {
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run(".pix-checkout")).violations.map(item=>item.id)), []);
       if (process.env.UI_SCREENSHOTS) await pixPanel.screenshot({path: `${process.env.UI_SCREENSHOTS}/pix-${width}.png`});
-      if (width === 390) {
+      if (width <= 390) {
         await pixPanel.getByRole("button", { name: "Fechar pagamento Pix" }).click();
         fixtures.stores[0].onboarding_step = 6;
         fixtures.subscriptions = [];
