@@ -16,11 +16,12 @@ export function AIControl({db,stores}:{db:SupabaseClient;stores:Store[]}){
  const [period,setPeriod]=useState({start_on:"",end_on:"",shop:""}),[appliedFilter,setAppliedFilter]=useState({start_on:"",end_on:"",shop:""});
  const lock=useRef(false);
  const update=(result:AIControlState)=>{setData(result);setSettings(result.settings);};
- const load=useCallback(async()=>{try{update(await aiRequest<AIControlState>(db,{op:"control_state",start_on:appliedFilter.start_on||null,end_on:appliedFilter.end_on||null,shop:appliedFilter.shop||null}));setError("");}catch(e){setError(e instanceof Error?e.message:"Gestão de IA indisponível.");}},[db,appliedFilter]);
+ const reportRequest=useRef(0);
+ const load=useCallback(async()=>{const request=++reportRequest.current;try{const result=await aiRequest<AIControlState>(db,{op:"control_state",start_on:appliedFilter.start_on||null,end_on:appliedFilter.end_on||null,shop:appliedFilter.shop||null});if(request!==reportRequest.current)return;setData(result);setSettings(prev=>prev??result.settings);setError("");}catch(e){if(request===reportRequest.current)setError(e instanceof Error?e.message:"Gestão de IA indisponível.");}},[db,appliedFilter]);
  useEffect(()=>{void load();},[load]);
  async function run(body:object,message:string){
   if(lock.current)return;lock.current=true;setBusy(true);setError("");setNotice("");
-  try{update(await aiRequest<AIControlState>(db,body));if(appliedFilter.start_on||appliedFilter.end_on||appliedFilter.shop)await load();setNotice(message);}catch(e){setError(e instanceof Error?e.message:"Não foi possível salvar.");}
+  try{reportRequest.current++;update(await aiRequest<AIControlState>(db,body));if(appliedFilter.start_on||appliedFilter.end_on||appliedFilter.shop)await load();setNotice(message);}catch(e){setError(e instanceof Error?e.message:"Não foi possível salvar.");}
   finally{lock.current=false;setBusy(false);}
  }
  async function checkModels(){
