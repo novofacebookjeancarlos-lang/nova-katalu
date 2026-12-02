@@ -52,3 +52,11 @@
 @container store-footer (max-width:540px){.store-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px;padding:24px 16px;}.store-footer-brand{grid-column:1/-1;}.store-footer-bottom{padding:14px 16px 78px;}.store-whatsapp-float{width:50px;height:50px;right:15px;bottom:16px;}.store-whatsapp-float .store-brand-icon{width:28px;height:28px;}}
 
 .store-security-seals{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;}.store-security-seals>a,.store-security-seals>span{display:flex;gap:6px;align-items:center;padding:5px 7px;border:1px solid #d5d5d5;border-radius:4px;background:#fff;color:#17251b;text-decoration:none;}.store-security-seals b,.store-security-seals small{display:block;line-height:1.2;}.store-security-seals b{font-size:12px;}.store-security-seals small{font-size:9px;}.store-security-seals svg{flex:none;color:#218044;}.store-google-seal .store-brand-icon{width:20px;height:20px;color:#4285f4;}.store-google-seal b{color:#3267b7;}
+
+/* Original security artwork supplied by the platform owner. No recreated badges. */
+.store-security-art{display:flex;flex-direction:column;align-items:flex-start;gap:7px;max-width:100%;width:280px;}
+.store-security-art img{display:block;width:100%;height:auto;max-width:280px;object-fit:contain;}
+.store-security-art img:first-child{background:#111;padding:7px 8px;border-radius:4px;max-width:245px;}
+.footer-dark .store-security-art img:first-child{background:transparent;padding:0;}
+.store-security-verify{font-size:11px;color:var(--footer-muted);text-decoration:underline!important;}
+@container store-footer (max-width:540px){.store-security-art{width:100%;}.store-security-art img:first-child{padding:4px;}}

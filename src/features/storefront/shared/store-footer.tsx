@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { LockKeyhole, ShieldCheck, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { brand } from "../../../lib/brand";
 import type { Catalog, Product, Variant } from "../../../lib/catalog";
@@ -29,10 +29,10 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
   const payments=settings.payments??(catalog.id==="demo"?["pix","visa","mastercard","elo"] as const:[]);
   const socials=socialNames.flatMap(name=>{const href=safePublicLink(settings.social?.[name]);return href?[{name,href}]:[];});
   const [policy,setPolicy]=useState<{title:string;text:string}>();
-  const [security,setSecurity]=useState<{https:boolean;url?:string}>({https:false});
+  const [security,setSecurity]=useState<{url?:string}>({});
   const dialog=useRef<HTMLDialogElement>(null);
   const titleId=useId();
-  useEffect(()=>{setSecurity({https:location.protocol==="https:",url:"https://transparencyreport.google.com/safe-browsing/search?url="+encodeURIComponent(location.hostname)});},[]);
+  useEffect(()=>{setSecurity({url:"https://transparencyreport.google.com/safe-browsing/search?url="+encodeURIComponent(location.hostname)});},[]);
   useEffect(()=>{if(policy&&!dialog.current?.open)dialog.current?.showModal();},[policy]);
   const policyButton=(title:string,text?:string)=>text?<button type="button" onClick={()=>setPolicy({title,text})}>{title}</button>:null;
   const email=settings.email?.trim();
@@ -48,10 +48,10 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
       <div className="store-footer-column"><h2>Suporte</h2>{policyButton("Trocas e devoluções",settings.returns)}{policyButton("Frete e entregas",settings.shipping)}{policyButton("Perguntas frequentes",settings.faq)}{contact&&<a href={contact} target="_blank" rel="noopener noreferrer">Fale conosco</a>}</div>
       <div className="store-footer-column"><h2>Contato</h2>{contact&&<a href={contact} target="_blank" rel="noopener noreferrer" className="store-footer-contact"><BrandIcon name="whatsapp"/>{theme.whatsapp}</a>}{email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&<a href={"mailto:"+email}>{email}</a>}{tel&&<a href={"tel:"+tel}>{settings.phone}</a>}{settings.address&&<span>{settings.address}</span>}{settings.hours&&<span>{settings.hours}</span>}</div>
       <div className="store-footer-column">{payments.length>0&&<><h2>Formas de pagamento</h2><div className="store-payment-marks">{paymentNames.filter(name=>payments.some(item=>item===name)).map(name=><img src={brandAsset(name)} key={name} alt={paymentLabels[name]} title={paymentLabels[name]} loading="lazy"/>)}</div></>}
-        <h2>Segurança</h2><div className="store-security-seals">
-          <span className="store-platform-seal"><ShieldCheck size={24}/><span><b>Katálu</b><small>Segurança da plataforma</small></span></span>
-          <span className="store-ssl-seal"><LockKeyhole size={22}/><span><b>SSL / HTTPS</b><small>{security.https?"Conexão criptografada":"Segurança da conexão"}</small></span></span>
-          {security.url&&!preview?<a className="store-google-seal" href={security.url} target="_blank" rel="noopener noreferrer" aria-label="Consultar segurança deste domínio no Google Safe Browsing"><BrandIcon name="google"/><span><b>Google</b><small>Consultar Safe Browsing</small></span></a>:<span className="store-google-seal"><BrandIcon name="google"/><span><b>Google</b><small>Safe Browsing</small></span></span>}
+        <h2>Segurança</h2><div className="store-security-art">
+          <img src="/storefront-brands/security-ssl-safe-browsing.webp" alt="Selos SSL e Google Safe Browsing" width={280} height={72} loading="lazy"/>
+          <img src="/storefront-brands/security-quality-google-ssl.webp" alt="Selos de qualidade, Google e SSL" width={340} height={84} loading="lazy"/>
+          {security.url&&!preview&&<a className="store-security-verify" href={security.url} target="_blank" rel="noopener noreferrer">Consultar segurança do domínio</a>}
         </div>
       </div>
     </div>
