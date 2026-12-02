@@ -50,7 +50,7 @@ export function MerchantSettings({ db, catalog, update, publish }: {
     <div id="settings-config" role="tabpanel" aria-labelledby="settings-tab-config" hidden={tab!=="configurar"}>
       <div className="store-config-header"><div><h2>{label}</h2><p>Gerencie os pagamentos exibidos, os canais de contato e as informações públicas.</p></div>
         <button type="button" disabled={saving} onClick={async()=>{setSaving(true);try{await publish();}finally{setSaving(false);}}}>{saving?"Salvando…":"Salvar configurações"}</button></div>
-      <FooterSettingsEditor value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>
+      <FooterSettingsEditor catalogMode={!storefront} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>
     </div>
     {storefront && <div id="settings-integrations" role="tabpanel"
       aria-labelledby="settings-tab-integrations" hidden={tab !== "integracoes"}>

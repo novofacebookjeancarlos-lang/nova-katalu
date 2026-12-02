@@ -6,6 +6,7 @@ import { readableAccent, type Catalog } from "../../../lib/catalog";
 import { layoutSettings } from "../config/layout-settings";
 import { getThemeId } from "../config/defaults";
 import { purchaseCapabilities } from "../config/capabilities";
+import { CatalogCheckoutFields } from "./catalog-checkout";
 import { ProductImage } from "./product";
 import { StorefrontCheckoutForm } from "../../storefront-checkout/checkout-form";
 import "./bag.css";
@@ -71,10 +72,10 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
     </div>
     {lines.length > 0 && (catalog.sales_mode === "storefront" && catalog.id !== "demo" ?
       <StorefrontCheckoutForm catalog={catalog} cart={cart} subtotal={subtotal} /> :
-      <form className="vs-bag-order" onSubmit={order} aria-busy={busy}>
+      <form className="vs-bag-order catalog-order-form" onSubmit={order} aria-busy={busy}>
       {showPrice && <div className="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>}
       {catalog.id === "demo" ? <p>Esta é uma loja de demonstração. Você pode simular o pedido.</p> : <>
-        <p>O pedido será registrado e você poderá combinar a finalização diretamente com a loja pelo WhatsApp.</p>
+        <h3 className="catalog-bag-heading">1. Seus dados</h3><p>O pedido será registrado e você poderá combinar a finalização diretamente com a loja pelo WhatsApp.</p>
         <label>Como podemos chamar você?
           <input name="buyer" required minLength={2} maxLength={120} autoComplete="name" placeholder="Seu nome" />
         </label>
@@ -82,7 +83,8 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
           <input name="buyer_phone" type="tel" required minLength={10} maxLength={25} autoComplete="tel" placeholder="(62) 99999-9999"/>
         </label>
       </>}
-      <button className="vs-bag-checkout" disabled={busy}>
+      {catalog.sales_mode!=="storefront"&&<CatalogCheckoutFields settings={catalog.theme.settings?.footer} subtotal={subtotal} showPrice={showPrice} busy={busy}/>}
+      <button className="vs-bag-checkout" disabled={busy || (catalog.sales_mode!=="storefront" && ((catalog.theme.settings?.footer?.payments?.length===0 && !catalog.theme.settings?.footer?.cashPayment) || (catalog.theme.settings?.footer?.delivery===false && catalog.theme.settings?.footer?.pickup===false)))}>
         {catalog.id === "demo" ? "Simular pedido" : busy ? "Registrando pedido…" : "Registrar meu pedido"} <ArrowRight size={18} aria-hidden="true" />
       </button>
       </form>)}

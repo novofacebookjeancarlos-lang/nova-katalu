@@ -74,7 +74,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     const popup=/^\d{12,15}$/.test(destination)?window.open("about:blank","_blank"):null;
     if(popup)popup.opener=null;
     try {
-      const {data,error}=await db.rpc("submit_catalog_order",{shop:catalog.id,request_key:id,customer_name:form.get("buyer"),customer_phone:phone,basket:Object.entries(cart).map(([variant_id,quantity])=>({variant_id,quantity}))});
+      const {data,error}=await db.rpc("submit_catalog_order_v2",{checkout:{payment:form.get("payment"),fulfillment:form.get("fulfillment"),needs_change:form.has("needs_change"),tender_cents:form.has("needs_change")?Math.round(Number(form.get("tender"))*100):null,address:Object.fromEntries(["street","number","district","city","state","zip","complement"].map(key=>[key,String(form.get(key)??"")]))},shop:catalog.id,request_key:id,customer_name:form.get("buyer"),customer_phone:phone,basket:Object.entries(cart).map(([variant_id,quantity])=>({variant_id,quantity}))});
       if(error||!data){popup?.close();setMessage(error?.message??"Não foi possível registrar o pedido.");return;}
       setMessage("Pedido registrado! Aguardando confirmação da loja.");
       if(/^\d{12,15}$/.test(destination)){

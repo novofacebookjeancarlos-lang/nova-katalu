@@ -26,7 +26,7 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
   const settings=storefrontSettings.parse(theme.settings)?.footer??{};
   const dark=settings.style==="dark"||(settings.style!=="light"&&theme.layoutId==="sneakers");
   const contact=whatsappContact(theme.whatsapp,settings.whatsappMessage||"Olá! Gostaria de mais informações.");
-  const payments=settings.payments??(catalog.id==="demo"?["pix","visa","mastercard","elo"] as const:[]);
+  const payments=settings.payments??(catalog.sales_mode!=="storefront"?paymentNames:catalog.id==="demo"?["pix","visa","mastercard","elo"] as const:[]);
   const socials=socialNames.flatMap(name=>{const href=safePublicLink(settings.social?.[name]);return href?[{name,href}]:[];});
   const [policy,setPolicy]=useState<{title:string;text:string}>();
   const [security,setSecurity]=useState<{url?:string}>({});
@@ -47,7 +47,7 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
       <div className="store-footer-column"><h2>Institucional</h2>{!preview&&<Link to="/loja/$slug" params={{slug}}>Início</Link>}{!preview&&<Link to="/loja/$slug" params={{slug}} hash="produtos">Produtos</Link>}{policyButton("Quem somos",settings.about)}{policyButton("Política de privacidade",settings.privacy)}</div>
       <div className="store-footer-column"><h2>Suporte</h2>{policyButton("Trocas e devoluções",settings.returns)}{policyButton("Frete e entregas",settings.shipping)}{policyButton("Perguntas frequentes",settings.faq)}{contact&&<a href={contact} target="_blank" rel="noopener noreferrer">Fale conosco</a>}</div>
       <div className="store-footer-column"><h2>Contato</h2>{contact&&<a href={contact} target="_blank" rel="noopener noreferrer" className="store-footer-contact"><BrandIcon name="whatsapp"/>{theme.whatsapp}</a>}{email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&<a href={"mailto:"+email}>{email}</a>}{tel&&<a href={"tel:"+tel}>{settings.phone}</a>}{settings.address&&<span>{settings.address}</span>}{settings.hours&&<span>{settings.hours}</span>}</div>
-      <div className="store-footer-column">{payments.length>0&&<><h2>Formas de pagamento</h2><div className="store-payment-marks">{paymentNames.filter(name=>payments.some(item=>item===name)).map(name=><img src={brandAsset(name)} key={name} alt={paymentLabels[name]} title={paymentLabels[name]} loading="lazy"/>)}</div></>}
+      <div className="store-footer-column">{(payments.length>0|| (catalog.sales_mode!=="storefront"&&settings.cashPayment))&&<><h2>Formas de pagamento</h2><div className="store-payment-marks">{paymentNames.filter(name=>payments.some(item=>item===name)).map(name=><img src={brandAsset(name)} key={name} alt={paymentLabels[name]} title={paymentLabels[name]} loading="lazy"/>)}{catalog.sales_mode!=="storefront"&&settings.cashPayment&&<span style={{fontSize:12,fontWeight:600}}>Dinheiro</span>}</div></>}
         <h2>Segurança</h2><div className="store-security-art">
           <img src="/storefront-brands/security-ssl-safe-browsing.webp" alt="Selos SSL e Google Safe Browsing" width={280} height={72} loading="lazy"/>
           <img src="/storefront-brands/security-quality-google-ssl.webp" alt="Selos de qualidade, Google e SSL" width={340} height={84} loading="lazy"/>

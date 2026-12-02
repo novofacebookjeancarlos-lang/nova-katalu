@@ -1,3 +1,4 @@
+import { paymentLabelsCatalog,addressText,type CatalogCheckout } from "./catalog-checkout";
 import { money } from "../../../lib/brand";
 import type { Product, Variant } from "../../../lib/catalog";
 import { publicStoreDomain, validStoreSlug } from "../../../lib/host-routing";
@@ -20,7 +21,7 @@ export function productInquiry(phone:string|undefined,slug:string,product:Produc
  lines.push("","*Ver produto:*",productUrl(slug,product.id),"","Podemos combinar a disponibilidade e a compra?");
  return whatsappContact(phone,lines.join("\n"));
 }
-export type CatalogReceipt={code:string;buyer:string;phone:string|null;total_cents:number;items:{variant:string;name:string;label:string;quantity:number;price_cents:number}[]};
+export type CatalogReceipt={code:string;buyer:string;phone:string|null;total_cents:number;checkout?:CatalogCheckout|null;items:{variant:string;name:string;label:string;quantity:number;price_cents:number}[]};
 export function orderMessage(receipt:CatalogReceipt,store:string,showPrice:boolean){
  const lines=["Olá! Acabei de registrar um pedido na *"+store+"*.","","*PEDIDO #"+receipt.code+"*","","*DADOS DO CLIENTE*","Nome: "+receipt.buyer];
  if(receipt.phone)lines.push("WhatsApp: +"+receipt.phone);
@@ -33,6 +34,10 @@ export function orderMessage(receipt:CatalogReceipt,store:string,showPrice:boole
   if(showPrice)lines.push("   Subtotal: "+money(item.price_cents*item.quantity));
  });
  if(showPrice)lines.push("","*TOTAL: "+money(receipt.total_cents)+"*");
- lines.push("","Gostaria de confirmar a disponibilidade e combinar o pagamento e a entrega. Obrigado!");
+ const c=receipt.checkout;
+ if(c){lines.push("","*PAGAMENTO*",paymentLabelsCatalog[c.payment]);
+ if(c.payment==="cash"){lines.push(c.needs_change?"Precisa de troco":"Sem troco");if(c.needs_change&&c.tender_cents!=null)lines.push("Troco para: "+money(c.tender_cents));if(showPrice&&c.change_cents!=null)lines.push("Troco estimado: "+money(c.change_cents));}
+ lines.push("","*RECEBIMENTO*",c.fulfillment==="delivery"?"Entrega":"Retirada na loja");if(c.address)lines.push(addressText(c.address));if(c.pickup_address)lines.push(c.pickup_address);if(c.fulfillment==="delivery")lines.push("Frete e prazo a combinar.");}
+ lines.push("","Aguardo a confirmação da loja. Obrigado!");
  return lines.join("\n");
 }

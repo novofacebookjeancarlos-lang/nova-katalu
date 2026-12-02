@@ -11,6 +11,10 @@ export type FooterSettings = Partial<Record<FooterTextField,string>> & {
   style?: "auto"|"light"|"dark";
   social?: Partial<Record<SocialName,string>>;
   payments?: PaymentName[];
+  cashPayment?: boolean;
+  delivery?: boolean;
+  pickup?: boolean;
+  pickupAddress?: string;
   floatingWhatsapp?: boolean;
   showSecurity?: boolean;
 };

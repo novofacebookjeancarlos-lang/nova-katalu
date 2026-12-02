@@ -1,9 +1,9 @@
 import { brandAsset, cardPaymentNames, paymentLabels, paymentNames, socialLabels, socialNames, type FooterSettings } from "../../features/storefront/config/footer";
 
-export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange}:{value?:FooterSettings;onChange:(value:FooterSettings)=>void;whatsapp?:string;onWhatsappChange:(value:string)=>void}){
+export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,catalogMode=false}:{catalogMode?:boolean;value?:FooterSettings;onChange:(value:FooterSettings)=>void;whatsapp?:string;onWhatsappChange:(value:string)=>void}){
   const current=value??{};
   const patch=(fields:Partial<FooterSettings>)=>onChange({...current,...fields});
-  const payments=current.payments??[];
+  const payments=current.payments??(catalogMode?[...paymentNames]:[]);
   const pix=payments.includes("pix");
   const card=cardPaymentNames.some(name=>payments.includes(name));
   const togglePix=(enabled:boolean)=>patch({payments:paymentNames.filter(name=>name==="pix"?enabled:payments.includes(name))});
@@ -25,8 +25,15 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange}:
       </label>
       {card&&<><div className="store-config-card-marks">{cardPaymentNames.map(name=><img key={name} src={brandAsset(name)} alt={paymentLabels[name]} title={paymentLabels[name]}/>)}</div>
         {!cardPaymentNames.every(name=>payments.includes(name))&&<button type="button" className="appearance-quiet" onClick={()=>toggleCard(true)}>Exibir todas as bandeiras de cartão</button>}</>}
-      <p className="store-config-note">Esta seleção informa os meios aceitos na vitrine. Na loja virtual, os pagamentos disponíveis no checkout dependem da sua integração.</p>
+      {catalogMode&&<label className="store-payment-choice"><input type="checkbox" checked={current.cashPayment===true} onChange={e=>patch({cashPayment:e.target.checked})}/><span><strong>Dinheiro</strong><small>Permitir pagamento em espécie e solicitação de troco</small></span></label>}
+      <p className="store-config-note">{catalogMode?"As opções selecionadas aparecem na sacola e no rodapé. O pagamento é combinado com a loja pelo WhatsApp.":"Esta seleção informa os meios aceitos na vitrine. Na loja virtual, os pagamentos disponíveis no checkout dependem da sua integração."}</p>
     </section>
+    {catalogMode&&<section className="appearance-card"><h2>Entrega e retirada</h2><p>Escolha como os clientes poderão receber os pedidos.</p>
+      <label className="store-payment-choice"><input type="checkbox" checked={current.delivery!==false} onChange={e=>patch({delivery:e.target.checked})}/><span><strong>Entrega</strong><small>Solicitar endereço completo do comprador</small></span></label>
+      <label className="store-payment-choice"><input type="checkbox" checked={current.pickup!==false} onChange={e=>patch({pickup:e.target.checked})}/><span><strong>Retirada na loja</strong><small>Não solicitar endereço do comprador</small></span></label>
+      {current.pickup!==false&&<label>Endereço de retirada<input maxLength={500} value={current.pickupAddress??""} placeholder={current.address||"Endereço da loja"} onChange={e=>patch({pickupAddress:e.target.value})}/></label>}
+      <p className="store-config-note">O valor do frete, quando houver, será combinado pelo WhatsApp.</p>
+    </section>}
     <section className="appearance-card">
       <h2>Redes sociais</h2><p>Informe o link dos perfis que deseja exibir no rodapé. Campos vazios não aparecem.</p>
       <div className="form-grid">{socialNames.map(name=><label key={name}><span className="store-social-field"><img src={brandAsset(name)} alt="" width={20} height={20}/>{socialLabels[name]}</span><input type="url" placeholder="https://" maxLength={500} value={current.social?.[name]??""} onChange={e=>patch({social:{...current.social,[name]:e.target.value}})}/></label>)}</div>

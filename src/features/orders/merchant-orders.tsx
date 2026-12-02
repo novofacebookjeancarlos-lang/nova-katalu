@@ -3,12 +3,13 @@ import { ArrowLeft, Check, CheckCircle2, Clock3, Package, ShoppingBag, UserRound
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Dialog } from "../../ui/vitrina/dialog";
 import { OrderContact } from "./order-contact";
+import { paymentLabelsCatalog,addressText,type CatalogCheckout } from "../storefront/shared/catalog-checkout";
 import { money } from "../../lib/brand";
 import { BrandIcon } from "../storefront/shared/store-footer";
 import "./merchant-orders.css";
 
 type Item = { variant:string; name:string; label:string; quantity:number; price_cents:number };
-export type Order={id:string;order_code?:string|null;channel:string;status:string;buyer:string;created_at:string;customer_id?:string|null;buyer_phone?:string|null;total_cents:number;items:Item[];confirmed_at:string|null};
+export type Order={id:string;order_code?:string|null;catalog_checkout?:CatalogCheckout|null;channel:string;status:string;buyer:string;created_at:string;customer_id?:string|null;buyer_phone?:string|null;total_cents:number;items:Item[];confirmed_at:string|null};
 const statuses:Record<string,string>={requested:"Solicitado",pending:"Aguardando pagamento",paid:"Pago",canceled:"Cancelado"};
 function status(order:Order){
  return order.channel==="whatsapp"?(order.status==="canceled"?"Venda não realizada":order.confirmed_at?"Venda realizada":"Pendente"):statuses[order.status]??order.status;
@@ -56,6 +57,7 @@ export function Orders({db,shop,orders,refresh,notify}:{db:SupabaseClient;shop:s
          {!opened.buyer_phone&&<details className="mo-link-contact"><summary>Vincular cliente existente</summary><OrderContact db={db} shop={shop} order={opened.id} contact={opened.customer_id??null} onSaved={refresh}/></details>}
          <h3 className="mo-section-title"><ShoppingBag size={17}/> Itens do pedido <small>{opened.items.reduce((n,item)=>n+item.quantity,0)} un.</small></h3>
          <div className="mo-items">{opened.items.map((item,index)=><div className="mo-item" key={item.variant+index}><span className="mo-item-icon"><Package size={21}/></span><div><strong>{item.name}</strong><small>{item.label!=="Padrão"?item.label+" · ":""}{item.quantity} × {money(item.price_cents)}</small></div><b>{money(item.quantity*item.price_cents)}</b></div>)}</div>
+         {opened.catalog_checkout&&<section className="mo-customer"><div><small>Pagamento e recebimento</small><strong>{paymentLabelsCatalog[opened.catalog_checkout.payment]} · {opened.catalog_checkout.fulfillment==="delivery"?"Entrega":"Retirada na loja"}</strong>{opened.catalog_checkout.payment==="cash"&&<span>{opened.catalog_checkout.needs_change?"Troco para "+money(opened.catalog_checkout.tender_cents??0)+" · Estimado: "+money(opened.catalog_checkout.change_cents??0):"Sem troco"}</span>}{opened.catalog_checkout.address&&<span>{addressText(opened.catalog_checkout.address)}</span>}{opened.catalog_checkout.pickup_address&&<span>{opened.catalog_checkout.pickup_address}</span>}</div></section>}
          <div className="mo-total"><span>Total do pedido</span><strong>{money(opened.total_cents)}</strong></div>
          {error&&<p className="mo-error" role="alert">{error}</p>}
          {opened.channel==="whatsapp"&&opened.status==="requested"&&<div className="mo-actions">
