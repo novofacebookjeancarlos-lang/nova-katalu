@@ -52,3 +52,11 @@ test("renovação: somente cobrança mensal existente e URL Asaas confiável", (
     "javascript:alert(1)", "https://www.asaas.com/i/real", "https://other.test/i/x", "https://x:y@sandbox.asaas.com/i/id",
   ]) assert.equal(safeAsaasInvoiceUrl(bad), null);
 });
+
+
+test("aceita fatura Asaas do ambiente de produção e rejeita destinos fora dele", () => {
+  const realInvoice = "https://www.asaas.com/000/i/id";
+  assert.equal(safeAsaasInvoiceUrl(realInvoice, false), realInvoice);
+  assert.equal(safeAsaasInvoiceUrl("https://sandbox.asaas.com/i/id", false), null);
+  assert.equal(safeAsaasInvoiceUrl("https://www.asaas.com:8443/i/id", false), null);
+});

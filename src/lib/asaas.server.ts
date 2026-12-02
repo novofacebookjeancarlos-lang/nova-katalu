@@ -6,10 +6,16 @@ export function adminDb() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+export function asaasSandbox() {
+  return !process.env.ASAAS_PRODUCTION_KEY;
+}
+
 export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
-  const key = process.env.ASAAS_SANDBOX_KEY;
-  if (!key) throw new Error("Configure a conta sandbox da Use Link.");
-  const response = await fetch(`https://api-sandbox.asaas.com/v3${path}`, {
+  const sandbox = asaasSandbox();
+  const key = sandbox ? process.env.ASAAS_SANDBOX_KEY : process.env.ASAAS_PRODUCTION_KEY;
+  if (!key) throw new Error("Configure a integração Asaas da Use Link.");
+  const host = sandbox ? "api-sandbox.asaas.com" : "api.asaas.com";
+  const response = await fetch(`https://${host}/v3${path}`, {
     ...init, signal: AbortSignal.timeout(15000), headers: { access_token: key, "User-Agent": "UseLink/0.1", "Content-Type": "application/json" },
   });
   if (!response.ok) throw new Error(`Asaas respondeu HTTP ${response.status}.`);
@@ -21,6 +27,26 @@ const outcomes: Record<string, string> = {
   RECEIVED: "paid", CONFIRMED: "paid", RECEIVED_IN_CASH: "paid",
   REFUNDED: "reversed", CHARGEBACK_REQUESTED: "reversed", CHARGEBACK_DISPUTE: "reversed", DELETED: "canceled",
 };
+export async function isPlatformCharge(subscription: string): Promise<boolean> {
+  const db = adminDb();
+  const { data, error } = await db.from("subscriptions").select("store_id")
+    .eq("provider_id", subscription).maybeSingle();
+  if (error) throw error;
+  if (data) return true;
+
+  const remote = await asaas<{ externalReference?: string; customer?: string }>(
+    `/subscriptions/${encodeURIComponent(subscription)}`,
+  );
+  const reference = /^vitrina-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
+  if (!reference || !remote.customer) return false;
+  const { data: pending, error: pendingError } = await db.from("subscriptions").select("store_id")
+    .eq("store_id", reference[1]).eq("customer_ref", remote.customer).is("provider_id", null).maybeSingle();
+  if (pendingError) throw pendingError;
+  // An event can arrive before checkout saves the Asaas subscription ID. Retry that event.
+  if (pending) throw new Error("Assinatura do Asaas aguardando vínculo.");
+  return false;
+}
+
 export function mapStatus(status: string) {
   return outcomes[status];
 }

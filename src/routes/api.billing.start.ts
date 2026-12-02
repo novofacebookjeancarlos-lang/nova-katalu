@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { adminDb, asaas, type Charge } from "../lib/asaas.server";
+import { adminDb, asaas, asaasSandbox, type Charge } from "../lib/asaas.server";
 import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
 import { validBillingIdentity } from "../features/platform-subscription/billing-document";
+import { safeAsaasInvoiceUrl } from "../features/platform-subscription/plan-account";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 
 type RemoteSubscription = { id: string; customer: string; externalReference: string };
@@ -76,12 +77,13 @@ export const Route = createFileRoute("/api/billing/start")({
         if (error) throw error;
       }
       const payments = await asaas<{ data: Charge[] }>(`/subscriptions/${provider}/payments?limit=20`);
-      const invoice = payments.data.find(p => p.status === "PENDING" || p.status === "OVERDUE")?.invoiceUrl;
-      return respond(200, invoice ? "Cobrança sandbox disponível." : "Assinatura localizada. Confira a confirmação no painel.", invoice);
+      const payment = payments.data.find(p => p.status === "PENDING" || p.status === "OVERDUE");
+      const invoice = safeAsaasInvoiceUrl(payment?.invoiceUrl, asaasSandbox()) ?? undefined;
+      return respond(200, invoice ? "Cobrança disponível no Asaas." : "Assinatura localizada. Confira a confirmação no painel.", invoice);
     } catch (cause) {
-      if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas Sandbox.")
+      if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas.")
         return respond(422, cause.message);
-      return respond(503, "O checkout de teste está indisponível ou em conciliação.");
+      return respond(503, "O checkout está indisponível ou em conciliação.");
     }
   } } },
 });

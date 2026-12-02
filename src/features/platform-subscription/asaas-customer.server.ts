@@ -81,7 +81,7 @@ export async function getOrCreateAsaasCustomer(
         .update({ customer_creating_since: null })
         .eq("store_id", storeId).is("customer_ref", null);
       if (releaseError) throw releaseError;
-      throw new Error("Dados de faturamento recusados pelo Asaas Sandbox.");
+      throw new Error("Dados de faturamento recusados pelo Asaas.");
     }
     throw cause;
   }

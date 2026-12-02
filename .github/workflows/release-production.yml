@@ -75,7 +75,7 @@ jobs:
           const names = new Set(records.map(item => item.name));
           const required = [
             "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
-            "ASAAS_SANDBOX_KEY", "ASAAS_WEBHOOK_TOKEN", "BILLING_JOB_TOKEN",
+            "ASAAS_PRODUCTION_KEY", "ASAAS_WEBHOOK_TOKEN", "BILLING_JOB_TOKEN",
             "R2_ACCOUNT_ID", "R2_BUCKET_NAME",
             "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"
           ];

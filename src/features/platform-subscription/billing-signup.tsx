@@ -1,8 +1,8 @@
 import { ArrowRight, CircleCheck, ExternalLink, LockKeyhole } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-export function BillingSignup({ name, onName, busy, onSubmit }: {
-  name: string; onName: (value: string) => void; busy: boolean;
+export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
+  name: string; onName: (value: string) => void; busy: boolean; sandbox: boolean;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const [show, setShow] = useState(false);
@@ -20,15 +20,15 @@ export function BillingSignup({ name, onName, busy, onSubmit }: {
         <input id="plan-billing-name" name="billingName" required minLength={3} maxLength={120}
           autoComplete="name" value={name} disabled={busy} onChange={event => onName(event.target.value)} />
       </label>
-      <label htmlFor="plan-billing-document">CPF ou CNPJ fictício de teste
+      <label htmlFor="plan-billing-document">{sandbox ? "CPF ou CNPJ fictício de teste" : "CPF ou CNPJ"}
         <input id="plan-billing-document" name="cpfCnpj" required minLength={11} maxLength={20}
-          autoComplete="off" inputMode="numeric" placeholder="Somente dados de teste" disabled={busy} />
+          autoComplete="off" inputMode="numeric" placeholder={sandbox ? "Somente dados de teste" : undefined} disabled={busy} />
       </label>
       <p className="my-plan-secure"><LockKeyhole size={16} aria-hidden="true" />
-        A cobrança é processada no Asaas Sandbox. Não use documentos reais.</p>
+        {sandbox ? "A cobrança é processada no Asaas Sandbox. Não use documentos reais." : "A assinatura mensal é cobrada pelo Asaas."}</p>
       <div className="my-plan-form-actions">
         <button type="submit" className="my-plan-primary" disabled={busy}>
-          {busy ? "Preparando pagamento…" : "Gerar mensalidade de teste"} <ArrowRight size={17} aria-hidden="true" />
+          {busy ? "Preparando pagamento…" : sandbox ? "Gerar mensalidade de teste" : "Gerar mensalidade"} <ArrowRight size={17} aria-hidden="true" />
         </button>
         <button type="button" className="my-plan-quiet" disabled={busy} onClick={() => setShow(false)}>
           Voltar aos planos
@@ -38,14 +38,14 @@ export function BillingSignup({ name, onName, busy, onSubmit }: {
   </section>;
 }
 
-export function BillingFeedback({ message, error, invoice, waiting }: {
-  message: string; error: boolean; invoice: string; waiting: boolean;
+export function BillingFeedback({ message, error, invoice, waiting, sandbox }: {
+  message: string; error: boolean; invoice: string; waiting: boolean; sandbox: boolean;
 }) {
   if (!message && !invoice && !waiting) return null;
   return <div className="my-plan-feedback" role={error ? "alert" : "status"} aria-live="polite" data-error={error}>
     {message && <p>{!error && <CircleCheck size={17} aria-hidden="true" />}{message}</p>}
     {invoice && <a href={invoice} target="_blank" rel="noopener noreferrer" className="my-plan-primary">
-      Abrir mensalidade no Asaas Sandbox <ExternalLink size={17} aria-hidden="true" />
+      {sandbox ? "Abrir mensalidade no Asaas Sandbox" : "Abrir mensalidade no Asaas"} <ExternalLink size={17} aria-hidden="true" />
     </a>}
     {waiting && <small>Esta página atualiza a situação do plano quando o pagamento é confirmado pelo webhook.</small>}
   </div>;

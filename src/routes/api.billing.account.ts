@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { adminDb, asaas } from "../lib/asaas.server";
+import { adminDb, asaas, asaasSandbox } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 import {
   findRenewalInvoice, safeAsaasInvoiceUrl, type BillingOverview,
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/api/billing/account")({
         .limit(1).maybeSingle();
       if (storeError) throw storeError;
       if (!store) return reply(200, {
-        store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), sandbox: true,
+        store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), sandbox: asaasSandbox(),
       } satisfies BillingOverview);
       const { data: subscription, error: subError } = await db.from("subscriptions")
         .select("status,paid_until,monthly_cents,provider_id,canceled_at")
@@ -69,7 +69,7 @@ export const Route = createFileRoute("/api/billing/account")({
         charges: (history.data ?? []).map(charge => ({
           dueOn: charge.due_on, status: charge.status, amountCents: charge.amount_cents,
         })),
-        plans: plans(), sandbox: true,
+        plans: plans(), sandbox: asaasSandbox(),
       };
       if (new URL(request.url).searchParams.get("invoice") !== "1") return reply(200, summary);
       if (subscription?.status === "canceled")
@@ -93,9 +93,9 @@ export const Route = createFileRoute("/api/billing/account")({
           if (!payment) return reply(200, {
             invoice: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas.",
           });
-          const invoice = safeAsaasInvoiceUrl(payment.invoiceUrl);
+          const invoice = safeAsaasInvoiceUrl(payment.invoiceUrl, asaasSandbox());
           if (!invoice) return reply(503, { message: "O link da cobrança ainda não está disponível. Consulte novamente." });
-          return reply(200, { invoice, dueOn: payment.dueDate, message: "Mensalidade disponível para pagamento no Asaas Sandbox." });
+          return reply(200, { invoice, dueOn: payment.dueDate, message: "Mensalidade disponível para pagamento no Asaas." });
         }
       }
       return reply(503, { message: "Não foi possível verificar todas as mensalidades. Tente novamente." });
