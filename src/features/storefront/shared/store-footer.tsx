@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { brand } from "../../../lib/brand";
 import type { Catalog, Product, Variant } from "../../../lib/catalog";
 import { brandAsset, paymentLabels, paymentNames, safePublicLink, socialLabels, socialNames, type FooterSettings, type SocialName } from "../config/footer";
@@ -30,10 +31,9 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
   const socials=socialNames.flatMap(name=>{const href=safePublicLink(settings.social?.[name]);return href?[{name,href}]:[];});
   const [policy,setPolicy]=useState<{title:string;text:string}>();
   const [security,setSecurity]=useState<{url?:string}>({});
-  const dialog=useRef<HTMLDialogElement>(null);
-  const titleId=useId();
+
   useEffect(()=>{setSecurity({url:"https://transparencyreport.google.com/safe-browsing/search?url="+encodeURIComponent(location.hostname)});},[]);
-  useEffect(()=>{if(policy&&!dialog.current?.open)dialog.current?.showModal();},[policy]);
+
   const policyButton=(title:string,text?:string)=>text?<button type="button" onClick={()=>setPolicy({title,text})}>{title}</button>:null;
   const email=settings.email?.trim();
   const tel=settings.phone?.replace(/[^+\d]/g,"");
@@ -57,6 +57,6 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
     </div>
     <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><img src={dark?brand.logoOnDark:brand.logo} alt="Katálu"/></a></div>
     {contact&&settings.floatingWhatsapp!==false&&!preview&&<a className="store-whatsapp-float" href={contact} target="_blank" rel="noopener noreferrer" aria-label="Falar com a loja pelo WhatsApp"><BrandIcon name="whatsapp"/></a>}
-    <dialog className="store-policy-dialog" ref={dialog} aria-labelledby={titleId} onClose={()=>setPolicy(undefined)}><header><h2 id={titleId}>{policy?.title}</h2><button type="button" aria-label="Fechar" onClick={()=>dialog.current?.close()}><X size={22}/></button></header><p>{policy?.text}</p></dialog>
+    <Dialog.Root open={!!policy} onOpenChange={open=>{if(!open)setPolicy(undefined);}}><Dialog.Portal><Dialog.Overlay className="store-policy-overlay"/><Dialog.Content className="store-policy-dialog" aria-describedby={undefined}><header><Dialog.Title>{policy?.title}</Dialog.Title><Dialog.Close asChild><button type="button" aria-label="Fechar"><X size={22}/></button></Dialog.Close></header><p>{policy?.text}</p></Dialog.Content></Dialog.Portal></Dialog.Root>
   </footer>;
 }
