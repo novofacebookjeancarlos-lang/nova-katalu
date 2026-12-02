@@ -79,3 +79,6 @@ begin
 end $$;
 revoke all on function public.ai_apply_creation(uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.ai_apply_creation(uuid,uuid,uuid) to service_role;
+
+-- Only the existing server role needs to record the same stock audit events as the merchant RPCs.
+grant insert on public.stock_adjustments to service_role;
