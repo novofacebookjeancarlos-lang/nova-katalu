@@ -15,14 +15,18 @@ export function selectCatalogReferences(products:CatalogProduct[],categories:Cat
   const name=normalize(p.name);
   const cat=normalize(category);
   const score=(name.length>=3&&phrase.includes(" "+name+" ")?100:0)+(cat.length>=3&&phrase.includes(" "+cat+" ")?40:0)+terms(p.name).filter(t=>query.has(t)).length*4+terms(category).filter(t=>query.has(t)).length*5;
-  return {id:p.id,name:p.name.slice(0,120),category:category.slice(0,100),photos:Array.isArray(p.photos)?p.photos.slice(0,5):[],score};
+  return {id:p.id,name:p.name.slice(0,120),category:category.slice(0,100),photos:Array.isArray(p.photos)?p.photos.slice(0,3):[],score};
  });
  const matching=candidates.filter(p=>p.score>0);
  // Generic product edits must not pick an arbitrary SKU from a multi-product store.
- if(purpose==="product"&&matching.length!==1&&candidates.length!==1)throw Error("AI_REFERENCE_REQUIRED");
+ if(purpose==="product"){
+  const exact=matching.filter(p=>p.score>=100);
+  const chosen=exact.length===1?exact[0]:matching.length===1?matching[0]:candidates.length===1?candidates[0]:undefined;
+  if(!chosen)throw Error("AI_REFERENCE_REQUIRED");
+  const {score,...product}=chosen;return [product];
+ }
  const pool=matching.length?matching:candidates;
  pool.sort((a,b)=>b.score-a.score||Number(!!b.photos.length)-Number(!!a.photos.length)||a.name.localeCompare(b.name,"pt-BR"));
- if(purpose==="product")return pool.slice(0,1).map(({score,...p})=>p);
  if(purpose==="category"&&pool.length){
   const category=pool[0].category;
   return pool.filter(p=>p.category===category).slice(0,3).map(({score,...p})=>p);
