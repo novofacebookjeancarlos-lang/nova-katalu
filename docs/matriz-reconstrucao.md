@@ -54,3 +54,9 @@ Verificação local em Chromium: banners e 60 fotos, categorias, páginas de pro
 6. **Não mexer na Katálu original e não promover PR #2 para `main`** antes da homologação, avaliação visual e proteção do deploy existente.
 
 A missão **não deve ser declarada 100% concluída** enquanto o Worker não for publicado com todos os fluxos funcionais e o aceite visual confirmado.
+
+### Revisão das demos no fluxo da Katálu
+
+A seleção de layout em Aparência e no cadastro abre a demo correspondente em nova aba, por uma rota pública da própria Katálu. As três demos usam a mesma estrutura de vitrine, banner, busca, categorias, cards e produto que as lojas de clientes. As fotos e campanhas das demos pertencem às marcas fictícias.
+
+A composição de Moda usa cabeçalho escuro, categorias antes do banner e grade de peças. Esporte usa busca central, campanha panorâmica e filtros horizontais. Beleza usa campanha panorâmica e filtros laterais no desktop. DAD-07 e SEG-16 continuam sob os contratos públicos existentes. O conteúdo de demonstração mantém 20 produtos e quatro categorias por layout, sem alteração de banco ou de autenticação.

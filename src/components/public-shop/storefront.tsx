@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, CircleHelp, Info, MessageCircle, Search, ShoppingBag } from "lucide-react";
+import { ArrowLeft, CircleHelp, Info, MessageCircle, Search, ShoppingBag } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { readableAccent, resolveLayout, type Catalog } from "../../lib/catalog";
 import { storeDemos } from "../../lib/store-demos";
@@ -28,19 +28,15 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const results = products.filter(product => (!category || product.category === category)
     && `${product.name} ${product.category ?? ""}`.toLocaleLowerCase("pt-BR").includes(needle));
 
-  function filters() {
-    return <>
-      <label className="vs-search"><span>Buscar produtos</span><div><Search size={18} aria-hidden="true" />
-        <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome ou categoria" />
-      </div></label>
-      {categories.length > 0 && <div className="vs-filters" role="group" aria-label="Categorias">
-        {["", ...categories].map(name => <button className="vs-secondary" key={name} type="button"
-          aria-pressed={category === name} onClick={() => setCategory(name)}>{name || "Todos"}</button>)}
-      </div>}
-    </>;
-  }
+  const categoryButtons = categories.length > 0 && <div className="vs-filters" role="group" aria-label="Categorias">
+    {["", ...categories].map(name => <button className="vs-secondary" key={name} type="button"
+      aria-pressed={category === name} onClick={() => {
+        setCategory(name);
+        if (layout === "moda") document.getElementById("produtos")?.scrollIntoView();
+      }}>{name || "Todos"}</button>)}
+  </div>;
 
-  return <section className="vs-store" data-layout={layout} data-font={demo ? undefined : theme.font} data-sales-mode={catalog.sales_mode ?? "catalog"}
+  return <section className="vs-store" data-layout={layout} data-font={theme.font} data-sales-mode={catalog.sales_mode ?? "catalog"}
     style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties}>
     {demo && !preview && <nav className="vs-demo-nav" aria-label="Lojas de demonstração">
       {storeDemos.map(item => <Link key={item.slug} to="/loja/$slug" params={{ slug: item.slug }}
@@ -50,7 +46,14 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
       {preview ? <strong>{theme.name}</strong> : <Link to="/loja/$slug" params={{ slug }} className="vs-brand">
         {theme.logo && <img src={theme.logo} alt="" />}{theme.name}
       </Link>}
-      {!preview && !productId && <nav className="vs-store-menu" aria-label="Navegação da loja"><a href="#produtos">Produtos</a>{contact && <a href={contact} target="_blank" rel="noopener noreferrer">Contato</a>}</nav>}
+      {!productId && <form className="vs-header-search" role="search" onSubmit={event => {
+        event.preventDefault();
+        document.getElementById("produtos")?.scrollIntoView();
+      }}>
+        <label className="vs-search"><span className="sr-only">Buscar produtos</span><div><Search size={18} aria-hidden="true" />
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="O que você está procurando?" />
+        </div></label>
+      </form>}
       {!preview && <div className="vs-actions">
         {contact && <a href={contact} target="_blank" rel="noopener noreferrer" className="vs-secondary" aria-label="Falar com a loja"><CircleHelp size={19} aria-hidden="true" /></a>}
         {onOpenBag && <button type="button" className="vs-secondary" onClick={onOpenBag}><ShoppingBag size={18} aria-hidden="true" /> Sacola ({cartCount})</button>}
@@ -65,22 +68,19 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
         </section>}
       </> : <h1>Produto indisponível</h1>}
     </div> : <>
-      {demo ? <div className="vs-campaign">
-        <div className="vs-campaign-copy"><p>{demo.segment}</p><h1>{demo.headline}</h1>
-          <a className="vs-primary" href="#produtos">Ver produtos <ArrowRight size={17} aria-hidden="true" /></a>
-        </div>
-        <img src={theme.banner} alt="" fetchPriority="high" />
-      </div> : theme.banner ? <figure className="vs-banner"><img src={theme.banner} alt={`Banner de ${theme.name}`} fetchPriority="high" /></figure> :
-        <div className="vs-masthead">{theme.segment && <p>{theme.segment}</p>}<h1>{theme.name}</h1></div>}
+      {layout === "moda" && categoryButtons && <div className="vs-category-bar">{categoryButtons}</div>}
+      {theme.banner ? <figure className="vs-campaign">
+        <img src={theme.banner} alt={`Banner de ${theme.name}`} fetchPriority="high" />
+      </figure> : <div className="vs-masthead">{theme.segment && <p>{theme.segment}</p>}<h1>{theme.name}</h1></div>}
       <div className="vs-wrap vs-discovery" id="produtos">
         <div className="vs-discovery-head">
-          <div>{theme.banner && !demo && <h1 className="vs-store-title">{theme.name}</h1>}
-            <h2>{layout === "moda" ? "A coleção" : demo && layout === "esporte" ? "Encontre seu tênis" : "Explore a vitrine"}</h2>
+          <div>{theme.banner && <h1 className="vs-store-title">{theme.name}</h1>}
+            <h2>{category || (layout === "moda" ? "A coleção" : "Produtos")}</h2>
             <p className="vs-store-intro" role="status">{results.length} {results.length === 1 ? "produto" : "produtos"}</p>
           </div>
         </div>
         <div className="vs-browse">
-          <div className="vs-controls">{filters()}</div>
+          {layout !== "moda" && categoryButtons && <aside className="vs-controls" aria-label="Filtros de produtos">{categoryButtons}</aside>}
           <div className="vs-results">
             {results.length ? <div className="vs-products">{results.map(product => <ProductTile key={product.id}
               product={product} slug={slug} preview={preview} phone={productPhone} onAdd={onAdd} />)}</div> :

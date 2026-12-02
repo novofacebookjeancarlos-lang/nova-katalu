@@ -1,3 +1,4 @@
+import { demoStorePath } from "../../lib/store-demos";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Check, Image as ImageIcon, Upload } from "lucide-react";
 import { layoutNames, layouts, resolveLayout, type SalesMode, type Theme } from "../../lib/catalog";
@@ -107,7 +108,7 @@ export function OnboardingSteps({ db, storeId, salesMode, onSalesModeChange, the
 
     {step === 5 && <fieldset className="onboarding-choice-grid onboarding-layout-grid">
       <legend>Layout da vitrine</legend>
-      {layouts.map(layout => <label key={layout} className="onboarding-choice" data-selected={resolveLayout(theme.layout) === layout}>
+      {layouts.map(layout => <div className="onboarding-layout-item" key={layout}><label className="onboarding-choice" data-selected={resolveLayout(theme.layout) === layout}>
         <input type="radio" name="onboarding-layout" value={layout} checked={resolveLayout(theme.layout) === layout}
           onChange={() => update({ layout })} />
         <span className="onboarding-layout-preview" data-layout={layout} aria-hidden="true">
@@ -115,7 +116,7 @@ export function OnboardingSteps({ db, storeId, salesMode, onSalesModeChange, the
         </span>
         <strong>{layoutNames[layout]}</strong>
         {resolveLayout(theme.layout) === layout && <Check className="onboarding-choice-check" size={17} aria-hidden="true" />}
-      </label>)}
+      </label><a href={demoStorePath(layout)} target="_blank" rel="noopener">Ver demo de {layoutNames[layout]}</a></div>)}
     </fieldset>}
 
     <div className="onboarding-actions">

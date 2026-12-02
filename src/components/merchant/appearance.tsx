@@ -1,3 +1,4 @@
+import { demoStorePath } from "../../lib/store-demos";
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Eye, Image, LayoutGrid, Palette, Store, Type, Upload } from "lucide-react";
@@ -42,13 +43,13 @@ export function Appearance({ db, catalog, update, publish }: {
           <p>Escolha como seus produtos aparecem na vitrine.</p>
           <fieldset className="appearance-options">
             <legend className="sr-only">Layout da loja</legend>
-            {layouts.map(layout => <label className="appearance-option" key={layout}>
+            {layouts.map(layout => <div className="appearance-layout-item" key={layout}><label className="appearance-option">
               <span className="appearance-diagram" data-layout={layout} aria-hidden="true">
                 <span /><span /><span /><span />
               </span>
               <span className="appearance-choice"><input type="radio" name="appearance-layout" checked={resolveLayout(theme.layout) === layout}
                 onChange={() => update({ layout })} />{layoutNames[layout]}</span>
-            </label>)}
+            </label><a href={demoStorePath(layout)} target="_blank" rel="noopener">Ver demo de {layoutNames[layout]}</a></div>)}
           </fieldset>
         </section>
         <section className="appearance-card">

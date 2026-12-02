@@ -267,6 +267,9 @@ async function ready() {
       }
       const layout = page.getByRole("group", { name: "Layout da loja" });
       assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Esporte", "Beleza"]);
+      for (const [name, slug] of [["Moda", "~moda"], ["Esporte", "~esporte"], ["Beleza", "~beleza"]]) {
+        assert.equal(await layout.getByRole("link", { name: `Ver demo de ${name}` }).getAttribute("href"), `/loja/${slug}`);
+      }
       await layout.getByRole("radio", { name: "Esporte", exact: true }).check();
       await preview.getByRole("button", { name: "Desktop" }).click();
       assert.equal(await preview.locator("ul").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length), 3);
