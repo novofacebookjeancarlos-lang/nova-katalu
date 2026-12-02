@@ -11,8 +11,10 @@ export function saoPauloDate(now: Date = new Date()): string {
 /** paid_until é inclusivo; status nunca é inferido de pagamento iniciado. */
 export type BetaGrant = {valid_from: string; valid_until: string; revoked_at: string | null};
 export function betaAllowsAccess(grant: BetaGrant | null | undefined, now: Date = new Date()): boolean {
-  return Boolean(grant && !grant.revoked_at && grant.valid_from <= now.toISOString()
-    && grant.valid_until > now.toISOString());
+  if (!grant || grant.revoked_at) return false;
+  const beginning = Date.parse(grant.valid_from), end = Date.parse(grant.valid_until);
+  return Number.isFinite(beginning) && Number.isFinite(end)
+    && beginning <= now.getTime() && end > now.getTime();
 }
 
 export function subscriptionAllowsAccess(
