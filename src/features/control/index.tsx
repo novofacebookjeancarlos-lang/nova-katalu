@@ -70,7 +70,7 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>
   </main>;
   if (data === undefined) return <main className="control-gate"><p role="status">Verificando acesso administrativo…</p></main>;
-  if (data === null) return <main className="control-gate"><h1>Acesso reservado a administradores</h1><a href="/acesso?admin=true" onClick={event => { event.preventDefault(); void db.auth.signOut().then(() => window.location.replace("/acesso?admin=true")); }}>Trocar conta administrativa</a></main>;
+  if (data === null) return <ControlNotAuthorized db={db} />;
 
   return <main className="control-workspace">
     <aside className="control-sidebar" aria-label="Navegação do Control">
@@ -104,5 +104,39 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
         {section === "beta" && <BetaInvites db={db} />}
       </div>
     </div>
+  </main>;
+}
+
+function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function initialize() {
+    if (busy) return;
+    setBusy(true); setMessage("");
+    try {
+      const { data } = await db.auth.getSession();
+      if (!data.session) throw new Error("Entre novamente.");
+      const response = await fetch("/api/control/bootstrap", {
+        method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}` },
+      });
+      const result = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(result.message ?? "Inicialização não disponível.");
+      window.location.reload();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível iniciar o Control.");
+      setBusy(false);
+    }
+  }
+  return <main className="control-gate">
+    <h1>Acesso reservado a administradores</h1>
+    <p>Somente o responsável cadastrado pela plataforma pode administrar lojas e cobranças.</p>
+    <button type="button" disabled={busy} onClick={() => void initialize()}>
+      {busy ? "Verificando…" : "Inicializar como responsável da plataforma"}
+    </button>
+    {message && <p role="alert">{message}</p>}
+    <a href="/acesso?admin=true" onClick={event => {
+      event.preventDefault();
+      void db.auth.signOut().then(() => window.location.replace("/acesso?admin=true"));
+    }}>Trocar conta administrativa</a>
   </main>;
 }
