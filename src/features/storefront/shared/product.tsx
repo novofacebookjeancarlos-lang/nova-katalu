@@ -105,7 +105,7 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
         <button className="vs-secondary" type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1}
           onClick={() => setQuantityInput(String(Math.max(1, quantity - 1)))}><Minus size={16} aria-hidden="true" /></button>
         <label>Quantidade
-          <input type="number" min={1} max={max} value={quantityInput} onChange={event => setQuantityInput(event.target.value)}
+          <input type="number" min={1} max={max} placeholder="1" value={quantityInput} onChange={event => setQuantityInput(event.target.value)}
           onBlur={() => { if (quantityInput !== "") setQuantityInput(String(quantity)); }} />
         </label>
         <button className="vs-secondary" type="button" aria-label="Aumentar quantidade" disabled={quantity >= max}
