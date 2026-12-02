@@ -33,7 +33,7 @@ export function imageSpec(purpose:Purpose){
  purpose==="category"?{size:"1024x1024",rule:"Imagem quadrada de categoria, assunto central, fundo limpo, sem texto pequeno."}:
  {size:"1024x1024",rule:"Conceito visual quadrado de produto, fundo limpo. Não invente características ou rótulos reais; sem foto de referência não alegue fidelidade."};
 }
-export async function generateImage(shop:string,request:string,purpose:Purpose,prompt:string,brand:object,products:ReferenceProduct[],attachments:Attachment[]=[]){
+export async function generateImage(shop:string,request:string,purpose:Purpose,prompt:string,brand:object,products:ReferenceProduct[],attachments:Attachment[]=[],onUsage?:(model:string,usage:object)=>void){
  const storage=mediaStore();if(!storage)throw new Error("AI_STORAGE");
  const model=process.env.KATALU_AI_IMAGE_MODEL||"gpt-image-2.5-sunburst";
  const spec=imageSpec(purpose);
