@@ -1,5 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import css from "../styles.css?url";
+import tables from "../styles/merchant-tables.css?url";
+import typeStyles from "../features/storefront/shared/type.css?url";
 import foundation from "../styles/remote-reference-foundation.css?url";
 import onboarding from "../styles/remote-reference-onboarding.css?url";
 import merchant from "../styles/remote-reference-merchant.css?url";
@@ -9,10 +11,9 @@ import { brand } from "../lib/brand";
 
 export const Route = createRootRoute({
   head: () => ({ meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" }, { title: brand.name }], links: [
-    { rel: "preconnect", href: "https://fonts.googleapis.com" },
-    { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-    { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" },
+    { rel: "stylesheet", href: typeStyles },
     { rel: "stylesheet", href: css },
+    { rel: "stylesheet", href: tables },
     { rel: "stylesheet", href: foundation },
     { rel: "stylesheet", href: onboarding },
     { rel: "stylesheet", href: merchant },

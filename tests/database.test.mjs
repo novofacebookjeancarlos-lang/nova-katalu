@@ -137,7 +137,8 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   const published = (await read()).rows[0].catalog;
   assert.equal(published.products[0].category, "Importadas");
   assert.equal(published.sales_mode, "catalog");
-  assert.equal(published.theme.layout,"editorial");
+  assert.equal(published.theme.layoutId,"geral");
+  assert.equal(published.theme.schemaVersion,1);
   assert.equal(published.products[0].variants[0].stock,3);
   // Vigência inclusiva: vitrine disponível no último dia, indisponível no dia seguinte.
   await db.exec(`reset role; update subscriptions
@@ -157,10 +158,16 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("update stores set sales_mode='storefront' where id=$1", [shop]);
   await db.exec("set role anon");
   assert.equal((await read()).rows[0].catalog.sales_mode, "storefront");
-  await assert.rejects(order("whatsapp"), /Canal de pedido indisponível/);
-  await assert.rejects(order("online"), /Canal de pedido indisponível/);
+  await assert.rejects(order("whatsapp"), /Sacola indisponível/);
+  await assert.rejects(order("online"), /Sacola indisponível/);
   await db.exec("reset role");
   await db.query("update stores set sales_mode='catalog' where id=$1", [shop]);
+  await db.query("update stores set published=jsonb_set(published,'{settings,showPrice}','false') where id=$1", [shop]);
+  await db.exec("set role anon");
+  const hidden = (await read()).rows[0].catalog.products[0];
+  assert.ok(!("price_cents" in hidden) && !("sale_price_cents" in hidden));
+  assert.ok(!("price_cents" in hidden.variants[0]));
+  await db.exec("reset role");
   const legacyOnline = (await db.query(
     "insert into orders(store_id,request_id,channel,status,buyer,total_cents,items) values ($1,$2,'online','pending','Pedido legado',6000,'[]') returning id", [shop, request],
   )).rows[0].id;
@@ -168,6 +175,10 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("update products set cost_cents=1100 where id=$1", [product]);
   const whats = await db.query("select submit_order($1,$2,'whatsapp','Cliente Teste',$3) as id",
     [shop, "50000000-0000-4000-8000-000000000002", JSON.stringify([{variant_id:variant, quantity:2}])]);
+  const message = (await db.query("select catalog_order_message($1,$2,$3) as message",
+    [shop,whats.rows[0].id,"50000000-0000-4000-8000-000000000002"])).rows[0].message;
+  assert.match(message, /2 × Vaso/i);
+  assert.doesNotMatch(message, /R\$/);
   const cancel = id => db.query("select cancel_whatsapp_order($1,$2)", [shop, id]);
   const confirm = id => db.query("select confirm_whatsapp_order($1,$2)", [shop, id]);
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);

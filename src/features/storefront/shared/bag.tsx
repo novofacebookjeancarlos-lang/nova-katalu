@@ -1,7 +1,10 @@
 import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag as BagIcon, Trash2, X } from "lucide-react";
-import type { FormEvent, RefObject } from "react";
-import { money } from "../../lib/brand";
-import type { Catalog } from "../../lib/catalog";
+import type { CSSProperties, FormEvent, RefObject } from "react";
+import { money } from "../../../lib/brand";
+import { readableAccent, type Catalog } from "../../../lib/catalog";
+import { layoutSettings } from "../config/layout-settings";
+import { getThemeId } from "../config/defaults";
+import { purchaseCapabilities } from "../config/capabilities";
 import { ProductImage } from "./product";
 import "./bag.css";
 
@@ -12,14 +15,18 @@ type Props = {
 };
 
 export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp }: Props) {
+  const { showPrice } = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings);
   const lines = catalog.products.flatMap(product => product.variants.filter(variant => cart[variant.id] > 0).map(variant => ({
-    product, variant, quantity: cart[variant.id], unit: variant.price_cents ?? product.sale_price_cents ?? product.price_cents,
+    product, variant, quantity: cart[variant.id], unit: variant.price_cents ?? product.sale_price_cents ?? product.price_cents ?? 0,
   })));
   const itemCount = lines.reduce((total, line) => total + line.quantity, 0);
   const subtotal = lines.reduce((total, line) => total + line.unit * line.quantity, 0);
   const close = () => dialog.current?.close();
 
-  return <dialog className="vs-bag" ref={dialog} aria-labelledby="vs-bag-title">
+  const accent = readableAccent(catalog.theme.accent);
+  const placement = layoutSettings[getThemeId(catalog.theme.layoutId)].bag;
+  return <dialog className={`vs-bag vs-bag-${placement}`} ref={dialog}
+    style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties} aria-labelledby="vs-bag-title">
     <header className="vs-bag-header">
       <div><span>Seu pedido na {catalog.theme.name}</span><h2 id="vs-bag-title">Minha sacola <small>{itemCount} {itemCount === 1 ? "item" : "itens"}</small></h2></div>
       <button className="vs-bag-close" type="button" aria-label="Fechar sacola" onClick={close}><X size={21} aria-hidden="true" /></button>
@@ -30,7 +37,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
         <div className="vs-bag-item-info">
           <strong>{product.name}</strong>
           {variant.label !== "Padrão" && <span>{variant.label}</span>}
-          <span className="vs-bag-unit">{money(unit)} / unidade</span>
+          {showPrice && <span className="vs-bag-unit">{money(unit)} / unidade</span>}
           <div className="vs-bag-item-controls">
             <div className="vs-bag-stepper" role="group" aria-label={`Quantidade de ${product.name}`}>
               <button type="button" aria-label={`Diminuir quantidade de ${product.name}`} disabled={busy || quantity <= 1}
@@ -45,7 +52,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
             </button>
           </div>
         </div>
-        <strong className="vs-bag-line-total">{money(unit * quantity)}</strong>
+        {showPrice && <strong className="vs-bag-line-total">{money(unit * quantity)}</strong>}
       </li>)}</ul> : !whatsapp && <div className="vs-bag-empty">
         <span><BagIcon size={31} aria-hidden="true" /></span>
         <h3>Sua sacola está vazia</h3>
@@ -61,7 +68,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       </div>}
     </div>
     {lines.length > 0 && <form className="vs-bag-order" onSubmit={order} aria-busy={busy}>
-      <div className="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>
+      {showPrice && <div className="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>}
       {catalog.id === "demo" ? <p>Esta é uma loja de demonstração. Você pode simular o pedido.</p> : <>
         <p>O pedido será registrado e você poderá combinar a finalização diretamente com a loja pelo WhatsApp.</p>
         <label>Como podemos chamar você?

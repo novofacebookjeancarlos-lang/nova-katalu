@@ -52,7 +52,7 @@ function Home() {
           <div className="remote-landing-hero-copy">
             <h1>Sua loja online, pronta para vender.</h1>
             <p>Uma plataforma para criar seu catálogo, organizar produtos, acompanhar pedidos e vender mais. Simples de configurar, fácil de administrar.</p>
-            <div className="remote-landing-ctas"><a href="/acesso?modo=cadastro">Criar minha loja <ArrowRight size={18} aria-hidden="true"/></a><a href="/loja/~moda">Ver lojas de demonstração <ChevronRight size={18} aria-hidden="true"/></a></div>
+            <div className="remote-landing-ctas"><a href="/acesso?modo=cadastro">Criar minha loja <ArrowRight size={18} aria-hidden="true"/></a><a href="/loja/~geral">Ver lojas de demonstração <ChevronRight size={18} aria-hidden="true"/></a></div>
           </div>
           <DashboardIllustration />
         </section>

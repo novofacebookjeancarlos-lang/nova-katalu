@@ -1,0 +1,15 @@
+.theme :global(.vs-campaign) { margin-inline:1rem; border-radius:.35rem; }
+.browse { display:grid; padding-inline:clamp(1rem,4cqi,4rem); gap:1rem; }
+.browse :global(.vs-wrap) { margin:0; padding-inline:0; min-width:0; }
+.theme :global(.vs-tile .vs-media) { aspect-ratio:5/4; }
+@container (min-width:800px) {
+  .browse { grid-template-columns:12rem minmax(0,1fr); }
+  .browse aside { padding:1rem; border-inline-end:1px solid var(--vs-line); }
+  .browse aside :global(.vs-filters) { display:grid; }
+}
+
+.customCategories { padding: .75rem clamp(1rem,5cqi,5rem); }
+@container (min-width:800px) { .theme :global(.vs-products) { grid-template-columns:repeat(var(--vs-columns,3),minmax(0,1fr)); } }
+.theme :global(.vs-gallery > .vs-media) { aspect-ratio:5/4; }
+.theme :global(.vs-gallery > .vs-media img) { object-fit:contain; }
+.theme :global(.vs-detail-info select) { font-weight:650; }

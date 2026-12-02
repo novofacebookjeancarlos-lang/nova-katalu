@@ -52,8 +52,6 @@
 .vs-price { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .55rem; }
 .vs-price del { color:var(--vs-muted); font-size:.83em; }
 .vs-empty { padding:1.7rem; border:1px dashed var(--vs-line); border-radius:.85rem; color:var(--vs-muted); }
-.vs-store[data-font=editorial] h1,.vs-store[data-font=editorial] .vs-discovery-head h2 { font-family:Georgia,serif; }
-.vs-store[data-font=classico] h1 { font-family:Palatino,Georgia,serif; }
 .vs-back { justify-content:start; padding-inline:0; }
 .vs-detail { margin-top:1rem; display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:clamp(1rem,5cqi,5rem); }
 .vs-detail h1 { font-size:clamp(1.9rem,4cqi,4rem); margin:.35rem 0 .8rem; overflow-wrap:anywhere; }
@@ -120,11 +118,8 @@
 }
 @media(prefers-reduced-motion:reduce){.vs-store .vs-tile{transition:none}}
 
-.vs-store-menu,.vs-demo-nav { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1.25rem; }
-.vs-store-menu a,.vs-demo-nav a { display:inline-flex; align-items:center; min-height:44px; color:inherit; }
-.vs-demo-nav { justify-content:center; background:#20201f; color:white; padding-inline:1rem; font-size:.83rem; }
-.vs-demo-nav a { text-decoration:none; }
-.vs-demo-nav a[aria-current=page] { text-decoration:underline; text-underline-offset:.25em; }
+.vs-store-menu { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1.25rem; }
+.vs-store-menu a a { display:inline-flex; align-items:center; min-height:44px; color:inherit; }
 .vs-store-intro { margin:.35rem 0 0; color:var(--vs-muted); }
 .vs-campaign { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:minmax(0,1fr); min-height:clamp(19rem,32cqi,31rem); position:relative; overflow:hidden; background:var(--vs-canvas); }
 .vs-campaign-copy { position:relative; z-index:1; display:grid; align-content:center; justify-items:start; padding:clamp(1.25rem,4.5cqi,5rem); }
@@ -134,75 +129,34 @@
 .vs-store .vs-tile { box-shadow:none; }
 .vs-discovery h2 { font-size:clamp(1.6rem,3.1cqi,3rem); }
 
-.vs-store[data-layout=moda] { --vs-canvas:#fbf6ef; --vs-line:#e7dbcf; }
-[data-layout=moda] :is(.vs-brand,.vs-campaign h1,.vs-discovery h2) { font-family:Georgia,serif; }
-[data-layout=moda] .vs-campaign { margin-inline:clamp(0rem,3cqi,3rem); margin-top:clamp(0rem,2cqi,2rem); background:#f1e2d0; }
-[data-layout=moda] .vs-products { grid-template-columns:repeat(4,minmax(0,1fr)); }
-[data-layout=moda] .vs-tile .vs-media { aspect-ratio:4/5; }
-[data-layout=moda] .vs-filters .vs-secondary { border-radius:3rem; }
-
-.vs-store[data-layout=esporte] { --vs-canvas:#f5f6f4; --vs-line:#d7dbd5; }
-[data-layout=esporte] .vs-top { border-bottom:4px solid #b9e437; }
-[data-layout=esporte] .vs-brand { text-transform:uppercase; letter-spacing:.15em; font-weight:900; }
-[data-layout=esporte] .vs-campaign { background:#20251b; color:white; }
-[data-layout=esporte] .vs-campaign img { width:58%; object-position:50% 60%; }
-[data-layout=esporte] .vs-campaign::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#20251b 37%,transparent 67%); }
-[data-layout=esporte] .vs-campaign h1 { text-transform:uppercase; font-weight:900; font-size:clamp(2rem,5cqi,5.5rem); }
-[data-layout=esporte] .vs-campaign-copy p { color:#d5e2c8; }
-[data-layout=esporte] .vs-campaign .vs-primary { background:#c9f254; color:#1a240b; }
-[data-layout=esporte] .vs-browse { display:grid; grid-template-columns:minmax(10.5rem,1fr) minmax(0,4fr); gap:clamp(1rem,3cqi,3rem); }
-[data-layout=esporte] .vs-controls { align-content:start; }
-[data-layout=esporte] .vs-filters { display:grid; }
-[data-layout=esporte] :is(.vs-tile,.vs-primary,.vs-secondary) { border-radius:.2rem; }
-[data-layout=esporte] .vs-tile .vs-media { aspect-ratio:5/4; }
-
-.vs-store[data-layout=beleza] { --vs-canvas:#fff8fa; --vs-line:#eddce5; }
-[data-layout=beleza] .vs-brand { color:#783b59; font-family:Georgia,serif; font-size:1.5rem; }
-[data-layout=beleza] .vs-campaign { background:#f6e4ec; grid-template-columns:1.1fr 1fr; min-height:clamp(18rem,28cqi,27rem); }
-[data-layout=beleza] .vs-campaign h1 { font-family:Georgia,serif; color:#582541; }
-[data-layout=beleza] .vs-campaign img { border-radius:45% 0 0 45%; width:47.6%; }
-[data-layout=beleza] .vs-discovery-head { justify-content:center; text-align:center; }
-[data-layout=beleza] .vs-controls { justify-items:center; }
-[data-layout=beleza] .vs-search { width:min(100%,30rem); }
-[data-layout=beleza] .vs-filters { justify-content:center; }
-[data-layout=beleza] .vs-products { grid-template-columns:repeat(4,minmax(0,1fr)); }
-[data-layout=beleza] .vs-tile { border-radius:1.25rem 1.25rem .4rem .4rem; }
-[data-layout=beleza] .vs-tile .vs-media { aspect-ratio:1; }
-
-@container vs (max-width:760px) {
-  .vs-detail,[data-layout=esporte] .vs-browse { grid-template-columns:minmax(0,1fr); }
-  [data-layout=esporte] .vs-filters { display:flex; }
-  .vs-store .vs-products { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .vs-store .vs-campaign { min-height:0; }
-  .vs-campaign-copy { padding:1.25rem; }
+.vs-store { --vs-surface:#fff; font-family:var(--vs-body),sans-serif; }
+.vs-store :is(h1,h2,h3,.vs-brand) { font-family:var(--vs-heading),sans-serif; }
+.vs-top > .vs-search { flex:1 1 14rem; max-width:36rem; }
+.vs-campaign { max-width:90rem; margin:.85rem auto; min-height:0; }
+.vs-campaign img { height:100%; max-height:16rem; }
+.vs-campaign-copy { padding:clamp(.9rem,4cqi,2.4rem); }
+.vs-campaign h1 { font-size:clamp(1.5rem,4cqi,3rem); }
+.vs-discovery { padding-block:1.15rem 3rem; }
+.vs-discovery-head { margin-bottom:.85rem; }
+.vs-tile { border:1px solid var(--vs-line); box-shadow:0 3px 10px #18263a0a; }
+.vs-tile-body { display:grid; gap:.35rem; padding:clamp(.55rem,2cqi,1rem); }
+.vs-tile-body .vs-actions { margin-top:.25rem; }
+.vs-tile-body .vs-actions > * { flex:1 1 auto; padding-inline:.45rem; }
+.vs-whatsapp-action { background:#e3f6eb; color:#176037; }
+.vs-payment { color:var(--vs-muted); font-size:.75rem; }
+.vs-announcement { background:var(--vs-accent); color:var(--vs-ink); text-align:center; margin:0; padding:.4rem 1rem; }
+@container vs (max-width:650px) {
+  .vs-top > .vs-search { order:3; max-width:none; }
+  .vs-products { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .vs-detail { grid-template-columns:minmax(0,1fr); }
+  .vs-campaign-copy { padding:1rem; }
 }
-@container vs (max-width:480px) {
-  .vs-demo-nav { gap:.15rem .9rem; }
-  .vs-store-menu { order:3; }
-  .vs-campaign h1,[data-layout=esporte] .vs-campaign h1 { font-size:clamp(1.55rem,6.55cqi,2.1rem); }
-  [data-layout=esporte] .vs-campaign::after { background:linear-gradient(90deg,#20251b 40%,transparent 70%); }
-  .vs-store-menu a { font-size:.85rem; }
-  .vs-campaign > img { object-position:60% center; }
-}
-.vs-store[data-sales-mode=storefront] .vs-store-checkout-information{
-  display:flex;align-items:center;gap:1rem;max-width:1500px;
-  padding:1.1rem 1.25rem;margin-block:0 2.5rem;
-  border:1px solid #dce8f2;border-radius:.8rem;background:#f5f9fc;color:#273e56;
-}
-.vs-store-checkout-information>svg{flex:none;color:#4774a0}
-.vs-store-checkout-information>div{min-width:0;flex:1}
-.vs-store-checkout-information strong{display:block;font-size:.88rem;font-weight:750;margin-bottom:.3rem}
-.vs-store-checkout-information p{font-size:.82rem;line-height:1.5;color:#506780;margin:0}
-.vs-store-checkout-information a{
-  display:inline-flex;gap:.4rem;justify-content:center;align-items:center;
-  border:1px solid #bedbd1;border-radius:.55rem;background:#e8f7f0;
-  color:#165f42;text-decoration:none;font-size:.82rem;font-weight:700;
-  min-height:44px;padding:.55rem .9rem;white-space:nowrap;
-}
-.vs-store-checkout-information a:hover{background:#d7f0e4}
-@container vs (max-width:650px){
- .vs-store[data-sales-mode=storefront] .vs-store-checkout-information{
-   flex-wrap:wrap;margin-inline:1rem;margin-bottom:1.5rem;
- }
- .vs-store-checkout-information a{width:100%}
-}
+.vs-badge.vs-badge-offer { background:#a43c17; color:#fff; }
+.vs-campaign { background:color-mix(in srgb,var(--vs-accent) 10%,white); }
+.vs-campaign-copy p { margin-bottom:.55rem; }
+.vs-tile .vs-cart-action { color:var(--vs-ink); background:var(--vs-accent); }
+.vs-price strong { color:var(--vs-text); }
+.vs-store .vs-tile .vs-badge.vs-badge-offer { background:#a43c17; color:#fff; }
+.vs-tile .vs-price small:first-of-type { flex-basis:100%; }
+.vs-store :is(a,button,input,select):focus-visible { outline:2px solid var(--vs-accent); outline-offset:2px; }
+@container vs (min-width:651px) { .vs-campaign { min-height:13.5rem; } }

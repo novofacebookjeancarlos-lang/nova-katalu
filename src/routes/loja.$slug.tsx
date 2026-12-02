@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
-import { ShoppingBag } from "../components/public-shop/bag";
-import { getStoreDemo } from "../lib/store-demos";
-import { Storefront } from "../components/storefront";
+import { ShoppingBag } from "../features/storefront/shared/bag";
+import { getStoreDemo } from "../features/storefront/demo/catalogs";
+import { Storefront } from "../features/storefront/storefront";
 import { type Catalog } from "../lib/catalog";
+import { purchaseCapabilities } from "../features/storefront/config/capabilities";
 import { publicDb } from "../lib/supabase";
 
 export const Route = createFileRoute("/loja/$slug")({
@@ -51,11 +52,15 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     if (error) { setMessage(error.message); return; }
     setMessage(`Pedido ${data} registrado.`);
     const phone = catalog.theme.whatsapp?.replace(/\D/g, "");
-    if (phone && /^\d{10,15}$/.test(phone)) setWhatsapp(`https://wa.me/${phone}?text=${encodeURIComponent(`Olá! Meu pedido é ${data}.`)}`);
+    if (phone && /^\d{10,15}$/.test(phone)) {
+      const { data: text } = await db.rpc("catalog_order_message", { shop: catalog.id, order_id: data, request_key: id });
+      if (typeof text === "string") setWhatsapp(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
+    }
     setCart({}); setRequestKey(undefined);
   }
 
-  const canOrder = catalog.id === "demo" || catalog.sales_mode !== "storefront";
+  const canOrder = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings).showBag
+    && (catalog.id === "demo" || catalog.sales_mode !== "storefront");
   function openBag() {
     if (bag.current && !bag.current.open) bag.current.showModal();
   }
