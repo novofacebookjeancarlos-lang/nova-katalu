@@ -18,7 +18,15 @@ async function openAI(path:"responses"|"images/generations",body:object,timeout:
  if(!response.ok)throw new Error("AI_PROVIDER");
  return response.json();
 }
-export async function askAssistant(input:{prompt:string;context:object;history:{prompt:string;reply:string|null}[]},attachments:Attachment[]=[],onUsage?:(model:string,usage:object)=>void){
+export type AssistantInput={prompt:string;context:object;history:{prompt:string;reply:string|null}[]};
+export function assistantBudget(input:AssistantInput,attachmentCount:number){
+ // Byte length is intentionally conservative for text tokenization, including schema and framing.
+ // Low-detail visual inputs carry a separate budget; provider overages are still reconciled.
+ const input_budget=new TextEncoder().encode(instructions+JSON.stringify(replySchema)+JSON.stringify(input)).length+768+Math.min(4,Math.max(0,attachmentCount))*4096;
+ if(input_budget>100000)throw Error("AI_LIMIT");
+ return {input_budget,output_budget:1600};
+}
+export async function askAssistant(input:AssistantInput,attachments:Attachment[]=[],onUsage?:(model:string,usage:object)=>void){
  const model=process.env.KATALU_AI_TEXT_MODEL||"gpt-6-luna";
  const content=[{type:"input_text",text:JSON.stringify(input)},...await Promise.all(attachments.map(async file=>({type:"input_image",image_url:"data:"+file.type+";base64,"+Buffer.from(await file.blob.arrayBuffer()).toString("base64"),detail:"low"})))];
  onUsage?.(model,{});

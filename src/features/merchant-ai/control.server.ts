@@ -25,7 +25,7 @@ export async function aiControl(request:Request,body:unknown){
  const filter=input.op==="control_state"?{start_on:input.start_on??null,end_on:input.end_on??null,filter_shop:input.shop??null}:{start_on:null,end_on:null,filter_shop:null};
  if(filter.start_on&&filter.end_on&&filter.start_on>filter.end_on)return respond({message:"Período inválido."},400);
  const [cfg,pilots,report]=await Promise.all([
-  db.from("ai_config").select("enabled,paid_enabled,topups_enabled,pilot_only,weekly_images,weekly_text,daily_global_limit,daily_image_limit,minimum_topup_cents,text_cents,image_cents,metered_enabled,weekly_credits").eq("singleton",true).single(),
+  db.from("ai_config").select("enabled,paid_enabled,topups_enabled,pilot_only,weekly_images,weekly_text,daily_global_limit,daily_image_limit,minimum_topup_cents,text_cents,image_cents,metered_enabled,weekly_credits,fx_milli,markup_milli,rates").eq("singleton",true).single(),
   db.from("ai_pilot_stores").select("store_id").limit(500),
   db.rpc("ai_financial_report",filter)
  ]);

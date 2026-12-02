@@ -10,7 +10,7 @@ test("metered credits: real usage, cache, promotional split, exact fractional ba
  create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
  await db.exec(await readFile("supabase/migrations/20261130185431_202611300001_core.sql","utf8"));
  await db.exec("alter table stores add column suspended_at timestamptz;alter table categories add column photo text;alter table variants add column attributes jsonb not null default '{}';alter table subscriptions add column provider_environment text not null default 'sandbox',add column customer_ref text;");
- for(const p of ["20261202213000_ai_workspace_foundation.sql","20261202215500_ai_topups_control.sql","20261202232000_ai_metered_credits.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
+ for(const p of ["20261202213000_ai_workspace_foundation.sql","20261202215500_ai_topups_control.sql","20261202232000_ai_metered_credits.sql","20261202234500_ai_financial_report.sql","20261202235000_ai_versioned_pricing.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
  const owner=id(1),other=id(2),shop=id(3),second=id(4),conversation=id(5);
  await db.query("insert into auth.users values($1),($2)",[owner,other]);
  await db.query("insert into stores(id,owner_id,slug,onboarding_step) values($1,$2,'loja-a',6),($3,$4,'loja-b',6)",[shop,owner,second,other]);
@@ -43,5 +43,23 @@ test("metered credits: real usage, cache, promotional split, exact fractional ba
  const summary=(await db.query("select ai_meter_summary() result")).rows[0].result;
  assert.equal(summary.paid_credits,4);assert.equal(summary.free_credits,626);assert.equal(summary.cost_nano_usd,25900000+2*cost);
  const rows=(await db.query("select ai_meter_recent() result")).rows[0].result;assert.ok(rows.every(t=>t.store_name==="loja-a"));
+ await db.exec("update ai_turns set created_at=now()-interval '2 minutes';update ai_config set weekly_credits=0");
+ // Small text reservations use the server-estimated input and capped output, rather than a fixed 300.
+ const dynamic=(n)=>db.query("select ai_reserve_metered_v2($1,$2,$3,$4,'assistant','chat','teste',1000,1600) result",[shop,owner,id(n),conversation]);
+ await db.query("update ai_wallets set balance_cents=3,credit_remainder=0 where store_id=$1",[shop]);
+ const small=(await dynamic(30)).rows[0].result;assert.equal(small.reserved_credits,26);
+ await db.exec("update ai_config set fx_milli=8000,markup_milli=5000,rates=jsonb_set(rates,'{text_output}','1000')");
+ await finish(shop,30,true,"gpt-6-luna",text);
+ assert.equal((await state(shop)).balance_credits,26); // old snapshot: four credits, despite new pricing
+ await db.query("update ai_wallets set balance_cents=100 where store_id=$1",[shop]);
+ const next=(await dynamic(31)).rows[0].result;assert.equal(next.reserved_credits,74);
+ await finish(shop,31,true,"gpt-6-luna",text);
+ const recent=(await db.query("select pricing_fx_milli,pricing_markup_milli,paid_credits,cost_nano_usd from ai_turns where id=$1",[id(31)])).rows[0];
+ assert.equal(recent.pricing_fx_milli,8000);assert.equal(recent.pricing_markup_milli,5000);assert.equal(recent.paid_credits,9);assert.equal(Number(recent.cost_nano_usd),216000);
+ const report=(await db.query("select ai_financial_report(null,null,$1) result",[shop])).rows[0].result;
+ assert.equal(Number(report.summary.cost_brl_nano),6*(25900000+3*cost)+8*216000);
+ await assert.rejects(db.exec("update ai_config set rates='{}'"),/check constraint/);
+ await db.exec("set role authenticated");await assert.rejects(dynamic(32),/permission denied/);await db.exec("reset role");
+
  }finally{await db.close();}
 });

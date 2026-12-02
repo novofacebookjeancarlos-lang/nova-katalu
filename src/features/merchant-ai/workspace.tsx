@@ -6,7 +6,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags,Paperclip,X} from "lucide-react";
 import {AnimatedBackground} from "../../ui/vitrina/motion/animated-background";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
-import {centsBRL,formatCredits,maxTurnCredits,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState,type HistoryPage} from "./contracts";
+import {centsBRL,formatCredits,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState,type HistoryPage} from "./contracts";
 import "./workspace.css";
 
 import {aiToken as token,aiRequest} from "./client";
@@ -138,7 +138,7 @@ function ShopAIWorkspace({db,shop,onApplied}:Props){
     {attachments.length>0&&<div className="ai-attachment-grid ai-attachment-preview">{attachments.map((a,index)=><div key={a.url}><img src={a.url} alt={"Anexo "+(index+1)}/><button type="button" disabled={busy} aria-label={"Remover anexo "+(index+1)} onClick={()=>removeAttachment(index)}><X size={15}/></button></div>)}</div>}
     <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label="Selecionar imagens" onChange={e=>{addFiles(e.currentTarget.files);e.currentTarget.value="";}}/>
     <label className="sr-only" htmlFor="ai-prompt">Mensagem para a Katálu IA</label><textarea id="ai-prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={mode==="assistant"?"Descreva a tarefa que deseja realizar…":"Descreva a imagem que deseja criar…"} rows={2} maxLength={3000} disabled={!data?.enabled||busy||reserved} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
-    {data?.metered_enabled&&<p className="ai-credit-estimate">Reserva: até {formatCredits(Math.min(maxTurnCredits(mode),(data.free_credits??0)+(data.paid_enabled?(data.balance_credits??0):0)))}. Só o consumo real será debitado; o restante será liberado. {(data.free_credits??0)+(data.paid_enabled?(data.balance_credits??0):0)<(mode==="studio"?750:300)&&<strong> Saldo insuficiente para a reserva.</strong>}</p>}
+    {data?.metered_enabled&&<p className="ai-credit-estimate">{mode==="assistant"?"A reserva de texto é calculada conforme a mensagem, histórico e anexos, antes de chamar a IA.":<>Reserva de imagem: até {formatCredits(Math.min(data.image_max_credits??6000,(data.free_credits??0)+(data.paid_enabled?(data.balance_credits??0):0)))}. Mínimo: {formatCredits(data.image_min_credits??750)}.</>} Só o consumo medido será debitado; o restante será liberado.</p>}
     <div className="ai-composer-footer"><button type="button" className="ai-attach-button" aria-label="Anexar imagens" title="Anexar imagens (até 4)" disabled={!data?.enabled||busy||reserved||attachments.length>=4} onClick={()=>fileInput.current?.click()}><Paperclip size={20}/></button><small>{mode==="assistant"?"Confira os dados antes de confirmar.":"A imagem é salva na sua galeria privada."}</small><RippleButton type="submit" aria-label="Enviar mensagem" disabled={!data?.enabled||busy||reserved||(!prompt.trim()&&!attachments.length)}><ArrowUp size={21}/></RippleButton></div>
    </form>}
    <footer className="ai-footer">A IA pode cometer erros. Revise os dados e as artes. Não compartilhe senhas ou dados sensíveis.</footer>

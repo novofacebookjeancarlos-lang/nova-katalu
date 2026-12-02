@@ -7,7 +7,7 @@ import {adminDb} from "../../lib/asaas.server";
 import {publicDb} from "../../lib/supabase";
 import {mediaStore} from "../../lib/r2.server";
 import {requestSchema,uuid, type WorkspaceState,type HistoryPage,type StatementPage,type StatementEntry} from "./contracts";
-import {aiAvailable,askAssistant,generateImage} from "./provider.server";
+import {aiAvailable,askAssistant,generateImage,assistantBudget,type AssistantInput} from "./provider.server";
 import {selectCatalogReferences} from "./catalog-image";
 import {attachmentManifest,attachmentKey,parseAttachments,saveAttachments,MAX_MULTIPART_BYTES,type Attachment,type AttachmentType} from "./attachments.server";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -57,7 +57,7 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
  const local=new Date(Date.UTC(read("year"),read("month")-1,read("day"),3));
  local.setUTCDate(local.getUTCDate()-(local.getUTCDay()+6)%7);
  const [cfg,wallet,turns,images,chat,pilot,pending,products,categories]=await Promise.all([
-  admin.from("ai_config").select("enabled,weekly_images,weekly_text,paid_enabled,topups_enabled,pilot_only,minimum_topup_cents,text_cents,image_cents,metered_enabled,weekly_credits").eq("singleton",true).single(),
+  admin.from("ai_config").select("enabled,weekly_images,weekly_text,paid_enabled,topups_enabled,pilot_only,minimum_topup_cents,text_cents,image_cents,metered_enabled,weekly_credits,fx_milli,markup_milli,rates").eq("singleton",true).single(),
   admin.from("ai_wallets").select("balance_cents,blocked_at,credit_remainder").eq("store_id",store.id).maybeSingle(),
   historyPage({admin,store}),
   admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","studio").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString()),
@@ -70,7 +70,9 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
  if(cfg.error||wallet.error||images.error||chat.error||pilot.error||pending.error||products.error||categories.error)throw new Error("AI_DB");
  const credits=await admin.rpc("ai_credit_state",{shop:store.id});if(credits.error)throw Error("AI_DB");
  const enabled=cfg.data.enabled&&aiAvailable()&&(!cfg.data.pilot_only||!!pilot.data)&&!wallet.data?.blocked_at;
- return {enabled,metered_enabled:cfg.data.metered_enabled,paid_enabled:cfg.data.paid_enabled,balance_credits:credits.data.balance_credits,free_credits:credits.data.free_credits,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),...turns};
+ const rates=cfg.data.rates??{image_text:5000,image_input:8000,image_output:30000};
+ const imageScale=(cfg.data.fx_milli??6000)*(cfg.data.markup_milli??4000)/24000000*Math.max(rates.image_text/5000,rates.image_input/8000,rates.image_output/30000);
+ return {enabled,image_min_credits:Math.ceil(750*imageScale),image_max_credits:Math.ceil(6000*imageScale),metered_enabled:cfg.data.metered_enabled,paid_enabled:cfg.data.paid_enabled,balance_credits:credits.data.balance_credits,free_credits:credits.data.free_credits,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),...turns};
 }
 export async function aiPost(request:Request){
  try{
@@ -133,8 +135,22 @@ export async function aiPost(request:Request){
   const metered=config.data.metered_enabled===true;
   const model=input.mode==="studio"?(process.env.KATALU_AI_IMAGE_MODEL||"gpt-image-2.5-sunburst"):(process.env.KATALU_AI_TEXT_MODEL||"gpt-6-luna");
   if(metered&&!(input.mode==="studio"?["gpt-image-2.5-sunburst","gpt-image-2.6-sunburst"].includes(model):model==="gpt-6-luna"))return response({message:"Modelo sem tarifa cadastrada. Procure o suporte."},503);
+   const draft=store.draft??{};const brand={name:String(draft.name??"").slice(0,120),segment:String(draft.segment??"").slice(0,120),accent:String(draft.accent??"").slice(0,20),layoutId:String(draft.layoutId??"geral").slice(0,30)};
+  let assistantInput:AssistantInput|undefined;
+  if(input.mode==="assistant"){
+    const [categories,products,history,metrics,actions]=await Promise.all([
+     admin.from("categories").select("name").eq("store_id",store.id).order("name").limit(50),
+     admin.from("products").select("name,price_cents,visible").eq("store_id",store.id).order("name").limit(30),
+     admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(8),
+     merchantMetrics(scope.merchantDb,store.id,input.prompt),actionContext(scope.merchantDb,store.id,input.prompt)
+    ]);
+    if(categories.error||products.error||history.error)throw new Error("AI_DB");
+
+    assistantInput={prompt:input.prompt,context:{brand,categories:categories.data,products:products.data,metrics,actions},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))};
+  }
+  const budget=assistantInput?assistantBudget(assistantInput,attachments.length):{input_budget:null,output_budget:null};
   const finishRpc=metered?"ai_finish_metered":"ai_finish";
-  const {data:claim,error}=await admin.rpc(metered?"ai_reserve_metered":"ai_reserve",{shop:store.id,actor,req:input.id,convo:input.conversation,channel:input.mode,goal:input.purpose,content:input.prompt});
+  const {data:claim,error}=await admin.rpc(metered?"ai_reserve_metered_v2":"ai_reserve",{shop:store.id,actor,req:input.id,convo:input.conversation,channel:input.mode,goal:input.purpose,content:input.prompt,...(metered?budget:{})});
   if(error)return response({message:errors[error.message]??"Não foi possível reservar créditos."},409);
   if(!claim?.reserved)return response(await state(scope));
   let result:{reply:string;proposal:unknown;key:string|null;model:string;usage:object};
@@ -143,7 +159,7 @@ export async function aiPost(request:Request){
   const onUsage=(model:string,usage:object)=>{providerModel=model;providerUsage=usage;};
   try{
    attachmentTypes=await saveAttachments(store.id,input.id,attachments);
-   const draft=store.draft??{};const brand={name:String(draft.name??"").slice(0,120),segment:String(draft.segment??"").slice(0,120),accent:String(draft.accent??"").slice(0,20),layoutId:String(draft.layoutId??"geral").slice(0,30)};
+
    if(input.mode==="studio"){
     const [products,categories]=await Promise.all([
      admin.from("products").select("id,name,category_id,photos,visible").eq("store_id",store.id).eq("visible",true).order("name").limit(500),
@@ -154,14 +170,8 @@ export async function aiPost(request:Request){
     const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand,references,attachments,onUsage);
     result={...generated,proposal:null};
    }else{
-    const [categories,products,history,metrics,actions]=await Promise.all([
-     admin.from("categories").select("name").eq("store_id",store.id).order("name").limit(100),
-     admin.from("products").select("name,price_cents,visible").eq("store_id",store.id).order("name").limit(50),
-     admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(8),
-     merchantMetrics(scope.merchantDb,store.id,input.prompt),actionContext(scope.merchantDb,store.id,input.prompt)
-    ]);
-    if(categories.error||products.error||history.error)throw new Error("AI_DB");
-    const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data,metrics,actions},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))},attachments,onUsage);
+    if(!assistantInput)throw Error("AI_DB");
+    const answer=await askAssistant(assistantInput,attachments,onUsage);
     result={...answer,proposal:await verifyAction(scope.merchantDb,store.id,answer.proposal),key:null};
    }
   }catch(e){
