@@ -10,7 +10,7 @@ Implementação inicial de um SaaS de catálogo e loja virtual mensal. O nome é
 
 Para o painel autenticado, crie um projeto Supabase dedicado, aplique as migrações em ordem e configure `.env.local` com as variáveis de `.env.example`. O acesso de admin depende de um usuário autorizado em `platform_admins`. O build prepara um Worker Cloudflare com Nitro, mas publicar requer conta e domínio da Vitrina.
 
-Para iniciar uma cobrança, crie um cliente fictício no Asaas Sandbox com `externalReference` igual ao UUID da loja. Informe o ID do cliente em `/checkout`. O valor mensal padrão de teste é R$ 29,90. A criação da assinatura não libera acesso. O webhook deve chamar `POST /api/billing/webhook` com o token configurado. A conciliação interna usa `POST /api/billing/reconcile` com o token de job.
+O checkout vincula o pagador à loja e cria a assinatura no Asaas. Defina `ASAAS_PRODUCTION_KEY` como segredo do Worker para emitir cobranças reais. Em desenvolvimento, `ASAAS_SANDBOX_KEY` usa a conta de testes. A criação da assinatura não libera acesso. O webhook chama `POST /api/billing/webhook` e envia o segredo `ASAAS_WEBHOOK_TOKEN` no cabeçalho `asaas-access-token`. A conciliação interna usa `POST /api/billing/reconcile` com o segredo `BILLING_JOB_TOKEN`.
 
 ## Estado desta revisão
 
