@@ -151,10 +151,12 @@ async function ready() {
         await guide.waitFor({ state: "hidden" });
         await page.getByText("Posso alterar o visual depois?", { exact: true }).click();
         await page.getByText(/No painel você pode mudar cores/).waitFor();
-        const segments = page.getByRole("region", { name: "Encontre a vitrine do seu segmento." });
-        assert.equal(await segments.getByRole("link").count(), 5);
-        assert.equal(await segments.getByRole("link", { name: "Abrir demonstração de Tênis" }).getAttribute("href"), "/loja/~sneakers");
+        const segments = page.getByRole("region", { name: "Para lojas de todos os segmentos." });
+        assert.equal(await segments.getByRole("listitem").count(), 16);
+        assert.equal(await segments.getByRole("listitem").filter({ hasText: "Vinhos" }).count(), 1);
+        assert.equal(await segments.getByRole("listitem").filter({ hasText: "Móveis planejados" }).count(), 1);
         await page.getByRole("button", { name: "Pausar animações" }).click();
+        assert.equal(await segments.locator(".kl-segment-track").evaluate(e => getComputedStyle(e).animationPlayState), "paused");
         assert.equal(await page.locator(".kl-desktop").evaluate(e => getComputedStyle(e).animationPlayState), "paused");
         await page.addScriptTag({ content: axe.source });
         assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({
