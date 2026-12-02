@@ -5,25 +5,48 @@ import { readBackup } from "../src/lib/catalog-import/archive.ts";
 
 const manifest = {
   version: 1,
-  categories: [{ external_id: "c", name: "Roupas" }],
+  categories: [{ external_id: "c", name: "Roupas", image: "a.webp" }],
   products: [{
     name: "Camisa", category_external_id: "c", price: 19.9, images: ["a.webp"],
-    variants: [{ combination: { Cor: "Azul", Tamanho: "M" }, stock: 4, image: "a.webp" }],
+    variants: [{ combination: { Cor: "Azul", Tamanho: "M" }, stock: 4, price: 24.9, image: "a.webp" }],
   }],
 };
 
 test("lê backup Katálu v1 e reaproveita a mesma foto em produto e variação", async () => {
   const input = new File([zipSync({
-    "catalogo.json": strToU8(JSON.stringify(manifest)), "images/a.webp": Uint8Array.of(1, 2, 3),
+    "catalogo.json": strToU8(JSON.stringify(manifest)), "images/a.webp": strToU8("RIFF0000WEBP"),
   })], "catalogo.zip");
   const backup = await readBackup(input);
   assert.equal(backup.products[0].price_cents, 1990);
   assert.equal(backup.products[0].variants[0].label, "Azul / M");
   assert.equal(backup.products[0].variants[0].stock, 4);
   assert.equal(backup.photos.size, 1);
+  assert.deepEqual(backup.categoryPhotos, [{name:"Roupas", photo:"a.webp"}]);
+  assert.equal(backup.products[0].variants[0].price_cents,2490);
   assert.match(backup.digest, /^[0-9a-f]{64}$/);
   await assert.rejects(
     readBackup(new File([JSON.stringify(manifest)], "catalogo.json")),
     /Foto ausente/,
   );
+});
+
+test("rejeita foto inválida, ausente e caminho inseguro", async () => {
+  const make = entries => new File([zipSync(entries)], "catalogo.zip");
+  const json = strToU8(JSON.stringify(manifest));
+  await assert.rejects(readBackup(make({"catalogo.json":json,"a.webp":Uint8Array.of(1,2,3)})), /Formato de foto inválido/);
+  await assert.rejects(readBackup(make({"catalogo.json":json})), /Foto ausente/);
+  await assert.rejects(readBackup(make({"catalogo.json":json,"../a.webp":strToU8("RIFF0000WEBP")})), /Caminho inválido/);
+});
+
+test("aceita o volume do primeiro ZIP completo: 41 fotos e 44 variantes", async () => {
+  const names = Array.from({length:41}, (_,i) => "produtos/foto-"+i+".webp");
+  const variants = Array.from({length:44}, (_,i) => ({combination:{Cor:"Cor "+Math.floor(i/4),Tamanho:["PP","P","M","G"][i%4]},stock:1000,price:159.90,image:names[i%41],sku:"TEST-"+i}));
+  const data = {version:1,categories:[{external_id:"b",name:"Biquínis",image:names[0]}],products:[{name:"Produto teste",category_external_id:"b",price:299.98,sale_price:159.90,images:names,variants}]};
+  const backup = await readBackup(new File([zipSync({"catalogo.json":strToU8(JSON.stringify(data)),...Object.fromEntries(names.map(n=>[n,strToU8("RIFF0000WEBP")]))})],"completo.zip"));
+  assert.equal(backup.photos.size,41);
+  assert.equal(backup.products[0].photos.length,41);
+  assert.equal(backup.products[0].variants.length,44);
+  assert.equal(backup.products[0].variants.reduce((sum,v)=>sum+v.stock,0),44000);
+  assert.equal(backup.products[0].sale_price_cents,15990);
+  assert.deepEqual(backup.categoryPhotos,[{name:"Biquínis",photo:names[0]}]);
 });

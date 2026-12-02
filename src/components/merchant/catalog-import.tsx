@@ -54,8 +54,9 @@ export function CatalogImport({ db, shop, refresh }: {
         setUploaded(new Map(urls));
       }
       setProgress("Gravando catálogo…");
-      const { data, error } = await db.rpc("import_catalog_backup", {
+      const { data, error } = await db.rpc("import_catalog_backup_with_category_images", {
         shop, backup_digest: backup.digest, category_names: backup.categories,
+        category_photos: backup.categoryPhotos.map(({ name, photo }) => ({ name, photo: urls.get(photo) })),
         products: backup.products.map(product => ({
           ...product, photos: product.photos.map(path => urls.get(path)),
           variants: product.variants.map(variant => ({ ...variant, photo: urls.get(variant.photo) ?? null })),
@@ -82,7 +83,7 @@ export function CatalogImport({ db, shop, refresh }: {
       {!backup ? <>
         <FileArchive size={28} aria-hidden="true" />
         <h2>Escolha um backup</h2>
-        <p>Use o ZIP da Katálu ou o catalogo.json sem referências a fotos. Limite de 100 produtos e 25 MB.</p>
+        <p>Use o ZIP da Katálu com catalogo.json e fotos de produtos, categorias e variações. Até 100 produtos, 100 fotos e 200 variações por produto; ZIP de 25 MB.</p>
         <label>Arquivo de backup<input type="file" accept=".zip,.json" disabled={busy} onChange={select} /></label>
       </> : <>
         <div><strong>Arquivo verificado</strong><h2>{filename}</h2></div>
@@ -90,12 +91,13 @@ export function CatalogImport({ db, shop, refresh }: {
           <div><dt>Produtos</dt><dd>{backup.products.length}</dd></div>
           <div><dt>Categorias</dt><dd>{backup.categories.length}</dd></div>
           <div><dt>Fotos</dt><dd>{backup.photos.size}</dd></div>
+          <div><dt>Categorias com foto</dt><dd>{backup.categoryPhotos.length}</dd></div>
         </dl>
         <ul className="vt-import-products">{backup.products.slice(0, 5).map((product, index) => <li key={index}>{product.name}</li>)}</ul>
-        <p>Categorias com o mesmo nome serão reaproveitadas.</p>
+        <p>Categorias com o mesmo nome serão reaproveitadas. Fotos existentes serão preservadas.</p>
         <div className="vt-actions">
           <button type="button" className="vt-secondary" disabled={busy} onClick={() => { setBackup(undefined); setError(""); setProgress(""); }}>Trocar arquivo</button>
-          <button type="button" disabled={busy} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar produtos</button>
+          <button type="button" disabled={busy} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar catálogo</button>
         </div>
       </>}
       <p role="status">{progress}</p>

@@ -147,8 +147,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           <button type="button" className="vt-secondary" aria-label={`Remover foto ${index + 1}`}
             onClick={() => change("photos", current => current.filter(item => item !== url))}><X aria-hidden="true" /></button>
         </div>)}
-        {photos.length < 5 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={5 - photos.length} onUploadChange={updateUploads}
-          onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])].slice(0, 5))} /></div>}
+        {photos.length < 100 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={100 - photos.length} onUploadChange={updateUploads}
+          onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])].slice(0, 100))} /></div>}
         </div>
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
