@@ -29,3 +29,6 @@ Ampliação reutilizável implementada nas galerias reais de Moda, Geral, Tênis
 
 ## Onboarding e rodapé
 Etapas reais de escolha de layout e ativação ganharam indicadores, feedback de gravação e seletor animado de formato de prévia. Sem novas etapas obrigatórias nem mudança de valores. Políticas individuais da loja migram para diálogo Radix responsivo, mantendo conteúdo fornecido pelo lojista e arte original dos selos. Os documentos gerais /termos e /privacidade ainda contêm texto de homologação: conteúdo comercial deve ser aprovado pelo proprietário; não inventar termos. Testes pendentes.
+
+## Cobertura e documentos gerais
+Sincronizados os ajustes de testes da etapa 2 (financeiro e prévia de calçados). Incluída cobertura da ampliação real nas cinco demos em desktop e celular, com foto ativa, setas, Escape e retorno de foco. Políticas individuais restauram foco no botão original. Documentos gerais receberam shell responsivo e navegação, mas o texto de homologação permanece exatamente o existente. Conteúdo comercial é pendência explícita, não substituída por texto jurídico inventado. CI integral pendente.

@@ -69,6 +69,8 @@ async function ready() {
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
         products: [{id:"p",name:"Vaso",photos:["/store-demos/moda-4-1.webp"],price_cents:5000,visible:true,variants:[]}],
         orders: [], categories: [], customers: [],
+        catalog_finance_summary: {revenue_cents:6000,sale_count:1,paid_expenses_cents:1000,open_cents:2500,overdue_cents:0},
+        catalog_expenses: [{id:"expense-fixture",description:"Embalagens",amount_cents:2500,due_date:"2099-01-01",paid_date:null}],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
       await page.route("https://vitrina-test.supabase.co/**", route => {
@@ -350,16 +352,25 @@ async function ready() {
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
       await page.goto(base + "/painel?secao=faturamento");
-      await page.getByRole("heading", { name: "Faturamento", exact: true }).waitFor();
-      await page.getByRole("rowheader", { name: "WhatsApp" }).waitFor();
+      await page.getByRole("heading",{name:"Financeiro do catálogo",exact:true}).waitFor();
+      await page.getByRole("rowheader",{name:"Embalagens",exact:true}).waitFor();
+      await page.getByText("Faturamento total no período",{exact:true}).waitFor();
+      assert.match(await page.locator(".finance-metrics").innerText(),/60,00/);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/faturamento-${width}.png`, fullPage: true});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       fixtures.stores[0].sales_mode = "storefront";
+      await page.goto(base+"/painel?secao=faturamento");
+      await page.getByRole("heading",{name:"Vendas confirmadas",exact:true}).waitFor();
+      await page.getByRole("rowheader",{name:"WhatsApp"}).waitFor();
+      assert.match(await page.locator(".finance-metrics").innerText(),/60,00/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:`${process.env.UI_SCREENSHOTS}/faturamento-loja-${width}.png`,fullPage:true});
       await page.goto(base + "/painel?secao=configuracao");
       await page.getByRole("heading", { name: "Configurações", exact: true }).waitFor();
       const settingsTabs = page.getByRole("tablist", { name: "Áreas de configuração" });
       await settingsTabs.getByRole("tab", { name: "Integrações" }).click();
       await page.getByRole("heading", { name: "Contas conectadas" }).waitFor();
+      await page.getByRole("button",{name:"Conectar",exact:true}).first().waitFor();
       assert.equal(await page.getByRole("button", { name: "Conectar", exact: true }).count(), 2);
       assert.equal(await page.getByRole("heading", { name: "Aparência", exact: true }).isVisible(), false);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/integracoes-${width}.png`, fullPage: true});
@@ -378,7 +389,11 @@ async function ready() {
       await layout.getByRole("radio", { name: "Tênis", exact: true }).check();
       assert.equal(await layout.getByRole("link", { name: "Ver demo de Tênis" }).getAttribute("href"), "/loja/~sneakers");
       await preview.getByRole("button", { name: "Desktop" }).click();
-      await preview.getByRole("complementary", { name: "Categorias de calçados" }).waitFor({ state: "attached" });
+      const sneakerPreview=preview.locator('[data-storefront="sneakers"]');
+      await sneakerPreview.waitFor();
+      assert.equal(await preview.locator(".appearance-preview-window").getAttribute("data-view"),"desktop");
+      await sneakerPreview.getByText("Vaso",{exact:true}).waitFor();
+      assert.equal(await sneakerPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
       await preview.getByRole("heading", { name: "Nova vitrine", exact: true }).waitFor();
       await page.addScriptTag({ content: axe.source });
@@ -553,6 +568,23 @@ async function ready() {
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " produto com rolagem lateral");
 
           await page.screenshot({path: `${folder}/${slug}-produto-${width}.png`});
+          const zoom=store.getByRole("button",{name:"Ampliar foto do produto",exact:true});
+          await zoom.click();
+          const title=await store.locator(".fit-detail h1,.seg-detail h1").innerText();
+          const zoomDialog=page.getByRole("dialog",{name:title,exact:true});
+          await zoomDialog.waitFor();
+          const firstSrc=await zoomDialog.locator(".product-zoom-stage img").getAttribute("src");
+          assert.equal(firstSrc,await galleryImage.getAttribute("src"));
+          if(await zoomDialog.getByRole("button",{name:"Próxima foto",exact:true}).count()){
+            await page.keyboard.press("ArrowRight");
+            assert.notEqual(await zoomDialog.locator(".product-zoom-stage img").getAttribute("src"),firstSrc);
+            await page.keyboard.press("ArrowLeft");
+            assert.equal(await zoomDialog.locator(".product-zoom-stage img").getAttribute("src"),firstSrc);
+          }
+          await page.screenshot({path:`${folder}/${slug}-ampliacao-${width}.png`});
+          await page.keyboard.press("Escape");
+          await zoomDialog.waitFor({state:"hidden"});
+          assert.equal(await zoom.evaluate(e=>document.activeElement===e),true);
           await store.getByRole("button", { name: /^(Adicionar ao carrinho|Comprar)$/ }).click();
           const dialog = page.getByRole("dialog", { name: /Minha sacola/ });
           await dialog.waitFor();
