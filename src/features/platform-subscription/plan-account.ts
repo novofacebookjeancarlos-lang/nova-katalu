@@ -20,7 +20,7 @@ export type BillingOverview = {
   charges: ChargeSummary[];
   plans: PlanOption[];
   beta?: BetaSummary | null;
-  sandbox: true;
+  sandbox: boolean;
 };
 export function formatBillingMoney(cents: number | null): string {
   if (cents == null) return "Em definição";
@@ -53,12 +53,12 @@ export function findRenewalInvoice(payments: RemoteInvoice[]) {
     /^\d{4}-\d{2}-\d{2}$/.test(payment.dueDate)
   ).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0] ?? null;
 }
-export function safeAsaasInvoiceUrl(candidate: unknown): string | null {
+export function safeAsaasInvoiceUrl(candidate: unknown, environment: "sandbox" | "production" = "sandbox"): string | null {
   if (typeof candidate !== "string" || candidate.length > 2048) return null;
   try {
     const url = new URL(candidate);
     if (url.protocol !== "https:" || url.username || url.password) return null;
-    if (url.hostname !== "sandbox.asaas.com") return null;
+    if (url.hostname !== (environment === "production" ? "www.asaas.com" : "sandbox.asaas.com")) return null;
     return url.toString();
   } catch { return null; }
 }
