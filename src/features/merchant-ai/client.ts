@@ -29,6 +29,12 @@ export async function aiRequest<T>(db:SupabaseClient,body:object):Promise<T>{
    "Produto indisponível ou limite de fotos atingido.":"Produto indisponível ou limite de fotos atingido.",
    "Imagem ou destino indisponível.":"Imagem ou destino indisponível.",
    "Não foi possível armazenar a imagem.":"Não foi possível armazenar a imagem.",
+   "Registro ou destino indisponível.":"Registro ou destino indisponível.",
+   "O registro mudou depois da proposta. Peça uma nova confirmação.":"O registro mudou depois da proposta. Peça uma nova confirmação.",
+   "Estoque insuficiente ou quantidade inválida.":"Estoque insuficiente ou quantidade inválida.",
+   "Pedido indisponível para essa operação.":"Pedido indisponível para essa operação.",
+   "O novo preço é incompatível com a promoção atual.":"O novo preço é incompatível com a promoção atual.",
+   "Não foi possível confirmar a alteração. Confira os dados antes de tentar novamente.":"Não foi possível confirmar a alteração. Confira os dados antes de tentar novamente.",
    "Chave OpenAI não configurada.":"Chave OpenAI não configurada.",
    "Configuração de IA indisponível. Confira as migrações.":"Configuração de IA indisponível. Confira as migrações.",
  }, "Não foi possível concluir a solicitação na Katálu IA. Tente novamente.");

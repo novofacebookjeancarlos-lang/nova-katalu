@@ -13,7 +13,7 @@ export async function merchantContext(admin:SupabaseClient,scoped:SupabaseClient
   const today=saoPauloDate(),start=today.slice(0,8)+"01";
   const [orders,customers,finance]=await Promise.all([
    admin.from("orders").select("id,order_code,channel,status,total_cents,confirmed_at,created_at").eq("store_id",shop).order("created_at",{ascending:false}).limit(20),
-   admin.from("customers").select("id",{head:true,count:"exact"}).eq("store_id",shop),
+   scoped.from("customers").select("id",{head:true,count:"exact"}).eq("store_id",shop),
    mode==="catalog"?scoped.rpc("catalog_finance_summary",{shop,start_date:start,end_date:today}):scoped.rpc("sales_margin",{shop,period_days:30})
   ]);
   result.recent_orders=orders.error?null:orders.data;

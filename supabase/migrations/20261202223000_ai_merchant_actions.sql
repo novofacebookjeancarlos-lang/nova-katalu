@@ -34,8 +34,8 @@ begin
    select jsonb_build_object('name',p.name,'description',p.description,'price_cents',p.price_cents,'sale_price_cents',p.sale_price_cents,'visible',p.visible) into actual
    from public.products p where p.id=target and p.store_id=shop for update;
    if not found then raise exception 'AI_NOT_FOUND'; end if;
-   if not actual @> expected or exists(select 1 from jsonb_object_keys(patch) k where not expected ? k) then raise exception 'AI_STALE'; end if;
-   if patch ? 'price_cents' and (not expected ? 'sale_price_cents' or ((actual->>'sale_price_cents') is not null and (actual->>'sale_price_cents')::int >= (patch->>'price_cents')::int)) then raise exception 'AI_PROMO_PRICE'; end if;
+   if not (actual @> expected) or exists(select 1 from jsonb_object_keys(patch) as keys(key) where not (expected ? keys.key)) then raise exception 'AI_STALE'; end if;
+   if patch ? 'price_cents' and (not (expected ? 'sale_price_cents') or ((actual->>'sale_price_cents') is not null and (actual->>'sale_price_cents')::int >= (patch->>'price_cents')::int)) then raise exception 'AI_PROMO_PRICE'; end if;
    update public.products set name=case when patch?'name' then trim(patch->>'name') else name end,
     description=case when patch?'description' then patch->>'description' else description end,
     price_cents=case when patch?'price_cents' then (patch->>'price_cents')::int else price_cents end,
@@ -54,7 +54,7 @@ begin
  when 'confirm_order','cancel_order' then
    select * into selected from public.orders where id=target and store_id=shop for update;
    if not found or selected.channel<>'whatsapp' or selected.status<>'requested' then raise exception 'AI_ORDER'; end if;
-   if expected is distinct from jsonb_build_object('status',selected.status,'confirmed_at',selected.confirmed_at) then raise exception 'AI_STALE'; end if;
+   if not (expected ? 'status') or not (expected ? 'confirmed_at') or selected.status is distinct from (expected->>'status') or selected.confirmed_at is distinct from (expected->>'confirmed_at')::timestamptz then raise exception 'AI_STALE'; end if;
    if plan->>'action'='confirm_order' then
      if selected.confirmed_at is not null then raise exception 'AI_ORDER'; end if;
      for item in select * from jsonb_to_recordset(selected.items) as line(variant uuid,quantity integer) order by variant loop
@@ -78,3 +78,5 @@ begin
 end $$;
 revoke all on function public.ai_stock_delta(uuid,uuid,integer,text),public.ai_confirm_turn(uuid,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.store_access_allowed(uuid),public.ai_stock_delta(uuid,uuid,integer,text),public.ai_confirm_turn(uuid,uuid,uuid) to service_role;
+
+grant insert on public.stock_adjustments to service_role;

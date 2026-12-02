@@ -73,7 +73,7 @@ export async function aiPost(request:Request){
   }
   if(input.op==="confirm"){
    const {error}=await admin.rpc("ai_confirm_turn",{shop:store.id,actor,req:input.id});
-   if(error)return response({message:errors[error.message]??"Não foi possível cadastrar. Confira os dados ou se o nome já existe."},409);
+   if(error)return response({message:errors[error.message]??"Não foi possível confirmar a alteração. Confira os dados antes de tentar novamente."},409);
    return response(await state(scope));
   }
   const {data:claim,error}=await admin.rpc("ai_reserve",{shop:store.id,actor,req:input.id,convo:input.conversation,channel:input.mode,goal:input.purpose,content:input.prompt});
