@@ -1,8 +1,8 @@
 import { orderedSections, type LayoutProps } from "../types";
 import styles from "./styles.module.css";
 
-export default function Geral({ header, categories, shortcuts, campaign, listing, product, footer, sectionOrder }: LayoutProps) {
-  const hero = campaign && <section className={`vs-feature ${styles.hero ?? ""}`}><div className={styles.market}><div><h1>{campaign.title}</h1>{campaign.subtitle && <p>{campaign.subtitle}</p>}{campaign.action}</div>{campaign.image}</div></section>;
+export default function Geral({ header, categories, shortcuts, banner, listing, product, footer, sectionOrder }: LayoutProps) {
+  const hero = banner ? <section className="vs-feature">{banner}</section> : null;
   const categoryStrip = categories && <nav className={styles.categories} aria-label="Departamentos">{categories}</nav>;
   const detail = product(({ gallery, heading, purchase, description, specs }) =>
     <>{gallery}<div className={styles.order}>{heading}{purchase}</div><div className={styles.details}>{description}{specs}</div></>);

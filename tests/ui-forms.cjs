@@ -543,10 +543,13 @@ async function ready() {
         const store = page.locator(".vs-store, .fit-store, .seg-store");
         await store.locator(".vs-tile, .fit-card, .seg-card").first().waitFor();
         assert.equal(await store.locator(".vs-tile, .fit-card, .seg-card").count(), 20);
-        assert.equal(await store.locator(".vs-feature img, .fit-banner img, .seg-banner img").evaluate(async image => {
+        assert.equal(await store.locator(".shop-banner-image").evaluate(async image => {
           await image.decode();
-          return image.naturalWidth > 0;
+          return image.naturalWidth > 0 &&
+            Math.abs(image.width * image.naturalHeight / image.naturalWidth - image.height) < 2;
         }), true);
+        assert.equal(await store.locator(".shop-banner-carousel").innerText(), "");
+        assert.equal(await store.locator(".shop-banner-carousel").getByRole("button").count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " com rolagem lateral");
         await page.addScriptTag({ content: axe.source });
         assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
