@@ -19,6 +19,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bootstrap'
+import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
@@ -79,6 +80,11 @@ const TermosRoute = TermosRouteImport.update({
 const ApiControlBootstrapRoute = ApiControlBootstrapRouteImport.update({
   id: '/api/control/bootstrap',
   path: '/api/control/bootstrap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMediaRoute = ApiMediaRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/health'
     | '/api/control/bootstrap'
     | '/l/$slug'
     | '/loja/$slug'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/health'
     | '/api/control/bootstrap'
     | '/l/$slug'
     | '/loja/$slug'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/health'
     | '/api/control/bootstrap'
     | '/l/$slug'
     | '/loja/$slug'
@@ -290,6 +302,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   TermosRoute: typeof TermosRoute
   ApiControlBootstrapRoute: typeof ApiControlBootstrapRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiMediaRoute: typeof ApiMediaRoute
   LSlugRoute: typeof LSlugRoute
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
@@ -379,6 +392,13 @@ declare module '@tanstack/react-router' {
       path: '/api/control/bootstrap'
       fullPath: '/api/control/bootstrap'
       preLoaderRoute: typeof ApiControlBootstrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/l/$slug': {
@@ -477,6 +497,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   TermosRoute: TermosRoute,
   ApiControlBootstrapRoute: ApiControlBootstrapRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiMediaRoute: ApiMediaRoute,
   LSlugRoute: LSlugRoute,
   LojaSlugRoute: LojaSlugRouteWithChildren,
