@@ -1,3 +1,5 @@
+import { BrandIcon, ProductInformation } from "../../shared/store-footer";
+import type { FooterSettings } from "../../config/footer";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useState } from "react";
@@ -39,8 +41,8 @@ function Promo({product,settings}:Pick<ItemProps,"product"|"settings">) {
 }
 function Contact({product,phone,onDemoContact}:Pick<ItemProps,"product"|"phone"|"onDemoContact">) {
   const contact=whatsappContact(phone,"Olá! Tenho interesse em "+product.name+".");
-  return contact ? <a className="seg-contact" href={contact} target="_blank" rel="noopener noreferrer">Consultar no WhatsApp</a> :
-    onDemoContact ? <button type="button" className="seg-contact" onClick={onDemoContact}>WhatsApp</button>:null;
+  return contact ? <a className="seg-contact" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a> :
+    onDemoContact ? <button type="button" className="seg-contact" onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>:null;
 }
 export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoContact,slug,preview,open,favorite,toggleFavorite}:ItemProps & {
   slug:string;preview?:boolean;open:()=>void;favorite:boolean;toggleFavorite:()=>void;
@@ -74,7 +76,7 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
     </div>
   </article>;
 }
-export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact,favorite=false,toggleFavorite}:ItemProps & {favorite?:boolean;toggleFavorite?:()=>void}) {
+export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact,favorite=false,toggleFavorite,footer}:ItemProps & {favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
   const [id,setId]=useState(()=> (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
   const [photo,setPhoto]=useState<string>();
   const [quantity,setQuantity]=useState(1);
@@ -118,7 +120,6 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
         {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}
           onClick={()=>{setId(v.id);setQuantity(1);setPhoto(undefined);}}>{v.label}</button>)}
       </fieldset>}
-      {fashion && product.description && <details className="fashion-description" open><summary>Sobre o produto</summary><p>{product.description}</p></details>}
       {onAdd && <><div className="seg-qty"><span>Quantidade</span>
         <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>setQuantity(v=>Math.max(1,v-1))}><Minus size={16}/></button>
         <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(Math.max(1,stock),Math.max(1,Math.floor(Number(e.target.value)||1))))}/>
@@ -129,11 +130,8 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
       {fashion && !onAdd && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
       <Contact product={product} phone={phone} onDemoContact={onDemoContact}/>
       <p className="seg-stock" role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
+      <ProductInformation product={product} variant={variant} footer={footer}/>
     </section>
-    {(!fashion && (product.description || variant?.attributes)) && <section className="seg-description">
-      <h2>Sobre o produto</h2><p>{product.description}</p>
-      {variant?.attributes && <dl>{Object.entries(variant.attributes).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
-    </section>}
   </article>;
 }
 export function Back({slug,preview,goBack}:{slug:string;preview?:boolean;goBack:()=>void}){

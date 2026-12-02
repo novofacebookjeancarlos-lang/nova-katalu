@@ -1,3 +1,4 @@
+import type { FooterSettings } from "./footer";
 export const storefrontIds = ["geral", "colecoes", "fitness", "sneakers", "rituais"] as const;
 export type LayoutId = typeof storefrontIds[number];
 
@@ -11,6 +12,7 @@ export function getThemeId(value: unknown): LayoutId {
 
 export type PurchaseMode = "whatsapp" | "both" | "bag" | "browse";
 export type StorefrontSettings = {
+  footer?: FooterSettings;
   purchaseMode?: PurchaseMode;
   showPrice?: boolean;
   showSearch?: boolean;

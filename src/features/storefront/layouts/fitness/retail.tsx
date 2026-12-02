@@ -1,8 +1,9 @@
+import { BrandIcon, ProductInformation } from "../../shared/store-footer";
+import type { FooterSettings } from "../../config/footer";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle, Heart, ImageIcon, Menu, Minus, Phone, Plus, Search, ShoppingCart } from "lucide-react";
+import { ArrowLeft, CheckCircle, Heart, ImageIcon, Menu, Minus, Plus, Search, ShoppingCart } from "lucide-react";
 import { useState, type CSSProperties } from "react";
-import { BrandLink } from "../../../../components/brand-link";
-import { brand, money } from "../../../../lib/brand";
+import { money } from "../../../../lib/brand";
 import type { Catalog, Product } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
 import { resolveStorefront } from "../../config/resolve";
@@ -68,13 +69,13 @@ function RetailCard({ product, pricing, demo, onAdd, phone, slug, preview, open,
         {!available.length ? <button type="button" disabled className="fit-buy">Esgotado</button> :
           onAdd && product.variants.length === 1 ? <button type="button" className="fit-buy" onClick={() => onAdd(available[0]!.id)}>{label}</button> :
           onAdd && (preview ? <button type="button" className="fit-buy" onClick={open}>{label}</button> : <Link className="fit-buy" to="/loja/$slug/produto/$product" params={params}>{label}</Link>)}
-        {contact && <a className="fit-contact" href={contact} target="_blank" rel="noopener noreferrer">Consultar no WhatsApp</a>}
+        {contact && <a className="fit-contact" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a>}
       </div>
     </div>
   </article>;
 }
 
-function RetailDetail({ product, pricing, demo, onAdd, phone }: ItemProps) {
+function RetailDetail({ product, pricing, demo, onAdd, phone, footer }: ItemProps & {footer?:FooterSettings}) {
   const [choice, setChoice] = useState(() => (product.variants.find(v => v.stock > 0) ?? product.variants[0])?.id);
   const [photo, setPhoto] = useState<string>();
   const [quantity, setQuantity] = useState(1);
@@ -104,12 +105,10 @@ function RetailDetail({ product, pricing, demo, onAdd, phone }: ItemProps) {
         </div>
         <button type="button" className="fit-buy" onClick={() => variant && onAdd(variant.id,quantity)}>{label} <ShoppingCart size={24}/></button>
       </>}
-      {contact && <a className="fit-contact" href={contact} target="_blank" rel="noopener noreferrer">Consultar no WhatsApp</a>}
+      {contact && <a className="fit-contact" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a>}
       <p className="fit-stock" role="status">{stock > 0 ? <><CheckCircle size={20}/><b>EM ESTOQUE.</b></> : <b>ESGOTADO.</b>}</p>
+      <ProductInformation product={product} variant={variant} footer={footer}/>
     </div>
-    {(product.description || variant?.attributes) && <section className="fit-description"><h2>Sobre o produto</h2><p>{product.description}</p>
-      {variant?.attributes && <dl>{Object.entries(variant.attributes).map(([name,value]) => <div key={name} style={{display:"contents"}}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
-    </section>}
   </article>;
 }
 
@@ -143,7 +142,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
       {!currentId && settings?.showSearch !== false && <label className="fit-search"><input type="search" aria-label="Buscar produtos" placeholder="Encontre o suplemento ideal para você" value={query} onChange={e => setQuery(e.target.value)}/><Search size={22}/></label>}
       <div className="fit-header-actions">
         {!currentId && <button type="button" aria-pressed={onlyFavorites} onClick={() => {setOnlyFavorites(v => !v); setCategory(""); setQuery("");}}><Heart size={23}/><span>Favoritos{favorites.length ? " ("+favorites.length+")" : ""}</span></button>}
-        {contact && <a href={contact} target="_blank" rel="noopener noreferrer"><Phone size={22}/><span>Fale Conosco</span></a>}
+        {contact && <a href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/><span>Fale Conosco</span></a>}
         {model.purchase.showBag && onOpenBag && <button type="button" className="fit-bag-button" onClick={onOpenBag} aria-label={"Carrinho, "+cartCount+" itens"}><ShoppingCart size={29}/><span className="fit-bag-count">{cartCount}</span></button>}
       </div>
     </div></header>
@@ -155,13 +154,12 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
     <div className="fit-content" id="produtos">
       {currentId ? <>
         {preview ? <button type="button" className="fit-back" onClick={() => setPreviewProduct(undefined)}><ArrowLeft size={16}/> Voltar à vitrine</button> : <Link className="fit-back" to="/loja/$slug" params={{slug}}><ArrowLeft size={16}/> Voltar à vitrine</Link>}
-        {selected ? <RetailDetail key={selected.id} product={selected} pricing={pricing} demo={demo} phone={phone} onAdd={canAdd}/> : <h1>Produto indisponível</h1>}
+        {selected ? <RetailDetail key={selected.id} product={selected} pricing={pricing} footer={settings?.footer} demo={demo} phone={phone} onAdd={canAdd}/> : <h1>Produto indisponível</h1>}
         {selected && model.showRelated && <><div className="fit-section-title"><h2>Você também pode gostar</h2></div><div className="fit-grid">{model.products.filter(p => p.id !== selected.id && p.category === selected.category).slice(0,4).map(card)}</div></>}
       </> : (sectionEnabled("products") || browsing) && <>
         <div className="fit-section-title"><h2>{onlyFavorites ? "Favoritos" : category || "Produtos"}</h2><small role="status">{results.length} produtos</small></div>
         {results.length ? <div className="fit-grid">{results.map(card)}</div> : <p className="fit-empty">Nenhum produto encontrado.</p>}
       </>}
     </div>
-    <footer className="fit-footer"><strong>{theme.name}</strong>{contact && <a href={contact} target="_blank" rel="noopener noreferrer">Contato</a>}{!preview && <BrandLink href={brand.website} className="katalu-store-credit"/>}</footer>
   </section>;
 }
