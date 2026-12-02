@@ -12,7 +12,7 @@ export const storeDemos: Demo[] = [
     { name: "Dia a dia", products: ["Bolsa de Lona", "Garrafa Estação", "Guarda-chuva Marinho", "Fone Marfim", "Bolsa Térmica Azul"], options: ["Padrão"], price: 7990 },
     { name: "Presentes", products: ["Vela Baunilha", "Kit Sabonetes", "Difusor Casa", "Suculenta em Vaso", "Manta Maré"], options: ["Padrão"], price: 5490 },
   ] },
-  { layout: "fitness", media: "fitness", slug: "~fitness", name: "Carga Ativa", segment: "Suplementos, snacks e acessórios de treino", headline: "Prepare seu próximo treino", accent: "#9d310c", mode: "storefront", categories: [
+  { layout: "fitness", media: "fitness", slug: "~fitness", name: "Carga Ativa", segment: "Suplementos, snacks e acessórios de treino", headline: "Prepare seu próximo treino", accent: "#17664a", mode: "storefront", categories: [
     { name: "Proteínas", products: ["Whey Cacau", "Whey Baunilha", "Whey Morango", "Whey Cookies", "Whey Banana"], options: ["450 g", "900 g"], price: 8990 },
     { name: "Creatina", products: ["Creatina Pura", "Creatina Micronizada", "Creatina em Cápsulas", "Creatina Mix", "Creatina Pro"], options: ["150 g", "300 g"], price: 6590 },
     { name: "Pré-treinos", products: ["Pré-treino Cítrico", "Pré-treino Melancia", "Pré-treino Uva", "Pré-treino Tropical", "Pré-treino Frutas"], options: ["150 g", "300 g"], price: 7490 },
