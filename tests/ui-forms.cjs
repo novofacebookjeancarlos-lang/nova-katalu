@@ -49,7 +49,7 @@ async function ready() {
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
       }
       await guest.close();
-      const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 }, reducedMotion: "reduce" });
+      const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
@@ -165,6 +165,7 @@ async function ready() {
         }))), []);
       }
 
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(base + "/painel");
       await page.getByRole("heading",{name:"Visão geral"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/painel-${width}.png`, fullPage: true});
