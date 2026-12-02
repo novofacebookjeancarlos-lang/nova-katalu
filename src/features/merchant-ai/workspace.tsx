@@ -1,22 +1,14 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,Wallet,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags} from "lucide-react";
+import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags} from "lucide-react";
 import {AnimatedBackground} from "../../ui/vitrina/motion/animated-background";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import {centsBRL,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState} from "./contracts";
 import "./workspace.css";
 
-async function token(db:SupabaseClient){
- const {data,error}=await db.auth.getSession();
- if(error||!data.session)throw Error("Entre novamente para usar a IA.");
- return data.session.access_token;
-}
-async function call(db:SupabaseClient,body:object):Promise<WorkspaceState>{
- const response=await fetch("/api/ai",{method:"POST",headers:{Authorization:"Bearer "+await token(db),"Content-Type":"application/json"},body:JSON.stringify(body)});
- const data=await response.json();
- if(!response.ok)throw Error(typeof data.message==="string"?data.message:"Não foi possível consultar a IA.");
- return data as WorkspaceState;
-}
+import {aiToken as token,aiRequest} from "./client";
+import {TopupDialog} from "./topup-dialog";
+const call=(db:SupabaseClient,body:object)=>aiRequest<WorkspaceState>(db,body);
 function PrivateImage({db,shop,id}:{db:SupabaseClient;shop:string;id:string}){
  const [src,setSrc]=useState(""),[error,setError]=useState(false);
  useEffect(()=>{let active=true,url="";const abort=new AbortController();
@@ -65,7 +57,7 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
   catch(e){setError(e instanceof Error?e.message:"Não foi possível cadastrar.");}
   finally{running.current=false;setBusy(false);}
  }
- return <section className="ai-workspace" aria-label="Katálu IA">
+ return <section className="ai-workspace" aria-label="Katálu IA"><h1 className="sr-only">Katálu IA</h1>
   <aside className="ai-history" data-open={historyOpen} aria-label="Histórico de conversas">
    <div className="ai-history-top"><span className="ai-mark"><Sparkles size={22}/></span><strong>Katálu IA</strong><button className="ai-mobile-close" type="button" onClick={()=>setHistoryOpen(false)} aria-label="Fechar histórico">×</button></div>
    <RippleButton className="ai-new" type="button" disabled={busy} onClick={()=>newConversation()}><Plus size={17}/> Nova conversa</RippleButton>
@@ -76,10 +68,10 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
   <div className="ai-main">
    <header className="ai-top"><button type="button" className="ai-history-toggle" aria-label="Abrir histórico de conversas" aria-expanded={historyOpen} onClick={()=>setHistoryOpen(!historyOpen)}><PanelLeft size={20}/></button>
     <div className="ai-modes vitrina-segments" role="group" aria-label="Modo da IA"><AnimatedBackground activeId={mode}>{([{id:"assistant",label:"Assistente da loja",icon:MessageSquare},{id:"studio",label:"Estúdio de imagens",icon:ImageIcon}] as const).map(({id,label,icon:Icon})=><button type="button" key={id} data-id={id} aria-pressed={!gallery&&mode===id} disabled={busy} onClick={()=>{if(mode!==id||gallery)newConversation(id);}}><Icon size={17}/>{label}</button>)}</AnimatedBackground></div>
-    <div className="ai-balance"><Wallet size={19}/><div><small>Saldo de IA</small><strong>{data?centsBRL(data.balance_cents):"—"}</strong></div><button type="button" className="ai-refresh" aria-label="Atualizar saldo e histórico" disabled={busy||loading} onClick={()=>void refresh()}><RefreshCw size={16}/></button></div>
+    <div className="ai-balance"><TopupDialog db={db} shop={shop} data={data} onRefresh={refresh} disabled={busy||loading}/><button type="button" className="ai-refresh" aria-label="Atualizar saldo e histórico" disabled={busy||loading} onClick={()=>void refresh()}><RefreshCw size={16}/></button></div>
    </header>
-   <div className="ai-quota"><span>{data?data.images_left:"—"} imagens da semana</span><span>{data?data.text_left:"—"} mensagens gratuitas</span><span>Renova na segunda-feira</span></div>
-   {!loading&&data&&!data.enabled&&<div className="ai-notice"><AlertCircle size={18}/> A IA está em preparação. A geração e as recargas ainda não foram ativadas.</div>}
+   <div className="ai-quota"><span>{data?data.images_left:"—"} imagens da semana</span><span>{data?data.text_left:"—"} mensagens gratuitas</span><span>Renova na segunda-feira</span>{data?.topups_enabled&&<span>Após a cota: {centsBRL(data.text_cents??0)}/tarefa · {centsBRL(data.image_cents??0)}/imagem</span>}</div>
+   {!loading&&data&&!data.enabled&&<div className="ai-notice"><AlertCircle size={18}/> {data.wallet_blocked?"Saldo bloqueado para conciliação. Procure o suporte.":"A inteligência artificial ainda não está liberada para esta loja."}</div>}
    {reserved&&<div className="ai-notice" role="status"><Clock3 size={18}/> Existe uma solicitação em processamento ou conciliação. Atualize o histórico antes de continuar.</div>}
    {error&&<div className="ai-error" role="alert">{error} <button type="button" disabled={busy} onClick={()=>void refresh()}>Atualizar</button></div>}
    <div className="ai-stream" ref={live} aria-busy={loading||busy} aria-label={gallery?"Galeria de imagens":"Conversa"}>
@@ -94,7 +86,7 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
     <label className="sr-only" htmlFor="ai-prompt">Mensagem para a Katálu IA</label><textarea id="ai-prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={mode==="assistant"?"Descreva a tarefa que deseja realizar…":"Descreva a imagem que deseja criar…"} rows={2} maxLength={3000} disabled={!data?.enabled||busy||reserved} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
     <div className="ai-composer-footer"><small>{mode==="assistant"?"Confira os dados antes de confirmar.":"A imagem é salva na sua galeria privada."}</small><RippleButton type="submit" aria-label="Enviar mensagem" disabled={!data?.enabled||busy||reserved||!prompt.trim()}><ArrowUp size={21}/></RippleButton></div>
    </form>}
-   <footer className="ai-footer">A IA pode cometer erros. Revise os dados e as artes. Não compartilhe senhas ou dados sensíveis. Recargas Pix serão liberadas após homologação.</footer>
+   <footer className="ai-footer">A IA pode cometer erros. Revise os dados e as artes. Não compartilhe senhas ou dados sensíveis.</footer>
   </div>
  </section>;
 }

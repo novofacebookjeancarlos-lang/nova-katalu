@@ -126,6 +126,8 @@ begin
   select * into cfg from public.ai_config where singleton for update;
   if not found or not cfg.enabled then raise exception 'AI_DISABLED'; end if;
   if cfg.pilot_only and not exists(select 1 from public.ai_pilot_stores where store_id=shop) then raise exception 'AI_DISABLED'; end if;
+  insert into public.ai_wallets(store_id) values(shop) on conflict do nothing;
+  perform 1 from public.ai_wallets where store_id=shop for update;
   if exists(select 1 from public.ai_wallets where store_id=shop and blocked_at is not null) then raise exception 'AI_WALLET_REVIEW'; end if;
   select * into existing from public.ai_turns where id=req;
   if found then

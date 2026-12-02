@@ -1,0 +1,46 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {PGlite} from "@electric-sql/pglite";
+import {settingsSchema} from "../src/features/merchant-ai/control-contracts.ts";
+const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
+test("recarga Pix avulsa: mínimo, piloto, isolamento, confirmação recebida, idempotência e revisão",async()=>{
+ const db=new PGlite();
+ try{
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);
+ create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
+ for(const p of ["20261130185431_202611300001_core.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
+ await db.exec("alter table stores add column suspended_at timestamptz;alter table variants add column attributes jsonb not null default '{}';alter table subscriptions add column provider_environment text not null default 'sandbox',add column customer_ref text;");
+ for(const p of ["20261202213000_ai_workspace_foundation.sql","20261202215500_ai_topups_control.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
+ const owner=id(1),other=id(2),shop=id(3),second=id(4);
+ await db.query("insert into auth.users values($1),($2)",[owner,other]);
+ await db.query("insert into stores(id,owner_id,slug,onboarding_step) values($1,$2,'loja-a',6),($3,$4,'loja-b',6)",[shop,owner,second,other]);
+ await db.query("insert into subscriptions(store_id,status,paid_until,customer_ref) values($1,'active',current_date+10,'cus_a'),($2,'active',current_date+10,'cus_b')",[shop,second]);
+ await db.query("insert into platform_admins values($1)",[owner]);
+ const settings={enabled:true,paid_enabled:true,topups_enabled:true,pilot_only:true,weekly_images:3,weekly_text:30,daily_global_limit:100,daily_image_limit:20,minimum_topup_cents:990,text_cents:5,image_cents:50};
+ assert.equal(settingsSchema.safeParse({...settings,image_cents:0}).success,false);
+ await db.exec("set role authenticated");await assert.rejects(db.query("select * from ai_topups"),/permission denied/);await assert.rejects(db.query("select ai_save_config($1,'{}',null,'none')",[owner]),/permission denied/);
+ await db.exec("reset role;set role service_role");
+ await db.query("select ai_save_config($1,$2::jsonb,null,'none')",[owner,JSON.stringify(settings)]);
+ const prepare=(s,u,c)=>db.query("select ai_prepare_topup($1,$2,$3,'sandbox') as result",[s,u,c]);
+ await assert.rejects(prepare(shop,owner,990),/AI_DISABLED/);
+ await db.query("select ai_save_config($1,'{}',$2,'add')",[owner,shop]);
+ await assert.rejects(prepare(shop,other,990),/AI_ACCESS/);
+ await assert.rejects(prepare(shop,owner,989),/AI_AMOUNT/);
+ const first=(await prepare(shop,owner,990)).rows[0].result;
+ assert.equal((await prepare(shop,owner,2000)).rows[0].result.id,first.id);
+ const observe=(status,cents=990,customer="cus_a")=>db.query("select ai_observe_topup($1,'pay_test',$2,$3,'sandbox',$4) as state",[first.id,customer,cents,status]);
+ await assert.rejects(observe("RECEIVED",1000),/AI_TOPUP_MISMATCH/);await assert.rejects(observe("RECEIVED",990,"cus_b"),/AI_TOPUP_MISMATCH/);
+ await observe("CONFIRMED");
+ assert.equal((await db.query("select count(*)::int n from ai_wallets where store_id=$1",[shop])).rows[0].n,0);
+ await observe("RECEIVED");await observe("RECEIVED");await observe("PENDING");
+ assert.equal(Number((await db.query("select balance_cents from ai_wallets where store_id=$1",[shop])).rows[0].balance_cents),990);
+ assert.equal((await db.query("select count(*)::int n from ai_topup_events where topup_id=$1 and event='credit'",[first.id])).rows[0].n,1);
+ await observe("PARTIALLY_REFUNDED");await observe("RECEIVED");
+ assert.equal((await db.query("select state from ai_topups where id=$1",[first.id])).rows[0].state,"review");
+ assert.ok((await db.query("select blocked_at from ai_wallets where store_id=$1",[shop])).rows[0].blocked_at);
+ await assert.rejects(prepare(shop,owner,990),/AI_WALLET_REVIEW/);
+ await assert.rejects(db.query("select ai_reserve($1,$2,$3,$4,'assistant','chat','test')",[shop,owner,id(5),id(6)]),/AI_WALLET_REVIEW/);
+ assert.equal((await db.query("select count(*)::int n from ai_config_events")).rows[0].n,2);
+ }finally{await db.close();}
+});
