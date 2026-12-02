@@ -37,6 +37,9 @@ export const requestSchema=z.discriminatedUnion("op",[
  z.object({op:z.literal("topup_status"),shop:uuid,id:uuid}).strict(),
  z.object({op:z.literal("apply_image"),shop:uuid,id:uuid,target:uuid}).strict()
 ]);
-export type Turn={attachment_count?:number;id:string;conversation_id:string;mode:Mode;purpose:Purpose;prompt:string;state:"reserved"|"complete"|"failed";reply:string|null;proposal:Proposal|null;has_image:boolean;charge_cents:number;created_at:string;applied_at:string|null};
-export type WorkspaceState={enabled:boolean;balance_cents:number;images_left:number;text_left:number;turns:Turn[];topups_enabled?:boolean;minimum_topup_cents?:number;wallet_blocked?:boolean;text_cents?:number;image_cents?:number;targets?:{products:{id:string;name:string}[];categories:{id:string;name:string}[]};pending_topup?:{id:string;amount_cents:number;state:string}|null};
+export type Turn={credits_used?:number;free_credits_used?:number;paid_credits_used?:number;reserved_credits?:number;attachment_count?:number;id:string;conversation_id:string;mode:Mode;purpose:Purpose;prompt:string;state:"reserved"|"complete"|"failed";reply:string|null;proposal:Proposal|null;has_image:boolean;charge_cents:number;created_at:string;applied_at:string|null};
+export type WorkspaceState={metered_enabled?:boolean;balance_credits?:number;free_credits?:number;paid_enabled?:boolean;enabled:boolean;balance_cents:number;images_left:number;text_left:number;turns:Turn[];topups_enabled?:boolean;minimum_topup_cents?:number;wallet_blocked?:boolean;text_cents?:number;image_cents?:number;targets?:{products:{id:string;name:string}[];categories:{id:string;name:string}[]};pending_topup?:{id:string;amount_cents:number;state:string}|null};
 export const centsBRL=(cents:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(cents/100);
+
+export const formatCredits=(credits:number)=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:0}).format(credits)+" créditos";
+export const maxTurnCredits=(mode:Mode)=>mode==="studio"?6000:300;
