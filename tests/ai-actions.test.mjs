@@ -19,7 +19,7 @@ test("confirmed AI actions: stale snapshots, tenant scope, idempotent stock and 
  await db.exec(await readFile("supabase/migrations/20261130185431_202611300001_core.sql","utf8"));
  await db.exec(`alter table stores add column suspended_at timestamptz;alter table categories add column photo text;alter table variants add column attributes jsonb not null default '{}';alter table subscriptions add column provider_environment text not null default 'sandbox',add column customer_ref text;alter table orders add column confirmed_at timestamptz;
  create table stock_adjustments(id uuid primary key default gen_random_uuid(),store_id uuid not null,variant_id uuid not null,delta integer not null,balance integer not null,reason text not null);alter table stock_adjustments enable row level security;`);
- for(const p of ["20261202213000_ai_workspace_foundation.sql","20261202215500_ai_topups_control.sql","20261202232000_ai_metered_credits.sql","20261202234000_ai_confirmed_actions.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
+ for(const p of ["20261202213000_ai_workspace_foundation.sql","20261202215500_ai_topups_control.sql","20261202232000_ai_metered_credits.sql","20261202234000_ai_confirmed_actions.sql","20261202234500_ai_financial_report.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
  const owner=id(1),other=id(2),shop=id(3),second=id(4),product=id(5),foreign=id(6),variant=id(7),order=id(8);
  await db.query("insert into auth.users values($1),($2)",[owner,other]);
  await db.query("insert into stores(id,owner_id,slug,onboarding_step) values($1,$2,'loja-a',6),($3,$4,'loja-b',6)",[shop,owner,second,other]);
@@ -52,5 +52,9 @@ test("confirmed AI actions: stale snapshots, tenant scope, idempotent stock and 
  assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,13);
  assert.equal((await db.query("select status from orders where id=$1",[order])).rows[0].status,"canceled");
  await db.exec("reset role");assert.equal((await db.query("select count(*)::int n from stock_adjustments")).rows[0].n,3);
+ await db.query("insert into ai_wallets(store_id,balance_cents,credit_remainder) values($1,990,7),($2,500,0)",[shop,second]);
+ const report=async(s,start=null,end=null)=>(await db.query("select ai_financial_report($1,$2,$3) result",[start,end,s])).rows[0].result;
+ const selected=await report(shop);assert.equal(selected.summary.available_credits,9907);assert.equal(selected.ranking.length,1);assert.equal(selected.ranking[0].store_name,"loja-a");assert.ok(selected.turns.every(t=>t.store_id===shop));assert.ok(selected.turns.some(t=>t.operation==="confirm_order"&&t.applied));assert.equal((await report(second)).summary.available_credits,5000);assert.equal((await report(null)).summary.available_credits,14907);assert.equal((await report(shop,"2000-01-01","2000-01-02")).turns.length,0);
+ await db.exec("set role authenticated");await assert.rejects(report(shop),/permission denied/);await db.exec("reset role");
  }finally{await db.close();}
 });
