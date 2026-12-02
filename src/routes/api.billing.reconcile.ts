@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
-import { adminDb, asaas, asaasEnvironment, settle, type Charge } from "../lib/asaas.server";
+import { adminDb, asaas, asaasEnvironment, settle, settleVerifiedLinkedCharge, type Charge } from "../lib/asaas.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 
 const PAGE = 200;
@@ -18,6 +18,7 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     const environment = asaasEnvironment();
     try { await assertBillingEnvironment(db,environment); }
     catch { return Response.json({ error: "Ambiente financeiro não conferido." }, { status: 503 }); }
+    const fastSettling = process.env.BILLING_RECONCILE_FAST_SETTLE === "on";
     let checked = 0;
     let failures = 0;
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
@@ -40,7 +41,9 @@ export const Route = createFileRoute("/api/billing/reconcile")({
               throw new Error("Paginação inconsistente no Asaas.");
             for (const charge of page.data) {
               if (charge.subscription !== row.provider_id) throw new Error("Assinatura divergente.");
-              await settle(`reconcile:${charge.id}:${charge.status}`, charge, observedAt);
+              const event = `reconcile:${charge.id}:${charge.status}`;
+              if (fastSettling) await settleVerifiedLinkedCharge(db,event,charge,observedAt);
+              else await settle(event,charge,observedAt);
             }
             offset += page.data.length;
             more = page.hasMore;

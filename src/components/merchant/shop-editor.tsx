@@ -42,16 +42,40 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [dataReady, setDataReady] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [ordersReady, setOrdersReady] = useState(false);
+  const [coreFailed, setCoreFailed] = useState(false);
+  const [ordersFailed, setOrdersFailed] = useState(false);
   const [status, setStatus] = useState("");
+  const ordersNeeded = section === "visao-geral" || section === "pedidos" || section === "clientes";
+  const loadFailed = coreFailed || (ordersNeeded && ordersFailed);
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, products: products.filter(product => product.visible) };
-  const refresh = useCallback(async () => {
-    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
-    setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
-    setLoadFailed(!!(p.error ?? o.error ?? c.error));
+  const refreshCore = useCallback(async () => {
+    const [p, c] = await Promise.all([
+      db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id),
+      db.from("categories").select("id,name").eq("store_id", store.id),
+    ]);
+    setProducts(p.data ?? []); setCategories(c.data ?? []);
+    setCoreFailed(!!(p.error ?? c.error));
     setDataReady(true);
   }, [db, store.id]);
-  useEffect(() => { if (panelOpen) void refresh(); }, [panelOpen, refresh]);
+  const refreshOrders = useCallback(async () => {
+    const { data, error } = await db.from("orders")
+      .select("id,order_code,catalog_checkout,channel,status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at")
+      .eq("store_id", store.id).order("created_at", { ascending: false });
+    setOrders(data ?? []);
+    setOrdersFailed(!!error);
+    setOrdersReady(true);
+  }, [db, store.id]);
+  const refresh = useCallback(async () => {
+    if (ordersNeeded) await Promise.all([refreshCore(), refreshOrders()]);
+    else await refreshCore();
+  }, [ordersNeeded, refreshCore, refreshOrders]);
+  useEffect(() => { if (panelOpen) void refreshCore(); }, [panelOpen, refreshCore]);
+  useEffect(() => {
+    if (!panelOpen || !ordersNeeded) return;
+    setOrdersReady(false);
+    void refreshOrders();
+  }, [panelOpen, ordersNeeded, refreshOrders]);
 
   async function chooseMode(next: SalesMode) {
     if (savingMode || next === salesMode) return;
@@ -102,10 +126,10 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     <p className="merchant-feedback" role="status">{status}</p>
     {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "ia" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {!panelOpen && <h1 className="merchant-page-title">Configure sua loja</h1>}
-    {panelOpen && !dataReady && <LoadingState label="Carregando dados da loja"/>}
+    {panelOpen && (!dataReady || (ordersNeeded && !ordersReady)) && <LoadingState label="Carregando dados da loja"/>}
     {panelOpen && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
-    {panelOpen && section === "visao-geral" && dataReady && !loadFailed &&
+    {panelOpen && section === "visao-geral" && dataReady && ordersReady && !loadFailed &&
       <Overview categories={categories} slug={store.slug} products={products} orders={orders} published={step === 7} />}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
       publish={publish} saving={savingStep} update={values => setTheme(current => ({ ...current, ...values }))} />}
@@ -149,6 +173,6 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
     {panelOpen && section === "pedidos" &&
-      <Orders db={db} shop={store.id} orders={orders} loading={!dataReady} refresh={refresh} notify={setStatus} />}
+      <Orders db={db} shop={store.id} orders={orders} loading={!dataReady || !ordersReady} refresh={refresh} notify={setStatus} />}
   </>;
 }

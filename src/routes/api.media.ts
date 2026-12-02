@@ -13,15 +13,34 @@ export const Route = createFileRoute("/api/media")({
       if (!new RegExp(`^vitrina-media/${uuid}/(?:product|logo)/${uuid}\\.(?:jpg|png|webp|avif)$`, "i").test(key)) return fail(404, "Imagem não encontrada.");
       const object = mediaStore();
       if (!object) return fail(503, "Armazenamento de imagens indisponível.");
+      // Somente caminhos vitrInA-media UUID já validados acima. IA nunca entra.
+      const edge = process.env.MEDIA_EDGE_CACHE === "on" && typeof caches !== "undefined"
+        ? (caches as CacheStorage & { default?: Cache }).default : undefined;
+      const cacheKey = new Request("https://media.cache.internal/v1/" + key);
+      if (edge) {
+        try {
+          const cached = await edge.match(cacheKey);
+          if (cached?.ok) return new Response(cached.body, {
+            headers: { ...Object.fromEntries(cached.headers), "x-katalu-cache": "HIT" },
+          });
+        } catch {
+          // Falha de cache nunca impede servir uma imagem pública.
+        }
+      }
       try {
         const result = await object(key);
         if (result.status === 404) return fail(404, "Imagem não encontrada.");
         const type = result.headers.get("content-type") ?? "";
         if (!result.ok || !imageExtension(type)) return fail(502, "Imagem indisponível.");
-        return new Response(result.body, { headers: {
+        const response = new Response(result.body, { headers: {
           "Content-Type": type, "X-Content-Type-Options": "nosniff",
           "Cache-Control": "public, max-age=31536000, immutable",
+          "x-katalu-cache": edge ? "MISS" : "BYPASS",
         } });
+        if (edge) {
+          try { await edge.put(cacheKey, response.clone()); } catch { /* bypass sem falha */ }
+        }
+        return response;
       } catch {
         return fail(502, "Imagem indisponível.");
       }
@@ -49,7 +68,7 @@ export const Route = createFileRoute("/api/media")({
     const object = mediaStore();
     if (!object) return fail(503, "Armazenamento de imagens indisponível.");
 
-    const bytes = new Uint8Array(maxImageBytes);
+    const chunks: Uint8Array[] = [];
     let length = 0;
     const reader = request.body.getReader();
     while (true) {
@@ -59,10 +78,16 @@ export const Route = createFileRoute("/api/media")({
         await reader.cancel();
         return fail(413, "A imagem excede 5 MB.");
       }
-      bytes.set(value, length);
+      chunks.push(value);
       length += value.length;
     }
     if (!length) return fail(400, "Imagem vazia.");
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
     if (!matchesImageSignature(type, bytes.subarray(0,length))) return fail(415, "Conteúdo inválido para o formato de imagem.");
 
     const key = `vitrina-media/${shop}/${area}/${crypto.randomUUID()}.${extension}`;

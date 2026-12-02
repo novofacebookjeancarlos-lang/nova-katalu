@@ -9,18 +9,16 @@ import { Storefront } from "../features/storefront/storefront";
 import { type Catalog } from "../lib/catalog";
 import { purchaseCapabilities } from "../features/storefront/config/capabilities";
 import { publicDb } from "../lib/supabase";
+import { getPublicCatalog } from "../features/storefront/catalog.functions";
 
 export const Route = createFileRoute("/loja/$slug")({
-  staleTime: 0,
+  staleTime: 60_000,
+  gcTime: 300_000,
   loader: async ({ params }): Promise<Catalog | null> => {
     const demo = getStoreDemo(params.slug);
     if (demo && demo.slug !== params.slug) throw redirect({ to: "/loja/$slug", params: { slug: demo.slug } });
     if (demo) return demo;
-    const db = publicDb();
-    if (!db) return null;
-    const { data, error } = await db.rpc("public_catalog", { shop_slug: params.slug });
-    if (error) throw new Error("Não foi possível carregar a loja.");
-    return data;
+    return getPublicCatalog({ data: { slug: params.slug } });
   },
   pendingComponent: () => <main className="shell"><BrandLink /><p role="status">Carregando vitrine…</p></main>,
   errorComponent: ({ reset }) => <main className="shell">

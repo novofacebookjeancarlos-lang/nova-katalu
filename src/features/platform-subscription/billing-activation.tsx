@@ -34,12 +34,32 @@ export function BillingActivation({ db, slug, enabled }: {
       }
     }
     void inspect();
-    const interval = window.setInterval(() => void inspect(), 10_000);
-    const onVisibility = () => { if (!document.hidden) void inspect(); };
+    let timer: number | undefined;
+    let delay = 10_000;
+    let startedAt = Date.now();
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (!valid || document.hidden || Date.now() - startedAt >= 10 * 60_000) return;
+      timer = window.setTimeout(() => {
+        void inspect();
+        delay = Math.min(delay * 2, 60_000);
+        schedule();
+      }, delay);
+    };
+    const onVisibility = () => {
+      window.clearTimeout(timer);
+      if (!document.hidden) {
+        startedAt = Date.now();
+        delay = 10_000;
+        void inspect();
+        schedule();
+      }
+    };
+    schedule();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       valid = false;
-      window.clearInterval(interval);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [db, slug, enabled]);

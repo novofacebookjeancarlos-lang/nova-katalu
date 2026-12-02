@@ -51,11 +51,31 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     if (!store || active || store.suspended_at || store.onboarding_step < 6) return;
     // Assinatura é ativada pelo webhook. O painel só consulta o estado,
     // nunca libera por clique ou por resposta do browser de pagamento.
-    const refreshOnReturn = () => { if (!document.hidden) void load(); };
-    const timer = window.setInterval(refreshOnReturn, 10_000);
+    let timer: number | undefined;
+    let nextDelay = 10_000;
+    let startedAt = Date.now();
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (document.hidden || Date.now() - startedAt >= 10 * 60_000) return;
+      timer = window.setTimeout(() => {
+        if (!document.hidden) void load();
+        nextDelay = Math.min(nextDelay * 2, 60_000);
+        schedule();
+      }, nextDelay);
+    };
+    const refreshOnReturn = () => {
+      window.clearTimeout(timer);
+      if (!document.hidden) {
+        startedAt = Date.now();
+        nextDelay = 10_000;
+        void load();
+        schedule();
+      }
+    };
+    schedule();
     document.addEventListener("visibilitychange", refreshOnReturn);
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refreshOnReturn);
     };
   }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load]);
