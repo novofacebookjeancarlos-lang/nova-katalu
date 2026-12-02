@@ -71,18 +71,18 @@ Pedidos é a referência aprovada. O Control e as páginas públicas entram apó
 | Sidebar, menus e cabeçalho | Menu móvel com foco, Escape e retorno ao acionador. Destaque discreto no menu do lojista. | Atalhos e ações da conta em homologação. |
 | Produtos | Visibilidade animada, busca por código, menu por linha, skeleton e tabela compacta no celular. | Múltiplas páginas e catálogo real. |
 | Cadastro e edição | Indicador animado nas etapas do editor existente. | Cadastro e persistência com Supabase dedicado e mídia real. |
-| Variações, cores, tamanhos e imagens | Editor existente conserva as operações de variantes e fotos. | Reconstrução da apresentação e evidências de upload e gerenciamento. |
+| Variações, cores, tamanhos e imagens | Drawer, busca, seleção animada, upload por arraste e grade de fotos. | Teste da revisão atual e upload real. |
 | Categorias | Menu por linha e painel lateral ou folha inferior para criar, editar e excluir. | Validação de gravação, exclusão e restrições de vínculo. |
 | Estoque | Filtro de disponibilidade e painel de movimentação. | Entrada e saída reais, histórico e falhas de sincronização. |
 | Importação | Área de soltar arquivo com alternativa por teclado, verificação e resumo em duas colunas. | Importação válida com fotos em homologação. |
 | Clientes e histórico | Menu, skeleton, painel de edição, histórico dos pedidos vinculados carregados e confirmação de exclusão. | Gravação, exclusão e exportação em homologação. |
 | Financeiro e faturamento | Filtros animados, skeleton, edição de despesas e confirmação de pagamento ou reabertura. | Gravação de despesas e conciliação em homologação. |
-| Catálogo, Loja Virtual e personalização | Pendente. | Configurações de loja, layout, banners, logo e identidade. |
-| Pagamentos, entrega, retirada e taxas | Pendente. | Configuração e resultado no checkout. |
-| Integrações | Pendente. | Conectar, desconectar e mensagens em sandbox. |
-| Minha conta | Pendente. | Alteração de e-mail e senha com confirmação. |
-| Meu plano e assinatura | Pendente. | Faturas, estado e checkout de teste. |
-| Prévia da vitrine | Pendente. | Identidade, layout, navegação e modos de tela. |
+| Catálogo, Loja Virtual e personalização | Shell e superfícies reconstruídos, seleção animada de abas e layouts. | Configurações de loja, layout, banners, logo e identidade. |
+| Pagamentos, entrega, retirada e taxas | Seções reorganizadas, switches corrigidos, frete com lista e drawer. | Configuração e resultado no checkout. |
+| Integrações | Cards, estados de consulta, confirmação de desconexão. | Conectar, desconectar e mensagens em sandbox. |
+| Minha conta | Skeleton e feedback animado; formulário existente preservado. | Alteração de e-mail e senha com confirmação. |
+| Meu plano e assinatura | Loading, cards, Pix e ações animadas; apresentação ainda parcial. | Faturas, estado e checkout de teste. |
+| Prévia da vitrine | Seletor de dispositivo animado, sacola em modo simulado. | Identidade, layout, navegação e modos de tela. |
 | Publicação | Pendente. | Suíte ampla, homologação e Worker efetivamente atualizado. |
 
 A base do menu de ações é [Radix Dropdown Menu](https://github.com/radix-ui/primitives/tree/main/packages/react/dropdown-menu), instalada como pacote MIT e usada por Produtos e Categorias com portal e teclado. A navegação móvel e os painéis de catálogo usam [Radix Dialog](https://github.com/radix-ui/primitives/tree/main/packages/react/dialog). As animações de seleção reutilizam a adaptação de Motion Primitives descrita acima.
@@ -95,3 +95,6 @@ Integrações reorganizadas em cards com skeleton, erro de consulta e confirmaç
 
 ## Continuidade — variações e mídia
 Seletor de tamanho, cor e atributo personalizado agora utiliza o WorkspaceDrawer (Radix) e botões Motion com pesquisa e contador de selecionados. Combinações, estoque em lote, preço, SKU, fotos e contratos existentes preservados. MediaField ganhou drag-and-drop, validação do limite já existente, progresso por arquivo efetivamente enviado, aviso de envio parcial e tratamento de erro. Grade de fotos animada com reordenação de capa e remoção. O limite atual de fotos e a API de mídia não foram alterados. Testes de upload real e homologação pendentes.
+
+## Testes da continuidade
+Roteiro ui-orders ampliado em 390/1440 para upload interceptado, troca de capa, busca/seleção de cor, geração de combinações, navegação de abas por teclado, gravação da taxa, falha e sucesso de publicação e troca de dispositivo. API interceptada; nenhum dado de produção ou pagamento real. Ação de publicação protegida contra duplicação durante troca de abas. O CI do primeiro commit da continuidade (78d8a7c) passou typecheck, arquitetura, testes unitários e build, mas foi cancelado nos testes de navegador pela concorrência de commits. Não transferir esse resultado para o HEAD atual.

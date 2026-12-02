@@ -15,11 +15,12 @@ import { MediaField } from "../media-field";
 import { BannerManager } from "./banner-manager";
 import "./appearance.css";
 
-export function Appearance({ db, catalog, update, publish }: {
+export function Appearance({ db, catalog, update, publish, saving=false }: {
   db: SupabaseClient;
   catalog: Catalog;
   update: (values: Partial<Theme>) => void;
   publish: () => Promise<boolean>;
+  saving?:boolean;
 }) {
   const { theme } = catalog;
   const [uploading, setUploading] = useState<string[]>([]);
@@ -33,10 +34,10 @@ export function Appearance({ db, catalog, update, publish }: {
   return <div className="appearance" id="configuracao">
     <header className="appearance-heading">
       <div><h1>Aparência</h1><p>Personalize a identidade visual e o layout da sua vitrine.</p></div>
-      <PublishAction key={JSON.stringify(theme)} publish={publish} label="Publicar alterações" disabled={uploading.length>0||!theme.name.trim()}/>
+      <PublishAction revision={JSON.stringify(theme)} publish={publish} label="Publicar alterações" disabled={saving||uploading.length>0||!theme.name.trim()}/>
     </header>
     <div className="appearance-grid" data-device={view}>
-      <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"instant":"smooth",block:"start"})}>{label}</button>)}</nav>
+      <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>{label}</button>)}</nav>
         <section className="appearance-card" id="edit-layout">
           <h2><LayoutGrid aria-hidden="true" /> Layout da loja</h2>
           <p>Escolha como seus produtos aparecem na vitrine.</p>

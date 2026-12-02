@@ -28,6 +28,8 @@ async function fixture(page) {
   const expense = {id:"expense-a",description:"Embalagens",amount_cents:2500,due_date:"2026-12-12",paid_date:null};
   const productWrites = [];
   const calls = [];
+  const settingsWrites=[];
+  let publishAttempts=0;
   const store = { id: "demo-shop", slug: "demo-shop", draft: { name: "Ateliê Exemplo" }, onboarding_step: 7 };
   let fail = true;
   await page.addInitScript(() => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
@@ -36,6 +38,19 @@ async function fixture(page) {
   })));
   await page.route("https://vitrina-test.supabase.co/**", async route => {
     const key = new URL(route.request().url()).pathname.split("/").at(-1);
+    if(key==="stores"&&route.request().method()==="PATCH"){
+      const body=route.request().postDataJSON();
+      assert.equal(new URL(route.request().url()).searchParams.get("id"),"eq.demo-shop");
+      settingsWrites.push(body.draft);
+      Object.assign(store,body);
+      return route.fulfill({status:204});
+    }
+    if(key==="publish_store"){
+      assert.deepEqual(route.request().postDataJSON(),{shop:store.id});
+      publishAttempts++;
+      if(publishAttempts===1)return route.fulfill({status:400,json:{message:"Falha de publicação simulada."}});
+      return route.fulfill({json:null});
+    }
     if (key === "confirm_whatsapp_order") {
       calls.push(route.request().postDataJSON());
       assert.deepEqual(calls.at(-1), { shop: store.id, order_id: fixtureOrder.id });
@@ -73,7 +88,12 @@ async function fixture(page) {
     const tables = { products, customers: [{ id: "customer-a", name: "Mariana Ramos", phone: null, email: null }], categories: [{id: "clothes", name: "Moda"}], stores: [store], subscriptions: [{ store_id: store.id, status: "active", paid_until: "2099-01-01" }], merchant_paid_access: true, orders };
     return route.fulfill({ json: tables[key] ?? [] });
   });
-  return { calls, productWrites };
+  await page.route(base+"/api/media",route=>{
+    assert.equal(route.request().method(),"POST");
+    assert.equal(route.request().headers()["x-shop"],store.id);
+    return route.fulfill({json:{url:"/store-demos/moda-4-2.webp"}});
+  });
+  return { calls, productWrites,settingsWrites };
 }
 
 async function capture(page, label, width) {
@@ -124,7 +144,7 @@ async function checkAccessibility(page) {
     const selectedSizes = process.env.ORDER_WIDTHS ? sizes.filter(width => process.env.ORDER_WIDTHS.split(",").includes(String(width))) : sizes;
     for (const width of selectedSizes) {
       const page = await browser.newPage({ viewport: { width, height: 870 }, reducedMotion: width === 360 ? "reduce" : "no-preference" });
-      const { calls, productWrites } = await fixture(page);
+      const { calls, productWrites,settingsWrites } = await fixture(page);
       if (!process.env.ORDER_BASELINE) {
         await page.goto(base + "/painel");
         const period = page.getByRole("group", { name: "Período do gráfico" });
@@ -179,6 +199,27 @@ async function checkAccessibility(page) {
         await page.locator('input[name="price"]').waitFor();
         assert.equal(await page.locator('input[name="price"]').inputValue(), "99.00");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        if([390,1440].includes(width)){
+          await editor.getByRole("button",{name:"Fotos",exact:true}).click();
+          await page.getByLabel("Enviar fotos",{exact:true}).setInputFiles({
+            name:"teste.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3oUAAAAASUVORK5CYII=","base64")
+          });
+          await page.getByText("Imagem enviada.",{exact:true}).waitFor();
+          await page.getByRole("button",{name:"Usar foto 2 como capa"}).click();
+          assert.equal(await page.locator(".vt-photo").first().getByRole("img").getAttribute("src"),"/store-demos/moda-4-2.webp");
+          await editor.getByRole("button",{name:"Informações",exact:true}).click();
+          await page.getByRole("checkbox",{name:/escolher tamanho/}).check();
+          await editor.getByRole("button",{name:"Variações",exact:true}).click();
+          await page.getByRole("button",{name:"Adicionar Cor",exact:true}).click();
+          const picker=page.getByRole("dialog",{name:"Escolher cores"});
+          await picker.getByRole("searchbox",{name:"Buscar cor"}).fill("Preto");
+          await picker.getByRole("button",{name:"Preto",exact:true}).click();
+          await picker.getByRole("button",{name:"Confirmar",exact:true}).click();
+          await picker.waitFor({state:"hidden"});
+          await page.getByRole("button",{name:"Gerar combinações"}).click();
+          await page.getByRole("heading",{name:/Combinações \(1\)/}).waitFor();
+          await capture(page,"variacoes",width);
+        }
         await stopCatalog();
         await page.goto(base + "/painel?secao=categorias");
         await page.getByRole("rowheader", { name: "Moda", exact: true }).waitFor();
@@ -236,6 +277,33 @@ async function checkAccessibility(page) {
         await reopen.waitFor({state:"hidden"});
         await page.getByText("Nenhuma despesa nesta lista.",{exact:true}).waitFor();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      }
+      if(!process.env.ORDER_BASELINE&&[390,1440].includes(width)){
+        await page.goto(base+"/painel?secao=configuracao");
+        const tabs=page.getByRole("tablist",{name:"Áreas de configuração"});
+        const appearance=tabs.getByRole("tab",{name:"Aparência"});
+        await appearance.waitFor();
+        await appearance.focus();
+        await page.keyboard.press("ArrowRight");
+        const config=tabs.getByRole("tab",{name:"Configurar catálogo"});
+        assert.equal(await config.getAttribute("aria-selected"),"true");
+        const panel=page.getByRole("tabpanel",{name:"Configurar catálogo"});
+        await panel.getByRole("switch",{name:/Cobrar taxa de entrega/}).click();
+        await panel.getByLabel("Valor da taxa (R$)",{exact:true}).fill("12.50");
+        const save=panel.getByRole("button",{name:"Salvar configurações"});
+        await save.click();
+        await panel.getByText("Não publicado. Confira o aviso.",{exact:true}).waitFor();
+        await save.click();
+        await panel.getByText("Publicado com sucesso",{exact:true}).waitFor();
+        assert.equal(settingsWrites.at(-1).settings.footer.deliveryFeeCents,1250);
+        assert.equal(settingsWrites.at(-1).settings.footer.chargeDelivery,true);
+        await capture(page,"configuracao-catalogo",width);
+        await config.focus();await page.keyboard.press("ArrowLeft");
+        assert.equal(await appearance.getAttribute("aria-selected"),"true");
+        await page.getByRole("complementary",{name:"Prévia da vitrine"}).getByRole("button",{name:"Desktop"}).click();
+        assert.equal(await page.locator(".appearance-grid").getAttribute("data-device"),"desktop");
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+        await capture(page,"personalizacao",width);
       }
       await page.goto(base + "/painel?secao=pedidos");
       const open = page.getByRole("button", { name: "Ver pedido de Mariana Ramos" });

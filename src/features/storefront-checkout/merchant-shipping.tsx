@@ -87,12 +87,12 @@ export function MerchantShipping({db,catalog,update}:{
       setFailed(true);setMessage("Informe todas as medidas válidas deste produto.");return;
     }
     setBusy(true);setMessage("");setFailed(false);
-    const {error}=await db.from("storefront_shipping_products").upsert({
+    try { const {error}=await db.from("storefront_shipping_products").upsert({
       store_id:catalog.id,product_id:productId,width_cm,height_cm,length_cm,weight_kg,
     },{onConflict:"store_id,product_id"});
     if(error){setFailed(true);setMessage("Não foi possível salvar as medidas.");}
     else {setMessage("Medidas do produto salvas para cálculo de frete.");setSelected(undefined);}
-    setBusy(false);
+    }catch{setFailed(true);setMessage("Não foi possível salvar as medidas.");}finally{setBusy(false);}
   }
   const products=catalog.products.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const product=catalog.products.find(p=>p.id===selected);

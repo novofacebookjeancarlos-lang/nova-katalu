@@ -18,8 +18,8 @@ const tabs = [
   {id:"frete",dom:"shipping",label:"Frete e retirada",icon:Truck},
 ] as const;
 type Tab=(typeof tabs)[number]["id"];
-export function MerchantSettings({ db, catalog, update, publish }: {
-  db: SupabaseClient; catalog: Catalog; update:(change:Partial<Theme>)=>void; publish:()=>Promise<boolean>;
+export function MerchantSettings({ db, catalog, update, publish, saving=false }: {
+  db: SupabaseClient; catalog: Catalog; update:(change:Partial<Theme>)=>void; publish:()=>Promise<boolean>; saving?:boolean;
 }) {
   const [tab,setTab]=useState<Tab>("aparencia");
   const storefront=catalog.sales_mode==="storefront";
@@ -39,8 +39,8 @@ export function MerchantSettings({ db, catalog, update, publish }: {
       <AnimatedBackground activeId={tab}>{visible.map(({id,dom,label:caption,icon:Icon})=><button key={id} data-id={id} type="button" role="tab" id={"settings-tab-"+dom} aria-controls={"settings-"+dom} aria-selected={tab===id} tabIndex={tab===id?0:-1} onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/>{id==="configurar"?label:caption}</button>)}</AnimatedBackground>
     </div>
     {visible.map(({id,dom})=><motion.div key={id} id={"settings-"+dom} role="tabpanel" aria-labelledby={"settings-tab-"+dom} hidden={tab!==id} initial={false} animate={tab===id?{opacity:1,y:0}:{opacity:0,y:reduce?0:9}} transition={{duration:reduce?0:.22}}>
-      {id==="aparencia"?<Appearance db={db} catalog={catalog} update={update} publish={publish}/>:
-      id==="configurar"?<><div className="store-config-header"><div><h2>{label}</h2><p>Pagamento, recebimento, contatos e políticas da sua loja.</p></div><PublishAction key={JSON.stringify(catalog.theme)} publish={publish} label="Salvar configurações"/></div>
+      {id==="aparencia"?<Appearance db={db} catalog={catalog} update={update} publish={publish} saving={saving}/>:
+      id==="configurar"?<><div className="store-config-header"><div><h2>{label}</h2><p>Pagamento, recebimento, contatos e políticas da sua loja.</p></div><PublishAction revision={JSON.stringify(catalog.theme)} disabled={saving} publish={publish} label="Salvar configurações"/></div>
       <FooterSettingsEditor catalogMode={!storefront} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/></>:
       id==="integracoes"?<MerchantIntegrations db={db} storeId={catalog.id}/>:
       <MerchantShipping db={db} catalog={catalog} update={update}/>}
