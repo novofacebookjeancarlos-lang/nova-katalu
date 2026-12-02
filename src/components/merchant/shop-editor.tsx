@@ -1,3 +1,4 @@
+import { AIWorkspace } from "../../features/merchant-ai/workspace";
 import { getThemeId } from "../../features/storefront/config/defaults";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -98,7 +99,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
 
   return <>
     <p className="merchant-feedback" role="status">{status}</p>
-    {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "ia" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {!panelOpen && <h1 className="merchant-page-title">Configure sua loja</h1>}
     {panelOpen && !dataReady && <LoadingState label="Carregando dados da loja"/>}
     {panelOpen && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
@@ -117,6 +118,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <OnboardingFinish salesMode={salesMode} saving={savingStep || savingMode}
         onEdit={() => void saveTheme(5)} onUseCatalog={() => void chooseMode("catalog")} />
     </div>}
+    {panelOpen && section === "ia" && <AIWorkspace db={db} shop={store.id} onApplied={refresh}/>}
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
     {panelOpen && section === "produtos" && <>
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}

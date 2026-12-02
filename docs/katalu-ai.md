@@ -9,3 +9,6 @@ A solicitação atual amplia explicitamente o escopo da seção 17 da especifica
 - Histórico limitado aos últimos 100 turnos na UI inicial. Em falhas de rede/resultado ambíguo, requisição reservada fica bloqueada para conciliação manual; não executar outra geração concorrente.
 - Próximos blocos: recarga Asaas avulsa (referência e webhook idempotentes, estornos/conciliação), administração pelo Control, ações adicionais e aplicação de imagens após confirmação, anexos/edição de fotos, streaming, histórico paginado e retenção/privacidade.
 - Não executar migração hospedada nem habilitar em produção antes de testes locais, revisão de segurança, autorização de custos e homologação. R2 privado requer verificar acesso público ao bucket no painel. Não divulgar secrets.
+
+## Interface inicial e testes
+Aba Katálu IA integra o painel de lojista existente: dois modos, histórico recente, galeria privada com download autenticado, saldo, quota, composer, estados de loading/erro e cartão de confirmação de cadastro. O painel informa que as recargas ainda não foram ativadas. Testes unitários de schema e teste Postgres PGlite de isolamento, quotas, débito, estorno e cadastro oculto idempotente adicionados. CI e evidência visual pendentes; a migração não foi aplicada remotamente. A escolha de migração versionada segue o padrão do repo, CLI não disponível na sessão.
