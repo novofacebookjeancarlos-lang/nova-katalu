@@ -56,7 +56,3 @@
   .campaignImage { grid-row:1; }
   .theme :global(.vs-detail .vs-gallery > .vs-media) { height:clamp(13rem,61cqi,18rem); }
 }
-.purchase :global(.vs-fitness-quantity) { display:flex; align-items:end; gap:.45rem; }
-.purchase :global(.vs-fitness-quantity label) { display:grid; gap:.25rem; margin:0; }
-.purchase :global(.vs-fitness-quantity input) { width:6rem; min-height:44px; text-align:center; }
-.purchase :global(.vs-fitness-quantity button) { min-width:44px; }
