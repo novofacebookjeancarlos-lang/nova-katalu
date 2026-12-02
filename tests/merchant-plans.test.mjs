@@ -47,6 +47,11 @@ test("renovação: somente cobrança mensal existente e URL Asaas confiável", (
   assert.equal(findRenewalInvoice(existing)?.dueDate, "2026-12-01");
   assert.equal(findRenewalInvoice([{ status: "RECEIVED", dueDate: "2026-12-01" }]), null);
   assert.equal(safeAsaasInvoiceUrl(existing[2].invoiceUrl), existing[2].invoiceUrl);
+  assert.equal(safeAsaasInvoiceUrl("https://www.asaas.com/i/real", "production"), "https://www.asaas.com/i/real");
+  assert.equal(safeAsaasInvoiceUrl("https://sandbox.asaas.com/i/test", "production"), null);
+  assert.equal(safeAsaasInvoiceUrl("https://www.asaas.com.evil.example/i/real", "production"), null);
+  assert.equal(subscriptionLabel({ status: "active", paidUntil: "2099-01-01", monthlyCents: 2990,
+    hasProvider: true, environmentMismatch: true }), "Revisão necessária");
   for (const bad of [
     "http://sandbox.asaas.com/i/id", "https://sandbox.asaas.com.evil.test/i/x",
     "javascript:alert(1)", "https://www.asaas.com/i/real", "https://other.test/i/x", "https://x:y@sandbox.asaas.com/i/id",
