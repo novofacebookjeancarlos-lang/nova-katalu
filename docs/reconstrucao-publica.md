@@ -10,7 +10,7 @@ Branch preparatória baseada na versão em validação do Control. Não publicar
 | Autenticação e confirmação de e-mail | Botões Magic UI, estados específicos e modal Radix | Pendente |
 | Onboarding | Primeiro cadastro, endereço preliminar e carregamento revisados; etapas do editor pendentes | Pendente |
 | Produtos públicos, galerias e variações | Pendente | Pendente |
-| Checkout loja virtual | Pendente | Pendente |
+| Checkout loja virtual | Seleção de frete, formulário, estados de cotação e pagamento revisados | Pendente |
 | Páginas legais, rodapés e responsividade | Pendente | Pendente |
 
 Mantidos os layouts individuais, imagens, identidade da loja, APIs e regras de pedido. Reutilizados Motion e RippleButton (Magic UI), já adotados no projeto. Sem alterações de banco, rotas, DNS ou produção. Testes de catálogo/checkout e comportamento da rolagem precisam ser executados.
@@ -20,3 +20,6 @@ Substituída a grade de quatro cards genéricos por duas superfícies editoriais
 
 ## Acesso e primeiro cadastro
 Ações de entrada/cadastro/recuperação/redefinição reaproveitam RippleButton. Confirmação de e-mail migra para Radix com foco modal, ação de fechar e apresentação responsiva. Primeiro cadastro tem estado de carregamento, indicação de etapa e endereço preliminar sem afirmar disponibilidade. Preservadas as chamadas de autenticação, origem dos callbacks, cadastro de loja e validação de slug. Não alteradas as etapas posteriores do editor. Testes pendentes.
+
+## Checkout da loja virtual
+Organização dos dados e recebimento, opções de entrega em cards com rádio nativo, transições de entrada e carregamento distinto para cotação e pagamento, mantendo endpoints, payloads e allowlist do Mercado Pago. Nenhuma alteração de disponibilidade comercial ou integração. Não considerar homologado antes dos testes.
