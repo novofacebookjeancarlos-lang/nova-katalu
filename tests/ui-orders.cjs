@@ -25,6 +25,7 @@ async function fixture(page) {
   }))];
   const products = [{ id: "item-a", name: "Camiseta de algodão", sku: "CAM-101", barcode: null, category_id: "clothes", visible: true,
     price_cents: 9900, sale_price_cents: 7900, photos: ["/store-demos/moda-4-1.webp"], variants: [{ id: "v1", name: "Padrão", label: "Padrão", stock: 12 }] }];
+  const expense = {id:"expense-a",description:"Embalagens",amount_cents:2500,due_date:"2026-12-12",paid_date:null};
   const productWrites = [];
   const calls = [];
   const store = { id: "demo-shop", slug: "demo-shop", draft: { name: "Ateliê Exemplo" }, onboarding_step: 7 };
@@ -55,6 +56,20 @@ async function fixture(page) {
       Object.assign(products[0], update);
       return route.fulfill({ status: 204 });
     }
+    if (key === "catalog_expenses") {
+      const filters = new URL(route.request().url()).searchParams;
+      assert.equal(filters.get("store_id"), "eq.demo-shop");
+      if (route.request().method() === "PATCH") {
+        assert.equal(filters.get("id"), "eq.expense-a");
+        Object.assign(expense, route.request().postDataJSON());
+        return route.fulfill({ json: {id:expense.id} });
+      }
+      const paid = filters.get("paid_date");
+      return route.fulfill({json: paid === "is.null" && expense.paid_date || paid === "not.is.null" && !expense.paid_date ? [] : [expense]});
+    }
+    if (key === "catalog_finance_summary") return route.fulfill({
+      json:{revenue_cents:9900,sale_count:1,paid_expenses_cents:expense.paid_date?2500:0,open_cents:expense.paid_date?0:2500,overdue_cents:0}
+    });
     const tables = { products, customers: [{ id: "customer-a", name: "Mariana Ramos", phone: null, email: null }], categories: [{id: "clothes", name: "Moda"}], stores: [store], subscriptions: [{ store_id: store.id, status: "active", paid_until: "2099-01-01" }], merchant_paid_access: true, orders };
     return route.fulfill({ json: tables[key] ?? [] });
   });
@@ -204,6 +219,23 @@ async function checkAccessibility(page) {
         const deletion = page.getByRole("dialog", { name: "Excluir cliente" });
         await deletion.getByRole("button", { name: "Cancelar", exact: true }).click();
         await deletion.waitFor({ state: "hidden" });
+      }
+      if (!process.env.ORDER_BASELINE) {
+        await page.goto(base + "/painel?secao=faturamento");
+        await page.getByRole("rowheader", {name:"Embalagens"}).waitFor();
+        await page.getByRole("button", {name:"Contas a pagar",exact:true}).click();
+        await page.getByRole("button", {name:"Marcar como paga",exact:true}).click();
+        const payment = page.getByRole("dialog", {name:"Confirmar pagamento"});
+        await payment.getByRole("button", {name:"Confirmar pagamento",exact:true}).click();
+        await payment.waitFor({state:"hidden"});
+        await page.getByText("Nenhuma despesa nesta lista.",{exact:true}).waitFor();
+        await page.getByRole("button", {name:"Contas pagas",exact:true}).click();
+        await page.getByRole("button", {name:"Reabrir",exact:true}).click();
+        const reopen=page.getByRole("dialog",{name:"Reabrir conta"});
+        await reopen.getByRole("button",{name:"Reabrir conta",exact:true}).click();
+        await reopen.waitFor({state:"hidden"});
+        await page.getByText("Nenhuma despesa nesta lista.",{exact:true}).waitFor();
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       }
       await page.goto(base + "/painel?secao=pedidos");
       const open = page.getByRole("button", { name: "Ver pedido de Mariana Ramos" });

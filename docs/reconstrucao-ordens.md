@@ -76,7 +76,7 @@ Pedidos é a referência aprovada. O Control e as páginas públicas entram apó
 | Estoque | Filtro de disponibilidade e painel de movimentação. | Entrada e saída reais, histórico e falhas de sincronização. |
 | Importação | Área de soltar arquivo com alternativa por teclado, verificação e resumo em duas colunas. | Importação válida com fotos em homologação. |
 | Clientes e histórico | Menu, skeleton, painel de edição, histórico dos pedidos vinculados carregados e confirmação de exclusão. | Gravação, exclusão e exportação em homologação. |
-| Financeiro e faturamento | Série do dashboard validada localmente, seção financeira pendente. | Indicadores, filtros, despesas e contas a pagar/pagas. |
+| Financeiro e faturamento | Filtros animados, skeleton, edição de despesas e confirmação de pagamento ou reabertura. | Gravação de despesas e conciliação em homologação. |
 | Catálogo, Loja Virtual e personalização | Pendente. | Configurações de loja, layout, banners, logo e identidade. |
 | Pagamentos, entrega, retirada e taxas | Pendente. | Configuração e resultado no checkout. |
 | Integrações | Pendente. | Conectar, desconectar e mensagens em sandbox. |
