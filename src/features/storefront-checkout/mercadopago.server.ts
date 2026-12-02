@@ -6,7 +6,7 @@ export type CheckoutLine = {
   quantity: number; price_cents: number; cost_cents?: number | null;
 };
 export type PurchaseRecord = {
-  id: string; store_id: string; buyer_email: string;
+  id: string; store_id: string; store_slug: string; buyer_email: string;
   total_cents: number; shipping_cents: number; items: CheckoutLine[];
 };
 
@@ -76,9 +76,9 @@ export function preferencePayload(order: PurchaseRecord,base: string) {
     external_reference:order.id,
     notification_url:base+"/api/storefront/mp-webhook",
     back_urls:{
-      success:base+"/loja/"+order.store_id+"?pagamento=aprovado",
-      pending:base+"/loja/"+order.store_id+"?pagamento=pendente",
-      failure:base+"/loja/"+order.store_id+"?pagamento=falhou",
+      success:base+"/loja/"+encodeURIComponent(order.store_slug)+"?pagamento=aprovado",
+      pending:base+"/loja/"+encodeURIComponent(order.store_slug)+"?pagamento=pendente",
+      failure:base+"/loja/"+encodeURIComponent(order.store_slug)+"?pagamento=falhou",
     },
     ...(order.shipping_cents>0 ? { shipments:{ cost: order.shipping_cents/100, mode:"not_specified" } } : {}),
     auto_return:"approved",
