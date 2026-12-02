@@ -7,8 +7,8 @@ Branch preparatória baseada na versão em validação do Control. Não publicar
 | Fechamento de pedido catálogo | Campos condicionais com movimento, preservados names, validação, pagamento, troco e entrega | Pendente |
 | Banners dos layouts | Indicador animado e movimento contido, preservados pausa, navegação e imagens | Pendente |
 | Página inicial e seções comerciais | Hero revisado, recursos em composição editorial com imagens existentes, guia Radix responsivo | Pendente |
-| Autenticação e confirmação de e-mail | Pendente | Pendente |
-| Onboarding | Pendente | Pendente |
+| Autenticação e confirmação de e-mail | Botões Magic UI, estados específicos e modal Radix | Pendente |
+| Onboarding | Primeiro cadastro, endereço preliminar e carregamento revisados; etapas do editor pendentes | Pendente |
 | Produtos públicos, galerias e variações | Pendente | Pendente |
 | Checkout loja virtual | Pendente | Pendente |
 | Páginas legais, rodapés e responsividade | Pendente | Pendente |
@@ -17,3 +17,6 @@ Mantidos os layouts individuais, imagens, identidade da loja, APIs e regras de p
 
 ## Home
 Substituída a grade de quatro cards genéricos por duas superfícies editoriais com capturas reais e duas demonstrações conceituais de fluxo. Guia de escolha de plano migrou para Radix Dialog (mesma implementação base da biblioteca aprovada), com entrada/saída e bottom sheet no celular. Mantidas rotas, preços, textos de modalidade e demos. Removidos estilos concorrentes de cards em experience.css; animações de texto mantêm contraste. Validação ainda pendente.
+
+## Acesso e primeiro cadastro
+Ações de entrada/cadastro/recuperação/redefinição reaproveitam RippleButton. Confirmação de e-mail migra para Radix com foco modal, ação de fechar e apresentação responsiva. Primeiro cadastro tem estado de carregamento, indicação de etapa e endereço preliminar sem afirmar disponibilidade. Preservadas as chamadas de autenticação, origem dos callbacks, cadastro de loja e validação de slug. Não alteradas as etapas posteriores do editor. Testes pendentes.

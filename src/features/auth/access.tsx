@@ -1,4 +1,6 @@
-import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle } from "lucide-react";
+import {motion,useReducedMotion} from "motion/react";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, Mail, UserRound, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "../../lib/session";
 import { brand } from "../../lib/brand";
@@ -17,6 +19,7 @@ const copy = {
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;
 
 export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
+  const reduce=useReducedMotion();
   const { db, session, recovery } = useSession();
   const [notice, setNotice] = useState<{ message: string; error?: boolean; field?: "repeat" }>();
   const [busy, setBusy] = useState(false);
@@ -74,9 +77,9 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
           <a href="/acesso">Voltar ao login <ArrowRight size={15} aria-hidden="true" /></a>}
       </nav>
 
-      <div className="access-content">
+      <motion.div key={modo} className="access-content" initial={reduce?false:{y:12}} animate={{y:0}} transition={{duration:reduce?0:.35}}> 
         <header className="access-heading">
-          <span className="access-symbol" aria-hidden="true"><KeyRound size={22} /></span>
+          <span className="access-symbol" aria-hidden="true">{modo==="cadastro"?<UserRound size={22}/>:modo==="recuperar"?<Mail size={22}/>:<KeyRound size={22}/>}</span>
           <h1 id="access-heading">{heading}</h1><p>{description}</p>
         </header>
         {!db ? <p className="access-feedback" role="alert">Banco indisponível.</p> : <form className="access-fields" onSubmit={submit} aria-busy={busy}>
@@ -89,7 +92,7 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
                 minLength={passwordMinimum} autoComplete={modo === "entrar" ? "current-password" : "new-password"}
                 aria-describedby={modo !== "entrar" ? "access-password-hint" : undefined} />
               <button type="button" className="access-password-toggle" onClick={() => setShowPassword(value => !value)}
-                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button>
+                aria-pressed={showPassword} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button>
             </div>
             {modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
               <small id="access-password-hint">Use pelo menos {passwordMinimum} caracteres.</small>}
@@ -99,11 +102,12 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
           {modo === "redefinir" && !maySubmit && <p className="access-feedback" role="status">{session === undefined ?
             "Verificando o link de recuperação…" : <>Abra o link recebido por e-mail ou <a href="/acesso?modo=recuperar">solicite outro</a>.</>}</p>}
           {notice && <p id="access-notice" className="access-feedback" data-error={notice.error} role={notice.error ? "alert" : "status"}>{notice.message}</p>}
-          <button className="access-submit" disabled={busy || !maySubmit}>
+          <RippleButton className="access-submit" type="submit" disabled={busy || !maySubmit}>
             {busy ? <>Aguarde… <LoaderCircle className="access-spinner" size={18} aria-hidden="true" /></> : <>{action} <ArrowRight size={16} aria-hidden="true" /></>}
-          </button>
+          </RippleButton>
         </form>}
-      </div>
+        <p className="access-security-note"><ShieldCheck size={16} aria-hidden="true"/> Acesso à sua conta individual.</p>
+      </motion.div>
 
       <footer className="access-footer">
         {modo === "cadastro" && <p>Ao criar uma conta, você concorda com os documentos abaixo.</p>}
