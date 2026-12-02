@@ -1,3 +1,4 @@
+import {userErrorMessage} from "../../lib/user-errors";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags} from "lucide-react";
@@ -34,7 +35,7 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
  const [prompt,setPrompt]=useState(""),[busy,setBusy]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[gallery,setGallery]=useState(false);
  const [pending,setPending]=useState<string>();
  const live=useRef<HTMLDivElement>(null),running=useRef(false);
- const refresh=useCallback(async()=>{try{setData(await call(db,{op:"state",shop}));setError("");}catch(e){setError(e instanceof Error?e.message:"Não foi possível consultar a IA.");}finally{setLoading(false);}},[db,shop]);
+ const refresh=useCallback(async()=>{try{setData(await call(db,{op:"state",shop}));setError("");}catch(e){setError(userErrorMessage(e,"Não foi possível consultar a Katálu IA. Tente novamente."));}finally{setLoading(false);}},[db,shop]);
  useEffect(()=>{void refresh();},[refresh]);
  const turns=data?.turns??[];
  const visible=turns.filter(t=>t.conversation_id===conversation);
@@ -47,14 +48,14 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
   const value=prompt.trim();if(!value||running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setPending(value);setError("");
   try{const result=await call(db,{op:"send",shop,id:crypto.randomUUID(),conversation,mode,purpose:mode==="assistant"?"chat":purpose,prompt:value});setData(result);setPrompt("");}
-  catch(e){await refresh();setError(e instanceof Error?e.message:"Não foi possível enviar.");}
+  catch(e){await refresh();setError(userErrorMessage(e,"Não foi possível enviar a mensagem. Tente novamente."));}
   finally{setPending(undefined);running.current=false;setBusy(false);}
  }
  async function confirm(turn:Turn){
   if(running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setError("");
   try{setData(await call(db,{op:"confirm",shop,id:turn.id}));await onApplied();}
-  catch(e){setError(e instanceof Error?e.message:"Não foi possível cadastrar.");}
+  catch(e){setError(userErrorMessage(e,"Não foi possível concluir o cadastro. Confira os dados e tente novamente."));}
   finally{running.current=false;setBusy(false);}
  }
  return <section className="ai-workspace" aria-label="Katálu IA"><h1 className="sr-only">Katálu IA</h1>

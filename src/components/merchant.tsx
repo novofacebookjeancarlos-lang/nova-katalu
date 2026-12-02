@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../lib/user-errors";
 import { publicStoreDomain, storeAddress } from "../lib/host-routing";
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -25,12 +26,12 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     if (firstStore && !shopList.error) {
       const grant = await db.rpc("merchant_paid_access", { shop: firstStore.id });
       entitled = !grant.error && grant.data === true;
-      accessError = grant.error?.message ?? null;
+      accessError = grant.error ? userErrorMessage(grant.error, "Não foi possível verificar o acesso à sua loja. Tente novamente.") : null;
     }
     setPaidAccess(entitled);
     setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []);
     if (accessError) setMessage("Não foi possível confirmar a assinatura com o servidor.");
-    if (shopList.error ?? billing.error) setMessage((shopList.error ?? billing.error)?.message ?? "");
+    if (shopList.error ?? billing.error) setMessage(userErrorMessage(shopList.error ?? billing.error, "Não foi possível carregar os dados da loja. Atualize a página e tente novamente."));
     setLoading(false);
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);

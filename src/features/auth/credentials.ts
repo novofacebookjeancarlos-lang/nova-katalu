@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../../lib/user-errors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlanId } from "../platform-subscription/plan-account";
 import type { Mode } from "./modes";
@@ -27,7 +28,7 @@ export async function submitCredentials(
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error?.code === "email_not_confirmed") return failure("Confirme seu e-mail antes de entrar.");
       if (error?.code === "invalid_credentials") return failure("Confira o e-mail e a senha e tente novamente.");
-      return error ? failure("Não foi possível entrar agora. Tente novamente.") : { kind: "panel" };
+      return error ? failure(userErrorMessage(error, "Não foi possível entrar agora. Tente novamente.")) : { kind: "panel" };
     }
     case "cadastro": {
       const fullName = String(fields.get("full_name") ?? "").trim();
@@ -48,7 +49,7 @@ export async function submitCredentials(
       if (!hasSession) return failure("Abra o link de recuperação enviado ao seu e-mail.");
       if (password !== fields.get("repeat")) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
       const { error } = await db.auth.updateUser({ password });
-      return error ? failure("Não foi possível atualizar a senha. Solicite um novo link e tente novamente.") : { kind: "panel" };
+      return error ? failure(userErrorMessage(error, "Não foi possível atualizar a senha. Solicite um novo link e tente novamente.")) : { kind: "panel" };
     }
   }
 }

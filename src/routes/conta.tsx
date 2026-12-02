@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../lib/user-errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { AtSign, ArrowRight, CircleCheck, KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -40,7 +41,7 @@ function Account() {
       form.reset();
     } catch (error) {
       setIsError(true);
-      setMessage(error instanceof Error ? error.message : "Não foi possível solicitar a alteração.");
+      setMessage(userErrorMessage(error, "Não foi possível alterar seu e-mail. Confira o endereço e tente novamente."));
     } finally {
       setBusy(false);
     }

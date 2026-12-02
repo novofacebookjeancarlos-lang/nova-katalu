@@ -1,3 +1,4 @@
+import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Activity, LogOut, CreditCard, BarChart3, LayoutDashboard, Palette, ShieldCheck, Sparkles, Store as StoreIcon } from "lucide-react";
@@ -95,15 +96,18 @@ function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
     setBusy(true); setMessage("");
     try {
       const { data } = await db.auth.getSession();
-      if (!data.session) throw new Error("Entre novamente.");
+      if (!data.session) throw new UserError("Entre novamente para continuar.");
       const response = await fetch("/api/control/bootstrap", {
         method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}` },
       });
       const result = await response.json() as { message?: string };
-      if (!response.ok) throw new Error(result.message ?? "Inicialização não disponível.");
+      if (!response.ok) throw apiError(response.status, result.message, {
+        "Esta conta não pode inicializar o Control.": "Apenas a conta responsável pela plataforma pode configurar o Control.",
+        "O Control já possui uma conta responsável.": "O Control já tem uma conta responsável. Entre com essa conta.",
+      }, "Não foi possível preparar o acesso ao Control. Tente novamente.");
       window.location.reload();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Não foi possível iniciar o Control.");
+      setMessage(userErrorMessage(error, "Não foi possível preparar o acesso ao Control. Tente novamente."));
       setBusy(false);
     }
   }

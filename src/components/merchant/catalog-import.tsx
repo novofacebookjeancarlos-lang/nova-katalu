@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../../lib/user-errors";
 import { useState } from "react";
 import "./catalog-operations.css";
 import { FileArchive, Upload } from "lucide-react";
@@ -28,7 +29,7 @@ export function CatalogImport({ db, shop, refresh }: {
       const { readBackup } = await import("../../lib/catalog-import/archive");
       setBackup(await readBackup(file));
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Não foi possível ler o backup.");
+      setError(userErrorMessage(problem, "Não foi possível ler o arquivo. Confira se o backup está completo e tente novamente."));
     } finally {
       setBusy(false);
       setProgress("");
@@ -42,7 +43,7 @@ export function CatalogImport({ db, shop, refresh }: {
     try {
       const { data: previous, error: lookupError } = await db.from("catalog_imports")
         .select("digest").eq("store_id", shop).eq("digest", backup.digest).maybeSingle();
-      if (lookupError) throw new Error(lookupError.message);
+      if (lookupError) throw lookupError;
       if (previous) { setProgress("Este arquivo já foi importado nesta loja."); return; }
 
       const urls = new Map(uploaded);
@@ -61,13 +62,13 @@ export function CatalogImport({ db, shop, refresh }: {
           variants: product.variants.map(variant => ({ ...variant, photo: urls.get(variant.photo) ?? null })),
         })),
       });
-      if (error) throw new Error(error.message);
+      if (error) throw error;
       setProgress(data ? `${backup.products.length} produtos importados.` : "Este arquivo já foi importado nesta loja.");
       setBackup(undefined);
       await refresh();
     } catch (problem) {
       setProgress("");
-      setError(problem instanceof Error ? problem.message : "Não foi possível importar o backup.");
+      setError(userErrorMessage(problem, "Não foi possível importar o backup. Confira o arquivo e tente novamente."));
     } finally {
       setBusy(false);
     }

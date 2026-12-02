@@ -358,7 +358,8 @@ async function checkAccessibility(page) {
       await drawer.getByRole("heading", { name: "Confirmar esta venda?" }).waitFor();
       await capture(page, "depois-revisao", width);
       await drawer.getByRole("button", { name: "Confirmar venda" }).click();
-      await drawer.getByRole("alert").getByText("Falha de confirmação para teste.").waitFor();
+      await drawer.getByRole("alert").getByText("Não foi possível atualizar o pedido. Reabra os detalhes e confira a situação antes de tentar novamente.").waitFor();
+      assert.equal(await drawer.getByText("Falha de confirmação para teste.").count(), 0);
       await drawer.getByRole("button", { name: "Confirmar venda" }).click();
       await drawer.getByRole("button", { name: "Salvando…" }).waitFor();
       await page.keyboard.press("Escape");

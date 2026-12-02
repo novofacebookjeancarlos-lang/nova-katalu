@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../lib/user-errors";
 import { useRef,useState,type ReactNode,type DragEvent } from "react";
 import { UploadCloud,CheckCircle2,AlertCircle,LoaderCircle } from "lucide-react";
 import { motion,useReducedMotion } from "motion/react";
@@ -18,7 +19,7 @@ export function MediaField({db,shop,area,count=1,onUploaded,onUploadChange,label
   running.current=true;setBusy(true);onUploadChange?.(true);setProgress({done:0,total:files.length});
   const urls:string[]=[];
   try{for(const file of files){urls.push(await uploadImage(db,shop,area,file));setProgress({done:urls.length,total:files.length});}setMessage(files.length===1?"Imagem enviada.":files.length+" imagens enviadas.");}
-  catch(error){setFailed(true);setMessage((urls.length?urls.length+" imagem(ns) enviada(s). ":"")+(error instanceof Error?error.message:"Não foi possível enviar a imagem."));}
+  catch(error){setFailed(true);setMessage((urls.length?urls.length === 1 ? "Uma imagem foi enviada. " : urls.length + " imagens foram enviadas. ":"")+userErrorMessage(error, "Não foi possível enviar a imagem. Tente novamente."));}
   finally{try{if(urls.length)onUploaded(urls);}finally{running.current=false;setBusy(false);onUploadChange?.(false);}}
  }
  function drop(event:DragEvent<HTMLDivElement>){event.preventDefault();setDragging(false);void upload(Array.from(event.dataTransfer.files));}
