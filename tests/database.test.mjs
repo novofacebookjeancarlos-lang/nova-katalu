@@ -19,8 +19,8 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     create table storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated;
     create schema auth; create table auth.users(id uuid primary key,email text);
-    create function auth.uid() returns uuid language sql as $ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
-    create function auth.jwt() returns jsonb language sql stable as $ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $;
+    create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+    create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $$;
     grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
     grant execute on function auth.jwt() to authenticated;
     insert into auth.users(id,email) values ('${owner}','owner@example.invalid'),('${other}','other@example.invalid');`);
