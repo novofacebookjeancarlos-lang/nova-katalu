@@ -43,6 +43,9 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const phone = model.purchase.showWhatsappButton && !preview ? theme.whatsapp : undefined;
   const add = model.purchase.showAddButton ? onAdd : undefined;
   const pricing = model.purchase.showPrice ? settings ?? {} : undefined;
+  const fitnessPricing = model.layoutId === "fitness" && catalog.id !== "demo" && pricing
+    ? { ...pricing, pixPercent: undefined, installments: catalog.sales_mode === "storefront" && onAdd ? pricing.installments : undefined }
+    : pricing;
   const contact = !preview ? whatsappContact(theme.whatsapp) : undefined;
   const search = settings?.showSearch !== false && <label className="vs-search"><span className="sr-only">Buscar produtos</span>
     <div><Search size={18} aria-hidden="true" /><input type="search" value={query}
@@ -84,7 +87,7 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
       </button>;
     })}</div>;
   const tile = (product: Catalog["products"][number]) => <ProductTile key={product.id} product={product} slug={slug}
-    preview={preview} onPreview={preview ? () => setPreviewProduct(product.id) : undefined} phone={phone} onAdd={add} pricing={pricing}
+    preview={preview} onPreview={preview ? () => setPreviewProduct(product.id) : undefined} phone={phone} onAdd={add} fitness={model.layoutId === "fitness"} pricing={fitnessPricing}
     onDemoContact={demo && model.purchase.showWhatsappButton ? () => setNotice(`Demonstração do WhatsApp para ${product.name}.`) : undefined} />;
   const listing = <section className="vs-wrap vs-discovery" id="produtos">
     <div className="vs-discovery-head"><h2>{category || "Produtos"}</h2><span className="vs-store-intro" role="status">{results.length} produtos</span></div>
@@ -95,7 +98,7 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   const product = (compose: (slots: DetailSlots) => React.ReactNode) => currentId ? <div className="vs-wrap">
     {preview ? <button type="button" className="vs-back" onClick={() => setPreviewProduct(undefined)}>Voltar à vitrine</button>
       : <Link to="/loja/$slug" params={{ slug }} className="vs-back"><ArrowLeft size={18} aria-hidden="true" /> Voltar à vitrine</Link>}
-    {selected ? <ProductDetail key={selected.id} compose={compose} product={selected} phone={phone} onAdd={add} pricing={pricing} optionLabel={optionLabel} /> : <h1>Produto indisponível</h1>}
+    {selected ? <ProductDetail key={selected.id} compose={compose} product={selected} phone={phone} onAdd={add} fitness={model.layoutId === "fitness"} pricing={fitnessPricing} optionLabel={optionLabel} /> : <h1>Produto indisponível</h1>}
     {model.showRelated && !!related?.length && <section className="vs-related"><h2>Você também pode gostar</h2><div className="vs-products">{related.map(tile)}</div></section>}
   </div> : null;
   const footer = <footer className="vs-footer"><strong>{theme.name}</strong>

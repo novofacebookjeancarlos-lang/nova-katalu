@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ImageIcon, MessageCircle, ShoppingBag } from "lucide-react";
+import { ImageIcon, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { money } from "../../../lib/brand";
 import type { Product } from "../../../lib/catalog";
@@ -13,7 +13,7 @@ export function ProductImage({ src, alt = "", eager }: { src?: string | null; al
   return <div className="vs-media">{src ? <img src={src} alt={alt} loading={eager ? undefined : "lazy"} /> : <ImageIcon aria-hidden="true" />}</div>;
 }
 
-export function Price({ product, override, pricing }: { product: Product; override?: number | null; pricing?: StorefrontSettings }) {
+export function Price({ product, override, pricing, installmentLimit }: { product: Product; override?: number | null; pricing?: StorefrontSettings; installmentLimit?: boolean }) {
   const amount = override ?? product.sale_price_cents ?? product.price_cents;
   if (!pricing || amount == null) return null;
   const percent = pricing.pixPercent ?? 0;
@@ -22,31 +22,33 @@ export function Price({ product, override, pricing }: { product: Product; overri
     {override == null && pricing.showPromotion !== false && product.sale_price_cents != null && product.price_cents != null && <del>{money(product.price_cents)}</del>}
     <strong>{money(amount)}</strong>
     {percent > 0 && <small className="vs-payment">{money(Math.round(amount * (100 - percent) / 100))} no Pix</small>}
-    {installments > 1 && <small className="vs-payment">{installments}x de {money(Math.ceil(amount / installments))}</small>}
+    {installments > 1 && <small className="vs-payment">{installmentLimit ? `Até ${installments}x no cartão` : `${installments}x de ${money(Math.ceil(amount / installments))}`}</small>}
   </span>;
 }
 
-export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, pricing, onDemoContact }: {
-  product: Product; slug: string; preview?: boolean; onDemoContact?: () => void; onPreview?: () => void; pricing?: StorefrontSettings; onAdd?: AddProduct; phone?: string;
+export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, pricing, onDemoContact, fitness }: {
+  product: Product; slug: string; fitness?: boolean; preview?: boolean; onDemoContact?: () => void; onPreview?: () => void; pricing?: StorefrontSettings; onAdd?: AddProduct; phone?: string;
 }) {
   const params = { slug, product: product.id };
   const available = product.variants.some(variant => variant.stock > 0);
   const single = product.variants.length === 1 ? product.variants[0] : undefined;
+  const discount = fitness && pricing?.showPromotion !== false && product.price_cents && product.sale_price_cents != null
+    ? Math.floor(100 * (product.price_cents - product.sale_price_cents) / product.price_cents) : 0;
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}.`);
   return <article className="vs-tile">
     <div className="vs-tile-image">
       {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver foto e detalhes de ${product.name}`}><ProductImage src={product.photos[0]} /></Link>}
-      {!available ? <span className="vs-badge">Esgotado</span> : pricing && pricing.showPromotion !== false && product.sale_price_cents != null && <span className="vs-badge vs-badge-offer">Oferta</span>}
+      {!available ? <span className="vs-badge">Esgotado</span> : pricing && pricing.showPromotion !== false && product.sale_price_cents != null && <span className="vs-badge vs-badge-offer">{discount > 0 ? `−${discount}%` : "Oferta"}</span>}
     </div>
     <div className="vs-tile-body">
       {product.category && <span className="vs-category">{product.category}</span>}
       <h3>{preview ? <button type="button" onClick={onPreview}>{product.name}</button> : <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>}</h3>
-      <Price product={product} pricing={pricing} />
+      <Price product={product} pricing={pricing} installmentLimit={fitness} />
       {(onAdd || contact || onDemoContact) && <div className="vs-actions">
         {onAdd && available && (single ?
           <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar à sacola: ${product.name}`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> {pricing?.addLabel || "Adicionar"}</button> :
-          preview ? <button className="vs-secondary" type="button" onClick={onPreview}>Selecionar opções</button> :
-          <Link className="vs-secondary" to="/loja/$slug/produto/$product" params={params} aria-label={`Selecionar opções: ${product.name}`}>Selecionar opções</Link>)}
+          preview ? <button className="vs-secondary vs-option-action" type="button" onClick={onPreview}>Selecionar opções</button> :
+          <Link className="vs-secondary vs-option-action" to="/loja/$slug/produto/$product" params={params} aria-label={`Selecionar opções: ${product.name}`}>Selecionar opções</Link>)}
         {onDemoContact && <button type="button" className="vs-secondary vs-whatsapp-action" onClick={onDemoContact}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</button>}
         {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp: ${product.name}`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
       </div>}
@@ -54,8 +56,8 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
   </article>;
 }
 
-export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, compose }: {
-  product: Product; optionLabel?: string; onAdd?: AddProduct; phone?: string; pricing?: StorefrontSettings;
+export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, compose, fitness }: {
+  product: Product; fitness?: boolean; optionLabel?: string; onAdd?: AddProduct; phone?: string; pricing?: StorefrontSettings;
   compose: (slots: DetailSlots) => React.ReactNode;
 }) {
   const [choice, setChoice] = useState(() => (product.variants.find(item => item.stock > 0) ?? product.variants[0])?.id ?? "");
@@ -87,7 +89,7 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
       <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>;
 
   const purchase = <div className="vs-detail-info">
-    <Price product={product} override={variant?.price_cents} pricing={pricing} />
+    <Price product={product} override={variant?.price_cents} pricing={pricing} installmentLimit={fitness} />
     {(product.variants.length > 1 || (variant && variant.label !== "Padrão")) && <fieldset className="vs-variant-grid">
       <legend>{optionLabel ?? "Variação"}</legend>
       {product.variants.map(item => <label key={item.id} title={item.stock ? undefined : "Sem estoque"}>
@@ -97,9 +99,17 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
     </fieldset>}
     {variant && <p className="vs-availability" role="status">{max ? "Em estoque" : "Esgotado"}</p>}
     {onAdd && <div className="vs-buy-actions">
-      {max > 0 && <label>Quantidade
+      {max > 0 && (fitness ? <div className="vs-fitness-quantity">
+        <button className="vs-secondary" type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1}
+          onClick={() => setQuantity(current => Math.max(1, current - 1))}><Minus size={16} aria-hidden="true" /></button>
+        <label>Quantidade
+          <input type="number" min={1} max={max} value={quantity} onChange={event => setQuantity(Math.min(max, Math.max(1, Math.floor(event.target.valueAsNumber || 1))))} />
+        </label>
+        <button className="vs-secondary" type="button" aria-label="Aumentar quantidade" disabled={quantity >= max}
+          onClick={() => setQuantity(current => Math.min(max, current + 1))}><Plus size={16} aria-hidden="true" /></button>
+      </div> : <label>Quantidade
         <input type="number" min={1} max={max} value={quantity} onChange={event => setQuantity(Math.min(max, Math.max(1, Math.floor(event.target.valueAsNumber || 1))))} />
-      </label>}
+      </label>)}
       <button className="vs-primary" disabled={!max} type="button" onClick={() => onAdd(choice, quantity)}>
         <ShoppingBag size={18} aria-hidden="true" /> {max ? "Adicionar ao carrinho" : "Indisponível"}
       </button>

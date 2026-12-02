@@ -74,7 +74,7 @@ export const Route=createFileRoute("/api/storefront/checkout")({
 
       const created=await createStorefrontPreference({
         ...order,store_slug:basket.slug,total_cents:Number(order.total_cents),
-        shipping_cents:Number(order.shipping_cents),
+        shipping_cents:Number(order.shipping_cents),maxInstallments:basket.maxInstallments,
       });
       const {data:saved,error:saveError}=await db.from("storefront_payment_attempts")
         .update({preference_id:created.id,checkout_url:created.url})

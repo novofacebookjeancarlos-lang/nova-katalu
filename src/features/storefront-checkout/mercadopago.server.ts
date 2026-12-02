@@ -7,6 +7,7 @@ export type CheckoutLine = {
 };
 export type PurchaseRecord = {
   id: string; store_id: string; store_slug: string; buyer_email: string;
+  maxInstallments?: number;
   total_cents: number; shipping_cents: number; items: CheckoutLine[];
 };
 
@@ -73,6 +74,7 @@ export function preferencePayload(order: PurchaseRecord,base: string) {
   return {
     items,
     payer:{email:order.buyer_email},
+    ...(order.maxInstallments === undefined ? {} : {payment_methods:{installments:order.maxInstallments}}),
     external_reference:order.id,
     notification_url:base+"/api/storefront/mp-webhook",
     back_urls:{

@@ -36,6 +36,14 @@ export function StorefrontSettingsEditor({ mode, settings, onChange }: {
     <div className="form-grid">
       <label>Barra de aviso<input value={settings?.announcement ?? ""} maxLength={100}
         onChange={event => update({ announcement: event.target.value })} /></label>
+      {online && <label>Máximo de parcelas no cartão
+        <select value={settings?.installments ?? ""} onChange={event => update({
+          installments: event.target.value ? Number(event.target.value) : undefined,
+        })}>
+          <option value="">Padrão do Mercado Pago</option>
+          {Array.from({ length: 24 }, (_, i) => i + 1).map(count => <option key={count} value={count}>{count}x</option>)}
+        </select>
+      </label>}
       <label>Texto do botão de compra<input value={settings?.addLabel ?? ""} maxLength={40}
         onChange={event => update({ addLabel: event.target.value })} /></label>
     </div>

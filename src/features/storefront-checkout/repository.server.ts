@@ -10,6 +10,7 @@ export type ResolvedBasketLine = {
 };
 export type ResolvedBasket = {
   storeId: string; slug: string; originCep: string | null; allowPickup: boolean;
+  maxInstallments?: number;
   lines: ResolvedBasketLine[]; canonical: BasketLine[]; productTotalCents: number;
 };
 
@@ -83,5 +84,7 @@ export async function resolveStorefrontBasket(
   return {
     storeId:store.id,slug:store.slug,canonical,lines,productTotalCents,originCep,
     allowPickup:settings.allowPickup===true,
+    maxInstallments:Number.isInteger(settings.installments) && settings.installments>=1 && settings.installments<=24
+      ? settings.installments : undefined,
   };
 }

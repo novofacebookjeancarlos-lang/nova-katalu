@@ -26,6 +26,9 @@ test("Mercado Pago: preferência nasce de preço servidor e slug público",()=>{
   assert.equal(p.back_urls.success,
     "https://example.test/loja/loja-exemplo?pagamento=aprovado");
   assert.equal(p.shipments.cost,18);
+  assert.equal(p.payment_methods, undefined);
+  assert.deepEqual(preferencePayload({...order,maxInstallments:6},"https://example.test").payment_methods,
+    {installments:6});
   assert.throws(()=>preferencePayload({...order,total_cents:11801},"https://example.test"),/divergente/);
   assert.throws(()=>preferencePayload({...order,items:[{...order.items[0],price_cents:-100}]},"https://example.test"),/inválido/);
 });
