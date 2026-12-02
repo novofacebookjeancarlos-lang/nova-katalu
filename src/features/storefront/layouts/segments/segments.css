@@ -217,3 +217,10 @@
 .fashion-detail .seg-contact{border-radius:6px;}
 @container segment (max-width:850px){.fashion-product-page .seg-header-inner{padding-inline:16px;gap:12px;}.fashion-product-page .seg-content{padding-inline:16px;}.fashion-detail{gap:24px;}.fashion-detail .seg-gallery{grid-template-columns:60px minmax(0,1fr);gap:10px;}}
 @container segment (max-width:650px){.fashion-product-page .seg-header-inner{flex-wrap:wrap;}.fashion-product-page .seg-logo{flex:1;}.fashion-product-page .seg-search{order:3;flex-basis:100%;max-width:none;}.fashion-product-page .seg-content{padding:12px 12px 24px;}.fashion-breadcrumb{font-size:10px;margin-bottom:14px;gap:6px;}.fashion-detail{grid-template-columns:minmax(0,1fr);gap:20px;}.fashion-detail .seg-gallery{grid-template-columns:minmax(0,1fr);}.fashion-detail .seg-gallery>.seg-photo{grid-column:1;grid-row:1;aspect-ratio:4/5;max-height:480px;}.fashion-detail .seg-thumbs{grid-column:1;grid-row:2;flex-direction:row;overflow-x:auto;}.fashion-detail .seg-thumbs button{width:60px;}.fashion-detail .seg-purchase h1{font-size:24px;}.fashion-detail .seg-purchase{padding:0 3px;}}
+
+/* Fashion brand visibility: preserve the original image proportions and header alignment. */
+.seg-colecoes .seg-logo img{width:auto;height:92px;max-height:92px;max-width:min(100%,240px);object-fit:contain;}
+.fashion-product-page .seg-logo img{height:76px;max-height:76px;}
+@container segment (max-width:650px){
+  .seg-colecoes .seg-logo img{height:64px;max-height:64px;max-width:min(100%,180px);}
+}
