@@ -7,7 +7,7 @@ import { money } from "../../lib/brand";
 type Item = { variant: string; name: string; label: string; quantity: number; price_cents: number };
 export type Order = {
   id: string; channel: string; status: string; buyer: string; created_at: string;
-  customer_id?: string | null; total_cents: number; items: Item[]; confirmed_at: string | null;
+  customer_id?: string | null; buyer_phone?: string | null; total_cents: number; items: Item[]; confirmed_at: string | null;
 };
 
 const statuses: Record<string, string> = {
@@ -26,7 +26,7 @@ export function Orders({ db, shop, orders, refresh, notify }: {
   const filtered = orders.filter(order => (!channel || order.channel === channel) &&
     order.buyer.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   function status(order: Order) {
-    return order.status === "requested" && order.confirmed_at ? "Confirmado" : statuses[order.status] ?? order.status;
+    return order.channel==="whatsapp" ? (order.status==="canceled"?"Venda não realizada":order.confirmed_at?"Venda realizada":"Pendente") : statuses[order.status] ?? order.status;
   }
   const [busy, setBusy] = useState<string>();
   async function updateOrder(order: Order, action: "confirm" | "cancel") {
@@ -36,7 +36,7 @@ export function Orders({ db, shop, orders, refresh, notify }: {
     try {
       const { error } = await db.rpc(canceling ? "cancel_whatsapp_order" : "confirm_whatsapp_order", { shop, order_id: order.id });
       if (error) return notify(error.message);
-      notify(canceling ? "Pedido cancelado." : "Pedido confirmado e estoque atualizado.");
+      notify(canceling ? "Venda não realizada. Estoque e financeiro atualizados quando necessário." : "Venda realizada. Estoque baixado e faturamento atualizado.");
       await refresh();
     } catch {
       notify(canceling ? "Não foi possível cancelar o pedido." : "Não foi possível confirmar o pedido.");
@@ -57,7 +57,7 @@ export function Orders({ db, shop, orders, refresh, notify }: {
       {filtered.length ? <div className="vt-scroll"><table>
         <thead><tr><th scope="col">Comprador</th><th scope="col">Total</th><th scope="col">Status</th><th scope="col">Ação</th></tr></thead>
         <tbody>{filtered.map(order => <tr key={order.id}>
-          <th scope="row">{order.buyer}</th><td>{money(order.total_cents)}</td><td>{status(order)}</td>
+          <th scope="row">{order.buyer}{order.buyer_phone&&<small style={{display:"block",fontWeight:400}}>{order.buyer_phone}</small>}</th><td>{money(order.total_cents)}</td><td>{status(order)}</td>
           <td><button type="button" className="vt-secondary" aria-label={`Ver pedido de ${order.buyer}`} onClick={() => setSelected(order.id)}>Detalhes</button></td>
         </tr>)}</tbody>
       </table></div> : <p>{orders.length ? "Nenhum pedido corresponde aos filtros." : "Nenhum pedido recebido."}</p>}
@@ -66,16 +66,17 @@ export function Orders({ db, shop, orders, refresh, notify }: {
       <p>{status(opened)} · {opened.channel === "whatsapp" ? "WhatsApp" : "Online"} · {money(opened.total_cents)}</p>
       <time dateTime={opened.created_at}>{new Date(opened.created_at).toLocaleString("pt-BR")}</time>
       <ul>{opened.items.map(item => <li key={item.variant}>{item.quantity} × {item.name} · {item.label} · {money(item.price_cents)}</li>)}</ul>
-      <OrderContact db={db} shop={shop} order={opened.id} contact={opened.customer_id ?? null} onSaved={refresh} />
+      {opened.buyer_phone&&<p>WhatsApp: <a href={"https://wa.me/"+opened.buyer_phone} target="_blank" rel="noopener noreferrer">{opened.buyer_phone}</a></p>}
+      {!opened.buyer_phone&&<OrderContact db={db} shop={shop} order={opened.id} contact={opened.customer_id ?? null} onSaved={refresh} />}
       {opened.channel === "whatsapp" && opened.status === "requested" && <footer>
         {confirmation ? <>
-          <p>{confirmation === "cancel" ? "Cancelar o pedido? Se houve baixa, os itens voltarão ao estoque." : "Confirmar o pedido e dar baixa no estoque?"}</p>
+          <p>{confirmation === "cancel" ? "Marcar venda não realizada? Se já foi confirmada, os itens voltarão ao estoque e a receita será removida." : "Confirmar venda realizada? O estoque será baixado e o valor entrará no financeiro."}</p>
           <button type="button" className="vt-secondary" disabled={!!busy} onClick={() => setConfirmation(undefined)}>Voltar</button>
           <button type="button" className={confirmation === "cancel" ? "vt-danger" : undefined} disabled={!!busy}
             onClick={async () => { await updateOrder(opened, confirmation); setConfirmation(undefined); }}>Confirmar alteração</button>
         </> : <>
-          {!opened.confirmed_at && <button type="button" onClick={() => setConfirmation("confirm")}>Confirmar pedido</button>}
-          <button type="button" className="vt-secondary" onClick={() => setConfirmation("cancel")}>Cancelar pedido</button>
+          {!opened.confirmed_at && <button type="button" onClick={() => setConfirmation("confirm")}>Venda realizada</button>}
+          <button type="button" className="vt-secondary" onClick={() => setConfirmation("cancel")}>Venda não realizada</button>
         </>}
       </footer>}
     </Dialog>}

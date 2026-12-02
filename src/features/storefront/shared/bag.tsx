@@ -78,6 +78,9 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
         <label>Como podemos chamar você?
           <input name="buyer" required minLength={2} maxLength={120} autoComplete="name" placeholder="Seu nome" />
         </label>
+        <label>Seu WhatsApp com DDD
+          <input name="buyer_phone" type="tel" required minLength={10} maxLength={25} autoComplete="tel" placeholder="(62) 99999-9999"/>
+        </label>
       </>}
       <button className="vs-bag-checkout" disabled={busy}>
         {catalog.id === "demo" ? "Simular pedido" : busy ? "Registrando pedido…" : "Registrar meu pedido"} <ArrowRight size={18} aria-hidden="true" />

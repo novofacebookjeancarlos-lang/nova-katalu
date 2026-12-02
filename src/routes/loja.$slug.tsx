@@ -65,17 +65,26 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     const id = requestKey ?? crypto.randomUUID();
     setRequestKey(id);
     setBusy(true);
-    const mode = "whatsapp";
-    const { data, error } = await db.rpc("submit_order", { shop: catalog.id, request_key: id, mode, customer_name: form.get("buyer"), basket: Object.entries(cart).map(([variant_id, quantity]) => ({ variant_id, quantity })) });
-    setBusy(false);
-    if (error) { setMessage(error.message); return; }
-    setMessage(`Pedido ${data} registrado.`);
-    const phone = catalog.theme.whatsapp?.replace(/\D/g, "");
-    if (phone && /^\d{10,15}$/.test(phone)) {
-      const { data: text } = await db.rpc("catalog_order_message", { shop: catalog.id, order_id: data, request_key: id });
-      if (typeof text === "string") setWhatsapp(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
-    }
-    setCart({}); setRequestKey(undefined);
+    const phone=String(form.get("buyer_phone")??"").replace(/\D/g,"");
+    if(!/^\d{10,15}$/.test(phone)){setBusy(false);setMessage("Informe seu WhatsApp com DDD.");return;}
+    const shopPhone=catalog.theme.whatsapp?.replace(/\D/g,"")??"";
+    const destination=shopPhone.length===10||shopPhone.length===11?"55"+shopPhone:shopPhone;
+    // Open synchronously during the submit gesture to avoid popup blocking.
+    const popup=/^\d{12,15}$/.test(destination)?window.open("about:blank","_blank"):null;
+    if(popup)popup.opener=null;
+    try {
+      const {data,error}=await db.rpc("submit_catalog_order",{shop:catalog.id,request_key:id,customer_name:form.get("buyer"),customer_phone:phone,basket:Object.entries(cart).map(([variant_id,quantity])=>({variant_id,quantity}))});
+      if(error||!data){popup?.close();setMessage(error?.message??"Não foi possível registrar o pedido.");return;}
+      setMessage("Pedido registrado! Aguardando confirmação da loja.");
+      if(/^\d{12,15}$/.test(destination)){
+        const result=await db.rpc("catalog_order_message",{shop:catalog.id,order_id:data,request_key:id});
+        const message=typeof result.data==="string"?result.data:"Olá! Meu pedido é "+data+".";
+        const url="https://wa.me/"+destination+"?text="+encodeURIComponent(message.replaceAll("\\n","\n")+"\nNome: "+String(form.get("buyer"))+"\nWhatsApp: "+phone);
+        setWhatsapp(url);
+        if(popup&&!popup.closed)popup.location.href=url;
+      }else{popup?.close();setMessage("Pedido registrado. A loja ainda não configurou o WhatsApp.");}
+      setCart({});setRequestKey(undefined);
+    }catch{popup?.close();setMessage("Não foi possível finalizar. Tente novamente.");}finally{setBusy(false);}
   }
 
   const canOrder = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings).showBag

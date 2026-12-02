@@ -10,6 +10,7 @@ import { StorePreview } from "./store-preview";
 import { Products } from "./products";
 import { Orders, type Order } from "../../features/orders";
 import { Customers } from "../../features/customers";
+import { CatalogFinance } from "../../features/billing-reports/catalog-finance";
 import { SalesReport } from "../../features/billing-reports";
 import { Inventory } from "./inventory";
 import { Categories } from "./categories";
@@ -41,7 +42,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const [status, setStatus] = useState("");
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
-    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
+    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,channel,status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
     setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
     setLoadFailed(!!(p.error ?? o.error ?? c.error));
     setDataReady(true);
@@ -131,7 +132,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "importar" && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} />}
-    {panelOpen && section === "faturamento" && <SalesReport db={db} shop={store.id} />}
+    {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
     {panelOpen && section === "pedidos" &&
       <Orders db={db} shop={store.id} orders={orders} refresh={refresh} notify={setStatus} />}
   </>;

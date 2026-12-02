@@ -46,8 +46,8 @@ export function Overview({ products, orders, slug, published }: {
       <section aria-labelledby="recent-title" className="merchant-home-orders">
         <header><h2 id="recent-title">Pedidos recentes</h2><Link to="/painel" search={{ secao: "pedidos" }}>Ver pedidos <ArrowRight size={15} aria-hidden="true" /></Link></header>
         {orders.length > 0 ? <ul>{latest.map(order => {
-          const status = order.status === "paid" || (order.status === "requested" && order.confirmed_at) ? "Confirmado" :
-            order.status === "requested" ? "A confirmar" : order.status === "canceled" ? "Cancelado" : "Aguardando pagamento";
+          const status = order.status === "paid" || (order.status === "requested" && order.confirmed_at) ? (order.channel==="whatsapp"?"Venda realizada":"Confirmado") :
+            order.status === "requested" ? "Pendente" : order.status === "canceled" ? (order.channel==="whatsapp"?"Venda não realizada":"Cancelado") : "Aguardando pagamento";
           return <li key={order.id}><div className="merchant-home-order-buyer"><strong>{order.buyer}</strong><time dateTime={order.created_at}>{date.format(new Date(order.created_at))}</time></div>
             <strong className="merchant-home-order-total">{money(order.total_cents)}</strong><span className="merchant-home-status" data-status={status}>{status}</span></li>;
         })}</ul> : <div className="merchant-home-empty"><ShoppingBag size={24} aria-hidden="true" /><p>Nenhum pedido recebido ainda.</p></div>}

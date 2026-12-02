@@ -10,7 +10,7 @@ export const sections = [
   { id: "categorias", label: "Categorias", icon: Tags },
   { id: "pedidos", label: "Pedidos", icon: ShoppingBag },
   { id: "clientes", label: "Clientes", icon: UsersRound },
-  { id: "faturamento", label: "Faturamento", icon: ChartNoAxesColumn },
+  { id: "faturamento", label: "Financeiro", icon: ChartNoAxesColumn },
   { id: "previa", label: "Minha vitrine", icon: Eye },
   { id: "estoque", label: "Estoque", icon: Warehouse },
   { id: "importar", label: "Importar catálogo", icon: Upload },
