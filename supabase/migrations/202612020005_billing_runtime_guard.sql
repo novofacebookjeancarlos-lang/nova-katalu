@@ -58,3 +58,12 @@ begin
 end $function$;
 revoke all on function public.publish_store(uuid) from public;
 grant execute on function public.publish_store(uuid) to authenticated;
+
+-- O painel nunca decide sozinho que o lojista pagou: consulta a autorização do banco.
+create function public.merchant_paid_access(shop uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select public.owns_store(shop) and public.store_access_allowed(shop)
+$function$;
+revoke all on function public.merchant_paid_access(uuid) from public;
+grant execute on function public.merchant_paid_access(uuid) to authenticated;

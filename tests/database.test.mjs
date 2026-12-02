@@ -109,6 +109,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal((await importBackup("a".repeat(64), [imported])).rows[0].imported, true);
   assert.equal((await importBackup("a".repeat(64), [imported])).rows[0].imported, false);
   assert.deepEqual((await db.query("select name,visible from products where sku='BRUMA'")).rows, [{ name: "Bruma", visible: false }]);
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,false);
   await assert.rejects(db.query(`select publish_store('${shop}')`), /Confirme/);
   await db.exec("reset role");
   const claimCustomer = () => db.query(`update subscriptions
@@ -123,6 +124,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);
   await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /assinatura.*iniciad|pré-configuração/i);
   await db.exec("reset role");
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,true);
   const expectedExpiry = (await db.query("select (($1::date + interval '1 month')::date - 1) as last_day", [date])).rows[0].last_day;
   assert.equal(
     new Date((await db.query("select paid_until from subscriptions where store_id=$1", [shop])).rows[0].paid_until).getTime(),

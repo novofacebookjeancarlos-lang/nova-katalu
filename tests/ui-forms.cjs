@@ -68,6 +68,10 @@ async function ready() {
           fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
           return route.fulfill({ status: 201, body: "", headers: { "content-type": "application/json" } });
         }
+        if (key === "merchant_paid_access") {
+          const paid = fixtures.subscriptions.some(item => item.status === "active" && item.paid_until >= "2026-12-02");
+          return route.fulfill({ json: paid });
+        }
         if (key === "commerce_connection_status") {
           return route.fulfill({ json: [] });
         }
