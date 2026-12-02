@@ -41,6 +41,10 @@ async function ready() {
           stores_total: 1, subscriptions_active: store.suspended_at ? 0 : 1,
           paid_revenue_30d_cents: 5000, paid_charges_30d: 1,
         }] }); }
+        if(key==="has_platform_admin_membership")return route.fulfill({json:admin});
+        if(key==="control_usage")return route.fulfill({json:{clients:1,accounts:1,products:3,photos:5,published:1,byProducts:[{id:"fixture-owner",email:store.email,stores:1,products:3,photos:5}],byPhotos:[{id:"fixture-owner",email:store.email,stores:1,products:3,photos:5}],stores:[{slug:store.slug,name:"Loja Exemplo",email:store.email,products:3,photos:5,categories:1}]}});
+        if(key==="control_finance")return route.fulfill({json:{paid:5000,pending:0,late:0,reversed:0,total:1,rows:[{slug:store.slug,provider_payment_id:"fixture-charge",store_id:store.id,amount_cents:5000,status:"paid",due_on:"2026-12-01"}]}});
+        if(key==="control_store_detail")return route.fulfill({json:{id:store.id,slug:store.slug,name:"Loja Exemplo",email:store.email,createdAt:"2026-12-01",published:true,suspendedAt:store.suspended_at,step:7,mode:"catalog",usage:{products:1,visible_products:1,photos:1,categories:1},subscription:{status:"active",paidUntil:null,monthlyCents:500,environment:"production"},products:[{id:"fixture-product",name:"Produto exemplo",price_cents:5000,sale_price_cents:null,photos:1,visible:true}],charges:[],events}});
         if (key === "control_charges") return route.fulfill({ json: [{ provider_payment_id: "fixture-charge", store_id: store.id, amount_cents: 5000, status: "paid", due_on: "2026-12-01" }] });
         if (key === "admin_events") return route.fulfill({ json: events });
         if (key === "control_store_status") {
@@ -55,9 +59,10 @@ async function ready() {
         return route.fulfill({ json: false });
       });
 
+      async function navigate(name){if(width<=760)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
-      await page.getByText(/50,00/).waitFor();
+      await page.getByText(/50,00/).first().waitFor();
       const controlPalette = await page.locator('.katalu-admin[data-kind="control"]').evaluate(element => {
         const style = getComputedStyle(element);
         const rail = getComputedStyle(document.querySelector(".ka-rail"));
@@ -71,12 +76,16 @@ async function ready() {
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
-      await page.getByRole("link", { name: "Lojas e proprietários" }).click();
+      await navigate("Lojas e proprietários");
       await page.getByRole("rowheader", { name: store.slug }).waitFor();
-      const search = page.getByRole("searchbox");
+      const search = page.getByRole("searchbox",{name:"Buscar por loja ou e-mail"});
       await search.fill("sem resultados");
       await page.getByText("Nenhuma loja corresponde aos filtros.").waitFor();
       await search.clear();
+      await page.getByRole("group",{name:"Filtrar situação da loja"}).getByRole("button",{name:/Suspensas/}).click();
+      await page.getByText("Nenhuma loja corresponde aos filtros.").waitFor();
+      await page.getByRole("button",{name:"Limpar filtros"}).click();
+      if(width>580){await page.getByRole("button",{name:"Loja",exact:true}).click();assert.equal(await page.getByRole("columnheader",{name:"Loja",exact:true}).getAttribute("aria-sort"),"ascending");}
       await page.getByRole("button", { name: "Suspender loja-exemplo" }).click();
       const suspension = page.getByRole("dialog", { name: "Suspender loja" });
       await suspension.getByRole("textbox", { name: "Motivo" }).fill("Teste de auditoria");
@@ -85,13 +94,20 @@ async function ready() {
       assert.deepEqual(mutations[0], { shop: store.id, suspended: true, reason: "Teste de auditoria" });
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({ path: `${process.env.CONTROL_SCREENSHOTS}/control-lojas-${width}.png` });
 
-      await page.getByRole("link", { name: "Cobranças" }).click();
-      await page.getByRole("cell", { name: "Paga" }).waitFor();
+      await page.getByRole("link",{name:"Ver detalhes de loja-exemplo"}).click();
+      await page.getByRole("heading",{name:"Loja Exemplo",exact:true}).waitFor();
+      await page.getByRole("navigation",{name:"Seções da loja"}).getByRole("button",{name:"Mensalidades"}).click();
+      await page.getByRole("heading",{name:"Mensalidades recentes"}).waitFor();
+      await navigate("Uso da plataforma");
+      await page.getByRole("button",{name:"Quantidade de imagens"}).click();
+      assert.equal(await page.getByRole("button",{name:"Quantidade de imagens"}).getAttribute("aria-pressed"),"true");
+      await navigate("Financeiro");
+      await page.getByRole("cell", { name: "Paga",exact:true }).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-cobrancas-${width}.png`,fullPage:true});
-      await page.getByRole("link", { name: "Histórico administrativo" }).click();
+      await navigate("Histórico administrativo");
       await page.getByRole("cell", { name: "Teste de auditoria" }).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-auditoria-${width}.png`,fullPage:true});
-      await page.getByRole("link", { name: "Biblioteca de interface" }).click();
+      await navigate("Biblioteca de interface");
       await page.getByRole("heading", { name: "Design system Katálu" }).waitFor();
       await page.getByRole("button", { name: "Abrir diálogo" }).click();
       const galleryDialog = page.getByRole("dialog", { name: "Diálogo de demonstração" });

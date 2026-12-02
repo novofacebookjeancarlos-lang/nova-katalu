@@ -13,3 +13,5 @@ Base: produção após merge do PR #42. Regras de autenticação, autorização 
 | Biblioteca, navegação e homologação | Revisão posterior | Pendente |
 
 Componentes reutilizados: [Radix Dialog](https://github.com/radix-ui/primitives/tree/main/packages/react/dialog) em WorkspaceDrawer, [Motion Primitives](https://github.com/ibelick/motion-primitives) AnimatedBackground, [Magic UI](https://github.com/magicuidesign/magicui) RippleButton, conforme licenças registradas na etapa 1. A ordenação desta revisão é local à página de dados retornada; nenhuma mudança na paginação do servidor. Nenhum dado de produção foi alterado.
+
+Navegação mobile do Control reutiliza o menu Radix do lojista, com contenção de foco e fechamento. Roteiro Playwright atualizado para as RPCs recentes (usage, finance, store detail), filtros, navegação e proteção de acesso. Transição de página conserva opacidade do texto para evitar contraste transitório. Validação do novo HEAD pendente.
