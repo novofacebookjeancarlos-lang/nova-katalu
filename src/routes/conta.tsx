@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AtSign, ArrowRight, CircleCheck, KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { LoadingState } from "../ui/vitrina/dashboard";
+import { RippleButton } from "../ui/vitrina/motion/ripple-button";
 import { useState, type FormEvent } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { useSession } from "../lib/session";
@@ -9,6 +12,7 @@ import "../styles/settings-forms.css";
 export const Route = createFileRoute("/conta")({ component: Account, ssr: false });
 
 function Account() {
+  const reduce=useReducedMotion();
   const { db, session } = useSession();
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
@@ -43,13 +47,13 @@ function Account() {
   }
 
   return <RemoteSettingsShell title="Minha conta" subtitle="Seus dados, acesso e segurança em um só lugar.">
-    {session === undefined ? <p role="status">Carregando informações da conta…</p> : !session || !db ?
+    {db && session === undefined ? <LoadingState label="Carregando informações da conta"/> : !session || !db ?
       <section className="settings-panel"><h2>Acesse suas configurações</h2>
         <p>Entre na sua conta para gerenciar os dados e a segurança.</p>
         <a className="settings-primary" href="/acesso">Entrar na minha conta <ArrowRight size={17} aria-hidden="true" /></a>
       </section> :
       <>
-        <section className="settings-panel" aria-labelledby="settings-profile-title">
+        <motion.section className="settings-panel account-profile" aria-labelledby="settings-profile-title" initial={reduce?false:{opacity:0,y:10}} animate={{opacity:1,y:0}}> 
           <div className="settings-panel-head">
             <span className="settings-panel-icon"><UserRound size={20} aria-hidden="true" /></span>
             <div><h2 id="settings-profile-title">Informações da conta</h2><p>Seus dados de identificação na {brand.name}.</p></div>
@@ -58,7 +62,7 @@ function Account() {
             <div><dt><Mail size={16} aria-hidden="true" /> E-mail de acesso</dt><dd>{session.user.email ?? "Não informado"}</dd></div>
             <div><dt><ShieldCheck size={16} aria-hidden="true" /> Identificação da conta</dt><dd className="settings-id">{session.user.id}</dd></div>
           </dl>
-        </section>
+        </motion.section>
         <section className="settings-panel" aria-labelledby="settings-email-title">
           <div className="settings-panel-head">
             <span className="settings-panel-icon"><AtSign size={20} aria-hidden="true" /></span>
@@ -70,11 +74,11 @@ function Account() {
               <input id="account-email" name="email" required type="email" autoComplete="email"
                 placeholder="seuemail@exemplo.com" disabled={busy} />
             </label>
-            <button type="submit" className="settings-primary" disabled={busy}>
+            <RippleButton type="submit" className="settings-primary" disabled={busy}>
               {busy ? "Enviando confirmação…" : "Solicitar alteração"} <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            {message && <p className="settings-notice" data-error={isError} role={isError ? "alert" : "status"}>
-              {!isError && <CircleCheck size={18} aria-hidden="true" />}{message}</p>}
+            </RippleButton>
+            {message && <motion.p initial={reduce?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} className="settings-notice" data-error={isError} role={isError ? "alert" : "status"}>
+              {!isError && <CircleCheck size={18} aria-hidden="true" />}{message}</motion.p>}
           </form>
         </section>
         <section className="settings-panel settings-security" aria-labelledby="settings-security-title">

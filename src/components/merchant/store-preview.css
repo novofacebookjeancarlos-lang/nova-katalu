@@ -6,15 +6,15 @@
 .store-preview-eyebrow{color:var(--vt-blue);font-size:.76rem;font-weight:700;letter-spacing:.02em}
 .store-preview-open{min-height:46px;display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1rem;background:var(--vt-blue);color:white;border-radius:.65rem;text-decoration:none;font-weight:650;font-size:.87rem}
 .store-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:1rem;background:#fff;border:1px solid var(--vt-line);border-radius:12px}
-.store-preview-devices{display:flex;align-items:center;gap:.25rem;padding:.25rem;border-radius:9px;background:var(--vt-canvas)}
-.store-preview-devices button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;background:transparent;color:var(--vt-muted);border-radius:7px;min-height:39px;padding:.45rem .75rem;font-size:.82rem}
-.store-preview-devices button[aria-pressed=true]{color:var(--vt-blue);background:#fff;box-shadow:0 1px 3px #162f591c}
+.store-preview-devices{--vt-segment-fill:var(--vt-surface);display:flex;align-items:center;gap:.25rem;padding:.25rem;border-radius:9px;background:var(--vt-canvas)}
+.merchant-content .store-preview-devices button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;background:transparent;color:var(--vt-muted);border-radius:7px;min-height:39px;padding:.45rem .75rem;font-size:.82rem}
+.merchant-content .store-preview-devices button[aria-pressed=true]{color:var(--vt-blue-hover);background:transparent;box-shadow:none}
 .store-preview-link{display:flex;align-items:center;gap:.65rem;min-width:0;max-width:100%}
 .store-preview-link>span{font-size:.8rem;color:var(--vt-muted);max-width:15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .store-preview-link button{display:inline-flex;align-items:center;gap:.4rem;min-height:40px;border:1px solid var(--vt-line);border-radius:7px;color:var(--vt-blue);background:white;padding:.4rem .8rem;font-size:.81rem}
 .store-preview-feedback{border-radius:8px;padding:.65rem .9rem;background:#edf5ff;color:#274b85;font-size:.83rem;margin:0;overflow-wrap:anywhere}
-.store-preview-stage{min-width:0;display:flex;justify-content:center;align-items:flex-start;border:1px solid #dce5f2;border-radius:16px;background:repeating-linear-gradient(135deg,#edf1f7,#edf1f7 14px,#f2f5fa 14px,#f2f5fa 28px);padding:clamp(.6rem,2vw,2rem);min-height:420px}
-.store-preview-frame{min-width:0;width:100%;max-width:1500px;border:1px solid #d9e0ea;background:#fff;border-radius:11px;overflow:hidden;box-shadow:0 20px 45px #152c5830;transition:max-width .2s ease}
+.store-preview-stage{min-width:0;display:flex;justify-content:center;align-items:flex-start;border:1px solid #dce5f2;border-radius:16px;background-color:var(--vt-canvas);background-image:radial-gradient(var(--vt-line-strong) .6px,transparent .6px);background-size:14px 14px;padding:clamp(.6rem,2vw,2rem);min-height:420px}
+.store-preview-frame{min-width:0;width:100%;max-width:1500px;border:1px solid #d9e0ea;background:#fff;border-radius:11px;overflow:hidden;box-shadow:0 20px 45px #152c5830;container-type:inline-size}
 .store-preview-stage[data-device=tablet] .store-preview-frame{max-width:768px}
 .store-preview-stage[data-device=mobile] .store-preview-frame{max-width:390px}
 .store-preview-browser{min-height:39px;display:flex;align-items:center;gap:.8rem;padding:.5rem 1rem;background:#f9fafc;border-bottom:1px solid #e6eaf0;color:#69778a;font-size:.73rem}
@@ -33,16 +33,3 @@
 }
 @media(prefers-reduced-motion:reduce){.store-preview-frame{transition:none}}
 
-/* Override legacy generic button styling so only one viewport choice appears selected. */
-.merchant-workspace .store-preview-toolbar .store-preview-devices button{
-  border:0;background:transparent;color:#4d5c72;box-shadow:none;
-}
-.merchant-workspace .store-preview-toolbar .store-preview-devices button[aria-pressed="true"]{
-  background:#fff;color:#254dcc;box-shadow:0 1px 4px #17274423;
-}
-.merchant-workspace .store-preview-toolbar .store-preview-devices button[aria-pressed="false"]:hover{
-  background:#e7eefc;color:#254dcc;
-}
-.merchant-workspace .store-preview-toolbar .store-preview-devices button:focus-visible{
-  outline:3px solid #254dcc;outline-offset:2px;
-}

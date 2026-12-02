@@ -1,3 +1,9 @@
+import { Package, Search, Truck, MapPin, Ruler, ArrowUpRight } from "lucide-react";
+import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
+import { MotionSwitch } from "../../ui/vitrina/motion/switch";
+import "../../ui/vitrina/workspace-list.css";
+import "./merchant-shipping.css";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Catalog, Theme } from "../../lib/catalog";
@@ -12,6 +18,10 @@ function validDimension(value:string,min:number,max:number){
 export function MerchantShipping({db,catalog,update}:{
   db:SupabaseClient;catalog:Catalog;update:(theme:Partial<Theme>)=>void;
 }){
+  const [search,setSearch]=useState("");
+  const [selected,setSelected]=useState<string>();
+  const [loading,setLoading]=useState(true);
+  const [loadError,setLoadError]=useState(false);
   const [origin,setOrigin]=useState(catalog.theme.settings?.originPostalCode ?? "");
   const [pickup,setPickup]=useState(catalog.theme.settings?.allowPickup===true);
   const [dimensions,setDimensions]=useState<Record<string,Dimensions>>({});
@@ -20,11 +30,13 @@ export function MerchantShipping({db,catalog,update}:{
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
     let mounted=true;
+    setLoading(true);setLoadError(false);
     void db.from("storefront_shipping_products")
       .select("product_id,width_cm,height_cm,length_cm,weight_kg")
       .eq("store_id",catalog.id).then(({data,error})=>{
         if(!mounted)return;
-        if(error){setFailed(true);setMessage("Não foi possível carregar as medidas.");return;}
+        setLoading(false);
+        if(error){setLoadError(true);setFailed(true);setMessage("Não foi possível carregar as medidas.");return;}
         setDimensions(Object.fromEntries((data??[]).map(row=>[row.product_id,{
           product_id:row.product_id,width_cm:numeric(row.width_cm),
           height_cm:numeric(row.height_cm),length_cm:numeric(row.length_cm),
@@ -79,42 +91,30 @@ export function MerchantShipping({db,catalog,update}:{
       store_id:catalog.id,product_id:productId,width_cm,height_cm,length_cm,weight_kg,
     },{onConflict:"store_id,product_id"});
     if(error){setFailed(true);setMessage("Não foi possível salvar as medidas.");}
-    else setMessage("Medidas do produto salvas para cálculo de frete.");
+    else {setMessage("Medidas do produto salvas para cálculo de frete.");setSelected(undefined);}
     setBusy(false);
   }
+  const products=catalog.products.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
+  const product=catalog.products.find(p=>p.id===selected);
+  const spec=product?dimensions[product.id]:undefined;
   return <div className="merchant-shipping" aria-labelledby="merchant-shipping-title">
-    <h2 id="merchant-shipping-title">Frete e retirada</h2>
-    <p>As medidas alimentam a cotação do Melhor Envio. Os clientes só podem pagar quando as integrações estiverem homologadas.</p>
-    <form onSubmit={event=>void saveSettings(event)} className="card">
-      <h3>Origem da loja</h3>
-      <label>CEP de onde os pedidos serão enviados
-        <input type="text" inputMode="numeric" maxLength={8} value={origin}
-          onChange={event=>setOrigin(event.target.value.replace(/\D/g,"").slice(0,8))}
-          autoComplete="postal-code" disabled={busy}/>
-      </label>
-      <label><input type="checkbox" checked={pickup} disabled={busy}
-        onChange={event=>setPickup(event.target.checked)}/> Permitir retirada diretamente na loja</label>
-      <button type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</button>
+    <header className="shipping-heading"><span><Truck size={23}/></span><div><h2 id="merchant-shipping-title">Frete e retirada</h2><p>Configure a origem e as medidas utilizadas na cotação do Melhor Envio.</p></div></header>
+    <form className="shipping-surface shipping-origin" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
+      <h3><MapPin size={17}/> Origem dos pedidos</h3>
+      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={8} value={origin} onChange={event=>setOrigin(event.target.value.replace(/\D/g,"").slice(0,8))} autoComplete="postal-code" disabled={busy}/></label>
+      <MotionSwitch checked={pickup} disabled={busy} onChange={setPickup}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
+      <footer><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton></footer>
     </form>
-    <h3>Dimensões dos produtos publicados</h3>
-    {catalog.products.length===0?<p>Publique produtos para configurar o frete.</p>:
-      catalog.products.map(product=>{
-        const spec=dimensions[product.id] ?? {width_cm:"",height_cm:"",length_cm:"",weight_kg:""};
-        return <form key={product.id} className="card" onSubmit={event=>void saveProduct(event,product.id)}>
-          <strong>{product.name}</strong>
-          <div className="form-grid">
-            {([
-              ["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],
-              ["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"],
-            ] as const).map(([key,label])=><label key={key}>{label}
-              <input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000"
-                step={key==="weight_kg"?"0.001":"0.01"} required value={spec[key]}
-                onChange={event=>updateDimension(product.id,key,event.target.value)} disabled={busy}/>
-            </label>)}
-          </div>
-          <button type="submit" disabled={busy}>Salvar medidas</button>
-        </form>;
-      })}
-    {message && <p role={failed?"alert":"status"}>{message}</p>}
+    <section className="shipping-surface">
+      <div className="shipping-list-head"><div><h3><Ruler size={17}/> Dimensões dos produtos publicados</h3><p>Edite as medidas de cada produto para calcular o frete corretamente.</p></div><span>{catalog.products.length} produtos</span></div>
+      <label className="shipping-search"><Search size={17}/><input aria-label="Buscar produto para configurar frete" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto"/></label>
+      {loading?<div className="products-skeleton" role="status" aria-label="Carregando dimensões"><span/><span/><span/></div>:loadError?<p role="alert">Não foi possível consultar as medidas. Reabra a página para tentar novamente.</p>:products.length?<div className="shipping-products">
+      {products.map(p=>{const item=dimensions[p.id];return <button className="shipping-product" type="button" disabled={busy} key={p.id} onClick={()=>{setSelected(p.id);setMessage("");}}><span className="shipping-product-photo">{p.photos[0]?<img src={p.photos[0]} alt=""/>:<Package size={21}/>}</span><span><strong>{p.name}</strong><small>{item&&item.width_cm&&item.height_cm&&item.length_cm&&item.weight_kg?item.width_cm+" × "+item.height_cm+" × "+item.length_cm+" cm · "+item.weight_kg+" kg":"Medidas não informadas"}</small></span><ArrowUpRight size={17}/></button>})}</div>:<div className="products-empty"><Package size={22}/><p>{catalog.products.length?"Nenhum produto encontrado.":"Publique produtos para configurar o frete."}</p></div>}
+    </section>
+    {message&&<p className="shipping-feedback" role={failed?"alert":"status"} data-error={failed}>{message}</p>}
+    {product&&<WorkspaceDrawer title="Medidas do produto" description={product.name} busy={busy} onClose={()=>setSelected(undefined)}><form onSubmit={event=>void saveProduct(event,product.id)} aria-busy={busy}>
+      <div className="form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} onChange={e=>updateDimension(product.id,key,e.target.value)} disabled={busy}/></label>)}</div>
+      {message&&<p role={failed?"alert":"status"}>{message}</p>}
+      <footer><button className="vt-secondary" type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</button><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar medidas"}</RippleButton></footer></form></WorkspaceDrawer>}
   </div>;
 }

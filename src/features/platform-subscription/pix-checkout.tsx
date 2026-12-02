@@ -1,3 +1,5 @@
+import { motion,useReducedMotion } from "motion/react";
+import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { BadgeCheck, Check, Clipboard, Clock3, LockKeyhole, QrCode, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatBillingDate, formatBillingMoney } from "./plan-account";
@@ -10,6 +12,7 @@ export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
   onRefresh: () => void;
   onClose: () => void;
 }) {
+  const reduce=useReducedMotion();
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
   const [now, setNow] = useState(Date.now);
   const title = useRef<HTMLHeadingElement>(null);
@@ -33,7 +36,7 @@ export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
     }
   }
 
-  return <section className="pix-checkout" aria-labelledby="pix-checkout-title">
+  return <motion.section initial={reduce?false:{opacity:0,y:16,scale:.985}} animate={{opacity:1,y:0,scale:1}} className="pix-checkout" aria-labelledby="pix-checkout-title">
     <header className="pix-checkout-header">
       <span className="my-plan-mini-icon"><QrCode size={21} aria-hidden="true" /></span>
       <div>
@@ -64,10 +67,10 @@ export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
           <label htmlFor="subscription-pix-code">Pix Copia e Cola</label>
           <div className="pix-copy">
             <input ref={code} id="subscription-pix-code" readOnly value={payment.payload} />
-            <button type="button" className="my-plan-primary" onClick={() => void copy()}>
+            <RippleButton type="button" className="my-plan-primary" onClick={() => void copy()}>
               {copyStatus === "copied" ? <Check size={17} aria-hidden="true" /> : <Clipboard size={17} aria-hidden="true" />}
               {copyStatus === "copied" ? "Código copiado" : "Copiar código Pix"}
-            </button>
+            </RippleButton>
           </div>
           {copyStatus === "manual" && <p role="status">Código selecionado. Copie pelo menu do seu dispositivo.</p>}
         </>}
@@ -77,5 +80,5 @@ export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
       <span><LockKeyhole size={16} aria-hidden="true" /> Pagamento processado pelo Asaas</span>
       <span><BadgeCheck size={17} aria-hidden="true" /> {expired ? "Código expirado" : "Aguardando confirmação automática"}</span>
     </footer>
-  </section>;
+  </motion.section>;
 }
