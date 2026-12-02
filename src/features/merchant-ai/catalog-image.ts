@@ -6,7 +6,7 @@ const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").to
 const stop=new Set(["crie","criar","gere","gerar","banner","banners","produto","produtos","categoria","categorias","imagem","imagens","foto","fotos","minha","meus","loja","catalogo","lancamento","colecao","promocao","profissional","para","com","uma","das","dos","esse","essa","novo","nova","sobre","quero","arte"]);
 const token=(s:string)=>s.length>4&&s.endsWith("s")?s.slice(0,-1):s;
 const terms=(s:string)=>normalize(s).split(" ").filter(w=>w.length>=3&&!stop.has(w)).map(token);
-export function selectCatalogReferences(products:CatalogProduct[],categories:CatalogCategory[],prompt:string,purpose:string):ReferenceProduct[]{
+export function selectCatalogReferences(products:CatalogProduct[],categories:CatalogCategory[],prompt:string,purpose:string,matchOnly=false):ReferenceProduct[]{
  const categoryById=new Map(categories.map(c=>[c.id,c.name]));
  const query=new Set(terms(prompt));
  const phrase=" "+normalize(prompt)+" ";
@@ -18,8 +18,10 @@ export function selectCatalogReferences(products:CatalogProduct[],categories:Cat
   return {id:p.id,name:p.name.slice(0,120),category:category.slice(0,100),photos:Array.isArray(p.photos)?p.photos.slice(0,3):[],score};
  });
  const matching=candidates.filter(p=>p.score>0);
+ if(matchOnly&&!matching.length)return [];
+ if(purpose==="category"&&!matching.length&&!matchOnly)throw Error("AI_REFERENCE_REQUIRED");
  // Generic product edits must not pick an arbitrary SKU from a multi-product store.
- if(purpose==="product"){
+ if(purpose==="product"&&!matchOnly){
   const exact=matching.filter(p=>p.score>=100);
   const chosen=exact.length===1?exact[0]:matching.length===1?matching[0]:candidates.length===1?candidates[0]:undefined;
   if(!chosen)throw Error("AI_REFERENCE_REQUIRED");
