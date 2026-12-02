@@ -65,9 +65,9 @@ export const Route = createFileRoute("/api/billing/account")({
       const summary: BillingOverview = {
         store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
         subscription: subscription ? {
-          status: subscription.provider_id && subscription.provider_environment !== mode ? "suspended" : subscription.status, paidUntil: subscription.paid_until,
+          status: (subscription.provider_id || subscription.paid_until || subscription.status !== "pending") && subscription.provider_environment !== mode ? "suspended" : subscription.status, paidUntil: subscription.paid_until,
           monthlyCents: subscription.monthly_cents, hasProvider: !!subscription.provider_id,
-          environmentMismatch: !!subscription.provider_id && subscription.provider_environment !== mode,
+          environmentMismatch: !!(subscription.provider_id || subscription.paid_until || subscription.status !== "pending") && subscription.provider_environment !== mode,
         } : null,
         pendingCharge: unpaid.data?.[0] ? {
           dueOn: unpaid.data[0].due_on, status: unpaid.data[0].status,
