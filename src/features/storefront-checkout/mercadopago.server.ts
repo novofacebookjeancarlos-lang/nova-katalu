@@ -106,7 +106,7 @@ export async function readMerchantPayment(storeId:string,paymentId:string): Prom
   return payment;
 }
 
-export function confirmMerchantPayment(payment: MercadoPagoPayment,order: PurchaseRecord,
+export function confirmMerchantPayment(payment: MercadoPagoPayment,order: Pick<PurchaseRecord,"id"|"total_cents">,
   merchantUserId:string,mode:MpMode): number {
   if (!merchantUserId || payment.external_reference!==order.id ||
       String(payment.collector_id)!==merchantUserId ||
