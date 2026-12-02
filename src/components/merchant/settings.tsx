@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Palette, PlugZap, Truck } from "lucide-react";
+import { Palette, PlugZap, Truck, Settings } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Catalog, Theme } from "../../lib/catalog";
 import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
 import { MerchantShipping } from "../../features/storefront-checkout/merchant-shipping";
+import { FooterSettingsEditor } from "./footer-settings";
 import { Appearance } from "./appearance";
 import "./settings.css";
 
@@ -13,8 +14,10 @@ export function MerchantSettings({ db, catalog, update, publish }: {
   update: (change: Partial<Theme>) => void;
   publish: () => Promise<void>;
 }) {
-  const [tab, setTab] = useState<"aparencia" | "integracoes" | "frete">("aparencia");
+  const [tab, setTab] = useState<"aparencia" | "configurar" | "integracoes" | "frete">("aparencia");
+  const [saving,setSaving]=useState(false);
   const storefront = catalog.sales_mode === "storefront";
+  const label=storefront?"Configurar loja virtual":"Configurar catálogo";
 
   return <div className="merchant-settings-page">
     <header className="merchant-settings-heading">
@@ -22,13 +25,14 @@ export function MerchantSettings({ db, catalog, update, publish }: {
       <h1>Configurações</h1>
       <p>Organize a aparência da vitrine e os serviços conectados ao seu negócio.</p>
     </header>
-    {storefront && <div className="merchant-settings-tabs" role="tablist" aria-label="Áreas de configuração">
+    {<div className="merchant-settings-tabs" role="tablist" aria-label="Áreas de configuração">
       <button type="button" role="tab" aria-selected={tab === "aparencia"}
         aria-controls="settings-appearance" id="settings-tab-appearance"
         onClick={() => setTab("aparencia")}>
         <Palette size={17} aria-hidden="true" /> Aparência
       </button>
-      <button type="button" role="tab" aria-selected={tab === "integracoes"}
+      <button type="button" role="tab" aria-selected={tab === "configurar"} aria-controls="settings-config" id="settings-tab-config" onClick={()=>setTab("configurar")}><Settings size={17} aria-hidden="true"/> {label}</button>
+      {storefront&&<><button type="button" role="tab" aria-selected={tab === "integracoes"}
         aria-controls="settings-integrations" id="settings-tab-integrations"
         onClick={() => setTab("integracoes")}>
         <PlugZap size={17} aria-hidden="true" /> Integrações
@@ -37,11 +41,16 @@ export function MerchantSettings({ db, catalog, update, publish }: {
         aria-controls="settings-shipping" id="settings-tab-shipping"
         onClick={() => setTab("frete")}>
         <Truck size={17} aria-hidden="true" /> Frete e retirada
-      </button>
+      </button></>}
     </div>}
-    <div id="settings-appearance" role={storefront ? "tabpanel" : undefined}
-      aria-labelledby={storefront ? "settings-tab-appearance" : undefined} hidden={storefront && tab !== "aparencia"}>
+    <div id="settings-appearance" role="tabpanel"
+      aria-labelledby="settings-tab-appearance" hidden={tab !== "aparencia"}>
       <Appearance db={db} catalog={catalog} update={update} publish={publish} />
+    </div>
+    <div id="settings-config" role="tabpanel" aria-labelledby="settings-tab-config" hidden={tab!=="configurar"}>
+      <div className="store-config-header"><div><h2>{label}</h2><p>Gerencie os pagamentos exibidos, os canais de contato e as informações públicas.</p></div>
+        <button type="button" disabled={saving} onClick={async()=>{setSaving(true);try{await publish();}finally{setSaving(false);}}}>{saving?"Salvando…":"Salvar configurações"}</button></div>
+      <FooterSettingsEditor value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>
     </div>
     {storefront && <div id="settings-integrations" role="tabpanel"
       aria-labelledby="settings-tab-integrations" hidden={tab !== "integracoes"}>

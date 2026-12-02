@@ -1,4 +1,3 @@
-import { FooterSettingsEditor } from "./footer-settings";
 import { LayoutOptions } from "./layout-options";
 import { StorefrontTypePicker } from "./storefront-type-picker";
 import { StorefrontPreview } from "./storefront-preview";
@@ -67,14 +66,12 @@ export function Appearance({ db, catalog, update, publish }: {
         </section>
         <LayoutOptions theme={theme} update={update} />
         <StorefrontSettingsEditor mode={catalog.sales_mode} settings={theme.settings} onChange={settings => update({ settings })} />
-        <FooterSettingsEditor value={theme.settings?.footer} onChange={footer=>update({settings:{...theme.settings,footer}})} />
         <section className="appearance-card">
           <h2><Store aria-hidden="true" /> Dados da loja</h2>
           <p>{catalog.sales_mode === "storefront" ? "Loja Virtual" : "Catálogo por WhatsApp"}</p>
           <div className="form-grid">
             <label>Nome<input value={theme.name} onChange={e => update({ name: e.target.value })} /></label>
             <label>Segmento<input value={theme.segment ?? ""} onChange={e => update({ segment: e.target.value })} /></label>
-            <label>WhatsApp com DDI<input type="tel" value={theme.whatsapp ?? ""} onChange={e => update({ whatsapp: e.target.value })} /></label>
           </div>
         </section>
       </div>

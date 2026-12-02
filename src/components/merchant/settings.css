@@ -30,3 +30,9 @@
   .merchant-settings-tabs { width: 100%; display: flex; }
   .merchant-settings-tabs button { flex: 1; padding-inline: .55rem; }
 }
+
+.merchant-settings-tabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;}
+.store-config-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;}
+.store-config-header h2{margin:0;font-size:22px;}.store-config-header p{margin:5px 0;color:#58697f;font-size:14px;}.store-config-header button{flex:none;}
+.store-settings-sections{display:grid;gap:16px;max-width:900px;}.store-payment-choice{display:flex!important;align-items:center;gap:12px;padding:14px;border:1px solid #dbe3ed;border-radius:9px;cursor:pointer;}.store-payment-choice input{flex:none;}.store-payment-choice img{object-fit:contain;}.store-payment-choice span{display:grid;gap:2px;}.store-payment-choice small,.store-config-note{color:#58697f;font-size:12px;}.store-config-card-marks{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:12px;}.store-config-card-marks img{width:49px;height:31px;object-fit:contain;background:white;border:1px solid #ddd;border-radius:3px;padding:2px;}.store-social-field{display:flex;align-items:center;gap:8px;}.store-social-field img{object-fit:contain;}
+@media(max-width:600px){.store-config-header{flex-direction:column;align-items:stretch;}.merchant-settings-tabs{width:100%;}.merchant-settings-tabs button{flex:1 1 auto;white-space:normal;}}

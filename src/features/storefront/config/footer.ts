@@ -2,6 +2,7 @@ export const socialNames = ["instagram","facebook","youtube","tiktok"] as const;
 export const paymentNames = ["pix","visa","mastercard","amex","diners","elo","hipercard","hiper","discover","bradesco","santander"] as const;
 export type SocialName = typeof socialNames[number];
 export type PaymentName = typeof paymentNames[number];
+export const cardPaymentNames = paymentNames.filter(name=>name!=="pix");
 export const socialLabels: Record<SocialName,string> = {instagram:"Instagram",facebook:"Facebook",youtube:"YouTube",tiktok:"TikTok"};
 export const paymentLabels: Record<PaymentName,string> = {pix:"Pix",visa:"Visa",mastercard:"Mastercard",amex:"American Express",diners:"Diners Club",elo:"Elo",hipercard:"Hipercard",hiper:"Hiper",discover:"Discover",bradesco:"Bradesco",santander:"Santander"};
 export const footerTextFields = ["about","privacy","returns","shipping","measures","faq","email","phone","address","hours","document","whatsappMessage"] as const;

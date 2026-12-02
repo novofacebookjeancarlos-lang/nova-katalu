@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { LockKeyhole, X } from "lucide-react";
+import { LockKeyhole, ShieldCheck, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { brand } from "../../../lib/brand";
 import type { Catalog, Product, Variant } from "../../../lib/catalog";
@@ -45,10 +45,14 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
         {(socials.length>0||contact)&&<div className="store-footer-social">{socials.map(({name,href})=><a key={name} href={href} aria-label={socialLabels[name]} target="_blank" rel="noopener noreferrer"><BrandIcon name={name}/></a>)}{contact&&<a href={contact} aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/></a>}</div>}
       </div>
       <div className="store-footer-column"><h2>Institucional</h2>{!preview&&<Link to="/loja/$slug" params={{slug}}>Início</Link>}{!preview&&<Link to="/loja/$slug" params={{slug}} hash="produtos">Produtos</Link>}{policyButton("Quem somos",settings.about)}{policyButton("Política de privacidade",settings.privacy)}</div>
-      <div className="store-footer-column"><h2>Suporte</h2>{policyButton("Trocas e devoluções",settings.returns)}{policyButton("Frete e entregas",settings.shipping)}{policyButton("Perguntas frequentes",settings.faq)}{contact&&<a href={contact} target="_blank" rel="noopener noreferrer">Fale conosco</a>}{!settings.returns&&!settings.shipping&&!settings.faq&&!contact&&<span>Informações da loja serão exibidas aqui.</span>}</div>
+      <div className="store-footer-column"><h2>Suporte</h2>{policyButton("Trocas e devoluções",settings.returns)}{policyButton("Frete e entregas",settings.shipping)}{policyButton("Perguntas frequentes",settings.faq)}{contact&&<a href={contact} target="_blank" rel="noopener noreferrer">Fale conosco</a>}</div>
       <div className="store-footer-column"><h2>Contato</h2>{contact&&<a href={contact} target="_blank" rel="noopener noreferrer" className="store-footer-contact"><BrandIcon name="whatsapp"/>{theme.whatsapp}</a>}{email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&<a href={"mailto:"+email}>{email}</a>}{tel&&<a href={"tel:"+tel}>{settings.phone}</a>}{settings.address&&<span>{settings.address}</span>}{settings.hours&&<span>{settings.hours}</span>}</div>
       <div className="store-footer-column">{payments.length>0&&<><h2>Formas de pagamento</h2><div className="store-payment-marks">{paymentNames.filter(name=>payments.some(item=>item===name)).map(name=><img src={brandAsset(name)} key={name} alt={paymentLabels[name]} title={paymentLabels[name]} loading="lazy"/>)}</div></>}
-        {settings.showSecurity!==false&&<><h2>Segurança</h2><div className="store-security">{security.https&&<span><LockKeyhole size={19}/> Conexão HTTPS</span>}{security.url&&!preview&&<a href={security.url} target="_blank" rel="noopener noreferrer"><BrandIcon name="google"/> Consultar segurança no Google</a>}</div></>}
+        <h2>Segurança</h2><div className="store-security-seals">
+          <span className="store-platform-seal"><ShieldCheck size={24}/><span><b>Katálu</b><small>Segurança da plataforma</small></span></span>
+          <span className="store-ssl-seal"><LockKeyhole size={22}/><span><b>SSL / HTTPS</b><small>{security.https?"Conexão criptografada":"Segurança da conexão"}</small></span></span>
+          {security.url&&!preview?<a className="store-google-seal" href={security.url} target="_blank" rel="noopener noreferrer" aria-label="Consultar segurança deste domínio no Google Safe Browsing"><BrandIcon name="google"/><span><b>Google</b><small>Consultar Safe Browsing</small></span></a>:<span className="store-google-seal"><BrandIcon name="google"/><span><b>Google</b><small>Safe Browsing</small></span></span>}
+        </div>
       </div>
     </div>
     <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><img src={dark?brand.logoOnDark:brand.logo} alt="Katálu"/></a></div>
