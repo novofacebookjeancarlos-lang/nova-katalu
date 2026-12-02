@@ -1,4 +1,9 @@
-import { useId, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { motion,useReducedMotion } from "motion/react";
+import { Search,Check,Plus,Palette,Ruler,SlidersHorizontal } from "lucide-react";
+import { WorkspaceDrawer } from "../ui/vitrina/workspace-drawer";
+import { RippleButton } from "../ui/vitrina/motion/ripple-button";
+import "./variant-picker.css";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Variant } from "../lib/catalog";
 import { colorSwatch, retailColors } from "../lib/variant-colors";
@@ -26,8 +31,9 @@ function ColorDot({ value }: { value: string }) {
 }
 
 export function VariantEditor({ db, shop, options, onChange, onUploadChange }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const dialogTitle = useId();
+  const reduce=useReducedMotion();
+  const [pickerOpen,setPickerOpen]=useState(false);
+  const [query,setQuery]=useState("");
   const [axis, setAxis] = useState<Axis>("Tamanho");
   const [draft, setDraft] = useState<string[]>([]);
   const [extra, setExtra] = useState("");
@@ -46,13 +52,14 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
     setDraft(next === "Tamanho" ? sizes : next === "Cor" ? colors : values(attributeValues));
     setDraftName(attributeName);
     setExtra("");
-    dialog.current?.showModal();
+    setQuery("");
+    setPickerOpen(true);
   }
   function confirmPicker() {
     if (axis === "Tamanho") setSizes(draft);
     else if (axis === "Cor") setColors(draft);
     else { setAttributeName(draftName.trim()); setAttributeValues(draft.join(", ")); }
-    dialog.current?.close();
+    setPickerOpen(false);
   }
   function addValue() {
     const value = extra.trim();
@@ -102,9 +109,9 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
   return <div className="variant-editor">
     <p>Escolha as opções que você vende e gere uma combinação para cada conjunto.</p>
     <div className="variant-picker-actions">
-      <button type="button" onClick={() => openPicker("Tamanho")}>Adicionar Tamanho</button>
-      <button type="button" onClick={() => openPicker("Cor")}>Adicionar Cor</button>
-      <button type="button" onClick={() => openPicker("custom")}>Outra variação</button>
+      <RippleButton type="button" onClick={() => openPicker("Tamanho")}><Ruler size={17} aria-hidden="true"/> Adicionar Tamanho</RippleButton>
+      <RippleButton type="button" onClick={() => openPicker("Cor")}><Palette size={17} aria-hidden="true"/> Adicionar Cor</RippleButton>
+      <RippleButton type="button" onClick={() => openPicker("custom")}><SlidersHorizontal size={17} aria-hidden="true"/> Outra variação</RippleButton>
     </div>
     {([["Tamanho", sizes, setSizes], ["Cor", colors, setColors]] as const).map(([label, options, setOptions]) => options.length > 0 &&
       <div key={label} className="variant-axis"><strong>{label} ({options.length})</strong><div className="row">
@@ -113,23 +120,22 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
       </div></div>)}
     {attributeName && <p><strong>{attributeName}</strong> {attributeValues}</p>}
     <button type="button" disabled={!sizes.length && !colors.length && !attributeValues} onClick={generate}>Gerar combinações</button>
-    <dialog className="variant-dialog" ref={dialog} aria-labelledby={dialogTitle} onKeyDown={event => {
-      if (event.key === "Enter" && event.target instanceof HTMLInputElement) { event.preventDefault(); if (event.target.value === extra) addValue(); }
-    }}>
-      <h2 id={dialogTitle}>{axis === "Tamanho" ? "Escolher tamanhos" : axis === "Cor" ? "Escolher cores" : "Outra variação"}</h2>
-      {axis === "custom" && <label>Nome da opção<input maxLength={40} value={draftName} onChange={event => setDraftName(event.target.value)} placeholder="Material, sabor ou voltagem" /></label>}
-      <div className="variant-chips">
-        {[...new Set([...(axis === "custom" ? [] : presets[axis]), ...draft])].map(value =>
-          <button type="button" key={value} aria-pressed={draft.includes(value)}
-            onClick={() => setDraft(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value])}>{axis === "Cor" && <ColorDot value={value} />}{value}</button>)}
+    {pickerOpen&&<WorkspaceDrawer title={axis==="Tamanho"?"Escolher tamanhos":axis==="Cor"?"Escolher cores":"Outra variação"} description="Selecione os valores que o cliente poderá escolher." busy={false} onClose={()=>setPickerOpen(false)}>
+      <div className="variant-picker-content">
+      {axis==="custom"&&<label>Nome da opção<input maxLength={40} value={draftName} onChange={event=>setDraftName(event.target.value)} placeholder="Material, sabor ou voltagem"/></label>}
+      <div className="variant-picker-summary"><strong>{draft.length} selecionado{draft.length===1?"":"s"}</strong>{draft.length>0&&<button type="button" className="vt-secondary" onClick={()=>setDraft([])}>Limpar seleção</button>}</div>
+      {axis!=="custom"&&<label className="variant-picker-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label={axis==="Cor"?"Buscar cor":"Buscar tamanho"} value={query} onChange={e=>setQuery(e.target.value)} placeholder={axis==="Cor"?"Buscar cor":"Buscar tamanho"}/></label>}
+      <div className="variant-picker-grid" data-axis={axis}>
+        {[...new Set([...(axis==="custom"?[]:presets[axis]),...draft])].filter(value=>value.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR"))).map(value=>
+          <motion.button type="button" key={value} className="variant-picker-value" aria-pressed={draft.includes(value)} whileTap={reduce?undefined:{scale:.95}} onClick={()=>setDraft(current=>current.includes(value)?current.filter(item=>item!==value):[...current,value])}>
+            {axis==="Cor"&&<ColorDot value={value}/>}<span>{value}</span>{draft.includes(value)&&<Check size={14} aria-hidden="true"/>}
+          </motion.button>)}
       </div>
-      <label>Adicionar outro valor<input maxLength={40} value={extra} onChange={event => setExtra(event.target.value)} /></label>
-      <div className="row">
-        <button type="button" className="kat-outline" disabled={!extra.trim()} onClick={addValue}>Adicionar</button>
-        <button type="button" className="kat-outline" onClick={() => dialog.current?.close()}>Cancelar</button>
-        <button type="button" disabled={axis === "custom" && (!draftName.trim() || !draft.length || /^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</button>
+      <div className="variant-picker-add"><label>Adicionar outro valor<input maxLength={40} value={extra} onChange={e=>setExtra(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addValue();}}}/></label><button type="button" className="vt-secondary" disabled={!extra.trim()} onClick={addValue}><Plus size={16} aria-hidden="true"/> Adicionar</button></div>
+      <footer><button type="button" className="vt-secondary" onClick={()=>setPickerOpen(false)}>Cancelar</button><RippleButton type="button" disabled={axis==="custom"&&(!draftName.trim()||!draft.length||/^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</RippleButton></footer>
       </div>
-    </dialog>
+    </WorkspaceDrawer>}
+
     <p role="status">{message}</p>
     {options.length > 0 && <h3>Combinações ({options.length}) · Estoque total: {options.reduce((sum, item) => sum + item.stock, 0)}</h3>}
     {options.length > 0 && <div className="variant-stock-batch">

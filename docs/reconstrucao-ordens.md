@@ -92,3 +92,6 @@ Reconstruídos shell de configurações, superfícies de personalização, sele�
 
 ## Continuidade — integrações, frete, conta, plano e prévia
 Integrações reorganizadas em cards com skeleton, erro de consulta e confirmação de desconexão no WorkspaceDrawer; allowlist OAuth e endpoints preservados. Frete da loja virtual: formulário de origem, lista pesquisável e edição de dimensões no drawer, mantendo RPCs e gravações existentes. Prévia com controles animados e sacola de simulação (sem pedidos reais). Minha conta e assinatura adotam skeletons, RippleButton, Motion e feedback existente; confirmação Pix continua dependendo da resposta do servidor. Cobertura visual parcial destas duas últimas áreas, sem alterar Asaas ou autenticação. Testes integrados e homologação ainda pendentes.
+
+## Continuidade — variações e mídia
+Seletor de tamanho, cor e atributo personalizado agora utiliza o WorkspaceDrawer (Radix) e botões Motion com pesquisa e contador de selecionados. Combinações, estoque em lote, preço, SKU, fotos e contratos existentes preservados. MediaField ganhou drag-and-drop, validação do limite já existente, progresso por arquivo efetivamente enviado, aviso de envio parcial e tratamento de erro. Grade de fotos animada com reordenação de capa e remoção. O limite atual de fotos e a API de mídia não foram alterados. Testes de upload real e homologação pendentes.
