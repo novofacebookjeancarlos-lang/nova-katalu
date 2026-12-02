@@ -13,3 +13,6 @@ Base 82de87da135fe89860b9f9e5ca4ea85c6f0a21cb. Branch de trabalho; produção pr
 | /api/* | Contratos preservados |
 
 React 19, TypeScript 5.8, TanStack Start/Router, Tailwind 4, Zod, Lucide. Referências shadcn/dashboard e shadcn-admin consultadas; componentes próprios, sem instalar bibliotecas sem lockfile validado. Mantidos logo, azul, DM Sans. Novo shell não usa seletores de navegação legados. Estilos do onboarding e componentes de conteúdo ainda não migrados preservados. Nenhuma mudança de banco, regras de negócio, integração ou infraestrutura. CI e revisão visual obrigatórias antes de merge.
+
+## Commit 2 — Dashboard
+Visão geral do lojista reconstruída em componentes compartilhados; métricas de pedidos, produtos, categorias e receita reais disponíveis no contexto atual. Resumo Control usa os indicadores reais do repositório. Skeletons e animação de entrada dos diálogos adicionados. Removida remontagem do editor ao navegar para preservar rascunhos. Atenção: as consultas atuais do painel podem ser limitadas pelo backend; validação de agregação e paginação completa pendente. CI e revisão visual pendentes.

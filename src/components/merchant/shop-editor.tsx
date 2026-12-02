@@ -2,6 +2,7 @@ import { getThemeId } from "../../features/storefront/config/defaults";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { sections, type Section } from "./navigation";
+import { LoadingState } from "../../ui/vitrina/dashboard";
 import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
@@ -98,11 +99,11 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     <p className="merchant-feedback" role="status">{status}</p>
     {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {!panelOpen && <h1 className="merchant-page-title">Configure sua loja</h1>}
-    {panelOpen && !dataReady && <p role="status">Carregando dados da loja…</p>}
+    {panelOpen && !dataReady && <LoadingState label="Carregando dados da loja"/>}
     {panelOpen && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {panelOpen && section === "visao-geral" && dataReady && !loadFailed &&
-      <Overview slug={store.slug} products={products} orders={orders} published={step === 7} />}
+      <Overview categories={categories} slug={store.slug} products={products} orders={orders} published={step === 7} />}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
       publish={publish} update={values => setTheme(current => ({ ...current, ...values }))} />}
     {step < 6 && <OnboardingSteps theme={theme} saving={savingStep}

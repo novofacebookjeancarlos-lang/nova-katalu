@@ -23,6 +23,10 @@
   overflow:auto; background:var(--vt-surface); border:1px solid var(--vt-line); padding:1.5rem;
   border-radius:1.15rem; box-shadow:0 22px 85px #0e23503d;
 }
-.vt-dialog::backdrop { background:#17274475; }
+.vt-dialog::backdrop { background:#17274475; animation:vt-backdrop .18s ease both; }
+.vt-dialog[open]{animation:vt-dialog-in .22s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes vt-dialog-in{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes vt-backdrop{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.vt-dialog[open],.vt-dialog::backdrop{animation:none}}
 .vt-dialog footer { display:flex; justify-content:flex-end; gap:.65rem; flex-wrap:wrap; margin-top:1.25rem; }
 .merchant-content .vt-dialog .vt-danger { background:#a51d2a; color:white; }
