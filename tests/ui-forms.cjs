@@ -58,7 +58,7 @@ async function ready() {
         stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo", segment: "Moda e acessórios", banner: "/store-demos/moda-banner.webp"}, onboarding_step: 7 }],
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
         products: [{id:"p",name:"Vaso",photos:["/store-demos/moda-4-1.webp"],price_cents:5000,visible:true,variants:[]}],
-        orders: [], categories: [], customers: [], beta_access_grants: [],
+        orders: [], categories: [], customers: [],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
       await page.route("https://vitrina-test.supabase.co/**", route => {
@@ -85,12 +85,26 @@ async function ready() {
         }
         return route.fulfill({json: fixtures[key] ?? false});
       });
+      const pixFixture = {
+        id: "pay_checkout_ui", amountCents: 2990, dueOn: "2099-01-01", expirationDate: "2099-01-01 23:59:59",
+        encodedImage: "iVBORw0KGgoAAAANSUhEUgAAALkAAAC5AQAAAABc1qPxAAABaUlEQVR4nO2WPY6DMBSEH6JwyRF8k3AxJCNxMXITH8ElBcrbGXtXJJu0TKQoLojgS/Hk+bHNX6/ZvuCDQTGzrkx4DruFFb9BCJL7FXQbS+/hipGUYDK8zpilTDHgL1ENONA6LNnfAXwnTXpAPQDsQh/8F+ps0JxIKfB4tuipoC5Qv5nFp3CeDKDHxvjZZVi4OUsOShA3SBFRALNtHRwhBFyUwkaYEPMhCzrA4rkMnlkAtMUxrgBQgNUQv5V63IY9ug5gDBt9rq1n/hBOAfhVAQWQcvWkFrB4agHAiX5nBgFADDp36rEzEMmDDuAbs8++x7d7lwgAS58m5C0jIgamBNwNZqF+Qxrno/QFAAngVJu1NUUlqCdO8nbke+mzEPydtSxfay0gBIml3zuysGM3Snq4fpwN2s0yIgG0ox1TqQBUQAX1Xs+8IAeOC33yjVcNJaAe2BKCjA1J2YWgOpEWaDGQgpfrCz4X/ACYRJeaqRDpFgAAAABJRU5ErkJggg==",
+        payload: "000201-checkout-ui-fixture",
+      };
+      let paymentConfirmed = false;
+      await page.route("**/api/billing/start", route => {
+        assert.equal(route.request().method(), "POST");
+        assert.equal(route.request().postDataJSON().slug, "demo-shop");
+        fixtures.subscriptions = [{store_id:"demo-shop",status:"pending",monthly_cents:2990,hasProvider:true}];
+        return route.fulfill({json:{pix:pixFixture}});
+      });
       await page.route("**/api/billing/account**", route => {
         const params = new URL(route.request().url()).searchParams;
-        if (params.get("invoice") === "1") return route.fulfill({json:{
-          invoice: "https://sandbox.asaas.com/i/mensalidade-teste",
-          message: "Mensalidade disponível para pagamento no Asaas Sandbox.",
-        }});
+        if (params.get("payment")) {
+          assert.equal(params.get("payment"), pixFixture.id);
+          if (paymentConfirmed) Object.assign(fixtures.subscriptions[0], {status:"active",paid_until:"2099-01-01"});
+          return route.fulfill({json:{status:paymentConfirmed ? "paid" : "pending"}});
+        }
+        if (params.get("invoice") === "1") return route.fulfill({json:{pix:pixFixture}});
         const shop = fixtures.stores[0];
         const subscription = fixtures.subscriptions[0];
         return route.fulfill({ json: {
@@ -359,8 +373,34 @@ async function ready() {
       fixtures.subscriptions = [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01",monthly_cents:2990,hasProvider:true}];
       await page.reload();
       await page.getByRole("button", { name: "Ver mensalidade" }).click();
-      assert.equal(await page.getByRole("link", { name: /Abrir mensalidade no Asaas Sandbox/ })
-        .getAttribute("href"), "https://sandbox.asaas.com/i/mensalidade-teste");
+      const pixPanel = page.getByRole("region", { name: "Pague com Pix" });
+      await pixPanel.getByRole("img", { name: "QR Code Pix desta mensalidade" }).waitFor();
+      assert.equal(await pixPanel.getByLabel("Pix Copia e Cola").inputValue(), pixFixture.payload);
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+      await pixPanel.getByRole("button", { name: "Copiar código Pix" }).click();
+      await pixPanel.getByRole("button", { name: "Código copiado" }).waitFor();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), pixFixture.payload);
+      assert.equal(new URL(page.url()).pathname, "/checkout");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.addScriptTag({ content: axe.source });
+      assert.deepEqual(await page.evaluate(async () => (await axe.run(".pix-checkout")).violations.map(item=>item.id)), []);
+      if (process.env.UI_SCREENSHOTS) await pixPanel.screenshot({path: `${process.env.UI_SCREENSHOTS}/pix-${width}.png`});
+      if (width === 390) {
+        await pixPanel.getByRole("button", { name: "Fechar pagamento Pix" }).click();
+        fixtures.stores[0].onboarding_step = 6;
+        fixtures.subscriptions = [];
+        await page.reload();
+        await page.getByRole("button", { name: "Continuar para pagamento" }).click();
+        await page.getByLabel("Nome para faturamento").fill("Pessoa de teste");
+        await page.getByLabel("CPF ou CNPJ fictício de teste").fill("52998224725");
+        await page.getByRole("button", { name: "Gerar mensalidade de teste" }).click();
+        await pixPanel.waitFor();
+        await page.locator(".my-plan-state").getByText("Aguardando pagamento").waitFor();
+        paymentConfirmed = true;
+        await page.getByText(/Pagamento confirmado! A mensalidade/).waitFor();
+        await page.locator(".my-plan-state").getByText("Ativo").waitFor();
+        fixtures.stores[0].onboarding_step = 7;
+      }
       fixtures.subscriptions[0].hasProvider = false;
       await page.goto(base + "/painel?secao=previa");
       await page.getByRole("heading", { name: "Veja sua loja pelos olhos do cliente" }).waitFor();
