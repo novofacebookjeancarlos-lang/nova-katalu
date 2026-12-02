@@ -8,7 +8,7 @@ export const settingsSchema=z.object({
 }).strict().refine(v=>(!v.paid_enabled||v.metered_enabled||v.text_cents>0&&v.image_cents>0)&&(!v.topups_enabled||v.paid_enabled),{message:"Defina preços positivos antes de habilitar recargas."});
 export type AISettings=z.infer<typeof settingsSchema>;
 export const adminSchema=z.discriminatedUnion("op",[
- z.object({op:z.literal("control_state"),start_on:z.string().date().nullable().optional(),end_on:z.string().date().nullable().optional(),shop:uuid.nullable().optional()}).strict().refine(v=>!v.start_on||!v.end_on||v.start_on<=v.end_on),
+ z.object({op:z.literal("control_state"),start_on:z.string().date().nullable().optional(),end_on:z.string().date().nullable().optional(),shop:uuid.nullable().optional()}).strict(),
  z.object({op:z.literal("control_save"),settings:settingsSchema}).strict(),
  z.object({op:z.literal("control_pilot"),shop:uuid,action:z.enum(["add","remove"])}).strict(),
  z.object({op:z.literal("control_probe")}).strict()
