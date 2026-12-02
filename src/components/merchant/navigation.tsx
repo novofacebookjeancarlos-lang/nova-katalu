@@ -18,9 +18,10 @@ export const sections = [
 ] as const;
 export type Section = (typeof sections)[number]["id"];
 
-export function Workspace({ section, ready, onboardingStep, signOut, children }: {
-  section: Section; ready?: boolean; onboardingStep?: number; signOut?: () => void; children: ReactNode;
+export function Workspace({ section, ready, storefrontHref, onboardingStep, signOut, children }: {
+  section: Section; ready?: boolean; storefrontHref?: string; onboardingStep?: number; signOut?: () => void; children: ReactNode;
 }) {
+  const previewHref = storefrontHref ?? "/painel?secao=previa";
   const [expanded, setExpanded] = useState(false);
   const main = useRef<HTMLElement>(null);
   const closeMenu = () => {
@@ -54,7 +55,11 @@ export function Workspace({ section, ready, onboardingStep, signOut, children }:
             const links = sections.filter(item => (ready || item.id === "visao-geral") && ids.some(id => id === item.id));
             return links.length ? <div className="merchant-nav-group" key={group}>
               <small className="merchant-nav-label">{group}</small>
-              {links.map(({ id, icon: Icon, label }) => <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
+              {links.map(({ id, icon: Icon, label }) => id === "previa"
+                ? <a key={id} href={previewHref} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
+                    <Icon aria-hidden="true" />{label}
+                  </a>
+                : <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
                 activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} activeProps={{ "aria-current": section === id ? "page" : undefined }} onClick={closeMenu}>
                 <Icon aria-hidden="true" />{label}
               </Link>)}
@@ -71,7 +76,11 @@ export function Workspace({ section, ready, onboardingStep, signOut, children }:
     {ready && <nav className="merchant-mobile-nav" aria-label="Navegação rápida">
       {([{ id: "visao-geral", label: "Início", icon: LayoutDashboard }, { id: "produtos", label: "Produtos", icon: Package },
         { id: "pedidos", label: "Pedidos", icon: ShoppingBag }, { id: "previa", label: "Vitrine", icon: Store }] as const)
-        .map(({ id, label, icon: Icon }) => <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
+        .map(({ id, label, icon: Icon }) => id === "previa"
+          ? <a key={id} href={previewHref} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
+              <Icon size={18} aria-hidden="true" />{label}
+            </a>
+          : <Link key={id} to="/painel" search={id === "visao-geral" ? {} : { secao: id }}
           activeOptions={{ exact: true }} aria-current={section === id ? "page" : undefined} onClick={closeMenu}><Icon size={18} aria-hidden="true" />{label}</Link>)}
     </nav>}
     <main ref={main} tabIndex={-1} className="merchant-content">{children}</main>

@@ -85,3 +85,8 @@
 @media(max-width:610px){
   .vt-entry-preview{max-width:none}
 }
+
+.variant-stock-batch { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; margin: .75rem 0 1rem; }
+.variant-stock-batch label { flex: 0 1 12rem; margin: 0; }
+.vt-entry-fields .vt-option { display: flex; align-items: flex-start; gap: .55rem; }
+.vt-entry-fields .vt-option input { flex: none; margin-top: .2rem; }

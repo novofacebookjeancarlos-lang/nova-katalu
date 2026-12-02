@@ -312,6 +312,22 @@ async function ready() {
       await colors.getByRole("button", { name: "Confirmar" }).click();
       await page.getByRole("button", { name: "Gerar combinações" }).click();
       await page.getByRole("heading", { name: /Combinações \(4\)/ }).waitFor();
+      const variantStocks = page.getByRole("spinbutton", { name: /^Estoque de / });
+      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["", "", "", ""]);
+      await page.getByRole("spinbutton", { name: "Estoque por variação" }).fill("12");
+      await page.getByRole("button", { name: "Aplicar estoque a todas" }).click();
+      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["12", "12", "12", "12"]);
+      await variantStocks.first().fill("");
+      assert.equal(await variantStocks.first().inputValue(), "");
+      await editor.getByRole("button", { name: "Preços", exact: true }).click();
+      await page.locator('input[name="price"]').fill("24.90");
+      await page.getByRole("button", { name: "Próximo", exact: true }).click();
+      await page.reload();
+      await page.getByRole("heading", { name: "Novo produto" }).waitFor();
+      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["", "12", "12", "12"]);
+      await editor.getByRole("button", { name: "Preços", exact: true }).click();
+      assert.equal(await page.locator('input[name="price"]').inputValue(), "24.90");
+
       if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
       const active = page.getByRole("navigation", { name: "Operação da loja" }).locator('[aria-current="page"]');
       assert.equal(await active.count(),1);
@@ -457,13 +473,20 @@ async function ready() {
         paymentConfirmed = true;
         await page.getByText(/Pagamento confirmado! A mensalidade/).waitFor();
         await page.locator(".my-plan-state").getByText("Ativo").waitFor();
-        await page.getByRole("link", { name: "Cadastrar produtos no painel" }).click();
+        const nextAfterPayment = page.getByRole("region", { name: "Sua assinatura está ativa" });
+        assert.equal(await nextAfterPayment.getByRole("link", { name: "Criar produto" }).getAttribute("href"), "/painel?secao=produtos&novo=true");
+        await nextAfterPayment.getByRole("link", { name: "Continuar para produtos" }).click();
         await page.getByRole("heading", { name: "Produtos", exact: true }).waitFor();
         fixtures.stores[0].onboarding_step = 7;
       }
       fixtures.subscriptions[0].hasProvider = false;
       await page.goto(base + "/painel?secao=previa");
       await page.getByRole("heading", { name: "Veja sua loja pelos olhos do cliente" }).waitFor();
+      assert.equal(await page.locator('nav[aria-label="Operação da loja"] a').filter({ hasText: "Minha vitrine" })
+        .getAttribute("target"), "_blank");
+      const publicLinks = page.locator('a[href="https://demo-shop.kataluu.com.br/"]');
+      assert.ok(await publicLinks.count() >= 2);
+      for (const link of await publicLinks.all()) assert.equal(await link.getAttribute("target"), "_blank");
       const device = page.getByRole("group", { name: "Largura da visualização" });
       await device.getByRole("button", { name: "Celular" }).click();
       assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "mobile");

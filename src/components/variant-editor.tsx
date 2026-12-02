@@ -37,6 +37,9 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
   const [attributeName, setAttributeName] = useState("");
   const [attributeValues, setAttributeValues] = useState("");
   const [message, setMessage] = useState("");
+  const [batchStock, setBatchStock] = useState("");
+  const batchQuantity = Number(batchStock);
+  const canApplyStock = batchStock !== "" && Number.isInteger(batchQuantity) && batchQuantity >= 0 && batchQuantity <= 2147483647;
 
   function openPicker(next: Axis) {
     setAxis(next);
@@ -90,6 +93,12 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
     onChange(current => current.map(option => option.id === id ? { ...option, ...patch } : option));
   }
 
+  function applyStockToAll() {
+    if (!canApplyStock) return;
+    onChange(current => current.map(option => ({ ...option, stock: batchQuantity })));
+    setMessage(`Estoque aplicado a ${options.length} variações.`);
+  }
+
   return <div className="variant-editor">
     <p>Escolha as opções que você vende e gere uma combinação para cada conjunto.</p>
     <div className="variant-picker-actions">
@@ -123,6 +132,17 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
     </dialog>
     <p role="status">{message}</p>
     {options.length > 0 && <h3>Combinações ({options.length}) · Estoque total: {options.reduce((sum, item) => sum + item.stock, 0)}</h3>}
+    {options.length > 0 && <div className="variant-stock-batch">
+      <label>Estoque por variação <input type="number" min="0" max="2147483647" step="1"
+        value={batchStock} onChange={event => setBatchStock(event.target.value)} onKeyDown={event => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          applyStockToAll();
+        }} /></label>
+      <button type="button" className="kat-outline" disabled={!canApplyStock} onClick={applyStockToAll}>
+        Aplicar estoque a todas
+      </button>
+    </div>}
     {options.length > 0 && <div className="variant-table-wrap" role="region" aria-label="Combinações" tabIndex={0}>
       <table className="variant-table">
         <thead><tr>{["Variação", "Foto", "Estoque", "Preço (R$)", "SKU", "Ações"].map(label =>
@@ -138,7 +158,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
             </div>}
             <MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />
           </td>
-          <td><input aria-label={`Estoque de ${option.label}`} required type="number" min="0" max="2147483647" value={option.stock}
+          <td><input aria-label={`Estoque de ${option.label}`} type="number" min="0" max="2147483647" step="1" value={option.stock || ""}
             onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></td>
           <td><input aria-label={`Preço de ${option.label}`} type="number" min="0" max="21474836.47" step="0.01"
             value={option.price_cents == null ? "" : option.price_cents / 100}

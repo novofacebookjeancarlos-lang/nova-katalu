@@ -41,6 +41,9 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   // continua condicionada ao pagamento confirmado no banco.
   const preparing = !!store && !store.suspended_at && store.onboarding_step <= 6;
   const currentSection = ready ? section : "visao-geral";
+  const storefrontHref = ready && store?.onboarding_step === 7
+    ? storeAddress(store.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)
+    : undefined;
 
   useEffect(() => {
     if (!store || active || store.suspended_at || store.onboarding_step < 6) return;
@@ -57,14 +60,14 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
 
   if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
 
-  return <Workspace section={currentSection} ready={ready} onboardingStep={!ready && store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
+  return <Workspace section={currentSection} ready={ready} storefrontHref={storefrontHref} onboardingStep={!ready && store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
     <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
         <div><small>Meu catálogo</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
       </div>
       <div className="row">
-        {ready && store?.onboarding_step === 7 && <a className="kat-outline" href={storeAddress(store.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
+        {storefrontHref && <a className="kat-outline" href={storefrontHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
       </div>
     </header>
     <div className="merchant-content-inner">

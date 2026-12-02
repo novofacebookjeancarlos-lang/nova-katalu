@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Copy, Eye, EyeOff, Image, Pencil, Plus, Search, Ellipsis } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
@@ -56,7 +57,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   return <section className="vt-catalog vt-product-list">
     <header className="vt-catalog-heading">
       <div><Title>Produtos</Title><p>{products.length} produtos cadastrados</p></div>
-      <button type="button" className="vt-primary" onClick={() => setEditor({})}><Plus aria-hidden="true" /> Novo produto</button>
+      <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
     </header>
     <div className="vt-surface">
     <div className="vt-filter-strip">

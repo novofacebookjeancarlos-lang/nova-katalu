@@ -90,7 +90,7 @@ export function MerchantShipping({db,catalog,update}:{
       <label>CEP de onde os pedidos serão enviados
         <input type="text" inputMode="numeric" maxLength={8} value={origin}
           onChange={event=>setOrigin(event.target.value.replace(/\D/g,"").slice(0,8))}
-          autoComplete="postal-code" placeholder="00000000" disabled={busy}/>
+          autoComplete="postal-code" disabled={busy}/>
       </label>
       <label><input type="checkbox" checked={pickup} disabled={busy}
         onChange={event=>setPickup(event.target.checked)}/> Permitir retirada diretamente na loja</label>

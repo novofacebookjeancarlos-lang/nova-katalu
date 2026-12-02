@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { browserDb } from "../lib/supabase";
@@ -182,12 +182,25 @@ function MerchantPlan() {
           {pix && <PixCheckout key={pix.id + pix.expirationDate} payment={pix} planName={selected?.title}
             busy={busy} onRefresh={() => void loadInvoice()} onClose={() => setPix(null)} />}
           <BillingFeedback message={message} error={error} />
+          {overview.store?.onboardingStep === 6 && subscriptionLabel(overview.subscription) === "Ativo" &&
+            <section className="my-plan-activation" aria-labelledby="billing-next-step">
+              <div className="my-plan-section-heading">
+                <div><h2 id="billing-next-step">Sua assinatura está ativa</h2>
+                  <p>Cadastre seus produtos para publicar a vitrine.</p></div>
+              </div>
+              <div className="my-plan-form-actions">
+                <a href="/painel?secao=produtos" className="my-plan-primary">
+                  Continuar para produtos <ArrowRight size={17} aria-hidden="true" />
+                </a>
+                <a href="/painel?secao=produtos&novo=true" className="my-plan-secondary">
+                  <Plus size={17} aria-hidden="true" /> Criar produto
+                </a>
+              </div>
+            </section>}
           {overview.store ? <CurrentPlan overview={overview} busy={busy} onInvoice={() => void loadInvoice()} /> :
             <section className="my-plan-empty-state"><h2>Comece pelo seu catálogo</h2>
               <p>Configure sua primeira loja antes de contratar um plano.</p>
               <a href="/onboarding" className="my-plan-primary">Criar meu catálogo</a></section>}
-          {overview.store?.onboardingStep === 6 && subscriptionLabel(overview.subscription) === "Ativo" &&
-            <a href="/painel?secao=produtos" className="my-plan-primary">Cadastrar produtos no painel</a>}
           <AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>

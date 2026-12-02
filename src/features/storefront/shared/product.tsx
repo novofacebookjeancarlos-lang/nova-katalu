@@ -63,11 +63,12 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
 }) {
   const [choice, setChoice] = useState(() => (product.variants.find(item => item.stock > 0) ?? product.variants[0])?.id ?? "");
   const [photo, setPhoto] = useState<string>();
-  const [quantity, setQuantity] = useState(1);
+  const [quantityInput, setQuantityInput] = useState("");
   const variant = product.variants.find(item => item.id === choice);
   const image = photo || variant?.photo || product.photos[0];
   const photos = [...new Set([...product.photos, ...product.variants.flatMap(item => item.photo ? [item.photo] : [])])];
   const max = variant?.stock ?? 0;
+  const quantity = Math.min(max || 1, Math.max(1, Math.floor(Number(quantityInput) || 1)));
   const variantLabel = variant?.label && variant.label !== "Padrão" ? ` (${variant.label})` : "";
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}${variantLabel}.`);
 
@@ -95,21 +96,23 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
       <legend>{optionLabel ?? "Variação"}</legend>
       {product.variants.map(item => <label key={item.id} title={item.stock ? undefined : "Sem estoque"}>
         <input type="radio" name={`variant-${product.id}`} checked={choice === item.id} disabled={!item.stock}
-          onChange={() => { setChoice(item.id); setPhoto(undefined); setQuantity(1); }} /><span>{item.label}</span>
+          onChange={() => { setChoice(item.id); setPhoto(undefined); setQuantityInput(""); }} /><span>{item.label}</span>
       </label>)}
     </fieldset>}
     {variant && <p className="vs-availability" role="status">{max ? "Em estoque" : "Esgotado"}</p>}
     {onAdd && <div className="vs-buy-actions">
       {max > 0 && (fitness ? <div className="vs-fitness-quantity">
         <button className="vs-secondary" type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1}
-          onClick={() => setQuantity(current => Math.max(1, current - 1))}><Minus size={16} aria-hidden="true" /></button>
+          onClick={() => setQuantityInput(String(Math.max(1, quantity - 1)))}><Minus size={16} aria-hidden="true" /></button>
         <label>Quantidade
-          <input type="number" min={1} max={max} value={quantity} onChange={event => setQuantity(Math.min(max, Math.max(1, Math.floor(event.target.valueAsNumber || 1))))} />
+          <input type="number" min={1} max={max} value={quantityInput} onChange={event => setQuantityInput(event.target.value)}
+          onBlur={() => { if (quantityInput !== "") setQuantityInput(String(quantity)); }} />
         </label>
         <button className="vs-secondary" type="button" aria-label="Aumentar quantidade" disabled={quantity >= max}
-          onClick={() => setQuantity(current => Math.min(max, current + 1))}><Plus size={16} aria-hidden="true" /></button>
+          onClick={() => setQuantityInput(String(Math.min(max, quantity + 1)))}><Plus size={16} aria-hidden="true" /></button>
       </div> : <label>Quantidade
-        <input type="number" min={1} max={max} value={quantity} onChange={event => setQuantity(Math.min(max, Math.max(1, Math.floor(event.target.valueAsNumber || 1))))} />
+        <input type="number" min={1} max={max} value={quantityInput} onChange={event => setQuantityInput(event.target.value)}
+          onBlur={() => { if (quantityInput !== "") setQuantityInput(String(quantity)); }} />
       </label>)}
       <button className="vs-primary" disabled={!max} type="button" onClick={() => onAdd(choice, quantity)}>
         <ShoppingBag size={18} aria-hidden="true" /> {max ? "Adicionar ao carrinho" : "Indisponível"}
