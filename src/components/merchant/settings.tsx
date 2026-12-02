@@ -28,18 +28,18 @@ export function MerchantSettings({ db, catalog, update, publish }: {
       <p>Organize a aparência da vitrine e os serviços conectados ao seu negócio.</p>
     </header>
     {<MotionTabs label="Áreas de configuração" active={tab}>
-      <button type="button" role="tab" aria-selected={tab === "aparencia"}
+      <button type="button" role="tab" aria-selected={tab === "aparencia"} tabIndex={tab === "aparencia" ? 0 : -1}
         aria-controls="settings-appearance" id="settings-tab-appearance"
         onClick={() => setTab("aparencia")}>
         <Palette size={17} aria-hidden="true" /> Aparência
       </button>
-      <button type="button" role="tab" aria-selected={tab === "configurar"} aria-controls="settings-config" id="settings-tab-config" onClick={()=>setTab("configurar")}><Settings size={17} aria-hidden="true"/> {label}</button>
-      {storefront&&<><button type="button" role="tab" aria-selected={tab === "integracoes"}
+      <button type="button" role="tab" aria-selected={tab === "configurar"} tabIndex={tab === "configurar" ? 0 : -1} aria-controls="settings-config" id="settings-tab-config" onClick={()=>setTab("configurar")}><Settings size={17} aria-hidden="true"/> {label}</button>
+      {storefront&&<><button type="button" role="tab" aria-selected={tab === "integracoes"} tabIndex={tab === "integracoes" ? 0 : -1}
         aria-controls="settings-integrations" id="settings-tab-integrations"
         onClick={() => setTab("integracoes")}>
         <PlugZap size={17} aria-hidden="true" /> Integrações
       </button>
-      <button type="button" role="tab" aria-selected={tab === "frete"}
+      <button type="button" role="tab" aria-selected={tab === "frete"} tabIndex={tab === "frete" ? 0 : -1}
         aria-controls="settings-shipping" id="settings-tab-shipping"
         onClick={() => setTab("frete")}>
         <Truck size={17} aria-hidden="true" /> Frete e retirada
@@ -51,7 +51,7 @@ export function MerchantSettings({ db, catalog, update, publish }: {
     </div>
     <div id="settings-config" role="tabpanel" aria-labelledby="settings-tab-config" hidden={tab!=="configurar"}>
       <div className="store-config-header"><div><h2>{label}</h2><p>Gerencie os pagamentos exibidos, os canais de contato e as informações públicas.</p></div>
-        <RippleButton type="button" disabled={saving} onClick={async()=>{setSaving(true);try{await publish();}finally{setSaving(false);}}}>{saving?"Salvando…":"Salvar configurações"}</RippleButton></div>
+        <RippleButton type="button" disabled={saving} onClick={async()=>{setSaving(true);try{await publish();}finally{setSaving(false);}}}>{saving?<><span className="km-loading-ring" aria-hidden="true"/> Salvando…</>:"Salvar configurações"}</RippleButton></div>
       <FooterSettingsEditor catalogMode={!storefront} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>
     </div>
     {storefront && <div id="settings-integrations" role="tabpanel"

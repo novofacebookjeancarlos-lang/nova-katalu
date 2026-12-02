@@ -17,22 +17,22 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
       <p>Selecione os meios que sua loja aceita. As logos são exibidas automaticamente no rodapé após salvar.</p>
       <MotionSwitch checked={pix} onChange={enabled=>togglePix(enabled)}>
         
-        <span><strong>Pix</strong><small>Exibir a marca do Pix</small></span>
+        <img src={brandAsset("pix")} alt="" width={50} height={32}/><span><strong>Pix</strong><small>Exibir a marca do Pix</small></span>
       </MotionSwitch>
       <MotionSwitch checked={card} onChange={enabled=>toggleCard(enabled)}>
         <span><strong>Cartão</strong><small>Exibir as bandeiras de cartão no rodapé</small></span>
       </MotionSwitch>
       {card&&<><div className="store-config-card-marks">{cardPaymentNames.map(name=><img key={name} src={brandAsset(name)} alt={paymentLabels[name]} title={paymentLabels[name]}/>)}</div>
         {!cardPaymentNames.every(name=>payments.includes(name))&&<button type="button" className="appearance-quiet" onClick={()=>toggleCard(true)}>Exibir todas as bandeiras de cartão</button>}</>}
-      {catalogMode&&<label className="store-payment-choice"><input type="checkbox" checked={current.cashPayment===true} onChange={e=>patch({cashPayment:e.target.checked})}/><span><strong>Dinheiro</strong><small>Permitir pagamento em espécie e solicitação de troco</small></span></label>}
+      {catalogMode&&<MotionSwitch checked={current.cashPayment===true} onChange={enabled=>patch({cashPayment:enabled})}><span><strong>Dinheiro</strong><small>Permitir pagamento em espécie e solicitação de troco</small></span></MotionSwitch>}
       <p className="store-config-note">{catalogMode?"As opções selecionadas aparecem na sacola e no rodapé. O pagamento é combinado com a loja pelo WhatsApp.":"Esta seleção informa os meios aceitos na vitrine. Na loja virtual, os pagamentos disponíveis no checkout dependem da sua integração."}</p>
     </section>
     {catalogMode&&<section className="appearance-card"><h2>Entrega e retirada</h2><p>Escolha como os clientes poderão receber os pedidos.</p>
-      <label className="store-payment-choice"><input type="checkbox" checked={current.delivery!==false} onChange={e=>patch({delivery:e.target.checked})}/><span><strong>Entrega</strong><small>Solicitar endereço completo do comprador</small></span></label>
-      <label className="store-payment-choice"><input type="checkbox" checked={current.pickup!==false} onChange={e=>patch({pickup:e.target.checked})}/><span><strong>Retirada na loja</strong><small>Não solicitar endereço do comprador</small></span></label>
+      <MotionSwitch checked={current.delivery!==false} onChange={enabled=>patch({delivery:enabled})}><span><strong>Entrega</strong><small>Solicitar endereço completo do comprador</small></span></MotionSwitch>
+      <MotionSwitch checked={current.pickup!==false} onChange={enabled=>patch({pickup:enabled})}><span><strong>Retirada na loja</strong><small>Não solicitar endereço do comprador</small></span></MotionSwitch>
       {current.pickup!==false&&<label>Endereço de retirada<input maxLength={500} value={current.pickupAddress??""} placeholder={current.address||"Endereço da loja"} onChange={e=>patch({pickupAddress:e.target.value})}/></label>}
       {current.delivery!==false&&<div className="store-delivery-fee">
-        <label className="store-payment-choice"><input type="checkbox" checked={current.chargeDelivery===true} onChange={e=>patch({chargeDelivery:e.target.checked})}/><span><strong>Cobrar taxa de entrega</strong><small>Acrescentar uma taxa fixa ao pedido quando o cliente escolher entrega.</small></span></label>
+        <MotionSwitch checked={current.chargeDelivery===true} onChange={enabled=>patch({chargeDelivery:enabled})}><span><strong>Cobrar taxa de entrega</strong><small>Acrescentar uma taxa fixa ao pedido quando o cliente escolher entrega.</small></span></MotionSwitch>
         {current.chargeDelivery&&<label>Valor da taxa (R$)<input type="number" min="0" max="999999.99" step="0.01" inputMode="decimal" value={current.deliveryFeeCents===undefined?"":current.deliveryFeeCents/100} onChange={e=>{const v=e.target.value;const cents=Math.round(Number(v)*100);if(v==="")patch({deliveryFeeCents:undefined});else if(Number.isSafeInteger(cents)&&cents>=0&&cents<=99999999)patch({deliveryFeeCents:cents});}} placeholder="0,00"/></label>}
         <p className="store-config-note">{current.chargeDelivery?"A taxa é somada automaticamente ao total e ao cálculo do troco.":"Entrega sem cobrança de taxa."} Retirada na loja não tem taxa.</p>
       </div>}
