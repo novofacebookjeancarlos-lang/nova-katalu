@@ -108,6 +108,24 @@ function MerchantPlan() {
     } finally { setChanging(false); }
   }
 
+  async function regularizeExistingStore() {
+    if (!db || !overview?.store || busy) return;
+    setBusy(true); setError(false); setMessage("");
+    try {
+      const { error: rpcError } = await db.rpc("prepare_unlinked_store_for_payment", {
+        shop: overview.store.id,
+      });
+      if (rpcError) throw rpcError;
+      setMessage("Cadastro regularizado. Agora você pode emitir sua primeira mensalidade real.");
+      await reload(true);
+    } catch {
+      setError(true);
+      setMessage("Não foi possível regularizar esta assinatura. Se já há cobrança, solicite conciliação ao suporte.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function loadInvoice() {
     if (busy) return;
     setBusy(true);
@@ -172,6 +190,18 @@ function MerchantPlan() {
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>
           </p>}
+          {!!overview.store && overview.store.onboardingStep >= 6 &&
+            overview.sandbox === false && overview.subscription &&
+            !overview.subscription.hasProvider &&
+            (overview.subscription.status === "active" || overview.subscription.status === "suspended") &&
+            <section className="my-plan-guidance">
+              <h2>Regularizar cadastro para pagamento real</h2>
+              <p>Seu cadastro anterior não possui uma mensalidade vinculada ao Asaas.
+                Os produtos serão preservados; não haverá acesso liberado até o pagamento ser confirmado.</p>
+              <button type="button" disabled={busy} onClick={() => void regularizeExistingStore()}>
+                {busy ? "Conferindo…" : "Regularizar e contratar"}
+              </button>
+            </section>}
           {canStart && !pix && <BillingSignup name={billingName} onName={setBillingName}
             busy={busy} sandbox={overview.sandbox} onSubmit={event => void startBilling(event)} />}
           <BillingHistory overview={overview} />

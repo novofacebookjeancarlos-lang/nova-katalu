@@ -268,6 +268,21 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     "reais não incluem vigência ou cobranças de Sandbox");
   assert.deepEqual((await db.query("select * from control_charges()")).rows,[],
     "transações de teste não aparecem como cobrança real");
+  // Loja legada sem pagamento real pode voltar ao checkout, sem apagar produtos.
+  await db.exec("reset role");
+  await db.query("update stores set sales_mode='catalog' where id=$1",[second]);
+  await db.query("insert into subscriptions(store_id,status,paid_until,provider_environment) values($1,'active',(now() at time zone 'America/Sao_Paulo')::date+10,'sandbox')",[second]);
+  await db.exec("set role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+  await assert.rejects(db.query("select prepare_unlinked_store_for_payment($1)",[second]),/privilege/i);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  await db.query("select prepare_unlinked_store_for_payment($1)",[second]);
+  const regularized=(await db.query("select status,paid_until,provider_environment from subscriptions where store_id=$1",[second])).rows[0];
+  assert.equal(regularized.status,"pending");
+  assert.equal(regularized.paid_until,null);
+  assert.equal(regularized.provider_environment,"production");
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[second])).rows[0].paid,false);
+  await db.exec("reset role");
   await db.exec("reset role");
   await db.close();
 });
