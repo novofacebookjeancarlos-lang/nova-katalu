@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { BrandLink } from "../brand-link";
 import "./navigation-shell.css";
+import { AdminShell } from "../../ui/vitrina/admin-shell";
 
 export const sections = [
   { id: "visao-geral", label: "Visão geral", icon: LayoutDashboard },
@@ -28,6 +29,9 @@ export function Workspace({ section, ready, storefrontHref, onboardingStep, sign
     if (expanded) main.current?.focus();
     setExpanded(false);
   };
+  if(onboardingStep===undefined) return <AdminShell kind="merchant" title={sections.find(item=>item.id===section)?.label??"Visão geral"}
+ navigation={<nav aria-label="Operação da loja">{([["Início",["visao-geral"]],["Vendas",["pedidos","clientes","faturamento"]],["Catálogo",["produtos","categorias","estoque","importar"]],["Minha loja",["configuracao","previa"]]] as const).map(([group,ids])=><div className="ka-group" key={group}><span className="ka-label">{group}</span>{sections.filter(item=>(ready||item.id==="visao-geral")&&ids.some(id=>id===item.id)).map(({id,label,icon:Icon})=>id==="previa"?<a key={id} href={previewHref} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}><Icon aria-hidden="true"/><span className="ka-text">{label}</span></a>:<Link key={id} to="/painel" search={id==="visao-geral"?{}:{secao:id}} activeOptions={{exact:true}} aria-current={section===id?"page":undefined} activeProps={{"aria-current":section===id?"page":undefined}} title={label} aria-label={label}><Icon aria-hidden="true"/><span className="ka-text">{label}</span></Link>)}</div>)}</nav>}
+ account={<nav aria-label="Conta"><a href="/checkout" aria-label="Meu plano" title="Meu plano"><CreditCard aria-hidden="true"/><span className="ka-text">Meu plano</span></a><a href="/conta" aria-label="Minha conta" title="Minha conta"><UserRound aria-hidden="true"/><span className="ka-text">Minha conta</span></a>{signOut&&<button type="button" aria-label="Sair da conta" title="Sair da conta" onClick={signOut}><LogOut aria-hidden="true"/><span className="ka-text">Sair da conta</span></button>}</nav>}><div className="merchant-content">{children}</div></AdminShell>;
   return <div className="merchant-workspace" data-onboarding={onboardingStep !== undefined && onboardingStep < 7}>
     <aside className="merchant-sidebar">
       <div className="merchant-sidebar-header">

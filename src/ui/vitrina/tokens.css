@@ -1,15 +1,17 @@
 :root {
+  --vt-font:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --vt-motion:180ms cubic-bezier(.2,.8,.2,1);
   /* Core palette derived from the approved Remote onboarding references */
-  --vt-ink:#18243a;
-  --vt-muted:#4d5c72;
+  --vt-ink:#15191f;
+  --vt-muted:#58626f;
   --vt-subtle:#596a7d;
-  --vt-blue:#254dcc;
+  --vt-blue:#245edb;
   --vt-blue-hover:#183eae;
   --vt-blue-tint:#edf2ff;
   --vt-rail:#173c98;
   --vt-surface:#ffffff;
   --vt-canvas:#f3f5f9;
-  --vt-line:#e0e6f0;
+  --vt-line:#dce3ec;
   --vt-line-strong:#b7c4d6;
   --vt-focus:#214bc7;
   --vt-success:#226842;

@@ -9,6 +9,7 @@ import { Charges, History, Overview } from "./views";
 import { DesignSystem } from "./design-system";
 import { ControlMfa } from "./mfa";
 import "./control.css";
+import { AdminShell } from "../../ui/vitrina/admin-shell";
 
 export const controlSections = {
   resumo: { title: "Visão geral", icon: LayoutDashboard },
@@ -70,38 +71,9 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
   if (data === undefined) return <main className="control-gate"><BrandLink /><p role="status">Verificando acesso administrativo…</p></main>;
   if (data === null) return <ControlNotAuthorized db={db} />;
 
-  return <main className="control-workspace">
-    <aside className="control-sidebar" aria-label="Navegação do Control">
-      <div className="control-global">
-        <div className="control-brand-line"><BrandLink href="/control" className="control-brand-link" /><span>Control</span></div>
-      </div>
-      <div className="control-nav-caption">Administração</div>
-      <nav className="control-sections" aria-label="Áreas administrativas">
-        {(Object.entries(controlSections) as [ControlSection, (typeof controlSections)[ControlSection]][]).map(([id, { title, icon: Icon }]) =>
-          <a href={id === "resumo" ? "/control" : `/control?secao=${id}`} key={id} aria-current={section === id ? "page" : undefined}>
-            <Icon size={18} aria-hidden="true" /><span>{title}</span>
-          </a>)}
-      </nav>
-      <div className="control-sidebar-footer">
-        <a href="/acesso?admin=true" onClick={event => { event.preventDefault(); void db.auth.signOut().then(() => window.location.replace("/acesso?admin=true")); }}><LogOut size={17} aria-hidden="true" /> Sair do Control</a>
-        <span><ShieldCheck size={15} aria-hidden="true" /> Acesso administrativo</span>
-      </div>
-    </aside>
-    <div className="control-main">
-      <header className="control-topbar">
-        <div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div>
-        <span><ShieldCheck size={17} aria-hidden="true" /> Ambiente administrativo</span>
-      </header>
-      <div className="control-stage">
-        <p role="status" className="control-notice">{notice}</p>
-        {section === "resumo" && <Overview {...data} />}
-        {section === "lojas" && <StoreRegistry stores={data.stores} changeStatus={changeStatus} />}
-        {section === "cobrancas" && <Charges {...data} />}
-        {section === "auditoria" && <History {...data} />}
-        {section === "componentes" && <DesignSystem />}
-      </div>
-    </div>
-  </main>;
+  return <AdminShell kind="control" title={controlSections[section].title} navigation={<nav aria-label="Áreas administrativas"><div className="ka-group"><span className="ka-label">Administração</span>{(Object.entries(controlSections) as [ControlSection,(typeof controlSections)[ControlSection]][]).map(([id,{title,icon:Icon}])=><a href={id==="resumo"?"/control":"/control?secao="+id} key={id} aria-current={section===id?"page":undefined} aria-label={title} title={title}><Icon aria-hidden="true"/><span className="ka-text">{title}</span></a>)}</div></nav>}
+ account={<nav aria-label="Conta administrativa"><a href="/acesso?admin=true" aria-label="Sair do Control" onClick={event=>{event.preventDefault();void db.auth.signOut().then(()=>window.location.replace("/acesso?admin=true"));}}><LogOut aria-hidden="true"/><span className="ka-text">Sair do Control</span></a></nav>}>
+ <div className="control-main"><header className="control-topbar"><div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div><span><ShieldCheck size={17} aria-hidden="true"/> Acesso administrativo</span></header><div className="control-stage"><p role="status" className="control-notice">{notice}</p>{section==="resumo"&&<Overview {...data}/>} {section==="lojas"&&<StoreRegistry stores={data.stores} changeStatus={changeStatus}/>} {section==="cobrancas"&&<Charges {...data}/>} {section==="auditoria"&&<History {...data}/>} {section==="componentes"&&<DesignSystem/>}</div></div></AdminShell>;
 }
 
 function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
