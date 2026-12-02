@@ -10,6 +10,8 @@ import { whatsappContact } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
 import { Back, SegmentCard, SegmentDetail, type Segment } from "./products";
 import "./segments.css";
+import { BannerCarousel } from "../../shared/banner-carousel";
+import { getBanners } from "../../config/banners";
 type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onOpenBag?:()=>void;cartCount?:number;preview?:boolean};
 const presets:Record<Segment,{search:string;title:string;categoryTitle:string}> = {
   geral:{search:"O que você está procurando?",title:"Escolhas para você",categoryTitle:"Compre por departamento"},
@@ -57,7 +59,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
       return <button key={name} type="button" aria-label={"Ver categoria "+name} onClick={()=>chooseCategory(name)}>{src&&<img src={src} alt="" loading="lazy"/>}<span>{name}<ArrowRight size={16}/></span></button>;
     })}</div></section>;
   const banner=enabled("banner")&&!browsing&&<section className="seg-banner" data-store-banner>
-    {theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><img src={theme.banner} alt={theme.headline||theme.name} fetchPriority="high"/></a>:<div className="seg-banner-fallback"><h1>{theme.headline||theme.name}</h1>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
+    {Array.isArray(theme.banners) && getBanners(theme).length ? <BannerCarousel urls={getBanners(theme)} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><img src={theme.banner} alt={theme.headline||theme.name} fetchPriority="high"/></a>:<div className="seg-banner-fallback"><h1>{theme.headline||theme.name}</h1>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
   </section>;
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
     <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||preset.title}</h2><span role="status" data-store-count>{results.length} produtos</span></div>

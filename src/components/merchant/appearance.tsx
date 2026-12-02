@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Eye, Image, LayoutGrid, Palette, Store, Upload } from "lucide-react";
 import { defaultTheme, type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
+import { BannerManager } from "./banner-manager";
 import "./appearance.css";
 
 export function Appearance({ db, catalog, update, publish }: {
@@ -42,23 +43,17 @@ export function Appearance({ db, catalog, update, publish }: {
           <ThemePicker theme={theme} update={update} catalog={catalog} />
         </section>
         <section className="appearance-card">
-          <h2><Image aria-hidden="true" /> Logo e banner</h2>
+          <h2><Image aria-hidden="true" /> Logo e banners</h2>
           <p>Imagens exibidas no topo da vitrine.</p>
-          <div className="appearance-media">
-            {(["logo", "banner"] as const).map(area => <div key={area} className="appearance-upload" data-area={area}>
-              <div className="appearance-image">
-                {theme[area] ? <img src={theme[area]} alt={area === "logo" ? "Logo atual" : "Banner atual"} /> :
-                  <Image size={24} aria-hidden="true" />}
-              </div>
-              <MediaField db={db} shop={catalog.id} area={area === "logo" ? "logo" : "product"}
-                label={<><Upload size={16} aria-hidden="true" /> {area === "logo" ? "Enviar logo" : "Enviar banner"}</>}
-                onUploadChange={busy => updateUpload(area, busy)}
-                onUploaded={([url]) => update({ [area]: url })} />
-              {theme[area] && <button className="appearance-quiet" type="button" onClick={() => update({ [area]: undefined })}>
-                Remover {area}
-              </button>}
-            </div>)}
+          <div className="appearance-upload" data-area="logo">
+            <div className="appearance-image">{theme.logo ? <img src={theme.logo} alt="Logo atual" /> : <Image size={24} aria-hidden="true" />}</div>
+            <MediaField db={db} shop={catalog.id} area="logo"
+              label={<><Upload size={16} aria-hidden="true" /> Enviar logo</>}
+              onUploadChange={busy => updateUpload("logo", busy)}
+              onUploaded={([url]) => update({ logo: url })} />
+            {theme.logo && <button className="appearance-quiet" type="button" onClick={() => update({ logo: undefined })}>Remover logo</button>}
           </div>
+          <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy => updateUpload("banners", busy)} />
         </section>
         <section className="appearance-card">
           <h2><Palette aria-hidden="true" /> Cor de destaque</h2>
