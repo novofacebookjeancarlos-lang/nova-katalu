@@ -119,7 +119,17 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <OnboardingFinish salesMode={salesMode} saving={savingStep || savingMode}
         onEdit={() => void saveTheme(5)} onUseCatalog={() => void chooseMode("catalog")} />
     </div>}
-    {panelOpen && section === "ia" && <AIWorkspace db={db} shop={store.id} onApplied={refresh}/>}
+    {panelOpen && section === "ia" && <AIWorkspace db={db} shop={store.id} onApplied={async purpose=>{
+        if(purpose==="banner"){
+          const fresh=await db.from("stores").select("draft,onboarding_step").eq("id",store.id).single();
+          if(!fresh.error&&fresh.data){
+            const persisted:Theme={...defaultTheme,...fresh.data.draft,layoutId:getThemeId(fresh.data.draft?.layoutId)};
+            setTheme(current=>({...current,banners:persisted.banners,banner:persisted.banner}));
+            onSaved(persisted,fresh.data.onboarding_step);
+          }else setStatus("O banner foi aplicado. Recarregue o painel antes de salvar a aparência.");
+        }
+        await refresh();
+      }}/>} 
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
     {panelOpen && section === "produtos" && <>
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}

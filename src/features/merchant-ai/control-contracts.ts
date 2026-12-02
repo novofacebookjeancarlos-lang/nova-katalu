@@ -1,5 +1,5 @@
 import {z} from "zod";
-import {uuid} from "./contracts";
+import {uuid} from "./contracts.ts";
 const integer=(min:number,max:number)=>z.number().int().min(min).max(max);
 export const settingsSchema=z.object({
  enabled:z.boolean(),paid_enabled:z.boolean(),topups_enabled:z.boolean(),pilot_only:z.boolean(),

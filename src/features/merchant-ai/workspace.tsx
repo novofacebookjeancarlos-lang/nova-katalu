@@ -29,7 +29,7 @@ function ProposalCard({proposal,applied,busy,onConfirm}:{proposal:Proposal;appli
   {applied?<p className="ai-success"><CheckCircle2 size={17}/> Cadastro concluído.</p>:<><p>Confira os dados. Nada será cadastrado sem sua confirmação.</p><RippleButton type="button" disabled={busy} onClick={onConfirm}>{product?"Confirmar cadastro do produto oculto":"Confirmar criação da categoria"}</RippleButton></>}
  </section>;
 }
-export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;onApplied:()=>void|Promise<void>}){
+export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;onApplied:(purpose?:Purpose)=>void|Promise<void>}){
  const [data,setData]=useState<WorkspaceState>(),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [mode,setMode]=useState<Mode>("assistant"),[purpose,setPurpose]=useState<Purpose>("banner");
  const [conversation,setConversation]=useState<string>(()=>crypto.randomUUID());
@@ -62,7 +62,7 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
  async function applyImage(t:Turn,target:string){
   if(running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setError("");
-  try{setData(await call(db,{op:"apply_image",shop,id:t.id,target}));await onApplied();}
+  try{setData(await call(db,{op:"apply_image",shop,id:t.id,target}));await onApplied(t.purpose);}
   catch(e){setError(userErrorMessage(e,"Não foi possível aplicar a imagem. Confira o destino."));}
   finally{running.current=false;setBusy(false);}
  }

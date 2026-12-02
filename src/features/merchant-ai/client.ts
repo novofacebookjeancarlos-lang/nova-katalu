@@ -25,6 +25,10 @@ export async function aiRequest<T>(db:SupabaseClient,body:object):Promise<T>{
    "Valor da recarga inválido.":"Valor da recarga inválido.",
    "Recarga em conciliação. Atualize antes de tentar outra.":"Recarga em conciliação. Atualize antes de tentar outra.",
    "Recarga indisponível ou em conciliação. Atualize o saldo.":"Recarga indisponível ou em conciliação. Atualize o saldo.",
+   "Limite de banners atingido. Remova um banner antes de aplicar.":"Limite de banners atingido. Remova um banner antes de aplicar.",
+   "Produto indisponível ou limite de fotos atingido.":"Produto indisponível ou limite de fotos atingido.",
+   "Imagem ou destino indisponível.":"Imagem ou destino indisponível.",
+   "Não foi possível armazenar a imagem.":"Não foi possível armazenar a imagem.",
    "Chave OpenAI não configurada.":"Chave OpenAI não configurada.",
    "Configuração de IA indisponível. Confira as migrações.":"Configuração de IA indisponível. Confira as migrações.",
  }, "Não foi possível concluir a solicitação na Katálu IA. Tente novamente.");
