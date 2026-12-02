@@ -31,10 +31,6 @@
 .kl-desktop img,.kl-phone img { width:100%; height:auto; display:block; }
 .kl-phone { position:absolute; width:28%; right:0; bottom:0; border:5px solid #292040; background:#eee; border-radius:1rem; overflow:hidden; box-shadow:0 18px 32px #13092572; }
 .kl-live { position:absolute; left:7%; bottom:10%; display:flex; align-items:center; gap:.35rem; padding:.5rem .7rem; color:#252250; background:var(--kl-mint); border-radius:.6rem; font-size:.83rem; font-weight:750; box-shadow:0 9px 25px #1b12394d; }
-.kl-segments { overflow:hidden; border-bottom:1px solid #dfd6ee; background:#f0e9fc; padding:1.05rem 0; }
-.kl-segments-inner { display:flex; width:max-content; }
-.kl-segments-inner > div { display:flex; gap:0; }
-.kl-segments span { color:#51377b; font-size:.92rem; font-weight:700; white-space:nowrap; padding-inline:clamp(1.25rem,4vw,4rem); border-inline-end:1px solid #cfc0e6; }
 .kl-section { padding-block:clamp(3.4rem,8vw,7rem); }
 .kl-section-intro { max-width:47rem; margin-bottom:clamp(1.75rem,4vw,3rem); }
 .kl-section-intro h2,.kl-ending h2 { font-size:clamp(2rem,4.25vw,4.15rem); line-height:1.06; letter-spacing:-.052em; margin:0; }
@@ -111,7 +107,6 @@
   .kl-ending { align-items:flex-start; flex-direction:column; }
   .kl-faq .kl-section-intro { margin-bottom:0; }
 }
-.kl-segments { position:relative; }
 .kl-pause { position:absolute; right:0; top:0; bottom:0; width:3.1rem; display:grid; place-items:center; background:#e4daf5; color:#362254; border-radius:0; padding:0; }
 .kl-pause:focus-visible { outline-offset:-4px; }
 .kl-plan-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0 .65rem; }
