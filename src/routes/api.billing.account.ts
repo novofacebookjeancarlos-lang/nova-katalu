@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { adminDb, asaas } from "../lib/asaas.server";
+import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 import { betaAllowsAccess } from "../features/platform-subscription/access-status";
+import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 import {
   findRenewalInvoice, safeAsaasInvoiceUrl, type BillingOverview,
   type PlanOption, type RemoteInvoice,
@@ -35,6 +36,8 @@ export const Route = createFileRoute("/api/billing/account")({
     if (!token) return reply(401, { message: "Entre na sua conta." });
     try {
       const db = adminDb();
+      const mode = asaasEnvironment();
+      await assertBillingEnvironment(db,mode);
       const { data: auth, error: authError } = await db.auth.getUser(token);
       if (authError || !auth.user) return reply(401, { message: "Sessão expirada. Entre novamente." });
       const { data: store, error: storeError } = await db.from("stores")
@@ -42,10 +45,10 @@ export const Route = createFileRoute("/api/billing/account")({
         .limit(1).maybeSingle();
       if (storeError) throw storeError;
       if (!store) return reply(200, {
-        store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), beta: null, sandbox: true,
+        store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), beta: null, sandbox: mode === "sandbox",
       } satisfies BillingOverview);
       const { data: subscription, error: subError } = await db.from("subscriptions")
-        .select("status,paid_until,monthly_cents,provider_id,canceled_at")
+        .select("status,paid_until,monthly_cents,provider_id,canceled_at,provider_environment")
         .eq("store_id", store.id).maybeSingle();
       if (subError) throw subError;
       const [history, unpaid, betaGrant] = await Promise.all([
@@ -62,8 +65,9 @@ export const Route = createFileRoute("/api/billing/account")({
       const summary: BillingOverview = {
         store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
         subscription: subscription ? {
-          status: subscription.status, paidUntil: subscription.paid_until,
+          status: subscription.provider_id && subscription.provider_environment !== mode ? "suspended" : subscription.status, paidUntil: subscription.paid_until,
           monthlyCents: subscription.monthly_cents, hasProvider: !!subscription.provider_id,
+          environmentMismatch: !!subscription.provider_id && subscription.provider_environment !== mode,
         } : null,
         pendingCharge: unpaid.data?.[0] ? {
           dueOn: unpaid.data[0].due_on, status: unpaid.data[0].status,
@@ -74,11 +78,13 @@ export const Route = createFileRoute("/api/billing/account")({
         })),
         plans: plans(),
         beta: betaGrant.data ? { active: betaAllowsAccess(betaGrant.data), validUntil: betaGrant.data.valid_until, revoked: !!betaGrant.data.revoked_at } : null,
-        sandbox: true,
+        sandbox: mode === "sandbox",
       };
       if (new URL(request.url).searchParams.get("invoice") !== "1") return reply(200, summary);
       if (subscription?.status === "canceled")
         return reply(409, { message: "Assinatura cancelada. Consulte suporte para reativação." });
+      if (subscription?.provider_id && subscription.provider_environment !== mode)
+        return reply(409, { message: "Assinatura de outro ambiente financeiro. Contate o suporte para regularização." });
       if (!subscription?.provider_id) return reply(200, {
         invoice: null, message: "Ainda não existe cobrança recorrente vinculada a esta loja.",
       });
@@ -98,9 +104,9 @@ export const Route = createFileRoute("/api/billing/account")({
           if (!payment) return reply(200, {
             invoice: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas.",
           });
-          const invoice = safeAsaasInvoiceUrl(payment.invoiceUrl);
+          const invoice = safeAsaasInvoiceUrl(payment.invoiceUrl, mode);
           if (!invoice) return reply(503, { message: "O link da cobrança ainda não está disponível. Consulte novamente." });
-          return reply(200, { invoice, dueOn: payment.dueDate, message: "Mensalidade disponível para pagamento no Asaas Sandbox." });
+          return reply(200, { invoice, dueOn: payment.dueDate, message: mode === "sandbox" ? "Mensalidade de teste disponível no Asaas Sandbox." : "Mensalidade disponível para pagamento no Asaas." });
         }
       }
       return reply(503, { message: "Não foi possível verificar todas as mensalidades. Tente novamente." });
