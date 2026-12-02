@@ -87,3 +87,39 @@
 @media (prefers-reduced-motion:reduce) { .theme :global(.vs-tile) { transition:none; } }
 
 /* Trigger automatic Cloudflare deployment. */
+
+/* Explicit grid tracks prevent intrinsic image dimensions from overflowing the frame. */
+.theme.theme { font-family:Arial,Helvetica,sans-serif; --vs-text:#222; }
+.theme.theme :global(.vs-top) { background:#1597c6; min-height:66px; padding-block:10px; }
+.theme.theme :global(.vs-brand) { font-family:Arial,sans-serif; font-size:28px; }
+.theme.theme :global(.vs-navigation) { margin:0; }
+.theme.theme :global(.vs-filters button) { min-height:40px; font-family:Arial,sans-serif; font-weight:500; }
+.theme.theme :global(.vs-wrap) { box-sizing:border-box; width:100%; min-width:0; }
+.theme.theme :global(.vs-discovery) { padding-inline:clamp(12px,2cqi,32px); }
+.theme.theme :global(.vs-products) { gap:10px; align-items:stretch; }
+.theme.theme :global(.vs-tile) { border:1px solid #d5d5d5; border-radius:2px; background:#fff; box-shadow:0 1px 4px #0000000b; }
+.theme.theme :global(.vs-tile-image .vs-media) { display:block; position:relative; width:100%; aspect-ratio:1/1; border-radius:0; background:#fff; }
+.theme.theme :global(.vs-tile-image .vs-media img) { position:absolute; inset:0; width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain; padding:8px; }
+.theme.theme :global(.vs-tile .vs-badge.vs-badge-offer) { background:#ff5800; color:white; border-radius:0 0 4px 0; padding:5px 12px; font-size:14px; }
+.theme.theme :global(.vs-fitness-card-category) { background:#942426; font-size:12px; line-height:20px; padding:0 5px; }
+.theme.theme :global(.vs-tile-body) { padding:12px 15px 15px; gap:7px; }
+.theme.theme :global(.vs-tile-body h3) { font-family:Arial,sans-serif; font-size:15px; font-weight:400; min-height:40px; line-height:20px; margin:0; }
+.theme.theme :global(.vs-tile .vs-price) { gap:6px; }
+.theme.theme :global(.vs-tile .vs-price strong) { color:#218323; font-size:clamp(19px,2cqi,26px); font-weight:800; line-height:1.15; }
+.theme.theme :global(.vs-tile .vs-payment) { font-size:13px; line-height:1.35; color:#333; }
+.theme.theme :global(.vs-tile .vs-actions) { padding-top:10px; }
+.theme.theme :global(.vs-tile .vs-actions .vs-option-action),.theme.theme :global(.vs-tile .vs-actions .vs-cart-action) { background:#218323; color:white; border:0; border-radius:3px; min-height:44px; font-size:14px; font-weight:800; }
+.theme.theme :global(.vs-detail) { width:100%; max-width:1100px; box-sizing:border-box; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:28px; }
+.theme.theme :global(.vs-gallery) { min-width:0; width:100%; }
+.theme.theme :global(.vs-detail .vs-gallery > .vs-media) { display:block; position:relative; width:100%; height:clamp(260px,34cqi,460px); max-height:none; aspect-ratio:auto; box-sizing:border-box; overflow:hidden; background:#fff; }
+.theme.theme :global(.vs-detail .vs-gallery > .vs-media > img) { position:absolute; inset:0; display:block; width:100%; height:100%; min-width:0; min-height:0; max-width:100%; max-height:100%; object-fit:contain; object-position:center; padding:12px; box-sizing:border-box; }
+.purchase { min-width:0; box-sizing:border-box; }
+.purchase :global(.vs-buy-actions) { display:grid; grid-template-columns:minmax(0,1fr); }
+.purchase :global(.vs-buy-actions .vs-primary) { width:100%; min-width:0; }
+@container vs (max-width:720px) {
+ .theme.theme :global(.vs-detail) { grid-template-columns:minmax(0,1fr); gap:16px; }
+ .theme.theme :global(.vs-detail .vs-gallery > .vs-media) { height:clamp(240px,80cqi,380px); }
+ .theme.theme :global(.vs-tile-body) { padding:8px; }
+ .theme.theme :global(.vs-tile-body h3) { font-size:13px; }
+ .theme.theme :global(.vs-tile .vs-payment) { font-size:11px; }
+}
