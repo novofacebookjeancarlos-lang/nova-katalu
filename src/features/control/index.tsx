@@ -8,6 +8,8 @@ import { StoreRegistry } from "./stores";
 import { History, Overview } from "./views";
 import { DesignSystem } from "./design-system";
 import { ControlLogin } from "./login";
+import {ControlAccessShell} from "./access-shell";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { ControlCode } from "./access-code";
 import { PlatformInsights } from "./insights";
 import { Finance } from "./finance";
@@ -103,16 +105,14 @@ function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
       setBusy(false);
     }
   }
-  return <main className="control-gate"><BrandLink />
-    <h1>Acesso reservado a administradores</h1>
-    <p>Somente o responsável cadastrado pela plataforma pode administrar lojas e cobranças.</p>
-    <button type="button" disabled={busy} onClick={() => void initialize()}>
+  return <ControlAccessShell title="Acesso reservado a administradores" description="Somente o responsável cadastrado pela plataforma pode administrar lojas e cobranças." step="restricted"><div className="ca-form">
+    <RippleButton className="ca-submit" type="button" disabled={busy} onClick={() => void initialize()}>
       {busy ? "Verificando…" : "Inicializar como responsável da plataforma"}
-    </button>
-    {message && <p role="alert">{message}</p>}
+    </RippleButton>
+    {message && <p className="ca-feedback" role="alert">{message}</p>}
     <a href="/control" onClick={event => {
       event.preventDefault();
       void db.auth.signOut({ scope: "local" }).then(() => window.location.replace("/control"));
     }}>Trocar conta administrativa</a>
-  </main>;
+  </div></ControlAccessShell>;
 }

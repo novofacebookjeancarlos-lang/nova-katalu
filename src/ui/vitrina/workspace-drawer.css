@@ -15,7 +15,7 @@
 .catalog-drawer .vt-danger { background:var(--vt-danger); }
 .catalog-drawer button:disabled { opacity:.55; }
 .catalog-drawer :is(button,input,select):focus-visible { outline:2px solid var(--vt-focus);outline-offset:2px; }
-@keyframes catalog-drawer-in { from { transform:translateX(25%);opacity:0; } }
+@keyframes catalog-drawer-in { from { transform:translateX(25%); } }
 @keyframes catalog-backdrop { from { opacity:0; } }
 @keyframes catalog-sheet-in { from { transform:translateY(100%); } }
 @media(max-width:640px) {
