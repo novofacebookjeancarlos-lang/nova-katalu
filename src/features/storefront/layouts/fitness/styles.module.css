@@ -1,97 +1,87 @@
-.theme {
-  --fitness-ink:#142132;
-  --fitness-header:#102842;
-  --fitness-green:#17664a;
-  --fitness-lime:#c7f189;
-  --vs-canvas:#f3f5f8;
-  background:var(--vs-canvas);
-}
-.theme :global(.vs-top) {
-  min-height:3.8rem; padding:.45rem clamp(1rem,4cqi,4rem);
-  background:var(--fitness-header); color:white; border:0;
-}
-.theme :global(.vs-brand) { color:white; letter-spacing:-.035em; }
-.theme :global(.vs-top .vs-secondary) { background:#243953; color:white; }
-.theme :global(.vs-top .vs-search) { flex:1 1 18rem; max-width:47rem; }
-.theme :global(.vs-top .vs-search div) { margin:0; }
-.theme :global(.vs-top .vs-search input) { background:white; color:var(--fitness-ink); }
-.theme :global(.vs-top .vs-search svg) { color:var(--fitness-ink); }
 
-.directory { display:flex; align-items:center; gap:1rem; background:white; border-bottom:1px solid #dce2ea; padding-inline:clamp(1rem,4cqi,4rem); }
-.directoryTitle { display:flex; align-items:center; gap:.55rem; flex:none; font-size:.85rem; font-weight:750; }
-.directory :global(.vs-navigation) { min-width:0; flex:1; }
-.directory :global(.vs-filters) { flex-wrap:nowrap; overflow-x:auto; gap:.25rem; }
-.directory :global(.vs-filters button) { white-space:nowrap; flex:none; background:white; color:var(--fitness-ink); border-radius:0; border-block-end:3px solid transparent; }
-.directory :global(.vs-filters button[aria-pressed=true]) { color:var(--fitness-ink); border-bottom-color:var(--vs-accent); background:#eef2f7; }
-
-.hero { margin:0; display:grid; grid-template-columns:minmax(0,1fr); background:#e9f1e5; color:var(--fitness-ink); }
-.hero[data-banner=true] { grid-template-columns:minmax(0,1fr) minmax(0,1.9fr); }
-.campaignCopy { max-width:95rem; margin:0; align-self:center; padding:clamp(1.25rem,4cqi,4rem); }
-.campaignCopy p { margin:0 0 .5rem; font-weight:650; }
-.campaignCopy h1 { margin:0 0 1rem; font-size:clamp(1.85rem,3.65cqi,3.7rem); line-height:1.04; letter-spacing:-.045em; overflow-wrap:anywhere; }
-.campaignImage { display:grid; align-items:center; background:#e9ded0; }
-.campaignImage img { display:block; width:100%; height:auto; max-height:17rem; object-fit:contain; }
-.campaignCopy :global(.vs-primary) { color:#fff; background:var(--fitness-green); }
-
-:global(.vs-store .vs-fitness .vs-tile) { border:1px solid #dce2ea; border-radius:.55rem; }
-.theme :global(.vs-tile .vs-tile-image .vs-media) { position:relative; aspect-ratio:1.48; background:#f4f2ee; }
-.theme :global(.vs-tile .vs-media img) { position:absolute; inset:0; box-sizing:border-box; object-fit:contain; padding:.45rem; }
-.theme :global(.vs-fitness-card-category) { padding:.3rem .75rem; background:#e4ede8; color:#205340; font-size:.75rem; font-weight:750; }
-.theme :global(.vs-tile-body) { align-items:start; padding:.65rem .75rem; gap:.4rem; }
-.theme :global(.vs-tile .vs-actions) { width:100%; }
+/* Growth-inspired supplement storefront: all selectors scoped to fitness. */
+.theme { --fitness-ink:#202b34; --fitness-header:#1597cb; --fitness-green:#198522; --fitness-lime:#36c520; --vs-canvas:#fff; background:#fff; }
+.theme :global(.vs-top) { min-height:4.55rem; padding:.55rem clamp(.9rem,3cqi,3.3rem); background:#1999cc; color:white; border:0; gap:1.2rem; }
+.theme :global(.vs-brand) { color:white; font-weight:900; font-style:italic; font-size:clamp(1.35rem,2.1cqi,2rem); letter-spacing:-.06em; }
+.theme :global(.vs-brand img) { width:auto; height:3rem; max-width:11rem; }
+.theme :global(.vs-top .vs-search) { flex:1 1 23rem; max-width:43rem; }
+.theme :global(.vs-top .vs-search input) { background:#fff; color:#29353f; border:0; min-height:2.75rem; border-radius:.55rem; }
+.theme :global(.vs-top .vs-search svg) { color:#26323a; }
+.theme :global(.vs-top .vs-secondary) { background:transparent; color:#fff; font-weight:750; }
+.theme :global(.vs-announcement) { background:#0b4268; color:#fff; font-weight:700; padding:.55rem; }
+.directory { display:flex; align-items:center; gap:1rem; background:white; border-bottom:1px solid #e5e7eb; padding:.2rem clamp(.9rem,3cqi,3.3rem); }
+.directoryTitle { display:flex; align-items:center; gap:.6rem; flex:none; font-size:.83rem; font-weight:850; text-transform:uppercase; color:#171b20; }
+.directory :global(.vs-navigation) { flex:1; min-width:0; margin:0; }
+.directory :global(.vs-filters) { flex-wrap:nowrap; overflow:auto; gap:0; scrollbar-width:thin; }
+.directory :global(.vs-filters button) { flex:none; background:#fff; color:#434b54; white-space:nowrap; border-radius:0; border:0; border-bottom:3px solid transparent; padding:.55rem .95rem; text-transform:uppercase; font-size:.78rem; font-weight:650; }
+.directory :global(.vs-filters button[aria-pressed=true]) { color:#141b23; background:#fff; border-bottom-color:#1597cb; }
+.hero,.hero[data-banner=true] { margin:0; display:block; background:white; color:var(--fitness-ink); overflow:hidden; }
+.hero[data-banner=true] .campaignCopy { display:none; }
+.campaignCopy { padding:2rem clamp(1rem,4cqi,4rem); }
+.campaignCopy h1 { font-size:clamp(2rem,4cqi,3.8rem); line-height:1; margin:0 0 1rem; }
+.campaignImage { display:block; width:100%; }
+.campaignImage img { display:block; width:100%; height:auto; max-height:none; aspect-ratio: 1590 / 405; object-fit:cover; object-position:center; }
+.theme :global(.vs-discovery) { max-width:100rem; padding-top:1.3rem; }
+.theme :global(.vs-discovery-head h2) { font-size:clamp(1.25rem,2cqi,1.8rem); font-weight:850; text-transform:uppercase; }
+.theme :global(.vs-products) { gap:.5rem; }
+.theme :global(.vs-tile) { border:1px solid #d9d9d9; border-radius:0; box-shadow:none; overflow:hidden; }
+.theme :global(.vs-tile:hover) { border-color:#c5c5c5; box-shadow:0 5px 16px #00000012; }
+.theme :global(.vs-tile .vs-tile-image .vs-media) { position:relative; aspect-ratio:1.08; background:#fff; }
+.theme :global(.vs-tile .vs-media img) { position:absolute; inset:0; object-fit:contain; box-sizing:border-box; width:100%; height:100%; padding:.45rem .75rem; }
+.theme :global(.vs-tile .vs-badge-offer) { top:0; left:0; background:#f46915; color:#fff; font-size:.8rem; font-weight:800; border-radius:0; box-shadow:none; }
+.theme :global(.vs-fitness-card-category) { min-height:1.3rem; display:block; padding:.2rem .5rem; background:#96292c; color:white; font-size:.72rem; text-align:center; text-transform:uppercase; font-weight:800; }
+.theme :global(.vs-tile-body) { padding:.72rem .85rem .9rem; gap:.38rem; display:flex; flex-direction:column; align-items:stretch; }
+.theme :global(.vs-tile-body h3) { font-size:.87rem; font-weight:500; min-height:2.4rem; margin:0; line-height:1.35; }
+.theme :global(.vs-tile .vs-price) { display:flex; flex-direction:column; align-items:flex-start; gap:.3rem; }
+.theme :global(.vs-tile .vs-price del) { color:#8d8d8d; font-size:.78rem; }
+.theme :global(.vs-tile .vs-price strong) { color:#168522; font-size:clamp(1.17rem,1.8cqi,1.55rem); font-weight:850; }
+.theme :global(.vs-tile .vs-payment) { font-size:.75rem; color:#30343b; }
+.theme :global(.vs-tile .vs-actions) { width:100%; margin-top:auto; padding-top:.4rem; }
 .theme :global(.vs-tile .vs-actions > *) { width:100%; }
-.theme :global(.vs-tile .vs-cart-action), .theme :global(.vs-tile .vs-option-action) { background:var(--fitness-green); color:white; min-height:2.55rem; font-weight:800; }
-:global(.vs-store .vs-fitness .vs-tile .vs-price strong) { font-size:clamp(1.18rem,2.2cqi,1.65rem); color:var(--fitness-green); }
-:global(.vs-store .vs-fitness .vs-tile .vs-badge-offer) { background:#f8d275; color:#38250d; font-weight:750; }
-
-.theme :global(.vs-detail) { grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); max-width:72rem; margin-inline:auto; gap:clamp(1rem,4cqi,3rem); }
-.theme :global(.vs-detail .vs-gallery > .vs-media) { position:relative; height:clamp(15rem,29cqi,22rem); aspect-ratio:auto; background:#fff; border:1px solid #dce2ea; }
-.theme :global(.vs-detail .vs-gallery > .vs-media img) { position:absolute; inset:0; box-sizing:border-box; object-fit:contain; padding:1rem; }
-.purchase { padding:clamp(1rem,2cqi,1.4rem); border:1px solid #dce2ea; border-radius:.75rem; background:#14283b; color:#f4f8fc; }
-.purchase :global(.vs-product-heading h1) { font-size:clamp(1.55rem,3cqi,2.45rem); letter-spacing:-.035em; margin-bottom:.65rem; }
-.purchase :global(.vs-detail-info .vs-price) { border-block:1px solid #62778b; padding-block:.55rem; margin-bottom:.7rem; line-height:1.25; }
-.purchase :global(.vs-detail-info .vs-price strong) { font-size:clamp(1.65rem,4cqi,2.55rem); color:var(--fitness-lime); }
-.purchase :global(.vs-buy-actions .vs-primary) { flex-basis:100%; min-height:3rem; background:var(--fitness-lime); color:#14283b; font-weight:800; }
-.purchase :global(.vs-availability) { color:#c4ed9f; font-weight:650; }
-.nutrition { grid-column:1/-1; padding:1rem 1.4rem; border:1px solid #dce2ea; border-radius:.65rem; background:white; }
+.theme :global(.vs-tile .vs-cart-action),.theme :global(.vs-tile .vs-option-action) { border-radius:.2rem; background:#168522; color:#fff; min-height:2.5rem; font-weight:850; text-transform:uppercase; }
+.theme :global(.vs-tile .vs-cart-action:hover),.theme :global(.vs-tile .vs-option-action:hover) { background:#0d6916; }
+.theme :global(.vs-detail) { max-width:74rem; margin:1rem auto 0; display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.95fr); gap:clamp(1rem,3cqi,2.3rem); align-items:start; }
+.theme :global(.vs-detail .vs-gallery > .vs-media) { height:clamp(16rem,31cqi,25rem); max-height:25rem; aspect-ratio:auto; background:#fff; border:1px solid #e8e8e8; border-radius:.35rem; }
+.theme :global(.vs-detail .vs-gallery > .vs-media img) { position:relative; object-fit:contain; box-sizing:border-box; padding:.7rem; }
+.theme :global(.vs-thumbs button) { border:1px solid #ddd; border-radius:.25rem; background:#fff; }
+.theme :global(.vs-thumbs img) { object-fit:contain; }
+.purchase { background:#303030; color:#fff; border:0; border-radius:.45rem; padding:clamp(1rem,2cqi,1.5rem); }
+.purchase :global(.vs-product-heading h1) { font-size:clamp(1.4rem,2.45cqi,2rem); color:#fff; line-height:1.18; margin:0 0 .75rem; }
+.purchase :global(.vs-product-heading .vs-category) { color:#d4d4d4; font-size:.77rem; }
+.purchase :global(.vs-detail-info .vs-price) { display:flex; flex-direction:column; align-items:flex-start; gap:.45rem; padding:.6rem 0 .9rem; margin:.3rem 0 .8rem; border-block:1px solid #626262; }
+.purchase :global(.vs-detail-info .vs-price strong) { font-size:clamp(1.85rem,3.5cqi,2.65rem); font-weight:900; color:#42ed19; line-height:1; }
+.purchase :global(.vs-detail-info .vs-price del) { color:#d3d3d3; }
+.purchase :global(.vs-payment) { color:#e9e9e9; font-size:.85rem; }
+.purchase :global(.vs-variant-grid) { margin:.6rem 0; }
+.purchase :global(.vs-variant-grid legend) { color:#fff; font-size:.83rem; }
+.purchase :global(.vs-variant-grid input:not(:checked) + span) { color:#fff; border-color:#b3b3b3; background:#3a3a3a; }
+.purchase :global(.vs-variant-grid input:checked + span) { background:#fff; color:#252525; border-color:#fff; }
+.purchase :global(.vs-variant-grid input:focus-visible + span) { outline:2px solid #42ed19; }
+.purchase :global(.vs-buy-actions) { margin-top:1rem; }
+.purchase :global(.vs-buy-actions .vs-primary) { flex:1 1 100%; border-radius:.15rem; min-height:3.2rem; background:#168522; color:#fff; font-size:1rem; font-weight:850; text-transform:uppercase; }
+.purchase :global(.vs-buy-actions .vs-primary:hover) { background:#0f6b19; }
+.purchase :global(.vs-buy-actions button:not(.vs-primary)) { background:#454545; color:#fff; border:1px solid #858585; }
+.purchase :global(.vs-buy-actions input) { background:#fff; color:#292929; }
+.purchase :global(.vs-availability) { color:#d8f3d3; font-weight:700; }
+.purchase :global(.vs-whatsapp-action) { background:#f0f6f0; color:#19612d; }
+.nutrition { grid-column:1/-1; padding:1rem 1.4rem; border:1px solid #e6e6e6; border-radius:.4rem; background:#fff; }
 .nutrition:empty { display:none; }
-
-.theme :global(.vs-tile .vs-price) { display:grid; gap:.2rem; justify-items:start; }
-.theme :global(.vs-tile .vs-payment) { font-size:.78rem; line-height:1.25; }
-.theme :global(.vs-tile .vs-actions) { margin-top:auto; }
-.theme :global(.vs-tile .vs-cart-action:hover),
-.theme :global(.vs-tile .vs-option-action:hover) { background:#104e38; }
-
-@container (min-width:560px) {
-  .theme :global(.vs-products) { grid-template-columns:repeat(3,minmax(0,1fr)); }
-}
-@container (min-width:800px) {
-  .theme :global(.vs-products) { grid-template-columns:repeat(var(--vs-columns,4),minmax(0,1fr)); gap:.85rem; }
-}
+.visualCategories { padding:.8rem clamp(.9rem,3cqi,3.3rem); background:#fff; border-bottom:1px solid #e8e8e8; }
+.visualCategories :global(.vs-shortcuts) { display:flex; flex-wrap:wrap; gap:1.1rem; max-width:86rem; margin:auto; justify-content:center; }
+.visualCategories :global(.vs-shortcuts button) { display:grid; justify-items:center; min-width:6rem; max-width:9rem; background:transparent; border:0; padding:.4rem; font-size:.79rem; font-weight:700; }
+.visualCategories :global(.vs-shortcuts img) { width:5.5rem; height:5.5rem; border-radius:50%; object-fit:contain; background:#f5f5f5; border:2px solid #e2e2e2; padding:.3rem; }
+@container (min-width:560px) { .theme :global(.vs-products) { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (min-width:800px) { .theme :global(.vs-products) { grid-template-columns:repeat(var(--vs-columns,4),minmax(0,1fr)); } }
 @container (max-width:680px) {
-  .theme :global(.vs-tile-body) { padding:.55rem; }
-  .theme :global(.vs-top .vs-search) { flex-basis:100%; max-width:none; }
-  .directory { gap:.5rem; }
-  .directoryTitle { display:none; }
-  .hero[data-banner=true] { grid-template-columns:minmax(0,1fr); }
-  .campaignImage img { max-height:11rem; }
-  .theme :global(.vs-detail) { grid-template-columns:minmax(0,1fr); }
-  .theme :global(.vs-detail .vs-gallery > .vs-media) { height:clamp(13rem,61cqi,18rem); }
+ .theme :global(.vs-top) { gap:.5rem; }
+ .theme :global(.vs-top .vs-search) { flex-basis:100%; max-width:none; order:3; }
+ .directoryTitle { display:none; }
+ .directory :global(.vs-filters button) { font-size:.72rem; padding:.6rem; }
+ .hero .campaignImage img { aspect-ratio:2.2; object-fit:cover; }
+ .theme :global(.vs-detail) { grid-template-columns:minmax(0,1fr); }
+ .theme :global(.vs-detail .vs-gallery > .vs-media) { height:clamp(14rem,65cqi,20rem); }
+ .theme :global(.vs-products) { gap:.35rem; }
+ .theme :global(.vs-tile-body) { padding:.55rem; }
+ .visualCategories :global(.vs-shortcuts img) { width:4rem; height:4rem; }
 }
-
-.visualCategories { padding:1rem clamp(1rem,4cqi,4rem); background:#fff; border-bottom:1px solid #dce2ea; }
-.visualCategories :global(.vs-shortcuts) { max-width:66rem; margin:auto; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); }
-.visualCategories :global(.vs-shortcuts button) {
-  background:#f3f7f5; border:1px solid #dce8e1; border-radius:.75rem; min-height:4rem;
-  padding:.45rem; grid-template-columns:auto 1fr; align-items:center;
-}
-.visualCategories :global(.vs-shortcuts img) { width:2.85rem; border-radius:.4rem; }
-.visualCategories :global(.vs-shortcuts button:hover) { background:#e5f1ea; }
-.purchase :global(.vs-payment),.purchase :global(.vs-price del),.purchase :global(.vs-product-heading .vs-category) { color:#d7e2ed; }
-.purchase :global(.vs-variant-grid input:not(:checked) + span) { color:#f4f8fc; }
-.purchase :global(.vs-variant-grid input:checked + span) { background:var(--fitness-lime); color:#14283b; border-color:var(--fitness-lime); }
-.purchase :global(.vs-variant-grid input:focus-visible + span) { outline-color:var(--fitness-lime); }
-.purchase :global(.vs-buy-actions button:not(.vs-primary)) { color:#14283b; background:#edf3f8; }
-.purchase :global(.vs-buy-actions input) { color:#14283b; }
-
-.purchase :global(.vs-fitness-quantity input::placeholder) { color:#334c61; opacity:1; }
+@media (prefers-reduced-motion:reduce) { .theme :global(.vs-tile) { transition:none; } }
