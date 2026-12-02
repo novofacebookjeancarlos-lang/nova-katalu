@@ -1,7 +1,9 @@
+import { motion,useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import "./banner-carousel.css";
 export function BannerCarousel({urls,title,onCampaignClick}: {urls: string[];title: string;onCampaignClick?: () => void}) {
+  const reduceMotion=useReducedMotion();
   const [index,setIndex] = useState(0);
   const [paused,setPaused] = useState(false);
   const [hovered,setHovered] = useState(false);
@@ -21,7 +23,7 @@ export function BannerCarousel({urls,title,onCampaignClick}: {urls: string[];tit
   },[urls.length,paused,hovered,focused,reduced]);
   const go = (delta: number) => {setPaused(true);setIndex((active+delta+urls.length)%urls.length);};
   if (!urls.length) return null;
-  const image = <img key={urls[active]} src={urls[active]} alt={`${title} — banner ${active+1} de ${urls.length}`} fetchPriority="high" />;
+  const image = <motion.img initial={reduceMotion||active===0?false:{scale:1.025}} animate={{scale:1}} transition={{duration:reduceMotion?0:.65,ease:[.16,1,.3,1]}} key={urls[active]} src={urls[active]} alt={`${title} — banner ${active+1} de ${urls.length}`} fetchPriority={active===0?"high":"auto"} />;
   return <section className="shop-banner-carousel" aria-label="Banners da loja"
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onFocusCapture={() => setFocused(true)} onBlurCapture={e => {if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);}}>
@@ -34,7 +36,7 @@ export function BannerCarousel({urls,title,onCampaignClick}: {urls: string[];tit
       </>}
     </div>
     {urls.length>1 && <div className="shop-banner-controls" role="group" aria-label="Navegação dos banners">
-      {urls.map((url,i) => <button key={url} type="button" className="shop-banner-dot" aria-label={`Ir para banner ${i+1}`} aria-pressed={active===i} onClick={() => {setIndex(i);setPaused(true);}}><span/></button>)}
+      {urls.map((url,i) => <button key={url} type="button" className="shop-banner-dot" aria-label={`Ir para banner ${i+1}`} aria-pressed={active===i} onClick={() => {setIndex(i);setPaused(true);}}><motion.span layout={!reduceMotion} transition={reduceMotion?{duration:0}:{type:"spring",bounce:.1,duration:.4}}/></button>)}
       {!reduced && <button type="button" className="shop-banner-pause" aria-label={paused?"Reproduzir banners":"Pausar banners"} onClick={() => setPaused(v=>!v)}>{paused?<Play size={16} aria-hidden="true"/>:<Pause size={16} aria-hidden="true"/>}</button>}
     </div>}
   </section>;
