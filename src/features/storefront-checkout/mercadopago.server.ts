@@ -13,7 +13,7 @@ export type PurchaseRecord = {
 export type MercadoPagoPayment = {
   id: string | number; external_reference: string | null;
   status: string; transaction_amount: number; collector_id: number | string;
-  currency_id?: string; live_mode?: boolean;
+  currency_id?: string; live_mode?: boolean; date_last_updated?: string;
 };
 
 export type MpMode = "sandbox" | "production";
