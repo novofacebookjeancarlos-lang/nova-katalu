@@ -9,8 +9,8 @@ Base: produção após merge do PR #42. Regras de autenticação, autorização 
 | Uso da plataforma | Ranking com seleção animada, skeleton e métricas | Pendente |
 | Financeiro | Skeleton, estados e métricas animados, filtros e paginação existentes | Pendente |
 | Detalhes da loja | Seletor animado e skeleton | Pendente |
-| Autenticação e código administrativo | Preservados, não reconstruídos nesta revisão | Pendente |
-| Biblioteca, navegação e homologação | Revisão posterior | Pendente |
+| Autenticação e código administrativo | Shell exclusivo, identificação, código e acesso reservado reconstruídos | Pendente |
+| Biblioteca, navegação e homologação | Biblioteca interativa, navegação Radix e gate de homologação | Pendente |
 
 Componentes reutilizados: [Radix Dialog](https://github.com/radix-ui/primitives/tree/main/packages/react/dialog) em WorkspaceDrawer, [Motion Primitives](https://github.com/ibelick/motion-primitives) AnimatedBackground, [Magic UI](https://github.com/magicuidesign/magicui) RippleButton, conforme licenças registradas na etapa 1. A ordenação desta revisão é local à página de dados retornada; nenhuma mudança na paginação do servidor. Nenhum dado de produção foi alterado.
 
@@ -24,3 +24,6 @@ Receita dos últimos 30 dias, distribuição por situação dos registros carreg
 
 ## Relatórios e homologação
 Financeiro distingue filtros em edição dos aplicados, impede período invertido, informa recorte e paginação, permite limpar e repetir consulta. Rankings e detalhes passam a ordenar números pelo valor real e repetir consultas em erro. Roteiro Playwright ampliado para período inválido e reset. Habilitada a branch do Control na homologação existente, condicionada ao CI e secrets, sem alterar o Worker de produção. Todas as áreas existentes receberam pelo menos uma revisão; validação visual/funcional integrada e acabamento permanecem pendentes.
+
+## Verificação da rodada 46959365988
+Testes automatizados, build e Playwright de pedidos nas seis larguras passaram. A suíte ui-forms avançou além do contraste anterior, mas parou na linha 353 porque procurava o relatório da loja virtual em uma conta de catálogo. Fixture atualizada para testar os dois modos, sem remover a asserção de faturamento da loja virtual. A suíte Control passa a executar mesmo quando a suíte de interface falha, desde que o navegador tenha sido instalado; falhas continuam bloqueando homologação. Login administrativo com rejeição simulada e verificação de campo de senha incluídos. Novo CI pendente. A etapa 3 foi preparada na branch separada redesign/public-experience, sem promover produção.
