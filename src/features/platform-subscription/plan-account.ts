@@ -12,12 +12,14 @@ export type SubscriptionSummary = {
 export type ChargeSummary = {
   dueOn: string; status: "pending" | "late" | "paid" | "reversed" | "canceled"; amountCents: number;
 };
+export type BetaSummary = { active: boolean; validUntil: string; revoked: boolean };
 export type BillingOverview = {
   store: { id: string; slug: string; mode: PlanId; onboardingStep: number } | null;
   subscription: SubscriptionSummary | null;
   pendingCharge: ChargeSummary | null;
   charges: ChargeSummary[];
   plans: PlanOption[];
+  beta?: BetaSummary | null;
   sandbox: true;
 };
 export function formatBillingMoney(cents: number | null): string {
@@ -39,7 +41,7 @@ export function subscriptionLabel(sub: SubscriptionSummary | null, now: Date = n
 }
 export function canChoosePlan(overview: BillingOverview): boolean {
   const shop = overview.store, sub = overview.subscription;
-  return !!shop && shop.onboardingStep <= 6 &&
+  return !!shop && !overview.beta?.active && shop.onboardingStep <= 6 &&
     (!sub || (sub.status === "pending" && !sub.hasProvider && !sub.paidUntil));
 }
 export type RemoteInvoice = { status: string; dueDate: string; invoiceUrl?: string; subscription?: string };
