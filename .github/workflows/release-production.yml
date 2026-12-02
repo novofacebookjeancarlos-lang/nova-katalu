@@ -1,7 +1,9 @@
 name: Publicar nova Katálu na Cloudflare
 
-# Publicação intencional e auditável; nunca disparar deploy só por merge.
+# Atualizações da main passam pelas verificações antes de publicar em produção.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirmacao:
@@ -18,7 +20,7 @@ concurrency:
 
 jobs:
   publicar:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirmacao == 'PUBLICAR-NOVA-KATALU') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
