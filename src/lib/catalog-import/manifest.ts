@@ -21,10 +21,16 @@ export function parseManifest(input: unknown) {
     throw new Error(`Selecione um backup de 1 a ${limit} produtos e até ${limit} categorias.`);
   }
   const categories = new Map<string, string>();
+  const categoryPhotos = new Map<string, string>();
   for (const entry of list(input.categories)) {
     if (!record(entry) || !text(entry.external_id) || !text(entry.name) || text(entry.name).length > 100 ||
         categories.has(text(entry.external_id))) throw new Error("Categoria inválida ou repetida no backup.");
-    categories.set(text(entry.external_id), text(entry.name));
+    const name = text(entry.name);
+    const photo = image(entry.image);
+    if (entry.image != null && !photo) throw new Error("Foto de categoria inválida.");
+    if (photo && categoryPhotos.has(name) && categoryPhotos.get(name) !== photo) throw new Error("Fotos conflitantes para a categoria " + name);
+    if (photo) categoryPhotos.set(name, photo);
+    categories.set(text(entry.external_id), name);
   }
   const products = list(input.products).map((item, index) => {
     if (!record(item)) throw new Error(`Produto ${index + 1} inválido.`);
@@ -34,11 +40,11 @@ export function parseManifest(input: unknown) {
     const category = categories.get(categoryId);
     if (categoryId && !category) throw new Error(`Categoria desconhecida em ${name}.`);
     const photos = list(item.images).map(image);
-    if (photos.length > 5 || photos.some(photo => !photo)) throw new Error(`Verifique as fotos de ${name} (até 5).`);
+    if (photos.length > 100 || photos.some(photo => !photo)) throw new Error(`Verifique as fotos de ${name} (até 100).`);
     const cover = Number(item.cover_index ?? 0);
     if (Number.isInteger(cover) && cover > 0 && cover < photos.length) photos.unshift(...photos.splice(cover, 1));
     const rows = list(item.variants);
-    if (rows.length > 30) throw new Error(`${name} tem mais de 30 variações.`);
+    if (rows.length > 200) throw new Error(`${name} tem mais de 200 variações.`);
     if (!rows.length && list(item.attributes).length) throw new Error(`O backup de ${name} precisa incluir as combinações de variações.`);
     const variants = (rows.length ? rows : [{ stock: item.stock }]).map(row => {
       if (!record(row)) throw new Error(`Variação inválida em ${name}.`);
@@ -62,5 +68,5 @@ export function parseManifest(input: unknown) {
       barcode: text(item.barcode), price_cents: price,
     };
   });
-  return { categories: [...new Set(categories.values())], products };
+  return { categories: [...new Set(categories.values())], categoryPhotos: [...categoryPhotos].map(([name, photo]) => ({ name, photo })), products };
 }

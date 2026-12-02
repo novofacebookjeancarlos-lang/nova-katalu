@@ -72,16 +72,16 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
       return;
     }
     const active = axes.filter(([name, choices]) => name && choices.length);
-    if (!active.length || active.reduce((total, [, choices]) => total * choices.length, 1) > 30) {
-      setMessage("Informe os atributos e mantenha até 30 combinações.");
+    if (!active.length || active.reduce((total, [, choices]) => total * choices.length, 1) > 200) {
+      setMessage("Informe os atributos e mantenha até 200 combinações.");
       return;
     }
     const combinations = active.reduce<Record<string, string>[]>((rows, [name, choices]) =>
       rows.flatMap(row => choices.map(choice => ({ ...row, [name]: choice }))), [{}])
       .map(attributes => ({ attributes, label: Object.values(attributes).join(" / ") }));
     const additions = combinations.filter(option => !options.some(existing => existing.label === option.label));
-    if (additions.some(option => option.label.length > 120) || additions.length + options.length > 30) {
-      setMessage("Mantenha até 30 variações e nomes de até 120 caracteres.");
+    if (additions.some(option => option.label.length > 120) || additions.length + options.length > 200) {
+      setMessage("Mantenha até 200 variações e nomes de até 120 caracteres.");
       return;
     }
     onChange(current => [...current, ...additions
