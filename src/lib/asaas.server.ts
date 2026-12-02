@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
 
-export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; invoiceUrl?: string };
+export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string };
 export function adminDb() {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Banco da Use Link indisponível.");
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });

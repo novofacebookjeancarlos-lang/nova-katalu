@@ -44,7 +44,7 @@ export function canChoosePlan(overview: BillingOverview): boolean {
   return !!shop && !sub?.environmentMismatch && shop.onboardingStep <= 6 &&
     (!sub || (sub.status === "pending" && !sub.hasProvider && !sub.paidUntil));
 }
-export type RemoteInvoice = { status: string; dueDate: string; invoiceUrl?: string; subscription?: string };
+export type RemoteInvoice = { id?: string; status: string; dueDate: string; invoiceUrl?: string; subscription?: string };
 /** Use an existing pending/overdue Asaas invoice. Never create a second charge to 'renew'. */
 export function findRenewalInvoice(payments: RemoteInvoice[]) {
   return payments.filter(payment =>
