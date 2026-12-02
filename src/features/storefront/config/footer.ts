@@ -15,7 +15,7 @@ export type FooterSettings = Partial<Record<FooterTextField,string>> & {
   showSecurity?: boolean;
 };
 export const brandAsset = (name: SocialName|PaymentName|"whatsapp"|"google") =>
-  "/storefront-brands/"+name+(["pix","bradesco","santander"].includes(name)?".webp":".svg");
+  "/storefront-brands/"+name+(["visa","mastercard","amex","diners","elo","bradesco","santander","pix"].includes(name)?".webp":".svg");
 export function safePublicLink(value?:string){
   if(!value)return undefined;
   try{const url=new URL(value);return url.protocol==="https:"||url.protocol==="http:"?url.href:undefined;}catch{return undefined;}
