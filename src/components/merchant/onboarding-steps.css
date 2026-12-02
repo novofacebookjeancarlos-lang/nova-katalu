@@ -73,3 +73,6 @@
 .onboarding-finish-actions p{margin:0;color:var(--vt-muted);font-size:.85rem;text-align:center}
 .onboarding-finish-actions button{width:min(100%,320px);min-height:48px;border-radius:50px;background:var(--vt-blue);color:white;font-weight:700}
 .onboarding-finish-actions button:disabled{opacity:.55;cursor:not-allowed}
+
+.onboarding-layout-item{display:grid;align-content:start;min-width:0}
+.onboarding-layout-item>a{display:flex;align-items:center;min-height:44px;color:#244eaa;font-size:.85rem;padding-inline:.35rem}
