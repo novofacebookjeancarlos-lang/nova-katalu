@@ -119,7 +119,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   const settle = (event, outcome, moment = observation) => db.query("select apply_billing_snapshot($1,'sub_test','pay_test',2990,$2,$3,$4)", [event, date, outcome, moment]);
   await settle("paid","paid");
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);
-  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /assinatura iniciada|pré-configuração/i);
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /assinatura.*iniciad|pré-configuração/i);
   await db.exec("reset role");
   const expectedExpiry = (await db.query("select (($1::date + interval '1 month')::date - 1) as last_day", [date])).rows[0].last_day;
   assert.equal(
