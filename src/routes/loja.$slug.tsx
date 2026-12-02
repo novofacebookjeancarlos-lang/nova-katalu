@@ -1,7 +1,8 @@
 import { BrandLink } from "../components/brand-link";
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { orderMessage, type CatalogReceipt } from "../features/storefront/shared/contact";
+import { orderErrorMessage } from "../features/storefront/shared/order-errors";
+import { orderMessage, whatsappContact, type CatalogReceipt } from "../features/storefront/shared/contact";
 import { ShoppingBag } from "../features/storefront/shared/bag";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
@@ -62,28 +63,36 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const db = publicDb();
-    if (catalog.id === "demo" || !db) { setMessage("Demonstração. Nenhum pedido foi enviado."); return; }
+    if (catalog.id === "demo") { setMessage("Esta é uma loja de demonstração. Nenhum pedido foi enviado."); return; }
+    if (!db) { setMessage(orderErrorMessage()); return; }
     const id = requestKey ?? crypto.randomUUID();
     setRequestKey(id);
     setBusy(true);
     const phone=String(form.get("buyer_phone")??"").replace(/\D/g,"");
     if(!/^\d{10,15}$/.test(phone)){setBusy(false);setMessage("Informe seu WhatsApp com DDD.");return;}
-    const shopPhone=catalog.theme.whatsapp?.replace(/\D/g,"")??"";
-    const destination=shopPhone.length===10||shopPhone.length===11?"55"+shopPhone:shopPhone;
+    const contact = whatsappContact(catalog.theme.whatsapp);
     // Open synchronously during the submit gesture to avoid popup blocking.
-    const popup=/^\d{12,15}$/.test(destination)?window.open("about:blank","_blank"):null;
+    let popup: Window | null = null;
+    if (contact) {
+      try { popup = window.open("about:blank", "_blank"); } catch { /* The confirmation link remains available. */ }
+    }
     if(popup)popup.opener=null;
     try {
       const {data,error}=await db.rpc("submit_catalog_order_v2",{checkout:{payment:form.get("payment"),fulfillment:form.get("fulfillment"),needs_change:form.has("needs_change"),tender_cents:form.has("needs_change")?Math.round(Number(form.get("tender"))*100):null,address:Object.fromEntries(["street","number","district","city","state","zip","complement"].map(key=>[key,String(form.get(key)??"")]))},shop:catalog.id,request_key:id,customer_name:form.get("buyer"),customer_phone:phone,basket:Object.entries(cart).map(([variant_id,quantity])=>({variant_id,quantity}))});
-      if(error||!data){popup?.close();setMessage(error?.message??"Não foi possível registrar o pedido.");return;}
-      setMessage("Pedido registrado! Aguardando confirmação da loja.");
-      if(/^\d{12,15}$/.test(destination)){
+      if(error||!data){popup?.close();setMessage(orderErrorMessage(error));return;}
+      if (contact) {
         const result=await db.rpc("catalog_order_receipt",{shop:catalog.id,order_id:data,request_key:id});
         if(result.error||!result.data?.code){popup?.close();setMessage("Pedido registrado. Não foi possível preparar a mensagem. Tente registrar novamente para recuperar o mesmo pedido.");return;}
         const receipt=result.data as CatalogReceipt;
-        const url="https://wa.me/"+destination+"?text="+encodeURIComponent(orderMessage(receipt,catalog.theme.name,purchaseCapabilities(catalog.sales_mode,catalog.theme.settings).showPrice));
+        const url=contact+"?text="+encodeURIComponent(orderMessage(receipt,catalog.theme.name,purchaseCapabilities(catalog.sales_mode,catalog.theme.settings).showPrice));
         setWhatsapp(url);
-        if(popup&&!popup.closed)popup.location.href=url;
+        setMessage("Pedido registrado. Toque em Continuar no WhatsApp para enviar a mensagem à loja.");
+        if (popup && !popup.closed) {
+          try {
+            popup.location.replace(url);
+            setMessage("Pedido registrado. Envie a mensagem que abriu no WhatsApp para avisar a loja.");
+          } catch { popup.close(); }
+        }
       }else{popup?.close();setMessage("Pedido registrado. A loja ainda não configurou o WhatsApp.");}
       setCart({});setRequestKey(undefined);
     }catch{popup?.close();setMessage("Não foi possível finalizar. Tente novamente.");}finally{setBusy(false);}

@@ -4,6 +4,7 @@ import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { useEffect, useState, type FormEvent } from "react";
 import { money } from "../../lib/brand";
 import type { Catalog } from "../../lib/catalog";
+import { onlineCheckoutError } from "../storefront/shared/order-errors";
 import { validMercadoPagoCheckoutUrl } from "./contracts";
 
 type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string};
@@ -69,12 +70,12 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       });
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
-        throw new Error(payload.message || "Não foi possível calcular o frete.");
+        { setError(true); setMessage(onlineCheckoutError("quote", response.status)); return; }
       setQuotes(payload.quotes);
       setSelected(payload.quotes[0].id);
-    }catch(cause){
+    }catch{
       setError(true);
-      setMessage(cause instanceof Error ? cause.message : "Cotação indisponível.");
+      setMessage(onlineCheckoutError("quote"));
     }finally{setBusy(false);setOperation(undefined)}
   }
   async function pay(){
@@ -98,11 +99,11 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       });
       const payload=await response.json() as CheckoutResponse;
       if(!response.ok || !payload.checkoutUrl)
-        throw new Error(payload.message || "Pagamento indisponível.");
+        { setError(true); setMessage(onlineCheckoutError("pay", response.status)); return; }
       window.location.assign(validMercadoPagoCheckoutUrl(payload.checkoutUrl));
-    }catch(cause){
+    }catch{
       setError(true);
-      setMessage(cause instanceof Error ? cause.message : "Falha ao abrir pagamento.");
+      setMessage(onlineCheckoutError("pay"));
       setBusy(false);setOperation(undefined);
     }
   }
