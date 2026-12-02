@@ -5,7 +5,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags,Paperclip,X} from "lucide-react";
 import {AnimatedBackground} from "../../ui/vitrina/motion/animated-background";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
-import {formatCredits,maxTurnCredits,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState} from "./contracts";
+import {centsBRL,formatCredits,maxTurnCredits,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState} from "./contracts";
 import "./workspace.css";
 
 import {aiToken as token,aiRequest} from "./client";
