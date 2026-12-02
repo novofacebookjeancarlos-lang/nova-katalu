@@ -1,3 +1,5 @@
+import { apiError, approvedMessage, UserError, userErrorMessage } from "../lib/user-errors";
+import { billingMessages } from "../features/platform-subscription/billing-messages";
 import { createFileRoute } from "@tanstack/react-router";
 import { LoadingState } from "../ui/vitrina/dashboard";
 import { AlertCircle, ArrowRight, Plus } from "lucide-react";
@@ -38,9 +40,9 @@ function MerchantPlan() {
   const [pix, setPix] = useState<PixPayment | null>(null);
 
   const authorized = useCallback(async (url: string, init?: RequestInit) => {
-    if (!db) throw new Error("Conexão da conta indisponível.");
+    if (!db) throw new UserError("Não foi possível acessar sua conta. Tente novamente em instantes.");
     const { data: auth } = await db.auth.getSession();
-    if (!auth.session) throw new Error("Entre na sua conta para ver seu plano.");
+    if (!auth.session) throw new UserError("Entre na sua conta para ver seu plano.");
     return fetch(url, { ...init, headers: {
       Authorization: `Bearer ${auth.session.access_token}`,
       ...(init?.headers ?? {}),
@@ -51,14 +53,14 @@ function MerchantPlan() {
     try {
       const response = await authorized("/api/billing/account");
       const payload = await response.json() as BillingOverview & { message?: string };
-      if (!response.ok) throw new Error(payload.message || "Não foi possível consultar sua assinatura.");
+      if (!response.ok) throw apiError(response.status, payload.message, billingMessages, "Não foi possível consultar sua assinatura. Tente novamente.");
       setOverview(payload);
       if (!silent) { setMessage(""); setError(false); }
       return payload;
     } catch (cause) {
       if (!silent) {
         setError(true);
-        setMessage(cause instanceof Error ? cause.message : "Falha ao consultar o plano.");
+        setMessage(userErrorMessage(cause, "Não foi possível consultar seu plano. Tente novamente."));
       }
       return null;
     } finally { if (!silent) setLoading(false); }
@@ -145,12 +147,12 @@ function MerchantPlan() {
     try {
       const response = await authorized("/api/billing/account?invoice=1");
       const payload = await response.json() as { pix?: PixPayment; message?: string };
-      if (!response.ok) throw new Error(payload.message || "Não foi possível consultar a mensalidade.");
+      if (!response.ok) throw apiError(response.status, payload.message, billingMessages, "Não foi possível consultar a mensalidade. Tente novamente.");
       setPix(payload.pix ?? null);
-      setMessage(payload.pix ? "" : payload.message || "Nenhuma mensalidade em aberto.");
+      setMessage(payload.pix ? "" : approvedMessage(billingMessages, payload.message) ?? "Nenhuma mensalidade em aberto.");
     } catch (cause) {
       setError(true);
-      setMessage(cause instanceof Error ? cause.message : "Consulta indisponível.");
+      setMessage(userErrorMessage(cause, "Não foi possível consultar a mensalidade. Tente novamente."));
     } finally { setBusy(false); }
   }
 
@@ -167,13 +169,13 @@ function MerchantPlan() {
         }),
       });
       const payload = await response.json() as { pix?: PixPayment; message?: string };
-      if (!response.ok) throw new Error(payload.message || "Não foi possível iniciar a assinatura.");
+      if (!response.ok) throw apiError(response.status, payload.message, billingMessages, "Não foi possível iniciar a assinatura. Tente novamente.");
       setPix(payload.pix ?? null);
-      setMessage(payload.pix ? "" : payload.message || "Consulte a mensalidade para verificar a cobrança.");
+      setMessage(payload.pix ? "" : approvedMessage(billingMessages, payload.message) ?? "Consulte a mensalidade para verificar a cobrança.");
       await reload(true);
     } catch (cause) {
       setError(true);
-      setMessage(cause instanceof Error ? cause.message : "Pagamento temporariamente indisponível.");
+      setMessage(userErrorMessage(cause, "Não foi possível abrir o pagamento. Consulte a mensalidade antes de tentar novamente."));
       await reload(true);
     } finally { setBusy(false); }
   }

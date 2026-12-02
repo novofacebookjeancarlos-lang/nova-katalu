@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, CheckCircle2, Clock3, Search, ShoppingBag, XCircle } from "lucide-react";
 import { createColumnHelper, flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type SortingState } from "@tanstack/react-table";
@@ -90,7 +91,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
       const procedure = next === "cancel" ? "cancel_whatsapp_order" : "confirm_whatsapp_order";
       const { error: responseError } = await db.rpc(procedure, { shop, order_id: active.id });
       if (responseError) {
-        setError(responseError.message);
+        setError(userErrorMessage(responseError, "Não foi possível atualizar o pedido. Reabra os detalhes e confira a situação antes de tentar novamente."));
         return;
       }
       setReceipt(next);

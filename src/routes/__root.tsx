@@ -36,6 +36,13 @@ export const Route = createRootRoute({
     { rel: "apple-touch-icon", sizes: "180x180", href: "/brand/apple-touch-icon.png" },
     { rel: "manifest", href: "/brand/katalu.webmanifest" },
   ] }),
-  notFoundComponent: () => <main className="shell"><BrandLink /><h1>Página não encontrada</h1></main>,
+  errorComponent: ({ reset }) => <main className="shell" role="alert">
+    <BrandLink />
+    <h1>Não foi possível carregar esta página</h1>
+    <p>Tente novamente. Se o problema continuar, volte à página inicial.</p>
+    <button type="button" onClick={reset}>Tentar novamente</button>{" "}
+    <a href="/">Voltar ao início</a>
+  </main>,
+  notFoundComponent: () => <main className="shell"><BrandLink /><h1>Página não encontrada</h1><p>Confira o endereço ou volte à página inicial.</p><a href="/">Voltar ao início</a></main>,
   component: () => <html lang="pt-BR"><head><HeadContent /></head><body><NavigationProgress/><Outlet /><Scripts /></body></html>,
 });

@@ -1,3 +1,4 @@
+import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { motion, useReducedMotion } from "motion/react";
@@ -42,7 +43,7 @@ export function MerchantIntegrations({ db, storeId }: {
     setNotice("");
     try {
       const { data } = await db.auth.getSession();
-      if (!data.session) throw new Error("Entre na sua conta novamente.");
+      if (!data.session) throw new UserError("Entre novamente para gerenciar suas integrações.");
       const endpoint = disconnect ? "disconnect" : "start";
       const response = await fetch(`/api/integrations/${endpoint}`, {
         method: "POST",
@@ -55,9 +56,12 @@ export function MerchantIntegrations({ db, storeId }: {
       const payload = await response.json() as {
         authorizeUrl?: string; message?: string; disconnected?: boolean;
       };
-      if (!response.ok) throw new Error(payload.message || "A integração está indisponível.");
+      if (!response.ok) throw apiError(response.status, payload.message, {
+        "Integrações ainda não liberadas.": "As integrações ainda não estão disponíveis para sua loja.",
+        "Loja virtual indisponível nesta conta.": "Esta integração está disponível para contas com Loja Virtual ativa.",
+      }, disconnect ? "Não foi possível desconectar a conta. Tente novamente." : "Não foi possível conectar a conta. Tente novamente.");
       if (disconnect) {
-        setNotice("Credenciais locais desconectadas.");
+        setNotice("Conta desconectada da sua loja.");
         await load();
         setDisconnecting(undefined);
       } else if (payload.authorizeUrl) {
@@ -68,7 +72,7 @@ export function MerchantIntegrations({ db, storeId }: {
         window.location.assign(url.toString());
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Conexão indisponível.");
+      setNotice(userErrorMessage(error, "Não foi possível concluir a conexão. Tente novamente."));
     } finally {
       setBusy(undefined);
     }

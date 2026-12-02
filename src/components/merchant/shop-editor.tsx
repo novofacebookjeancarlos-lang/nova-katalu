@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../../lib/user-errors";
 import { AIWorkspace } from "../../features/merchant-ai/workspace";
 import { getThemeId } from "../../features/storefront/config/defaults";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -58,7 +59,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     setStatus("");
     try {
       const { error } = await db.rpc("choose_store_sales_mode", { shop: store.id, mode: next });
-      if (error) setStatus(error.message);
+      if (error) setStatus(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
       else setSalesMode(next);
     } catch {
       setStatus("Não foi possível atualizar a modalidade. Tente novamente.");
@@ -72,7 +73,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     setStatus("");
     try {
       const { error } = await db.from("stores").update({ draft: theme, onboarding_step: next }).eq("id", store.id);
-      if (error) setStatus(error.message);
+      if (error) setStatus(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
       else { onSaved(theme, next); setStatus("Configuração salva."); return true; }
     } catch {
       setStatus("Não foi possível salvar a etapa. Tente novamente.");
@@ -88,9 +89,9 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     setStatus("");
     try {
       const saved = await db.from("stores").update({ draft: theme, onboarding_step: Math.max(6, step) }).eq("id", store.id);
-      if (saved.error) { setStatus(saved.error.message); return false; }
+      if (saved.error) { setStatus(userErrorMessage(saved.error, "Não foi possível salvar as configurações da loja. Tente novamente.")); return false; }
       const { error } = await db.rpc("publish_store", { shop: store.id });
-      if (error) { setStatus(error.message); return false; }
+      if (error) { setStatus(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente.")); return false; }
       onSaved(theme, 7); setStatus("Loja publicada."); return true;
     } catch {
       setStatus("Não foi possível publicar a loja. Tente novamente."); return false;

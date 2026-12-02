@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
@@ -93,7 +94,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         product_price: Math.round(Number(form.get("price")) * 100), photo_urls: photos,
         options: withOptions ? options : [{ ...simpleVariant, sku: copying ? null : simpleVariant?.sku, id: defaultVariantId, label: "Padrão", stock: Number(form.get("stock")) }],
       });
-      if (result.error) { setError(result.error.message); return; }
+      if (result.error) { setError(userErrorMessage(result.error, "Não foi possível salvar o produto. Confira os campos e tente novamente.")); return; }
       clear();
       await onSaved();
     } catch {
