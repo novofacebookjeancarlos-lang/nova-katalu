@@ -1,0 +1,72 @@
+const {chromium}=require("playwright");
+const axe=require("axe-core");
+const assert=require("node:assert/strict");
+const {spawn}=require("node:child_process");
+const base="http://127.0.0.1:4193";
+const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port","4193","--strictPort"],{env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"ignore"});
+const shop="10000000-0000-4000-8000-000000000001",actor="10000000-0000-4000-8000-000000000002";
+async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fetch(base).then(r=>r.ok,()=>false))return;await new Promise(r=>setTimeout(r,250));}throw Error("Servidor de teste não iniciou");}
+(async()=>{
+ await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
+ try{
+ for(const width of [1440,1920,768,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  await page.addInitScript(actor=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"fixture-token",token_type:"bearer",refresh_token:"fixture",expires_at:Math.floor(Date.now()/1000)+3600,user:{id:actor,aud:"authenticated",email:"fixture@example.test"}})),actor);
+  const store={id:shop,slug:"loja-teste",draft:{name:"Loja Teste",layoutId:"geral"},onboarding_step:7,suspended_at:null,sales_mode:"catalog"};
+  const fixtures={stores:[store],subscriptions:[{store_id:shop,status:"active",paid_until:"2099-01-01"}],merchant_paid_access:true,products:[],orders:[],categories:[],is_platform_admin:true,has_platform_admin_membership:true,control_stores:[{id:shop,slug:store.slug,email:"fixture@example.test",suspended_at:null,subscription:"active",paid_until:"2099-01-01"}],control_metrics:[{stores_total:1,subscriptions_active:1,paid_revenue_30d_cents:500,paid_charges_30d:1}],admin_events:[]};
+  await page.route("https://vitrina-test.supabase.co/**",route=>route.fulfill({json:fixtures[new URL(route.request().url()).pathname.split("/").at(-1)]??false}));
+  const data={enabled:true,balance_cents:0,images_left:3,text_left:30,topups_enabled:true,minimum_topup_cents:990,text_cents:5,image_cents:50,turns:[],targets:{products:[],categories:[]}};
+  const settings={enabled:false,paid_enabled:false,topups_enabled:false,pilot_only:true,weekly_images:3,weekly_text:30,daily_global_limit:100,daily_image_limit:20,minimum_topup_cents:990,text_cents:0,image_cents:0};
+  const control={settings,configured:true,worker_enabled:false,text_model:"gpt-6-luna",image_model:"gpt-image-2.5-sunburst",pilots:[],turns:[],topups:[]};let created=0,recargas=0;
+  await page.route("**/api/ai",route=>{
+    const input=route.request().postDataJSON();
+    assert.match(route.request().headers().authorization,/^Bearer /);
+    if(input.op==="control_state")return route.fulfill({json:control});
+    if(input.op==="control_probe")return route.fulfill({json:{models:[{model:control.text_model,available:true,status:200},{model:control.image_model,available:true,status:200}]}});
+    if(input.op==="control_save"){Object.assign(settings,input.settings);return route.fulfill({json:control});}
+    assert.equal(input.shop,shop);
+    if(input.op==="send"){data.turns.push({id:input.id,conversation_id:input.conversation,mode:input.mode,purpose:input.purpose,prompt:input.prompt,state:"complete",reply:"Confira a categoria.",proposal:{action:"create_category",name:"Lançamentos"},has_image:false,charge_cents:0,created_at:"2026-12-02T12:00:00Z",applied_at:null});data.text_left--;return route.fulfill({json:data});}
+    if(input.op==="confirm"){created++;data.turns.find(t=>t.id===input.id).applied_at="2026-12-02T12:01:00Z";return route.fulfill({json:data});}
+    if(input.op==="topup_start"){recargas++;assert.equal(input.cents,990);return route.fulfill({json:{id:"fixture-topup",amount_cents:990,state:"pending",pix:{id:"pay_fixture",amountCents:990,dueOn:"2099-01-01",expirationDate:"2099-01-01 23:59:59",encodedImage:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=",payload:"000201-fixture"}}});}
+    if(input.op==="topup_status"){data.balance_cents=990;return route.fulfill({json:{id:"fixture-topup",amount_cents:990,state:"received",pix:null}});}
+    assert.equal(input.op,"state");return route.fulfill({json:data});
+  });
+  await page.goto(base+"/painel?secao=ia");
+  await page.getByRole("heading",{name:"O que vamos fazer na sua loja hoje?"}).waitFor();
+  const prompt=page.getByRole("textbox",{name:"Mensagem para a Katálu IA"});
+  await prompt.fill("Crie a categoria Lançamentos");
+  await page.getByRole("button",{name:"Enviar mensagem"}).click();
+  await page.getByRole("heading",{name:"Lançamentos",exact:true}).waitFor();
+  assert.equal(created,0);
+  await page.getByRole("button",{name:"Confirmar criação da categoria"}).click();
+  await page.getByText("Cadastro concluído.",{exact:true}).waitFor();assert.equal(created,1);
+  await page.getByRole("button",{name:/Saldo de IA/}).click();
+  const dialog=page.getByRole("dialog",{name:"Recarregar créditos"});await dialog.waitFor();
+  await dialog.getByLabel("Valor da recarga (R$)",{exact:true}).fill("9.89");
+  assert.ok(await dialog.getByRole("button",{name:/Gerar Pix/}).isDisabled());
+  await dialog.getByLabel("Valor da recarga (R$)",{exact:true}).fill("9.90");
+  await dialog.getByRole("button",{name:/Gerar Pix/}).click();
+  await dialog.getByRole("img",{name:"QR Code Pix da recarga"}).waitFor();assert.equal(recargas,1);
+  await dialog.getByRole("button",{name:"Verificar pagamento"}).click();
+  await dialog.getByText("Pagamento confirmado",{exact:true}).waitFor();
+  await dialog.getByRole("button",{name:"Concluir"}).click();
+  await page.getByRole("button",{name:/Saldo de IA.*9,90/}).waitFor();
+  await page.getByRole("button",{name:"Estúdio de imagens"}).click();
+  await page.getByRole("heading",{name:"Vamos criar algo para sua vitrine?"}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  await page.addScriptTag({content:axe.source});await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
+  const violations=await page.evaluate(async()=> (await axe.run(document.querySelector(".ai-workspace"))).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.deepEqual(violations,[]);
+  if(process.env.AI_SCREENSHOTS)await page.screenshot({path:process.env.AI_SCREENSHOTS+"/ai-chat-"+width+".png",fullPage:true});
+  await page.goto(base+"/control?secao=ia");
+  await page.getByRole("heading",{name:"Gestão de IA",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Verificar acesso aos modelos"}).click();
+  await page.getByText("gpt-6-luna: acesso confirmado",{exact:true}).waitFor();
+  await page.getByLabel("Imagens gratuitas por semana").fill("4");await page.getByRole("button",{name:"Salvar configurações"}).click();
+  await page.getByText("Configurações salvas e auditadas.",{exact:true}).waitFor();assert.equal(settings.weekly_images,4);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  if(process.env.AI_SCREENSHOTS)await page.screenshot({path:process.env.AI_SCREENSHOTS+"/ai-control-"+width+".png",fullPage:true});
+  console.log("Katálu IA "+width+"px: criação confirmada, recarga simulada, alternância e Control");
+  await page.close();
+ }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.kill());

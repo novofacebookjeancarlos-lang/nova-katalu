@@ -1,3 +1,4 @@
+import {handleAITopup} from "../features/merchant-ai/topups.server";
 import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { asaas, isPlatformCharge, settle, type Charge } from "../lib/asaas.server";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/api/billing/webhook")({
       const observedAt = new Date().toISOString();
       const charge = await asaas<Charge>(`/payments/${paymentId}`);
       if (charge.id !== paymentId) return new Response(null, { status: 502 });
+      if (await handleAITopup(charge)) return new Response(null, { status: 204 });
       if (charge.subscription && await isPlatformCharge(charge.subscription)) {
         await settle(body.id, charge, observedAt);
       }

@@ -1,10 +1,13 @@
+import {publishGeneratedImage} from "./apply-image.server";
+import {aiControl} from "./control.server";
+import {topupStart,topupStatus} from "./topups.server";
 import {adminDb} from "../../lib/asaas.server";
 import {publicDb} from "../../lib/supabase";
 import {mediaStore} from "../../lib/r2.server";
 import {requestSchema,uuid, type WorkspaceState} from "./contracts";
 import {aiAvailable,askAssistant,generateImage} from "./provider.server";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
-const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente."};
+const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente."};
 async function access(request:Request,shop:string){
  const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
  if(!token)return;
@@ -27,29 +30,45 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
  const read=(type:string)=>Number(parts.find(p=>p.type===type)?.value);
  const local=new Date(Date.UTC(read("year"),read("month")-1,read("day"),3));
  local.setUTCDate(local.getUTCDate()-(local.getUTCDay()+6)%7);
- const [cfg,wallet,turns,images,chat]=await Promise.all([
-  admin.from("ai_config").select("enabled,weekly_images,weekly_text").eq("singleton",true).single(),
-  admin.from("ai_wallets").select("balance_cents").eq("store_id",store.id).maybeSingle(),
+ const [cfg,wallet,turns,images,chat,pilot,pending,products,categories]=await Promise.all([
+  admin.from("ai_config").select("enabled,weekly_images,weekly_text,paid_enabled,topups_enabled,pilot_only,minimum_topup_cents,text_cents,image_cents").eq("singleton",true).single(),
+  admin.from("ai_wallets").select("balance_cents,blocked_at").eq("store_id",store.id).maybeSingle(),
   admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,charge_cents,created_at,applied_at").eq("store_id",store.id).order("created_at",{ascending:false}).limit(100),
   admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","studio").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString()),
-  admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","assistant").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString())
+  admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","assistant").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString()),
+  admin.from("ai_pilot_stores").select("store_id").eq("store_id",store.id).maybeSingle(),
+  admin.from("ai_topups").select("id,amount_cents,state").eq("store_id",store.id).in("state",["creating","pending"]).maybeSingle(),
+  admin.from("products").select("id,name").eq("store_id",store.id).order("name").limit(100),
+  admin.from("categories").select("id,name").eq("store_id",store.id).order("name").limit(100)
  ]);
- if(cfg.error||wallet.error||turns.error||images.error||chat.error)throw new Error("AI_DB");
- return {enabled:cfg.data.enabled&&aiAvailable(),balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),turns:(turns.data??[]).map(({image_key,...turn})=>({...turn,has_image:!!image_key})).reverse()};
+ if(cfg.error||wallet.error||turns.error||images.error||chat.error||pilot.error||pending.error||products.error||categories.error)throw new Error("AI_DB");
+ const enabled=cfg.data.enabled&&aiAvailable()&&(!cfg.data.pilot_only||!!pilot.data)&&!wallet.data?.blocked_at;
+ return {enabled,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),turns:(turns.data??[]).map(({image_key,...turn})=>({...turn,has_image:!!image_key})).reverse()};
 }
 export async function aiPost(request:Request){
  try{
   if(!request.body||!request.headers.get("content-type")?.startsWith("application/json"))return response({message:"Solicitação inválida."},400);
   const reader=request.body.getReader();let size=0;const chunks:Uint8Array[]=[];
   while(true){const next=await reader.read();if(next.done)break;size+=next.value.length;if(size>16000){await reader.cancel();return response({message:"Mensagem muito longa."},413);}chunks.push(next.value);}
-  const parsed=requestSchema.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+  let body:unknown;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return response({message:"Solicitação inválida."},400);}
+  if(body&&typeof body==="object"&&"op" in body&&typeof body.op==="string"&&body.op.startsWith("control_"))return await aiControl(request,body);
+  const parsed=requestSchema.safeParse(body);
   if(!parsed.success)return response({message:"Solicitação inválida."},400);
   const input=parsed.data;const scope=await access(request,input.shop);
   if(!scope)return response({message:errors.AI_ACCESS},403);
   const {admin,store,actor}=scope;
   // Safe rollout: preview works before the optional migration and provider credentials.
-  if(!aiAvailable())return input.op==="state"?response({enabled:false,balance_cents:0,images_left:0,text_left:0,turns:[]}):response({message:errors.AI_DISABLED},503);
-  if(input.op==="state")return response(await state(scope));
+  if(input.op==="state"){
+   try{return response(await state(scope));}catch(e){if(!aiAvailable())return response({enabled:false,balance_cents:0,images_left:0,text_left:0,turns:[]});throw e;}
+  }
+  if(input.op!=="topup_status"&&!aiAvailable())return response({message:errors.AI_DISABLED},503);
+  if(input.op==="topup_start"||input.op==="topup_status"){
+   try{return response(input.op==="topup_start"?await topupStart(admin,store.id,actor,input.cents):await topupStatus(admin,store.id,input.id));}
+   catch(e){const message=typeof e==="object"&&e&&"message" in e?String(e.message):"";return response({message:errors[message]??"Recarga indisponível ou em conciliação. Atualize o saldo."},409);}
+  }
+  if(input.op==="apply_image"){
+   try{await publishGeneratedImage(admin,store.id,actor,input.id,input.target);return response(await state(scope));}catch(e){return response({message:e instanceof Error?errors[e.message]??"Não foi possível aplicar a imagem.": "Não foi possível aplicar a imagem."},409);}
+  }
   if(input.op==="confirm"){
    const {error}=await admin.rpc("ai_apply_creation",{shop:store.id,actor,req:input.id});
    if(error)return response({message:errors[error.message]??"Não foi possível cadastrar. Confira os dados ou se o nome já existe."},409);
