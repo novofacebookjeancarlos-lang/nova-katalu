@@ -60,7 +60,7 @@ export function safeAsaasInvoiceUrl(candidate: unknown, environment: "sandbox" |
   try {
     const url = new URL(candidate);
     if (url.protocol !== "https:" || url.username || url.password) return null;
-    if (url.hostname !== (environment === "production" ? "www.asaas.com" : "sandbox.asaas.com")) return null;
+    if (url.port || url.hostname !== (environment === "production" ? "www.asaas.com" : "sandbox.asaas.com")) return null;
     return url.toString();
   } catch { return null; }
 }
