@@ -85,3 +85,5 @@
  .visualCategories :global(.vs-shortcuts img) { width:4rem; height:4rem; }
 }
 @media (prefers-reduced-motion:reduce) { .theme :global(.vs-tile) { transition:none; } }
+
+/* Trigger automatic Cloudflare deployment. */
