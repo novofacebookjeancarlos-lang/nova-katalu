@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ShoppingBag } from "../features/storefront/shared/bag";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
@@ -42,6 +42,18 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   const [requestKey, setRequestKey] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
+  const [onlineEnabled,setOnlineEnabled] = useState(false);
+  useEffect(()=>{
+    if(catalog.sales_mode!=="storefront" || catalog.id==="demo") return;
+    const controller=new AbortController();
+    void fetch("/api/storefront/status?slug="+encodeURIComponent(catalog.slug),{
+      signal:controller.signal,
+    }).then(response=>response.ok?response.json():null)
+      .then((result:{enabled?:boolean}|null)=>{
+        if(!controller.signal.aborted) setOnlineEnabled(result?.enabled===true);
+      }).catch(()=>{if(!controller.signal.aborted)setOnlineEnabled(false);});
+    return ()=>controller.abort();
+  },[catalog.slug,catalog.sales_mode,catalog.id]);
 
   async function order(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,7 +77,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   }
 
   const canOrder = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings).showBag
-    && (catalog.id === "demo" || catalog.sales_mode !== "storefront");
+    && (catalog.id === "demo" || catalog.sales_mode !== "storefront" || onlineEnabled);
   function openBag() {
     if (bag.current && !bag.current.open) bag.current.showModal();
   }
