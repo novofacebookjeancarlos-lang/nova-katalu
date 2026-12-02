@@ -24,7 +24,7 @@
 }
 .km-switch-row .m-switch[aria-checked="true"] { background: var(--motion-success); }
 .km-switch-row .m-switch:focus-visible { outline: 2px solid var(--motion-focus); outline-offset: 2px; }
-.km-switch-row .km-switch-row .m-switch-thumb {
+.km-switch-row .m-switch-thumb {
   width: var(--thumb);
   height: var(--thumb);
   border-radius: 999px;

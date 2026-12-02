@@ -79,20 +79,18 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     }
   }
 
-  async function publish() {
+  async function publish(): Promise<boolean> {
     setSavingStep(true);
     setStatus("");
     try {
       const saved = await db.from("stores").update({ draft: theme, onboarding_step: Math.max(6, step) }).eq("id", store.id);
-      if (saved.error) { setStatus(saved.error.message); return; }
+      if (saved.error) { setStatus(saved.error.message); return false; }
       const { error } = await db.rpc("publish_store", { shop: store.id });
-      if (error) setStatus(error.message);
-      else { onSaved(theme, 7); setStatus("Loja publicada."); }
+      if (error) { setStatus(error.message); return false; }
+      onSaved(theme, 7); setStatus("Loja publicada."); return true;
     } catch {
-      setStatus("Não foi possível publicar a loja. Tente novamente.");
-    } finally {
-      setSavingStep(false);
-    }
+      setStatus("Não foi possível publicar a loja. Tente novamente."); return false;
+    } finally { setSavingStep(false); }
   }
 
   return <>

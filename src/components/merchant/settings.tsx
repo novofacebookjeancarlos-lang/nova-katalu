@@ -1,66 +1,49 @@
-import { MotionTabs } from "../../ui/vitrina/motion/selection";
-import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Palette, PlugZap, Truck, Settings } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Catalog, Theme } from "../../lib/catalog";
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
+import { PublishAction } from "./publish-action";
 import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
 import { MerchantShipping } from "../../features/storefront-checkout/merchant-shipping";
 import { FooterSettingsEditor } from "./footer-settings";
 import { Appearance } from "./appearance";
 import "./settings.css";
 
+const tabs = [
+  {id:"aparencia",dom:"appearance",label:"Aparência",icon:Palette},
+  {id:"configurar",dom:"config",label:"Configurar catálogo",icon:Settings},
+  {id:"integracoes",dom:"integrations",label:"Integrações",icon:PlugZap},
+  {id:"frete",dom:"shipping",label:"Frete e retirada",icon:Truck},
+] as const;
+type Tab=(typeof tabs)[number]["id"];
 export function MerchantSettings({ db, catalog, update, publish }: {
-  db: SupabaseClient;
-  catalog: Catalog;
-  update: (change: Partial<Theme>) => void;
-  publish: () => Promise<void>;
+  db: SupabaseClient; catalog: Catalog; update:(change:Partial<Theme>)=>void; publish:()=>Promise<boolean>;
 }) {
-  const [tab, setTab] = useState<"aparencia" | "configurar" | "integracoes" | "frete">("aparencia");
-  const [saving,setSaving]=useState(false);
-  const storefront = catalog.sales_mode === "storefront";
+  const [tab,setTab]=useState<Tab>("aparencia");
+  const storefront=catalog.sales_mode==="storefront";
   const label=storefront?"Configurar loja virtual":"Configurar catálogo";
-
+  const visible=storefront?tabs:tabs.slice(0,2);
+  const reduce=useReducedMotion();
+  function keyboard(event:KeyboardEvent<HTMLDivElement>){
+    const index=visible.findIndex(item=>item.id===tab);
+    const next=event.key==="ArrowRight"?(index+1)%visible.length:event.key==="ArrowLeft"?(index+visible.length-1)%visible.length:event.key==="Home"?0:event.key==="End"?visible.length-1:-1;
+    if(next<0)return;
+    event.preventDefault();setTab(visible[next].id);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')[next]?.focus();
+  }
   return <div className="merchant-settings-page">
-    <header className="merchant-settings-heading">
-      <span className="merchant-settings-eyebrow">Sua loja</span>
-      <h1>Configurações</h1>
-      <p>Organize a aparência da vitrine e os serviços conectados ao seu negócio.</p>
-    </header>
-    {<MotionTabs label="Áreas de configuração" active={tab}>
-      <button type="button" role="tab" aria-selected={tab === "aparencia"} tabIndex={tab === "aparencia" ? 0 : -1}
-        aria-controls="settings-appearance" id="settings-tab-appearance"
-        onClick={() => setTab("aparencia")}>
-        <Palette size={17} aria-hidden="true" /> Aparência
-      </button>
-      <button type="button" role="tab" aria-selected={tab === "configurar"} tabIndex={tab === "configurar" ? 0 : -1} aria-controls="settings-config" id="settings-tab-config" onClick={()=>setTab("configurar")}><Settings size={17} aria-hidden="true"/> {label}</button>
-      {storefront&&<><button type="button" role="tab" aria-selected={tab === "integracoes"} tabIndex={tab === "integracoes" ? 0 : -1}
-        aria-controls="settings-integrations" id="settings-tab-integrations"
-        onClick={() => setTab("integracoes")}>
-        <PlugZap size={17} aria-hidden="true" /> Integrações
-      </button>
-      <button type="button" role="tab" aria-selected={tab === "frete"} tabIndex={tab === "frete" ? 0 : -1}
-        aria-controls="settings-shipping" id="settings-tab-shipping"
-        onClick={() => setTab("frete")}>
-        <Truck size={17} aria-hidden="true" /> Frete e retirada
-      </button></>}
-    </MotionTabs>}
-    <div id="settings-appearance" role="tabpanel"
-      aria-labelledby="settings-tab-appearance" hidden={tab !== "aparencia"}>
-      <Appearance db={db} catalog={catalog} update={update} publish={publish} />
+    <header className="merchant-settings-heading"><span className="merchant-settings-eyebrow">Minha loja</span><h1>Configurações</h1><p>Personalize a vitrine e configure como seu negócio recebe pedidos.</p></header>
+    <div className="merchant-settings-tabs vitrina-segments" role="tablist" aria-label="Áreas de configuração" onKeyDown={keyboard}>
+      <AnimatedBackground activeId={tab}>{visible.map(({id,dom,label:caption,icon:Icon})=><button key={id} data-id={id} type="button" role="tab" id={"settings-tab-"+dom} aria-controls={"settings-"+dom} aria-selected={tab===id} tabIndex={tab===id?0:-1} onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/>{id==="configurar"?label:caption}</button>)}</AnimatedBackground>
     </div>
-    <div id="settings-config" role="tabpanel" aria-labelledby="settings-tab-config" hidden={tab!=="configurar"}>
-      <div className="store-config-header"><div><h2>{label}</h2><p>Gerencie os pagamentos exibidos, os canais de contato e as informações públicas.</p></div>
-        <RippleButton type="button" disabled={saving} onClick={async()=>{setSaving(true);try{await publish();}finally{setSaving(false);}}}>{saving?<><span className="km-loading-ring" aria-hidden="true"/> Salvando…</>:"Salvar configurações"}</RippleButton></div>
-      <FooterSettingsEditor catalogMode={!storefront} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>
-    </div>
-    {storefront && <div id="settings-integrations" role="tabpanel"
-      aria-labelledby="settings-tab-integrations" hidden={tab !== "integracoes"}>
-      <MerchantIntegrations db={db} storeId={catalog.id} />
-    </div>}
-    {storefront && <div id="settings-shipping" role="tabpanel"
-      aria-labelledby="settings-tab-shipping" hidden={tab !== "frete"}>
-      <MerchantShipping db={db} catalog={catalog} update={update} />
-    </div>}
+    {visible.map(({id,dom})=><motion.div key={id} id={"settings-"+dom} role="tabpanel" aria-labelledby={"settings-tab-"+dom} hidden={tab!==id} initial={false} animate={tab===id?{opacity:1,y:0}:{opacity:0,y:reduce?0:9}} transition={{duration:reduce?0:.22}}>
+      {id==="aparencia"?<Appearance db={db} catalog={catalog} update={update} publish={publish}/>:
+      id==="configurar"?<><div className="store-config-header"><div><h2>{label}</h2><p>Pagamento, recebimento, contatos e políticas da sua loja.</p></div><PublishAction key={JSON.stringify(catalog.theme)} publish={publish} label="Salvar configurações"/></div>
+      <FooterSettingsEditor catalogMode={!storefront} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/></>:
+      id==="integracoes"?<MerchantIntegrations db={db} storeId={catalog.id}/>:
+      <MerchantShipping db={db} catalog={catalog} update={update}/>}
+    </motion.div>)}
   </div>;
 }
