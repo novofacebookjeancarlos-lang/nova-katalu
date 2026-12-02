@@ -5,7 +5,7 @@ import {topupStart,topupStatus} from "./topups.server";
 import {adminDb} from "../../lib/asaas.server";
 import {publicDb} from "../../lib/supabase";
 import {mediaStore} from "../../lib/r2.server";
-import {requestSchema,uuid, type WorkspaceState,type HistoryPage} from "./contracts";
+import {requestSchema,uuid, type WorkspaceState,type HistoryPage,type StatementPage,type StatementEntry} from "./contracts";
 import {aiAvailable,askAssistant,generateImage} from "./provider.server";
 import {selectCatalogReferences} from "./catalog-image";
 import {attachmentManifest,attachmentKey,parseAttachments,saveAttachments,MAX_MULTIPART_BYTES,type Attachment,type AttachmentType} from "./attachments.server";
@@ -34,6 +34,20 @@ async function historyPage({admin,store}:Pick<Access,"admin"|"store">,before?:{c
  if(error)throw Error("AI_DB");
  const rows=data??[];
  return {history_has_more:rows.length>100,turns:rows.slice(0,100).map(({image_key,usage,free_credits,paid_credits,...turn})=>({...turn,credits_used:turn.state==="complete"?(turn.reserved_credits?free_credits+paid_credits:turn.charge_cents*10):0,free_credits_used:free_credits,paid_credits_used:turn.reserved_credits?paid_credits:turn.state==="complete"?turn.charge_cents*10:0,has_image:!!image_key,attachment_count:attachmentManifest(usage).length})).reverse()};
+}
+async function statementPage({admin,store}:Access,offset:number):Promise<StatementPage>{
+ const [turns,topups]=await Promise.all([
+  admin.from("ai_turns").select("id,mode,purpose,proposal,state,charge_cents,reserved_credits,free_credits,paid_credits,created_at").eq("store_id",store.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+50),
+  admin.from("ai_topups").select("id,amount_cents,state,created_at,credited_at").eq("store_id",store.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+50)
+ ]);
+ if(turns.error||topups.error)throw Error("AI_DB");
+ const entries:StatementEntry[]=[];
+ for(const t of (turns.data??[]).slice(0,50)){
+  const label=t.mode==="studio"?({banner:"Criação de banner",category:"Imagem de categoria",product:"Imagem de produto"} as Record<string,string>)[t.purpose]??"Imagem":t.proposal?.action==="create_product"?"Cadastro de produto":t.proposal?.action==="create_category"?"Cadastro de categoria":"Conversa ou consulta";
+  entries.push({id:t.id,kind:"consumption",label,created_at:t.created_at,state:t.state,paid_credits:t.state==="complete"?(t.reserved_credits?t.paid_credits:t.charge_cents*10):0,free_credits:t.state==="complete"?t.free_credits:0,reserved_credits:t.state==="reserved"?(t.reserved_credits||t.charge_cents*10):0});
+ }
+ for(const t of (topups.data??[]).slice(0,50))entries.push({id:t.id,kind:"topup",label:"Recarga Pix",created_at:t.credited_at??t.created_at,state:t.state,paid_credits:t.state==="received"?t.amount_cents*10:0,free_credits:0,reserved_credits:0});
+ return {entries:entries.sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id)),has_more:(turns.data?.length??0)>50||(topups.data?.length??0)>50};
 }
 async function state({admin,store}:Access):Promise<WorkspaceState>{
  const start=new Date(); // A função SQL controla o limite; esta data calcula somente apresentação.
@@ -100,6 +114,7 @@ export async function aiPost(request:Request){
    try{return response(await state(scope));}catch(e){if(!aiAvailable())return response({enabled:false,balance_cents:0,images_left:0,text_left:0,turns:[]});throw e;}
   }
   if(input.op==="history")return response(await historyPage(scope,input.before));
+  if(input.op==="statement")return response(await statementPage(scope,input.offset));
   if(input.op!=="topup_status"&&!aiAvailable())return response({message:errors.AI_DISABLED},503);
   if(input.op==="topup_start"||input.op==="topup_status"){
    try{return response(input.op==="topup_start"?await topupStart(admin,store.id,actor,input.cents):await topupStatus(admin,store.id,input.id));}
