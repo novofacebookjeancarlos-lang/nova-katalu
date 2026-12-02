@@ -21,10 +21,16 @@ export function parseManifest(input: unknown) {
     throw new Error(`Selecione um backup de 1 a ${limit} produtos e até ${limit} categorias.`);
   }
   const categories = new Map<string, string>();
+  const categoryPhotos = new Map<string, string>();
   for (const entry of list(input.categories)) {
     if (!record(entry) || !text(entry.external_id) || !text(entry.name) || text(entry.name).length > 100 ||
         categories.has(text(entry.external_id))) throw new Error("Categoria inválida ou repetida no backup.");
-    categories.set(text(entry.external_id), text(entry.name));
+    const name = text(entry.name);
+    const photo = image(entry.image);
+    if (entry.image != null && !photo) throw new Error("Foto de categoria inválida.");
+    if (photo && categoryPhotos.has(name) && categoryPhotos.get(name) !== photo) throw new Error("Fotos conflitantes para a categoria " + name);
+    if (photo) categoryPhotos.set(name, photo);
+    categories.set(text(entry.external_id), name);
   }
   const products = list(input.products).map((item, index) => {
     if (!record(item)) throw new Error(`Produto ${index + 1} inválido.`);
@@ -62,5 +68,5 @@ export function parseManifest(input: unknown) {
       barcode: text(item.barcode), price_cents: price,
     };
   });
-  return { categories: [...new Set(categories.values())], products };
+  return { categories: [...new Set(categories.values())], categoryPhotos: [...categoryPhotos].map(([name, photo]) => ({ name, photo })), products };
 }

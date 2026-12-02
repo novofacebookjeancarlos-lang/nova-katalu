@@ -1,5 +1,5 @@
 import { Unzip, UnzipInflate } from "fflate";
-import { maxImageBytes } from "../image-types.ts";
+import { maxImageBytes, matchesImageSignature } from "../image-types.ts";
 import { parseManifest } from "./manifest.ts";
 
 const maxArchive = 25 * 1024 * 1024;
@@ -7,7 +7,14 @@ const maxExpanded = 60 * 1024 * 1024;
 const manifests = ["catalogo.json", "catalog.json"];
 const mimeTypes = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
 
-const normalizedPath = (path: string) => path.replaceAll("\\", "/").replace(/^\.\//, "");
+const normalizedPath = (path: string) => {
+  const normalized = path.replaceAll("\\", "/").replace(/^\.\//, "");
+  if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized) || normalized.includes("\0") ||
+      normalized.split("/").some(part => part === ".." || part === ".")) {
+    throw new Error("Caminho inválido no ZIP.");
+  }
+  return normalized;
+};
 
 export async function readBackup(file: File) {
   if (!file.size || file.size > maxArchive) throw new Error("Use um backup de até 25 MB.");
@@ -50,7 +57,7 @@ export async function readBackup(file: File) {
   if (catalogs.length !== 1) throw new Error("O backup precisa conter um único catalogo.json.");
   const manifest = parseManifest(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(catalogs[0][1])));
   const photos = new Map<string, File>();
-  const references = manifest.products.flatMap(product => [...product.photos, ...product.variants.map(variant => variant.photo).filter(Boolean)]);
+  const references = [...manifest.categoryPhotos.map(category => category.photo), ...manifest.products.flatMap(product => [...product.photos, ...product.variants.map(variant => variant.photo).filter(Boolean)])];
   for (const reference of new Set(references)) {
     const path = normalizedPath(reference);
     const matches = entries.has(path) ? [path] : [...entries.keys()].filter(name => name.endsWith(`/${path}`));
@@ -59,6 +66,7 @@ export async function readBackup(file: File) {
     if (matches.length !== 1 || !data?.length || !Object.hasOwn(mimeTypes, extension)) {
       throw new Error(`Foto ausente ou ambígua no ZIP: ${reference}`);
     }
+    if (!matchesImageSignature(mimeTypes[extension], data)) throw new Error(`Formato de foto inválido: ${reference}`);
     photos.set(reference, new File([new Uint8Array(data)], path.split("/").at(-1) ?? "foto", { type: mimeTypes[extension] }));
   }
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
