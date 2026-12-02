@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
-import { asaas, settle, type Charge } from "../lib/asaas.server";
+import { asaas, isPlatformCharge, settle, type Charge } from "../lib/asaas.server";
 export const Route = createFileRoute("/api/billing/webhook")({
   server: { handlers: { POST: async ({ request }) => {
     const expected = Buffer.from(process.env.ASAAS_WEBHOOK_TOKEN ?? "");
@@ -15,7 +15,9 @@ export const Route = createFileRoute("/api/billing/webhook")({
       const observedAt = new Date().toISOString();
       const charge = await asaas<Charge>(`/payments/${paymentId}`);
       if (charge.id !== paymentId) return new Response(null, { status: 502 });
-      await settle(body.id, charge, observedAt);
+      if (charge.subscription && await isPlatformCharge(charge.subscription)) {
+        await settle(body.id, charge, observedAt);
+      }
       return new Response(null, { status: 204 });
     } catch { return new Response(null, { status: 503 }); }
   } } },
