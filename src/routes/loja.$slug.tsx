@@ -1,3 +1,4 @@
+import { BrandLink } from "../components/brand-link";
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ShoppingBag } from "../features/storefront/shared/bag";
@@ -19,8 +20,9 @@ export const Route = createFileRoute("/loja/$slug")({
     if (error) throw new Error("Não foi possível carregar a loja.");
     return data;
   },
-  pendingComponent: () => <main className="shell"><p role="status">Carregando vitrine…</p></main>,
+  pendingComponent: () => <main className="shell"><BrandLink /><p role="status">Carregando vitrine…</p></main>,
   errorComponent: ({ reset }) => <main className="shell">
+    <BrandLink />
     <h1>Não foi possível carregar a vitrine</h1>
     <button type="button" onClick={reset}>Tentar novamente</button>
   </main>,
@@ -31,7 +33,7 @@ export const Route = createFileRoute("/loja/$slug")({
 function Shop() {
   const catalog = Route.useLoaderData();
   const product = useRouterState({ select: s => s.matches.find(m => m.routeId === "/loja/$slug/produto/$product")?.params.product });
-  if (!catalog) return <main className="shell"><h1>Loja indisponível</h1></main>;
+  if (!catalog) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
   return <ShopContent key={catalog.slug} catalog={catalog} product={product} />;
 }
 

@@ -1,3 +1,4 @@
+import { BrandLink } from "../../components/brand-link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -57,7 +58,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
     }
   }
 
-  return <main className="control-gate">
+  return <main className="control-gate"><BrandLink />
     <h1>Proteja o acesso ao Control</h1>
     <p>O Control exige um código adicional de um aplicativo autenticador antes de mostrar dados dos clientes.</p>
     {state === "loading" && <p role="status">Verificando autenticação de dois fatores…</p>}

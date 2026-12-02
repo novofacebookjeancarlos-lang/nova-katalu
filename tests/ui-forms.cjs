@@ -125,6 +125,12 @@ async function ready() {
       });
       await page.goto(base + "/");
       await page.getByRole("heading", { name: "Sua loja online, pronta para vender." }).waitFor();
+      assert.equal(await page.title(), "Katálu");
+      assert.equal(await page.locator('link[rel="icon"][sizes="32x32"]').getAttribute("href"), "/brand/favicon-32.png");
+      const publicLogo = page.locator("header .katalu-brand img");
+      assert.equal(await publicLogo.getAttribute("src"), "/brand/katalu-horizontal.webp");
+      assert.equal(await publicLogo.evaluate(async image => { await image.decode();return image.naturalWidth; }), 640);
+
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/landing-${width}.png`, fullPage: true });
       if ([390, 1440].includes(width)) {
@@ -168,7 +174,7 @@ async function ready() {
       await page.getByRole("heading", { name: "Comece pelo seu catálogo" }).waitFor();
       const brand = page.getByRole("textbox", { name: "Nome da sua marca" });
       await brand.fill("Ateliê Aurora");
-      await page.getByText("/loja/atelie-aurora").waitFor();
+      await page.getByText("https://atelie-aurora.kataluu.com.br/").waitFor();
       assert.equal(await page.getByRole("button", { name: "Continuar a configuração" }).isEnabled(), true);
       await page.getByRole("button", { name: "Continuar a configuração" }).click();
       await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();

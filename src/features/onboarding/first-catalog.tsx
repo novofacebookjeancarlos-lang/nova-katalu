@@ -60,7 +60,7 @@ export function FirstCatalog() {
 
   return <main className="access-workspace">
     <aside className="access-rail" aria-label="Apresentação da plataforma">
-      <BrandLink href="/" className="access-brand" />
+      <BrandLink href="/" className="access-brand" tone="dark" />
       <div className="access-rail-content">
         <p>Seu catálogo começa com a sua marca.</p>
         <div className="access-graphic" aria-hidden="true">

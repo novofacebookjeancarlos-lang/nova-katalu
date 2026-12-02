@@ -192,9 +192,4 @@
   .access-nav .access-mobile-brand { display: inline-flex; }
 }
 
-.access-brand.use-link-brand{display:inline-flex;align-items:center;gap:.65rem;font-size:1.18rem;font-weight:750;text-decoration:none}
-.access-brand.use-link-brand img{width:38px;height:38px;object-fit:contain;border-radius:.65rem;background:#172238;padding:3px}
-.access-rail .access-brand.use-link-brand{color:white}
-.access-nav .access-mobile-brand.use-link-brand{color:var(--access-ink)}
-.access-nav .access-mobile-brand.use-link-brand:hover{color:var(--access-action)}
 .access-workspace .access-submit:focus-visible{outline-color:var(--access-action)}

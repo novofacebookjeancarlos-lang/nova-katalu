@@ -24,7 +24,7 @@ export function DesignSystem() {
   return <div className="design-gallery">
     <header className="design-gallery-intro">
       <div className="design-gallery-emblem"><Palette size={26} aria-hidden="true" /></div>
-      <div><p>Biblioteca interna da plataforma</p><h2>Design system Use Link</h2>
+      <div><p>Biblioteca interna da plataforma</p><h2>Design system Katálu</h2>
         <span>Componentes, tokens, densidade e estados usados nas experiências do lojista, do Control e do catálogo.</span></div>
     </header>
     <section className="design-gallery-panel" aria-labelledby="design-gallery-colors">

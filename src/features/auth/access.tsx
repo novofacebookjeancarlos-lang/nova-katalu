@@ -56,7 +56,7 @@ export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean })
 
   return <main className="access-workspace" data-admin={admin}>
     <aside className="access-rail" aria-label={brand.name}>
-      <BrandLink href="/" className="access-brand" />
+      <BrandLink href="/" className="access-brand" tone="dark" />
       <div className="access-rail-content">
         <p>{admin ? "Administração da plataforma" : "Da primeira vitrine ao próximo pedido."}</p>
         <div className="access-graphic" aria-hidden="true">

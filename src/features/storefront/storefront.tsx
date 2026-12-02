@@ -1,6 +1,8 @@
+import { BrandLink } from "../../components/brand-link";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Search, ShoppingBag } from "lucide-react";
 import { Suspense, useState, type CSSProperties } from "react";
+import { brand } from "../../lib/brand";
 import { readableAccent, type Catalog } from "../../lib/catalog";
 import { typePair } from "./config/identity";
 import { resolveStorefront } from "./config/resolve";
@@ -98,6 +100,7 @@ export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0
   </div> : null;
   const footer = <footer className="vs-footer"><strong>{theme.name}</strong>
     {contact && <a href={contact} target="_blank" rel="noopener noreferrer">Contato da loja</a>}
+    {!preview && <BrandLink href={brand.website} className="katalu-store-credit" />}
   </footer>;
   return <section className={theme.buttonStyle === "outline" ? "vs-store vs-outline" : "vs-store"} style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg, "--vs-columns": model.columns, "--vs-card-radius": theme.radius === "sm" ? ".35rem" : theme.radius === "lg" ? "1.3rem" : undefined, "--vs-heading": fonts.heading, "--vs-body": fonts.body } as CSSProperties}>
     {notice && <div className="vs-announcement" role="status">{notice} <button type="button" onClick={() => setNotice("")}>Fechar</button></div>}

@@ -73,22 +73,3 @@ input[type=file]::file-selector-button {
   color: var(--text);
   cursor: pointer;
 }
-
-.use-link-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: .55rem;
-  width: fit-content;
-  color: var(--text);
-  font-size: 1.19rem;
-  font-weight: 750;
-  letter-spacing: -.035em;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.use-link-brand img {
-  padding: .22rem;
-  border-radius: .55rem;
-  background: #172238;
-  object-fit: contain;
-}
