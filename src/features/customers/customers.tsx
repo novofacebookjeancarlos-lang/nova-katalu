@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { Dialog } from "../../ui/vitrina/dialog";
+import { Dialog, DialogDismiss } from "../../ui/vitrina/dialog";
 import { exportCustomers } from "./export-customers";
 
 type Customer = { id: string; name: string; phone: string | null; email: string | null };
@@ -100,7 +100,7 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
         <label>Telefone<input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone ?? ""} /></label>
         <label>E-mail<input name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></label>
         {error && <p role="alert">{error}</p>}
-        <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</button>
+        <footer><DialogDismiss>Cancelar</DialogDismiss>
           <button disabled={busy}>Salvar cliente</button></footer>
       </form>
     </Dialog>}

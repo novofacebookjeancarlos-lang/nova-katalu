@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Dialog } from "../../ui/vitrina/dialog";
+import { Dialog, DialogDismiss } from "../../ui/vitrina/dialog";
 import type { Category, MerchantProduct } from "./types";
 
 export function Categories({ db, shop, categories, products, refresh, notify }: {
@@ -55,7 +55,7 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
       <form onSubmit={submit}>
         {action.type === "delete" ? <p>Excluir a categoria <strong>{name}</strong>?</p> : <label>Nome<input name="name" required maxLength={100} defaultValue={name} /></label>}
         {error && <p role="alert">{error}</p>}
-        <footer><button className="vt-secondary" type="button" disabled={busy} onClick={() => setAction(undefined)}>Cancelar</button>
+        <footer><DialogDismiss>Cancelar</DialogDismiss>
           <button className={action.type === "delete" ? "vt-danger" : undefined} disabled={busy}>{action.type === "delete" ? "Excluir" : "Salvar categoria"}</button>
         </footer>
       </form>

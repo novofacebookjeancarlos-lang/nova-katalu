@@ -1,6 +1,6 @@
 import { Check, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Info, LoaderCircle, Palette, Plus, Search } from "lucide-react";
 import { useState } from "react";
-import { Dialog } from "../../ui/vitrina/dialog";
+import { Dialog, DialogDismiss } from "../../ui/vitrina/dialog";
 import "./design-system.css";
 
 const colors = [
@@ -80,7 +80,7 @@ export function DesignSystem() {
     </section>
     {dialogOpen && <Dialog title="Diálogo de demonstração" onClose={() => setDialogOpen(false)}>
       <p className="design-gallery-dialog-copy">Este componente usa o mesmo comportamento acessível dos diálogos administrativos.</p>
-      <footer className="design-gallery-actions"><button className="design-gallery-secondary" type="button" onClick={() => setDialogOpen(false)}>Cancelar</button>
+      <footer className="design-gallery-actions"><DialogDismiss className="design-gallery-secondary">Cancelar</DialogDismiss>
         <button className="design-gallery-primary" type="button" onClick={() => {setStatus("success");setDialogOpen(false);}}>Confirmar</button>
       </footer>
     </Dialog>}
