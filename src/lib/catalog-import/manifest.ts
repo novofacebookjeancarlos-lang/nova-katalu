@@ -1,4 +1,4 @@
-import { UserError } from "../user-errors";
+import { UserError } from "../user-errors.ts";
 type Entry = Record<string, unknown>;
 const record = (value: unknown): value is Entry => value !== null && typeof value === "object" && !Array.isArray(value);
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";

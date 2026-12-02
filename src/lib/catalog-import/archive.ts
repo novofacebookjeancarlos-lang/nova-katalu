@@ -1,4 +1,4 @@
-import { UserError } from "../user-errors";
+import { UserError } from "../user-errors.ts";
 import { Unzip, UnzipInflate } from "fflate";
 import { maxImageBytes, matchesImageSignature } from "../image-types.ts";
 import { parseManifest } from "./manifest.ts";
