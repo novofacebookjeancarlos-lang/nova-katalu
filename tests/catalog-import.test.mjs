@@ -26,16 +26,16 @@ test("lê backup Katálu v1 e reaproveita a mesma foto em produto e variação",
   assert.match(backup.digest, /^[0-9a-f]{64}$/);
   await assert.rejects(
     readBackup(new File([JSON.stringify(manifest)], "catalogo.json")),
-    /Foto ausente/,
+    /O ZIP não contém uma única foto correspondente/,
   );
 });
 
 test("rejeita foto inválida, ausente e caminho inseguro", async () => {
   const make = entries => new File([zipSync(entries)], "catalogo.zip");
   const json = strToU8(JSON.stringify(manifest));
-  await assert.rejects(readBackup(make({"catalogo.json":json,"a.webp":Uint8Array.of(1,2,3)})), /Formato de foto inválido/);
-  await assert.rejects(readBackup(make({"catalogo.json":json})), /Foto ausente/);
-  await assert.rejects(readBackup(make({"catalogo.json":json,"../a.webp":strToU8("RIFF0000WEBP")})), /Caminho inválido/);
+  await assert.rejects(readBackup(make({"catalogo.json":json,"a.webp":Uint8Array.of(1,2,3)})), /Confira o formato da foto/);
+  await assert.rejects(readBackup(make({"catalogo.json":json})), /O ZIP não contém uma única foto correspondente/);
+  await assert.rejects(readBackup(make({"catalogo.json":json,"../a.webp":strToU8("RIFF0000WEBP")})), /nome ou caminho de arquivo inválido/);
 });
 
 test("aceita o volume do primeiro ZIP completo: 41 fotos e 44 variantes", async () => {
