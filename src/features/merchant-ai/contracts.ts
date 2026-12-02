@@ -31,6 +31,7 @@ export function parseProposal(raw:unknown):{reply:string;proposal:Proposal|null}
 }
 export const requestSchema=z.discriminatedUnion("op",[
  z.object({op:z.literal("state"),shop:uuid}).strict(),
+ z.object({op:z.literal("statement"),shop:uuid,offset:z.number().int().min(0).max(100000)}).strict(),
  z.object({op:z.literal("history"),shop:uuid,before:z.object({created_at:z.string().datetime({offset:true}),id:uuid}).strict()}).strict(),
  z.object({op:z.literal("send"),shop:uuid,id:uuid,conversation:uuid,mode:modeSchema,purpose:purposeSchema,prompt:z.string().trim().min(1).max(3000)}).strict(),
  z.object({op:z.literal("confirm"),shop:uuid,id:uuid}).strict(),
@@ -39,6 +40,8 @@ export const requestSchema=z.discriminatedUnion("op",[
  z.object({op:z.literal("apply_image"),shop:uuid,id:uuid,target:uuid}).strict()
 ]);
 export type Turn={credits_used?:number;free_credits_used?:number;paid_credits_used?:number;reserved_credits?:number;attachment_count?:number;id:string;conversation_id:string;mode:Mode;purpose:Purpose;prompt:string;state:"reserved"|"complete"|"failed";reply:string|null;proposal:Proposal|null;has_image:boolean;charge_cents:number;created_at:string;applied_at:string|null};
+export type StatementEntry={id:string;kind:"consumption"|"topup";label:string;created_at:string;state:string;paid_credits:number;free_credits:number;reserved_credits:number};
+export type StatementPage={entries:StatementEntry[];has_more:boolean};
 export type HistoryPage={turns:Turn[];history_has_more:boolean};
 export type WorkspaceState={history_has_more?:boolean;metered_enabled?:boolean;balance_credits?:number;free_credits?:number;paid_enabled?:boolean;enabled:boolean;balance_cents:number;images_left:number;text_left:number;turns:Turn[];topups_enabled?:boolean;minimum_topup_cents?:number;wallet_blocked?:boolean;text_cents?:number;image_cents?:number;targets?:{products:{id:string;name:string}[];categories:{id:string;name:string}[]};pending_topup?:{id:string;amount_cents:number;state:string}|null};
 export const centsBRL=(cents:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(cents/100);
