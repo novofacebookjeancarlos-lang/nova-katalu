@@ -4,15 +4,17 @@ import {ArrowRight,ArrowUpRight,CheckCircle2,Clock3,Package,Plus,ShoppingBag,Sto
 import {money} from "../../lib/brand";
 import type {Order} from "../../features/orders";
 import type {Category,MerchantProduct} from "./types";
-import {PageHeading,Metric,EmptyState} from "../../ui/vitrina/dashboard";
+import {SalesSpotlight} from "./sales-spotlight";
+import {PageHeading,Metric,EmptyState,AnimatedNumber} from "../../ui/vitrina/dashboard";
 import "./overview.css";
 const date=new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",timeZone:"America/Sao_Paulo"});
 export function Overview({products,orders,categories,slug,published}:{products:MerchantProduct[];orders:Order[];categories:Category[];slug:string;published:boolean}){
  const visible=products.filter(p=>p.visible),pending=orders.filter(o=>o.status==="requested"&&!o.confirmed_at),sold=orders.filter(o=>o.status==="paid"||(o.status==="requested"&&o.confirmed_at));
  const revenue=sold.reduce((n,o)=>n+o.total_cents,0);
- const metrics=[{label:"Faturamento confirmado",value:money(revenue),detail:sold.length+" vendas realizadas",icon:<CheckCircle2 size={17}/>,section:"faturamento"},{label:"Pedidos recebidos",value:orders.length,detail:pending.length+" aguardando confirmação",icon:<ShoppingBag size={17}/>,section:"pedidos"},{label:"Produtos",value:products.length,detail:visible.length+" visíveis na vitrine",icon:<Package size={17}/>,section:"produtos"},{label:"Categorias",value:categories.length,detail:"Organização do catálogo",icon:<Tags size={17}/>,section:"categorias"}] as const;
+ const metrics=[{label:"Faturamento confirmado",value:<AnimatedNumber value={revenue} currency/>,detail:sold.length+" vendas realizadas",icon:<CheckCircle2 size={17}/>,section:"faturamento"},{label:"Pedidos recebidos",value:orders.length,detail:pending.length+" aguardando confirmação",icon:<ShoppingBag size={17}/>,section:"pedidos"},{label:"Produtos",value:products.length,detail:visible.length+" visíveis na vitrine",icon:<Package size={17}/>,section:"produtos"},{label:"Categorias",value:categories.length,detail:"Organização do catálogo",icon:<Tags size={17}/>,section:"categorias"}] as const;
  return <div className="merchant-dashboard-v3">
  <PageHeading eyebrow="Seu espaço de trabalho" title="Visão geral" description="Acompanhe a operação do seu catálogo em um só lugar." actions={<Link className="button" to="/painel" search={{secao:"produtos",novo:true}}><Plus size={17}/> Novo produto</Link>}/>
+ <SalesSpotlight orders={orders}/>
  <div className="kd-metrics">{metrics.map(m=><Metric key={m.label} label={m.label} value={m.value} detail={m.detail} icon={m.icon} action={<Link to="/painel" search={{secao:m.section}}>Ver</Link>}/>)}</div>
  <div className="md-attention" data-tone={pending.length||!published?"warning":"success"}><span className="md-attention-icon">{pending.length||!published?<Clock3 size={21}/>:<CheckCircle2 size={21}/>}</span><div><strong>{!published?"Sua vitrine ainda não está publicada":pending.length?pending.length+" pedido(s) aguardando confirmação":"Tudo em dia com seus pedidos"}</strong><p>{!published?"Prepare os produtos para publicar seu catálogo.":pending.length?"Confirme as vendas realizadas para atualizar estoque e financeiro.":"Novos pedidos aparecerão automaticamente aqui."}</p></div><Link to="/painel" search={{secao:!published?"produtos":"pedidos"}}>{!published?"Preparar publicação":"Ver pedidos"}<ArrowRight size={16}/></Link></div>
  <div className="md-grid">
