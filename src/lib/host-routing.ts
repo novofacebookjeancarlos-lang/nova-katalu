@@ -33,3 +33,99 @@ export function storeAddress(slug: string, base: string) {
   if (base && validStoreSlug(slug)) return "https://" + slug + "." + base + "/";
   return "/loja/" + encodeURIComponent(slug);
 }
+
+
+/** Browser URL is separate from the internal route tree. Auth stays on the app or Control origin. */
+const appAreas = new Set(["acesso","conta","checkout","onboarding"]);
+const legalAreas = new Set(["termos","privacidade"]);
+function atHost(url: URL, host: string, base: string) {
+  const result = new URL(url.href);
+  result.protocol = "https:";
+  result.hostname = host ? host + "." + base : base;
+  result.port = "";
+  result.pathname = "/";
+  return result;
+}
+function storefrontHost(slug: string) {
+  return validStoreSlug(slug) ? slug : [...demoHosts.entries()].find(([,value]) => value === slug)?.[0];
+}
+
+/** Resolve the canonical public URL, without touching assets, API routes, or preview hosts.
+ * The marketing cutover is opt-in until DNS and auth callback URLs have been verified.
+ */
+export function canonicalPageUrl(url: URL, base: string, cutover = false): URL | undefined {
+  const host = resolveHost(url.hostname, base);
+  if (host.kind === "preview" || host.kind === "invalid") return;
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  const area = path.slice(1);
+  let result: URL | undefined;
+  if (host.kind === "checkout" && path === "/") {
+    result = atHost(url, "app", base);
+    result.searchParams.set("area","checkout");
+  } else if (path === "/control" || (path === "/acesso" && (url.searchParams.get("admin") === "true" || host.kind === "control"))) {
+    if (host.kind === "marketing" && !cutover) return;
+    result = atHost(url, "control", base);
+    result.searchParams.delete("admin");
+    result.searchParams.delete("area");
+    if (path === "/acesso") result.searchParams.set("area","acesso");
+  } else if (path === "/painel" || appAreas.has(area)) {
+    if (host.kind === "marketing" && !cutover) return;
+    result = atHost(url, "app", base);
+    result.searchParams.delete("area");
+    if (path !== "/painel") result.searchParams.set("area",area);
+  } else if (legalAreas.has(area)) {
+    if (!cutover) return;
+    result = atHost(url, "", base);
+    result.searchParams.set("pagina",area);
+  } else {
+    const storeMatch = path.match(/^\/(?:loja|l)\/([^/]+)(\/produto\/[^/]+)?$/);
+    if (storeMatch) {
+      let slug: string;
+      try { slug = decodeURIComponent(storeMatch[1]); } catch { return; }
+      const sub = storefrontHost(slug);
+      if (!sub || (host.kind !== "store" && !cutover)) return;
+      result = atHost(url,sub,base);
+      result.pathname = storeMatch[2] || "/";
+    }
+  }
+  if (result && result.href !== url.href) return result;
+}
+
+/** Map root addresses back onto the existing TanStack routes. No business logic is moved. */
+export function internalPageUrl(url: URL, base: string): URL | undefined {
+  const host = resolveHost(url.hostname,base);
+  const result = new URL(url.href);
+  if (host.kind === "store") {
+    if (url.pathname === "/" || url.pathname.startsWith("/produto/")) {
+      result.pathname = "/loja/" + host.slug + (url.pathname === "/" ? "" : url.pathname);
+      return result;
+    }
+  }
+  if (url.pathname !== "/") return;
+  if (host.kind === "app") {
+    const area = url.searchParams.get("area") || "";
+    result.pathname = appAreas.has(area) ? "/" + area : "/painel";
+    result.searchParams.delete("area");
+    result.searchParams.delete("admin");
+    return result;
+  }
+  if (host.kind === "control") {
+    const access = url.searchParams.get("area") === "acesso";
+    result.pathname = access ? "/acesso" : "/control";
+    result.searchParams.delete("area");
+    if (access) result.searchParams.set("admin","true");
+    return result;
+  }
+  if (host.kind === "checkout") {
+    result.pathname = "/checkout";
+    return result;
+  }
+  if (host.kind === "marketing") {
+    const area = url.searchParams.get("pagina") || "";
+    if (legalAreas.has(area)) {
+      result.pathname = "/" + area;
+      result.searchParams.delete("pagina");
+      return result;
+    }
+  }
+}
