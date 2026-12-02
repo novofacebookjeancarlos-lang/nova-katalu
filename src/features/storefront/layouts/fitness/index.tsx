@@ -1,4 +1,4 @@
-import { LayoutGrid } from "lucide-react";
+import { Menu } from "lucide-react";
 import { type LayoutProps } from "../types";
 import styles from "./styles.module.css";
 
@@ -12,7 +12,7 @@ export default function Fitness({ header, categories, shortcuts, campaign, listi
     {campaign.image && <div className={styles.campaignImage}>{campaign.image}</div>}
   </section>;
   const directory = categories && <nav className={styles.directory} aria-label="Tipos de produto">
-    <span className={styles.directoryTitle}><LayoutGrid size={17} aria-hidden="true" /> Categorias</span>
+    <span className={styles.directoryTitle}><Menu size={22} aria-hidden="true" /> Categorias</span>
     {categories}
   </nav>;
   const visualCategories = shortcuts && <nav className={styles.visualCategories} aria-label="Explore por categoria">{shortcuts}</nav>;
