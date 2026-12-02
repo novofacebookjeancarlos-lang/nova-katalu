@@ -1,10 +1,11 @@
+import {merchantMetrics} from "./metrics.server";
 import {publishGeneratedImage} from "./apply-image.server";
 import {aiControl} from "./control.server";
 import {topupStart,topupStatus} from "./topups.server";
 import {adminDb} from "../../lib/asaas.server";
 import {publicDb} from "../../lib/supabase";
 import {mediaStore} from "../../lib/r2.server";
-import {requestSchema,uuid, type WorkspaceState} from "./contracts";
+import {requestSchema,uuid, type WorkspaceState,type HistoryPage} from "./contracts";
 import {aiAvailable,askAssistant,generateImage} from "./provider.server";
 import {selectCatalogReferences} from "./catalog-image";
 import {attachmentManifest,attachmentKey,parseAttachments,saveAttachments,MAX_MULTIPART_BYTES,type Attachment,type AttachmentType} from "./attachments.server";
@@ -23,9 +24,17 @@ async function access(request:Request,shop:string){
  const admin=adminDb();
  const {data:store,error:storeError}=await admin.from("stores").select("id,owner_id,draft,suspended_at,onboarding_step").eq("id",shop).eq("owner_id",user.id).maybeSingle();
  if(storeError||!store||store.suspended_at||store.onboarding_step<6)return;
- return {admin,store,actor:user.id};
+ return {admin,store,actor:user.id,merchantDb:db};
 }
 type Access=NonNullable<Awaited<ReturnType<typeof access>>>;
+async function historyPage({admin,store}:Pick<Access,"admin"|"store">,before?:{created_at:string;id:string}):Promise<HistoryPage>{
+ let query=admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,usage,charge_cents,reserved_credits,free_credits,paid_credits,created_at,applied_at").eq("store_id",store.id);
+ if(before)query=query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
+ const {data,error}=await query.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(101);
+ if(error)throw Error("AI_DB");
+ const rows=data??[];
+ return {history_has_more:rows.length>100,turns:rows.slice(0,100).map(({image_key,usage,free_credits,paid_credits,...turn})=>({...turn,credits_used:turn.state==="complete"?(turn.reserved_credits?free_credits+paid_credits:turn.charge_cents*10):0,free_credits_used:free_credits,paid_credits_used:turn.reserved_credits?paid_credits:turn.state==="complete"?turn.charge_cents*10:0,has_image:!!image_key,attachment_count:attachmentManifest(usage).length})).reverse()};
+}
 async function state({admin,store}:Access):Promise<WorkspaceState>{
  const start=new Date(); // A função SQL controla o limite; esta data calcula somente apresentação.
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(start);
@@ -35,7 +44,7 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
  const [cfg,wallet,turns,images,chat,pilot,pending,products,categories]=await Promise.all([
   admin.from("ai_config").select("enabled,weekly_images,weekly_text,paid_enabled,topups_enabled,pilot_only,minimum_topup_cents,text_cents,image_cents,metered_enabled,weekly_credits").eq("singleton",true).single(),
   admin.from("ai_wallets").select("balance_cents,blocked_at,credit_remainder").eq("store_id",store.id).maybeSingle(),
-  admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,usage,charge_cents,reserved_credits,free_credits,paid_credits,created_at,applied_at").eq("store_id",store.id).order("created_at",{ascending:false}).limit(100),
+  historyPage({admin,store}),
   admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","studio").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString()),
   admin.from("ai_turns").select("id",{head:true,count:"exact"}).eq("store_id",store.id).eq("mode","assistant").eq("charge_cents",0).neq("state","failed").gte("created_at",local.toISOString()),
   admin.from("ai_pilot_stores").select("store_id").eq("store_id",store.id).maybeSingle(),
@@ -43,10 +52,10 @@ async function state({admin,store}:Access):Promise<WorkspaceState>{
   admin.from("products").select("id,name").eq("store_id",store.id).order("name").limit(100),
   admin.from("categories").select("id,name").eq("store_id",store.id).order("name").limit(100)
  ]);
- if(cfg.error||wallet.error||turns.error||images.error||chat.error||pilot.error||pending.error||products.error||categories.error)throw new Error("AI_DB");
+ if(cfg.error||wallet.error||images.error||chat.error||pilot.error||pending.error||products.error||categories.error)throw new Error("AI_DB");
  const credits=await admin.rpc("ai_credit_state",{shop:store.id});if(credits.error)throw Error("AI_DB");
  const enabled=cfg.data.enabled&&aiAvailable()&&(!cfg.data.pilot_only||!!pilot.data)&&!wallet.data?.blocked_at;
- return {enabled,metered_enabled:cfg.data.metered_enabled,paid_enabled:cfg.data.paid_enabled,balance_credits:credits.data.balance_credits,free_credits:credits.data.free_credits,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),turns:(turns.data??[]).map(({image_key,usage,free_credits,paid_credits,...turn})=>({...turn,credits_used:turn.state==="complete"?(turn.reserved_credits?free_credits+paid_credits:turn.charge_cents*10):0,free_credits_used:free_credits,paid_credits_used:turn.reserved_credits?paid_credits:turn.state==="complete"?turn.charge_cents*10:0,has_image:!!image_key,attachment_count:attachmentManifest(usage).length})).reverse()};
+ return {enabled,metered_enabled:cfg.data.metered_enabled,paid_enabled:cfg.data.paid_enabled,balance_credits:credits.data.balance_credits,free_credits:credits.data.free_credits,targets:{products:products.data??[],categories:categories.data??[]},topups_enabled:enabled&&cfg.data.paid_enabled&&cfg.data.topups_enabled,minimum_topup_cents:cfg.data.minimum_topup_cents,wallet_blocked:!!wallet.data?.blocked_at,text_cents:cfg.data.text_cents,image_cents:cfg.data.image_cents,pending_topup:pending.data,balance_cents:wallet.data?.balance_cents??0,images_left:Math.max(0,cfg.data.weekly_images-(images.count??0)),text_left:Math.max(0,cfg.data.weekly_text-(chat.count??0)),...turns};
 }
 export async function aiPost(request:Request){
  try{
@@ -90,6 +99,7 @@ export async function aiPost(request:Request){
   if(input.op==="state"){
    try{return response(await state(scope));}catch(e){if(!aiAvailable())return response({enabled:false,balance_cents:0,images_left:0,text_left:0,turns:[]});throw e;}
   }
+  if(input.op==="history")return response(await historyPage(scope,input.before));
   if(input.op!=="topup_status"&&!aiAvailable())return response({message:errors.AI_DISABLED},503);
   if(input.op==="topup_start"||input.op==="topup_status"){
    try{return response(input.op==="topup_start"?await topupStart(admin,store.id,actor,input.cents):await topupStatus(admin,store.id,input.id));}
@@ -128,13 +138,14 @@ export async function aiPost(request:Request){
     const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand,references,attachments,onUsage);
     result={...generated,proposal:null};
    }else{
-    const [categories,products,history]=await Promise.all([
+    const [categories,products,history,metrics]=await Promise.all([
      admin.from("categories").select("name").eq("store_id",store.id).order("name").limit(100),
      admin.from("products").select("name,price_cents,visible").eq("store_id",store.id).order("name").limit(50),
-     admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(8)
+     admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(8),
+     merchantMetrics(scope.merchantDb,store.id,input.prompt)
     ]);
     if(categories.error||products.error||history.error)throw new Error("AI_DB");
-    const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))},attachments,onUsage);
+    const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data,metrics},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))},attachments,onUsage);
     result={...answer,key:null};
    }
   }catch(e){
