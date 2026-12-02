@@ -1,4 +1,4 @@
-# Vitrina
+# Nova Katálu
 
 Implementação inicial de um SaaS de catálogo e loja virtual mensal. O nome é provisório e está em `src/lib/brand.ts`.
 
@@ -10,7 +10,7 @@ Implementação inicial de um SaaS de catálogo e loja virtual mensal. O nome é
 
 Para o painel autenticado, crie um projeto Supabase dedicado, aplique as migrações em ordem e configure `.env.local` com as variáveis de `.env.example`. O acesso de admin depende de um usuário autorizado em `platform_admins`. O build prepara um Worker Cloudflare com Nitro, mas publicar requer conta e domínio da Vitrina.
 
-O checkout vincula o pagador à loja e cria a assinatura no Asaas. Cobranças usam `ASAAS_MODE=sandbox` por padrão e a chave `ASAAS_SANDBOX_KEY`. Para cobranças reais, só após homologação, configurar `ASAAS_MODE=production`, `ASAAS_PRODUCTION_ENABLED=true` e `ASAAS_PRODUCTION_KEY` no Worker, além de conciliar `platform_billing_environment` no banco. A chave de produção sozinha não ativa cobranças. A criação da assinatura não libera acesso. O webhook chama `POST /api/billing/webhook` e envia o segredo `ASAAS_WEBHOOK_TOKEN` no cabeçalho `asaas-access-token`. A conciliação interna usa `POST /api/billing/reconcile` com o segredo `BILLING_JOB_TOKEN`.
+O checkout vincula o pagador à loja e cria a assinatura no Asaas. Em desenvolvimento, use a chave `ASAAS_SANDBOX_KEY`. No Cloudflare comercial, a chave de servidor `ASAAS_PRODUCTION_KEY` seleciona automaticamente a API real. Uma configuração contraditória de Sandbox e produção falha com segurança. A migração define o ambiente financeiro do banco como produção e impede que assinaturas de teste ativem lojas. A criação da assinatura não libera acesso. O webhook chama `POST /api/billing/webhook` e envia o segredo `ASAAS_WEBHOOK_TOKEN` no cabeçalho `asaas-access-token`. A conciliação interna usa `POST /api/billing/reconcile` com o segredo `BILLING_JOB_TOKEN`.
 
 ## Estado desta revisão
 
@@ -24,4 +24,4 @@ O checkout vincula o pagador à loja e cria a assinatura no Asaas. Cobranças us
 
 Veja [matriz do MVP](docs/matriz-mvp.md) e [versões das skills](docs/skills.md).
 
-Guia do beta, MFA, ambientes financeiros e critérios para liberar produção: [Operação beta e lançamento](docs/operacao-beta-e-lancamento.md).
+Operação comercial, MFA, pagamentos reais, webhooks e critérios para vender: [Guia de lançamento pago](docs/operacao-producao-asaas.md).
