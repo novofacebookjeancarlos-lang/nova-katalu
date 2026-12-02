@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { mpMode, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 import { saoPauloDate } from "../features/platform-subscription/access-status";
+import { providerEnvironment } from "../features/commerce/oauth-providers.server";
 
 export const Route=createFileRoute("/api/storefront/status")({
   server:{handlers:{GET:async({request})=>{
@@ -21,17 +22,19 @@ export const Route=createFileRoute("/api/storefront/status")({
           .eq("store_id",store.id).maybeSingle(),
         db.from("platform_billing_environment").select("environment").eq("singleton",true).single(),
         db.from("storefront_checkout_runtime").select("enabled,environment").eq("singleton",true).single(),
-        db.from("commerce_connections").select("provider").eq("store_id",store.id),
+        db.from("commerce_connections").select("provider,environment").eq("store_id",store.id),
       ]);
       if(sub.error || environment.error || runtime.error || connections.error ||
          !runtime.data?.enabled || runtime.data.environment!==mpMode() ||
          sub.data?.status!=="active" || !sub.data.paid_until ||
          sub.data.paid_until<saoPauloDate() ||
          sub.data.provider_environment!==environment.data?.environment) return off();
-      const providers=new Set((connections.data??[]).map(item=>item.provider));
+      const providers=new Set((connections.data??[])
+        .filter(item=>item.environment===providerEnvironment(item.provider))
+        .map(item=>item.provider));
       const settings=store.published.settings ?? {};
       const pickup=settings.allowPickup===true;
-      const shipping=providers.has("melhorenvio") &&
+      const shipping=providers.has("melhorenvio") && providerEnvironment("melhorenvio")===mpMode() &&
         typeof settings.originPostalCode==="string" &&
         /^\d{8}$/.test(settings.originPostalCode);
       return Response.json({
