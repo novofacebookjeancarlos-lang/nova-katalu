@@ -31,7 +31,8 @@ export async function resolveStorefrontBasket(
   if (sub.error || mode.error || runtime.error || !sub.data ||
       sub.data.status!=="active" || !sub.data.paid_until ||
       sub.data.paid_until < saoPauloDate() ||
-      sub.data.provider_environment!==mode.data?.environment || !runtime.data?.enabled)
+      sub.data.provider_environment!==mode.data?.environment || !runtime.data?.enabled ||
+      runtime.data.environment !== (process.env.MP_MODE ?? "sandbox"))
     throw new Error("Checkout indisponível nesta loja.");
 
   const variantIds=canonical.map(item=>item.variant_id);
