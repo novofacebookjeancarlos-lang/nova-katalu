@@ -109,6 +109,28 @@ async function ready() {
       await page.getByRole("heading", { name: "Sua loja online, pronta para vender." }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/landing-${width}.png`, fullPage: true });
+      if ([390, 1440].includes(width)) {
+        const gallery = page.getByRole("button", { name: "Tênis", exact: true });
+        await gallery.click();
+        await page.getByRole("heading", { name: "Ritmo", exact: true }).waitFor();
+        assert.equal(await page.getByRole("link", { name: "Abrir loja de tênis" }).getAttribute("href"), "/loja/~sneakers");
+        await page.getByRole("button", { name: "Ver comparativo completo" }).click();
+        await page.getByRole("rowheader", { name: "Fotos e variações" }).waitFor();
+        await page.getByRole("button", { name: "Qual opção escolher?" }).click();
+        const guide = page.getByRole("dialog", { name: "Como você quer vender?" });
+        await guide.waitFor();
+        await page.keyboard.press("Escape");
+        await guide.waitFor({ state: "hidden" });
+        await page.getByText("Posso alterar o visual depois?", { exact: true }).click();
+        await page.getByText(/No painel você pode mudar cores/).waitFor();
+        await page.getByRole("button", { name: "Pausar animações" }).click();
+        assert.equal(await page.locator(".kl-segments-inner").evaluate(e => getComputedStyle(e).animationPlayState), "paused");
+        await page.addScriptTag({ content: axe.source });
+        assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+          id: item.id, targets: item.nodes.map(node => node.target)
+        }))), []);
+      }
+
       await page.goto(base + "/painel");
       await page.getByRole("heading",{name:"Visão geral"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/painel-${width}.png`, fullPage: true});
