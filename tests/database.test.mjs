@@ -275,5 +275,18 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.exec("set role anon");
   assert.equal((await read()).rows[0].catalog,null,"teste revogado bloqueia catálogo");
   await db.exec("reset role");
+  // Um pagamento de Sandbox não pode liberar uma loja no ambiente comercial.
+  await db.exec("reset role");
+  await db.query("update subscriptions set status='active',paid_until=(now() at time zone 'America/Sao_Paulo')::date+20 where store_id=$1",[shop]);
+  await db.exec("set role anon");
+  assert.notEqual((await read()).rows[0].catalog,null,"Sandbox ainda ativo enquanto a plataforma usa Sandbox");
+  await db.exec("reset role; update platform_billing_environment set environment='production',switched_at=now()");
+  await db.exec("set role anon");
+  assert.equal((await read()).rows[0].catalog,null,"assinatura Sandbox não serve como pagamento real");
+  await db.exec("reset role");
+  await db.query("update subscriptions set provider_environment='production' where store_id=$1",[shop]);
+  await db.exec("set role anon");
+  assert.notEqual((await read()).rows[0].catalog,null,"assinatura conferida em Produção volta a liberar a vitrine");
+  await db.exec("reset role");
   await db.close();
 });
