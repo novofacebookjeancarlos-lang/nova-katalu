@@ -1,10 +1,14 @@
 import { Check, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Info, LoaderCircle, Palette, Plus, Search } from "lucide-react";
 import { useState } from "react";
-import { Dialog } from "../../ui/vitrina/dialog";
+import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
+import {MotionSwitch} from "../../ui/vitrina/motion/switch";
+import {AnimatedBackground} from "../../ui/vitrina/motion/animated-background";
+import {LoadingState} from "../../ui/vitrina/dashboard";
 import "./design-system.css";
 
 const colors = [
-  { label: "Ação primária", token: "blue", value: "#2b63f6" },
+  { label: "Ação primária", token: "blue", value: "#245edb" },
   { label: "Navegação", token: "rail", value: "#173c98" },
   { label: "Títulos", token: "ink", value: "#15191f" },
   { label: "Texto de apoio", token: "muted", value: "#58626f" },
@@ -16,6 +20,8 @@ const colors = [
 ] as const;
 
 export function DesignSystem() {
+  const [enabled,setEnabled]=useState(true);
+  const [segment,setSegment]=useState("Todos");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [status, setStatus] = useState<"neutral" | "success" | "error">("neutral");
   const [text, setText] = useState("");
@@ -47,8 +53,8 @@ export function DesignSystem() {
     <section className="design-gallery-panel" aria-labelledby="design-gallery-actions">
       <div className="design-gallery-panel-head"><h3 id="design-gallery-actions">Ações e interação</h3><small>Min. 44 px • foco visível</small></div>
       <div className="design-gallery-actions">
-        <button type="button" className="design-gallery-primary" onClick={() => setDialogOpen(true)}><Plus size={17} aria-hidden="true" /> Abrir diálogo</button>
-        <button type="button" className="design-gallery-secondary" onClick={() => setStatus("success")}><Check size={16} aria-hidden="true" /> Confirmar exemplo</button>
+        <RippleButton type="button" className="design-gallery-primary" onClick={() => setDialogOpen(true)}><Plus size={17} aria-hidden="true" /> Abrir diálogo</RippleButton>
+        <RippleButton type="button" className="design-gallery-secondary" onClick={() => setStatus("success")}><Check size={16} aria-hidden="true" /> Confirmar exemplo</RippleButton>
         <button type="button" className="design-gallery-quiet" onClick={() => setStatus("error")}>Exibir estado de erro <ChevronRight size={16} aria-hidden="true" /></button>
         <button type="button" className="design-gallery-primary" disabled><LoaderCircle size={17} aria-hidden="true" /> Salvando…</button>
       </div>
@@ -78,11 +84,12 @@ export function DesignSystem() {
       </table></div>
       <div className="design-gallery-empty"><Search size={22} aria-hidden="true" /><strong>Nenhum resultado encontrado</strong><p>Altere os filtros ou faça uma nova busca.</p></div>
     </section>
-    {dialogOpen && <Dialog title="Diálogo de demonstração" onClose={() => setDialogOpen(false)}>
+    <section className="design-gallery-panel"><div className="design-gallery-panel-head"><h3>Seleções e carregamento</h3><small>Componentes reais do painel</small></div><div className="design-gallery-interactions"><MotionSwitch checked={enabled} onChange={setEnabled}>Ativar opção de demonstração</MotionSwitch><div className="ctrl-report-segments vitrina-segments" role="group" aria-label="Filtro de exemplo"><AnimatedBackground activeId={segment}>{["Todos","Ativos","Pendentes"].map(id=><button type="button" key={id} data-id={id} aria-pressed={segment===id} onClick={()=>setSegment(id)}>{id}</button>)}</AnimatedBackground></div><LoadingState label="Exemplo de carregamento"/></div></section>
+    {dialogOpen && <WorkspaceDrawer title="Diálogo de demonstração" description="Exemplo interativo; nenhuma informação real é modificada." busy={false} onClose={() => setDialogOpen(false)}>
       <p className="design-gallery-dialog-copy">Este componente usa o mesmo comportamento acessível dos diálogos administrativos.</p>
       <footer className="design-gallery-actions"><button className="design-gallery-secondary" type="button" onClick={() => setDialogOpen(false)}>Cancelar</button>
         <button className="design-gallery-primary" type="button" onClick={() => {setStatus("success");setDialogOpen(false);}}>Confirmar</button>
       </footer>
-    </Dialog>}
+    </WorkspaceDrawer>}
   </div>;
 }

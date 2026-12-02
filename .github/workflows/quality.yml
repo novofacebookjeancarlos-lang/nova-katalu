@@ -32,7 +32,9 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
-      - run: npx playwright install --with-deps chromium
+      - name: Instalar navegador Playwright
+        id: browser
+        run: npx playwright install --with-deps chromium
       - name: Preparar evidências visuais
         run: mkdir -p artifacts/screenshots
       - name: Validar fluxo de pedidos em seis larguras
@@ -45,6 +47,7 @@ jobs:
           UI_SCREENSHOTS: artifacts/screenshots
           APPEARANCE_SCREENSHOTS: artifacts/screenshots
       - name: Validar Control em quatro larguras
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: node tests/ui-control.cjs
         env:
           CONTROL_SCREENSHOTS: artifacts/screenshots
@@ -73,7 +76,7 @@ jobs:
 
   homologacao:
     name: Publicar branch reconstruída no Cloudflare
-    if: ${{ github.event_name == 'pull_request' && (github.head_ref == 'rebuild/clean-interface' || github.head_ref == 'redesign/order-workspace') && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name == 'pull_request' && (github.head_ref == 'rebuild/clean-interface' || github.head_ref == 'redesign/order-workspace' || github.head_ref == 'redesign/control-workspace') && github.event.pull_request.head.repo.full_name == github.repository }}
     needs: [checks, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -8,12 +8,15 @@ import { StoreRegistry } from "./stores";
 import { History, Overview } from "./views";
 import { DesignSystem } from "./design-system";
 import { ControlLogin } from "./login";
+import {ControlAccessShell} from "./access-shell";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { ControlCode } from "./access-code";
 import { PlatformInsights } from "./insights";
 import { Finance } from "./finance";
 import { StoreDetail } from "./store-detail";
 import "./control.css";
 import "./reports.css";
+import { LoadingState } from "../../ui/vitrina/dashboard";
 import { AdminShell } from "../../ui/vitrina/admin-shell";
 
 export const controlSections = {
@@ -30,7 +33,7 @@ export type ControlSection = keyof typeof controlSections;
 export function Control({ section, storeSlug }: { section: ControlSection; storeSlug?: string }) {
   const { db, session } = useSession();
   if (!db) return <main className="control-gate"><BrandLink /><h1>Banco indisponível</h1></main>;
-  if (session === undefined) return <main className="control-gate"><BrandLink /><p role="status">Carregando sessão…</p></main>;
+  if (session === undefined) return <main className="control-gate"><BrandLink /><LoadingState label="Carregando sessão"/></main>;
   if (!session) return <ControlLogin db={db} />;
   return <AdminWorkspace key={session.user.id} db={db} section={section} storeSlug={storeSlug} />;
 }
@@ -61,7 +64,7 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
 
   async function changeStatus(store: Store, reason: string) {
     await setSuspension(db, store, reason);
-    setNotice("Situação atualizada e registrada.");
+    setNotice(store.suspended_at?"Loja reativada. Alteração registrada.":"Loja suspensa. Alteração registrada.");
     try {
       setData(await loadControlData(db));
     } catch {
@@ -74,12 +77,12 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
     <p role="alert">{notice ? `${notice} Não foi possível recarregar os dados.` : "Não foi possível carregar os dados administrativos."}</p>
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>
   </main>;
-  if (data === undefined) return <main className="control-gate"><BrandLink /><p role="status">Verificando acesso administrativo…</p></main>;
+  if (data === undefined) return <main className="control-gate"><BrandLink /><LoadingState label="Verificando acesso administrativo"/></main>;
   if (data === null) return <ControlNotAuthorized db={db} />;
 
   return <AdminShell kind="control" title={controlSections[section].title} navigation={<nav aria-label="Áreas administrativas"><div className="ka-group"><span className="ka-label">Administração</span>{(Object.entries(controlSections) as [ControlSection,(typeof controlSections)[ControlSection]][]).map(([id,{title,icon:Icon}])=><a href={id==="resumo"?"/control":"/control?secao="+id} key={id} aria-current={section===id?"page":undefined} aria-label={title} title={title}><Icon aria-hidden="true"/><span className="ka-text">{title}</span></a>)}</div></nav>}
  account={<nav aria-label="Conta administrativa"><a href="/control" aria-label="Sair do Control" onClick={event=>{event.preventDefault();void db.auth.signOut({ scope: "local" }).then(()=>window.location.replace("/control"));}}><LogOut aria-hidden="true"/><span className="ka-text">Sair do Control</span></a></nav>}>
- <div className="control-main"><header className="control-topbar"><div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div><span><ShieldCheck size={17} aria-hidden="true"/> Acesso administrativo</span></header><div className="control-stage"><p role="status" className="control-notice">{notice}</p>{section==="resumo"&&<><PlatformInsights db={db} overview/><Overview {...data}/></>} {section==="lojas"&&(storeSlug ? <StoreDetail key={storeSlug} db={db} slug={storeSlug}/> : <StoreRegistry stores={data.stores} changeStatus={changeStatus}/>)} {section==="uso"&&<PlatformInsights db={db}/>} {section==="cobrancas"&&<Finance db={db}/>} {section==="auditoria"&&<History {...data}/>} {section==="componentes"&&<DesignSystem/>}</div></div></AdminShell>;
+ <div className="control-main"><header className="control-topbar"><div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div><span><ShieldCheck size={17} aria-hidden="true"/> Acesso administrativo</span></header><div className="control-stage"><p role="status" className="control-notice">{notice}</p>{section==="resumo"&&<><Overview {...data}/><PlatformInsights db={db} overview/></>} {section==="lojas"&&(storeSlug ? <StoreDetail key={storeSlug} db={db} slug={storeSlug}/> : <StoreRegistry stores={data.stores} changeStatus={changeStatus}/>)} {section==="uso"&&<PlatformInsights db={db}/>} {section==="cobrancas"&&<Finance db={db}/>} {section==="auditoria"&&<History {...data}/>} {section==="componentes"&&<DesignSystem/>}</div></div></AdminShell>;
 }
 
 function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
@@ -102,16 +105,14 @@ function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
       setBusy(false);
     }
   }
-  return <main className="control-gate"><BrandLink />
-    <h1>Acesso reservado a administradores</h1>
-    <p>Somente o responsável cadastrado pela plataforma pode administrar lojas e cobranças.</p>
-    <button type="button" disabled={busy} onClick={() => void initialize()}>
+  return <ControlAccessShell title="Acesso reservado a administradores" description="Somente o responsável cadastrado pela plataforma pode administrar lojas e cobranças." step="restricted"><div className="ca-form">
+    <RippleButton className="ca-submit" type="button" disabled={busy} onClick={() => void initialize()}>
       {busy ? "Verificando…" : "Inicializar como responsável da plataforma"}
-    </button>
-    {message && <p role="alert">{message}</p>}
+    </RippleButton>
+    {message && <p className="ca-feedback" role="alert">{message}</p>}
     <a href="/control" onClick={event => {
       event.preventDefault();
       void db.auth.signOut({ scope: "local" }).then(() => window.location.replace("/control"));
     }}>Trocar conta administrativa</a>
-  </main>;
+  </div></ControlAccessShell>;
 }

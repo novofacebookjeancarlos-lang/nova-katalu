@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BrandLink } from "../../components/brand-link";
+import {ControlAccessShell,SecretField} from "./access-shell";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
+import {LoaderCircle,ShieldCheck} from "lucide-react";
 
 export function ControlCode({ db }: { db: SupabaseClient }) {
   const [busy, setBusy] = useState(false);
@@ -28,14 +30,11 @@ export function ControlCode({ db }: { db: SupabaseClient }) {
     setBusy(false);
   }
 
-  return <main className="control-gate">
-    <BrandLink href="/" />
-    <h1>Código de acesso ao Control</h1>
-    <p>Informe o código adicional da administração.</p>
-    <form className="access-fields" onSubmit={unlock} aria-busy={busy}>
-      <label>Código de acesso<input type="password" name="code" maxLength={72} autoComplete="off" required /></label>
-      <button type="submit" disabled={busy}>{busy ? "Verificando…" : "Entrar no Control"}</button>
+  return <ControlAccessShell title="Código de acesso ao Control" description="Informe o código adicional da administração para continuar." step="code">
+    <form className="ca-form" onSubmit={unlock} aria-busy={busy}>
+      <SecretField label="Código de acesso" name="code" autoComplete="off" maxLength={72} disabled={busy}/>
+      {message&&<p className="ca-feedback" role="alert">{message}</p>}
+      <RippleButton className="ca-submit" type="submit" disabled={busy}>{busy?<><LoaderCircle size={17} className="ca-spin"/> Verificando…</>:<>Entrar no Control <ShieldCheck size={17}/></>}</RippleButton>
     </form>
-    {message && <p role="alert">{message}</p>}
-  </main>;
+  </ControlAccessShell>;
 }

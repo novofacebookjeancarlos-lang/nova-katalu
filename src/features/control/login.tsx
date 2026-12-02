@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ShieldCheck } from "lucide-react";
-import { BrandLink } from "../../components/brand-link";
-import "../auth/access.css";
+import { LoaderCircle,ArrowRight } from "lucide-react";
+import {ControlAccessShell,SecretField} from "./access-shell";
+import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 
 export function ControlLogin({ db }: { db: SupabaseClient }) {
   const [busy, setBusy] = useState(false);
@@ -27,20 +27,12 @@ export function ControlLogin({ db }: { db: SupabaseClient }) {
     }
   }
 
-  return <main className="control-gate">
-    <BrandLink href="/" />
-    <section aria-labelledby="control-login-heading">
-      <header className="access-heading">
-        <span className="access-symbol"><ShieldCheck aria-hidden="true" /></span>
-        <h1 id="control-login-heading">Entrar no Control</h1>
-        <p>Acesso exclusivo à administração da Katálu.</p>
-      </header>
-      <form className="access-fields" onSubmit={signIn} aria-busy={busy}>
-        <label>E-mail administrativo<input name="email" type="email" autoComplete="username" required /></label>
-        <label>Senha<input name="password" type="password" autoComplete="current-password" required /></label>
-        {error && <p role="alert">{error}</p>}
-        <button className="access-submit" type="submit" disabled={busy}>{busy ? "Entrando…" : "Entrar no Control"}</button>
-      </form>
-    </section>
-  </main>;
+  return <ControlAccessShell title="Entrar no Control" description="Identifique-se para acessar a administração da Katálu." step="credentials">
+    <form className="ca-form" onSubmit={signIn} aria-busy={busy}>
+      <label className="ca-field">E-mail administrativo<input name="email" type="email" autoComplete="username" required disabled={busy}/></label>
+      <SecretField label="Senha" name="password" autoComplete="current-password" disabled={busy}/>
+      {error&&<p className="ca-feedback" role="alert">{error}</p>}
+      <RippleButton className="ca-submit" type="submit" disabled={busy}>{busy?<><LoaderCircle size={17} className="ca-spin"/> Entrando…</>:<>Entrar no Control <ArrowRight size={17}/></>}</RippleButton>
+    </form>
+  </ControlAccessShell>;
 }

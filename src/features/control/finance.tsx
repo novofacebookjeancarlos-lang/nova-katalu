@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowDownLeft, CalendarClock, CircleAlert, RotateCcw } from "lucide-react";
-import { Metric } from "../../ui/vitrina/dashboard";
+import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
+import { Metric,LoadingState,AnimatedNumber } from "../../ui/vitrina/dashboard";
 import { money } from "../../lib/brand";
 import { Registry } from "./views";
 import { detailHref } from "./insights";
@@ -21,6 +22,9 @@ const initialFilters = () => {
 
 export function Finance({ db }: { db: SupabaseClient }) {
   const [filters, setFilters] = useState(initialFilters);
+  const [draft,setDraft]=useState(initialFilters);
+  const [invalid,setInvalid]=useState("");
+  const [retry,setRetry]=useState(0);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<FinanceData>();
   const [error, setError] = useState("");
@@ -40,36 +44,38 @@ export function Finance({ db }: { db: SupabaseClient }) {
       if (active) { setError("Não foi possível consultar as cobranças. Confira o período selecionado."); setData(undefined); }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [db, filters, page]);
+  }, [db, filters, page,retry]);
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setPage(1);
-    setFilters({ start: String(form.get("start")), end: String(form.get("end")), status: String(form.get("status")), store: String(form.get("store")).trim() });
+    if(!draft.start||!draft.end||draft.start>draft.end){setInvalid("A data inicial deve ser anterior ou igual à data final.");return;}
+    setInvalid("");setPage(1);setFilters({...draft,store:draft.store.trim()});
   }
 
   return <div className="control-report">
-    <p>Mensalidades da plataforma, agrupadas pela data de vencimento. Os totais consideram o período e a loja selecionados.</p>
+    <div className="ctrl-report-intro"><h2>Receitas de assinaturas</h2><p>Mensalidades agrupadas pela data de vencimento. Os totais consideram o período e a loja da consulta aplicada.</p></div>
     <form className="control-filters" onSubmit={apply}>
-      <label>Vencimento inicial<input type="date" name="start" required defaultValue={filters.start} /></label>
-      <label>Vencimento final<input type="date" name="end" required defaultValue={filters.end} /></label>
-      <label>Loja<input type="search" name="store" placeholder="Endereço da loja" /></label>
-      <label>Situação<select name="status"><option value="">Todas</option>{Object.entries(statusLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <button className="control-secondary" type="submit">Aplicar filtros</button>
+      <label>Vencimento inicial<input type="date" name="start" required value={draft.start} onChange={e=>setDraft({...draft,start:e.target.value})} /></label>
+      <label>Vencimento final<input type="date" name="end" required value={draft.end} onChange={e=>setDraft({...draft,end:e.target.value})} /></label>
+      <label>Loja<input type="search" name="store" placeholder="Endereço da loja" value={draft.store} onChange={e=>setDraft({...draft,store:e.target.value})} /></label>
+      <label>Situação<select name="status" value={draft.status} onChange={e=>setDraft({...draft,status:e.target.value})}><option value="">Todas</option>{Object.entries(statusLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <RippleButton className="control-secondary" type="submit" disabled={loading}>Aplicar filtros</RippleButton>
+      <button type="button" className="control-secondary" disabled={loading} onClick={()=>{const next=initialFilters();setDraft(next);setFilters(next);setPage(1);setInvalid("");}}>Limpar filtros</button>
     </form>
-    {error && <p role="alert">{error}</p>}
-    {loading ? <p role="status">Consultando cobranças…</p> : data && <>
+    {invalid&&<p role="alert" className="ctrl-report-error">{invalid}</p>}
+    {error&&<div className="ctrl-report-error"><p role="alert">{error}</p><button type="button" className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>}
+    {loading ? <LoadingState label="Consultando cobranças"/> : data && <>
       <div className="kd-metrics" data-columns="4">
-        <Metric label="Pagas" value={money(data.paid)} icon={<ArrowDownLeft size={18}/>} />
-        <Metric label="A vencer" value={money(data.pending)} icon={<CalendarClock size={18}/>} />
-        <Metric label="Vencidas" value={money(data.late)} icon={<CircleAlert size={18}/>} />
-        <Metric label="Estornadas" value={money(data.reversed)} icon={<RotateCcw size={18}/>} />
+        <Metric label="Pagas" value={<AnimatedNumber currency value={data.paid}/>} icon={<ArrowDownLeft size={18}/>} />
+        <Metric label="A vencer" value={<AnimatedNumber currency value={data.pending}/>} icon={<CalendarClock size={18}/>} />
+        <Metric label="Vencidas" value={<AnimatedNumber currency value={data.late}/>} icon={<CircleAlert size={18}/>} />
+        <Metric label="Estornadas" value={<AnimatedNumber currency value={data.reversed}/>} icon={<RotateCcw size={18}/>} />
       </div>
+      <div className="ctrl-result-head"><div><h2>Cobranças do período</h2><p>{localDate.format(new Date(filters.start))} a {localDate.format(new Date(filters.end))} · {data.total} registros</p></div>{data.total>30&&<small>Ordenação restrita à página atual</small>}</div>
       <Registry key={page} pageSize={30} columns={["Vencimento", "Loja", "Situação", "Valor", "Referência"]} empty="Nenhuma cobrança neste período."
-        rows={data.rows.map(row => ({id: row.provider_payment_id, cells: [
+        rows={data.rows.map(row => ({id: row.provider_payment_id, sortValues:[row.due_on,row.slug,row.status,row.amount_cents,row.provider_payment_id], cells: [
           localDate.format(new Date(row.due_on)), <a href={detailHref(row.slug)}>{row.slug}</a>,
-          row.status === "pending" && row.due_on < civilDate.format() ? "Vencida" : statusLabels[row.status] ?? row.status,
+          <span className="control-badge" data-status={row.status==="pending"&&row.due_on<civilDate.format()?"late":row.status}>{row.status === "pending" && row.due_on < civilDate.format() ? "Vencida" : statusLabels[row.status] ?? row.status}</span>,
           money(row.amount_cents), row.provider_payment_id,
         ]}))}/>
       {data.total > 30 && <nav aria-label="Páginas de cobranças" className="vt-pagination">
