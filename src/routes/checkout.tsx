@@ -24,7 +24,6 @@ function MerchantPlan() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
   const [invoice, setInvoice] = useState("");
-  const [invitation, setInvitation] = useState("");
 
   const authorized = useCallback(async (url: string, init?: RequestInit) => {
     if (!db) throw new Error("Conexão da conta indisponível.");
@@ -87,21 +86,6 @@ function MerchantPlan() {
       setError(true);
       setMessage("Não foi possível escolher esse plano. Confira sua assinatura e tente novamente.");
     } finally { setChanging(false); }
-  }
-
-  async function redeemBeta(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!db || busy || !overview?.store) return;
-    setBusy(true); setError(false); setMessage("");
-    try {
-      const { error: redeemError } = await db.rpc("redeem_beta_invite", { invitation_code: invitation.trim().toLowerCase() });
-      if (redeemError) throw redeemError;
-      await reload(true);
-      window.location.assign("/painel");
-    } catch (cause) {
-      setError(true);
-      setMessage(cause instanceof Error ? cause.message : "Não foi possível ativar seu convite.");
-    } finally { setBusy(false); }
   }
 
   async function loadInvoice() {
@@ -169,21 +153,6 @@ function MerchantPlan() {
               <p>Configure sua primeira loja antes de contratar um plano.</p>
               <a href="/onboarding" className="my-plan-primary">Criar meu catálogo</a></section>}
           <AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />
-          {overview.beta?.active && <p className="my-plan-guidance" role="status">
-            Seu beta gratuito está ativo até {new Date(overview.beta.validUntil).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}.
-            A vitrine será desativada ao vencer, sem apagar seus produtos.
-          </p>}
-          {overview.store?.mode === "catalog" && overview.store.onboardingStep >= 6 && !overview.beta?.active &&
-            overview.subscription?.status !== "active" && <form className="my-plan-current" onSubmit={event => void redeemBeta(event)}>
-              <h2>Ativar teste gratuito por convite</h2>
-              <p>Recebeu um código para o beta fechado? Informe-o aqui. Não há cobrança.</p>
-              <label htmlFor="beta-invite">Código do convite</label>
-              <input id="beta-invite" value={invitation} onChange={event => setInvitation(event.target.value)} required
-                maxLength={80} autoComplete="off" placeholder="Cole o código recebido" />
-              <button type="submit" className="my-plan-primary" disabled={busy || !invitation.trim()}>
-                {busy ? "Validando convite…" : "Ativar meus sete dias grátis"}
-              </button>
-            </form>}
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>
           </p>}

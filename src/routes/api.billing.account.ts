@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
-import { betaAllowsAccess } from "../features/platform-subscription/access-status";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 import {
   findRenewalInvoice, safeAsaasInvoiceUrl, type BillingOverview,
@@ -45,23 +44,21 @@ export const Route = createFileRoute("/api/billing/account")({
         .limit(1).maybeSingle();
       if (storeError) throw storeError;
       if (!store) return reply(200, {
-        store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), beta: null, sandbox: mode === "sandbox",
+        store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), sandbox: mode === "sandbox",
       } satisfies BillingOverview);
       const { data: subscription, error: subError } = await db.from("subscriptions")
         .select("status,paid_until,monthly_cents,provider_id,canceled_at,provider_environment")
         .eq("store_id", store.id).maybeSingle();
       if (subError) throw subError;
-      const [history, unpaid, betaGrant] = await Promise.all([
+      const [history, unpaid] = await Promise.all([
         db.from("billing_charges").select("due_on,status,amount_cents")
           .eq("store_id", store.id).order("due_on", { ascending: false }).limit(12),
         db.from("billing_charges").select("due_on,status,amount_cents")
           .eq("store_id", store.id).in("status", ["pending","late"])
           .order("due_on", { ascending: true }).limit(1),
-        db.from("beta_access_grants").select("valid_from,valid_until,revoked_at").eq("store_id",store.id).maybeSingle(),
       ]);
       if (history.error) throw history.error;
       if (unpaid.error) throw unpaid.error;
-      if (betaGrant.error) throw betaGrant.error;
       const summary: BillingOverview = {
         store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
         subscription: subscription ? {
@@ -77,7 +74,6 @@ export const Route = createFileRoute("/api/billing/account")({
           dueOn: charge.due_on, status: charge.status, amountCents: charge.amount_cents,
         })),
         plans: plans(),
-        beta: betaGrant.data ? { active: betaAllowsAccess(betaGrant.data), validUntil: betaGrant.data.valid_until, revoked: !!betaGrant.data.revoked_at } : null,
         sandbox: mode === "sandbox",
       };
       if (new URL(request.url).searchParams.get("invoice") !== "1") return reply(200, summary);
