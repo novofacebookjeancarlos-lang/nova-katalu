@@ -22,13 +22,14 @@ export async function aiControl(request:Request,body:unknown){
   const {error}=await db.rpc("ai_save_config",{actor:user.id,settings:input.op==="control_save"?input.settings:{},pilot_shop:input.op==="control_pilot"?input.shop:null,pilot_action:input.op==="control_pilot"?input.action:"none"});
   if(error)return respond({message:"Não foi possível salvar a configuração de IA."},409);
  }
- const [cfg,pilots,turns,topups]=await Promise.all([
-  db.from("ai_config").select("enabled,paid_enabled,topups_enabled,pilot_only,weekly_images,weekly_text,daily_global_limit,daily_image_limit,minimum_topup_cents,text_cents,image_cents").eq("singleton",true).single(),
+ const [cfg,pilots,turns,topups,summary]=await Promise.all([
+  db.from("ai_config").select("enabled,paid_enabled,topups_enabled,pilot_only,weekly_images,weekly_text,daily_global_limit,daily_image_limit,minimum_topup_cents,text_cents,image_cents,metered_enabled,weekly_credits").eq("singleton",true).single(),
   db.from("ai_pilot_stores").select("store_id").limit(500),
-  db.from("ai_turns").select("id,store_id,mode,state,charge_cents,model,created_at").order("created_at",{ascending:false}).limit(100),
-  db.from("ai_topups").select("id,store_id,amount_cents,state,created_at").order("created_at",{ascending:false}).limit(100)
+  db.rpc("ai_meter_recent"),
+  db.from("ai_topups").select("id,store_id,amount_cents,state,created_at").order("created_at",{ascending:false}).limit(100),
+  db.rpc("ai_meter_summary")
  ]);
- if(cfg.error||pilots.error||turns.error||topups.error)return respond({message:"Configuração de IA indisponível. Confira as migrações."},503);
- const result:AIControlState={settings:cfg.data,configured:!!process.env.OPENAI_API_KEY,worker_enabled:process.env.KATALU_AI_ENABLED==="true",...models(),pilots:pilots.data??[],turns:turns.data??[],topups:topups.data??[]};
+ if(cfg.error||pilots.error||turns.error||topups.error||summary.error)return respond({message:"Configuração de IA indisponível. Confira as migrações."},503);
+ const result:AIControlState={summary:summary.data,settings:cfg.data,configured:!!process.env.OPENAI_API_KEY,worker_enabled:process.env.KATALU_AI_ENABLED==="true",...models(),pilots:pilots.data??[],turns:turns.data??[],topups:topups.data??[]};
  return respond(result);
 }
