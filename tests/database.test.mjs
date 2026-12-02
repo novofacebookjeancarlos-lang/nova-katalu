@@ -125,6 +125,11 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /assinatura.*iniciad|pré-configuração/i);
   await db.exec("reset role");
   assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,true);
+  // Um status active escrito manualmente não é comprovante de recebimento.
+  await db.query("update billing_charges set status='pending' where provider_payment_id='pay_test'");
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,false);
+  await db.query("update billing_charges set status='paid' where provider_payment_id='pay_test'");
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,true);
   const expectedExpiry = (await db.query("select (($1::date + interval '1 month')::date - 1) as last_day", [date])).rows[0].last_day;
   assert.equal(
     new Date((await db.query("select paid_until from subscriptions where store_id=$1", [shop])).rows[0].paid_until).getTime(),

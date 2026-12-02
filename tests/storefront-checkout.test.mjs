@@ -31,6 +31,7 @@ async function preparedDatabase() {
     await db.exec(await readFile("supabase/migrations/"+migration,"utf8"));
   await db.query("insert into stores(id,owner_id,slug,draft,published,onboarding_step,sales_mode) values($1,$2,'virtual-real','{}','{\"name\":\"Virtual Real\"}',7,'storefront')",[shop,owner]);
   await db.query("insert into subscriptions(store_id,provider_id,provider_environment,status,paid_until) values($1,'sub_demo','production','active',(now() at time zone 'America/Sao_Paulo')::date+30)",[shop]);
+  await db.query("insert into billing_charges(provider_payment_id,store_id,amount_cents,due_on,status,observed_at) values('pay_real_fixture',$1,2990,(now() at time zone 'America/Sao_Paulo')::date,'paid',now())",[shop]);
   await db.query("insert into products(id,store_id,name,price_cents,visible) values($1,$2,'Camiseta',5000,true)",[product,shop]);
   await db.query("insert into variants(id,store_id,product_id,label,stock) values($1,$2,$3,'M',3)",[variant,shop,product]);
   await db.exec("update storefront_checkout_runtime set enabled=true");

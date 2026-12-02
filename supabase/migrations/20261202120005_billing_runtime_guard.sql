@@ -26,6 +26,12 @@ as $function$
       and b.provider_id is not null
       and b.provider_environment=cfg.environment
       and b.paid_until >= (now() at time zone 'America/Sao_Paulo')::date
+      and exists (
+        select 1 from public.billing_charges c
+        where c.store_id=s.id and c.status='paid'
+          and ((c.due_on + interval '1 month')::date - 1)
+            >= (now() at time zone 'America/Sao_Paulo')::date
+      )
   )
 $function$;
 revoke all on function public.store_access_allowed(uuid) from public;
