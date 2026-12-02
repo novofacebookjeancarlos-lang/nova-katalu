@@ -7,7 +7,7 @@ import { money } from "../../../../lib/brand";
 import type { Catalog, Product } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
 import { resolveStorefront } from "../../config/resolve";
-import { whatsappContact } from "../../shared/contact";
+import { whatsappContact, productInquiry } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
 import "./retail.css";
 import { BannerCarousel } from "../../shared/banner-carousel";
@@ -51,7 +51,7 @@ function RetailCard({ product, pricing, demo, onAdd, phone, slug, preview, open,
 }) {
   const available = product.variants.filter(v => v.stock > 0);
   const params = { slug, product: product.id };
-  const contact = whatsappContact(phone, "Olá! Tenho interesse em " + product.name + ".");
+  const contact = productInquiry(phone,slug,product,undefined,!!pricing);
   const image = <Photo src={product.photos[0]} alt={product.name} />;
   const title = preview ? <button type="button" onClick={open}>{product.name}</button> : <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>;
   const label = pricing?.addLabel || "Comprar";
@@ -75,7 +75,7 @@ function RetailCard({ product, pricing, demo, onAdd, phone, slug, preview, open,
   </article>;
 }
 
-function RetailDetail({ product, pricing, demo, onAdd, phone, footer }: ItemProps & {footer?:FooterSettings}) {
+function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: ItemProps & {footer?:FooterSettings;slug:string}) {
   const [choice, setChoice] = useState(() => (product.variants.find(v => v.stock > 0) ?? product.variants[0])?.id);
   const [photo, setPhoto] = useState<string>();
   const [quantity, setQuantity] = useState(1);
@@ -83,7 +83,7 @@ function RetailDetail({ product, pricing, demo, onAdd, phone, footer }: ItemProp
   const photos = [...new Set([...product.photos, ...product.variants.flatMap(v => v.photo ? [v.photo] : [])])];
   const active = photo || variant?.photo || photos[0];
   const stock = variant?.stock ?? 0;
-  const contact = whatsappContact(phone, "Olá! Tenho interesse em " + product.name + (variant ? " (" + variant.label + ")" : "") + ".");
+  const contact = productInquiry(phone,slug,product,variant,!!pricing,quantity);
   const label = pricing?.addLabel || "Comprar";
   return <article className="fit-detail">
     <div className={"fit-gallery" + (photos.length < 2 ? " single" : "")}>
@@ -154,7 +154,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
     <div className="fit-content" id="produtos">
       {currentId ? <>
         {preview ? <button type="button" className="fit-back" onClick={() => setPreviewProduct(undefined)}><ArrowLeft size={16}/> Voltar à vitrine</button> : <Link className="fit-back" to="/loja/$slug" params={{slug}}><ArrowLeft size={16}/> Voltar à vitrine</Link>}
-        {selected ? <RetailDetail key={selected.id} product={selected} pricing={pricing} footer={settings?.footer} demo={demo} phone={phone} onAdd={canAdd}/> : <h1>Produto indisponível</h1>}
+        {selected ? <RetailDetail key={selected.id} slug={slug} product={selected} pricing={pricing} footer={settings?.footer} demo={demo} phone={phone} onAdd={canAdd}/> : <h1>Produto indisponível</h1>}
         {selected && model.showRelated && <><div className="fit-section-title"><h2>Você também pode gostar</h2></div><div className="fit-grid">{model.products.filter(p => p.id !== selected.id && p.category === selected.category).slice(0,4).map(card)}</div></>}
       </> : (sectionEnabled("products") || browsing) && <>
         <div className="fit-section-title"><h2>{onlyFavorites ? "Favoritos" : category || "Produtos"}</h2><small role="status">{results.length} produtos</small></div>

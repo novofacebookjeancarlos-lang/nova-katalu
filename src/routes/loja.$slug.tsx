@@ -1,6 +1,7 @@
 import { BrandLink } from "../components/brand-link";
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { orderMessage, type CatalogReceipt } from "../features/storefront/shared/contact";
 import { ShoppingBag } from "../features/storefront/shared/bag";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
@@ -77,9 +78,10 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
       if(error||!data){popup?.close();setMessage(error?.message??"Não foi possível registrar o pedido.");return;}
       setMessage("Pedido registrado! Aguardando confirmação da loja.");
       if(/^\d{12,15}$/.test(destination)){
-        const result=await db.rpc("catalog_order_message",{shop:catalog.id,order_id:data,request_key:id});
-        const message=typeof result.data==="string"?result.data:"Olá! Meu pedido é "+data+".";
-        const url="https://wa.me/"+destination+"?text="+encodeURIComponent(message.replaceAll("\\n","\n")+"\nNome: "+String(form.get("buyer"))+"\nWhatsApp: "+phone);
+        const result=await db.rpc("catalog_order_receipt",{shop:catalog.id,order_id:data,request_key:id});
+        if(result.error||!result.data?.code){popup?.close();setMessage("Pedido registrado. Não foi possível preparar a mensagem. Tente registrar novamente para recuperar o mesmo pedido.");return;}
+        const receipt=result.data as CatalogReceipt;
+        const url="https://wa.me/"+destination+"?text="+encodeURIComponent(orderMessage(receipt,catalog.theme.name,purchaseCapabilities(catalog.sales_mode,catalog.theme.settings).showPrice));
         setWhatsapp(url);
         if(popup&&!popup.closed)popup.location.href=url;
       }else{popup?.close();setMessage("Pedido registrado. A loja ainda não configurou o WhatsApp.");}

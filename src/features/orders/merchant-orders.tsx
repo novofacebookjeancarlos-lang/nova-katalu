@@ -1,84 +1,68 @@
-import { useState } from "react";
+import { useEffect,useState } from "react";
+import { ArrowLeft, Check, CheckCircle2, Clock3, Package, ShoppingBag, UserRound, X, XCircle } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Dialog } from "../../ui/vitrina/dialog";
 import { OrderContact } from "./order-contact";
 import { money } from "../../lib/brand";
+import { BrandIcon } from "../storefront/shared/store-footer";
+import "./merchant-orders.css";
 
-type Item = { variant: string; name: string; label: string; quantity: number; price_cents: number };
-export type Order = {
-  id: string; channel: string; status: string; buyer: string; created_at: string;
-  customer_id?: string | null; buyer_phone?: string | null; total_cents: number; items: Item[]; confirmed_at: string | null;
-};
-
-const statuses: Record<string, string> = {
-  requested: "Solicitado", pending: "Aguardando pagamento", paid: "Pago", canceled: "Cancelado",
-};
-
-export function Orders({ db, shop, orders, refresh, notify }: {
-  db: SupabaseClient; shop: string; orders: Order[];
-  refresh: () => Promise<void>; notify: (message: string) => void;
-}) {
-  const [selected, setSelected] = useState<string>();
-  const [search, setSearch] = useState("");
-  const [channel, setChannel] = useState("");
-  const [confirmation, setConfirmation] = useState<"confirm" | "cancel">();
-  const opened = orders.find(order => order.id === selected);
-  const filtered = orders.filter(order => (!channel || order.channel === channel) &&
-    order.buyer.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
-  function status(order: Order) {
-    return order.channel==="whatsapp" ? (order.status==="canceled"?"Venda não realizada":order.confirmed_at?"Venda realizada":"Pendente") : statuses[order.status] ?? order.status;
-  }
-  const [busy, setBusy] = useState<string>();
-  async function updateOrder(order: Order, action: "confirm" | "cancel") {
-    const canceling = action === "cancel";
-    if (busy) return;
-    setBusy(order.id);
-    try {
-      const { error } = await db.rpc(canceling ? "cancel_whatsapp_order" : "confirm_whatsapp_order", { shop, order_id: order.id });
-      if (error) return notify(error.message);
-      notify(canceling ? "Venda não realizada. Estoque e financeiro atualizados quando necessário." : "Venda realizada. Estoque baixado e faturamento atualizado.");
-      await refresh();
-    } catch {
-      notify(canceling ? "Não foi possível cancelar o pedido." : "Não foi possível confirmar o pedido.");
-    } finally {
-      setBusy(undefined);
-    }
-  }
-
-  return <section className="vt-management">
-    <header><h2>Pedidos recebidos</h2></header>
-    <div className="vt-list">
-      <div className="vt-toolbar">
-        <label>Buscar comprador<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
-        <label>Canal<select value={channel} onChange={e => setChannel(e.target.value)}>
-          <option value="">Todos os canais</option><option value="whatsapp">WhatsApp</option><option value="online">Online</option>
-        </select></label>
-      </div>
-      {filtered.length ? <div className="vt-scroll"><table>
-        <thead><tr><th scope="col">Comprador</th><th scope="col">Total</th><th scope="col">Status</th><th scope="col">Ação</th></tr></thead>
-        <tbody>{filtered.map(order => <tr key={order.id}>
-          <th scope="row">{order.buyer}{order.buyer_phone&&<small style={{display:"block",fontWeight:400}}>{order.buyer_phone}</small>}</th><td>{money(order.total_cents)}</td><td>{status(order)}</td>
-          <td><button type="button" className="vt-secondary" aria-label={`Ver pedido de ${order.buyer}`} onClick={() => setSelected(order.id)}>Detalhes</button></td>
-        </tr>)}</tbody>
-      </table></div> : <p>{orders.length ? "Nenhum pedido corresponde aos filtros." : "Nenhum pedido recebido."}</p>}
-    </div>
-    {opened && <Dialog title={`Pedido de ${opened.buyer}`} busy={!!busy} onClose={() => { setSelected(undefined); setConfirmation(undefined); }}>
-      <p>{status(opened)} · {opened.channel === "whatsapp" ? "WhatsApp" : "Online"} · {money(opened.total_cents)}</p>
-      <time dateTime={opened.created_at}>{new Date(opened.created_at).toLocaleString("pt-BR")}</time>
-      <ul>{opened.items.map(item => <li key={item.variant}>{item.quantity} × {item.name} · {item.label} · {money(item.price_cents)}</li>)}</ul>
-      {opened.buyer_phone&&<p>WhatsApp: <a href={"https://wa.me/"+opened.buyer_phone} target="_blank" rel="noopener noreferrer">{opened.buyer_phone}</a></p>}
-      {!opened.buyer_phone&&<OrderContact db={db} shop={shop} order={opened.id} contact={opened.customer_id ?? null} onSaved={refresh} />}
-      {opened.channel === "whatsapp" && opened.status === "requested" && <footer>
-        {confirmation ? <>
-          <p>{confirmation === "cancel" ? "Marcar venda não realizada? Se já foi confirmada, os itens voltarão ao estoque e a receita será removida." : "Confirmar venda realizada? O estoque será baixado e o valor entrará no financeiro."}</p>
-          <button type="button" className="vt-secondary" disabled={!!busy} onClick={() => setConfirmation(undefined)}>Voltar</button>
-          <button type="button" className={confirmation === "cancel" ? "vt-danger" : undefined} disabled={!!busy}
-            onClick={async () => { await updateOrder(opened, confirmation); setConfirmation(undefined); }}>Confirmar alteração</button>
-        </> : <>
-          {!opened.confirmed_at && <button type="button" onClick={() => setConfirmation("confirm")}>Venda realizada</button>}
-          <button type="button" className="vt-secondary" onClick={() => setConfirmation("cancel")}>Venda não realizada</button>
-        </>}
-      </footer>}
-    </Dialog>}
-  </section>;
+type Item = { variant:string; name:string; label:string; quantity:number; price_cents:number };
+export type Order={id:string;order_code?:string|null;channel:string;status:string;buyer:string;created_at:string;customer_id?:string|null;buyer_phone?:string|null;total_cents:number;items:Item[];confirmed_at:string|null};
+const statuses:Record<string,string>={requested:"Solicitado",pending:"Aguardando pagamento",paid:"Pago",canceled:"Cancelado"};
+function status(order:Order){
+ return order.channel==="whatsapp"?(order.status==="canceled"?"Venda não realizada":order.confirmed_at?"Venda realizada":"Pendente"):statuses[order.status]??order.status;
+}
+const tone=(order:Order)=>order.status==="canceled"?"canceled":order.confirmed_at||order.status==="paid"?"complete":"pending";
+type Action="confirm"|"cancel";
+export function Orders({db,shop,orders,refresh,notify}:{db:SupabaseClient;shop:string;orders:Order[];refresh:()=>Promise<void>;notify:(message:string)=>void}){
+ const [selected,setSelected]=useState<string>();
+ const [search,setSearch]=useState("");
+ const [channel,setChannel]=useState("");
+ const [filter,setFilter]=useState("");
+ const [confirmation,setConfirmation]=useState<Action>();
+ const [busy,setBusy]=useState(false);
+ const [success,setSuccess]=useState<Action>();
+ const [error,setError]=useState("");
+ const opened=orders.find(order=>order.id===selected);
+ const filtered=orders.filter(order=>(!channel||order.channel===channel)&&(!filter||tone(order)===filter)&&[order.buyer,order.buyer_phone,order.order_code].some(value=>value?.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))));
+ function close(){setSelected(undefined);setConfirmation(undefined);setSuccess(undefined);setError("");}
+ useEffect(()=>{if(!success)return;const timeout=window.setTimeout(()=>{setSelected(undefined);setConfirmation(undefined);setSuccess(undefined);setError("");},1500);return()=>window.clearTimeout(timeout);},[success]);
+ async function updateOrder(order:Order,action:Action){
+   if(busy)return;setBusy(true);setError("");
+   try{
+     const {error}=await db.rpc(action==="cancel"?"cancel_whatsapp_order":"confirm_whatsapp_order",{shop,order_id:order.id});
+     if(error){setError(error.message);return;}
+     setSuccess(action);setConfirmation(undefined);
+     notify(action==="confirm"?"Venda realizada. Estoque e faturamento atualizados.":"Venda não realizada. Estoque e faturamento atualizados quando necessário.");
+     await refresh();
+   }catch{setError("Não foi possível atualizar os dados. Confira a lista antes de tentar novamente.");}finally{setBusy(false);}
+ }
+ return <section className="vt-management merchant-orders-v2">
+   <header><div><h2>Pedidos recebidos</h2><p>Acompanhe seus pedidos e confirme as vendas.</p></div><span className="mo-count">{filtered.length} pedidos</span></header>
+   <div className="vt-list"><div className="vt-toolbar">
+     <label>Buscar pedido<input type="search" placeholder="Nome, telefone ou código" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+     <label>Status<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Todos</option><option value="pending">Pendentes</option><option value="complete">Realizados</option><option value="canceled">Cancelados</option></select></label>
+     <label>Canal<select value={channel} onChange={e=>setChannel(e.target.value)}><option value="">Todos os canais</option><option value="whatsapp">WhatsApp</option><option value="online">Online</option></select></label>
+   </div>
+   {filtered.length?<div className="vt-scroll"><table><thead><tr><th>Pedido</th><th>Comprador</th><th>Total</th><th>Status</th><th>Ação</th></tr></thead><tbody>
+     {filtered.map(order=><tr key={order.id}><td><strong>{order.order_code?"#"+order.order_code:"—"}</strong><small className="mo-muted">{new Date(order.created_at).toLocaleDateString("pt-BR")}</small></td><th scope="row">{order.buyer}{order.buyer_phone&&<small className="mo-muted">{order.buyer_phone}</small>}</th><td><strong>{money(order.total_cents)}</strong></td><td><span className="mo-status" data-tone={tone(order)}>{status(order)}</span></td><td><button type="button" className="vt-secondary" aria-label={"Ver pedido de "+order.buyer} onClick={()=>{setSelected(order.id);setError("");}}>Detalhes</button></td></tr>)}
+   </tbody></table></div>:<p>{orders.length?"Nenhum pedido corresponde aos filtros.":"Nenhum pedido recebido."}</p>}</div>
+   {opened&&<Dialog title={opened.order_code?"Pedido #"+opened.order_code:"Detalhes do pedido"} busy={busy||!!success} onClose={close}>
+     <div className="mo-dialog-content">
+       {success?<div className="mo-success" role="status"><span className="mo-success-icon"><Check size={38} strokeWidth={2.5}/></span><h3>{success==="confirm"?"Venda confirmada!":"Pedido atualizado!"}</h3><p>{success==="confirm"?"Estoque e faturamento atualizados com sucesso.":"A venda foi marcada como não realizada."}</p><span className="mo-success-progress"/></div>:<>
+         <div className="mo-meta"><span className="mo-status" data-tone={tone(opened)}>{tone(opened)==="pending"?<Clock3 size={14}/>:tone(opened)==="complete"?<CheckCircle2 size={14}/>:<XCircle size={14}/>} {status(opened)}</span><time dateTime={opened.created_at}>{new Date(opened.created_at).toLocaleString("pt-BR")}</time></div>
+         <section className="mo-customer"><span className="mo-avatar"><UserRound size={22}/></span><div><small>Cliente</small><strong>{opened.buyer}</strong>{opened.buyer_phone?<a href={"https://wa.me/"+opened.buyer_phone} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> {opened.buyer_phone}</a>:<small>Telefone não informado</small>}</div></section>
+         {!opened.buyer_phone&&<details className="mo-link-contact"><summary>Vincular cliente existente</summary><OrderContact db={db} shop={shop} order={opened.id} contact={opened.customer_id??null} onSaved={refresh}/></details>}
+         <h3 className="mo-section-title"><ShoppingBag size={17}/> Itens do pedido <small>{opened.items.reduce((n,item)=>n+item.quantity,0)} un.</small></h3>
+         <div className="mo-items">{opened.items.map((item,index)=><div className="mo-item" key={item.variant+index}><span className="mo-item-icon"><Package size={21}/></span><div><strong>{item.name}</strong><small>{item.label!=="Padrão"?item.label+" · ":""}{item.quantity} × {money(item.price_cents)}</small></div><b>{money(item.quantity*item.price_cents)}</b></div>)}</div>
+         <div className="mo-total"><span>Total do pedido</span><strong>{money(opened.total_cents)}</strong></div>
+         {error&&<p className="mo-error" role="alert">{error}</p>}
+         {opened.channel==="whatsapp"&&opened.status==="requested"&&<div className="mo-actions">
+          {confirmation?<div className="mo-confirm"><h3>{confirmation==="confirm"?"Confirmar venda realizada?":"Marcar venda não realizada?"}</h3><p>{confirmation==="confirm"?"Os produtos serão baixados do estoque e o valor será lançado no financeiro.":opened.confirmed_at?"Os itens serão devolvidos ao estoque e a receita será retirada do financeiro.":"O estoque permanecerá disponível e o valor não entrará no financeiro."}</p><div className="mo-buttons"><button type="button" className="vt-secondary" disabled={busy} onClick={()=>setConfirmation(undefined)}><ArrowLeft size={16}/> Voltar</button><button type="button" className={confirmation==="confirm"?"mo-primary":"mo-cancel"} disabled={busy} onClick={()=>void updateOrder(opened,confirmation)}>{busy?"Salvando…":"Confirmar alteração"}</button></div></div>:<div className="mo-buttons"><button type="button" className="mo-cancel" onClick={()=>setConfirmation("cancel")}><X size={17}/> Venda não realizada</button>{!opened.confirmed_at&&<button type="button" className="mo-primary" onClick={()=>setConfirmation("confirm")}><Check size={18}/> Venda realizada</button>}</div>}
+         </div>}
+       </>}
+     </div>
+   </Dialog>}
+ </section>;
 }

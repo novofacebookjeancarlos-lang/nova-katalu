@@ -6,9 +6,9 @@ import { useState } from "react";
 import { colorSwatch } from "../../../../lib/variant-colors";
 import { fashionAxes, fashionValues } from "./fashion-options";
 import { money } from "../../../../lib/brand";
-import type { Product } from "../../../../lib/catalog";
+import type { Product, Variant } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
-import { whatsappContact } from "../../shared/contact";
+import { productInquiry } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
 
 export type Segment = "geral" | "colecoes" | "sneakers" | "rituais";
@@ -39,8 +39,8 @@ function Promo({product,settings}:Pick<ItemProps,"product"|"settings">) {
   return settings && settings.showPromotion!==false && product.price_cents && amount!=null && amount<product.price_cents ?
     <span className="seg-promo">-{Math.floor(100*(product.price_cents-amount)/product.price_cents)}%</span>:null;
 }
-function Contact({product,phone,onDemoContact}:Pick<ItemProps,"product"|"phone"|"onDemoContact">) {
-  const contact=whatsappContact(phone,"Olá! Tenho interesse em "+product.name+".");
+function Contact({product,phone,onDemoContact,slug,variant,showPrice,quantity}:Pick<ItemProps,"product"|"phone"|"onDemoContact"> & {slug:string;variant?:Variant;showPrice?:boolean;quantity?:number}) {
+  const contact=productInquiry(phone,slug,product,variant,showPrice,quantity);
   return contact ? <a className="seg-contact" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a> :
     onDemoContact ? <button type="button" className="seg-contact" onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>:null;
 }
@@ -71,12 +71,12 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
           preview ? <button type="button" className="seg-buy" onClick={open}>{buttonText}</button> :
           <Link className="seg-buy" to="/loja/$slug/produto/$product" params={params}>{buttonText}</Link>
         )}
-        <Contact product={product} phone={phone} onDemoContact={onDemoContact}/>
+        <Contact product={product} phone={phone} slug={slug} showPrice={!!settings} onDemoContact={onDemoContact}/>
       </div>
     </div>
   </article>;
 }
-export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact,favorite=false,toggleFavorite,footer}:ItemProps & {favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
+export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact,favorite=false,toggleFavorite,footer,slug}:ItemProps & {slug:string;favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
   const [id,setId]=useState(()=> (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
   const [photo,setPhoto]=useState<string>();
   const [quantity,setQuantity]=useState(1);
@@ -128,7 +128,7 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
         {fashion && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
         <button className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</button></div></>}
       {fashion && !onAdd && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
-      <Contact product={product} phone={phone} onDemoContact={onDemoContact}/>
+      <Contact product={product} phone={phone} slug={slug} variant={variant} quantity={quantity} showPrice={!!settings} onDemoContact={onDemoContact}/>
       <p className="seg-stock" role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
       <ProductInformation product={product} variant={variant} footer={footer}/>
     </section>
