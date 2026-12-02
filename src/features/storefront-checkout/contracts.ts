@@ -22,12 +22,24 @@ export const quoteRequestSchema = z.object({
   basket: basketSchema,
 }).strict();
 
+export const deliveryAddressSchema = z.object({
+  postalCode:z.string().regex(/^\d{8}$/),
+  street:z.string().trim().min(3).max(160),
+  number:z.string().trim().min(1).max(20),
+  district:z.string().trim().min(2).max(100),
+  city:z.string().trim().min(2).max(100),
+  state:z.string().regex(/^[A-Z]{2}$/),
+  complement:z.string().trim().max(120).optional(),
+}).strict();
+
 export const checkoutRequestSchema = z.object({
   slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$/),
   requestKey: z.string().uuid(),
   quoteId: z.string().uuid(),
   buyerName: z.string().trim().min(2).max(120),
   buyerEmail: z.email().max(254),
+  buyerPhone: z.string().regex(/^\d{10,13}$/),
+  deliveryAddress: deliveryAddressSchema.optional(),
   basket: basketSchema,
 }).strict();
 
