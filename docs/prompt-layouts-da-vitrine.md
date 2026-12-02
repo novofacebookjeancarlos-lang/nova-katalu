@@ -311,3 +311,6 @@ Relatório de cada fase: o que foi feito, o que foi verificado e como, o que **n
 2. Existe layout exclusivo de algum plano, ou todos os layouts valem para todos os planos?
 3. O modo "só sacola" (sem botão direto de WhatsApp) entra na versão 1?
 4. Autorização para trocar as fontes de sistema por pares de fontes hospedados no projeto, só na vitrine.
+## Atualização de direção do proprietário
+
+A revisão da fase 0 passa a prever cinco lojas compactas: Geral, Moda, Fitness, Tênis e Beleza. A proposta anterior de Galeria e os banners dominantes foram retirados. A plataforma original é referência de composição e comportamento, junto dos prints externos. A implementação será nova, no repositório da Nova Katálu. A matriz e as diferenças estruturais ficam em [design-system/layouts.md](../design-system/layouts.md). As cinco vitrines terão cards com destaque comercial e página de produto própria. Preço, Pix, parcelas e ação de WhatsApp obedecem ao modo de venda e às configurações da loja. As demais etapas e aprovações continuam conforme este documento.
