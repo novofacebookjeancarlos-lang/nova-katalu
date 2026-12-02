@@ -35,3 +35,6 @@ Sincronizados os ajustes de testes da etapa 2 (financeiro e prévia de calçados
 
 ## Integração final
 Control integrado em main no commit b3422e8. Merge de main na branch pública preserva as correções de testes e o workflow; a asserção de nome na prévia passa a verificar a marca real (.seg-logo). Homologação habilitada para a branch pública, com os mesmos gates. Nenhum teste removido. Validação integral e produção ainda não confirmadas.
+
+## Correção de contraste após integração
+A rodada 46963371871 passou pelos testes de pedidos e Control, mas axe apontou contraste do texto no seletor Desktop da aparência. Causa identificada: CSS legado força texto branco sobre botão azul, enquanto o indicador Motion coloca uma superfície branca entre fundo e texto. Removidas as duas regras legadas concorrentes, preservando fundo animado e texto escuro em todos os estados. Nenhum teste de acessibilidade desativado; nova validação necessária.
