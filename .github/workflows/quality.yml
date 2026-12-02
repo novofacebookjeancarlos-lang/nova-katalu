@@ -37,6 +37,8 @@ jobs:
         run: mkdir -p artifacts/screenshots
       - name: Validar fluxo de pedidos em seis larguras
         run: node tests/ui-orders.cjs
+        env:
+          ORDER_EVIDENCE: artifacts/screenshots/orders
       - name: Validar interface em quatro larguras
         run: npm run check:ui
         env:
@@ -71,7 +73,7 @@ jobs:
 
   homologacao:
     name: Publicar branch reconstruída no Cloudflare
-    if: ${{ github.event_name == 'pull_request' && github.head_ref == 'rebuild/clean-interface' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name == 'pull_request' && (github.head_ref == 'rebuild/clean-interface' || github.head_ref == 'redesign/order-workspace') && github.event.pull_request.head.repo.full_name == github.repository }}
     needs: [checks, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 15
