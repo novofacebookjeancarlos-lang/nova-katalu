@@ -1,6 +1,5 @@
 @keyframes kl-float-desktop { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-9px); } }
 @keyframes kl-float-phone { 0%,100% { transform:translateY(0); } 50% { transform:translateY(9px); } }
-@keyframes kl-ticker { to { transform:translateX(-50%); } }
 @keyframes kl-reveal { from { opacity:.95; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
 @keyframes kl-expand-in { from { opacity:.95; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
 
@@ -9,16 +8,12 @@
   .kl-desktop { animation:kl-float-desktop 12s ease-in-out infinite; }
   .kl-phone,.kl-live { animation:kl-float-phone 12s ease-in-out infinite; }
   .kl-live { animation-delay:-3s; }
-  .kl-segments-inner { animation:kl-ticker 45s linear infinite; }
-  .kl-segments:hover .kl-segments-inner { animation-play-state:paused; }
   .kl-revealed { animation:kl-reveal .54s cubic-bezier(.2,.7,.25,1) both; }
 }
 @media(prefers-reduced-motion:reduce) {
   .kl-page *, .kl-page *::before, .kl-page *::after { animation:none !important; transition:none !important; }
-  .kl-segments-inner,.kl-segments-inner > div:first-child { width:auto; flex-wrap:wrap; justify-content:center; row-gap:.55rem; }
-  .kl-segments-inner > div[aria-hidden=true] { display:none; }
 }
 @keyframes kl-drawer { from { transform:translateX(100%); } to { transform:translateX(0); } }
 .kl-guide[open] { animation:kl-drawer .25s ease-out both; }
-.kl-page[data-paused=true] :is(.kl-desktop,.kl-phone,.kl-live,.kl-segments-inner) { animation-play-state:paused; }
+.kl-page[data-paused=true] :is(.kl-desktop,.kl-phone,.kl-live) { animation-play-state:paused; }
 @media(prefers-reduced-motion:reduce) { .kl-pause { display:none; } }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, Check, LayoutGrid, Menu, MessageCircle, Package, Pause, Play, ShoppingBag } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, LayoutGrid, Menu, MessageCircle, Package, ShoppingBag } from "lucide-react";
 import { BrandLink } from "../../components/brand-link";
 import { brand } from "../../lib/brand";
+import { Segments } from "./segments";
 import { DemoGallery } from "./demos";
 import { CommercialSections, Plans } from "./commercial";
 import { Showcase, StoreIdentity } from "./showcase";
@@ -61,7 +62,6 @@ function Hero() {
   </section>;
 }
 
-const segments = ["Moda e acessórios", "Beleza", "Fitness", "Tênis", "Casa e decoração", "Varejo"];
 const features = [
   { icon: LayoutGrid, title: "A vitrine leva sua marca", text: "Escolha um layout e ajuste cores, fontes, logo e banner. Veja a prévia antes de publicar." },
   { icon: Package, title: "Seu catálogo em ordem", text: "Organize produtos, categorias, fotos, preços e variações em um só painel." },
@@ -69,28 +69,19 @@ const features = [
   { icon: ShoppingBag, title: "Pedidos no mesmo painel", text: "Consulte o que cada cliente pediu e acompanhe o atendimento." },
 ];
 
-function Resources({ paused, toggleMotion }: { paused: boolean; toggleMotion: () => void }) {
-  return <>
-    <div className="kl-segments" aria-label="Segmentos atendidos">
-      <div className="kl-segments-inner">{[0, 1].map(copy => <div key={copy} aria-hidden={copy ? true : undefined}>
-        {segments.map(label => <span key={label}>{label}</span>)}
-      </div>)}</div>
-      <button className="kl-pause" type="button" aria-label={paused ? "Reproduzir animações" : "Pausar animações"}
-        onClick={toggleMotion}>{paused ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}</button>
+function Resources() {
+  return <section className="kl-container kl-section kl-resources" id="recursos">
+    <div className="kl-section-intro" data-reveal>
+      <h2>Da vitrine ao pedido, no mesmo lugar.</h2>
+      <p>Compartilhe o link da sua loja e cuide dos produtos e dos pedidos pelo painel.</p>
     </div>
-    <section className="kl-container kl-section kl-resources" id="recursos">
-      <div className="kl-section-intro" data-reveal>
-        <h2>Da vitrine ao pedido, no mesmo lugar.</h2>
-        <p>Compartilhe o link da sua loja e cuide dos produtos e dos pedidos pelo painel.</p>
-      </div>
-      <div className="kl-features" data-reveal>
-        {features.map(({ icon: Icon, title, text }) => <article key={title}>
-          <span className="kl-feature-icon"><Icon aria-hidden="true" size={25} /></span>
-          <h3>{title}</h3><p>{text}</p>
-        </article>)}
-      </div>
-    </section>
-  </>;
+    <div className="kl-features" data-reveal>
+      {features.map(({ icon: Icon, title, text }) => <article key={title}>
+        <span className="kl-feature-icon"><Icon aria-hidden="true" size={25} /></span>
+        <h3>{title}</h3><p>{text}</p>
+      </article>)}
+    </div>
+  </section>;
 }
 
 export function Landing() {
@@ -117,7 +108,8 @@ export function Landing() {
     <Header scrolled={scrolled} />
     <main>
       <Hero />
-      <Resources paused={paused} toggleMotion={() => setPaused(value => !value)} />
+      <Segments paused={paused} toggleMotion={() => setPaused(value => !value)} />
+      <Resources />
       <Plans />
       <DemoGallery />
       <StoreIdentity />
