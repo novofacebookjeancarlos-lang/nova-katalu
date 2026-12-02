@@ -43,6 +43,7 @@ test("metered credits: real usage, cache, promotional split, exact fractional ba
  const summary=(await db.query("select ai_meter_summary() result")).rows[0].result;
  assert.equal(summary.paid_credits,4);assert.equal(summary.free_credits,626);assert.equal(summary.cost_nano_usd,25900000+2*cost);
  const rows=(await db.query("select ai_meter_recent() result")).rows[0].result;assert.ok(rows.every(t=>t.store_name==="loja-a"));
+ await db.exec("update ai_turns set created_at=now()-interval '2 minutes';update ai_config set weekly_credits=0");
  // Small text reservations use the server-estimated input and capped output, rather than a fixed 300.
  const dynamic=(n)=>db.query("select ai_reserve_metered_v2($1,$2,$3,$4,'assistant','chat','teste',1000,1600) result",[shop,owner,id(n),conversation]);
  await db.query("update ai_wallets set balance_cents=3,credit_remainder=0 where store_id=$1",[shop]);
