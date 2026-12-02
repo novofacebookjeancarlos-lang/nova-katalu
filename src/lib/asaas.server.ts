@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
+import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
 
 export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; invoiceUrl?: string };
 export function adminDb() {
