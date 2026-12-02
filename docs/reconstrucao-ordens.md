@@ -47,3 +47,16 @@ Os pacotes acima são executados pela interface e têm versões resolvidas no lo
 ## Verificação
 
 `node tests/ui-orders.cjs` executa a rota autenticada localmente. A flag `ORDER_EVIDENCE` recebe uma pasta para capturas e quadros de gravação. A confirmação usa uma resposta de falha e uma de sucesso, com delay para verificar o estado ocupado. O roteiro verifica foco, Escape, erro, recibo e atualização da linha.
+
+## Revisão de composição e movimento
+
+Pedidos e Visão geral agora usam superfícies claras, bordas discretas e azul nas ações ou séries do gráfico. O painel de pedido se ajusta ao conteúdo no desktop e continua ancorado à base no celular. Os filtros de status ficam na mesma superfície da busca e da tabela.
+
+| Código de origem | Aplicação | Licença e dependências |
+|---|---|---|
+| [Motion Primitives — AnimatedBackground](https://github.com/ibelick/motion-primitives/blob/main/components/core/animated-background.tsx) | `src/ui/vitrina/motion/animated-background.tsx` adapta a composição por filhos e o fundo de seleção animado com `layoutId`. Consumido nos filtros de Pedidos e nos períodos do gráfico. | [MIT](third-party/motion-primitives-LICENSE.md), React e Motion. |
+| [Magic UI — Number Ticker](https://magicui.design/docs/components/number-ticker) | `src/ui/vitrina/motion/number-ticker.tsx` adapta valor animado, mola e atualização em tela para moeda BRL no faturamento. | [MIT](third-party/magic-ui-LICENSE.md), React e Motion. |
+
+- [x] Visão geral do lojista. Bloco de faturamento, períodos com fundo animado e valor em BRL.
+- [x] Pedidos. Cabeçalho sem faixa azul, controles agrupados e painel de detalhes que acompanha a altura do conteúdo.
+- [ ] Componentes de React Bits, Animate UI e 21st.dev nas próximas superfícies, após seleção e confirmação de licença da implementação.

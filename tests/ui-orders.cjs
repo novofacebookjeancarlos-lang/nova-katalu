@@ -9,7 +9,7 @@ const port = process.env.ORDER_PORT || "4197";
 const base = "http://127.0.0.1:" + port;
 const fixtureOrder = {
   id: "order-a", order_code: "KT-1098", channel: "whatsapp", status: "requested", buyer: "Mariana Ramos",
-  buyer_phone: "5562999990000", total_cents: 19800, created_at: "2026-12-01T14:00:00Z", confirmed_at: null,
+  buyer_phone: "5562999990000", total_cents: 19800, created_at: new Date(Date.now() - 86400000).toISOString(), confirmed_at: null,
   items: [{ variant: "v1", name: "Camiseta de algodão", label: "Preto · M", quantity: 2, price_cents: 9900 }],
   catalog_checkout: { payment: "pix", fulfillment: "pickup", pickup_address: "Rua das Flores, 120" },
 };
@@ -21,7 +21,7 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", 
 async function fixture(page) {
   const orders = [structuredClone(fixtureOrder), ...Array.from({ length: 13 }, (_, i) => ({
     ...fixtureOrder, id: "other-" + i, buyer: "Cliente " + (i + 1), order_code: "KT-" + (i + 1),
-    channel: "online", status: "paid", created_at: "2026-11-30T14:00:00Z",
+    channel: "online", status: "paid", created_at: new Date(Date.now() - (i < 8 ? 2 : 12) * 86400000).toISOString(),
   }))];
   const calls = [];
   const store = { id: "demo-shop", slug: "demo-shop", draft: { name: "Ateliê Exemplo" }, onboarding_step: 7 };
@@ -54,7 +54,7 @@ async function capture(page, label, width) {
   await page.screenshot({ path: path.join(process.env.ORDER_EVIDENCE, label + "-" + width + ".png"), animations: "disabled" });
 }
 
-async function record(page, width) {
+async function record(page, width, name = "orders") {
   if (!process.env.ORDER_EVIDENCE || process.env.ORDER_BASELINE || ![390, 1440].includes(width)) return async () => {};
   const cdp = await page.context().newCDPSession(page);
   const frames = [];
@@ -65,7 +65,7 @@ async function record(page, width) {
   await cdp.send("Page.startScreencast", { format: "jpeg", quality: 78, maxWidth: 1120, maxHeight: 850, everyNthFrame: 1 });
   return async () => {
     await cdp.send("Page.stopScreencast");
-    const folder = path.join(process.env.ORDER_EVIDENCE, "frames-" + width);
+    const folder = path.join(process.env.ORDER_EVIDENCE, "frames-" + name + "-" + width);
     await mkdir(folder, { recursive: true });
     const manifest = [];
     for (const [index, frame] of frames.entries()) {
@@ -94,9 +94,24 @@ async function checkAccessibility(page) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
     const sizes = process.env.ORDER_BASELINE ? [390, 1440] : [360, 390, 768, 1024, 1440, 1920];
-    for (const width of sizes) {
+    const selectedSizes = process.env.ORDER_WIDTHS ? sizes.filter(width => process.env.ORDER_WIDTHS.split(",").includes(String(width))) : sizes;
+    for (const width of selectedSizes) {
       const page = await browser.newPage({ viewport: { width, height: 870 }, reducedMotion: width === 360 ? "reduce" : "no-preference" });
       const calls = await fixture(page);
+      if (!process.env.ORDER_BASELINE) {
+        await page.goto(base + "/painel");
+        const period = page.getByRole("group", { name: "Período do gráfico" });
+        await period.getByRole("button", { name: "7 dias" }).waitFor();
+        const stopDashboard = await record(page, width, "dashboard");
+        if (process.env.ORDER_EVIDENCE && [390, 1440].includes(width)) await page.waitForTimeout(600);
+        await period.getByRole("button", { name: "30 dias" }).click();
+        await period.locator('[aria-pressed="true"]').getByText("30 dias").waitFor();
+        await page.getByRole("group", { name: "Faturamento diário" }).getByRole("button").first().focus();
+        assert.equal(await page.getByRole("group", { name: "Faturamento diário" }).getByRole("button").count(), 30);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        if (process.env.ORDER_EVIDENCE && [390, 1440].includes(width)) await page.waitForTimeout(950);
+        await stopDashboard();
+      }
       await page.goto(base + "/painel?secao=pedidos");
       const open = page.getByRole("button", { name: "Ver pedido de Mariana Ramos" });
       await open.waitFor();
@@ -116,6 +131,10 @@ async function checkAccessibility(page) {
       await page.getByRole("button", { name: "Página anterior" }).click();
       await page.getByRole("button", { name: "Total", exact: true }).click();
       assert.equal(await page.getByRole("columnheader", { name: "Total" }).getAttribute("aria-sort"), "descending");
+      const pending = page.getByRole("button", { name: /^Pendentes/ });
+      await pending.click();
+      await page.getByText("Página 1 de 1 · 1 pedido").waitFor();
+      await page.getByRole("button", { name: /^Todos os pedidos/ }).click();
       await page.getByRole("searchbox", { name: "Buscar pedido" }).fill("KT-1098");
       const stopRecording = await record(page, width);
       await open.click();
@@ -126,12 +145,14 @@ async function checkAccessibility(page) {
         const panel = document.querySelector(".order-drawer");
         if (!panel) return false;
         const { right, bottom } = panel.getBoundingClientRect();
-        return Math.abs(right - innerWidth) < 2 && Math.abs(bottom - innerHeight) < 2;
+        return innerWidth <= 640
+          ? Math.abs(right - innerWidth) < 2 && Math.abs(bottom - innerHeight) < 2
+          : Math.abs(right - (innerWidth - 12)) < 2 && bottom <= innerHeight - 10;
       });
       await capture(page, "depois-pedido", width);
       const bounds = await drawer.boundingBox();
-      assert.ok(Math.abs(bounds.x + bounds.width - width) < 2);
-      assert.ok(width <= 640 ? bounds.width === width : bounds.y === 0);
+      assert.ok(Math.abs(bounds.x + bounds.width - (width <= 640 ? width : width - 12)) < 2);
+      assert.ok(width <= 640 ? bounds.width === width : bounds.y === 12);
       for (let press = 0; press < 6; press++) {
         await page.keyboard.press("Tab");
         assert.ok(await drawer.evaluate(panel => panel.contains(document.activeElement)));

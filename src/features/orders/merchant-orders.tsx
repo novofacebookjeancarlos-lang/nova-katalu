@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, CheckCircle2, Clock3, Search, ShoppingBag, XCircle } from "lucide-react";
 import { createColumnHelper, flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type SortingState } from "@tanstack/react-table";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import { money } from "../../lib/brand";
 import { OrderDetails, OrderStatus } from "./order-details";
 import { OrderDrawer } from "./order-drawer";
@@ -110,16 +111,16 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
 
   return <section className="orders-workspace" aria-labelledby="orders-title">
     <header className="orders-intro">
-      <span aria-hidden="true"><ShoppingBag size={24} /></span>
+      <span aria-hidden="true"><ShoppingBag size={19} /></span>
       <div><h2 id="orders-title">Pedidos recebidos</h2><p>Confira os pedidos, acompanhe pagamentos e registre suas vendas.</p></div>
     </header>
-    <div className="orders-filters" role="group" aria-label="Filtrar por status">
-      {filters.map(({ id, title, icon: Icon }) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+    <div className="orders-card">
+      <div className="orders-filters vitrina-segments" role="group" aria-label="Filtrar por status">
+      <AnimatedBackground activeId={filter}>{filters.map(({ id, title, icon: Icon }) => <button key={id} data-id={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
         <Icon size={18} aria-hidden="true" /><span>{title}</span>
         <strong>{loading ? "—" : id ? matching.filter(order => orderTone(order) === id).length : matching.length}</strong>
-      </button>)}
-    </div>
-    <div className="orders-card">
+      </button>)}</AnimatedBackground>
+      </div>
       <div className="orders-tools">
         <label htmlFor="order-search">Buscar pedido<span><Search size={17} aria-hidden="true" /><input id="order-search" type="search" placeholder="Nome, telefone ou código" value={search} onChange={event => setSearch(event.target.value)} /></span></label>
         <label>Canal<select value={channel} onChange={event => setChannel(event.target.value)}><option value="">Todos os canais</option><option value="whatsapp">WhatsApp</option><option value="online">Online</option></select></label>
