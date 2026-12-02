@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {PGlite} from "@electric-sql/pglite";
+import {requestedMetrics,localMonth,merchantMetrics} from "../src/features/merchant-ai/metrics.server.ts";
 import {parseProposal,requestSchema} from "../src/features/merchant-ai/contracts.ts";
 const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
 test("AI contracts reject unknown operations, negative stock, duplicate variants and arbitrary identifiers",()=>{
@@ -56,4 +57,27 @@ test("AI reserves once, limits daily and weekly use, refunds once and isolates p
  await db.exec("update ai_config set daily_global_limit=2");
  await assert.rejects(reserve(second,other,third),/AI_LIMIT/);
  }finally{await db.close();}
+});
+
+test("History cursors accept only exact timestamps and UUIDs",()=>{
+ const cursor={op:"history",shop:id(1),before:{id:id(2),created_at:"2026-12-01T12:00:00.123456+00:00"}};
+ assert.equal(requestSchema.safeParse(cursor).success,true);
+ assert.equal(requestSchema.safeParse({...cursor,before:{...cursor.before,created_at:"2026-12-01,store_id.eq.other"}}).success,false);
+ assert.equal(requestSchema.safeParse({...cursor,before:{...cursor.before,id:"*"}}).success,false);
+});
+test("AI metrics are opt-in by question, with local calendar dates and merchant-scoped RPCs",async()=>{
+ assert.deepEqual(requestedMetrics("Crie a categoria Verão"),{finance:false,customers:false,stock:false});
+ assert.deepEqual(requestedMetrics("Qual o meu faturamento e quantos clientes tenho?"),{finance:true,customers:true,stock:false});
+ assert.equal(requestedMetrics("Quais produtos estão acabando?").stock,true);
+ assert.deepEqual(localMonth(new Date("2026-12-01T01:00:00Z")),{start:"2026-11-01",end:"2026-11-30"});
+ const calls=[];const db={rpc:async(name,args)=>{calls.push({name,args});return {data:[{order_count:1,total_cents:7900}],error:null}},from(table){const chain={select(){return chain},eq(key,value){calls.push({table,key,value});return chain},is(){return chain},then(resolve){return Promise.resolve({count:2,data:[],error:null}).then(resolve)}};return chain}};
+ assert.deepEqual(await merchantMetrics(db,id(1),"Crie uma categoria"),{});
+ assert.equal(calls.length,0);
+ const metrics=await merchantMetrics(db,id(1),"Faturamento e clientes",new Date("2026-12-01T01:00:00Z"));
+ assert.deepEqual(calls.filter(c=>c.name==="sales_summary").map(c=>c.args.period_days),[7,30,90]);
+ assert.ok(calls.filter(c=>c.name).every(c=>c.args.shop===id(1)));
+ assert.ok(calls.filter(c=>c.key==="store_id").every(c=>c.value===id(1)));
+ assert.equal(metrics.customers.count,2);
+ assert.equal(metrics.finance.catalog_month_to_date.start,"2026-11-01");
+ assert.equal(metrics.finance.catalog_pending_orders,2);
 });
