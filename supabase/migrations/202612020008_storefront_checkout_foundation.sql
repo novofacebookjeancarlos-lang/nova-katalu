@@ -148,10 +148,10 @@ begin
     where store_id=shop and request_id=request_key for update;
   if found then
     if previous.channel<>'online' or previous.shipping_quote_id is distinct from selected_quote
-      or (select jsonb_object_agg(item->>'variant',item->>'quantity')
-          from jsonb_array_elements(previous.items) item) is distinct from
-         (select jsonb_object_agg(item->>'variant_id',item->>'quantity')
-          from jsonb_array_elements(basket) item)
+      or (select jsonb_object_agg(entry->>'variant',entry->>'quantity')
+          from jsonb_array_elements(previous.items) entry) is distinct from
+         (select jsonb_object_agg(entry->>'variant_id',entry->>'quantity')
+          from jsonb_array_elements(basket) entry)
       then raise exception 'Solicitação duplicada com dados divergentes'; end if;
     return previous.id;
   end if;
