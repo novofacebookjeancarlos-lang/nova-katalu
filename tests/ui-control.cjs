@@ -41,7 +41,7 @@ async function ready() {
           stores_total: 1, subscriptions_active: store.suspended_at ? 0 : 1,
           paid_revenue_30d_cents: 5000, paid_charges_30d: 1,
         }] }); }
-        if (key === "billing_charges") return route.fulfill({ json: [{ provider_payment_id: "fixture-charge", store_id: store.id, amount_cents: 5000, status: "paid", due_on: "2026-12-01" }] });
+        if (key === "control_charges") return route.fulfill({ json: [{ provider_payment_id: "fixture-charge", store_id: store.id, amount_cents: 5000, status: "paid", due_on: "2026-12-01" }] });
         if (key === "admin_events") return route.fulfill({ json: events });
         if (key === "control_store_status") {
           const payload = route.request().postDataJSON();
