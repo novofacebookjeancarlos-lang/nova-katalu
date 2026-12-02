@@ -7,6 +7,7 @@ import { loadControlData, setSuspension, type ControlData, type Store } from "./
 import { StoreRegistry } from "./stores";
 import { Charges, History, Overview } from "./views";
 import { DesignSystem } from "./design-system";
+import { ControlLogin } from "./login";
 import { ControlMfa } from "./mfa";
 import "./control.css";
 import { AdminShell } from "../../ui/vitrina/admin-shell";
@@ -25,7 +26,7 @@ export function Control({ section }: { section: ControlSection }) {
   const { db, session } = useSession();
   if (!db) return <main className="control-gate"><BrandLink /><h1>Banco indisponível</h1></main>;
   if (session === undefined) return <main className="control-gate"><BrandLink /><p role="status">Carregando sessão…</p></main>;
-  if (!session) return <main className="control-gate"><BrandLink /><h1>Acesso administrativo</h1><a href="/acesso?admin=true">Entrar com uma conta autorizada</a></main>;
+  if (!session) return <ControlLogin db={db} />;
   return <AdminWorkspace key={session.user.id} db={db} section={section} />;
 }
 
@@ -72,7 +73,7 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
   if (data === null) return <ControlNotAuthorized db={db} />;
 
   return <AdminShell kind="control" title={controlSections[section].title} navigation={<nav aria-label="Áreas administrativas"><div className="ka-group"><span className="ka-label">Administração</span>{(Object.entries(controlSections) as [ControlSection,(typeof controlSections)[ControlSection]][]).map(([id,{title,icon:Icon}])=><a href={id==="resumo"?"/control":"/control?secao="+id} key={id} aria-current={section===id?"page":undefined} aria-label={title} title={title}><Icon aria-hidden="true"/><span className="ka-text">{title}</span></a>)}</div></nav>}
- account={<nav aria-label="Conta administrativa"><a href="/acesso?admin=true" aria-label="Sair do Control" onClick={event=>{event.preventDefault();void db.auth.signOut().then(()=>window.location.replace("/acesso?admin=true"));}}><LogOut aria-hidden="true"/><span className="ka-text">Sair do Control</span></a></nav>}>
+ account={<nav aria-label="Conta administrativa"><a href="/control" aria-label="Sair do Control" onClick={event=>{event.preventDefault();void db.auth.signOut({ scope: "local" }).then(()=>window.location.replace("/control"));}}><LogOut aria-hidden="true"/><span className="ka-text">Sair do Control</span></a></nav>}>
  <div className="control-main"><header className="control-topbar"><div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div><span><ShieldCheck size={17} aria-hidden="true"/> Acesso administrativo</span></header><div className="control-stage"><p role="status" className="control-notice">{notice}</p>{section==="resumo"&&<Overview {...data}/>} {section==="lojas"&&<StoreRegistry stores={data.stores} changeStatus={changeStatus}/>} {section==="cobrancas"&&<Charges {...data}/>} {section==="auditoria"&&<History {...data}/>} {section==="componentes"&&<DesignSystem/>}</div></div></AdminShell>;
 }
 
@@ -103,9 +104,9 @@ function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
       {busy ? "Verificando…" : "Inicializar como responsável da plataforma"}
     </button>
     {message && <p role="alert">{message}</p>}
-    <a href="/acesso?admin=true" onClick={event => {
+    <a href="/control" onClick={event => {
       event.preventDefault();
-      void db.auth.signOut().then(() => window.location.replace("/acesso?admin=true"));
+      void db.auth.signOut({ scope: "local" }).then(() => window.location.replace("/control"));
     }}>Trocar conta administrativa</a>
   </main>;
 }

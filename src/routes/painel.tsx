@@ -1,7 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Store } from "lucide-react";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { Merchant } from "../components/merchant";
-import { Workspace, sections, type Section } from "../components/merchant/navigation";
+import { sections, type Section } from "../components/merchant/navigation";
 import { useSession } from "../lib/session";
 import "../components/merchant/workspace.css";
 import "../styles/remote-workspace.css";
@@ -19,19 +18,8 @@ export const Route = createFileRoute("/painel")({
 function Panel() {
   const { db, session } = useSession();
   const { secao = "visao-geral", novo } = Route.useSearch();
-  if (session && db) return <Merchant db={db} user={session.user.id} section={secao} newProduct={!!novo} />;
-  return <Workspace section="visao-geral">
-    <div className="kat-content-inner">
-      {db && session === undefined ? <p role="status">Carregando sessão…</p> :
-        <section className="kat-access card">
-          <div className="kat-access-icon"><Store aria-hidden="true" /></div>
-          <h1>{db ? "Acesse seu painel" : "Banco indisponível"}</h1>
-          <p>{db ? "Entre para gerenciar produtos, estoque e pedidos da sua loja." : "Tente novamente em instantes."}</p>
-          {db && <div className="row">
-            <a className="button kat-action" href="/acesso">Entrar <ArrowRight aria-hidden="true" /></a>
-            <a className="kat-outline" href="/acesso?modo=cadastro">Criar conta</a>
-          </div>}
-        </section>}
-    </div>
-  </Workspace>;
+  if (!db) return <main><p role="alert">Banco indisponível. Tente novamente em instantes.</p></main>;
+  if (session === undefined) return <main><p role="status">Carregando sessão…</p></main>;
+  if (!session) return <Navigate to="/acesso" search={{ modo: "entrar" }} replace />;
+  return <Merchant db={db} user={session.user.id} section={secao} newProduct={!!novo} />;
 }

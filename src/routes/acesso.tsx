@@ -1,13 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Access, modes } from "../features/auth";
+import { parsePlanId } from "../features/platform-subscription/plan-account";
 
 export const Route = createFileRoute("/acesso")({
-  ssr:false,
-  validateSearch:(search:Record<string,unknown>) => ({ modo:modes.find(mode => mode === search.modo) ?? "entrar", admin: search.admin === true }),
-  component:AccessRoute,
+  ssr: false,
+  validateSearch: (search: Record<string, unknown>) => ({
+    modo: modes.find(mode => mode === search.modo) ?? "entrar",
+    plano: parsePlanId(search.plano),
+  }),
+  component: AccessRoute,
 });
 
 function AccessRoute() {
-  const { modo, admin } = Route.useSearch();
-  return <Access key={`${modo}-${admin}`} modo={admin ? "entrar" : modo} admin={admin} />;
+  const { modo, plano } = Route.useSearch();
+  return <Access key={`${modo}-${plano ?? ""}`} modo={modo} plano={plano} />;
 }

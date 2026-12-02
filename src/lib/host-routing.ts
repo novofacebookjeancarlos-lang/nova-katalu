@@ -59,15 +59,13 @@ export function canonicalPageUrl(url: URL, base: string, cutover = false): URL |
   const path = url.pathname.replace(/\/$/, "") || "/";
   const area = path.slice(1);
   let result: URL | undefined;
-  if (host.kind === "checkout" && path === "/") {
-    result = atHost(url, "app", base);
-    result.searchParams.set("area","checkout");
+  if (host.kind === "checkout" && path === "/checkout") {
+    result = atHost(url, "checkout", base);
   } else if (path === "/control" || (path === "/acesso" && (url.searchParams.get("admin") === "true" || host.kind === "control"))) {
-    if (host.kind === "marketing" && !cutover) return;
     result = atHost(url, "control", base);
     result.searchParams.delete("admin");
     result.searchParams.delete("area");
-    if (path === "/acesso") result.searchParams.set("area","acesso");
+    result.searchParams.delete("modo");
   } else if (path === "/painel" || appAreas.has(area)) {
     if (host.kind === "marketing" && !cutover) return;
     result = atHost(url, "app", base);
@@ -110,10 +108,10 @@ export function internalPageUrl(url: URL, base: string): URL | undefined {
     return result;
   }
   if (host.kind === "control") {
-    const access = url.searchParams.get("area") === "acesso";
-    result.pathname = access ? "/acesso" : "/control";
+    result.pathname = "/control";
     result.searchParams.delete("area");
-    if (access) result.searchParams.set("admin","true");
+    result.searchParams.delete("admin");
+    result.searchParams.delete("modo");
     return result;
   }
   if (host.kind === "checkout") {

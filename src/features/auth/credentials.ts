@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PlanId } from "../platform-subscription/plan-account";
 import type { Mode } from "./modes";
 
 export const passwordMinimum = 8;
@@ -15,6 +16,7 @@ export async function submitCredentials(
   fields: FormData,
   origin: string,
   hasSession: boolean,
+  plano?: PlanId,
 ): Promise<Result> {
   const email = String(fields.get("email") ?? "").trim();
   const password = String(fields.get("password") ?? "");
@@ -32,7 +34,7 @@ export async function submitCredentials(
       if (fullName.length < 2) return failure("Informe seu nome com pelo menos dois caracteres.");
       const { data, error } = await db.auth.signUp({
         email, password,
-        options: { emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName } },
+        options: { emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName, ...(plano ? { signup_plan: plano } : {}) } },
       });
       if (error?.code === "weak_password") return failure("Escolha uma senha mais forte e tente novamente.");
       if (error) return failure("Não foi possível criar a conta. Confira os dados e tente novamente.");

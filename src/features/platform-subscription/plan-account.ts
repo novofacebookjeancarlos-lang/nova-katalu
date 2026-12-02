@@ -1,6 +1,10 @@
 import { saoPauloDate } from "./access-status.ts";
 
 export type PlanId = "catalog" | "storefront";
+export function parsePlanId(value: unknown): PlanId | undefined {
+  return value === "catalog" || value === "storefront" ? value : undefined;
+}
+
 export type PlanOption = {
   id: PlanId; title: string; detail: string; monthlyCents: number | null;
   available: boolean; features: string[];

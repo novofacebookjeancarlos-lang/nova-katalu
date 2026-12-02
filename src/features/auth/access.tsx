@@ -5,6 +5,7 @@ import { brand } from "../../lib/brand";
 import { BrandLink } from "../../components/brand-link";
 import { passwordMinimum, submitCredentials } from "./credentials";
 import { EmailConfirmation } from "./email-confirmation";
+import type { PlanId } from "../platform-subscription/plan-account";
 import type { Mode } from "./modes";
 import "./access.css";
 
@@ -15,18 +16,20 @@ const copy = {
   redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;
 
-export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean }) {
+export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
   const { db, session, recovery } = useSession();
   const [notice, setNotice] = useState<{ message: string; error?: boolean; field?: "repeat" }>();
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
-  const { heading, description, action } = admin ? { heading: "Acesso administrativo", description: "Área exclusiva da administração da plataforma.", action: "Entrar no Control" } : copy[modo];
+  const { heading, description, action } = copy[modo];
   const maySubmit = modo !== "redefinir" || Boolean(session);
 
   useEffect(() => {
-    if (session && !recovery && modo === "entrar") window.location.replace(admin ? "/control" : "/painel");
-  }, [session, recovery, modo, admin]);
+    if (!session || recovery) return;
+    if (modo === "entrar") window.location.replace("/painel");
+    if (modo === "cadastro" && plano) window.location.replace("/onboarding");
+  }, [session, recovery, modo, plano]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,9 +38,9 @@ export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean })
     setNotice(undefined);
     const form = event.currentTarget;
     try {
-      const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session));
+      const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session), plano);
       if (result.kind === "panel") {
-        window.location.replace(admin ? "/control" : modo === "cadastro" ? "/onboarding" : "/painel");
+        window.location.replace(modo === "cadastro" ? "/onboarding" : "/painel");
       } else if (result.kind === "confirmation") {
         setPendingEmail(result.email);
         setNotice({ message: "Enviamos um link de confirmação. Abra o e-mail para continuar." });
@@ -54,11 +57,11 @@ export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean })
     }
   }
 
-  return <main className="ka-auth" data-admin={admin}>
+  return <main className="ka-auth">
     <aside className="access-rail" aria-label={brand.name}>
       <BrandLink href="/" className="access-brand" tone="dark" />
       <div className="access-rail-content">
-        <p>{admin ? "Administração da plataforma" : "Da primeira vitrine ao próximo pedido."}</p>
+        <p>Da primeira vitrine ao próximo pedido.</p>
         <div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div>
       </div>
       <a className="access-home" href="/"><ArrowLeft size={16} aria-hidden="true" /> Voltar para o site</a>
@@ -67,7 +70,7 @@ export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean })
     <section className="access-main" aria-labelledby="access-heading">
       <nav className="access-nav" aria-label="Acesso">
         <BrandLink href="/" className="access-brand access-mobile-brand" />
-        {admin ? <span>Control • acesso restrito</span> : modo === "entrar" ? <a href="/acesso?modo=cadastro">Criar conta <ArrowRight size={15} aria-hidden="true" /></a> :
+        {modo === "entrar" ? <a href="/acesso?modo=cadastro">Criar conta <ArrowRight size={15} aria-hidden="true" /></a> :
           <a href="/acesso">Voltar ao login <ArrowRight size={15} aria-hidden="true" /></a>}
       </nav>
 
@@ -88,7 +91,7 @@ export function Access({ modo, admin = false }: { modo: Mode; admin?: boolean })
               <button type="button" className="access-password-toggle" onClick={() => setShowPassword(value => !value)}
                 aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button>
             </div>
-            {admin ? null : modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
+            {modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
               <small id="access-password-hint">Use pelo menos {passwordMinimum} caracteres.</small>}
           </div>}
           {modo === "redefinir" && <label>Repita a senha<input name="repeat" type="password" autoComplete="new-password" required

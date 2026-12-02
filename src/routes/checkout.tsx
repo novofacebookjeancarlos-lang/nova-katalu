@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AlertCircle, ArrowRight, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
+import { publicStoreDomain, resolveHost } from "../lib/host-routing";
+import { PublicPlans } from "../features/platform-subscription/public-plans";
 import { browserDb } from "../lib/supabase";
 import {
   canChoosePlan, subscriptionLabel,
@@ -14,7 +16,14 @@ import type { PixPayment } from "../features/platform-subscription/pix-payment";
 import "../styles/merchant-plan.css";
 import "../styles/merchant-pix.css";
 
-export const Route = createFileRoute("/checkout")({ component: MerchantPlan, ssr: false });
+export const Route = createFileRoute("/checkout")({ component: CheckoutRoute, ssr: false });
+
+function CheckoutRoute() {
+  const domain = import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain;
+  return resolveHost(window.location.hostname, domain).kind === "checkout"
+    ? <PublicPlans domain={domain} />
+    : <MerchantPlan />;
+}
 
 function MerchantPlan() {
   const db = useMemo(browserDb, []);

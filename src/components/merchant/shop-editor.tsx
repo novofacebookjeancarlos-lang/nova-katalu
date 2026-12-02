@@ -109,7 +109,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {step < 6 && <OnboardingSteps theme={theme} saving={savingStep}
       update={values => setTheme(current => ({ ...current, ...values }))}
       onNext={async () => {
-        if (await saveTheme(6) && !subscriptionActive && salesMode === "catalog")
+        if (await saveTheme(6) && !subscriptionActive)
           await navigate({ to: "/checkout" });
       }} />}
     {step === 6 && !panelOpen && <div className="onboarding-final-layout">

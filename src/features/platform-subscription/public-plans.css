@@ -1,0 +1,8 @@
+.public-plans { min-height: 100vh; background: #f5f7fb; color: #17223a; }
+.public-plans-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 5vw, 4rem); background: #fff; }
+.public-plans-content { max-width: 64rem; margin: auto; padding: clamp(2rem, 6vw, 5rem) 1rem; }
+.public-plans-content > p { margin: .75rem 0 2rem; }
+.public-plans .my-plan-option { padding: 1.5rem; background: #fff; }
+.public-plans .my-plan-option ul { list-style: none; padding: 0; }
+.public-plans .my-plan-option li { display: flex; align-items: center; gap: .5rem; margin: .6rem 0; }
+.public-plans .access-submit { text-decoration: none; }

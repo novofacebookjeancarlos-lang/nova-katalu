@@ -4,6 +4,7 @@ import { ArrowRight, Store } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { normalizeStoreSlug, publicStoreDomain, storeAddress, validStoreSlug } from "../../lib/host-routing";
 import "../auth/access.css";
+import { parsePlanId, type PlanOption } from "../platform-subscription/plan-account";
 import { BrandLink } from "../../components/brand-link";
 
 export function FirstCatalog() {
@@ -36,10 +37,19 @@ export function FirstCatalog() {
     setBusy(true);
     setError("");
     try {
-      const { error: insertError } = await db.from("stores").insert({
+      const { data: created, error: insertError } = await db.from("stores").insert({
         owner_id: session.user.id, slug, draft: { name: name.trim() },
-      });
+      }).select("id").single();
       if (insertError) throw insertError;
+      if (parsePlanId(session.user.user_metadata?.signup_plan) === "storefront") {
+        const response = await fetch("/api/billing/account?plans=1");
+        if (!response.ok) throw new Error("Não foi possível consultar a modalidade.");
+        const { plans } = await response.json() as { plans: PlanOption[] };
+        if (plans.some(plan => plan.id === "storefront" && plan.available)) {
+          const { error: modeError } = await db.rpc("choose_store_sales_mode", { shop: created.id, mode: "storefront" });
+          if (modeError) throw modeError;
+        }
+      }
       window.location.replace("/painel");
     } catch {
       // Um timeout pode ocorrer depois do INSERT: antes de pedir novo cadastro,
@@ -56,7 +66,7 @@ export function FirstCatalog() {
   if (!db) return <main className="ka-auth"><p role="alert">Banco indisponível.</p></main>;
   if (session === undefined || (session && existing === null && !error))
     return <main className="ka-auth"><p role="status">Preparando seu cadastro…</p></main>;
-  if (!session) return <Navigate to="/acesso" search={{ modo: "entrar", admin: false }} replace />;
+  if (!session) return <Navigate to="/acesso" search={{ modo: "entrar" }} replace />;
   if (existing) return <Navigate to="/painel" replace />;
 
   return <main className="ka-auth">
