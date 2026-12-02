@@ -16,6 +16,7 @@ const assert = require("node:assert/strict");
     console.log("Landing", home.violations.map(x => x.id));
     assert.equal(home.violations.length,0);
     await page.getByRole("link",{name:/Ver lojas de demonstração/}).click();
+    await page.getByRole("link",{name:"Abrir loja de moda"}).click();
     await page.getByRole("heading",{name:"Vista os dias de sol"}).waitFor();
     await page.waitForLoadState("networkidle");
     await page.getByRole("searchbox").fill("Linho Areia");
