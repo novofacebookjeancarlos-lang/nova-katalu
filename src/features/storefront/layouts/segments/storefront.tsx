@@ -9,6 +9,7 @@ import { whatsappContact } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
 import { Back, SegmentCard, SegmentDetail, type Segment } from "./products";
 import "./segments.css";
+import { FashionCollections } from "./fashion-collections";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import { getBanners } from "../../config/banners";
 type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onOpenBag?:()=>void;cartCount?:number;preview?:boolean};
@@ -54,11 +55,11 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
   const logo=theme.logo?<img src={theme.logo} alt={theme.name}/>:<strong>{theme.name}</strong>;
   const links=<>{model.categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>chooseCategory(name)}>{name}</button>)}</>;
   const search=settings?.showSearch!==false&&(!currentId||segment==="colecoes")&&<form className="seg-search" onSubmit={event=>{event.preventDefault();backToListing();}}><Search size={20}/><input type="search" aria-label="Buscar produtos" placeholder={preset.search} value={query} onChange={e=>setQuery(e.target.value)}/></form>;
-  const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&<section className="seg-categories" aria-label={preset.categoryTitle}>
+  const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&(segment==="colecoes"?<FashionCollections categories={model.categories} products={model.products} onSelect={chooseCategory}/>:<section className="seg-categories" aria-label={preset.categoryTitle}>
     <h2>{preset.categoryTitle}</h2><div className="seg-category-grid">{model.categories.map(name=>{
       const src=model.products.find(p=>p.category===name&&p.photos.length)?.photos[0];
       return <button key={name} type="button" aria-label={"Ver categoria "+name} onClick={()=>chooseCategory(name)}>{src&&<img src={src} alt="" loading="lazy"/>}<span>{name}<ArrowRight size={16}/></span></button>;
-    })}</div></section>;
+    })}</div></section>);
   const banner=enabled("banner")&&!browsing&&<section className="seg-banner" data-store-banner>
     {Array.isArray(theme.banners) && getBanners(theme).length ? <BannerCarousel urls={getBanners(theme)} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><img src={theme.banner} alt={theme.headline||theme.name} fetchPriority="high"/></a>:<div className="seg-banner-fallback"><h1>{theme.headline||theme.name}</h1>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
   </section>;
