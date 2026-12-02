@@ -47,9 +47,9 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
       <Price product={product} pricing={pricing} installmentLimit={fitness} />
       {(onAdd || contact || onDemoContact) && <div className="vs-actions">
         {onAdd && available && (single ?
-          <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar à sacola: ${product.name}`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> {pricing?.addLabel || "Adicionar"}</button> :
-          preview ? <button className="vs-secondary vs-option-action" type="button" onClick={onPreview}>Selecionar opções</button> :
-          <Link className="vs-secondary vs-option-action" to="/loja/$slug/produto/$product" params={params} aria-label={`Selecionar opções: ${product.name}`}>Selecionar opções</Link>)}
+          <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar à sacola: ${product.name}`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> {pricing?.addLabel || (fitness ? "Comprar" : "Adicionar")}</button> :
+          preview ? <button className="vs-secondary vs-option-action" type="button" onClick={onPreview}>{fitness ? "Escolher opções" : "Selecionar opções"}</button> :
+          <Link className="vs-secondary vs-option-action" to="/loja/$slug/produto/$product" params={params} aria-label={`Selecionar opções: ${product.name}`}>{fitness ? "Escolher opções" : "Selecionar opções"}</Link>)}
         {onDemoContact && <button type="button" className="vs-secondary vs-whatsapp-action" onClick={onDemoContact}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</button>}
         {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp: ${product.name}`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
       </div>}
