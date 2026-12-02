@@ -2,11 +2,6 @@ import { useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Plus, X } from "lucide-react";
 
 const signup = "/acesso?modo=cadastro";
-const steps = [
-  ["Crie sua conta", "Escolha como você quer vender."],
-  ["Monte a vitrine", "Adicione produtos e personalize a aparência."],
-  ["Compartilhe o link", "Divulgue o catálogo e acompanhe os pedidos no painel."],
-];
 const rows = [
   ["Vitrine personalizada", "Incluída", "Incluída"],
   ["Produtos e categorias", "Incluídos", "Incluídos"],
@@ -23,11 +18,11 @@ const questions = [
   ["Posso cadastrar produtos com variações?", "Sim. Você pode organizar fotos, opções e preço por produto e variação."],
 ];
 
-function Plans() {
+export function Plans() {
   const [expanded, setExpanded] = useState(false);
   const guide = useRef<HTMLDialogElement>(null);
-  return <section className="kl-container kl-section kl-plans" id="planos">
-    <div className="kl-section-intro" data-reveal><h2>Escolha como quer vender.</h2></div>
+  return <section className="kl-plan-band" id="planos"><div className="kl-container kl-section kl-plans">
+    <div className="kl-section-intro" data-reveal><h2>Escolha como quer vender.</h2><p>Compare o catálogo com pedidos pelo WhatsApp e a modalidade de loja virtual.</p></div>
     <div className="kl-table-wrap" data-reveal>
       <table>
         <caption className="sr-only">Comparação entre catálogo público e loja virtual</caption>
@@ -57,7 +52,7 @@ function Plans() {
         <a className="kl-button kl-button-dark" href={signup}>Criar conta <ArrowRight size={17} aria-hidden="true" /></a>
       </div>
     </dialog>
-  </section>;
+  </div></section>;
 }
 
 function PlanRow({ label, cells }: { label: string; cells: string[] }) {
@@ -69,12 +64,6 @@ function PlanRow({ label, cells }: { label: string; cells: string[] }) {
 export function CommercialSections() {
   const [more, setMore] = useState(false);
   return <>
-    <section className="kl-container kl-section" id="como-funciona">
-      <div className="kl-section-intro" data-reveal><h2>Do cadastro ao link da sua loja.</h2></div>
-      <ol className="kl-steps" data-reveal>{steps.map(([title, text], i) => <li key={title}><span aria-hidden="true">{i + 1}</span>
-        <h3>{title}</h3><p>{text}</p></li>)}</ol>
-    </section>
-    <Plans />
     <section className="kl-container kl-section kl-faq" id="perguntas">
       <div className="kl-section-intro"><h2>Perguntas frequentes</h2></div>
       <div>
