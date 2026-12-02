@@ -1,7 +1,7 @@
 import { mediaStore } from "../lib/r2.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { publicDb } from "../lib/supabase";
-import { imageExtension, maxImageBytes } from "../lib/image-types";
+import { imageExtension, matchesImageSignature, maxImageBytes } from "../lib/image-types";
 
 const fail = (status: number, message: string) => Response.json({ message }, { status });
 
@@ -63,6 +63,7 @@ export const Route = createFileRoute("/api/media")({
       length += value.length;
     }
     if (!length) return fail(400, "Imagem vazia.");
+    if (!matchesImageSignature(type, bytes.subarray(0,length))) return fail(415, "Conteúdo inválido para o formato de imagem.");
 
     const key = `vitrina-media/${shop}/${area}/${crypto.randomUUID()}.${extension}`;
     try {
