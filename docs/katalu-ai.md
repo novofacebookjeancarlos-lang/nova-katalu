@@ -1,0 +1,19 @@
+# Katálu IA — extensão solicitada em 02/12/2026
+A solicitação atual amplia explicitamente o escopo da seção 17 da especificação histórica (IA fora da v1). Feature isolada, sem novo Worker, sem modificar o domínio anual.
+
+## Primeiro lote
+- RLS e grants de servidor exclusivos; identidade validada por sessão, owns_store e merchant_paid_access. Funções de reserva, conclusão e confirmação sem SECURITY DEFINER, restritas ao service_role.
+- Carteira em centavos, registro idempotente de reserva/reembolso, quota semanal São Paulo e limite diário global. Configuração desligada por padrão; requer KATALU_AI_ENABLED=true no Worker e ai_config.enabled. Créditos pagos desligados até conciliação Asaas. Proposta inicial de 3 imagens e 30 mensagens gratuitas por semana (configuração provisória, não preço aprovado).
+- Modelos server-side configuráveis via KATALU_AI_TEXT_MODEL e KATALU_AI_IMAGE_MODEL; OPENAI_API_KEY somente secret. Default gpt-6-luna e gpt-image-2.5-sunburst; verificar acesso real e custo antes de ligar. API Responses com schema fechado e imagem WebP armazenada em prefixo privado R2. Sem ferramenta SQL, browser, código, URLs arbitrárias ou acesso a Control. Contexto limitado a nomes e preços do catálogo; não inclui clientes, pedidos ou dados financeiros.
+- Primeiras ações: criar categoria e produto oculto com estoque/variações após confirmação explícita. Registro e efeito na mesma transação; retry não duplica. Imagens de banner em proporção compartilhada 8:3 (1536x576), produtos/categorias quadrados. Confirmar adequação e resolução individual por layout; não publicar imagem automaticamente nesta fase.
+- Histórico limitado aos últimos 100 turnos na UI inicial. Em falhas de rede/resultado ambíguo, requisição reservada fica bloqueada para conciliação manual; não executar outra geração concorrente.
+- Próximos blocos: recarga Asaas avulsa (referência e webhook idempotentes, estornos/conciliação), administração pelo Control, ações adicionais e aplicação de imagens após confirmação, anexos/edição de fotos, streaming, histórico paginado e retenção/privacidade.
+- Não executar migração hospedada nem habilitar em produção antes de testes locais, revisão de segurança, autorização de custos e homologação. R2 privado requer verificar acesso público ao bucket no painel. Não divulgar secrets.
+
+## Interface inicial e testes
+Aba Katálu IA integra o painel de lojista existente: dois modos, histórico recente, galeria privada com download autenticado, saldo, quota, composer, estados de loading/erro e cartão de confirmação de cadastro. O painel informa que as recargas ainda não foram ativadas. Testes unitários de schema e teste Postgres PGlite de isolamento, quotas, débito, estorno e cadastro oculto idempotente adicionados. CI e evidência visual pendentes; a migração não foi aplicada remotamente. A escolha de migração versionada segue o padrão do repo, CLI não disponível na sessão.
+
+CI inicial 46976976727: gitleaks aprovado; TypeScript apontou estreitamento de proposta e inferência de UUID. Corrigido contrato discriminado explícito e estado string; nova rodada necessária. npm ci reportou 8 vulnerabilidades na árvore preexistente de dependências (nenhuma dependência nova adicionada); revisar antes da ativação comercial.
+
+## Publicação da interface desativada
+Autorizada integração do código inicial à main. A rodada 46977209171 passou TypeScript e arquitetura, mas falhou na compilação PL/pgSQL do CASE de quota semanal. Corrigida a expressão com parênteses. Com a flag de servidor desligada, a rota autenticada retorna estado de prévia desativada sem consultar as novas tabelas, e rejeita geração/confirmação. Nenhuma chamada OpenAI, recarga ou migração hospedada necessária para a prévia. Ativação segue condicionada à migração, revisão de custos e segurança. Os gates de produção permanecem inalterados.

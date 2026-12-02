@@ -25,6 +25,7 @@ import { Route as ApiStorefrontCheckoutRouteImport } from './routes/api.storefro
 import { Route as ApiStorefrontMpWebhookRouteImport } from './routes/api.storefront.mp-webhook'
 import { Route as ApiStorefrontStatusRouteImport } from './routes/api.storefront.status'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
+import { Route as ApiAiRouteImport } from './routes/api.ai'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as ApiBillingReconcileRouteImport } from './routes/api.billing.reconcile'
@@ -116,6 +117,11 @@ const ApiMediaRoute = ApiMediaRouteImport.update({
   path: '/api/media',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiRoute = ApiAiRouteImport.update({
+  id: '/api/ai',
+  path: '/api/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LSlugRoute = LSlugRouteImport.update({
   id: '/l/$slug',
   path: '/l/$slug',
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/ai': typeof ApiAiRoute
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/ai': typeof ApiAiRoute
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/ai': typeof ApiAiRoute
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/ai'
     | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/ai'
     | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/termos'
     | '/api/media'
+    | '/api/ai'
     | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
@@ -356,6 +368,7 @@ export interface RootRouteChildren {
   ApiStorefrontMpWebhookRoute: typeof ApiStorefrontMpWebhookRoute
   ApiStorefrontStatusRoute: typeof ApiStorefrontStatusRoute
   ApiMediaRoute: typeof ApiMediaRoute
+  ApiAiRoute: typeof ApiAiRoute
   LSlugRoute: typeof LSlugRoute
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
   ApiBillingReconcileRoute: typeof ApiBillingReconcileRoute
@@ -437,6 +450,13 @@ declare module '@tanstack/react-router' {
       path: '/api/media'
       fullPath: '/api/media'
       preLoaderRoute: typeof ApiMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ai': {
+      id: '/api/ai'
+      path: '/api/ai'
+      fullPath: '/api/ai'
+      preLoaderRoute: typeof ApiAiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/control/bootstrap': {
@@ -583,6 +603,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStorefrontMpWebhookRoute: ApiStorefrontMpWebhookRoute,
   ApiStorefrontStatusRoute: ApiStorefrontStatusRoute,
   ApiMediaRoute: ApiMediaRoute,
+  ApiAiRoute: ApiAiRoute,
   LSlugRoute: LSlugRoute,
   LojaSlugRoute: LojaSlugRouteWithChildren,
   ApiBillingReconcileRoute: ApiBillingReconcileRoute,
