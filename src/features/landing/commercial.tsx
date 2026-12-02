@@ -1,3 +1,5 @@
+import { money } from "../../lib/brand";
+import { catalogMonthlyCents } from "../platform-subscription/catalog-price";
 import { useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Plus, X } from "lucide-react";
 
@@ -26,7 +28,7 @@ export function Plans() {
     <div className="kl-table-wrap" data-reveal>
       <table>
         <caption className="sr-only">Comparação entre catálogo público e loja virtual</caption>
-        <thead><tr><th scope="col">Recursos</th><th scope="col">Catálogo público</th><th scope="col">Loja virtual</th></tr></thead>
+        <thead><tr><th scope="col">Recursos</th><th scope="col">Catálogo público · {money(catalogMonthlyCents)}/mês</th><th scope="col">Loja virtual</th></tr></thead>
         <tbody>{rows.slice(0, 3).map(([label, ...cells]) => <PlanRow key={label} label={label} cells={cells} />)}</tbody>
         <tbody id="plan-details" hidden={!expanded}>
           {rows.slice(3).map(([label, ...cells]) => <PlanRow key={label} label={label} cells={cells} />)}

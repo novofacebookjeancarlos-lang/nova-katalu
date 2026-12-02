@@ -59,12 +59,12 @@ export const Route = createFileRoute("/api/billing/start")({
           return respond(409, "Mudança de ambiente financeiro requer conciliação.");
         local.provider_environment = moved.provider_environment;
       }
-      if (local.monthly_cents !== cents) {
-        if (local.provider_id || local.paid_until || local.status !== "pending")
+      if (!local.provider_id && !local.creating_since && local.monthly_cents !== cents) {
+        if (local.paid_until || local.status !== "pending")
           return respond(409, "Preço da assinatura divergente. Conciliação necessária antes de cobrar.");
         const { data: updated, error: priceError } = await db.from("subscriptions")
           .update({ monthly_cents: cents }).eq("store_id", shop.id)
-          .is("provider_id", null).is("paid_until", null).eq("status", "pending")
+          .is("provider_id", null).is("creating_since", null).is("paid_until", null).eq("status", "pending").eq("monthly_cents", local.monthly_cents)
           .select("monthly_cents").maybeSingle();
         if (priceError || !updated)
           return respond(409, "A assinatura mudou durante a contratação. Consulte novamente.");
@@ -83,7 +83,7 @@ export const Route = createFileRoute("/api/billing/start")({
         provider = matching[0]?.id ?? null;
         if (!provider) {
           // A claimed POST with unknown outcome is recovered by reference on retry.
-          const { data: claimed, error } = await db.from("subscriptions").update({ creating_since: new Date().toISOString(), customer_ref: customerId }).eq("store_id", shop.id).is("provider_id", null).is("creating_since", null).select("store_id").maybeSingle();
+          const { data: claimed, error } = await db.from("subscriptions").update({ creating_since: new Date().toISOString(), customer_ref: customerId }).eq("store_id", shop.id).is("provider_id", null).is("creating_since", null).eq("monthly_cents", local.monthly_cents).select("store_id").maybeSingle();
           if (error) throw error;
           if (!claimed) return respond(409, "A criação está em conciliação. Tente recuperar a cobrança mais tarde.");
           const created = await asaas<RemoteSubscription>("/subscriptions", {

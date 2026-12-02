@@ -36,7 +36,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const store = stores[0];
   const subscription = subscriptions.find(item => item.store_id === store?.id);
   const active = !store?.suspended_at && paidAccess && subscriptionAllowsAccess(subscription);
-  const ready = active && store?.onboarding_step === 7;
+  const ready = active && (store?.onboarding_step ?? 0) >= 6;
   // O rascunho do catálogo é configurado antes da assinatura. Publicação
   // continua condicionada ao pagamento confirmado no banco.
   const preparing = !!store && !store.suspended_at && store.onboarding_step <= 6;
@@ -57,14 +57,14 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
 
   if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
 
-  return <Workspace section={currentSection} ready={ready} onboardingStep={store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
+  return <Workspace section={currentSection} ready={ready} onboardingStep={!ready && store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
     <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
         <div><small>Meu catálogo</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
       </div>
       <div className="row">
-        {ready && <a className="kat-outline" href={storeAddress(store.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
+        {ready && store?.onboarding_step === 7 && <a className="kat-outline" href={storeAddress(store.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
       </div>
     </header>
     <div className="merchant-content-inner">

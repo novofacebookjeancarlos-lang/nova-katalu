@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { browserDb } from "../lib/supabase";
 import {
-  canChoosePlan,
+  canChoosePlan, subscriptionLabel,
   type BillingOverview, type PlanId,
 } from "../features/platform-subscription/plan-account";
 import { CurrentPlan, AvailablePlans, BillingHistory } from "../features/platform-subscription/plan-sections";
@@ -186,6 +186,8 @@ function MerchantPlan() {
             <section className="my-plan-empty-state"><h2>Comece pelo seu catálogo</h2>
               <p>Configure sua primeira loja antes de contratar um plano.</p>
               <a href="/onboarding" className="my-plan-primary">Criar meu catálogo</a></section>}
+          {overview.store?.onboardingStep === 6 && subscriptionLabel(overview.subscription) === "Ativo" &&
+            <a href="/painel?secao=produtos" className="my-plan-primary">Cadastrar produtos no painel</a>}
           <AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>

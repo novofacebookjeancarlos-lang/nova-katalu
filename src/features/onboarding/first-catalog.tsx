@@ -80,7 +80,7 @@ export function FirstCatalog() {
         <header className="access-heading">
           <span className="access-symbol"><Store aria-hidden="true" /></span>
           <h1>Comece pelo seu catálogo</h1>
-          <p>Escolha o nome da sua marca. Suas configurações ficam salvas antes do pagamento e seu catálogo só será publicado depois da confirmação.</p>
+          <p>Escolha o nome que aparece no seu catálogo.</p>
         </header>
         <form className="access-fields" onSubmit={create}>
           <label>Nome da sua marca
@@ -91,7 +91,7 @@ export function FirstCatalog() {
           {slug && <p>Seu endereço: <strong>{storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)}</strong></p>}
           {error && <p role="alert" className="access-feedback" data-error="true">{error}</p>}
           <button className="access-submit" type="submit" disabled={busy || existing !== false || slug.length < 3 || !validStoreSlug(slug)}>
-            {busy ? "Criando catálogo…" : "Continuar a configuração"} <ArrowRight size={17} aria-hidden="true" />
+            {busy ? "Criando catálogo…" : "Escolher layout"} <ArrowRight size={17} aria-hidden="true" />
           </button>
         </form>
       </div>

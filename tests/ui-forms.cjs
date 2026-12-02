@@ -94,7 +94,7 @@ async function ready() {
       await page.route("**/api/billing/start", route => {
         assert.equal(route.request().method(), "POST");
         assert.equal(route.request().postDataJSON().slug, "demo-shop");
-        fixtures.subscriptions = [{store_id:"demo-shop",status:"pending",monthly_cents:2990,hasProvider:true}];
+        fixtures.subscriptions = [{store_id:"demo-shop",status:"pending",monthly_cents:500,hasProvider:true}];
         return route.fulfill({json:{pix:pixFixture}});
       });
       await page.route("**/api/billing/account**", route => {
@@ -116,7 +116,7 @@ async function ready() {
           } : null,
           pendingCharge: null,charges:[],sandbox:true,
           plans:[
-            {id:"catalog",title:"Catálogo",detail:"Venda por WhatsApp",monthlyCents:2990,available:true,
+            {id:"catalog",title:"Catálogo",detail:"Venda por WhatsApp",monthlyCents:500,available:true,
               features:["Vitrine personalizada","Produtos e categorias","Pedidos por WhatsApp"]},
             {id:"storefront",title:"Loja Virtual",detail:"Checkout e entregas",monthlyCents:null,available:false,
               features:["Tudo do catálogo","Pagamento pelo Mercado Pago","Entrega pelo Melhor Envio"]},
@@ -179,9 +179,9 @@ async function ready() {
       const brand = page.getByRole("textbox", { name: "Nome da sua marca" });
       await brand.fill("Ateliê Aurora");
       await page.getByText("https://atelie-aurora.kataluu.com.br/").waitFor();
-      assert.equal(await page.getByRole("button", { name: "Continuar a configuração" }).isEnabled(), true);
-      await page.getByRole("button", { name: "Continuar a configuração" }).click();
-      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "Escolher layout" }).isEnabled(), true);
+      await page.getByRole("button", { name: "Escolher layout" }).click();
+      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
       assert.equal(fixtures.stores[0].slug, "atelie-aurora");
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
       fixtures.stores = existingStores;
@@ -191,7 +191,7 @@ async function ready() {
       fixtures.stores[0].onboarding_step = 2;
       fixtures.subscriptions = [];
       await page.reload();
-      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
       if (width === 390) {
         assert.equal(await page.getByRole("button", { name: "Menu", exact: true }).count(), 0);
         assert.equal(await page.locator(".remote-onboard-steps").isVisible(), true,
@@ -205,50 +205,54 @@ async function ready() {
             stepperRight,
           };
         });
-        assert.equal(fit.count, 4, "as quatro etapas devem existir");
+        assert.equal(fit.count, 3, "as três etapas devem existir");
         assert.ok(fit.right <= Math.min(width, fit.stepperRight) + 1,
-          "a quarta etapa não pode ficar cortada no celular");
+          "a última etapa não pode ficar cortada no celular");
       }
       if (width === 1440) {
         const railColor = await page.locator(".merchant-sidebar").evaluate(element => getComputedStyle(element).backgroundColor);
         assert.equal(railColor, "rgb(23, 60, 152)", "barra lateral precisa manter o azul da referência");
       }
-      await page.locator('.onboarding-choice:has(input[name="sales-mode"][value="storefront"])').click();
-      await page.locator(".onboarding-sales-mode strong").getByText("Loja virtual", { exact: true }).waitFor();
-      assert.equal(fixtures.stores[0].sales_mode, "storefront");
-      await page.locator('.onboarding-choice:has(input[name="sales-mode"][value="catalog"])').click();
-      await page.locator(".onboarding-sales-mode strong").getByText("Catálogo por WhatsApp", { exact: true }).waitFor();
-      assert.equal(fixtures.stores[0].sales_mode, "catalog");
-      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
+      assert.equal(await page.getByRole("link", { name: /^Ver demo de / }).count(), 5);
+      await page.getByRole("radio", {name: /fitness/i}).check();
+      await page.getByRole("button", {name: "Continuar para assinatura"}).click();
+      await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
+      await page.goto(base + "/painel");
+      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
+      assert.equal(fixtures.stores[0].draft.layoutId, "fitness");
+      assert.match(await page.locator(".onboarding-finish-copy").innerText(), /5,00/);
+      assert.equal(await page.getByRole("button", {name: "Novo produto"}).count(), 0);
       // Na etapa final sem pagamento, não pode editar/publicar produtos,
       // mas deve existir um caminho explícito para contratar a assinatura.
       fixtures.stores[0].onboarding_step = 6;
       await page.reload();
-      await page.getByRole("heading", { name: "Sua loja está configurada" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Escolher assinatura" }).getAttribute("href"), "/checkout");
+      await page.getByRole("heading", { name: "Ative seu catálogo" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Ativar assinatura" }).getAttribute("href"), "/checkout");
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
       assert.equal(await page.getByRole("button", { name: /Conectar/ }).count(), 0);
       assert.equal(await page.getByText("Mercado Pago").count(), 0);
       assert.equal(await page.getByText("Melhor Envio").count(), 0);
-      const previewToggle = page.getByText("Visualizar prévia da vitrine");
-      await previewToggle.waitFor();
-      assert.equal(await page.locator(".onboarding-preview-disclosure").getAttribute("open"), null);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-conclusao-${width}.png`, fullPage: true});
-      await page.getByRole("button", { name: "Editar configuração básica" }).click();
-      await page.getByRole("heading", { name: "Organize a apresentação" }).waitFor();
+      await page.getByRole("button", { name: "Trocar layout" }).click();
+      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
       assert.equal(fixtures.stores[0].onboarding_step, 5);
       fixtures.stores[0].onboarding_step = 6;
       fixtures.stores[0].sales_mode = "storefront";
       await page.reload();
-      await page.getByRole("heading", { name: "Sua loja está configurada" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Escolher assinatura" }).count(), 0);
+      await page.getByRole("heading", { name: "Ative seu catálogo" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Ativar assinatura" }).count(), 0);
       assert.equal(await page.getByText("Mercado Pago").count(), 0);
       assert.equal(await page.getByText("Melhor Envio").count(), 0);
-      assert.equal(await page.getByText(/A contratação da loja virtual será liberada/).count(), 1);
+      assert.equal(await page.getByText(/A contratação da loja virtual ainda está indisponível/).count(), 1);
+      fixtures.subscriptions = [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}];
+      await page.goto(base + "/painel?secao=produtos");
+      await page.getByRole("heading", {name: "Produtos", exact: true}).waitFor();
+      await page.getByRole("button", {name: "Publicar minha vitrine"}).and(page.locator(":enabled")).waitFor();
+      assert.equal(await page.getByRole("heading", {name: "Ative seu catálogo"}).count(), 0);
       fixtures.stores[0].sales_mode = "catalog";
       fixtures.stores[0].onboarding_step = oldStep;
       fixtures.subscriptions = existingSubscriptions;
-      await page.reload();
+      await page.goto(base + "/painel");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
       // Scripts injetados via addScriptTag não sobrevivem à navegação.
       await page.addScriptTag({ content: axe.source });
@@ -318,7 +322,7 @@ async function ready() {
       const layout = page.getByRole("group", { name: "Layout da vitrine" });
       assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Geral", "Moda", "Fitness", "Tênis", "Beleza"]);
       await layout.getByRole("radio", { name: "Tênis", exact: true }).check();
-      await layout.getByRole("button", { name: "Aplicar layout ao rascunho" }).click();
+      assert.equal(await layout.getByRole("link", { name: "Ver demo de Tênis" }).getAttribute("href"), "/loja/~sneakers");
       await preview.getByRole("button", { name: "Desktop" }).click();
       await preview.getByRole("complementary", { name: "Categorias de calçados" }).waitFor({ state: "attached" });
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
@@ -409,6 +413,8 @@ async function ready() {
         paymentConfirmed = true;
         await page.getByText(/Pagamento confirmado! A mensalidade/).waitFor();
         await page.locator(".my-plan-state").getByText("Ativo").waitFor();
+        await page.getByRole("link", { name: "Cadastrar produtos no painel" }).click();
+        await page.getByRole("heading", { name: "Produtos", exact: true }).waitFor();
         fixtures.stores[0].onboarding_step = 7;
       }
       fixtures.subscriptions[0].hasProvider = false;
@@ -422,19 +428,20 @@ async function ready() {
       assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "desktop");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       fixtures.stores[0].onboarding_step = 2;
+      fixtures.subscriptions = [];
       await page.goto(base + "/painel");
-      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
+      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-${width}.png`,fullPage:true});
-      await page.getByRole("textbox", { name: /Nome da loja/ }).fill("Loja retomável");
-      await page.getByRole("button", { name: "Salvar e continuar" }).click();
-      await page.getByRole("heading", { name: "Encontre o estilo da sua marca" }).waitFor();
-      const currentStage = page.locator('[aria-current="step"]');
-      if (await currentStage.isVisible()) assert.match(await currentStage.innerText(), /Personalização/);
+      await page.getByRole("radio", {name: /fitness/i}).check();
+      await page.getByRole("button", {name: "Continuar para assinatura"}).click();
+      await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
+      await page.goto(base + "/painel");
+      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
       await page.reload();
-      await page.getByRole("heading", { name: "Encontre o estilo da sua marca" }).waitFor();
-      await page.getByRole("button", { name: "Voltar", exact: true }).click();
-      await page.getByRole("heading", { name: "Vamos conhecer seu negócio" }).waitFor();
-      assert.equal(await page.getByRole("textbox", { name: /Nome da loja/ }).inputValue(), "Loja retomável");
+      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
+      await page.getByRole("button", {name: "Trocar layout"}).click();
+      await page.getByRole("heading", {name: "Escolha um layout"}).waitFor();
+      assert.equal(await page.getByRole("radio", {name: /fitness/i}).isChecked(), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       for (const [slug, category] of [
         ["~geral", "Casa e mesa"], ["~colecoes", "Blusas"], ["~fitness", "Creatina"],

@@ -8,7 +8,7 @@ Supabase novo: `kzimrbknxnmczssirguu`. **Não utilizar a base da Katálu anterio
 
 ## Fluxo comercial obrigatório
 1. Conta nova confirma e-mail, cria a única loja e conclui pré-configuração até o passo 6.
-2. `/checkout` apresenta o plano e preço definidos pelo servidor (`CATALOG_MONTHLY_CENTS`). Nenhum valor é aceito do navegador.
+2. `/checkout` apresenta o plano e preço definidos pelo servidor (`catalogMonthlyCents`). Nenhum valor é aceito do navegador.
 3. `POST /api/billing/start` valida o token Auth e a propriedade da loja, o documento, cria/localiza pagador e assinatura real recorrente via `https://api.asaas.com/v3`. Operações incertas entram em conciliação em vez de duplicar cobranças.
 4. O comprador **paga uma cobrança real no Asaas**. Um clique no link não ativa o sistema.
 5. O webhook autentica `asaas-access-token`, consulta o ID da cobrança novamente na API real e reconcilia `apply_billing_snapshot`, com idempotência. A conciliação protegida por `BILLING_JOB_TOKEN` cobre atrasos.

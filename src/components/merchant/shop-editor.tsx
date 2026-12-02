@@ -6,7 +6,6 @@ import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
 import { OnboardingSteps } from "./onboarding-steps";
-import { Storefront } from "../../features/storefront/storefront";
 import { StorePreview } from "./store-preview";
 import { Products } from "./products";
 import { Orders, type Order } from "../../features/orders";
@@ -32,9 +31,8 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const [savingStep, setSavingStep] = useState(false);
   const [salesMode, setSalesMode] = useState<SalesMode>(store.sales_mode ?? "catalog");
   const [savingMode, setSavingMode] = useState(false);
-  const [uploading, setUploading] = useState(0);
-  const trackUpload = (busy: boolean) => setUploading(count => count + (busy ? 1 : -1));
   const step = Math.max(2, store.onboarding_step);
+  const panelOpen = subscriptionActive && step >= 6;
   const [products, setProducts] = useState<MerchantProduct[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -48,7 +46,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     setLoadFailed(!!(p.error ?? o.error ?? c.error));
     setDataReady(true);
   }, [db, store.id]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { if (panelOpen) void refresh(); }, [panelOpen, refresh]);
 
   async function chooseMode(next: SalesMode) {
     if (savingMode || next === salesMode) return;
@@ -71,7 +69,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     try {
       const { error } = await db.from("stores").update({ draft: theme, onboarding_step: next }).eq("id", store.id);
       if (error) setStatus(error.message);
-      else { onSaved(theme, next); setStatus("Configuração salva."); }
+      else { onSaved(theme, next); setStatus("Configuração salva."); return true; }
     } catch {
       setStatus("Não foi possível salvar a etapa. Tente novamente.");
     } finally {
@@ -97,46 +95,44 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
 
   return <>
     <p className="merchant-feedback" role="status">{status}</p>
-    {step === 7 && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
-    {step < 7 && <h1 className="merchant-page-title">Configure sua loja</h1>}
-    {!dataReady && <p role="status">Carregando dados da loja…</p>}
-    {loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
+    {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {!panelOpen && <h1 className="merchant-page-title">Configure sua loja</h1>}
+    {panelOpen && !dataReady && <p role="status">Carregando dados da loja…</p>}
+    {panelOpen && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
-    {step === 7 && section === "visao-geral" && dataReady && !loadFailed &&
-      <Overview slug={store.slug} products={products} orders={orders} />}
-    {step === 7 && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
+    {panelOpen && section === "visao-geral" && dataReady && !loadFailed &&
+      <Overview slug={store.slug} products={products} orders={orders} published={step === 7} />}
+    {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
       publish={publish} update={values => setTheme(current => ({ ...current, ...values }))} />}
-    {step < 6 && <OnboardingSteps db={db} storeId={store.id} salesMode={salesMode} onSalesModeChange={chooseMode}
-      theme={theme} step={step} saving={savingStep || savingMode} uploading={uploading} trackUpload={trackUpload}
+    {step < 6 && <OnboardingSteps theme={theme} saving={savingStep}
       update={values => setTheme(current => ({ ...current, ...values }))}
-      onBack={() => void saveTheme(step - 1)} onNext={() => void saveTheme(step + 1)} />}
-    {step === 6 && <div className="onboarding-final-layout">
-      <OnboardingFinish subscriptionActive={subscriptionActive} salesMode={salesMode} saving={savingStep} onEdit={() => void saveTheme(5)} />
-      <details className="onboarding-preview-disclosure">
-        <summary>Visualizar prévia da vitrine</summary>
-        <div className="onboarding-preview-stage"><Storefront catalog={catalog} preview /></div>
-      </details>
+      onNext={async () => {
+        if (await saveTheme(6) && !subscriptionActive && salesMode === "catalog")
+          await navigate({ to: "/checkout" });
+      }} />}
+    {step === 6 && !panelOpen && <div className="onboarding-final-layout">
+      <OnboardingFinish salesMode={salesMode} saving={savingStep || savingMode}
+        onEdit={() => void saveTheme(5)} onUseCatalog={() => void chooseMode("catalog")} />
     </div>}
-    {step === 5 && <section className="card onboarding-preview-previous"><Storefront catalog={catalog} preview /></section>}
-    {step === 7 && section === "previa" && <StorePreview catalog={catalog} />}
-    {step >= 6 && (step !== 6 || subscriptionActive) && <div hidden={step === 7 && section !== "produtos"}>
-      <Products onboarding={step === 6} key={creatingProduct ? "new" : "list"} startNew={step === 7 && creatingProduct}
+    {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
+    {panelOpen && section === "produtos" && <>
+      <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
-      {step === 6 && <div className="onboarding-finish-actions">
-        {!products.some(product => product.visible) && <p role="status">Publique pelo menos um produto para habilitar esta etapa.</p>}
+      {step === 6 && !creatingProduct && <div className="onboarding-finish-actions">
+        {!products.some(product => product.visible) && <p>Cadastre um produto visível para publicar sua vitrine.</p>}
         <button disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
           {savingStep ? "Publicando…" : "Publicar minha vitrine"}
         </button>
       </div>}
-    </div>}
-    {((step === 6 && subscriptionActive) || (step === 7 && section === "categorias")) &&
+    </>}
+    {panelOpen && section === "categorias" &&
       <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={setStatus} />}
-    {((step === 6 && subscriptionActive) || (step === 7 && section === "importar")) && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
-    {step === 7 && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
-    {step === 7 && section === "clientes" && <Customers db={db} shop={store.id} />}
-    {step === 7 && section === "faturamento" && <SalesReport db={db} shop={store.id} />}
-    {step === 7 && section === "pedidos" &&
+    {panelOpen && section === "importar" && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
+    {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
+    {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} />}
+    {panelOpen && section === "faturamento" && <SalesReport db={db} shop={store.id} />}
+    {panelOpen && section === "pedidos" &&
       <Orders db={db} shop={store.id} orders={orders} refresh={refresh} notify={setStatus} />}
   </>;
 }

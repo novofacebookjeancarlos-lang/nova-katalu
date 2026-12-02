@@ -8,8 +8,8 @@ import "./overview.css";
 
 const date = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" });
 
-export function Overview({ products, orders, slug }: {
-  products: MerchantProduct[]; orders: Order[]; slug: string;
+export function Overview({ products, orders, slug, published }: {
+  products: MerchantProduct[]; orders: Order[]; slug: string; published: boolean;
 }) {
   const active = products.filter(product => product.visible);
   const awaiting = orders.filter(order => order.status === "requested" && !order.confirmed_at);
@@ -28,6 +28,8 @@ export function Overview({ products, orders, slug }: {
       <div><span className="merchant-home-kicker">Seu espaço de trabalho</span><h1>Visão geral</h1><p>O que precisa da sua atenção hoje, em um só lugar.</p></div>
       <Link className="button" to="/painel" search={{ secao: "produtos", novo: true }}><Plus size={18} aria-hidden="true" /> Novo produto</Link>
     </header>
+    {!published && <div className="merchant-home-alert"><strong>Sua vitrine ainda não está publicada.</strong>
+      <Link to="/painel" search={{ secao: "produtos" }}>Preparar publicação <ArrowRight size={16} aria-hidden="true" /></Link></div>}
     <div className="merchant-home-metrics" aria-label="Indicadores da loja">
       {metrics.map(({ label, value, icon: Icon, section }) => <Link to="/painel" search={{ secao: section }} key={label}>
         <span className="merchant-home-metric-icon"><Icon size={19} aria-hidden="true" /></span>
@@ -58,7 +60,7 @@ export function Overview({ products, orders, slug }: {
         </li>)}</ul>
         {active.length === 0 && <p>Nenhum produto publicado. Comece adicionando seu primeiro item.</p>}
         <div className="merchant-home-catalog-links"><Link to="/painel" search={{ secao: "configuracao" }}>Personalizar vitrine <ArrowRight size={15} aria-hidden="true" /></Link>
-        <a href={storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)} target="_blank" rel="noopener noreferrer">Ver vitrine publicada <ArrowUpRight size={15} aria-hidden="true" /></a></div>
+        {published && <a href={storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)} target="_blank" rel="noopener noreferrer">Ver vitrine publicada <ArrowUpRight size={15} aria-hidden="true" /></a>}</div>
       </section>
     </div>
   </div>;

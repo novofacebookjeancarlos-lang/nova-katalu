@@ -38,8 +38,8 @@ export function Workspace({ section, ready, onboardingStep, signOut, children }:
       <div id="merchant-navigation" className="merchant-navigation" data-expanded={expanded}>
         {onboardingStep !== undefined && onboardingStep < 7 && <div className="remote-onboard-rail">
           <h2>Seu espaço está tomando forma</h2>
-          <div className="remote-onboard-steps">{(["Cadastro","Informações","Personalização","Ativação"] as const).map((label,i) => {
-            const stage = onboardingStep <= 2 ? 1 : onboardingStep <= 4 ? 2 : 3;
+          <div className="remote-onboard-steps">{(["Cadastro","Layout","Ativação"] as const).map((label,i) => {
+            const stage = onboardingStep < 6 ? 1 : 2;
             return <div key={label} className="remote-onboard-step" aria-current={i === stage ? "step" : undefined} data-current={i===stage} data-done={i<stage}>
               <span>{i<stage ? "✓" : i+1}</span>{label}
             </div>;

@@ -1,3 +1,5 @@
+import { catalogMonthlyCents } from "./catalog-price.ts";
+
 /** Preços são definidos no servidor: nunca confiar em valor enviado pelo navegador. */
 export function amountForSalesMode(mode: string | null | undefined, env: NodeJS.ProcessEnv = process.env): number {
   if (mode === "storefront") {
@@ -10,8 +12,5 @@ export function amountForSalesMode(mode: string | null | undefined, env: NodeJS.
   }
   if (mode !== "catalog")
     throw new Error("Modalidade do catálogo inválida.");
-  const value = Number(env.CATALOG_MONTHLY_CENTS ?? env.MONTHLY_CENTS ?? 2990);
-  if (!Number.isSafeInteger(value) || value < 100)
-    throw new Error("Preço de catálogo inválido.");
-  return value;
+  return catalogMonthlyCents;
 }

@@ -1,0 +1,24 @@
+.layout-demo-picker.appearance-options { display: block; }
+.layout-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+.layout-demo-option {
+  min-width: 0;
+  border: 1px solid #d7deeb;
+  border-radius: .75rem;
+  overflow: hidden;
+}
+.layout-demo-option[data-selected=true] { border-color: var(--vt-blue, #245edb); }
+.layout-demo-option label { display: grid; cursor: pointer; }
+.layout-demo-option img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; }
+.layout-demo-option label span {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .55rem .65rem 0;
+  font-weight: 650;
+}
+.layout-demo-option a { display: inline-flex; align-items: center; min-height: 44px; margin: 0 .65rem; }
