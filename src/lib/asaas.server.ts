@@ -13,7 +13,7 @@ export function asaasEnvironment(env: NodeJS.ProcessEnv = process.env): AsaasEnv
   // Uma configuração contraditória nunca muda silenciosamente para Sandbox.
   const mode = env.ASAAS_MODE ?? (env.ASAAS_PRODUCTION_KEY ? "production" : "sandbox");
   if (mode === "production") {
-    if (!env.ASAAS_PRODUCTION_KEY || env.ASAAS_PRODUCTION_ENABLED === "false")
+    if (!env.ASAAS_PRODUCTION_KEY)
       throw new Error("Credencial de produção Asaas não configurada.");
     return "production";
   }

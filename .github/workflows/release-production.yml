@@ -29,7 +29,7 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NOVA_KATALU_SUPABASE_PUBLISHABLE_KEY }}
       WORKER_NAME: ${{ vars.NOVA_KATALU_WORKER_NAME }}
       HEALTHCHECK_URL: ${{ vars.NOVA_KATALU_PUBLIC_URL }}
-      BILLING_ENVIRONMENT: ${{ vars.NOVA_KATALU_BILLING_MODE || 'sandbox' }}
+      BILLING_ENVIRONMENT: ${{ vars.NOVA_KATALU_BILLING_MODE || 'production' }}
     steps:
       - name: Conferir escopo e credenciais de publicação
         shell: bash
@@ -49,8 +49,8 @@ jobs:
             echo "::error::Nome do Worker de produção inválido ou reservado para homologação."
             exit 1
           fi
-          if [[ "$BILLING_ENVIRONMENT" != "sandbox" && "$BILLING_ENVIRONMENT" != "production" ]]; then
-            echo "::error::Ambiente de cobrança desconhecido."
+          if [[ "$BILLING_ENVIRONMENT" != "production" ]]; then
+            echo "::error::O release comercial exige produção real no Asaas."
             exit 1
           fi
           if [[ "$HEALTHCHECK_URL" != https://* ]]; then
@@ -86,7 +86,7 @@ jobs:
           ];
           const mode = process.env.BILLING_ENVIRONMENT || "sandbox";
           if (mode === "production") {
-            required.push("ASAAS_PRODUCTION_KEY", "ASAAS_MODE", "ASAAS_PRODUCTION_ENABLED");
+            required.push("ASAAS_PRODUCTION_KEY");
           } else required.push("ASAAS_SANDBOX_KEY");
           for (const name of required) {
             if (!names.has(name)) {

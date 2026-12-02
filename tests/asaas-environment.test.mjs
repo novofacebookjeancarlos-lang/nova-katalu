@@ -10,7 +10,7 @@ test("Asaas real: chave de produção configurada no Worker seleciona API real",
   });
   assert.equal(asaasEnvironment({ ...env, ASAAS_MODE: "production" }), "production");
   assert.throws(() => asaasEnvironment({ ...env, ASAAS_MODE: "sandbox" }), /inconsistente/);
-  assert.throws(() => asaasEnvironment({ ...env, ASAAS_PRODUCTION_ENABLED: "false" }), /não configurada/);
+  assert.equal(asaasEnvironment({ ...env, ASAAS_PRODUCTION_ENABLED: "false" }), "production"); // chave real decide
 });
 
 test("Asaas: somente sandbox quando não há chave real e nunca cair nele por falha", () => {
