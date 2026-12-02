@@ -1,18 +1,22 @@
 import { Activity, CreditCard, Store, ShieldCheck } from "lucide-react";
 import { Metric, EmptyState } from "../../ui/vitrina/dashboard";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { money } from "../../lib/brand";
 import type { ControlData } from "./repository";
 
 export function Registry({ rows, columns, empty }: {
   rows: { id: string; cells: ReactNode[] }[]; columns: string[]; empty: string;
 }) {
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(rows.length / 15));
+  const current = Math.min(page, pages);
+  const visible = rows.slice((current - 1) * 15, current * 15);
   if (!rows.length) return <div className="kd-panel"><EmptyState title={empty} description="Os registros disponíveis aparecerão nesta área."/></div>;
   return <div className="control-table-wrap"><table className="control-table" role="table">
     <thead role="rowgroup"><tr role="row">{columns.map(column => <th role="columnheader" scope="col" key={column}>{column}</th>)}</tr></thead>
-    <tbody role="rowgroup">{rows.map(({ id, cells }) => <tr role="row" key={id}>{cells.map((cell, index) =>
+    <tbody role="rowgroup">{visible.map(({ id, cells }) => <tr role="row" key={id}>{cells.map((cell, index) =>
       index === 0 ? <th role="rowheader" scope="row" key={columns[index]}>{cell}</th> : <td role="cell" key={columns[index]}><span aria-hidden="true" className="control-cell-label">{columns[index]}</span><span>{cell}</span></td>)}</tr>)}</tbody>
-  </table></div>;
+  </table>{pages > 1 && <nav className="vt-pagination" aria-label="Paginação dos registros"><small>{(current - 1) * 15 + 1}–{Math.min(current * 15, rows.length)} de {rows.length}</small><button type="button" disabled={current === 1} onClick={() => setPage(current - 1)}>Anterior</button><span>{current} / {pages}</span><button type="button" disabled={current === pages} onClick={() => setPage(current + 1)}>Próxima</button></nav>}</div>;
 }
 
 export function Overview({ stores, metrics, events }: ControlData) {

@@ -16,3 +16,6 @@ React 19, TypeScript 5.8, TanStack Start/Router, Tailwind 4, Zod, Lucide. Refer�
 
 ## Commit 2 — Dashboard
 Visão geral do lojista reconstruída em componentes compartilhados; métricas de pedidos, produtos, categorias e receita reais disponíveis no contexto atual. Resumo Control usa os indicadores reais do repositório. Skeletons e animação de entrada dos diálogos adicionados. Removida remontagem do editor ao navegar para preservar rascunhos. Atenção: as consultas atuais do painel podem ser limitadas pelo backend; validação de agregação e paginação completa pendente. CI e revisão visual pendentes.
+
+## Commit 3 — Conta, assinatura e componentes de gestão
+Conta e checkout da assinatura passam ao shell compartilhado, mantendo fluxos de autenticação e cobrança. Folha antiga de navegação substituída, seletores redundantes da conta removidos. Tabelas do Control recebem paginação local (15 registros). CSS de gestão e diálogos substituído por estilos tokenizados. Catálogo administrativo começa a consumir tokens comuns; formulários e consultas existentes preservados. Validação pendente.

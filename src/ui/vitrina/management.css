@@ -1,32 +1,23 @@
 @import "./tokens.css";
-.vt-management,.vt-dialog {
-  color:var(--vt-ink);
-}
-.vt-management header,.vt-dialog header,.vt-actions,.vt-toolbar {
-  display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
-}
-.vt-management header { margin-bottom:1rem; }
-.vt-management h2,.vt-dialog h2 { margin:0; font-size:1.3rem; }
-.vt-toolbar { padding:.9rem 1rem; border-bottom:1px solid var(--vt-line); }
-.vt-toolbar label { margin:0; flex:1; min-width:min(100%,14rem); }
-.vt-toolbar input,.vt-dialog input { width:100%; }
-.vt-list { border:1px solid var(--vt-line); border-radius:var(--vt-radius); background:var(--vt-surface); min-width:0; }
-.vt-scroll { overflow:auto; }
-.vt-list table { width:100%; border-collapse:collapse; font-size:.9rem; }
-.vt-list :is(td,th) { text-align:left; padding:.7rem 1rem; border-bottom:1px solid var(--vt-line); overflow-wrap:anywhere; }
-.vt-list thead { color:var(--vt-muted); background:#f6f8fc; }
-.vt-list p { margin:0; padding:1rem; }
-.vt-list td:last-child { width:1%; white-space:nowrap; }
-.merchant-content :is(.vt-management,.vt-dialog) .vt-secondary { color:var(--vt-blue); background:#edf2ff; }
-.vt-dialog {
-  position:fixed; inset:0; margin:auto; width:min(calc(100% - 2rem),32rem); max-height:calc(100dvh - 2rem);
-  overflow:auto; background:var(--vt-surface); border:1px solid var(--vt-line); padding:1.5rem;
-  border-radius:1.15rem; box-shadow:0 22px 85px #0e23503d;
-}
-.vt-dialog::backdrop { background:#17274475; animation:vt-backdrop .18s ease both; }
-.vt-dialog[open]{animation:vt-dialog-in .22s cubic-bezier(.2,.8,.2,1) both;}
-@keyframes vt-dialog-in{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes vt-backdrop{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.vt-dialog[open],.vt-dialog::backdrop{animation:none}}
-.vt-dialog footer { display:flex; justify-content:flex-end; gap:.65rem; flex-wrap:wrap; margin-top:1.25rem; }
-.merchant-content .vt-dialog .vt-danger { background:#a51d2a; color:white; }
+.vt-management,.vt-dialog{color:var(--vt-ink);font-family:var(--vt-font)}
+.vt-management header,.vt-dialog header,.vt-actions,.vt-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vt-management header{margin-bottom:18px}.vt-management h2,.vt-dialog h2{margin:0;font-size:1.2rem;font-weight:650;letter-spacing:-.025em}
+.vt-toolbar{padding:16px;border-bottom:1px solid var(--vt-line)}.vt-toolbar label{margin:0;flex:1;min-width:min(100%,14rem)}
+.vt-toolbar input,.vt-dialog input:not([type=checkbox],[type=radio],[type=color]){width:100%}
+.vt-list{border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-surface);min-width:0;overflow:hidden}
+.vt-scroll{overflow:auto}.vt-list table{width:100%;border-collapse:collapse;font-size:14px}
+.vt-list :is(td,th){text-align:left;padding:14px 16px;border-bottom:1px solid var(--vt-line);overflow-wrap:anywhere}
+.vt-list thead{color:var(--vt-muted);background:var(--vt-canvas)}.vt-list thead th{font-size:12px;font-weight:650}
+.vt-list tbody tr:last-child :is(td,th){border-bottom:0}.vt-list tbody tr{transition:background var(--vt-motion)}.vt-list tbody tr:hover{background:var(--vt-canvas)}
+.vt-list p{margin:0;padding:16px}.vt-list td:last-child{width:1%;white-space:nowrap}
+.merchant-content :is(.vt-management,.vt-dialog) .vt-secondary{color:var(--vt-blue);background:var(--vt-blue-tint)}
+.vt-dialog{position:fixed;inset:0;margin:auto;width:min(calc(100% - 24px),34rem);max-height:calc(100dvh - 24px);overflow:auto;background:var(--vt-surface);border:1px solid var(--vt-line);padding:24px;border-radius:var(--vt-radius);box-shadow:var(--vt-shadow-floating)}
+.vt-dialog header{padding-bottom:16px;border-bottom:1px solid var(--vt-line);margin-bottom:16px}
+.vt-dialog header button{min-width:36px;min-height:36px;padding:8px}
+.vt-dialog::backdrop{background:#17274475;animation:vt-backdrop .18s ease both}
+.vt-dialog[open]{animation:vt-dialog-in .22s cubic-bezier(.2,.8,.2,1) both}
+.vt-dialog footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--vt-line)}
+.merchant-content .vt-dialog .vt-danger{background:var(--vt-danger);color:white}
+@keyframes vt-dialog-in{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:none}}@keyframes vt-backdrop{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.vt-dialog[open],.vt-dialog::backdrop{animation:none}.vt-list tbody tr{transition:none}}
+@media(max-width:560px){.vt-dialog{padding:16px}.vt-list :is(td,th){padding:10px 12px}}
