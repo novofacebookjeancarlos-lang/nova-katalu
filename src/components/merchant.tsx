@@ -16,7 +16,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const [message, setMessage] = useState("");
   const load = useCallback(async () => {
     const [shopList, billing, beta] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until"), db.from("beta_access_grants").select("store_id,valid_from,valid_until,revoked_at").eq("owner_id",user)]);
-    setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []); setGrants(beta.data ?? []);
+    setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []); setGrants(Array.isArray(beta.data) ? beta.data : []);
     if (shopList.error ?? billing.error ?? beta.error) setMessage((shopList.error ?? billing.error ?? beta.error)?.message ?? "");
     setLoading(false);
   }, [db, user]);
