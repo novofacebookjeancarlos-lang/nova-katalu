@@ -12,7 +12,7 @@ async function token(db:SupabaseClient){
  if(error||!data.session)throw new UserError("Entre novamente para usar a IA.");
  return data.session.access_token;
 }
-async function call(db:SupabaseClient,body:object):Promise<WorkspaceState>{
+async function call(db:SupabaseClient,body:{ op: string; [key: string]: unknown }):Promise<WorkspaceState>{
  const response=await fetch("/api/ai",{method:"POST",headers:{Authorization:"Bearer "+await token(db),"Content-Type":"application/json"},body:JSON.stringify(body)});
  const data=await response.json();
  if(!response.ok)throw apiError(response.status, data?.message, {
@@ -22,11 +22,13 @@ async function call(db:SupabaseClient,body:object):Promise<WorkspaceState>{
    "Limite semanal atingido ou saldo insuficiente.": "Confira seu saldo de créditos e o limite de uso semanal.",
    "Limite temporário de utilização atingido.": "Você atingiu o limite temporário. Aguarde antes de tentar novamente.",
    "A categoria não existe mais. Prepare o cadastro novamente.": "A categoria foi removida. Peça à IA para preparar o cadastro novamente.",
+   "Não foi possível cadastrar. Confira os dados ou se o nome já existe.": "Confira os dados e verifique se já existe um cadastro com esse nome.",
    "Mensagem muito longa.": "Encurte a mensagem antes de enviar.",
    "Solicitação em conciliação. Não tente gerar novamente.": "Estamos verificando a solicitação. Aguarde antes de tentar novamente.",
    "Resultado em conciliação. Não envie outra solicitação.": "Estamos verificando o resultado. Aguarde antes de enviar outra solicitação.",
    "Não foi possível concluir. A reserva foi liberada.": "Não foi possível gerar o resultado. Os créditos reservados foram liberados.",
- }, "Não foi possível concluir a solicitação na Katálu IA. Tente novamente.");
+ }, body.op === "confirm" ? "Não foi possível confirmar o cadastro. Confira seus produtos ou categorias antes de tentar novamente."
+   : "Não foi possível concluir a solicitação na Katálu IA. Tente novamente.");
  return data as WorkspaceState;
 }
 function PrivateImage({db,shop,id}:{db:SupabaseClient;shop:string;id:string}){

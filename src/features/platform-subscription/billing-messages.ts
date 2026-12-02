@@ -18,6 +18,7 @@ export const billingMessages: Readonly<Record<string, string>> = {
   "A criação está em conciliação. Tente recuperar a cobrança mais tarde.": "Estamos verificando sua cobrança. Consulte a mensalidade mais tarde antes de tentar pagar novamente.",
   "O checkout está indisponível ou em conciliação.": "Não foi possível confirmar a cobrança agora. Consulte sua mensalidade antes de tentar pagar novamente.",
   "O checkout da loja virtual ainda não está disponível para contratação.": "O plano Loja Virtual ainda não está disponível para contratação.",
+  "Assinatura localizada. Consulte a mensalidade para verificar a cobrança.": "Sua assinatura já existe. Consulte a mensalidade para conferir a cobrança.",
   "Ainda não existe cobrança recorrente vinculada a esta loja.": "Sua loja ainda não tem uma mensalidade vinculada.",
   "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas.": "Não há mensalidades em aberto. A próxima cobrança será gerada automaticamente.",
 };
