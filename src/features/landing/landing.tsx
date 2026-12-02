@@ -1,5 +1,6 @@
+import { BrandIcon } from "../storefront/shared/store-footer";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, Check, LayoutGrid, Menu, MessageCircle, Package, ShoppingBag } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, LayoutGrid, Menu, Package, ShoppingBag } from "lucide-react";
 import { BrandLink } from "../../components/brand-link";
 import { brand } from "../../lib/brand";
 import { Segments } from "./segments";
@@ -65,7 +66,7 @@ function Hero() {
 const features = [
   { icon: LayoutGrid, title: "A vitrine leva sua marca", text: "Escolha um layout e ajuste cores, fontes, logo e banner. Veja a prévia antes de publicar." },
   { icon: Package, title: "Seu catálogo em ordem", text: "Organize produtos, categorias, fotos, preços e variações em um só painel." },
-  { icon: MessageCircle, title: "Pedidos pelo WhatsApp", text: "O cliente monta a sacola na vitrine e envia o pedido para a sua loja." },
+  { icon: ShoppingBag, title: "Pedidos pelo WhatsApp", text: "O cliente monta a sacola na vitrine e envia o pedido para a sua loja." },
   { icon: ShoppingBag, title: "Pedidos no mesmo painel", text: "Consulte o que cada cliente pediu e acompanhe o atendimento." },
 ];
 
@@ -77,7 +78,7 @@ function Resources() {
     </div>
     <div className="kl-features" data-reveal>
       {features.map(({ icon: Icon, title, text }) => <article key={title}>
-        <span className="kl-feature-icon"><Icon aria-hidden="true" size={25} /></span>
+        <span className="kl-feature-icon">{title === "Pedidos pelo WhatsApp" ? <span style={{fontSize:20}}><BrandIcon name="whatsapp"/></span> : <Icon aria-hidden="true" size={25} />}</span>
         <h3>{title}</h3><p>{text}</p>
       </article>)}
     </div>

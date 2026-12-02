@@ -1,3 +1,4 @@
+import { BrandIcon } from "./store-footer";
 import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag as BagIcon, Trash2, X } from "lucide-react";
 import type { CSSProperties, FormEvent, RefObject } from "react";
 import { money } from "../../../lib/brand";
@@ -65,7 +66,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
         <CheckCircle2 size={34} aria-hidden="true" />
         <strong>Pedido registrado</strong>
         <p>Agora envie sua solicitação para a loja pelo WhatsApp.</p>
-        <a className="vs-bag-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">Continuar no WhatsApp <ArrowRight size={17} aria-hidden="true" /></a>
+        <a className="vs-bag-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Continuar no WhatsApp</a>
       </div>}
     </div>
     {lines.length > 0 && (catalog.sales_mode === "storefront" && catalog.id !== "demo" ?

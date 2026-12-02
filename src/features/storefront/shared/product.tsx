@@ -1,5 +1,6 @@
+import { BrandIcon } from "./store-footer";
 import { Link } from "@tanstack/react-router";
-import { ImageIcon, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { money } from "../../../lib/brand";
 import type { Product } from "../../../lib/catalog";
@@ -50,8 +51,8 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
           <button type="button" className="vs-secondary vs-cart-action" aria-label={`Adicionar à sacola: ${product.name}`} onClick={() => onAdd(single.id)}><ShoppingBag size={16} aria-hidden="true" /> {pricing?.addLabel || (fitness ? "Comprar" : "Adicionar")}</button> :
           preview ? <button className="vs-secondary vs-option-action" type="button" onClick={onPreview}>{fitness ? "Escolher opções" : "Selecionar opções"}</button> :
           <Link className="vs-secondary vs-option-action" to="/loja/$slug/produto/$product" params={params} aria-label={`Selecionar opções: ${product.name}`}>{fitness ? "Escolher opções" : "Selecionar opções"}</Link>)}
-        {onDemoContact && <button type="button" className="vs-secondary vs-whatsapp-action" onClick={onDemoContact}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</button>}
-        {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp: ${product.name}`}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>}
+        {onDemoContact && <button type="button" className="vs-secondary vs-whatsapp-action" onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>}
+        {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp: ${product.name}`}><BrandIcon name="whatsapp"/> WhatsApp</a>}
       </div>}
     </div>
   </article>;
@@ -118,7 +119,7 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
         <ShoppingBag size={18} aria-hidden="true" /> {max ? "Adicionar ao carrinho" : "Indisponível"}
       </button>
     </div>}
-    {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Falar com a loja</a>}
+    {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Falar com a loja</a>}
   </div>;
   return <article className="vs-detail">{compose({ gallery, heading, purchase, description, specs })}</article>;
 }
