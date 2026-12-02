@@ -6,6 +6,7 @@ import { layoutSettings } from "../config/layout-settings";
 import { getThemeId } from "../config/defaults";
 import { purchaseCapabilities } from "../config/capabilities";
 import { ProductImage } from "./product";
+import { StorefrontCheckoutForm } from "../../storefront-checkout/checkout-form";
 import "./bag.css";
 
 type Props = {
@@ -67,7 +68,9 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
         <a className="vs-bag-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">Continuar no WhatsApp <ArrowRight size={17} aria-hidden="true" /></a>
       </div>}
     </div>
-    {lines.length > 0 && <form className="vs-bag-order" onSubmit={order} aria-busy={busy}>
+    {lines.length > 0 && (catalog.sales_mode === "storefront" && catalog.id !== "demo" ?
+      <StorefrontCheckoutForm catalog={catalog} cart={cart} subtotal={subtotal} /> :
+      <form className="vs-bag-order" onSubmit={order} aria-busy={busy}>
       {showPrice && <div className="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>}
       {catalog.id === "demo" ? <p>Esta é uma loja de demonstração. Você pode simular o pedido.</p> : <>
         <p>O pedido será registrado e você poderá combinar a finalização diretamente com a loja pelo WhatsApp.</p>
@@ -78,6 +81,6 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       <button className="vs-bag-checkout" disabled={busy}>
         {catalog.id === "demo" ? "Simular pedido" : busy ? "Registrando pedido…" : "Registrar meu pedido"} <ArrowRight size={18} aria-hidden="true" />
       </button>
-    </form>}
+      </form>)}
   </dialog>;
 }
