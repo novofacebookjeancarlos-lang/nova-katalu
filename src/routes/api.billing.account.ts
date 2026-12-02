@@ -3,9 +3,11 @@ import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 import {
-  findRenewalInvoice, safeAsaasInvoiceUrl, type BillingOverview,
+  findRenewalInvoice, type BillingOverview,
   type PlanOption, type RemoteInvoice,
 } from "../features/platform-subscription/plan-account";
+
+import { loadPixPayment } from "../features/platform-subscription/pix-payment.server";
 
 const reply = (status: number, data: object) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -50,6 +52,18 @@ export const Route = createFileRoute("/api/billing/account")({
         .select("status,paid_until,monthly_cents,provider_id,canceled_at,provider_environment")
         .eq("store_id", store.id).maybeSingle();
       if (subError) throw subError;
+      if (subscription && subscription.provider_environment !== mode &&
+          (subscription.provider_id || subscription.paid_until || subscription.status !== "pending"))
+        return reply(409, { message: "Assinatura de outro ambiente financeiro. Regularize pelo suporte." });
+      const params = new URL(request.url).searchParams;
+      const paymentId = params.get("payment");
+      if (paymentId !== null) {
+        if (!/^pay_[a-zA-Z0-9_]+$/.test(paymentId)) return reply(400, { message: "Cobrança inválida." });
+        const { data, error } = await db.from("billing_charges").select("status")
+          .eq("store_id", store.id).eq("provider_payment_id", paymentId).maybeSingle();
+        if (error) throw error;
+        return reply(200, { status: data?.status ?? "pending" });
+      }
       const [history, unpaid] = await Promise.all([
         db.from("billing_charges").select("due_on,status,amount_cents")
           .eq("store_id", store.id).order("due_on", { ascending: false }).limit(12),
@@ -62,9 +76,11 @@ export const Route = createFileRoute("/api/billing/account")({
       const summary: BillingOverview = {
         store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
         subscription: subscription ? {
-          status: (subscription.provider_id || subscription.paid_until || subscription.status !== "pending") && subscription.provider_environment !== mode ? "suspended" : subscription.status, paidUntil: subscription.paid_until,
+          status: subscription.status === "active" && !subscription.provider_id ? "suspended" : subscription.status,
+          paidUntil: subscription.paid_until,
           monthlyCents: subscription.monthly_cents, hasProvider: !!subscription.provider_id,
-          environmentMismatch: !!(subscription.provider_id || subscription.paid_until || subscription.status !== "pending") && subscription.provider_environment !== mode,
+          environmentMismatch: subscription.provider_environment !== mode &&
+            !!(subscription.provider_id || subscription.paid_until || subscription.status !== "pending"),
         } : null,
         pendingCharge: unpaid.data?.[0] ? {
           dueOn: unpaid.data[0].due_on, status: unpaid.data[0].status,
@@ -73,16 +89,13 @@ export const Route = createFileRoute("/api/billing/account")({
         charges: (history.data ?? []).map(charge => ({
           dueOn: charge.due_on, status: charge.status, amountCents: charge.amount_cents,
         })),
-        plans: plans(),
-        sandbox: mode === "sandbox",
+        plans: plans(), sandbox: mode === "sandbox",
       };
-      if (new URL(request.url).searchParams.get("invoice") !== "1") return reply(200, summary);
+      if (params.get("invoice") !== "1") return reply(200, summary);
       if (subscription?.status === "canceled")
         return reply(409, { message: "Assinatura cancelada. Consulte suporte para reativação." });
-      if (subscription?.provider_id && subscription.provider_environment !== mode)
-        return reply(409, { message: "Assinatura de outro ambiente financeiro. Contate o suporte para regularização." });
       if (!subscription?.provider_id) return reply(200, {
-        invoice: null, message: "Ainda não existe cobrança recorrente vinculada a esta loja.",
+        pix: null, message: "Ainda não existe cobrança recorrente vinculada a esta loja.",
       });
       // Read-only renewal: the subscription itself creates monthly charges.
       const all: RemoteInvoice[] = [];
@@ -98,11 +111,9 @@ export const Route = createFileRoute("/api/billing/account")({
         if (!page.hasMore) {
           const payment = findRenewalInvoice(all);
           if (!payment) return reply(200, {
-            invoice: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas.",
+            pix: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas.",
           });
-          const invoice = safeAsaasInvoiceUrl(payment.invoiceUrl, mode);
-          if (!invoice) return reply(503, { message: "O link da cobrança ainda não está disponível. Consulte novamente." });
-          return reply(200, { invoice, dueOn: payment.dueDate, message: mode === "sandbox" ? "Mensalidade de teste disponível no Asaas Sandbox." : "Mensalidade disponível para pagamento no Asaas." });
+          return reply(200, { pix: await loadPixPayment(payment.id, subscription.provider_id, subscription.monthly_cents) });
         }
       }
       return reply(503, { message: "Não foi possível verificar todas as mensalidades. Tente novamente." });
