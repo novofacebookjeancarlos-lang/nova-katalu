@@ -25,7 +25,7 @@ export function CurrentPlan({ overview, busy, onInvoice }: {
       <div><span>Válido até</span><strong>{beta ? new Date(overview.beta!.validUntil).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : formatBillingDate(sub?.paidUntil ?? null)}</strong></div>
       <div><span>Próxima cobrança</span><strong>{formatBillingDate(overview.pendingCharge?.dueOn ?? null)}</strong></div>
     </div>
-    {beta ? <p className="my-plan-guidance" role="note">Período de teste sem cobrança. Seu catálogo continuará salvo após o vencimento.</p> : sub?.hasProvider && sub.status !== "canceled" ? <div className="my-plan-renewal">
+    {beta ? <p className="my-plan-guidance" role="note">Período de teste sem cobrança. Seu catálogo continuará salvo após o vencimento.</p> : sub?.environmentMismatch ? <p className="my-plan-guidance" role="alert">Esta assinatura pertence a um ambiente financeiro anterior. Consulte o suporte antes de renovar.</p> : sub?.hasProvider && sub.status !== "canceled" ? <div className="my-plan-renewal">
       <span className="my-plan-mini-icon"><RefreshCw size={19} aria-hidden="true" /></span>
       <div>
         <strong>Mensalidade recorrente</strong>
