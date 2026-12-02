@@ -29,3 +29,5 @@
 .merchant-content .ai-composer-footer .ai-attach-button:hover{background:var(--vt-canvas)}
 .ai-composer-footer small{flex:1}
 @media(max-width:480px){.ai-attachment-grid>a,.ai-attachment-grid>div,.ai-attachment-grid>img,.ai-attachment-placeholder{width:58px;height:58px}}
+
+.ai-consumption{display:block;margin:0 0 10px;color:var(--vt-muted);font-size:11px}.ai-credit-estimate{font-size:11px;color:var(--vt-muted);margin:5px 6px;line-height:1.45}
