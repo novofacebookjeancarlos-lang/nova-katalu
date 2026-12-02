@@ -231,5 +231,42 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("select apply_billing_snapshot('renew','sub_test','pay_renew',2990,$1,'paid',now())",[date]);
   assert.equal((await read()).rows[0].catalog.theme.name,"Loja A");
   assert.equal((await db.query("select count(*)::int as n from billing_events")).rows[0].n,4);
+  // Beta fechado: convite sem pagamento falso, isolamento, repetição e revogação.
+  await db.exec("alter table auth.users add column email_confirmed_at timestamptz; update auth.users set email_confirmed_at=now()");
+  const codes = Array.from({ length: 6 }, (_, i) =>
+    "550e8400-e29b-41d4-a716-44665544000" + i);
+  const emails = ["owner@example.invalid", ...Array.from({ length: 5 }, (_, i) => "beta"+i+"@example.invalid")];
+  await db.exec("set role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+  await assert.rejects(db.query("select issue_beta_invite($1,$2)",[emails[0],codes[0]]), /privilege/i);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  for(let i=0;i<5;i++) {
+    await db.query("select issue_beta_invite($1,$2)",[emails[i],codes[i]]);
+  }
+  await assert.rejects(db.query("select issue_beta_invite($1,$2)",[emails[5],codes[5]]), /cinco vagas/);
+  assert.equal((await db.query("select count(*)::int as n from beta_invites")).rows[0].n,5);
+  await assert.rejects(db.query("select redeem_beta_invite($1)",[codes[0]]), /Convite inválido/);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+  const activated = (await db.query("select redeem_beta_invite($1) as until",[codes[0]])).rows[0].until;
+  assert.equal(new Date(activated).getTime() > Date.now(),true);
+  assert.equal((await db.query("select redeem_beta_invite($1) as until",[codes[0]])).rows[0].until.getTime(),activated.getTime());
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')",[shop]),/teste iniciado/i);
+  await db.exec("reset role");
+  await db.query("update subscriptions set status='suspended',paid_until=(now() at time zone 'America/Sao_Paulo')::date-1 where store_id=$1",[shop]);
+  await db.exec("set role anon");
+  assert.notEqual((await read()).rows[0].catalog,null,"trial publicado mantém catálogo sem assinatura paga");
+  await db.exec("reset role");
+  await db.query("update beta_access_grants set valid_until=now()-interval '1 minute' where store_id=$1",[shop]);
+  await db.exec("set role anon");
+  assert.equal((await read()).rows[0].catalog,null,"trial expirado bloqueia catálogo público");
+  await db.exec("reset role");
+  await db.query("update beta_access_grants set valid_until=now()+interval '1 day' where store_id=$1",[shop]);
+  await db.exec("set role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  await db.query("select revoke_beta_access($1,'Fim antecipado do teste')",[shop]);
+  assert.equal((await db.query("select count(*)::int as n from admin_events where action='beta_revoked'")).rows[0].n,1);
+  await db.exec("set role anon");
+  assert.equal((await read()).rows[0].catalog,null,"teste revogado bloqueia catálogo");
+  await db.exec("reset role");
   await db.close();
 });
