@@ -1,16 +1,25 @@
 .theme :global(.vs-top) { justify-content:center; }
 .theme :global(.vs-brand) { flex-basis:100%; justify-content:center; }
-.edition { padding:0 clamp(.75rem,6cqi,6rem); }
-.edition :global(.vs-campaign) { border-radius:0; }
 .collections { max-width:80rem; margin:1rem auto; padding-inline:1rem; }
 .collections :global(.vs-filters) { justify-content:center; }
 .theme :global(.vs-tile .vs-media) { aspect-ratio:4/5; }
 .theme :global(.vs-detail) { max-width:67rem; }
 
-.customCategories { padding: .75rem clamp(1rem,5cqi,5rem); }
 @container (min-width:800px) { .theme :global(.vs-products) { grid-template-columns:repeat(var(--vs-columns,3),minmax(0,1fr)); } }
 @container (min-width:800px) {
  .theme :global(.vs-gallery) { display:grid; grid-template-columns:4rem minmax(0,1fr); gap:.75rem; }
  .theme :global(.vs-thumbs) { grid-column:1; grid-row:1; flex-direction:column; margin:0; }
  .theme :global(.vs-gallery > .vs-media) { grid-column:2; }
 }
+.hero { margin-inline:clamp(1rem,5cqi,5rem); margin-top:.8rem; }
+.editorial { display:grid; grid-template-columns:1.5fr 1fr; background:#eee1d6; }
+.editorial img { width:100%; height:100%; max-height:21rem; object-fit:cover; }
+.editorial > div { align-self:center; padding:clamp(1rem,4cqi,3rem); }
+.editorial h1 { font-size:clamp(1.65rem,4cqi,3.7rem); margin:.35rem 0 1rem; }
+.editorial p { font-size:.82rem; font-weight:700; }
+.collections img { border-radius:50%; }
+.collections { max-width:32rem; margin:1rem auto; }
+.fitting { padding-block:.75rem; }
+.fitting :global(.vs-description) { margin-top:1.5rem; }
+@container (min-width:800px) { .theme :global(.vs-tile .vs-media) { max-height:19rem; } }
+@container (max-width:620px) { .editorial { grid-template-columns:1fr; } .editorial img { max-height:10rem; } }

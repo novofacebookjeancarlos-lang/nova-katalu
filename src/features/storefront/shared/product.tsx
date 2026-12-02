@@ -4,6 +4,7 @@ import { useState } from "react";
 import { money } from "../../../lib/brand";
 import type { Product } from "../../../lib/catalog";
 import type { StorefrontSettings } from "../config/defaults";
+import type { DetailSlots } from "../layouts/types";
 import { whatsappContact } from "./contact";
 
 export type AddProduct = (id: string, quantity?: number) => void;
@@ -53,44 +54,57 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
   </article>;
 }
 
-export function ProductDetail({ product, onAdd, phone, pricing, optionLabel }: { product: Product; optionLabel?: string; onAdd?: AddProduct; phone?: string; pricing?: StorefrontSettings }) {
-  const [choice, setChoice] = useState(product.variants[0]?.id ?? "");
+export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, compose }: {
+  product: Product; optionLabel?: string; onAdd?: AddProduct; phone?: string; pricing?: StorefrontSettings;
+  compose: (slots: DetailSlots) => React.ReactNode;
+}) {
+  const [choice, setChoice] = useState(() => (product.variants.find(item => item.stock > 0) ?? product.variants[0])?.id ?? "");
   const [photo, setPhoto] = useState<string>();
   const [quantity, setQuantity] = useState(1);
   const variant = product.variants.find(item => item.id === choice);
   const image = photo || variant?.photo || product.photos[0];
+  const photos = [...new Set([...product.photos, ...product.variants.flatMap(item => item.photo ? [item.photo] : [])])];
   const max = variant?.stock ?? 0;
   const variantLabel = variant?.label && variant.label !== "Padrão" ? ` (${variant.label})` : "";
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}${variantLabel}.`);
 
-  return <article className="vs-detail">
-    <div className="vs-gallery">
-      <ProductImage src={image} alt={product.name} eager />
-      {product.photos.length > 1 && <div className="vs-thumbs" role="group" aria-label="Fotos do produto">
-        {product.photos.map((url, index) => <button key={index} type="button" aria-pressed={url === image}
-          aria-label={`Ver foto ${index + 1}`} onClick={() => setPhoto(url)}><img src={url} alt="" /></button>)}
-      </div>}
-    </div>
-    <div className="vs-detail-info">
-      {product.category && <span className="vs-category">{product.category}</span>}
-      <h1>{product.name}</h1>
-      <Price product={product} override={variant?.price_cents} pricing={pricing} />
-      {product.description && <p>{product.description}</p>}
-      {product.variants.length > 0 && <label>{optionLabel ?? "Variação"}
-        <select value={choice} onChange={event => { setChoice(event.target.value); setPhoto(undefined); setQuantity(1); }}>
-          {product.variants.map(item => <option value={item.id} key={item.id}>{item.label}{item.stock ? "" : " — sem estoque"}</option>)}
-        </select>
+  const gallery = <div className="vs-gallery">
+    <ProductImage src={image} alt={product.name} eager />
+    {photos.length > 1 && <div className="vs-thumbs" role="group" aria-label="Fotos do produto">
+      {photos.map((url, index) => <button key={url} type="button" aria-pressed={url === image}
+        aria-label={`Ver foto ${index + 1}`} onClick={() => setPhoto(url)}><img src={url} alt="" /></button>)}
+    </div>}
+  </div>;
+  const heading = <header className="vs-product-heading">
+    {product.category && <span className="vs-category">{product.category}</span>}
+    <h1>{product.name}</h1>
+  </header>;
+  const description = product.description && <section className="vs-description">
+    <h2>Sobre o produto</h2><p>{product.description}</p>
+  </section>;
+  const specs = variant?.attributes && Object.keys(variant.attributes).length > 0 &&
+    <dl className="vs-specs">{Object.entries(variant.attributes).map(([name, value]) =>
+      <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>;
+
+  const purchase = <div className="vs-detail-info">
+    <Price product={product} override={variant?.price_cents} pricing={pricing} />
+    {(product.variants.length > 1 || (variant && variant.label !== "Padrão")) && <fieldset className="vs-variant-grid">
+      <legend>{optionLabel ?? "Variação"}</legend>
+      {product.variants.map(item => <label key={item.id} title={item.stock ? undefined : "Sem estoque"}>
+        <input type="radio" name={`variant-${product.id}`} checked={choice === item.id} disabled={!item.stock}
+          onChange={() => { setChoice(item.id); setPhoto(undefined); setQuantity(1); }} /><span>{item.label}</span>
+      </label>)}
+    </fieldset>}
+    {variant && <p className="vs-availability" role="status">{max ? "Em estoque" : "Esgotado"}</p>}
+    {onAdd && <div className="vs-buy-actions">
+      {max > 0 && <label>Quantidade
+        <input type="number" min={1} max={max} value={quantity} onChange={event => setQuantity(Math.min(max, Math.max(1, Math.floor(event.target.valueAsNumber || 1))))} />
       </label>}
-      {variant && <p className="vs-availability">{[...Object.entries(variant.attributes ?? {}).map(([key, value]) => `${key}: ${value}`), max ? `${max} em estoque` : "Esgotado"].join(" · ")}</p>}
-      {onAdd && <div className="vs-actions">
-        {max > 0 && <label>Quantidade
-          <input type="number" min={1} max={max} value={quantity} onChange={event => setQuantity(Math.min(max, Math.max(1, Math.floor(event.target.valueAsNumber || 1))))} />
-        </label>}
-        <button className="vs-primary" disabled={!max} type="button" onClick={() => onAdd(choice, quantity)}>
-          <ShoppingBag size={18} aria-hidden="true" /> {max ? "Adicionar ao carrinho" : "Indisponível"}
-        </button>
-      </div>}
-      {contact && <a className="vs-secondary" href={contact} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Enviar produto pelo WhatsApp</a>}
-    </div>
-  </article>;
+      <button className="vs-primary" disabled={!max} type="button" onClick={() => onAdd(choice, quantity)}>
+        <ShoppingBag size={18} aria-hidden="true" /> {max ? "Adicionar ao carrinho" : "Indisponível"}
+      </button>
+    </div>}
+    {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Falar com a loja</a>}
+  </div>;
+  return <article className="vs-detail">{compose({ gallery, heading, purchase, description, specs })}</article>;
 }
