@@ -6,7 +6,7 @@ Branch preparatória baseada na versão em validação do Control. Não publicar
 | Sacola compartilhada dos cinco layouts | Uma área de rolagem, drawer/bottom sheet, feedback de registro e interações Motion/RippleButton | Pendente |
 | Fechamento de pedido catálogo | Campos condicionais com movimento, preservados names, validação, pagamento, troco e entrega | Pendente |
 | Banners dos layouts | Indicador animado e movimento contido, preservados pausa, navegação e imagens | Pendente |
-| Página inicial e seções comerciais | Pendente | Pendente |
+| Página inicial e seções comerciais | Hero revisado, recursos em composição editorial com imagens existentes, guia Radix responsivo | Pendente |
 | Autenticação e confirmação de e-mail | Pendente | Pendente |
 | Onboarding | Pendente | Pendente |
 | Produtos públicos, galerias e variações | Pendente | Pendente |
@@ -14,3 +14,6 @@ Branch preparatória baseada na versão em validação do Control. Não publicar
 | Páginas legais, rodapés e responsividade | Pendente | Pendente |
 
 Mantidos os layouts individuais, imagens, identidade da loja, APIs e regras de pedido. Reutilizados Motion e RippleButton (Magic UI), já adotados no projeto. Sem alterações de banco, rotas, DNS ou produção. Testes de catálogo/checkout e comportamento da rolagem precisam ser executados.
+
+## Home
+Substituída a grade de quatro cards genéricos por duas superfícies editoriais com capturas reais e duas demonstrações conceituais de fluxo. Guia de escolha de plano migrou para Radix Dialog (mesma implementação base da biblioteca aprovada), com entrada/saída e bottom sheet no celular. Mantidas rotas, preços, textos de modalidade e demos. Removidos estilos concorrentes de cards em experience.css; animações de texto mantêm contraste. Validação ainda pendente.
