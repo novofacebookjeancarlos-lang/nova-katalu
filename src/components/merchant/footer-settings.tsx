@@ -1,3 +1,4 @@
+import { MotionSwitch } from "../../ui/vitrina/motion/switch";
 import { brandAsset, cardPaymentNames, paymentLabels, paymentNames, socialLabels, socialNames, type FooterSettings } from "../../features/storefront/config/footer";
 
 export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,catalogMode=false}:{catalogMode?:boolean;value?:FooterSettings;onChange:(value:FooterSettings)=>void;whatsapp?:string;onWhatsappChange:(value:string)=>void}){
@@ -14,15 +15,13 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
     <section className="appearance-card">
       <h2>Meios de pagamento</h2>
       <p>Selecione os meios que sua loja aceita. As logos são exibidas automaticamente no rodapé após salvar.</p>
-      <label className="store-payment-choice">
-        <input type="checkbox" checked={pix} onChange={e=>togglePix(e.target.checked)}/>
-        <img src={brandAsset("pix")} alt="" width={50} height={32}/>
+      <MotionSwitch checked={pix} onChange={enabled=>togglePix(enabled)}>
+        
         <span><strong>Pix</strong><small>Exibir a marca do Pix</small></span>
-      </label>
-      <label className="store-payment-choice">
-        <input type="checkbox" checked={card} onChange={e=>toggleCard(e.target.checked)}/>
+      </MotionSwitch>
+      <MotionSwitch checked={card} onChange={enabled=>toggleCard(enabled)}>
         <span><strong>Cartão</strong><small>Exibir as bandeiras de cartão no rodapé</small></span>
-      </label>
+      </MotionSwitch>
       {card&&<><div className="store-config-card-marks">{cardPaymentNames.map(name=><img key={name} src={brandAsset(name)} alt={paymentLabels[name]} title={paymentLabels[name]}/>)}</div>
         {!cardPaymentNames.every(name=>payments.includes(name))&&<button type="button" className="appearance-quiet" onClick={()=>toggleCard(true)}>Exibir todas as bandeiras de cartão</button>}</>}
       {catalogMode&&<label className="store-payment-choice"><input type="checkbox" checked={current.cashPayment===true} onChange={e=>patch({cashPayment:e.target.checked})}/><span><strong>Dinheiro</strong><small>Permitir pagamento em espécie e solicitação de troco</small></span></label>}

@@ -1,6 +1,7 @@
 import { useEffect,useState } from "react";
 import { ArrowLeft, Check, CheckCircle2, Clock3, Package, ShoppingBag, UserRound, X, XCircle } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { Dialog } from "../../ui/vitrina/dialog";
 import { OrderContact } from "./order-contact";
 import { paymentLabelsCatalog,addressText,type CatalogCheckout } from "../storefront/shared/catalog-checkout";
@@ -62,7 +63,7 @@ export function Orders({db,shop,orders,refresh,notify}:{db:SupabaseClient;shop:s
          <div className="mo-total"><span>Total do pedido</span><strong>{money(opened.total_cents)}</strong></div>
          {error&&<p className="mo-error" role="alert">{error}</p>}
          {opened.channel==="whatsapp"&&opened.status==="requested"&&<div className="mo-actions">
-          {confirmation?<div className="mo-confirm"><h3>{confirmation==="confirm"?"Confirmar venda realizada?":"Marcar venda não realizada?"}</h3><p>{confirmation==="confirm"?"Os produtos serão baixados do estoque e o valor será lançado no financeiro.":opened.confirmed_at?"Os itens serão devolvidos ao estoque e a receita será retirada do financeiro.":"O estoque permanecerá disponível e o valor não entrará no financeiro."}</p><div className="mo-buttons"><button type="button" className="vt-secondary" disabled={busy} onClick={()=>setConfirmation(undefined)}><ArrowLeft size={16}/> Voltar</button><button type="button" className={confirmation==="confirm"?"mo-primary":"mo-cancel"} disabled={busy} onClick={()=>void updateOrder(opened,confirmation)}>{busy?"Salvando…":"Confirmar alteração"}</button></div></div>:<div className="mo-buttons"><button type="button" className="mo-cancel" onClick={()=>setConfirmation("cancel")}><X size={17}/> Venda não realizada</button>{!opened.confirmed_at&&<button type="button" className="mo-primary" onClick={()=>setConfirmation("confirm")}><Check size={18}/> Venda realizada</button>}</div>}
+          {confirmation?<div className="mo-confirm"><h3>{confirmation==="confirm"?"Confirmar venda realizada?":"Marcar venda não realizada?"}</h3><p>{confirmation==="confirm"?"Os produtos serão baixados do estoque e o valor será lançado no financeiro.":opened.confirmed_at?"Os itens serão devolvidos ao estoque e a receita será retirada do financeiro.":"O estoque permanecerá disponível e o valor não entrará no financeiro."}</p><div className="mo-buttons"><button type="button" className="vt-secondary" disabled={busy} onClick={()=>setConfirmation(undefined)}><ArrowLeft size={16}/> Voltar</button><RippleButton type="button" className={confirmation==="confirm"?"mo-primary":"mo-cancel"} disabled={busy} onClick={()=>void updateOrder(opened,confirmation)}>{busy?"Salvando…":"Confirmar alteração"}</RippleButton></div></div>:<div className="mo-buttons"><button type="button" className="mo-cancel" onClick={()=>setConfirmation("cancel")}><X size={17}/> Venda não realizada</button>{!opened.confirmed_at&&<button type="button" className="mo-primary" onClick={()=>setConfirmation("confirm")}><Check size={18}/> Venda realizada</button>}</div>}
          </div>}
        </>}
      </div>

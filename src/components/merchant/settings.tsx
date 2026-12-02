@@ -1,3 +1,5 @@
+import { MotionTabs } from "../../ui/vitrina/motion/selection";
+import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { useState } from "react";
 import { Palette, PlugZap, Truck, Settings } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -25,7 +27,7 @@ export function MerchantSettings({ db, catalog, update, publish }: {
       <h1>Configurações</h1>
       <p>Organize a aparência da vitrine e os serviços conectados ao seu negócio.</p>
     </header>
-    {<div className="merchant-settings-tabs" role="tablist" aria-label="Áreas de configuração">
+    {<MotionTabs label="Áreas de configuração" active={tab}>
       <button type="button" role="tab" aria-selected={tab === "aparencia"}
         aria-controls="settings-appearance" id="settings-tab-appearance"
         onClick={() => setTab("aparencia")}>
@@ -42,14 +44,14 @@ export function MerchantSettings({ db, catalog, update, publish }: {
         onClick={() => setTab("frete")}>
         <Truck size={17} aria-hidden="true" /> Frete e retirada
       </button></>}
-    </div>}
+    </MotionTabs>}
     <div id="settings-appearance" role="tabpanel"
       aria-labelledby="settings-tab-appearance" hidden={tab !== "aparencia"}>
       <Appearance db={db} catalog={catalog} update={update} publish={publish} />
     </div>
     <div id="settings-config" role="tabpanel" aria-labelledby="settings-tab-config" hidden={tab!=="configurar"}>
       <div className="store-config-header"><div><h2>{label}</h2><p>Gerencie os pagamentos exibidos, os canais de contato e as informações públicas.</p></div>
-        <button type="button" disabled={saving} onClick={async()=>{setSaving(true);try{await publish();}finally{setSaving(false);}}}>{saving?"Salvando…":"Salvar configurações"}</button></div>
+        <RippleButton type="button" disabled={saving} onClick={async()=>{setSaving(true);try{await publish();}finally{setSaving(false);}}}>{saving?"Salvando…":"Salvar configurações"}</RippleButton></div>
       <FooterSettingsEditor catalogMode={!storefront} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>
     </div>
     {storefront && <div id="settings-integrations" role="tabpanel"

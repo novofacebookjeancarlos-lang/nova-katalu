@@ -1,3 +1,4 @@
+import { ScrollProgress } from "../../ui/vitrina/motion/progress";
 import { BrandIcon } from "../storefront/shared/store-footer";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Check, LayoutGrid, Menu, Package, ShoppingBag } from "lucide-react";
@@ -23,7 +24,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
   return <header className="kl-header" data-scrolled={scrolled} onKeyDown={event => {
     if (event.key === "Escape" && open) { setOpen(false); toggle.current?.focus(); }
   }}>
-    <div className="kl-reading-progress" aria-hidden="true" />
+    <ScrollProgress/>
     <div className="kl-container kl-nav">
       <BrandLink className="kl-brand" />
       <nav className="kl-links" id="landing-navigation" data-open={open} aria-label="Principal">

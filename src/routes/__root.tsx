@@ -7,6 +7,7 @@ import onboarding from "../styles/remote-reference-onboarding.css?url";
 import merchant from "../styles/remote-reference-merchant.css?url";
 import settings from "../styles/remote-reference-settings.css?url";
 import identity from "../styles/brand.css?url";
+import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { BrandLink } from "../components/brand-link";
 import { brand } from "../lib/brand";
 
@@ -36,5 +37,5 @@ export const Route = createRootRoute({
     { rel: "manifest", href: "/brand/katalu.webmanifest" },
   ] }),
   notFoundComponent: () => <main className="shell"><BrandLink /><h1>Página não encontrada</h1></main>,
-  component: () => <html lang="pt-BR"><head><HeadContent /></head><body><Outlet /><Scripts /></body></html>,
+  component: () => <html lang="pt-BR"><head><HeadContent /></head><body><NavigationProgress/><Outlet /><Scripts /></body></html>,
 });
