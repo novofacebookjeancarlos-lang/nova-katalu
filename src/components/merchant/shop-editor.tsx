@@ -119,14 +119,14 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <OnboardingFinish salesMode={salesMode} saving={savingStep || savingMode}
         onEdit={() => void saveTheme(5)} onUseCatalog={() => void chooseMode("catalog")} />
     </div>}
-    {panelOpen && section === "ia" && <AIWorkspace db={db} shop={store.id} onApplied={async purpose=>{
-        if(purpose==="banner"){
+    {panelOpen && section === "ia" && <AIWorkspace db={db} shop={store.id} onApplied={async (purpose,patch)=>{
+        if(purpose==="banner"||purpose==="appearance"){
           const fresh=await db.from("stores").select("draft,onboarding_step").eq("id",store.id).single();
           if(!fresh.error&&fresh.data){
             const persisted:Theme={...defaultTheme,...fresh.data.draft,layoutId:getThemeId(fresh.data.draft?.layoutId)};
-            setTheme(current=>({...current,banners:persisted.banners,banner:persisted.banner}));
+            setTheme(current=>purpose==="banner"?({...current,banners:persisted.banners,banner:persisted.banner}):({...current,...Object.fromEntries(Object.keys(patch??{}).map(key=>[key,persisted[key as keyof Theme]]))}));
             onSaved(persisted,fresh.data.onboarding_step);
-          }else setStatus("O banner foi aplicado. Recarregue o painel antes de salvar a aparência.");
+          }else setStatus("A alteração foi aplicada. Recarregue o painel antes de salvar a aparência.");
         }
         await refresh();
       }}/>} 
