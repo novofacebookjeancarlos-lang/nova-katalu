@@ -109,7 +109,7 @@ jobs:
           }
           NODE
       - name: Implantar Worker novo preservando bindings existentes
-        run: npx wrangler deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars
+        run: npx --yes wrangler@4.170.0 deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars
       - name: Testar página pública após deploy
         run: |
           curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 30 "$HEALTHCHECK_URL" -o /dev/null
