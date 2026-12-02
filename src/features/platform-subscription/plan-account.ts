@@ -8,6 +8,7 @@ export type PlanOption = {
 export type SubscriptionSummary = {
   status: "pending" | "active" | "late" | "suspended" | "canceled";
   paidUntil: string | null; monthlyCents: number; hasProvider: boolean;
+  environmentMismatch?: boolean;
 };
 export type ChargeSummary = {
   dueOn: string; status: "pending" | "late" | "paid" | "reversed" | "canceled"; amountCents: number;
@@ -33,6 +34,7 @@ export function formatBillingDate(date: string | null): string {
 }
 export function subscriptionLabel(sub: SubscriptionSummary | null, now: Date = new Date()) {
   if (!sub) return "Não contratado";
+  if (sub.environmentMismatch) return "Revisão necessária";
   if (sub.status === "canceled") return "Cancelado";
   if (sub.status === "suspended") return "Suspenso";
   if (sub.status === "late") return "Em atraso";
@@ -41,7 +43,7 @@ export function subscriptionLabel(sub: SubscriptionSummary | null, now: Date = n
 }
 export function canChoosePlan(overview: BillingOverview): boolean {
   const shop = overview.store, sub = overview.subscription;
-  return !!shop && !overview.beta?.active && shop.onboardingStep <= 6 &&
+  return !!shop && !overview.beta?.active && !sub?.environmentMismatch && shop.onboardingStep <= 6 &&
     (!sub || (sub.status === "pending" && !sub.hasProvider && !sub.paidUntil));
 }
 export type RemoteInvoice = { status: string; dueDate: string; invoiceUrl?: string; subscription?: string };
