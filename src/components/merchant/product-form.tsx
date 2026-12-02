@@ -1,3 +1,4 @@
+import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import "./catalog-operations.css";
 import { money } from "../../lib/brand";
 import { useState, useLayoutEffect, useRef, type FormEvent } from "react";
@@ -118,9 +119,9 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     </header>
     {error && <p role="alert" className="vt-error">{error}</p>}
     <div className="vt-entry-layout">
-    <nav className="vt-entry-nav" aria-label="Seções do editor">
-      {sections.map(([key, label, Icon]) => <button key={key} type="button" aria-current={section === key ? "step" : undefined}
-        onClick={() => navigateSection(key)}><Icon size={17} aria-hidden="true" /> {key === "stock" && withOptions ? "Variações" : label}</button>)}
+    <nav className="vt-entry-nav vitrina-segments" aria-label="Seções do editor">
+      <AnimatedBackground activeId={section}>{sections.map(([key, label, Icon]) => <button key={key} data-id={key} type="button" aria-current={section === key ? "step" : undefined}
+        onClick={() => navigateSection(key)}><Icon size={17} aria-hidden="true" /> {key === "stock" && withOptions ? "Variações" : label}</button>)}</AnimatedBackground>
     </nav>
     <form id={`editor-${id}`} className="vt-entry-form" noValidate onSubmit={save}>
       <fieldset className="vt-entry-fields" data-section="identity" hidden={section !== "identity"} id={`product-${id}-identity`} disabled={busy}>
@@ -138,7 +139,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
         <legend>Fotos do produto</legend>
-        <p>A primeira foto é a capa do produto. Você pode adicionar até cinco.</p>
+        <p>A primeira foto é a capa do produto. Você pode adicionar até 100 fotos.</p>
         <div className="vt-photos">{photos.map((url, index) => <div className="vt-photo" key={url}>
           <img src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
           {index === 0 && <span className="vt-photo-cover">✓ Capa</span>}

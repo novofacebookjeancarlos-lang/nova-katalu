@@ -118,7 +118,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     </div>}
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
     {panelOpen && section === "produtos" && <>
-      <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct}
+      <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
       {step === 6 && !creatingProduct && <div className="onboarding-finish-actions">
@@ -132,7 +132,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={setStatus} />}
     {panelOpen && section === "importar" && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
-    {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} />}
+    {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
     {panelOpen && section === "pedidos" &&
       <Orders db={db} shop={store.id} orders={orders} loading={!dataReady} refresh={refresh} notify={setStatus} />}

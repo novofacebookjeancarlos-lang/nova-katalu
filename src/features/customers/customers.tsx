@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { Dialog } from "../../ui/vitrina/dialog";
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import { Ellipsis, History, Pencil, Trash2, UsersRound } from "lucide-react";
+import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import { money } from "../../lib/brand";
+import { orderStatus, type Order } from "../orders/order-model";
+import "../../ui/vitrina/workspace-list.css";
 import { exportCustomers } from "./export-customers";
 
 type Customer = { id: string; name: string; phone: string | null; email: string | null };
 
-export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
+export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: string; orders: Order[] }) {
   const [rows, setRows] = useState<Customer[]>();
   const [editing, setEditing] = useState<Customer>();
   const [formOpen, setFormOpen] = useState(false);
+  const [history, setHistory] = useState<Customer>();
+  const [deletion, setDeletion] = useState<Customer>();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,12 +61,13 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
   }
 
   async function remove(customer: Customer) {
-    if (busy || !window.confirm(`Excluir ${customer.name} da lista de contatos?`)) return;
+    if (busy) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const { error } = await db.from("customers").delete().eq("store_id", shop).eq("id", customer.id).select("id").single();
       if (error) { setError("Não foi possível excluir o cliente."); return; }
       if (editing?.id === customer.id) setEditing(undefined);
+      setDeletion(undefined);
       setNotice("Cliente excluído da lista de contatos.");
       await load();
     } finally { setBusy(false); }
@@ -72,29 +80,36 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
     finally { setBusy(false); }
   }
 
+  const customerOrders = history ? orders.filter(order => order.customer_id === history.id) : [];
   return <section className="vt-management" aria-label="Contatos da loja">
     <header><h2>Contatos da loja</h2><div className="vt-actions">
       <button className="vt-secondary" type="button" disabled={busy} onClick={() => void download()}>Exportar CSV</button>
       <button type="button" onClick={() => { setEditing(undefined); setError(""); setFormOpen(true); }}>Novo cliente</button>
     </div></header>
     <p role="status">{notice}</p>
-    {!formOpen && error && <p role="alert">{error}</p>}
+    {!formOpen && !deletion && error && <p role="alert">{error}</p>}
     <div className="vt-list">
       <form className="vt-toolbar" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
         <label>Buscar por nome<input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label>
         <button type="submit" className="vt-secondary">Buscar</button>
       </form>
-      {!rows ? <p role="status">Carregando clientes…</p> : !rows.length ? <p>Nenhum cliente encontrado.</p> :
+      {!rows ? <div className="products-skeleton" role="status" aria-label="Carregando clientes">{Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}</div>
+        : !rows.length ? <div className="products-empty"><UsersRound size={22} aria-hidden="true" /><p>Nenhum cliente encontrado.</p></div> :
         <div className="vt-scroll"><table><thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead>
           <tbody>{rows.map(customer => <tr key={customer.id}>
             <th scope="row">{customer.name}</th><td>{customer.phone ?? "—"}</td><td>{customer.email ?? "—"}</td>
-            <td><div className="vt-actions">
-              <button className="vt-secondary" type="button" disabled={busy} onClick={() => { setEditing(customer); setError(""); setFormOpen(true); }} aria-label={`Editar ${customer.name}`}>Editar</button>
-              <button className="vt-secondary" type="button" disabled={busy} onClick={() => void remove(customer)} aria-label={`Excluir ${customer.name}`}>Excluir</button>
-            </div></td>
+            <td><Menu.Root>
+              <Menu.Trigger className="vt-secondary" aria-label={`Ações de ${customer.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
+              <Menu.Portal><Menu.Content className="products-menu" align="end" sideOffset={6}>
+                <Menu.Item onSelect={() => setHistory(customer)}><History size={15} aria-hidden="true" /> Histórico de pedidos</Menu.Item>
+                <Menu.Item disabled={busy} onSelect={() => { setEditing(customer); setError(""); setFormOpen(true); }}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
+                <Menu.Separator />
+                <Menu.Item disabled={busy} onSelect={() => { setError(""); setDeletion(customer); }}><Trash2 size={15} aria-hidden="true" /> Excluir</Menu.Item>
+              </Menu.Content></Menu.Portal>
+            </Menu.Root></td>
           </tr>)}</tbody></table></div>}
     </div>
-    {formOpen && <Dialog title={editing ? "Editar cliente" : "Novo cliente"} busy={busy} onClose={() => setFormOpen(false)}>
+    {formOpen && <WorkspaceDrawer description="Dados de contato deste cliente." title={editing ? "Editar cliente" : "Novo cliente"} busy={busy} onClose={() => setFormOpen(false)}>
       <form onSubmit={save}>
         <label>Nome<input name="name" required maxLength={120} defaultValue={editing?.name} /></label>
         <label>Telefone<input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone ?? ""} /></label>
@@ -103,6 +118,20 @@ export function Customers({ db, shop }: { db: SupabaseClient; shop: string }) {
         <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</button>
           <button disabled={busy}>Salvar cliente</button></footer>
       </form>
-    </Dialog>}
+    </WorkspaceDrawer>}
+    {history && <WorkspaceDrawer title="Histórico de pedidos" description={history.name} busy={false} onClose={() => setHistory(undefined)}>
+      {customerOrders.length ? <ul className="customer-history">{customerOrders.map(order =>
+        <li key={order.id}><div><strong>{order.order_code ? "#" + order.order_code : "Pedido sem código"}</strong>
+          <small>{new Date(order.created_at).toLocaleDateString("pt-BR")} · {orderStatus(order)}</small></div>
+          <strong>{money(order.total_cents)}</strong></li>
+      )}</ul> : <p>Nenhum pedido vinculado ao contato foi carregado no painel.</p>}
+      <footer><button type="button" className="vt-secondary" onClick={() => setHistory(undefined)}>Voltar</button></footer>
+    </WorkspaceDrawer>}
+    {deletion && <WorkspaceDrawer title="Excluir cliente" description={deletion.name} busy={busy} onClose={() => setDeletion(undefined)}>
+      <p>Confirme a exclusão desse contato da lista da loja.</p>
+      {error && <p role="alert">{error}</p>}
+      <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setDeletion(undefined)}>Cancelar</button>
+        <button type="button" className="vt-danger" disabled={busy} onClick={() => void remove(deletion)}>{busy ? "Excluindo…" : "Excluir contato"}</button></footer>
+    </WorkspaceDrawer>}
   </section>;
 }

@@ -60,3 +60,29 @@ Pedidos e Visão geral agora usam superfícies claras, bordas discretas e azul n
 - [x] Visão geral do lojista. Bloco de faturamento, períodos com fundo animado e valor em BRL.
 - [x] Pedidos. Cabeçalho sem faixa azul, controles agrupados e painel de detalhes que acompanha a altura do conteúdo.
 - [ ] Componentes de React Bits, Animate UI e 21st.dev nas próximas superfícies, após seleção e confirmação de licença da implementação.
+
+## Etapa 1 — painel do lojista
+
+Pedidos é a referência aprovada. O Control e as páginas públicas entram após o fechamento desta etapa. Os estados a seguir representam a cobertura da reconstrução e da validação, inclusive quando uma tela já tem uma implementação anterior.
+
+| Área | Nesta revisão | Validação pendente para aceite integral |
+|---|---|---|
+| Visão geral e dashboard | Gráfico e controle de período já incorporados. | Paridade completa da operação em ambiente autenticado de homologação. |
+| Sidebar, menus e cabeçalho | Menu móvel com foco, Escape e retorno ao acionador. Destaque discreto no menu do lojista. | Atalhos e ações da conta em homologação. |
+| Produtos | Visibilidade animada, busca por código, menu por linha, skeleton e tabela compacta no celular. | Múltiplas páginas e catálogo real. |
+| Cadastro e edição | Indicador animado nas etapas do editor existente. | Cadastro e persistência com Supabase dedicado e mídia real. |
+| Variações, cores, tamanhos e imagens | Editor existente conserva as operações de variantes e fotos. | Reconstrução da apresentação e evidências de upload e gerenciamento. |
+| Categorias | Menu por linha e painel lateral ou folha inferior para criar, editar e excluir. | Validação de gravação, exclusão e restrições de vínculo. |
+| Estoque | Filtro de disponibilidade e painel de movimentação. | Entrada e saída reais, histórico e falhas de sincronização. |
+| Importação | Área de soltar arquivo com alternativa por teclado, verificação e resumo em duas colunas. | Importação válida com fotos em homologação. |
+| Clientes e histórico | Menu, skeleton, painel de edição, histórico dos pedidos vinculados carregados e confirmação de exclusão. | Gravação, exclusão e exportação em homologação. |
+| Financeiro e faturamento | Série do dashboard validada localmente, seção financeira pendente. | Indicadores, filtros, despesas e contas a pagar/pagas. |
+| Catálogo, Loja Virtual e personalização | Pendente. | Configurações de loja, layout, banners, logo e identidade. |
+| Pagamentos, entrega, retirada e taxas | Pendente. | Configuração e resultado no checkout. |
+| Integrações | Pendente. | Conectar, desconectar e mensagens em sandbox. |
+| Minha conta | Pendente. | Alteração de e-mail e senha com confirmação. |
+| Meu plano e assinatura | Pendente. | Faturas, estado e checkout de teste. |
+| Prévia da vitrine | Pendente. | Identidade, layout, navegação e modos de tela. |
+| Publicação | Pendente. | Suíte ampla, homologação e Worker efetivamente atualizado. |
+
+A base do menu de ações é [Radix Dropdown Menu](https://github.com/radix-ui/primitives/tree/main/packages/react/dropdown-menu), instalada como pacote MIT e usada por Produtos e Categorias com portal e teclado. A navegação móvel e os painéis de catálogo usam [Radix Dialog](https://github.com/radix-ui/primitives/tree/main/packages/react/dialog). As animações de seleção reutilizam a adaptação de Motion Primitives descrita acima.

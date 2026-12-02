@@ -8,7 +8,7 @@ const path = require("node:path");
 const port = process.env.ORDER_PORT || "4197";
 const base = "http://127.0.0.1:" + port;
 const fixtureOrder = {
-  id: "order-a", order_code: "KT-1098", channel: "whatsapp", status: "requested", buyer: "Mariana Ramos",
+  id: "order-a", customer_id: "customer-a", order_code: "KT-1098", channel: "whatsapp", status: "requested", buyer: "Mariana Ramos",
   buyer_phone: "5562999990000", total_cents: 19800, created_at: new Date(Date.now() - 86400000).toISOString(), confirmed_at: null,
   items: [{ variant: "v1", name: "Camiseta de algodão", label: "Preto · M", quantity: 2, price_cents: 9900 }],
   catalog_checkout: { payment: "pix", fulfillment: "pickup", pickup_address: "Rua das Flores, 120" },
@@ -23,6 +23,9 @@ async function fixture(page) {
     ...fixtureOrder, id: "other-" + i, buyer: "Cliente " + (i + 1), order_code: "KT-" + (i + 1),
     channel: "online", status: "paid", created_at: new Date(Date.now() - (i < 8 ? 2 : 12) * 86400000).toISOString(),
   }))];
+  const products = [{ id: "item-a", name: "Camiseta de algodão", sku: "CAM-101", barcode: null, category_id: "clothes", visible: true,
+    price_cents: 9900, sale_price_cents: 7900, photos: ["/store-demos/moda-4-1.webp"], variants: [{ id: "v1", name: "Padrão", label: "Padrão", stock: 12 }] }];
+  const productWrites = [];
   const calls = [];
   const store = { id: "demo-shop", slug: "demo-shop", draft: { name: "Ateliê Exemplo" }, onboarding_step: 7 };
   let fail = true;
@@ -43,10 +46,19 @@ async function fixture(page) {
       orders[0].confirmed_at = "2026-12-02T14:00:00Z";
       return route.fulfill({ json: null });
     }
-    const tables = { stores: [store], subscriptions: [{ store_id: store.id, status: "active", paid_until: "2099-01-01" }], merchant_paid_access: true, orders };
+    if (key === "products" && route.request().method() === "PATCH") {
+      const filters = new URL(route.request().url()).searchParams;
+      assert.equal(filters.get("store_id"), "eq.demo-shop");
+      assert.equal(filters.get("id"), "in.(item-a)");
+      const update = route.request().postDataJSON();
+      productWrites.push(update);
+      Object.assign(products[0], update);
+      return route.fulfill({ status: 204 });
+    }
+    const tables = { products, customers: [{ id: "customer-a", name: "Mariana Ramos", phone: null, email: null }], categories: [{id: "clothes", name: "Moda"}], stores: [store], subscriptions: [{ store_id: store.id, status: "active", paid_until: "2099-01-01" }], merchant_paid_access: true, orders };
     return route.fulfill({ json: tables[key] ?? [] });
   });
-  return calls;
+  return { calls, productWrites };
 }
 
 async function capture(page, label, width) {
@@ -97,7 +109,7 @@ async function checkAccessibility(page) {
     const selectedSizes = process.env.ORDER_WIDTHS ? sizes.filter(width => process.env.ORDER_WIDTHS.split(",").includes(String(width))) : sizes;
     for (const width of selectedSizes) {
       const page = await browser.newPage({ viewport: { width, height: 870 }, reducedMotion: width === 360 ? "reduce" : "no-preference" });
-      const calls = await fixture(page);
+      const { calls, productWrites } = await fixture(page);
       if (!process.env.ORDER_BASELINE) {
         await page.goto(base + "/painel");
         const period = page.getByRole("group", { name: "Período do gráfico" });
@@ -111,6 +123,87 @@ async function checkAccessibility(page) {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         if (process.env.ORDER_EVIDENCE && [390, 1440].includes(width)) await page.waitForTimeout(950);
         await stopDashboard();
+      }
+      if (!process.env.ORDER_BASELINE) {
+        if (width <= 760) {
+          const menu = page.getByRole("button", { name: "Menu", exact: true });
+          await menu.click();
+          const navigation = page.getByRole("dialog", { name: "Navegação da loja" });
+          await navigation.getByRole("link", { name: "Produtos", exact: true }).waitFor();
+          await page.keyboard.press("Escape");
+          await navigation.waitFor({ state: "hidden" });
+          await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Menu");
+          await menu.click();
+          await navigation.getByRole("link", { name: "Produtos", exact: true }).click();
+          await navigation.waitFor({ state: "hidden" });
+        } else {
+          await page.getByRole("navigation", { name: "Operação da loja" }).getByRole("link", { name: "Produtos", exact: true }).click();
+        }
+        const stopCatalog = await record(page, width, "catalog");
+        const product = page.getByRole("rowheader", { name: /Camiseta de algodão/ });
+        await product.waitFor();
+        await page.getByRole("searchbox", { name: "Buscar produto" }).fill("CAM-101");
+        const actions = page.getByRole("button", { name: "Ações de Camiseta de algodão" });
+        await actions.focus();
+        await page.keyboard.press("Enter");
+        const popup = page.getByRole("menu");
+        await popup.getByRole("menuitem", { name: "Editar" }).waitFor();
+        await page.keyboard.press("Escape");
+        await popup.waitFor({ state: "hidden" });
+        await actions.click();
+        await popup.getByRole("menuitem", { name: "Ocultar" }).click();
+        await page.getByRole("row").filter({ hasText: "Camiseta de algodão" }).getByText("Oculto", { exact: true }).waitFor();
+        assert.deepEqual(productWrites, [{ visible: false }]);
+        await page.getByRole("button", { name: "Ativos", exact: true }).click();
+        await page.getByText("Nenhum produto encontrado.", { exact: true }).waitFor();
+        await page.getByRole("button", { name: "Limpar filtros" }).click();
+        await actions.click();
+        await popup.getByRole("menuitem", { name: "Editar" }).click();
+        const editor = page.getByRole("navigation", { name: "Seções do editor" });
+        await editor.getByRole("button", { name: "Preços", exact: true }).click();
+        await page.locator('input[name="price"]').waitFor();
+        assert.equal(await page.locator('input[name="price"]').inputValue(), "99.00");
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        await stopCatalog();
+        await page.goto(base + "/painel?secao=categorias");
+        await page.getByRole("rowheader", { name: "Moda", exact: true }).waitFor();
+        await page.getByRole("button", { name: "Nova categoria" }).click();
+        const category = page.getByRole("dialog", { name: "Nova categoria" });
+        await category.getByRole("textbox", { name: "Nome" }).fill("Camisetas");
+        await page.keyboard.press("Escape");
+        await category.waitFor({ state: "hidden" });
+
+        await page.goto(base + "/painel?secao=estoque");
+        await page.getByRole("button", { name: "Sem estoque", exact: true }).click();
+        await page.getByText("Nenhuma variação corresponde à busca.", { exact: true }).waitFor();
+        await page.getByRole("button", { name: "Em estoque", exact: true }).click();
+        await page.getByRole("rowheader", { name: /Camiseta de algodão/ }).waitFor();
+        await page.getByRole("button", { name: "Registrar movimentação" }).click();
+        const inventory = page.getByRole("dialog", { name: "Movimentar estoque" });
+        await inventory.getByLabel("Produto e variação").selectOption("v1");
+        await inventory.getByRole("button", { name: "Cancelar" }).click();
+        await inventory.waitFor({ state: "hidden" });
+
+        await page.goto(base + "/painel?secao=importar");
+        await page.getByLabel("Arquivo de backup", { exact: true }).setInputFiles({
+          name: "backup-invalido.json", mimeType: "application/json", buffer: Buffer.from("{")
+        });
+        await page.getByRole("alert").filter({ hasText: /JSON|backup|arquivo/i }).waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      if (!process.env.ORDER_BASELINE) {
+        await page.goto(base + "/painel?secao=clientes");
+        await page.getByRole("button", { name: "Ações de Mariana Ramos" }).click();
+        await page.getByRole("menuitem", { name: "Histórico de pedidos" }).click();
+        const history = page.getByRole("dialog", { name: "Histórico de pedidos" });
+        await history.getByText("#KT-1098", { exact: true }).waitFor();
+        await history.getByRole("button", { name: "Voltar", exact: true }).click();
+        await history.waitFor({ state: "hidden" });
+        await page.getByRole("button", { name: "Ações de Mariana Ramos" }).click();
+        await page.getByRole("menuitem", { name: "Excluir" }).click();
+        const deletion = page.getByRole("dialog", { name: "Excluir cliente" });
+        await deletion.getByRole("button", { name: "Cancelar", exact: true }).click();
+        await deletion.waitFor({ state: "hidden" });
       }
       await page.goto(base + "/painel?secao=pedidos");
       const open = page.getByRole("button", { name: "Ver pedido de Mariana Ramos" });

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useState } from "react";
 import "./catalog-operations.css";
 import { FileArchive, Upload } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -14,11 +14,10 @@ export function CatalogImport({ db, shop, refresh }: {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
 
-  async function select(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!file) return;
+  async function select(file?: File) {
+    if (!file || busy) return;
     setBusy(true);
     setError("");
     setProgress("Verificando o arquivo…");
@@ -84,7 +83,16 @@ export function CatalogImport({ db, shop, refresh }: {
         <FileArchive size={28} aria-hidden="true" />
         <h2>Escolha um backup</h2>
         <p>Use o ZIP da Katálu com catalogo.json e fotos de produtos, categorias e variações. Até 100 produtos, 100 fotos e 200 variações por produto; ZIP de 25 MB.</p>
-        <label>Arquivo de backup<input type="file" accept=".zip,.json" disabled={busy} onChange={select} /></label>
+        <label className="vt-import-drop" data-dragging={dragging} data-busy={busy}
+          onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
+          onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+          onDrop={event => { event.preventDefault(); setDragging(false); void select(event.dataTransfer.files[0]); }}>
+          <Upload size={21} aria-hidden="true" />
+          <strong>Arquivo de backup</strong>
+          <small>Arraste o arquivo ou escolha no dispositivo</small>
+          <input type="file" aria-label="Arquivo de backup" accept=".zip,.json" disabled={busy}
+            onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void select(file); }} />
+        </label>
       </> : <>
         <div><strong>Arquivo verificado</strong><h2>{filename}</h2></div>
         <dl className="vt-import-summary">
@@ -100,7 +108,7 @@ export function CatalogImport({ db, shop, refresh }: {
           <button type="button" disabled={busy} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar catálogo</button>
         </div>
       </>}
-      <p role="status">{progress}</p>
+      <p className="vt-import-progress" role="status">{progress}</p>
       {error && <p role="alert" className="vt-error">{error}</p>}
     </div>
   </section>;
