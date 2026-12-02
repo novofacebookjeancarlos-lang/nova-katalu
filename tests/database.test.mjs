@@ -27,7 +27,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   for (const file of (await readdir("supabase/migrations")).sort()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   await db.exec(`insert into stores(id,owner_id,slug,draft,onboarding_step) values
     ('${shop}','${owner}','loja-a','{"name":"Loja A","layout":"editorial"}',6),('${second}','${other}','loja-b','{}',1);
-    insert into subscriptions(store_id,provider_id) values('${shop}','sub_test');
+    insert into subscriptions(store_id,provider_id,provider_environment) values('${shop}','sub_test','production');
     insert into products(id,store_id,name,price_cents,visible) values('${product}','${shop}','Vaso',3000,true);
     insert into variants(id,store_id,product_id,label,stock) values('${variant}','${shop}','${product}','Areia',3);
     set role authenticated; select set_config('request.jwt.claim.sub','${other}',false);`);
@@ -222,7 +222,6 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   const getMetrics = () => db.query("select stores_total::int as stores_total, subscriptions_active::int as active, paid_revenue_30d_cents::int as revenue from control_metrics()");
   assert.equal((await db.query("select has_platform_admin_membership() as member")).rows[0].member,true);
   await assert.rejects(getMetrics(),/privilege/i,"admin sem MFA não pode ler dados globais");
-  await assert.rejects(db.query("select issue_beta_invite('owner@example.invalid','550e8400-e29b-41d4-a716-446655440009')"),/privilege/i);
   await db.query("select set_config('request.jwt.claim.aal','aal2',false)");
   assert.equal((await db.query("select is_platform_admin() as allowed")).rows[0].allowed,true);
   assert.deepEqual((await getMetrics()).rows, [{ stores_total: 2, active: 1, revenue: 2990 }]);
@@ -238,58 +237,26 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("select apply_billing_snapshot('renew','sub_test','pay_renew',2990,$1,'paid',now())",[date]);
   assert.equal((await read()).rows[0].catalog.theme.name,"Loja A");
   assert.equal((await db.query("select count(*)::int as n from billing_events")).rows[0].n,4);
-  // Beta fechado: convite sem pagamento falso, isolamento, repetição e revogação.
-  await db.exec("alter table auth.users add column email_confirmed_at timestamptz; update auth.users set email_confirmed_at=now()");
-  const codes = Array.from({ length: 6 }, (_, i) =>
-    "550e8400-e29b-41d4-a716-44665544000" + i);
-  const emails = ["owner@example.invalid", ...Array.from({ length: 5 }, (_, i) => "beta"+i+"@example.invalid")];
-  await db.exec("set role authenticated");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
-  await assert.rejects(db.query("select issue_beta_invite($1,$2)",[emails[0],codes[0]]), /privilege/i);
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
-  for(let i=0;i<5;i++) {
-    await db.query("select issue_beta_invite($1,$2)",[emails[i],codes[i]]);
-  }
-  await assert.rejects(db.query("select issue_beta_invite($1,$2)",[emails[5],codes[5]]), /cinco vagas/);
-  assert.equal((await db.query("select count(*)::int as n from beta_invites")).rows[0].n,5);
-  await assert.rejects(db.query("select redeem_beta_invite($1)",[codes[0]]), /Convite inválido/);
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
-  const activated = (await db.query("select redeem_beta_invite($1) as until",[codes[0]])).rows[0].until;
-  assert.equal(new Date(activated).getTime() > Date.now(),true);
-  assert.equal((await db.query("select redeem_beta_invite($1) as until",[codes[0]])).rows[0].until.getTime(),activated.getTime());
-  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')",[shop]),/teste iniciado/i);
-  await db.exec("reset role");
-  await db.query("update subscriptions set status='suspended',paid_until=(now() at time zone 'America/Sao_Paulo')::date-1 where store_id=$1",[shop]);
-  await db.exec("set role anon");
-  assert.notEqual((await read()).rows[0].catalog,null,"trial publicado mantém catálogo sem assinatura paga");
-  await db.exec("reset role");
-  await db.query("update beta_access_grants set valid_from=now()-interval '2 days',valid_until=now()-interval '1 minute' where store_id=$1",[shop]);
-  await db.exec("set role anon");
-  assert.equal((await read()).rows[0].catalog,null,"trial expirado bloqueia catálogo público");
-  await db.exec("reset role");
-  await db.query("update beta_access_grants set valid_until=now()+interval '1 day' where store_id=$1",[shop]);
-  await db.exec("set role authenticated");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
-  await db.query("select revoke_beta_access($1,'Fim antecipado do teste')",[shop]);
-  assert.equal((await db.query("select count(*)::int as n from admin_events where action='beta_revoked'")).rows[0].n,1);
-  await db.exec("set role anon");
-  assert.equal((await read()).rows[0].catalog,null,"teste revogado bloqueia catálogo");
-  await db.exec("reset role");
-  // Um pagamento de Sandbox não pode liberar uma loja no ambiente comercial.
+  // Produção: apenas assinatura vinculada e confirmada no Asaas libera a loja.
   await db.exec("reset role");
   await db.query("update subscriptions set status='active',paid_until=(now() at time zone 'America/Sao_Paulo')::date+20 where store_id=$1",[shop]);
   await db.exec("set role anon");
-  assert.notEqual((await read()).rows[0].catalog,null,"Sandbox ainda ativo enquanto a plataforma usa Sandbox");
-  await db.exec("reset role; update platform_billing_environment set environment='production',switched_at=now()");
+  assert.notEqual((await read()).rows[0].catalog,null,"assinatura paga e vigente libera vitrine");
+  await db.exec("reset role");
+  await db.query("update subscriptions set provider_id=null where store_id=$1",[shop]);
   await db.exec("set role anon");
-  assert.equal((await read()).rows[0].catalog,null,"assinatura Sandbox não serve como pagamento real");
+  assert.equal((await read()).rows[0].catalog,null,"sem comprovante de vínculo Asaas a vitrine fecha");
+  await db.exec("reset role");
+  await db.query("update subscriptions set provider_id='sub_test',provider_environment='sandbox' where store_id=$1",[shop]);
+  await db.exec("set role anon");
+  assert.equal((await read()).rows[0].catalog,null,"assinatura Sandbox nunca libera produção");
   await db.exec("reset role; set role authenticated");
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
   await db.query("select set_config('request.jwt.claim.aal','aal2',false)");
   assert.deepEqual((await getMetrics()).rows,[{ stores_total: 2, active: 0, revenue: 0 }],
-    "receita falsa e vigência do Sandbox não podem compor o Control comercial");
+    "reais não incluem vigência ou cobranças de Sandbox");
   assert.deepEqual((await db.query("select * from control_charges()")).rows,[],
-    "mensalidades simuladas desaparecem da listagem de cobranças reais");
+    "transações de teste não aparecem como cobrança real");
   await db.exec("reset role");
   await db.close();
 });

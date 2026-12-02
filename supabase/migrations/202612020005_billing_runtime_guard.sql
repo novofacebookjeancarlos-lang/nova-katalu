@@ -46,7 +46,7 @@ as $function$
 begin
   if not public.owns_store(shop) then raise exception 'Loja indisponível'; end if;
   if not public.store_access_allowed(shop) then
-    raise exception 'O pagamento real da assinatura precisa estar confirmado para publicar';
+    raise exception 'Confirme o pagamento real da assinatura antes de publicar';
   end if;
   if not exists(select 1 from public.products where store_id=shop and visible) then
     raise exception 'Cadastre o primeiro produto visível';
