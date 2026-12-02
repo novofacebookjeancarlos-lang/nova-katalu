@@ -1,3 +1,4 @@
+import {actionContext,verifyAction} from "./actions.server";
 import {merchantMetrics} from "./metrics.server";
 import {publishGeneratedImage} from "./apply-image.server";
 import {aiControl} from "./control.server";
@@ -10,7 +11,7 @@ import {aiAvailable,askAssistant,generateImage} from "./provider.server";
 import {selectCatalogReferences} from "./catalog-image";
 import {attachmentManifest,attachmentKey,parseAttachments,saveAttachments,MAX_MULTIPART_BYTES,type Attachment,type AttachmentType} from "./attachments.server";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
-const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente."};
+const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente.",AI_STALE:"Os dados mudaram desde a proposta. Solicite uma nova ação antes de confirmar.",AI_TARGET:"O destino da operação não foi encontrado."};
 async function access(request:Request,shop:string){
  const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
  if(!token)return;
@@ -153,19 +154,20 @@ export async function aiPost(request:Request){
     const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand,references,attachments,onUsage);
     result={...generated,proposal:null};
    }else{
-    const [categories,products,history,metrics]=await Promise.all([
+    const [categories,products,history,metrics,actions]=await Promise.all([
      admin.from("categories").select("name").eq("store_id",store.id).order("name").limit(100),
      admin.from("products").select("name,price_cents,visible").eq("store_id",store.id).order("name").limit(50),
      admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(8),
-     merchantMetrics(scope.merchantDb,store.id,input.prompt)
+     merchantMetrics(scope.merchantDb,store.id,input.prompt),actionContext(scope.merchantDb,store.id,input.prompt)
     ]);
     if(categories.error||products.error||history.error)throw new Error("AI_DB");
-    const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data,metrics},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))},attachments,onUsage);
-    result={...answer,key:null};
+    const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data,metrics,actions},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))},attachments,onUsage);
+    result={...answer,proposal:await verifyAction(scope.merchantDb,store.id,answer.proposal),key:null};
    }
   }catch(e){
    const {error:failure}=await admin.rpc(finishRpc,{shop:store.id,req:input.id,ok:false,answer:null,plan:null,object_key:null,model_name:providerModel,model_usage:{...providerUsage,katalu_attachment_types:attachmentTypes}});
    if(failure)return response({message:"Solicitação em conciliação. Não tente gerar novamente."},503);
+   if(e instanceof Error&&e.message==="AI_TARGET")return response({message:"Não foi possível localizar ou validar o destino. Informe o nome ou código correto. Nenhum crédito foi consumido."},422);
    if(e instanceof Error&&e.message==="AI_REFERENCE_REQUIRED")return response({message:"Informe o nome exato de um produto do catálogo ou anexe uma foto. Nenhum crédito foi consumido."},422);
    return response({message:"Não foi possível concluir. A reserva foi liberada."},502);
   }
