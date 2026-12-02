@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { stateDigest, seal, unseal, type CommerceProvider } from "../features/commerce/oauth-crypto.server";
-import { exchangeAuthorizationCode, providerConfig } from "../features/commerce/oauth-providers.server";
+import { exchangeAuthorizationCode, providerConfig, providerEnvironment } from "../features/commerce/oauth-providers.server";
 
 const back = (request: Request, successful = false) => new Response(null, {
   status: 303,
@@ -52,6 +52,7 @@ export const Route = createFileRoute("/api/integrations/callback")({
       const { error: saveError } = await db.from("commerce_connections").upsert({
         store_id: attempt.store_id,
         provider,
+        environment:providerEnvironment(provider),
         encrypted_access: seal(response.access_token, attempt.store_id, provider),
         encrypted_refresh: seal(response.refresh_token, attempt.store_id, provider),
         expires_at: expiresAt,

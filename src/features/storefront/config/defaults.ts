@@ -21,4 +21,6 @@ export type StorefrontSettings = {
   announcement?: string;
   pixPercent?: number;
   installments?: number;
+  originPostalCode?: string;
+  allowPickup?: boolean;
 };

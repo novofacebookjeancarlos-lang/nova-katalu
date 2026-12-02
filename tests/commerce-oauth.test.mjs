@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { randomState, stateDigest, seal, unseal, challenge } from "../src/features/commerce/oauth-crypto.server.ts";
-import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens } from "../src/features/commerce/oauth-providers.server.ts";
+import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens, providerEnvironment } from "../src/features/commerce/oauth-providers.server.ts";
 
 const shop = "10000000-0000-4000-8000-000000000001";
 const other = "10000000-0000-4000-8000-000000000002";
@@ -99,6 +99,45 @@ test("OAuth: renovação gira os dois tokens e não expõe credenciais do aplica
     globalThis.fetch = originalFetch;
     for (const [key, value] of Object.entries(old)) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("OAuth de produção exige opt-in e nunca gera token de teste", async () => {
+  assert.equal(providerEnvironment("mercadopago",{MP_MODE:"sandbox"}),"sandbox");
+  assert.throws(()=>providerEnvironment("mercadopago",{MP_MODE:"production"}),/não autorizado/);
+  assert.equal(providerEnvironment("mercadopago",{
+    MP_MODE:"production",MP_PRODUCTION_ENABLED:"true",
+  }),"production");
+  assert.equal(providerEnvironment("melhorenvio",{
+    ME_MODE:"production",ME_PRODUCTION_ENABLED:"true",
+  }),"production");
+  const extra={...env,MP_MODE:"production",MP_PRODUCTION_ENABLED:"true",
+    ME_MODE:"production",ME_PRODUCTION_ENABLED:"true"};
+  const saved=Object.fromEntries(Object.keys(extra).map(key=>[key,process.env[key]]));
+  Object.assign(process.env,extra);
+  const originalFetch=globalThis.fetch;
+  try {
+    assert.equal(new URL(authorizationUrl("melhorenvio","state","verifier")).hostname,
+      "www.melhorenvio.com.br");
+    globalThis.fetch=async(url,init)=>{
+      assert.equal(String(url),"https://api.mercadopago.com/oauth/token");
+      const data=JSON.parse(init.body);
+      assert.equal(data.test_token,false);
+      return Response.json({access_token:"live-access",refresh_token:"live-refresh",expires_in:7200});
+    };
+    const token=await exchangeAuthorizationCode("mercadopago","code","verifier");
+    assert.equal(token.access_token,"live-access");
+    globalThis.fetch=async(url)=>{
+      assert.equal(String(url),"https://www.melhorenvio.com.br/oauth/token");
+      return Response.json({access_token:"live-me",refresh_token:"live-me-refresh",expires_in:7200});
+    };
+    const me=await exchangeAuthorizationCode("melhorenvio","code","verifier");
+    assert.equal(me.access_token,"live-me");
+  }finally{
+    globalThis.fetch=originalFetch;
+    for(const [key,value] of Object.entries(saved)){
+      if(value===undefined)delete process.env[key];else process.env[key]=value;
     }
   }
 });

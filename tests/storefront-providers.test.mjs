@@ -1,0 +1,76 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import {
+  preferencePayload, confirmMerchantPayment, mpMode, storefrontFeatureEnabled,
+} from "../src/features/storefront-checkout/mercadopago.server.ts";
+import {
+  parseShippingRates, shippingProduct, meShippingOrigin,
+} from "../src/features/storefront-checkout/melhorenvio.server.ts";
+import { requestRateDigest } from "../src/features/storefront-checkout/rate.server.ts";
+
+const order={
+  id:"10000000-0000-4000-8000-000000000001",
+  store_id:"20000000-0000-4000-8000-000000000001",
+  store_slug:"loja-exemplo",buyer_email:"comprador@example.test",
+  total_cents:11800,shipping_cents:1800,
+  items:[{variant:"40000000-0000-4000-8000-000000000001",
+    product:"30000000-0000-4000-8000-000000000001",
+    name:"Camiseta",label:"M",quantity:2,price_cents:5000,cost_cents:2500}],
+};
+test("Mercado Pago: preferência nasce de preço servidor e slug público",()=>{
+  const p=preferencePayload(order,"https://example.test");
+  assert.equal(p.external_reference,order.id);
+  assert.equal(p.items[0].unit_price,50);
+  assert.equal(p.items[0].quantity,2);
+  assert.equal(p.back_urls.success,
+    "https://example.test/loja/loja-exemplo?pagamento=aprovado");
+  assert.equal(p.shipments.cost,18);
+  assert.throws(()=>preferencePayload({...order,total_cents:11801},"https://example.test"),/divergente/);
+  assert.throws(()=>preferencePayload({...order,items:[{...order.items[0],price_cents:-100}]},"https://example.test"),/inválido/);
+});
+test("Mercado Pago: token de outra loja, total e sandbox/produção divergentes negados",()=>{
+  const payment={id:"12345",external_reference:order.id,status:"approved",
+    transaction_amount:118,collector_id:"123",currency_id:"BRL",live_mode:false};
+  assert.equal(confirmMerchantPayment(payment,order,"123","sandbox"),11800);
+  assert.throws(()=>confirmMerchantPayment({...payment,collector_id:"999"},order,"123","sandbox"),/não pertence/);
+  assert.throws(()=>confirmMerchantPayment({...payment,transaction_amount:117.99},order,"123","sandbox"),/diferente/);
+  assert.throws(()=>confirmMerchantPayment({...payment,external_reference:"outro"},order,"123","sandbox"),/não pertence/);
+  assert.throws(()=>confirmMerchantPayment({...payment,live_mode:true},order,"123","sandbox"),/não pertence/);
+  assert.throws(()=>confirmMerchantPayment({...payment,currency_id:"USD"},order,"123","sandbox"),/não pertence/);
+  assert.equal(mpMode({}),"sandbox");
+  assert.throws(()=>mpMode({MP_MODE:"production"}),/não homologada/);
+  assert.equal(mpMode({MP_MODE:"production",MP_PRODUCTION_ENABLED:"true"}),"production");
+  assert.equal(storefrontFeatureEnabled({}),false);
+  assert.equal(storefrontFeatureEnabled({ENABLE_COMMERCE_OAUTH:"true",
+    STOREFRONT_CHECKOUT_ENABLED:"true"}),true);
+});
+test("Melhor Envio: usa preço final, prazo e peso reais, ignora respostas ruins",()=>{
+  const rates=parseShippingRates([
+    {id:1,name:"PAC",company:{name:"Correios"},price:"30.00",
+      custom_price:"24.90",delivery_time:5,custom_delivery_time:4},
+    {id:2,name:"SEDEX",company:{name:"Correios"},custom_price:"38.00",delivery_time:2},
+    {id:3,name:"Indisponível",custom_price:"0.00",error:"Sem cobertura"},
+    {id:4,name:"Sem preço",price:"20"},
+  ]);
+  assert.deepEqual(rates.map(q=>[q.serviceId,q.priceCents,q.days]),
+    [["1",2490,4],["2",3800,2]]);
+  const product=shippingProduct({id:"item-1",quantity:2,unit_price_cents:5000,
+    width_cm:20,height_cm:10,length_cm:30,weight_kg:0.3});
+  assert.deepEqual(product,{id:"item-1",quantity:2,insurance_value:50,
+    width:20,height:10,length:30,weight:0.3});
+  assert.throws(()=>shippingProduct({...product,width_cm:0,unit_price_cents:5000,
+    height_cm:10,length_cm:30,weight_kg:0.3}),/dimensões/);
+  assert.equal(meShippingOrigin({}),"https://sandbox.melhorenvio.com.br");
+  assert.throws(()=>meShippingOrigin({ME_MODE:"production"}),/não homologado/);
+});
+test("Rate-limit: IP jamais gravado em claro e falta de Cloudflare bloqueia",()=>{
+  const req=new Request("https://example.test",{headers:{"cf-connecting-ip":"203.0.113.77"}});
+  const secret="long-testing-random-secret-key-not-prod";
+  const a=requestRateDigest(req,order.store_id,"quote",secret);
+  assert.equal(a.length,64);assert.equal(a.includes("203.0.113.77"),false);
+  assert.notEqual(requestRateDigest(req,order.store_id,"checkout",secret),a);
+  assert.notEqual(requestRateDigest(req,"different-store","quote",secret),a);
+  assert.throws(()=>requestRateDigest(new Request("https://example.test"),
+    order.store_id,"quote",secret),/indisponível/);
+});
