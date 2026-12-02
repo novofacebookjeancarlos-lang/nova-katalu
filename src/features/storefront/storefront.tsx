@@ -12,6 +12,7 @@ import { whatsappContact } from "./shared/contact";
 import { ProductDetail, ProductTile, type AddProduct } from "./shared/product";
 import "./shared/store.css";
 import "./shared/type.css";
+import { SupplementStorefront } from "./layouts/fitness/retail";
 
 type Props = {
   catalog: Catalog;
@@ -22,7 +23,11 @@ type Props = {
   preview?: boolean;
 };
 
-export function Storefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0, preview }: Props) {
+export function Storefront(props: Props) {
+  return props.catalog.theme.layoutId === "fitness" ? <SupplementStorefront key={props.catalog.slug} {...props} /> : <SharedStorefront {...props} />;
+}
+
+function SharedStorefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0, preview }: Props) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [size, setSize] = useState("");
