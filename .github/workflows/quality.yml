@@ -73,7 +73,7 @@ jobs:
 
   homologacao:
     name: Publicar branch reconstruída no Cloudflare
-    if: ${{ github.event_name == 'pull_request' && (github.head_ref == 'rebuild/clean-interface' || github.head_ref == 'redesign/order-workspace') && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name == 'pull_request' && (github.head_ref == 'rebuild/clean-interface' || github.head_ref == 'redesign/order-workspace' || github.head_ref == 'redesign/control-workspace') && github.event.pull_request.head.repo.full_name == github.repository }}
     needs: [checks, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 15

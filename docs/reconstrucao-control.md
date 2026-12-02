@@ -21,3 +21,6 @@ Login administrativo, desafio de código e acesso reservado receberam shell inde
 
 ## Visão geral e desafio de acesso
 Receita dos últimos 30 dias, distribuição por situação dos registros carregados e atividade recente em timeline. Os números vêm exclusivamente das consultas existentes; a distribuição não representa lojas fora da consulta. Teste Playwright estendido para desafio administrativo, exibição de código e rejeição de código inválido com RPC simulada. Link de retorno aponta ao site comercial, não à raiz do subdomínio administrativo. Sem alteração de regras de autorização. CI pendente.
+
+## Relatórios e homologação
+Financeiro distingue filtros em edição dos aplicados, impede período invertido, informa recorte e paginação, permite limpar e repetir consulta. Rankings e detalhes passam a ordenar números pelo valor real e repetir consultas em erro. Roteiro Playwright ampliado para período inválido e reset. Habilitada a branch do Control na homologação existente, condicionada ao CI e secrets, sem alterar o Worker de produção. Todas as áreas existentes receberam pelo menos uma revisão; validação visual/funcional integrada e acabamento permanecem pendentes.

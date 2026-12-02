@@ -22,20 +22,22 @@ const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
 export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) {
   const [detail, setDetail] = useState<Detail | null>();
+  const [retry,setRetry]=useState(0);
   const [error, setError] = useState(false);
   const [panel, setPanel] = useState<keyof typeof panelLabels>("products");
   useEffect(() => {
     let active = true;
+    setError(false);setDetail(undefined);
     void Promise.resolve(db.rpc("control_store_detail", { store_slug: slug })).then(result => {
       if (!active) return;
       if (result.error) throw result.error;
       setDetail(result.data);
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
-  }, [db, slug]);
+  }, [db, slug,retry]);
 
   const back = <a href="/control?secao=lojas">← Todas as lojas</a>;
-  if (error) return <>{back}<p role="alert">Não foi possível carregar esta loja.</p></>;
+  if (error) return <>{back}<div className="ctrl-report-error"><p role="alert">Não foi possível carregar esta loja.</p><button type="button" className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div></>;
   if (detail === undefined) return <>{back}<LoadingState label="Carregando detalhes da loja"/></>;
   if (!detail) return <>{back}<p>Loja não encontrada.</p></>;
   const store = {
@@ -70,7 +72,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
     {panel === "products" && <section><h3>Produtos</h3>
       {detail.usage.products > detail.products.length && <p>Exibindo os primeiros {detail.products.length} produtos por nome.</p>}
       <Registry columns={["Produto","Preço","Fotos","Visibilidade"]} empty="Nenhum produto cadastrado."
-        rows={detail.products.map(p => ({id:p.id,cells:[p.name,money(p.sale_price_cents ?? p.price_cents),p.photos,p.visible ? "Visível" : "Oculto"]}))} />
+        rows={detail.products.map(p => ({id:p.id,sortValues:[p.name,p.sale_price_cents??p.price_cents,p.photos,p.visible?"Visível":"Oculto"],cells:[p.name,money(p.sale_price_cents ?? p.price_cents),p.photos,p.visible ? "Visível" : "Oculto"]}))} />
     </section>}
     {panel === "charges" && <section><h3>Mensalidades recentes</h3><Charges stores={[store]} charges={detail.charges} /></section>}
     {panel === "events" && <section><h3>Auditoria recente</h3><History stores={[store]} events={detail.events} /></section>}

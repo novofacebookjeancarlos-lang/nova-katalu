@@ -107,6 +107,12 @@ async function ready() {
       await navigate("Financeiro");
       await page.getByRole("cell", { name: "Paga",exact:true }).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-cobrancas-${width}.png`,fullPage:true});
+      await page.getByLabel("Vencimento inicial").fill("2026-12-31");
+      await page.getByLabel("Vencimento final").fill("2026-12-01");
+      await page.getByRole("button",{name:"Aplicar filtros"}).click();
+      await page.getByRole("alert").filter({hasText:"A data inicial"}).waitFor();
+      await page.getByRole("button",{name:"Limpar filtros"}).click();
+      await page.getByRole("cell",{name:"Paga",exact:true}).waitFor();
       await navigate("Histórico administrativo");
       await page.getByRole("cell", { name: "Teste de auditoria" }).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-auditoria-${width}.png`,fullPage:true});
