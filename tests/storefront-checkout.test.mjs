@@ -43,11 +43,14 @@ test("loja virtual: preço e frete confirmados pelo servidor, pedido idempotente
   const db = await preparedDatabase();
   try {
     const start = (items=basket,quoteId=quote) => db.query(
-      "select start_storefront_checkout($1,$2,'Pessoa de Teste','pessoa@example.test',$3::jsonb,$4) as id",
+      "select start_storefront_checkout_delivery($1,$2,'Pessoa de Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb) as id",
       [shop,requestKey,items,quoteId]);
     const id=(await start()).rows[0].id;
     assert.equal((await start()).rows[0].id,id);
     const order=(await db.query("select total_cents,shipping_cents,status,payment_status,channel from orders where id=$1",[id])).rows[0];
+    const buyer=(await db.query("select buyer_phone,shipping_address from orders where id=$1",[id])).rows[0];
+    assert.equal(buyer.buyer_phone,"11999999999");
+    assert.deepEqual(buyer.shipping_address,{});
     assert.deepEqual({total:Number(order.total_cents),freight:order.shipping_cents,state:order.status,payment:order.payment_status,channel:order.channel},
       {total:11200,freight:1200,state:"pending",payment:"pending",channel:"online"});
     await assert.rejects(start(JSON.stringify([{variant_id:variant,quantity:3}]),quote),/Carrinho|duplicada/i);
@@ -90,8 +93,29 @@ test("loja virtual: gate global começa fechado e impede a criação", async () 
   try {
     await db.exec("update storefront_checkout_runtime set enabled=false");
     await assert.rejects(db.query(
-      "select start_storefront_checkout($1,$2,'Pessoa de Teste','pessoa@example.test',$3::jsonb,$4)",
+      "select start_storefront_checkout_delivery($1,$2,'Pessoa de Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb)",
       [shop,requestKey,basket,quote]),/não homologado/);
     assert.equal((await db.query("select count(*)::int as n from orders")).rows[0].n,0);
   } finally { await db.close(); }
+});
+
+test("loja virtual: entrega exige CEP, nome, número, bairro, cidade e UF", async()=>{
+  const db=await preparedDatabase();
+  try {
+    await db.query("update storefront_shipping_quotes set kind='melhorenvio' where id=$1",[quote]);
+    const checkout=address=>db.query(
+      "select start_storefront_checkout_delivery($1,$2,'Pessoa de Teste','pessoa@example.test','11999999999',$3::jsonb,$4,$5::jsonb) as id",
+      [shop,requestKey,basket,quote,JSON.stringify(address)]);
+    await assert.rejects(checkout({}),/Endereço de entrega incompleto/);
+    await assert.rejects(checkout({
+      postalCode:"01100000",street:"Rua Teste",number:"10",
+      district:"Centro",city:"Goiânia",state:"GO",
+    }),/Endereço de entrega incompleto/);
+    const expected={postalCode:"74000000",street:"Rua Teste",number:"10",
+      district:"Centro",city:"Goiânia",state:"GO",complement:"Apto 1"};
+    const id=(await checkout(expected)).rows[0].id;
+    assert.deepEqual((await db.query("select shipping_address from orders where id=$1",[id]))
+      .rows[0].shipping_address,expected);
+    await assert.rejects(checkout({...expected,number:"20"}),/divergentes/);
+  }finally{await db.close();}
 });
