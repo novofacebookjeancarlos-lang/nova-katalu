@@ -40,8 +40,9 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
       {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver foto e detalhes de ${product.name}`}><ProductImage src={product.photos[0]} /></Link>}
       {!available ? <span className="vs-badge">Esgotado</span> : pricing && pricing.showPromotion !== false && product.sale_price_cents != null && <span className="vs-badge vs-badge-offer">{discount > 0 ? `−${discount}%` : "Oferta"}</span>}
     </div>
+    {fitness && product.category && <span className="vs-fitness-card-category">{product.category}</span>}
     <div className="vs-tile-body">
-      {product.category && <span className="vs-category">{product.category}</span>}
+      {!fitness && product.category && <span className="vs-category">{product.category}</span>}
       <h3>{preview ? <button type="button" onClick={onPreview}>{product.name}</button> : <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>}</h3>
       <Price product={product} pricing={pricing} installmentLimit={fitness} />
       {(onAdd || contact || onDemoContact) && <div className="vs-actions">
