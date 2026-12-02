@@ -4,7 +4,7 @@ import { Control, type ControlSection } from "../features/control";
 export const Route = createFileRoute("/control")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { secao?: ControlSection } => ({
-    secao: search.secao === "lojas" || search.secao === "cobrancas" || search.secao === "auditoria" || search.secao === "componentes" ? search.secao : undefined,
+    secao: search.secao === "lojas" || search.secao === "cobrancas" || search.secao === "auditoria" || search.secao === "componentes" || search.secao === "beta" ? search.secao : undefined,
   }),
   component: ControlRoute,
 });
