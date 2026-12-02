@@ -1,6 +1,6 @@
 import { adminDb } from "../../lib/asaas.server.ts";
-import { seal, unseal, type CommerceProvider } from "./oauth-crypto.server";
-import { refreshProviderTokens } from "./oauth-providers.server";
+import { seal, unseal, type CommerceProvider } from "./oauth-crypto.server.ts";
+import { refreshProviderTokens } from "./oauth-providers.server.ts";
 
 /**
  * Server-only credential broker. Never expose an access token to the browser.
