@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../../lib/user-errors";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import "./products.css";
@@ -46,7 +47,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     setSaving(true);
     try {
       const { error } = await db.from("products").update({ visible }).eq("store_id", shop).in("id", ids);
-      if (error) { notify(error.message); return; }
+      if (error) { notify(userErrorMessage(error, "Não foi possível atualizar a visibilidade. Atualize a lista e tente novamente.")); return; }
       if (bulk) setSelection([]);
       notify(bulk ? "Visibilidade atualizada." : visible ? "Produto visível." : "Produto ocultado.");
       await refresh();

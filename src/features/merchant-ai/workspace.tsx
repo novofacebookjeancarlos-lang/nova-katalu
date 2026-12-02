@@ -1,3 +1,4 @@
+import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,Wallet,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags} from "lucide-react";
@@ -8,13 +9,26 @@ import "./workspace.css";
 
 async function token(db:SupabaseClient){
  const {data,error}=await db.auth.getSession();
- if(error||!data.session)throw Error("Entre novamente para usar a IA.");
+ if(error||!data.session)throw new UserError("Entre novamente para usar a IA.");
  return data.session.access_token;
 }
-async function call(db:SupabaseClient,body:object):Promise<WorkspaceState>{
+async function call(db:SupabaseClient,body:{ op: string; [key: string]: unknown }):Promise<WorkspaceState>{
  const response=await fetch("/api/ai",{method:"POST",headers:{Authorization:"Bearer "+await token(db),"Content-Type":"application/json"},body:JSON.stringify(body)});
  const data=await response.json();
- if(!response.ok)throw Error(typeof data.message==="string"?data.message:"Não foi possível consultar a IA.");
+ if(!response.ok)throw apiError(response.status, data?.message, {
+   "Acesso não autorizado.": "Confira se sua loja está ativa e se o e-mail da conta foi confirmado.",
+   "A Katálu IA ainda não foi ativada.": "A Katálu IA ainda não está disponível para a sua loja.",
+   "Existe uma solicitação em processamento ou conciliação.": "Já há uma solicitação em andamento. Aguarde antes de enviar outra.",
+   "Limite semanal atingido ou saldo insuficiente.": "Confira seu saldo de créditos e o limite de uso semanal.",
+   "Limite temporário de utilização atingido.": "Você atingiu o limite temporário. Aguarde antes de tentar novamente.",
+   "A categoria não existe mais. Prepare o cadastro novamente.": "A categoria foi removida. Peça à IA para preparar o cadastro novamente.",
+   "Não foi possível cadastrar. Confira os dados ou se o nome já existe.": "Confira os dados e verifique se já existe um cadastro com esse nome.",
+   "Mensagem muito longa.": "Encurte a mensagem antes de enviar.",
+   "Solicitação em conciliação. Não tente gerar novamente.": "Estamos verificando a solicitação. Aguarde antes de tentar novamente.",
+   "Resultado em conciliação. Não envie outra solicitação.": "Estamos verificando o resultado. Aguarde antes de enviar outra solicitação.",
+   "Não foi possível concluir. A reserva foi liberada.": "Não foi possível gerar o resultado. Os créditos reservados foram liberados.",
+ }, body.op === "confirm" ? "Não foi possível confirmar o cadastro. Confira seus produtos ou categorias antes de tentar novamente."
+   : "Não foi possível concluir a solicitação na Katálu IA. Tente novamente.");
  return data as WorkspaceState;
 }
 function PrivateImage({db,shop,id}:{db:SupabaseClient;shop:string;id:string}){
@@ -42,7 +56,7 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
  const [prompt,setPrompt]=useState(""),[busy,setBusy]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[gallery,setGallery]=useState(false);
  const [pending,setPending]=useState<string>();
  const live=useRef<HTMLDivElement>(null),running=useRef(false);
- const refresh=useCallback(async()=>{try{setData(await call(db,{op:"state",shop}));setError("");}catch(e){setError(e instanceof Error?e.message:"Não foi possível consultar a IA.");}finally{setLoading(false);}},[db,shop]);
+ const refresh=useCallback(async()=>{try{setData(await call(db,{op:"state",shop}));setError("");}catch(e){setError(userErrorMessage(e, "Não foi possível consultar a Katálu IA. Tente novamente."));}finally{setLoading(false);}},[db,shop]);
  useEffect(()=>{void refresh();},[refresh]);
  const turns=data?.turns??[];
  const visible=turns.filter(t=>t.conversation_id===conversation);
@@ -55,14 +69,14 @@ export function AIWorkspace({db,shop,onApplied}:{db:SupabaseClient;shop:string;o
   const value=prompt.trim();if(!value||running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setPending(value);setError("");
   try{const result=await call(db,{op:"send",shop,id:crypto.randomUUID(),conversation,mode,purpose:mode==="assistant"?"chat":purpose,prompt:value});setData(result);setPrompt("");}
-  catch(e){await refresh();setError(e instanceof Error?e.message:"Não foi possível enviar.");}
+  catch(e){await refresh();setError(userErrorMessage(e, "Não foi possível enviar a mensagem. Tente novamente."));}
   finally{setPending(undefined);running.current=false;setBusy(false);}
  }
  async function confirm(turn:Turn){
   if(running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setError("");
   try{setData(await call(db,{op:"confirm",shop,id:turn.id}));await onApplied();}
-  catch(e){setError(e instanceof Error?e.message:"Não foi possível cadastrar.");}
+  catch(e){setError(userErrorMessage(e, "Não foi possível concluir o cadastro. Confira os dados e tente novamente."));}
   finally{running.current=false;setBusy(false);}
  }
  return <section className="ai-workspace" aria-label="Katálu IA">

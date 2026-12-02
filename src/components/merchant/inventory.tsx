@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
@@ -47,7 +48,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
       const { error } = await db.rpc("adjust_catalog_stock", {
         shop, variation: values.get("variant"), quantity, reason: values.get("reason"),
       });
-      if (error) { setError(error.message); return; }
+      if (error) { setError(userErrorMessage(error, "Não foi possível registrar a movimentação. Confira os dados e tente novamente.")); return; }
       setOpen(false);
       notify("Movimentação registrada.");
       await refresh();

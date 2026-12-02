@@ -1,3 +1,4 @@
+import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect,useState,type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
@@ -63,13 +64,13 @@ export function CatalogFinance({db,shop}:{db:SupabaseClient;shop:string}){
    try{
      const values={description:String(data.get("description")).trim(),amount_cents:amount,due_date:String(data.get("due")),paid_date:data.get("paid")?String(data.get("paid_date")||today()):null};
      const result=editing?await db.from("catalog_expenses").update(values).eq("store_id",shop).eq("id",editing.id).select("id").single():await db.from("catalog_expenses").insert({...values,store_id:shop}).select("id").single();
-     if(result.error){setError(result.error.message);return;}
+     if(result.error){setError(userErrorMessage(result.error, "Não foi possível salvar a despesa. Confira os campos e tente novamente."));return;}
      setOpen(false);setEditing(undefined);setNotice("Despesa salva.");setPage(0);setRevision(value=>value+1);
    }catch{setError("Não foi possível verificar se a despesa foi salva.");}finally{setBusy(false);}
  }
  async function mark(row:Expense,paid:boolean){
    if(busy)return;setBusy(true);setError("");
-   try{const {error}=await db.from("catalog_expenses").update({paid_date:paid?today():null}).eq("store_id",shop).eq("id",row.id).select("id").single();if(error){setError(error.message);return;}setPendingPayment(undefined);setNotice(paid?"Conta marcada como paga.":"Conta reaberta.");setRevision(value=>value+1);}catch{setError("Não foi possível verificar se a conta foi atualizada.");}finally{setBusy(false);}
+   try{const {error}=await db.from("catalog_expenses").update({paid_date:paid?today():null}).eq("store_id",shop).eq("id",row.id).select("id").single();if(error){setError(userErrorMessage(error, "Não foi possível atualizar o pagamento da despesa. Tente novamente."));return;}setPendingPayment(undefined);setNotice(paid?"Conta marcada como paga.":"Conta reaberta.");setRevision(value=>value+1);}catch{setError("Não foi possível verificar se a conta foi atualizada.");}finally{setBusy(false);}
  }
  return <section className="vt-management finance-report catalog-finance">
  <header><div><h2>Financeiro do catálogo</h2><p>Somente vendas realizadas entram no faturamento.</p></div><button type="button" onClick={()=>{setEditing(undefined);setError("");setOpen(true);}}>Nova despesa</button></header>

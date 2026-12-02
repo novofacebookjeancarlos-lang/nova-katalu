@@ -1,3 +1,4 @@
+import { UserError } from "../user-errors.ts";
 import { Unzip, UnzipInflate } from "fflate";
 import { maxImageBytes, matchesImageSignature } from "../image-types.ts";
 import { parseManifest } from "./manifest.ts";
@@ -11,13 +12,13 @@ const normalizedPath = (path: string) => {
   const normalized = path.replaceAll("\\", "/").replace(/^\.\//, "");
   if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized) || normalized.includes("\0") ||
       normalized.split("/").some(part => part === ".." || part === ".")) {
-    throw new Error("Caminho inválido no ZIP.");
+    throw new UserError("O ZIP contém um nome ou caminho de arquivo inválido. Gere o backup novamente.");
   }
   return normalized;
 };
 
 export async function readBackup(file: File) {
-  if (!file.size || file.size > maxArchive) throw new Error("Use um backup de até 25 MB.");
+  if (!file.size || file.size > maxArchive) throw new UserError("Use um backup de até 25 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer());
   const entries = new Map<string, Uint8Array>();
   if (/\.zip$/i.test(file.name)) {
@@ -25,11 +26,11 @@ export async function readBackup(file: File) {
     let expanded = 0;
     let count = 0;
     const unzip = new Unzip(entry => {
-      if (++count > 800) throw new Error("O ZIP contém mais de 800 arquivos.");
+      if (++count > 800) throw new UserError("O ZIP contém mais de 800 arquivos.");
       const path = normalizedPath(entry.name);
       const extension = path.split(".").at(-1)?.toLowerCase() ?? "";
       if (!manifests.includes(path.split("/").at(-1) ?? "") && !Object.hasOwn(mimeTypes, extension)) return;
-      if (paths.has(path)) throw new Error("O ZIP contém nomes de arquivo repetidos.");
+      if (paths.has(path)) throw new UserError("O ZIP contém nomes de arquivo repetidos.");
       paths.add(path);
       let size = 0;
       const chunks: Uint8Array[] = [];
@@ -37,7 +38,7 @@ export async function readBackup(file: File) {
         if (error) throw error;
         size += data.length;
         expanded += data.length;
-        if (size > maxImageBytes || expanded > maxExpanded) throw new Error("O conteúdo extraído ultrapassa o limite do importador.");
+        if (size > maxImageBytes || expanded > maxExpanded) throw new UserError("O conteúdo extraído ultrapassa o limite do importador.");
         chunks.push(data);
         if (final) {
           const output = new Uint8Array(size);
@@ -54,7 +55,7 @@ export async function readBackup(file: File) {
     entries.set("catalogo.json", bytes);
   }
   const catalogs = [...entries].filter(([path]) => manifests.includes(path.split("/").at(-1) ?? ""));
-  if (catalogs.length !== 1) throw new Error("O backup precisa conter um único catalogo.json.");
+  if (catalogs.length !== 1) throw new UserError("O backup precisa conter um único catalogo.json.");
   const manifest = parseManifest(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(catalogs[0][1])));
   const photos = new Map<string, File>();
   const references = [...manifest.categoryPhotos.map(category => category.photo), ...manifest.products.flatMap(product => [...product.photos, ...product.variants.map(variant => variant.photo).filter(Boolean)])];
@@ -64,9 +65,9 @@ export async function readBackup(file: File) {
     const extension = path.split(".").at(-1)?.toLowerCase() as keyof typeof mimeTypes;
     const data = entries.get(matches[0]);
     if (matches.length !== 1 || !data?.length || !Object.hasOwn(mimeTypes, extension)) {
-      throw new Error(`Foto ausente ou ambígua no ZIP: ${reference}`);
+      throw new UserError(`O ZIP não contém uma única foto correspondente a ${reference}`);
     }
-    if (!matchesImageSignature(mimeTypes[extension], data)) throw new Error(`Formato de foto inválido: ${reference}`);
+    if (!matchesImageSignature(mimeTypes[extension], data)) throw new UserError(`Confira o formato da foto ${reference}`);
     photos.set(reference, new File([new Uint8Array(data)], path.split("/").at(-1) ?? "foto", { type: mimeTypes[extension] }));
   }
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
