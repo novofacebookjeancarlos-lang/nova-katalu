@@ -158,7 +158,7 @@ async function ready() {
         assert.equal(await segments.getByRole("listitem").filter({ hasText: "Móveis planejados" }).count(), 1);
         await page.getByRole("button", { name: "Pausar animações" }).click();
         assert.equal(await segments.locator(".kl-segment-track").evaluate(e => getComputedStyle(e).animationPlayState), "paused");
-        assert.equal(await page.locator(".kl-desktop").evaluate(e => getComputedStyle(e).animationPlayState), "paused");
+        assert.equal(await page.locator(".kl-desktop").evaluate(e => getComputedStyle(e).animationName), "none");
         await page.addScriptTag({ content: axe.source });
         assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({
           id: item.id, targets: item.nodes.map(node => node.target)
