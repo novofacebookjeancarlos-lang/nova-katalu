@@ -1,3 +1,5 @@
+import {prepareAction} from "./actions.server";
+import {merchantContext} from "./context.server";
 import {publishGeneratedImage} from "./apply-image.server";
 import {aiControl} from "./control.server";
 import {topupStart,topupStatus} from "./topups.server";
@@ -7,7 +9,7 @@ import {mediaStore} from "../../lib/r2.server";
 import {requestSchema,uuid, type WorkspaceState} from "./contracts";
 import {aiAvailable,askAssistant,generateImage} from "./provider.server";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
-const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente."};
+const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Registro ou destino indisponível.",AI_STALE:"O registro mudou depois da proposta. Peça uma nova confirmação.",AI_STOCK:"Estoque insuficiente ou quantidade inválida.",AI_ORDER:"Pedido indisponível para essa operação.",AI_PROMO_PRICE:"O novo preço é incompatível com a promoção atual.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente."};
 async function access(request:Request,shop:string){
  const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
  if(!token)return;
@@ -19,9 +21,9 @@ async function access(request:Request,shop:string){
  const {data:paid,error:paidError}=await db.rpc("merchant_paid_access",{shop});
  if(paidError||paid!==true)return;
  const admin=adminDb();
- const {data:store,error:storeError}=await admin.from("stores").select("id,owner_id,draft,suspended_at,onboarding_step").eq("id",shop).eq("owner_id",user.id).maybeSingle();
+ const {data:store,error:storeError}=await admin.from("stores").select("id,owner_id,draft,suspended_at,onboarding_step,sales_mode").eq("id",shop).eq("owner_id",user.id).maybeSingle();
  if(storeError||!store||store.suspended_at||store.onboarding_step<6)return;
- return {admin,store,actor:user.id};
+ return {admin,store,actor:user.id,scoped:db};
 }
 type Access=NonNullable<Awaited<ReturnType<typeof access>>>;
 async function state({admin,store}:Access):Promise<WorkspaceState>{
@@ -56,7 +58,7 @@ export async function aiPost(request:Request){
   if(!parsed.success)return response({message:"Solicitação inválida."},400);
   const input=parsed.data;const scope=await access(request,input.shop);
   if(!scope)return response({message:errors.AI_ACCESS},403);
-  const {admin,store,actor}=scope;
+  const {admin,store,actor,scoped}=scope;
   // Safe rollout: preview works before the optional migration and provider credentials.
   if(input.op==="state"){
    try{return response(await state(scope));}catch(e){if(!aiAvailable())return response({enabled:false,balance_cents:0,images_left:0,text_left:0,turns:[]});throw e;}
@@ -70,8 +72,8 @@ export async function aiPost(request:Request){
    try{await publishGeneratedImage(admin,store.id,actor,input.id,input.target);return response(await state(scope));}catch(e){return response({message:e instanceof Error?errors[e.message]??"Não foi possível aplicar a imagem.": "Não foi possível aplicar a imagem."},409);}
   }
   if(input.op==="confirm"){
-   const {error}=await admin.rpc("ai_apply_creation",{shop:store.id,actor,req:input.id});
-   if(error)return response({message:errors[error.message]??"Não foi possível cadastrar. Confira os dados ou se o nome já existe."},409);
+   const {error}=await admin.rpc("ai_confirm_turn",{shop:store.id,actor,req:input.id});
+   if(error)return response({message:errors[error.message]??"Não foi possível confirmar a alteração. Confira os dados antes de tentar novamente."},409);
    return response(await state(scope));
   }
   const {data:claim,error}=await admin.rpc("ai_reserve",{shop:store.id,actor,req:input.id,convo:input.conversation,channel:input.mode,goal:input.purpose,content:input.prompt});
@@ -84,19 +86,20 @@ export async function aiPost(request:Request){
     const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand);
     result={...generated,proposal:null};
    }else{
-    const [categories,products,history]=await Promise.all([
-     admin.from("categories").select("name").eq("store_id",store.id).order("name").limit(100),
-     admin.from("products").select("name,price_cents,visible").eq("store_id",store.id).order("name").limit(50),
+    const [context,history]=await Promise.all([
+     merchantContext(admin,scoped,store.id,store.sales_mode??"catalog",input.prompt),
      admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(8)
     ]);
-    if(categories.error||products.error||history.error)throw new Error("AI_DB");
-    const answer=await askAssistant({prompt:input.prompt,context:{brand,categories:categories.data,products:products.data},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))});
-    result={...answer,key:null};
+    if(history.error)throw Error("AI_DB");
+    const answer=await askAssistant({prompt:input.prompt,context:{brand,...context},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))});
+    const proposal=await prepareAction(admin,store.id,answer.proposal);
+    result={...answer,proposal,key:null};
    }
-  }catch{
+  }catch(cause){
    const {error:failure}=await admin.rpc("ai_finish",{shop:store.id,req:input.id,ok:false,answer:null,plan:null,object_key:null,model_name:null,model_usage:null});
    if(failure)return response({message:"Solicitação em conciliação. Não tente gerar novamente."},503);
-   return response({message:"Não foi possível concluir. A reserva foi liberada."},502);
+   const msg=cause instanceof Error?errors[cause.message]:undefined;
+   return response({message:msg??"Não foi possível concluir. A reserva foi liberada."},502);
   }
   // Não estornar se o provedor concluiu mas o resultado da gravação ficou incerto.
   const {error:finishError}=await admin.rpc("ai_finish",{shop:store.id,req:input.id,ok:true,answer:result.reply,plan:result.proposal,object_key:result.key,model_name:result.model,model_usage:result.usage});

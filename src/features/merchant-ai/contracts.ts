@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {extraActions,parseExtraAction,type ActionInput,type PreparedAction} from "./actions.ts";
 export const uuid=z.string().uuid();
 export const modeSchema=z.enum(["assistant","studio"]);
 export const purposeSchema=z.enum(["chat","banner","category","product"]);
@@ -9,16 +10,19 @@ const name=z.string().trim().min(1).max(120);
 const variant=z.object({label:name,stock:z.number().int().min(0).max(1000000),price_cents:money.nullable(),color:z.string().max(40).nullable(),size:z.string().max(40).nullable()}).strict();
 export const modelReply=z.object({
  reply:z.string().min(1).max(10000),
- action:z.enum(["none","create_category","create_product"]),
+ action:z.enum(["none","create_category","create_product",...extraActions]),
  name:name.nullable(),description:z.string().max(3000).nullable(),price_cents:money.nullable(),
- category:z.string().max(100).nullable(),variants:z.array(variant).max(30)
+ category:z.string().max(100).nullable(),variants:z.array(variant).max(30),
+ target_id:uuid.nullable().optional(),visible:z.boolean().nullable().optional(),stock_delta:z.number().int().nullable().optional(),reason:z.string().max(160).nullable().optional()
 }).strict();
-export type Proposal=
+export type CreationProposal=
  | {action:"create_category";name:string}
  | {action:"create_product";name:string;description:string;category:string|null;price_cents:number;variants:{label:string;stock:number;price_cents:number|null;attributes:Record<string,string>}[]};
-export function parseProposal(raw:unknown):{reply:string;proposal:Proposal|null} {
+export type Proposal=CreationProposal|PreparedAction;
+export function parseProposal(raw:unknown):{reply:string;proposal:CreationProposal|ActionInput|null} {
  const r=modelReply.parse(raw);
  if(r.action==="none")return {reply:r.reply,proposal:null};
+ if(r.action!=="create_category"&&r.action!=="create_product")return {reply:r.reply,proposal:parseExtraAction(r)};
  if(!r.name)throw new Error("Invalid proposal");
  if(r.action==="create_category"){
    if(r.name.length>100)throw new Error("Invalid category");
