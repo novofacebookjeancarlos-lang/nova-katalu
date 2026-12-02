@@ -7,25 +7,24 @@ export type PlatformMetrics = {
   stores_total: number; subscriptions_active: number;
   paid_revenue_30d_cents: number; paid_charges_30d: number;
 };
-export type ControlData = { stores: Store[]; charges: Charge[]; events: AuditEvent[]; metrics: PlatformMetrics };
+export type ControlData = { stores: Store[]; events: AuditEvent[]; metrics: PlatformMetrics };
 
 export async function loadControlData(db: SupabaseClient): Promise<ControlData | null> {
   const role = await db.rpc("is_platform_admin");
   if (role.error) throw role.error;
   if (role.data !== true) return null;
 
-  const [stores, charges, events, metricResult] = await Promise.all([
+  const [stores, events, metricResult] = await Promise.all([
     db.rpc("control_stores"),
-    db.rpc("control_charges"),
     db.from("admin_events").select("id,store_id,actor_id,action,reason,occurred_at").order("occurred_at", { ascending: false }).limit(100),
     db.rpc("control_metrics"),
   ]);
 
-  const error = stores.error ?? charges.error ?? events.error ?? metricResult.error;
+  const error = stores.error ?? events.error ?? metricResult.error;
   if (error) throw error;
   const metrics = metricResult.data?.[0] as PlatformMetrics | undefined;
   if (!metrics) throw new Error("Métricas administrativas indisponíveis.");
-  return { stores: stores.data ?? [], charges: charges.data ?? [], events: events.data ?? [], metrics };
+  return { stores: stores.data ?? [], events: events.data ?? [], metrics };
 }
 
 export async function setSuspension(db: SupabaseClient, store: Store, reason: string) {

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Dialog } from "../../ui/vitrina/dialog";
 import type { Store } from "./repository";
 import { Registry } from "./views";
+import { detailHref } from "./insights";
 
 function statusOf(store: Store) {
   return store.suspended_at ? "suspended" : store.subscription ?? "pending";
@@ -20,7 +21,6 @@ export function StoreRegistry({ stores, changeStatus }: {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [target, setTarget] = useState<Store>();
-  const [details, setDetails] = useState<Store>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const needle = search.trim().toLocaleLowerCase("pt-BR");
@@ -57,22 +57,11 @@ export function StoreRegistry({ stores, changeStatus }: {
         id: store.id, cells: [store.slug, store.email, <span className="control-badge" data-status={statusOf(store)}>{labelOf(store)}</span>,
           planLabels[store.subscription ?? "pending"] ?? (store.subscription || "Pendente"), due(store.paid_until),
           <div className="control-row-actions">
-            <button type="button" className="control-secondary" aria-label={`Ver detalhes de ${store.slug}`}
-              onClick={() => setDetails(store)}>Detalhes</button>
+            <a className="control-secondary" href={detailHref(store.slug)} aria-label={`Ver detalhes de ${store.slug}`}>Detalhes</a>
             <button type="button" className="control-secondary" aria-label={`${store.suspended_at ? "Reativar" : "Suspender"} ${store.slug}`}
               onClick={() => { setError(""); setTarget(store); }}>{store.suspended_at ? "Reativar" : "Suspender"}</button>
           </div>],
       }))} />
-    {details && <Dialog title={`Detalhes de ${details.slug}`} onClose={() => setDetails(undefined)}>
-      <dl className="control-detail-list">
-        <div><dt>Identificação da loja</dt><dd>{details.slug}</dd></div>
-        <div><dt>Proprietário</dt><dd>{details.email}</dd></div>
-        <div><dt>Estado atual</dt><dd>{labelOf(details)}</dd></div>
-        <div><dt>Assinatura</dt><dd>{planLabels[details.subscription ?? "pending"] ?? details.subscription ?? "Pendente"}</dd></div>
-        <div><dt>Vencimento registrado</dt><dd>{due(details.paid_until)}</dd></div>
-      </dl>
-      <footer><button type="button" className="control-secondary" onClick={() => setDetails(undefined)}>Fechar</button></footer>
-    </Dialog>}
     {target && <Dialog title={target.suspended_at ? "Reativar loja" : "Suspender loja"} busy={busy} onClose={() => setTarget(undefined)}>
       <form onSubmit={submit}>
         <p>Loja <strong>{target.slug}</strong>. O motivo será registrado no histórico administrativo.</p>

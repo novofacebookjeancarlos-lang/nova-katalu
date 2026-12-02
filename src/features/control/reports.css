@@ -1,0 +1,11 @@
+.control-report { display: grid; gap: 1.25rem; margin-bottom: 1.5rem; }
+.control-report section { min-width: 0; }
+.control-report h2, .control-report h3 { margin: 0 0 .75rem; }
+.control-report-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.control-report-heading h2 { margin-bottom: .25rem; }
+.control-report-heading p { margin: 0; overflow-wrap: anywhere; }
+.control-report-summary { padding: 1rem; }
+.control-report-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
+.control-report .control-filters { align-items: end; }
+.control-report button[aria-pressed="true"] { border-color: var(--ctrl-action); color: var(--ctrl-action); }
+.control-report .kd-metrics[data-columns="4"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }

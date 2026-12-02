@@ -2,21 +2,21 @@ import { Activity, CreditCard, Store, ShieldCheck } from "lucide-react";
 import { Metric, EmptyState } from "../../ui/vitrina/dashboard";
 import { useState, type ReactNode } from "react";
 import { money } from "../../lib/brand";
-import type { ControlData } from "./repository";
+import type { Charge, ControlData } from "./repository";
 
-export function Registry({ rows, columns, empty }: {
-  rows: { id: string; cells: ReactNode[] }[]; columns: string[]; empty: string;
+export function Registry({ rows, columns, empty, pageSize = 15 }: {
+  rows: { id: string; cells: ReactNode[] }[]; columns: string[]; empty: string; pageSize?: number;
 }) {
   const [page, setPage] = useState(1);
-  const pages = Math.max(1, Math.ceil(rows.length / 15));
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const current = Math.min(page, pages);
-  const visible = rows.slice((current - 1) * 15, current * 15);
+  const visible = rows.slice((current - 1) * pageSize, current * pageSize);
   if (!rows.length) return <div className="kd-panel"><EmptyState title={empty} description="Os registros disponíveis aparecerão nesta área."/></div>;
   return <div className="control-table-wrap"><table className="control-table" role="table">
     <thead role="rowgroup"><tr role="row">{columns.map(column => <th role="columnheader" scope="col" key={column}>{column}</th>)}</tr></thead>
     <tbody role="rowgroup">{visible.map(({ id, cells }) => <tr role="row" key={id}>{cells.map((cell, index) =>
       index === 0 ? <th role="rowheader" scope="row" key={columns[index]}>{cell}</th> : <td role="cell" key={columns[index]}><span aria-hidden="true" className="control-cell-label">{columns[index]}</span><span>{cell}</span></td>)}</tr>)}</tbody>
-  </table>{pages > 1 && <nav className="vt-pagination" aria-label="Paginação dos registros"><small>{(current - 1) * 15 + 1}–{Math.min(current * 15, rows.length)} de {rows.length}</small><button type="button" disabled={current === 1} onClick={() => setPage(current - 1)}>Anterior</button><span>{current} / {pages}</span><button type="button" disabled={current === pages} onClick={() => setPage(current + 1)}>Próxima</button></nav>}</div>;
+  </table>{pages > 1 && <nav className="vt-pagination" aria-label="Paginação dos registros"><small>{(current - 1) * pageSize + 1}–{Math.min(current * pageSize, rows.length)} de {rows.length}</small><button type="button" disabled={current === 1} onClick={() => setPage(current - 1)}>Anterior</button><span>{current} / {pages}</span><button type="button" disabled={current === pages} onClick={() => setPage(current + 1)}>Próxima</button></nav>}</div>;
 }
 
 export function Overview({ stores, metrics, events }: ControlData) {
@@ -34,11 +34,11 @@ export function Overview({ stores, metrics, events }: ControlData) {
 
 const timestamp = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "UTC" });
-const chargeLabels: Record<string, string> = { paid: "Paga", pending: "Pendente", overdue: "Vencida", refunded: "Estornada" };
+const chargeLabels: Record<string, string> = { paid: "Paga", pending: "Pendente", overdue: "Vencida", late: "Vencida", refunded: "Estornada", reversed: "Estornada", canceled: "Cancelada" };
 const eventLabels: Record<string, string> = { suspended: "Suspensão", reactivated: "Reativação" };
 const storeNames = (stores: ControlData["stores"]) => new Map(stores.map(store => [store.id, store.slug]));
 
-export function Charges({ stores, charges }: Pick<ControlData, "stores" | "charges">) {
+export function Charges({ stores, charges }: { stores: ControlData["stores"]; charges: Charge[] }) {
   const names = storeNames(stores);
   return <Registry columns={["Vencimento", "Loja", "Situação", "Valor"]} empty="Nenhuma cobrança registrada."
     rows={charges.map(charge => ({ id: charge.provider_payment_id,

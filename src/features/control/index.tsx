@@ -1,36 +1,41 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Activity, LogOut, CreditCard, LayoutDashboard, Palette, ShieldCheck, Store as StoreIcon } from "lucide-react";
+import { Activity, LogOut, CreditCard, BarChart3, LayoutDashboard, Palette, ShieldCheck, Store as StoreIcon } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { BrandLink } from "../../components/brand-link";
 import { loadControlData, setSuspension, type ControlData, type Store } from "./repository";
 import { StoreRegistry } from "./stores";
-import { Charges, History, Overview } from "./views";
+import { History, Overview } from "./views";
 import { DesignSystem } from "./design-system";
 import { ControlLogin } from "./login";
 import { ControlCode } from "./access-code";
+import { PlatformInsights } from "./insights";
+import { Finance } from "./finance";
+import { StoreDetail } from "./store-detail";
 import "./control.css";
+import "./reports.css";
 import { AdminShell } from "../../ui/vitrina/admin-shell";
 
 export const controlSections = {
   resumo: { title: "Visão geral", icon: LayoutDashboard },
   lojas: { title: "Lojas e proprietários", icon: StoreIcon },
-  cobrancas: { title: "Cobranças", icon: CreditCard },
+  uso: { title: "Uso da plataforma", icon: BarChart3 },
+  cobrancas: { title: "Financeiro", icon: CreditCard },
   auditoria: { title: "Histórico administrativo", icon: Activity },
   componentes: { title: "Biblioteca de interface", icon: Palette },
 };
 
 export type ControlSection = keyof typeof controlSections;
 
-export function Control({ section }: { section: ControlSection }) {
+export function Control({ section, storeSlug }: { section: ControlSection; storeSlug?: string }) {
   const { db, session } = useSession();
   if (!db) return <main className="control-gate"><BrandLink /><h1>Banco indisponível</h1></main>;
   if (session === undefined) return <main className="control-gate"><BrandLink /><p role="status">Carregando sessão…</p></main>;
   if (!session) return <ControlLogin db={db} />;
-  return <AdminWorkspace key={session.user.id} db={db} section={section} />;
+  return <AdminWorkspace key={session.user.id} db={db} section={section} storeSlug={storeSlug} />;
 }
 
-function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlSection }) {
+function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; section: ControlSection; storeSlug?: string }) {
   const [data, setData] = useState<ControlData | null>();
   const [notice, setNotice] = useState("");
   const [failed, setFailed] = useState(false);
@@ -74,7 +79,7 @@ function AdminWorkspace({ db, section }: { db: SupabaseClient; section: ControlS
 
   return <AdminShell kind="control" title={controlSections[section].title} navigation={<nav aria-label="Áreas administrativas"><div className="ka-group"><span className="ka-label">Administração</span>{(Object.entries(controlSections) as [ControlSection,(typeof controlSections)[ControlSection]][]).map(([id,{title,icon:Icon}])=><a href={id==="resumo"?"/control":"/control?secao="+id} key={id} aria-current={section===id?"page":undefined} aria-label={title} title={title}><Icon aria-hidden="true"/><span className="ka-text">{title}</span></a>)}</div></nav>}
  account={<nav aria-label="Conta administrativa"><a href="/control" aria-label="Sair do Control" onClick={event=>{event.preventDefault();void db.auth.signOut({ scope: "local" }).then(()=>window.location.replace("/control"));}}><LogOut aria-hidden="true"/><span className="ka-text">Sair do Control</span></a></nav>}>
- <div className="control-main"><header className="control-topbar"><div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div><span><ShieldCheck size={17} aria-hidden="true"/> Acesso administrativo</span></header><div className="control-stage"><p role="status" className="control-notice">{notice}</p>{section==="resumo"&&<Overview {...data}/>} {section==="lojas"&&<StoreRegistry stores={data.stores} changeStatus={changeStatus}/>} {section==="cobrancas"&&<Charges {...data}/>} {section==="auditoria"&&<History {...data}/>} {section==="componentes"&&<DesignSystem/>}</div></div></AdminShell>;
+ <div className="control-main"><header className="control-topbar"><div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div><span><ShieldCheck size={17} aria-hidden="true"/> Acesso administrativo</span></header><div className="control-stage"><p role="status" className="control-notice">{notice}</p>{section==="resumo"&&<><PlatformInsights db={db} overview/><Overview {...data}/></>} {section==="lojas"&&(storeSlug ? <StoreDetail key={storeSlug} db={db} slug={storeSlug}/> : <StoreRegistry stores={data.stores} changeStatus={changeStatus}/>)} {section==="uso"&&<PlatformInsights db={db}/>} {section==="cobrancas"&&<Finance db={db}/>} {section==="auditoria"&&<History {...data}/>} {section==="componentes"&&<DesignSystem/>}</div></div></AdminShell>;
 }
 
 function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
