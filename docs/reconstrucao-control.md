@@ -30,3 +30,6 @@ Testes automatizados, build e Playwright de pedidos nas seis larguras passaram. 
 
 ## Resultado da rodada 46960494349
 TypeScript, arquitetura, build, testes automatizados, segredos, pedidos em seis larguras e suíte Control passaram. Playwright confirmou Control em 1440, 1920, 768 e 390 px: navegação, busca, suspensão simulada, auditoria e acesso negado. A suíte geral parou no seletor desatualizado da loja virtual (esperava Faturamento, componente usa Vendas confirmadas). Ajuste mantém as verificações de valor e canal. Homologação não publicada por causa desse bloqueio; nova rodada necessária. Evidências: https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/46960494349/artifacts/15647069198.
+
+## Resultado da rodada 46961801057
+Novamente aprovados TypeScript, arquitetura, testes automatizados, build, pedidos e Control nas quatro resoluções. A suíte geral passou pelo financeiro nos dois modos e parou na prévia: procurava uma área inexistente chamada Categorias de calçados numa fixture sem categoria. Agora verifica explicitamente o layout sneakers, modo desktop, preservação do produto real e ausência de categorias não cadastradas. Mantidos os demais testes e gate de publicação. Nova rodada pendente.

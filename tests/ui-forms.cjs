@@ -389,7 +389,11 @@ async function ready() {
       await layout.getByRole("radio", { name: "Tênis", exact: true }).check();
       assert.equal(await layout.getByRole("link", { name: "Ver demo de Tênis" }).getAttribute("href"), "/loja/~sneakers");
       await preview.getByRole("button", { name: "Desktop" }).click();
-      await preview.getByRole("complementary", { name: "Categorias de calçados" }).waitFor({ state: "attached" });
+      const sneakerPreview=preview.locator('[data-storefront="sneakers"]');
+      await sneakerPreview.waitFor();
+      assert.equal(await preview.locator(".appearance-preview-window").getAttribute("data-view"),"desktop");
+      await sneakerPreview.getByText("Vaso",{exact:true}).waitFor();
+      assert.equal(await sneakerPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
       await preview.getByRole("heading", { name: "Nova vitrine", exact: true }).waitFor();
       await page.addScriptTag({ content: axe.source });
