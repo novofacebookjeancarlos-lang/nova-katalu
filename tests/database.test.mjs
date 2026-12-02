@@ -283,10 +283,13 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.exec("reset role; update platform_billing_environment set environment='production',switched_at=now()");
   await db.exec("set role anon");
   assert.equal((await read()).rows[0].catalog,null,"assinatura Sandbox não serve como pagamento real");
-  await db.exec("reset role");
-  await db.query("update subscriptions set provider_environment='production' where store_id=$1",[shop]);
-  await db.exec("set role anon");
-  assert.notEqual((await read()).rows[0].catalog,null,"assinatura conferida em Produção volta a liberar a vitrine");
+  await db.exec("reset role; set role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  await db.query("select set_config('request.jwt.claim.aal','aal2',false)");
+  assert.deepEqual((await getMetrics()).rows,[{ stores_total: 2, active: 0, revenue: 0 }],
+    "receita falsa e vigência do Sandbox não podem compor o Control comercial");
+  assert.deepEqual((await db.query("select * from control_charges()")).rows,[],
+    "mensalidades simuladas desaparecem da listagem de cobranças reais");
   await db.exec("reset role");
   await db.close();
 });
