@@ -1,7 +1,7 @@
 import { asaas, type Charge } from "../../lib/asaas.server.ts";
 import { pixExpiresAt, type PixPayment } from "./pix-payment.ts";
 
-export async function loadPixPayment(id: string | undefined, subscription: string): Promise<PixPayment> {
+export async function loadPixPayment(id: string | undefined, subscription: string, expectedCents?: number): Promise<PixPayment> {
   if (!id || !/^pay_[a-zA-Z0-9_]+$/.test(id)) throw new Error("Cobrança inválida.");
   const charge = await asaas<Charge>(`/payments/${id}`);
   const { value, dueDate, billingType, status } = charge;
@@ -9,6 +9,7 @@ export async function loadPixPayment(id: string | undefined, subscription: strin
   if (charge.id !== id || charge.subscription !== subscription || billingType !== "PIX" ||
       (status !== "PENDING" && status !== "OVERDUE") ||
       !Number.isSafeInteger(amountCents) || amountCents <= 0 ||
+      (expectedCents !== undefined && amountCents !== expectedCents) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
     throw new Error("Cobrança Pix indisponível.");
   }

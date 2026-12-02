@@ -12,16 +12,29 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   const [stores, setStores] = useState<Shop[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [message, setMessage] = useState("");
+  const [paidAccess, setPaidAccess] = useState(false);
   const load = useCallback(async () => {
     const [shopList, billing] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until")]);
+    // A confirmação de pagamento é verificada no Postgres protegido, nunca
+    // inferida de um status no navegador ou de uma URL do Asaas.
+    const firstStore = shopList.data?.[0];
+    let entitled = false;
+    let accessError: string | null = null;
+    if (firstStore && !shopList.error) {
+      const grant = await db.rpc("merchant_paid_access", { shop: firstStore.id });
+      entitled = !grant.error && grant.data === true;
+      accessError = grant.error?.message ?? null;
+    }
+    setPaidAccess(entitled);
     setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []);
+    if (accessError) setMessage("Não foi possível confirmar a assinatura com o servidor.");
     if (shopList.error ?? billing.error) setMessage((shopList.error ?? billing.error)?.message ?? "");
     setLoading(false);
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);
   const store = stores[0];
   const subscription = subscriptions.find(item => item.store_id === store?.id);
-  const active = !store?.suspended_at && subscriptionAllowsAccess(subscription);
+  const active = !store?.suspended_at && paidAccess && subscriptionAllowsAccess(subscription);
   const ready = active && store?.onboarding_step === 7;
   // O rascunho do catálogo é configurado antes da assinatura. Publicação
   // continua condicionada ao pagamento confirmado no banco.

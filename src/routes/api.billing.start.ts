@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { adminDb, asaas, type Charge } from "../lib/asaas.server";
+import { adminDb, asaas, asaasEnvironment, type Charge } from "../lib/asaas.server";
 import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
 import { validBillingIdentity } from "../features/platform-subscription/billing-document";
 import { findRenewalInvoice } from "../features/platform-subscription/plan-account";
 import { loadPixPayment } from "../features/platform-subscription/pix-payment.server";
 import type { PixPayment } from "../features/platform-subscription/pix-payment";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
+import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 
 type RemoteSubscription = { id: string; customer: string; externalReference: string };
 const respond = (status: number, message: string, pix?: PixPayment) => Response.json({ message, pix }, { status, headers: { "Cache-Control": "no-store" } });
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/api/billing/start")({
       const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
       if (!token) return respond(401, "Entre para continuar.");
       const db = adminDb();
+      const environment = asaasEnvironment();
+      await assertBillingEnvironment(db,environment);
       const { data: session } = await db.auth.getUser(token);
       if (!session.user) return respond(401, "Entre para continuar.");
       if (!session.user.email || !session.user.email_confirmed_at)
@@ -42,6 +45,20 @@ export const Route = createFileRoute("/api/billing/start")({
       const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).single();
       if (readError) throw readError;
       if (local.canceled_at) return respond(409, "Assinatura cancelada. A reativação ainda exige operação assistida.");
+      if (local.provider_environment !== environment) {
+        // Migração de ambiente só para contas sem vínculo financeiro iniciado.
+        if (local.provider_id || local.customer_ref || local.paid_until ||
+            local.creating_since || local.customer_creating_since || local.status !== "pending")
+          return respond(409, "Assinatura de outro ambiente financeiro. Regularize antes de cobrar.");
+        const { data: moved, error: switchError } = await db.from("subscriptions")
+          .update({ provider_environment: environment })
+          .eq("store_id",shop.id).eq("provider_environment",local.provider_environment)
+          .is("provider_id",null).is("customer_ref",null).is("paid_until",null)
+          .eq("status","pending").select("provider_environment").maybeSingle();
+        if (switchError || !moved)
+          return respond(409, "Mudança de ambiente financeiro requer conciliação.");
+        local.provider_environment = moved.provider_environment;
+      }
       if (local.monthly_cents !== cents) {
         if (local.provider_id || local.paid_until || local.status !== "pending")
           return respond(409, "Preço da assinatura divergente. Conciliação necessária antes de cobrar.");
@@ -83,7 +100,7 @@ export const Route = createFileRoute("/api/billing/start")({
         throw new Error("Cobrança de outra assinatura.");
       const payment = findRenewalInvoice(payments.data);
       if (!payment) return respond(200, "Assinatura localizada. Consulte a mensalidade para verificar a cobrança.");
-      return respond(200, "", await loadPixPayment(payment.id, provider));
+      return respond(200, "", await loadPixPayment(payment.id, provider, local.monthly_cents));
     } catch (cause) {
       if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas.")
         return respond(422, cause.message);

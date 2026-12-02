@@ -8,6 +8,7 @@ export type PlanOption = {
 export type SubscriptionSummary = {
   status: "pending" | "active" | "late" | "suspended" | "canceled";
   paidUntil: string | null; monthlyCents: number; hasProvider: boolean;
+  environmentMismatch?: boolean;
 };
 export type ChargeSummary = {
   dueOn: string; status: "pending" | "late" | "paid" | "reversed" | "canceled"; amountCents: number;
@@ -31,6 +32,7 @@ export function formatBillingDate(date: string | null): string {
 }
 export function subscriptionLabel(sub: SubscriptionSummary | null, now: Date = new Date()) {
   if (!sub) return "Não contratado";
+  if (sub.environmentMismatch) return "Revisão necessária";
   if (sub.status === "canceled") return "Cancelado";
   if (sub.status === "suspended") return "Suspenso";
   if (sub.status === "late") return "Em atraso";
@@ -39,10 +41,10 @@ export function subscriptionLabel(sub: SubscriptionSummary | null, now: Date = n
 }
 export function canChoosePlan(overview: BillingOverview): boolean {
   const shop = overview.store, sub = overview.subscription;
-  return !!shop && shop.onboardingStep <= 6 &&
+  return !!shop && !sub?.environmentMismatch && shop.onboardingStep <= 6 &&
     (!sub || (sub.status === "pending" && !sub.hasProvider && !sub.paidUntil));
 }
-export type RemoteInvoice = { id?: string; status: string; dueDate: string; subscription?: string };
+export type RemoteInvoice = { id?: string; status: string; dueDate: string; invoiceUrl?: string; subscription?: string };
 /** Use an existing pending/overdue Asaas invoice. Never create a second charge to 'renew'. */
 export function findRenewalInvoice(payments: RemoteInvoice[]) {
   return payments.filter(payment =>
@@ -50,4 +52,13 @@ export function findRenewalInvoice(payments: RemoteInvoice[]) {
     typeof payment.dueDate === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(payment.dueDate)
   ).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0] ?? null;
+}
+export function safeAsaasInvoiceUrl(candidate: unknown, environment: "sandbox" | "production" = "sandbox"): string | null {
+  if (typeof candidate !== "string" || candidate.length > 2048) return null;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    if (url.port || url.hostname !== (environment === "production" ? "www.asaas.com" : "sandbox.asaas.com")) return null;
+    return url.toString();
+  } catch { return null; }
 }

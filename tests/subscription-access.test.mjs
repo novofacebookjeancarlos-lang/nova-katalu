@@ -15,3 +15,4 @@ test("vigência da assinatura usa data inclusiva de São Paulo, não UTC do nave
   assert.equal(subscriptionAllowsAccess({ ...paid, paid_until: null }, lastHour), false);
   assert.equal(subscriptionAllowsAccess(null, lastHour), false);
 });
+

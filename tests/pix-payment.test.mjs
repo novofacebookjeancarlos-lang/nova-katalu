@@ -21,6 +21,7 @@ test("checkout Pix consulta a cobrança oficial e só exibe QR aberto da própri
   try {
     await assert.rejects(() => loadPixPayment("pay_one", "sub_other"));
     assert.deepEqual(calls, ["/v3/payments/pay_one"]);
+    await assert.rejects(() => loadPixPayment("pay_one", "sub_owner", 3990), /Cobrança/);
     assert.deepEqual(await loadPixPayment("pay_one", "sub_owner"), {
       ...code, id: "pay_one", amountCents: 2990, dueOn: "2099-01-01",
     });

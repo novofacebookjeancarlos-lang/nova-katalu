@@ -16,7 +16,7 @@ export async function loadControlData(db: SupabaseClient): Promise<ControlData |
 
   const [stores, charges, events, metricResult] = await Promise.all([
     db.rpc("control_stores"),
-    db.from("billing_charges").select("provider_payment_id,store_id,amount_cents,status,due_on").order("due_on", { ascending: false }).limit(200),
+    db.rpc("control_charges"),
     db.from("admin_events").select("id,store_id,actor_id,action,reason,occurred_at").order("occurred_at", { ascending: false }).limit(100),
     db.rpc("control_metrics"),
   ]);

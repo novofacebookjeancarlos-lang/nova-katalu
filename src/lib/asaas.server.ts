@@ -1,22 +1,43 @@
 import { createClient } from "@supabase/supabase-js";
+import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
 
-export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string };
+export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string };
 export function adminDb() {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Banco da Use Link indisponível.");
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-export function asaasSandbox() {
-  return !process.env.ASAAS_PRODUCTION_KEY;
+export type AsaasEnvironment = "sandbox" | "production";
+export function asaasEnvironment(env: NodeJS.ProcessEnv = process.env): AsaasEnvironment {
+  // A chave real já configurada no Worker é a origem da operação comercial.
+  // Uma configuração contraditória nunca muda silenciosamente para Sandbox.
+  const mode = env.ASAAS_MODE ?? (env.ASAAS_PRODUCTION_KEY ? "production" : "sandbox");
+  if (mode === "production") {
+    if (!env.ASAAS_PRODUCTION_KEY)
+      throw new Error("Credencial de produção Asaas não configurada.");
+    return "production";
+  }
+  if (mode === "sandbox" && !env.ASAAS_PRODUCTION_KEY) return "sandbox";
+  throw new Error("Ambiente Asaas inconsistente: produção e Sandbox misturados.");
+}
+export function asaasConfig(env: NodeJS.ProcessEnv = process.env) {
+  const mode = asaasEnvironment(env);
+  const key = mode === "production" ? env.ASAAS_PRODUCTION_KEY : env.ASAAS_SANDBOX_KEY;
+  if (!key) throw new Error("Credencial da cobrança não configurada neste ambiente.");
+  return {
+    mode,
+    key,
+    origin: mode === "production" ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3",
+  } as const;
 }
 
 export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
-  const sandbox = asaasSandbox();
-  const key = sandbox ? process.env.ASAAS_SANDBOX_KEY : process.env.ASAAS_PRODUCTION_KEY;
-  if (!key) throw new Error("Configure a integração Asaas da Use Link.");
-  const host = sandbox ? "api-sandbox.asaas.com" : "api.asaas.com";
-  const response = await fetch(`https://${host}/v3${path}`, {
-    ...init, signal: AbortSignal.timeout(15000), headers: { access_token: key, "User-Agent": "UseLink/0.1", "Content-Type": "application/json" },
+  const config = asaasConfig();
+  if (!path.startsWith("/") || path.startsWith("//")) throw new Error("Endpoint Asaas inválido.");
+  const response = await fetch(`${config.origin}${path}`, {
+    ...init, signal: AbortSignal.timeout(15000), headers: {
+      access_token: config.key, "User-Agent": "UseLink/0.1", "Content-Type": "application/json",
+    },
   });
   if (!response.ok) throw new Error(`Asaas respondeu HTTP ${response.status}.`);
   return response.json() as Promise<T>;
@@ -56,7 +77,14 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
   if (!charge.subscription || !outcome) return;
   const amount = Math.round(charge.value * 100);
   if (!Number.isSafeInteger(amount) || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(charge.dueDate)) throw new Error("Cobrança inválida.");
-  const { data, error } = await adminDb().rpc("apply_billing_snapshot", {
+  const db = adminDb();
+  const environment = asaasEnvironment();
+  await assertBillingEnvironment(db,environment);
+  const { data: linked, error: linkError } = await db.from("subscriptions")
+    .select("provider_environment").eq("provider_id",charge.subscription).maybeSingle();
+  if (linkError || !linked || linked.provider_environment !== environment)
+    throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
+  const { data, error } = await db.rpc("apply_billing_snapshot", {
     event_key: event, subscription_key: charge.subscription, payment_key: charge.id,
     amount, due: charge.dueDate, outcome, observation: observedAt,
   });

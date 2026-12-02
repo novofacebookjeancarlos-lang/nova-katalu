@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { adminDb, asaas, asaasSandbox } from "../lib/asaas.server";
+import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
+import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 import {
   findRenewalInvoice, type BillingOverview,
   type PlanOption, type RemoteInvoice,
@@ -36,6 +37,8 @@ export const Route = createFileRoute("/api/billing/account")({
     if (!token) return reply(401, { message: "Entre na sua conta." });
     try {
       const db = adminDb();
+      const mode = asaasEnvironment();
+      await assertBillingEnvironment(db,mode);
       const { data: auth, error: authError } = await db.auth.getUser(token);
       if (authError || !auth.user) return reply(401, { message: "Sessão expirada. Entre novamente." });
       const { data: store, error: storeError } = await db.from("stores")
@@ -43,8 +46,15 @@ export const Route = createFileRoute("/api/billing/account")({
         .limit(1).maybeSingle();
       if (storeError) throw storeError;
       if (!store) return reply(200, {
-        store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), sandbox: asaasSandbox(),
+        store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), sandbox: mode === "sandbox",
       } satisfies BillingOverview);
+      const { data: subscription, error: subError } = await db.from("subscriptions")
+        .select("status,paid_until,monthly_cents,provider_id,canceled_at,provider_environment")
+        .eq("store_id", store.id).maybeSingle();
+      if (subError) throw subError;
+      if (subscription && subscription.provider_environment !== mode &&
+          (subscription.provider_id || subscription.paid_until || subscription.status !== "pending"))
+        return reply(409, { message: "Assinatura de outro ambiente financeiro. Regularize pelo suporte." });
       const params = new URL(request.url).searchParams;
       const paymentId = params.get("payment");
       if (paymentId !== null) {
@@ -54,10 +64,6 @@ export const Route = createFileRoute("/api/billing/account")({
         if (error) throw error;
         return reply(200, { status: data?.status ?? "pending" });
       }
-      const { data: subscription, error: subError } = await db.from("subscriptions")
-        .select("status,paid_until,monthly_cents,provider_id,canceled_at")
-        .eq("store_id", store.id).maybeSingle();
-      if (subError) throw subError;
       const [history, unpaid] = await Promise.all([
         db.from("billing_charges").select("due_on,status,amount_cents")
           .eq("store_id", store.id).order("due_on", { ascending: false }).limit(12),
@@ -70,8 +76,11 @@ export const Route = createFileRoute("/api/billing/account")({
       const summary: BillingOverview = {
         store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
         subscription: subscription ? {
-          status: subscription.status, paidUntil: subscription.paid_until,
+          status: subscription.status === "active" && !subscription.provider_id ? "suspended" : subscription.status,
+          paidUntil: subscription.paid_until,
           monthlyCents: subscription.monthly_cents, hasProvider: !!subscription.provider_id,
+          environmentMismatch: subscription.provider_environment !== mode &&
+            !!(subscription.provider_id || subscription.paid_until || subscription.status !== "pending"),
         } : null,
         pendingCharge: unpaid.data?.[0] ? {
           dueOn: unpaid.data[0].due_on, status: unpaid.data[0].status,
@@ -80,7 +89,7 @@ export const Route = createFileRoute("/api/billing/account")({
         charges: (history.data ?? []).map(charge => ({
           dueOn: charge.due_on, status: charge.status, amountCents: charge.amount_cents,
         })),
-        plans: plans(), sandbox: asaasSandbox(),
+        plans: plans(), sandbox: mode === "sandbox",
       };
       if (params.get("invoice") !== "1") return reply(200, summary);
       if (subscription?.status === "canceled")
@@ -104,7 +113,7 @@ export const Route = createFileRoute("/api/billing/account")({
           if (!payment) return reply(200, {
             pix: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas.",
           });
-          return reply(200, { pix: await loadPixPayment(payment.id, subscription.provider_id) });
+          return reply(200, { pix: await loadPixPayment(payment.id, subscription.provider_id, subscription.monthly_cents) });
         }
       }
       return reply(503, { message: "Não foi possível verificar todas as mensalidades. Tente novamente." });

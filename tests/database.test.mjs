@@ -20,12 +20,18 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated;
     create schema auth; create table auth.users(id uuid primary key,email text);
     create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+    create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $$;
     grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
+    grant execute on function auth.jwt() to authenticated;
     insert into auth.users(id,email) values ('${owner}','owner@example.invalid'),('${other}','other@example.invalid');`);
   for (const file of (await readdir("supabase/migrations")).sort()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+  await db.exec("set role anon");
+  assert.equal((await db.query("select katalu_release_marker() as marker")).rows[0].marker,
+    "paid-20261202120007");
+  await db.exec("reset role");
   await db.exec(`insert into stores(id,owner_id,slug,draft,onboarding_step) values
     ('${shop}','${owner}','loja-a','{"name":"Loja A","layout":"editorial"}',6),('${second}','${other}','loja-b','{}',1);
-    insert into subscriptions(store_id,provider_id) values('${shop}','sub_test');
+    insert into subscriptions(store_id,provider_id,provider_environment) values('${shop}','sub_test','production');
     insert into products(id,store_id,name,price_cents,visible) values('${product}','${shop}','Vaso',3000,true);
     insert into variants(id,store_id,product_id,label,stock) values('${variant}','${shop}','${product}','Areia',3);
     set role authenticated; select set_config('request.jwt.claim.sub','${other}',false);`);
@@ -107,6 +113,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal((await importBackup("a".repeat(64), [imported])).rows[0].imported, true);
   assert.equal((await importBackup("a".repeat(64), [imported])).rows[0].imported, false);
   assert.deepEqual((await db.query("select name,visible from products where sku='BRUMA'")).rows, [{ name: "Bruma", visible: false }]);
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,false);
   await assert.rejects(db.query(`select publish_store('${shop}')`), /Confirme/);
   await db.exec("reset role");
   const claimCustomer = () => db.query(`update subscriptions
@@ -119,8 +126,14 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   const settle = (event, outcome, moment = observation) => db.query("select apply_billing_snapshot($1,'sub_test','pay_test',2990,$2,$3,$4)", [event, date, outcome, moment]);
   await settle("paid","paid");
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);
-  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /assinatura iniciada|pré-configuração/i);
+  await assert.rejects(db.query("select choose_store_sales_mode($1,'storefront')", [shop]), /assinatura.*iniciad|pré-configuração/i);
   await db.exec("reset role");
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,true);
+  // Um status active escrito manualmente não é comprovante de recebimento.
+  await db.query("update billing_charges set status='pending' where provider_payment_id='pay_test'");
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,false);
+  await db.query("update billing_charges set status='paid' where provider_payment_id='pay_test'");
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[shop])).rows[0].paid,true);
   const expectedExpiry = (await db.query("select (($1::date + interval '1 month')::date - 1) as last_day", [date])).rows[0].last_day;
   assert.equal(
     new Date((await db.query("select paid_until from subscriptions where store_id=$1", [shop])).rows[0].paid_until).getTime(),
@@ -218,6 +231,10 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await assert.rejects(db.query("select * from control_metrics()"), /privilege/i);
   await db.exec(`reset role; insert into platform_admins(user_id) values('${other}'); set role authenticated;`);
   const getMetrics = () => db.query("select stores_total::int as stores_total, subscriptions_active::int as active, paid_revenue_30d_cents::int as revenue from control_metrics()");
+  assert.equal((await db.query("select has_platform_admin_membership() as member")).rows[0].member,true);
+  await assert.rejects(getMetrics(),/privilege/i,"admin sem MFA não pode ler dados globais");
+  await db.query("select set_config('request.jwt.claim.aal','aal2',false)");
+  assert.equal((await db.query("select is_platform_admin() as allowed")).rows[0].allowed,true);
   assert.deepEqual((await getMetrics()).rows, [{ stores_total: 2, active: 1, revenue: 2990 }]);
   await db.query(`select control_store_status('${shop}',true,'Suspensão de teste')`);
   assert.equal((await getMetrics()).rows[0].active, 0);
@@ -231,5 +248,41 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("select apply_billing_snapshot('renew','sub_test','pay_renew',2990,$1,'paid',now())",[date]);
   assert.equal((await read()).rows[0].catalog.theme.name,"Loja A");
   assert.equal((await db.query("select count(*)::int as n from billing_events")).rows[0].n,4);
+  // Produção: apenas assinatura vinculada e confirmada no Asaas libera a loja.
+  await db.exec("reset role");
+  await db.query("update subscriptions set status='active',paid_until=(now() at time zone 'America/Sao_Paulo')::date+20 where store_id=$1",[shop]);
+  await db.exec("set role anon");
+  assert.notEqual((await read()).rows[0].catalog,null,"assinatura paga e vigente libera vitrine");
+  await db.exec("reset role");
+  await db.query("update subscriptions set provider_id=null where store_id=$1",[shop]);
+  await db.exec("set role anon");
+  assert.equal((await read()).rows[0].catalog,null,"sem comprovante de vínculo Asaas a vitrine fecha");
+  await db.exec("reset role");
+  await db.query("update subscriptions set provider_id='sub_test',provider_environment='sandbox' where store_id=$1",[shop]);
+  await db.exec("set role anon");
+  assert.equal((await read()).rows[0].catalog,null,"assinatura Sandbox nunca libera produção");
+  await db.exec("reset role; set role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  await db.query("select set_config('request.jwt.claim.aal','aal2',false)");
+  assert.deepEqual((await getMetrics()).rows,[{ stores_total: 2, active: 0, revenue: 0 }],
+    "reais não incluem vigência ou cobranças de Sandbox");
+  assert.deepEqual((await db.query("select * from control_charges()")).rows,[],
+    "transações de teste não aparecem como cobrança real");
+  // Loja legada sem pagamento real pode voltar ao checkout, sem apagar produtos.
+  await db.exec("reset role");
+  await db.query("update stores set sales_mode='catalog' where id=$1",[second]);
+  await db.query("insert into subscriptions(store_id,status,paid_until,provider_environment) values($1,'active',(now() at time zone 'America/Sao_Paulo')::date+10,'sandbox')",[second]);
+  await db.exec("set role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+  await assert.rejects(db.query("select prepare_unlinked_store_for_payment($1)",[second]),/privilege/i);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  await db.query("select prepare_unlinked_store_for_payment($1)",[second]);
+  const regularized=(await db.query("select status,paid_until,provider_environment from subscriptions where store_id=$1",[second])).rows[0];
+  assert.equal(regularized.status,"pending");
+  assert.equal(regularized.paid_until,null);
+  assert.equal(regularized.provider_environment,"production");
+  assert.equal((await db.query("select merchant_paid_access($1) as paid",[second])).rows[0].paid,false);
+  await db.exec("reset role");
+  await db.exec("reset role");
   await db.close();
 });

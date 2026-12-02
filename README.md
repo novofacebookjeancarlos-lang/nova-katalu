@@ -1,4 +1,4 @@
-# Vitrina
+# Nova Katálu
 
 Implementação inicial de um SaaS de catálogo e loja virtual mensal. O nome é provisório e está em `src/lib/brand.ts`.
 
@@ -10,7 +10,7 @@ Implementação inicial de um SaaS de catálogo e loja virtual mensal. O nome é
 
 Para o painel autenticado, crie um projeto Supabase dedicado, aplique as migrações em ordem e configure `.env.local` com as variáveis de `.env.example`. O acesso de admin depende de um usuário autorizado em `platform_admins`. O build prepara um Worker Cloudflare com Nitro, mas publicar requer conta e domínio da Vitrina.
 
-O checkout vincula o pagador à loja e cria a assinatura no Asaas. Defina `ASAAS_PRODUCTION_KEY` como segredo do Worker para emitir cobranças reais. Em desenvolvimento, `ASAAS_SANDBOX_KEY` usa a conta de testes. A criação da assinatura não libera acesso. O webhook chama `POST /api/billing/webhook` e envia o segredo `ASAAS_WEBHOOK_TOKEN` no cabeçalho `asaas-access-token`. A conciliação interna usa `POST /api/billing/reconcile` com o segredo `BILLING_JOB_TOKEN`.
+O checkout vincula o pagador à loja e cria a assinatura no Asaas. Em desenvolvimento, use a chave `ASAAS_SANDBOX_KEY`. No Cloudflare comercial, a chave de servidor `ASAAS_PRODUCTION_KEY` seleciona automaticamente a API real. Uma configuração contraditória de Sandbox e produção falha com segurança. A migração define o ambiente financeiro do banco como produção e impede que assinaturas de teste ativem lojas. A criação da assinatura não libera acesso. O webhook chama `POST /api/billing/webhook` e envia o segredo `ASAAS_WEBHOOK_TOKEN` no cabeçalho `asaas-access-token`. A conciliação interna usa `POST /api/billing/reconcile` com o segredo `BILLING_JOB_TOKEN`.
 
 ## Estado desta revisão
 
@@ -23,3 +23,5 @@ O checkout vincula o pagador à loja e cria a assinatura no Asaas. Defina `ASAAS
 - Um POST de assinatura com resposta incerta não é repetido automaticamente sem localizar a referência no provedor. Se a consulta continuar vazia, a operação precisa de conciliação assistida.
 
 Veja [matriz do MVP](docs/matriz-mvp.md) e [versões das skills](docs/skills.md).
+
+Operação comercial, MFA, pagamentos reais, webhooks e critérios para vender: [Guia de lançamento pago](docs/operacao-producao-asaas.md).
