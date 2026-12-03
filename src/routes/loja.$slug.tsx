@@ -48,15 +48,17 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   const [busy, setBusy] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
   const [onlineEnabled,setOnlineEnabled] = useState(false);
+  const [deliveryReady,setDeliveryReady] = useState(false);
+  const [onlineChecked,setOnlineChecked] = useState(false);
   useEffect(()=>{
     if(catalog.sales_mode!=="storefront" || catalog.id==="demo") return;
     const controller=new AbortController();
     void fetch("/api/storefront/status?slug="+encodeURIComponent(catalog.slug),{
       signal:controller.signal,
     }).then(response=>response.ok?response.json():null)
-      .then((result:{enabled?:boolean}|null)=>{
-        if(!controller.signal.aborted) setOnlineEnabled(result?.enabled===true);
-      }).catch(()=>{if(!controller.signal.aborted)setOnlineEnabled(false);});
+      .then((result:{enabled?:boolean;deliveryReady?:boolean}|null)=>{
+        if(!controller.signal.aborted){setOnlineEnabled(result?.enabled===true);setDeliveryReady(result?.deliveryReady===true);setOnlineChecked(true);}
+      }).catch(()=>{if(!controller.signal.aborted){setOnlineEnabled(false);setDeliveryReady(false);setOnlineChecked(true);}});
     return ()=>controller.abort();
   },[catalog.slug,catalog.sales_mode,catalog.id]);
 
@@ -125,6 +127,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     onOpenBag={canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
     onAddMany={canOrder?addVariants:undefined} /><Outlet />
-    {canOrder && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} />}
+    {catalog.sales_mode==="storefront"&&catalog.id!=="demo"&&onlineChecked&&!onlineEnabled&&<p className="shell" role="status">Esta loja ainda não está recebendo pagamentos online. Consulte o atendimento da loja.</p>}
+    {canOrder && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} deliveryReady={deliveryReady} />}
   </main>;
 }

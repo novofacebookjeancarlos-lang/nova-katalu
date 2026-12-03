@@ -30,6 +30,7 @@ export const Route=createFileRoute("/api/storefront/checkout")({
           !sameBasket(quote.basket,basket.canonical) ||
           Number(quote.product_total_cents)!==basket.productTotalCents || quote.coupon_code!==(input.coupon??""))
         return reply(409,"Cotação expirada ou carrinho alterado. Recalcule o frete.");
+      if((quote.kind==="pickup"&&!basket.allowPickup)||(quote.kind==="melhorenvio"&&!basket.shippingEnabled))return reply(409,"A modalidade de entrega foi alterada. Recalcule o frete.");
       if(quote.kind==="melhorenvio" && (!input.deliveryAddress ||
           input.deliveryAddress.postalCode!==quote.destination_cep))
         return reply(400,"Informe o endereço completo do destinatário.");

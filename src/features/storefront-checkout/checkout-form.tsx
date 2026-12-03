@@ -71,7 +71,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       });
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
-        { setError(true); setMessage(response.status===422&&coupon.trim()?"Cupom indisponível. Confira o código e o valor mínimo.":onlineCheckoutError("quote", response.status)); return; }
+        { setError(true); setMessage(payload.message==="Cupom indisponível. Confira o código e o valor mínimo."?payload.message:onlineCheckoutError("quote", response.status)); return; }
       setQuotes(payload.quotes);
       setSelected(payload.quotes[0].id);
     }catch{

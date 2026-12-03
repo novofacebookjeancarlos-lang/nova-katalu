@@ -4,8 +4,7 @@ import { basketSchema, canonicalBasket, quoteRequestSchema } from "../features/s
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
 import { requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
 import { calculateShipping, type ShippingRate } from "../features/storefront-checkout/melhorenvio.server";
-import { storefrontFeatureEnabled, mpMode } from "../features/storefront-checkout/mercadopago.server";
-import { providerEnvironment } from "../features/commerce/oauth-providers.server";
+import { storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
 const sameBasket=(actual:unknown,expected:unknown)=>{const parsed=basketSchema.safeParse(actual); return parsed.success && JSON.stringify(canonicalBasket(parsed.data))===JSON.stringify(expected);};
 
@@ -43,7 +42,7 @@ export const Route=createFileRoute("/api/storefront/quote")({
       if(basket.allowPickup){
         rates.push({kind:"pickup",serviceId:"pickup",name:"Retirar na loja",priceCents:0,days:null});
       }
-      if(process.env.ME_FULFILLMENT_ENABLED==="true" && providerEnvironment("melhorenvio")===mpMode() && basket.originCep &&
+      if(basket.shippingEnabled && basket.originCep &&
          basket.lines.every(line=>line.width_cm && line.height_cm &&
          line.length_cm && line.weight_kg)){
         try {

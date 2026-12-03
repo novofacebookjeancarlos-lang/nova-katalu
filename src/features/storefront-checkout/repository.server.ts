@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { saoPauloDate } from "../platform-subscription/access-status.ts";
+import { checkoutAvailability } from "./availability.server.ts";
 import { canonicalBasket, type BasketLine } from "./contracts.ts";
 
 export type ResolvedBasketLine = {
@@ -11,6 +11,7 @@ export type ResolvedBasketLine = {
 export type ResolvedBasket = {
   storeId: string; slug: string; originCep: string | null; allowPickup: boolean;
   maxInstallments?: number;
+  shippingEnabled: boolean;
   lines: ResolvedBasketLine[]; canonical: BasketLine[]; productTotalCents: number;
 };
 
@@ -24,17 +25,9 @@ export async function resolveStorefrontBasket(
       !store.published || store.suspended_at)
     throw new Error("Loja virtual indisponível.");
 
-  const [sub,mode,runtime]=await Promise.all([
-    db.from("subscriptions").select("status,paid_until,provider_environment").eq("store_id",store.id).eq("kind","plan").maybeSingle(),
-    db.from("platform_billing_environment").select("environment").eq("singleton",true).single(),
-    db.from("storefront_checkout_runtime").select("enabled,environment").eq("singleton",true).single(),
-  ]);
-  if (sub.error || mode.error || runtime.error || !sub.data ||
-      sub.data.status!=="active" || !sub.data.paid_until ||
-      sub.data.paid_until < saoPauloDate() ||
-      sub.data.provider_environment!==mode.data?.environment || !runtime.data?.enabled ||
-      runtime.data.environment !== (process.env.MP_MODE ?? "sandbox"))
-    throw new Error("Checkout indisponível nesta loja.");
+  const availability=await checkoutAvailability(db,store);
+  if(!availability.enabled)throw new Error("Checkout indisponível nesta loja.");
+  if(!availability.deliveryReady)throw new Error("A loja ainda não configurou entrega ou retirada.");
 
   const variantIds=canonical.map(item=>item.variant_id);
   const { data: variants,error: variantError }=await db.from("variants")
@@ -83,7 +76,7 @@ export async function resolveStorefrontBasket(
     ? settings.originPostalCode : null;
   return {
     storeId:store.id,slug:store.slug,canonical,lines,productTotalCents,originCep,
-    allowPickup:settings.allowPickup===true,
+    allowPickup:availability.pickup,shippingEnabled:availability.shipping,
     maxInstallments:Number.isInteger(settings.installments) && settings.installments>=1 && settings.installments<=24
       ? settings.installments : undefined,
   };

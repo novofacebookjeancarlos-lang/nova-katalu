@@ -20,6 +20,8 @@ export function onlineCheckoutError(operation: "quote" | "pay", status?: number)
   if (status === 429) return "Você fez várias tentativas. Aguarde um pouco e tente novamente.";
   if (operation === "quote") {
     if (status === 400) return "Confira o CEP e os itens da sacola.";
+    if (status === 422) return "Não há entrega disponível para estes produtos. Confira o CEP ou entre em contato com a loja.";
+    if (status === 503) return "A entrega está temporariamente indisponível. Tente novamente ou fale com a loja.";
     if (status === 409) return "A cotação mudou ou venceu. Calcule o frete novamente.";
     return "Não conseguimos calcular o frete agora. Tente novamente ou escolha retirada, se disponível.";
   }
