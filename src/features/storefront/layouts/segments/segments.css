@@ -24,7 +24,7 @@
 .seg-banner a{display:block;}
 .seg-banner img{width:100%;height:auto;display:block;object-fit:contain;}
 .seg-banner-fallback{background:#f3f4f5;text-align:center;padding:clamp(25px,5cqi,75px) 16px;}
-.seg-banner-fallback h1{font-size:clamp(24px,4cqi,52px);margin:0 0 10px;}
+.seg-banner-fallback h2{font-size:clamp(24px,4cqi,52px);margin:0 0 10px;}
 .seg-banner-fallback a{display:inline-flex;gap:8px;align-items:center;background:var(--seg-action);color:var(--seg-action-text);padding:12px 22px;}
 .seg-categories,.seg-listing,.seg-content{max-width:1500px;margin:auto;padding:28px 36px 40px;width:100%;min-width:0;}
 .seg-categories h2,.seg-list-head h2{font:750 clamp(20px,2.2cqi,30px)/1.2 var(--seg-heading,Arial),Arial,sans-serif;margin:0;}

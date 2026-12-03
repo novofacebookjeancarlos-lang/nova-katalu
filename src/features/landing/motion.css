@@ -18,7 +18,5 @@
  .kl-features.kl-revealed article:nth-child(3) .kl-feature-copy{animation-delay:180ms}
  .kl-features.kl-revealed article:nth-child(4) .kl-feature-copy{animation-delay:270ms}
 }
-@keyframes kl-drawer{from{transform:translateX(100%)}to{transform:translateX(0)}}
-.kl-guide[open]{animation:kl-drawer .4s cubic-bezier(.16,1,.3,1) both}
 .kl-page[data-paused=true] :is(.kl-desktop,.kl-phone,.kl-live,.kl-revealed,.kl-features article,.kl-hero-copy h1,.kl-hero-copy p,.kl-hero-actions){animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.kl-page *,.kl-page *::before,.kl-page *::after{animation:none!important;transition:none!important}.kl-pause{display:none}}

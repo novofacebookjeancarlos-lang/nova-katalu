@@ -59,8 +59,10 @@ export function Finance({ db }: { db: SupabaseClient }) {
       <label>Vencimento final<input type="date" name="end" required value={draft.end} onChange={e=>setDraft({...draft,end:e.target.value})} /></label>
       <label>Loja<input type="search" name="store" placeholder="Endereço da loja" value={draft.store} onChange={e=>setDraft({...draft,store:e.target.value})} /></label>
       <label>Situação<select name="status" value={draft.status} onChange={e=>setDraft({...draft,status:e.target.value})}><option value="">Todas</option>{Object.entries(statusLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <RippleButton className="control-secondary" type="submit" disabled={loading}>Aplicar filtros</RippleButton>
-      <button type="button" className="control-secondary" disabled={loading} onClick={()=>{const next=initialFilters();setDraft(next);setFilters(next);setPage(1);setInvalid("");}}>Limpar filtros</button>
+      <div className="control-filter-actions">
+        <RippleButton className="control-secondary" type="submit" disabled={loading}>Aplicar filtros</RippleButton>
+        <button type="button" className="control-secondary" disabled={loading} onClick={()=>{const next=initialFilters();setDraft(next);setFilters(next);setPage(1);setInvalid("");}}>Limpar filtros</button>
+      </div>
     </form>
     {invalid&&<p role="alert" className="ctrl-report-error">{invalid}</p>}
     {error&&<div className="ctrl-report-error"><p role="alert">{error}</p><button type="button" className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>}

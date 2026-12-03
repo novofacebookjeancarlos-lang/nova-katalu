@@ -17,7 +17,7 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   await page.route("https://vitrina-test.supabase.co/**",route=>route.fulfill({json:fixtures[new URL(route.request().url()).pathname.split("/").at(-1)]??false}));
   const data={enabled:true,metered_enabled:true,paid_enabled:true,free_credits:750,balance_credits:0,balance_cents:0,images_left:3,text_left:30,topups_enabled:true,minimum_topup_cents:990,text_cents:5,image_cents:50,history_has_more:true,turns:[{id:"10000000-0000-4000-8000-000000000003",conversation_id:"10000000-0000-4000-8000-000000000004",mode:"assistant",purpose:"chat",prompt:"Conversa recente de teste",state:"complete",reply:"Resposta recente.",proposal:null,has_image:false,charge_cents:0,created_at:"2026-12-01T12:00:00Z",applied_at:null}],targets:{products:[],categories:[]}};
   const settings={metered_enabled:true,weekly_credits:750,enabled:false,paid_enabled:false,topups_enabled:false,pilot_only:true,weekly_images:3,weekly_text:30,daily_global_limit:100,daily_image_limit:20,minimum_topup_cents:990,text_cents:0,image_cents:0};
-  const control={summary:{cost_nano_usd:25000000,paid_credits:600,free_credits:50,unknown_costs:0,review_count:0,input_tokens:3000,output_tokens:200,topups_cents:990},settings,configured:true,worker_enabled:false,text_model:"gpt-6-luna",image_model:"gpt-image-2.5-sunburst",pilots:[],turns:[],topups:[]};let created=0,recargas=0,stateDelay=0;
+  const control={summary:{cost_nano_usd:25000000,paid_credits:600,free_credits:50,unknown_costs:0,review_count:0,input_tokens:3000,output_tokens:200,topups_cents:990},settings,configured:true,worker_enabled:false,text_model:"gpt-6-luna",image_model:"gpt-image-2.5-sunburst",pilots:[],turns:[],topups:[]};let created=0,recargas=0,stateDelay=0,initialControlFailure=true;
   await page.route("**/api/ai*",async route=>{
     const req=route.request();
     if(req.method()==="GET"){assert.match(req.headers().authorization,/^Bearer /);return route.fulfill({contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=","base64")});}
@@ -26,7 +26,11 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
     }
     const input=req.postDataJSON();
     assert.match(route.request().headers().authorization,/^Bearer /);
-    if(input.op==="control_state"){if(input.shop){assert.equal(input.shop,shop);control.summary.available_credits=9900;}return route.fulfill({json:control});}
+    if(input.op==="control_state"){
+      if(initialControlFailure){
+        return route.fulfill({status:503,json:{error:"Falha simulada"}});
+      }
+      if(input.shop){assert.equal(input.shop,shop);control.summary.available_credits=9900;}return route.fulfill({json:control});}
     if(input.op==="control_probe")return route.fulfill({json:{models:[{model:control.text_model,available:true,status:200},{model:control.image_model,available:true,status:200}]}});
     if(input.op==="control_save"){Object.assign(settings,input.settings);return route.fulfill({json:control});}
     assert.equal(input.shop,shop);
@@ -106,9 +110,38 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   await page.getByRole("img",{name:"Referência enviada 1",exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   if(process.env.AI_SCREENSHOTS)await page.screenshot({path:process.env.AI_SCREENSHOTS+"/ai-attachments-"+width+".png",fullPage:true});
+  let releaseLoad;
+  const initialLoad = new Promise(resolve => { releaseLoad = resolve; });
+  await page.route("**/api/ai*", async route => {
+    if (route.request().method() === "POST" && route.request().postDataJSON().op === "control_state") await initialLoad;
+    await route.fallback();
+  });
   await page.goto(base+"/control?secao=ia");
   await page.getByRole("heading",{name:"Gestão de IA",exact:true}).waitFor();
+  await page.getByRole("status",{name:"Carregando configurações da IA"}).waitFor();
+  const retry = page.getByRole("button",{name:"Tentar novamente"});
+  assert.equal(await retry.count(),0);
+  releaseLoad();
+  await page.getByRole("heading",{name:"Configurações da IA indisponíveis"}).waitFor();
+  initialControlFailure=false;
+  await retry.click();
   await page.getByRole("button",{name:"Verificar acesso aos modelos"}).click();
+  const pilot = page.getByLabel("Adicionar loja");
+  const addPilot = page.getByRole("button",{name:"Adicionar ao piloto"});
+  const field = await pilot.boundingBox();
+  const action = await addPilot.boundingBox();
+  if(width>600){
+    assert.ok(Math.abs(field.y-action.y)<2,"Campo e botão do piloto devem ficar alinhados");
+    assert.ok(Math.abs(field.height-action.height)<2,"Campo e botão devem ter a mesma altura");
+  } else {
+    assert.ok(action.y>=field.y+field.height,"No celular, o botão fica abaixo do campo");
+  }
+  await pilot.focus();
+  await pilot.press("Space");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  assert.equal(await pilot.inputValue(),shop);
+  assert.equal(await addPilot.isEnabled(),true);
   await page.getByText("gpt-6-luna: acesso confirmado",{exact:true}).waitFor();
   await page.getByRole("heading",{name:"Financeiro da inteligência artificial"}).waitFor();await page.getByLabel("Loja do relatório").selectOption(shop);await page.getByRole("button",{name:"Aplicar filtros"}).click();await page.getByText("Período / loja filtrados",{exact:false}).waitFor();await page.getByRole("button",{name:"Limpar filtros"}).click();await page.getByLabel("Créditos gratuitos por semana").fill("850");await page.getByRole("button",{name:"Salvar configurações"}).click();
   await page.getByText("Configurações salvas e auditadas.",{exact:true}).waitFor();assert.equal(settings.weekly_credits,850);

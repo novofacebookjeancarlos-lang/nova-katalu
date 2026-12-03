@@ -148,7 +148,7 @@
 .vs-tile .vs-price small:first-of-type { flex-basis:100%; }
 .vs-store :is(a,button,input,select):focus-visible { outline:2px solid var(--vs-accent); outline-offset:2px; }
 .vs-size-filter { font-size:.84rem; font-weight:650; }
-.vs-size-filter select { display:block; width:100%; margin-top:.35rem; }
+.vs-size-filter select { width:100%; margin-top:.35rem; }
 .vs-tile-body .vs-payment { display:block; }
 .vs-store .vs-tile { border-radius:var(--vs-card-radius,var(--vs-theme-radius,1rem)); }
 .vs-outline :is(.vs-primary,.vs-tile .vs-cart-action) {

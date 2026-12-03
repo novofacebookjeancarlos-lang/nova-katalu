@@ -54,3 +54,27 @@ Verificação local em Chromium: banners e 60 fotos, categorias, páginas de pro
 6. **Não mexer na Katálu original e não promover PR #2 para `main`** antes da homologação, avaliação visual e proteção do deploy existente.
 
 A missão **não deve ser declarada 100% concluída** enquanto o Worker não for publicado com todos os fluxos funcionais e o aceite visual confirmado.
+
+## Revisão visual dos painéis e vitrines
+
+| Achado | Severidade | Correção |
+|---|---|---|
+| `src/features/merchant-ai/control.tsx:45` exibia a ação de recuperação durante o carregamento inicial | Média | Skeleton compartilhado durante a consulta e ação de nova tentativa após falha. |
+| `src/features/merchant-ai/control.css:78` e `:205` permitiam alturas e margens diferentes entre campos e ações | Média | Mesma altura dos campos, filtros agrupados e ação de Lojas piloto abaixo do campo em telas estreitas. |
+| Seletores sem estilo compartilhado em pedidos, produtos, estoque, configurações e relatórios | Média | Lista nativa estilizada em `src/ui/vitrina/select.css:3`, com foco por teclado e fallback do navegador. |
+| `src/features/storefront/layouts/segments/storefront.tsx:75` e `src/features/storefront/layouts/fitness/retail.tsx:143` não tinham título principal em vitrines com banner de imagem. A sacola segmentada tinha nome acessível divergente do texto renderizado | Média | Título principal para leitores de tela e revisão do rótulo da sacola. |
+| `src/features/storefront/layouts/fitness/retail.css:2`, `:40` e `:51` tinham baixo contraste no cabeçalho, selos e preços anteriores | Média | Tons mais escuros nas superfícies e textos afetados. |
+| `src/features/landing/commercial.tsx:44` substituía os identificadores do diálogo | Média | Título e descrição ligados pelo Radix. A animação usa as regras responsivas já definidas em `src/features/landing/landing.css`. |
+
+Validação local com dados simulados. Chromium verificou Gestão de IA e Control em 390, 768, 1440 e 1920 px. Pedidos foi verificado em 360, 390, 768, 1024 e 1440 px. Os testes da IA cobrem carregamento, recuperação após erro, alinhamento e seleção por teclado. TypeScript, build e 61 testes automatizados passaram. A suíte de formulários, autenticação, painel, sacola e vitrines passou em 768, 1024, 1440 e 1920 px. A execução isolada em 390 px também passou após corrigir os rótulos móveis de Suplementos e aguardar a conclusão da animação do Pix antes da medição do axe. A homologação publicada permanece pendente.
+
+### Ampliação da revisão para a plataforma
+
+| Área e arquivo | Severidade | Correção |
+|---|---|---|
+| Formulários e vitrines · `src/ui/vitrina/select.css:2` | Média | O seletor compartilhado passou a atender o documento inteiro, incluindo campos fora dos painéis e o endereço de entrega. A lista múltipla e o fallback nativo conservam seu comportamento. |
+| Produtos e estoque · `src/components/merchant/catalog-operations.css:17` | Média | Removidas as larguras mínimas que pressionavam a grade de filtros. Busca e seletores têm a mesma altura no desktop e ficam em sequência no celular. O seletor do estoque adota a mesma composição do restante dos formulários. |
+| Financeiro administrativo · `src/features/control/finance.tsx:62` | Média | As ações de aplicar e limpar filtros ficam no mesmo grupo e acompanham a quebra dos campos. |
+| Sacola do catálogo · `src/features/storefront/shared/bag.css:60` | Média | Cidade e UF ficam alinhadas, com a mesma altura e colunas que podem encolher em telas estreitas. |
+
+Verificação da ampliação em Chromium com dados simulados. A suíte de interface passou em 390 e 1440 px, incluindo o alinhamento dos filtros de Produtos, a seleção de UF no catálogo e a simulação na sacola. Control e IA passaram em 390, 768, 1440 e 1920 px. TypeScript, build e 61 testes passaram.

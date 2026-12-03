@@ -1,0 +1,55 @@
+/* Preserve native form semantics, keyboard navigation and platform fallback. */
+select:not([multiple], [size]):enabled { cursor: pointer; }
+select:disabled { cursor: not-allowed; }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select:not([multiple], [size]) {
+    appearance: base-select;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-inline-size: 0;
+
+    &::picker(select) {
+      appearance: base-select;
+      max-block-size: min(22rem, 50dvh);
+      margin-block: 4px;
+      padding: 4px;
+      border: 1px solid var(--vt-line, var(--line));
+      border-radius: 10px;
+      background: var(--vt-surface, var(--surface));
+      color: var(--vt-ink, var(--text));
+      box-shadow: var(--vt-shadow-floating, 0 8px 24px #152b4a22);
+      overflow: auto;
+    }
+
+    &::picker-icon {
+      content: "";
+      flex: none;
+      inline-size: 7px;
+      block-size: 7px;
+      margin-inline: auto 3px;
+      border: solid var(--vt-muted, var(--muted));
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+
+    &:open::picker-icon {
+      transform: translateY(2px) rotate(225deg);
+    }
+
+    & > option {
+      min-block-size: 40px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & > option:is(:hover, :focus-visible, :checked):not(:disabled) {
+      background: var(--vt-blue-tint, #edf2ff);
+      color: var(--vt-blue-hover, var(--accent));
+    }
+  }
+}

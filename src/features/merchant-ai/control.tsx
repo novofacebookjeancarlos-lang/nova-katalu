@@ -5,6 +5,7 @@ import {aiRequest} from "./client";
 import {settingsSchema,defaultRates,type AISettings,type AIControlState} from "./control-contracts";
 import {centsBRL,formatCredits} from "./contracts";
 import type {Store} from "../control/repository";
+import {LoadingState} from "../../ui/vitrina/dashboard";
 import "./control.css";
 const numbers=[{key:"weekly_images",label:"Imagens gratuitas por semana",min:0,max:20},{key:"weekly_text",label:"Mensagens gratuitas por semana",min:0,max:200},{key:"daily_global_limit",label:"Limite global de chamadas por dia",min:1,max:10000},{key:"daily_image_limit",label:"Limite global de imagens por dia",min:0,max:1000},{key:"minimum_topup_cents",label:"Recarga mínima (centavos)",min:990,max:100000},{key:"text_cents",label:"Preço por tarefa (centavos)",min:0,max:10000},{key:"image_cents",label:"Preço por imagem (centavos)",min:0,max:10000}] as const;
 const brl=(value:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",minimumFractionDigits:2,maximumFractionDigits:4}).format(value);
@@ -19,7 +20,7 @@ export function AIControl({db,stores}:{db:SupabaseClient;stores:Store[]}){
  const lock=useRef(false);
  const update=(result:AIControlState)=>{setData(result);setSettings(result.settings);};
  const reportRequest=useRef(0);
- const load=useCallback(async()=>{const request=++reportRequest.current;try{const result=await aiRequest<AIControlState>(db,{op:"control_state",start_on:appliedFilter.start_on||null,end_on:appliedFilter.end_on||null,shop:appliedFilter.shop||null});if(request!==reportRequest.current)return;setData(result);setSettings(prev=>prev??result.settings);setError("");}catch(e){if(request===reportRequest.current)setError(e instanceof Error?e.message:"Gestão de IA indisponível.");}},[db,appliedFilter]);
+ const load=useCallback(async()=>{const request=++reportRequest.current;setError("");try{const result=await aiRequest<AIControlState>(db,{op:"control_state",start_on:appliedFilter.start_on||null,end_on:appliedFilter.end_on||null,shop:appliedFilter.shop||null});if(request!==reportRequest.current)return;setData(result);setSettings(prev=>prev??result.settings);setError("");}catch(e){if(request===reportRequest.current)setError(e instanceof Error?e.message:"Gestão de IA indisponível.");}},[db,appliedFilter]);
  useEffect(()=>{void load();},[load]);
  async function run(body:object,message:string){
   if(lock.current)return;lock.current=true;setBusy(true);setError("");setNotice("");
@@ -38,10 +39,14 @@ export function AIControl({db,stores}:{db:SupabaseClient;stores:Store[]}){
  }
  const label=(id:string)=>stores.find(s=>s.id===id)?.slug??id;
  return <div className="ai-control">
-  {error&&<p role="alert" className="aic-error">{error}</p>}{notice&&<p role="status">{notice}</p>}
-  {!data||!settings?<section className="kd-panel"><p>Configurações da IA {error?"indisponíveis.":"carregando…"}</p><button type="button" onClick={()=>void load()}>Tentar novamente</button></section>:<>
+  {error&&data&&<p role="alert" className="aic-error">{error}</p>}{notice&&<p role="status" className="control-notice">{notice}</p>}
+  {!data||!settings?(
+   <section className="kd-panel aic-panel">
+    {error?<><h2>Configurações da IA indisponíveis</h2><p role="alert">{error}</p><button type="button" onClick={()=>void load()}>Tentar novamente</button></>:<LoadingState label="Carregando configurações da IA"/>}
+   </section>
+  ):<>
    <section className="aic-status"><article className="kd-panel"><Server size={20}/><small>Chave OpenAI</small><strong>{data.configured?"Configurada":"Ausente"}</strong></article><article className="kd-panel"><Sparkles size={20}/><small>Execução no Worker</small><strong>{data.worker_enabled?"Habilitada":"Desativada"}</strong></article><article className="kd-panel"><Activity size={20}/><small>IA no banco</small><strong>{data.settings.enabled?"Ativa":"Desativada"}</strong></article><article className="kd-panel"><Wallet size={20}/><small>Recargas Pix</small><strong>{data.settings.topups_enabled?"Ativas":"Desativadas"}</strong></article></section>
-   <form className="kd-panel aic-panel" onSubmit={e=>{e.preventDefault();if(period.start_on&&period.end_on&&period.start_on>period.end_on){setError("Período inválido.");return;}setAppliedFilter({...period});}}><h2>Filtrar relatórios</h2><div className="aic-fields"><label>Data inicial<input type="date" value={period.start_on} onChange={e=>setPeriod({...period,start_on:e.target.value})}/></label><label>Data final<input type="date" min={period.start_on||undefined} value={period.end_on} onChange={e=>setPeriod({...period,end_on:e.target.value})}/></label><label>Loja do relatório<select value={period.shop} onChange={e=>setPeriod({...period,shop:e.target.value})}><option value="">Todas as lojas</option>{stores.map(s=><option key={s.id} value={s.id}>{s.slug}</option>)}</select></label></div><button type="submit" disabled={busy}>Aplicar filtros</button><button type="button" disabled={busy} onClick={()=>{const empty={start_on:"",end_on:"",shop:""};setPeriod(empty);setAppliedFilter(empty);}}>Limpar filtros</button></form>
+   <form className="kd-panel aic-panel" onSubmit={e=>{e.preventDefault();if(period.start_on&&period.end_on&&period.start_on>period.end_on){setError("Período inválido.");return;}setAppliedFilter({...period});}}><h2>Filtrar relatórios</h2><div className="aic-fields"><label>Data inicial<input type="date" value={period.start_on} onChange={e=>setPeriod({...period,start_on:e.target.value})}/></label><label>Data final<input type="date" min={period.start_on||undefined} value={period.end_on} onChange={e=>setPeriod({...period,end_on:e.target.value})}/></label><label>Loja do relatório<select value={period.shop} onChange={e=>setPeriod({...period,shop:e.target.value})}><option value="">Todas as lojas</option>{stores.map(s=><option key={s.id} value={s.id}>{s.slug}</option>)}</select></label></div><div className="aic-actions"><button type="submit" disabled={busy}>Aplicar filtros</button><button className="aic-secondary" type="button" disabled={busy} onClick={()=>{const empty={start_on:"",end_on:"",shop:""};setPeriod(empty);setAppliedFilter(empty);}}>Limpar filtros</button></div></form>
    {data.summary&&<section className="kd-panel aic-panel"><h2>Financeiro da inteligência artificial</h2><p>{appliedFilter.start_on||appliedFilter.end_on||appliedFilter.shop?"Período / loja filtrados":"Acumulado do histórico registrado"} · cada custo conserva o câmbio da operação. Receita de consumo exclui créditos promocionais e não se confunde com as recargas recebidas.</p><div className="aic-financial-grid">{[
    ["Custo OpenAI medido",brl(measuredBRL(data.summary.cost_nano_usd,data.summary.cost_brl_nano))],
    ["Receita de consumo pago",brl(data.summary.paid_credits/1000)],

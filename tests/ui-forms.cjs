@@ -350,6 +350,14 @@ async function ready() {
       if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
+      const productFilters = page.locator(".vt-filter-strip");
+      const filterBoxes = await Promise.all((await productFilters.locator("input, select").all()).map(field => field.boundingBox()));
+      if (width >= 1024) {
+        assert.ok(filterBoxes.every(box => Math.abs(box.y - filterBoxes[0].y) < 2), "Filtros de produto desalinhados");
+      } else if (width === 390) {
+        assert.ok(filterBoxes.every((box, index) => !index || box.y >= filterBoxes[index - 1].y + filterBoxes[index - 1].height));
+      }
+
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
       await page.goto(base + "/painel?secao=faturamento");
       await page.getByRole("heading",{name:"Financeiro do catálogo",exact:true}).waitFor();
@@ -482,6 +490,11 @@ async function ready() {
       assert.equal(new URL(page.url()).pathname, "/checkout");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.addScriptTag({ content: axe.source });
+      await pixPanel.evaluate(async element => {
+        await Promise.all(element.getAnimations({ subtree: true })
+          .filter(animation => animation.effect?.getTiming().iterations !== Infinity)
+          .map(animation => animation.finished.catch(() => {})));
+      });
       assert.deepEqual(await page.evaluate(async () => (await axe.run(".pix-checkout")).violations.map(item=>item.id)), []);
       if (process.env.UI_SCREENSHOTS) await pixPanel.screenshot({path: `${process.env.UI_SCREENSHOTS}/pix-${width}.png`});
       if (width === 390) {
@@ -605,8 +618,18 @@ async function ready() {
         await bag.waitFor({ timeout: 500 }).catch(() => {});
       }
       await bag.getByText("Caneca Índigo").waitFor({ timeout: 5000 });
+      await bag.getByRole("radio", { name: "Pix", exact: true }).check();
+      await bag.getByRole("radio", { name: "Entrega", exact: true }).check();
+      const uf = bag.getByRole("combobox", { name: /^UF/ });
+      assert.equal(await uf.evaluate(select => getComputedStyle(select).appearance), "base-select");
+      await uf.selectOption("GO");
+      assert.equal(await uf.inputValue(), "GO");
+      const cityBox = await bag.getByLabel("Cidade", { exact: true }).boundingBox();
+      const ufBox = await uf.boundingBox();
+      assert.ok(Math.abs(cityBox.y - ufBox.y) < 2, "Cidade e UF desalinhadas");
+      await bag.getByRole("radio", { name: "Retirada na loja", exact: true }).check();
       await bag.getByRole("button", { name: "Simular pedido" }).click();
-      await bag.getByRole("status").filter({ hasText: "Demonstração. Nenhum pedido foi enviado." }).waitFor();
+      await bag.getByRole("status").filter({ hasText: "Esta é uma loja de demonstração. Nenhum pedido foi enviado." }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/sacola-${width}.png`, fullPage: true});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.close();

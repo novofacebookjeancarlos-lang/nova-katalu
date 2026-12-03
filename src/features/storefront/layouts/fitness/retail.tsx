@@ -140,13 +140,14 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
     slug={slug} preview={preview} open={() => setPreviewProduct(product.id)} favorite={favorites.includes(product.id)} toggleFavorite={() => toggleFavorite(product.id)} />;
   const logo = <>{theme.logo ? <img src={theme.logo} alt={theme.name}/> : <>{theme.name}{demo && <small>SUPLEMENTOS</small>}</>}</>;
   return <section className="fit-store" style={{"--fit-columns":model.columns} as CSSProperties}>
+    {!preview && !currentId && <h1 className="sr-only">{theme.name}</h1>}
     {settings?.announcement && <p className="fit-announcement">{settings.announcement}</p>}
     <header className="fit-header"><div className="fit-header-inner">
       {preview ? <span className="fit-logo">{logo}</span> : <Link className="fit-logo" to="/loja/$slug" params={{slug}}>{logo}</Link>}
       {!currentId && settings?.showSearch !== false && <label className="fit-search"><input type="search" aria-label="Buscar produtos" placeholder="Encontre o suplemento ideal para você" value={query} onChange={e => setQuery(e.target.value)}/><Search size={22}/></label>}
       <div className="fit-header-actions">
-        {!currentId && <button type="button" aria-pressed={onlyFavorites} onClick={() => {setOnlyFavorites(v => !v); setCategory(""); setQuery("");}}><Heart size={23}/><span>Favoritos{favorites.length ? " ("+favorites.length+")" : ""}</span></button>}
-        {contact && <a href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/><span>Fale Conosco</span></a>}
+        {!currentId && <button type="button" aria-label={favorites.length ? "Favoritos ("+favorites.length+")" : "Favoritos"} aria-pressed={onlyFavorites} onClick={() => {setOnlyFavorites(v => !v); setCategory(""); setQuery("");}}><Heart size={23}/><span>Favoritos{favorites.length ? " ("+favorites.length+")" : ""}</span></button>}
+        {contact && <a href={contact} aria-label="Fale Conosco" target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/><span>Fale Conosco</span></a>}
         {model.purchase.showBag && onOpenBag && <button type="button" className="fit-bag-button" onClick={onOpenBag} aria-label={"Carrinho, "+cartCount+" itens"}><ShoppingCart size={29}/><span className="fit-bag-count">{cartCount}</span></button>}
       </div>
     </div></header>
@@ -154,7 +155,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
       <button type="button" className="fit-all" aria-pressed={!category && !onlyFavorites} onClick={() => {setCategory("");setOnlyFavorites(false);}}><Menu size={23}/> CATEGORIAS</button>
       {model.categories.map(name => <button type="button" key={name} aria-pressed={category===name} onClick={() => {setCategory(name);setOnlyFavorites(false);}}>{name}</button>)}
     </div></nav>}
-    {!currentId && !browsing && sectionEnabled("banner") && (Array.isArray(theme.banners) && getBanners(theme).length > 0 ? <BannerCarousel urls={getBanners(theme)} title={theme.headline || theme.name} /> : theme.banner ? <div className="fit-banner"><img src={theme.banner} alt={theme.headline || theme.name} fetchPriority="high"/></div> : <div className="fit-banner-fallback"><h1>{theme.headline || theme.name}</h1></div>)}
+    {!currentId && !browsing && sectionEnabled("banner") && (Array.isArray(theme.banners) && getBanners(theme).length > 0 ? <BannerCarousel urls={getBanners(theme)} title={theme.headline || theme.name} /> : theme.banner ? <div className="fit-banner"><img src={theme.banner} alt={theme.headline || theme.name} fetchPriority="high"/></div> : <div className="fit-banner-fallback"><h2>{theme.headline || theme.name}</h2></div>)}
     <div className="fit-content" id="produtos">
       {currentId ? <>
         {preview ? <button type="button" className="fit-back" onClick={() => setPreviewProduct(undefined)}><ArrowLeft size={16}/> Voltar à vitrine</button> : <Link className="fit-back" to="/loja/$slug" params={{slug}}><ArrowLeft size={16}/> Voltar à vitrine</Link>}

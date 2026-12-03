@@ -9,3 +9,13 @@
 .control-detail-list{display:grid;gap:0;margin:0;min-width:0}.control-detail-list>div{display:grid;grid-template-columns:minmax(7rem,.75fr) minmax(0,1fr);gap:8px;padding:12px 2px;border-bottom:1px solid var(--vt-line)}.control-detail-list dt{font-size:12px;color:var(--vt-muted)}.control-detail-list dd{margin:0;font-size:13px;font-weight:650;color:var(--vt-ink);overflow-wrap:anywhere}.ctrl-report-segments{--vt-segment-fill:var(--vt-blue-tint);display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;gap:4px;padding:5px;background:white;border:1px solid var(--vt-line);border-radius:10px;margin-bottom:12px}.ctrl-report-segments button{min-height:40px;border:0;background:transparent;color:var(--vt-muted);border-radius:7px;padding:8px 12px;font-size:13px}.ctrl-report-segments button[aria-pressed=true]{color:var(--vt-blue-hover);font-weight:650}.katalu-admin[data-kind=control] :is(a,button,input,select,textarea):focus-visible{outline:2px solid var(--vt-focus);outline-offset:2px}
 @media(max-width:740px){.control-topbar{padding:18px 16px 16px}.control-stage{padding:0 16px 24px}.control-topbar>span{font-size:11px}.ctrl-status-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.control-table,.control-table tbody{display:block;min-width:0}.control-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.control-table tbody tr{display:grid;padding:12px;border-bottom:1px solid var(--vt-line)}.control-table tbody tr:last-child{border-bottom:0}.control-table tbody :is(th,td){padding:6px 0;border:0}.control-table tbody th{font-size:14px}.control-table tbody td{display:grid;grid-template-columns:minmax(5rem,.65fr) minmax(0,1fr);gap:8px;align-items:center}.control-cell-label{display:block;color:var(--vt-muted);font-size:12px}.control-filters label{flex:1 1 100%}.control-filters button{width:100%}.control-detail-list>div{grid-template-columns:1fr;gap:4px}.ctrl-report-segments{width:100%}.ctrl-report-segments button{flex:1 1 auto}}
+
+.control-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 580px) {
+  .control-filter-actions { width: 100%; }
+  .control-filter-actions button { flex: 1 1 8rem; width: auto; }
+}
