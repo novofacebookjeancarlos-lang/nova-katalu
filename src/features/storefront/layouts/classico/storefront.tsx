@@ -1,3 +1,4 @@
+import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Search, ShoppingBag } from "lucide-react";
@@ -25,6 +26,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const [allProducts, setAllProducts] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<string>();
   const { slug, theme } = catalog;
+  const paletteStyle = storefrontPaletteStyle(theme.palette);
   const model = resolveStorefront(catalog, query, category);
   const { settings, purchase, results, products, categories } = model;
   const current = preview ? previewProduct : productId;
@@ -79,8 +81,8 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     </main>,
   };
   const order = model.sectionOrder ?? layoutSettings.classico.sections;
-  return <div className="classico-store atelier-store virtual-store" data-storefront="classico"
-    style={{ "--classic-columns": model.columns, "--classic-font": typePair(theme.font).body } as CSSProperties}>
+  return <div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined}
+    style={{ ...paletteStyle, "--classic-columns": model.columns, "--classic-font": typePair(theme.font).body } as CSSProperties}>
     <header className="virtual-header">
       {settings?.announcement && <p className="virtual-notice">{settings.announcement}</p>}
       <div className="virtual-masthead">

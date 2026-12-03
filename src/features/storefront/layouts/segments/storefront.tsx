@@ -1,3 +1,4 @@
+import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Heart, Menu, Search, ShoppingBag } from "lucide-react";
@@ -30,6 +31,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const [previewProduct,setPreviewProduct]=useState<string>();
   const [notice,setNotice]=useState("");
   const {theme,slug}=catalog;
+  const paletteStyle = storefrontPaletteStyle(theme.palette);
   const model=resolveStorefront(catalog,query,category);
   const segment=(model.layoutId==="fitness"?"geral":model.layoutId) as Segment;
   const preset=presets[segment];
@@ -71,8 +73,8 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   </section>;
   const sections={banner,categories,products:listing};
   const order: ("banner"|"categories"|"products")[]=model.sectionOrder??(segment==="geral"?["categories","banner","products"]:["banner","categories","products"]);
-  return <section className={"seg-store seg-"+segment+(currentId&&segment==="colecoes"?" fashion-product-page":"")+(theme.buttonStyle==="outline"?" seg-outline":"")} data-storefront={segment}
-    style={{"--seg-accent":accent.bg,"--seg-on-accent":accent.fg,"--seg-columns":model.columns,"--seg-heading":fonts.heading,"--seg-body":fonts.body,"--seg-radius":theme.radius==="sm"?"2px":theme.radius==="lg"?"16px":undefined} as CSSProperties}>
+  return <section className={"seg-store seg-"+segment+(currentId&&segment==="colecoes"?" fashion-product-page":"")+(theme.buttonStyle==="outline"?" seg-outline":"")} data-storefront={segment} data-storefront-palette={paletteStyle ? "" : undefined}
+    style={{...paletteStyle,"--seg-accent":paletteStyle?"var(--shop-primary)":accent.bg,"--seg-on-accent":paletteStyle?"var(--shop-on-primary)":accent.fg,"--seg-columns":model.columns,"--seg-heading":fonts.heading,"--seg-body":fonts.body,"--seg-radius":theme.radius==="sm"?"2px":theme.radius==="lg"?"16px":undefined} as CSSProperties}>
     {!preview&&!currentId&&<h1 className="sr-only">{theme.name}</h1>}
     {settings?.announcement&&<p className="seg-announcement">{settings.announcement}</p>}
     <header className="seg-header"><div className="seg-header-inner">

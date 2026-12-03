@@ -10,8 +10,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Eye, Image, LayoutGrid, Palette, Store, Upload, Monitor, Smartphone } from "lucide-react";
-import { defaultTheme, type Catalog, type Theme } from "../../lib/catalog";
+import { type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
+import { PaletteEditor } from "./palette-editor";
 import { BannerManager } from "./banner-manager";
 import "./appearance.css";
 
@@ -57,13 +58,10 @@ export function Appearance({ db, catalog, update, publish, saving=false }: {
           <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy => updateUpload("banners", busy)} />
         </section>
         <section className="appearance-card" id="edit-style">
-          <h2><Palette aria-hidden="true" /> Cor de destaque</h2>
-          <p>Defina a cor dos botões e destaques do catálogo.</p>
+          <h2><Palette aria-hidden="true" /> Cores da vitrine</h2>
+          <p>Escolha uma paleta ou ajuste cada cor. As cores acompanham a loja ao trocar de layout.</p>
           <StorefrontTypePicker theme={theme} update={update} />
-          <div className="appearance-swatches">
-            <label>Cor personalizada <input type="color" value={theme.accent ?? defaultTheme.accent}
-              onChange={e => update({ accent: e.target.value })} /></label>
-          </div>
+          <PaletteEditor theme={theme} update={update} />
         </section>
         <LayoutOptions theme={theme} update={update} />
         <StorefrontSettingsEditor mode={catalog.sales_mode} settings={theme.settings} onChange={settings => update({ settings })} />

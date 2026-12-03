@@ -1,3 +1,4 @@
+import { storefrontPaletteStyle } from "../../config/palette";
 import { quantityDraft,quantityValue } from "../../../../lib/numeric-input";
 import { MultiVariantPicker } from "../../shared/multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
@@ -132,6 +133,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onAdd
   const [favorites,setFavorites] = useState<string[]>([]);
   const [onlyFavorites,setOnlyFavorites] = useState(false);
   const { theme,slug } = catalog;
+  const paletteStyle = storefrontPaletteStyle(theme.palette);
   const model = resolveStorefront(catalog,query,category);
   const { settings } = model;
   const demo = catalog.id === "demo";
@@ -148,7 +150,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onAdd
   const card = (product: Product) => <RetailCard key={product.id} product={product} pricing={pricing} demo={demo} phone={phone} onAdd={canAdd}
     slug={slug} preview={preview} open={() => setPreviewProduct(product.id)} favorite={favorites.includes(product.id)} toggleFavorite={() => toggleFavorite(product.id)} />;
   const logo = <>{theme.logo ? <img src={theme.logo} alt={theme.name}/> : <><span className="fit-logo-name">{theme.name}</span>{demo && <small>SUPLEMENTOS</small>}</>}</>;
-  return <section className="fit-store" style={{"--fit-columns":model.columns} as CSSProperties}>
+  return <section className="fit-store" data-storefront-palette={paletteStyle ? "" : undefined} style={{...paletteStyle,"--fit-columns":model.columns} as CSSProperties}>
     {!preview && !currentId && <h1 className="sr-only">{theme.name}</h1>}
     {settings?.announcement && <p className="fit-announcement">{settings.announcement}</p>}
     <header className="fit-header"><div className="fit-header-inner">
