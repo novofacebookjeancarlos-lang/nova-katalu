@@ -1,3 +1,4 @@
+import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
 import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
@@ -109,7 +110,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     <header className="vt-catalog-heading">
       <div>
         <button type="button" className="vt-secondary" onClick={close} disabled={busy || uploads > 0}><ArrowLeft aria-hidden="true" /> Produtos</button>
-        <Title>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title><p>Os campos com * são obrigatórios.</p>
+        <Title>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title>{name.trim() && <div className="product-thumbnail-preview"><ProductThumbnailLabel src={photos[0] || options.find(v => v.photo)?.photo}>{name}</ProductThumbnailLabel></div>}<p>Os campos com * são obrigatórios.</p>
       </div>
       <div className="vt-actions">
         <button type="button" className="vt-secondary" onClick={close} disabled={busy || uploads > 0}>Sair do editor</button>
@@ -198,7 +199,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     <aside className="vt-entry-preview" aria-label="Prévia da capa">
       <h2>Prévia na vitrine</h2>
       <div className="vt-preview-image">
-        {photos[0] ? <img src={photos[0]} alt="Capa do produto" /> : <Camera size={28} strokeWidth={1.5} aria-hidden="true" />}
+        <ProductPhotoContent src={photos[0] || options.find(v => v.photo)?.photo} alt="Capa do produto" fallbackSize={28} />
       </div>
       <div className="vt-preview-info">
         <span>{categories.find(item => item.id === category)?.name}</span>

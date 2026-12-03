@@ -1,3 +1,5 @@
+import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
+import { productPhoto } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -20,8 +22,9 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   const [filter, setFilter] = useState("");
   const [availability, setAvailability] = useState("all");
   const [historyError, setHistoryError] = useState("");
+  const [selectedVariant, setSelectedVariant] = useState("");
   const variants = products.flatMap(product => product.variants.map(variant => ({
-    ...variant, title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
+    ...variant, thumbnail: productPhoto(product, variant), title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
   })));
 
   useEffect(() => {
@@ -75,18 +78,19 @@ export function Inventory({ db, shop, products, refresh, notify }: {
       <div className="vt-toolbar"><label>Buscar variações<input type="search" value={filter} onChange={event => setFilter(event.target.value)} /></label></div>
       {visible.length ? <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Saldos por variação">
         <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
-          <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row">{variant.title}</th><td>{variant.stock} un.</td>
+          <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail}>{variant.title}</ProductThumbnailLabel></th><td>{variant.stock} un.</td>
             <td><span className="vt-stage" data-visible={variant.stock > 0}>{variant.stock > 0 ? "Em estoque" : "Sem estoque"}</span></td></tr>)}</tbody></table>
       </div> : <p>{variants.length ? "Nenhuma variação corresponde à busca." : "Cadastre um produto para movimentar o estoque."}</p>}
     </div>
     {open && <WorkspaceDrawer title="Movimentar estoque" description="Registre uma entrada ou saída para a variação selecionada." busy={busy} onClose={() => setOpen(false)}>
       <form onSubmit={adjust}>
         <fieldset className="vt-entry-fields" disabled={busy}>
-          <label>Produto e variação<select name="variant" required>
+          <label>Produto e variação<select name="variant" required value={selectedVariant} onChange={event => setSelectedVariant(event.target.value)}>
             <option value="">Selecione</option>
             {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title} ({variant.stock} em estoque)</option>)}
           </select></label>
-          <div className="form-grid">
+           {selectedVariant && <div className="product-thumbnail-preview"><ProductThumbnailLabel src={variants.find(v => v.id === selectedVariant)?.thumbnail}>{variants.find(v => v.id === selectedVariant)?.title}</ProductThumbnailLabel></div>}
+           <div className="form-grid">
             <label>Tipo<select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
             <label>Quantidade<input name="quantity" type="number" min="1" max="2147483647" step="1" required /></label>
           </div>
@@ -104,7 +108,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         <table className="vt-table">
           <thead><tr>{["Produto", "Data", "Movimento", "Saldo", "Motivo"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{history.map(entry => <tr key={entry.id}>
-            <th scope="row">{variants.find(variant => variant.id === entry.variant_id)?.title ?? "Variação removida"}</th>
+            <th scope="row"><ProductThumbnailLabel src={variants.find(variant => variant.id === entry.variant_id)?.thumbnail}>{variants.find(variant => variant.id === entry.variant_id)?.title ?? "Variação removida"}</ProductThumbnailLabel></th>
             <td>{new Date(entry.created_at).toLocaleString("pt-BR")}</td>
             <td>{entry.delta > 0 ? "+" : ""}{entry.delta}</td><td>{entry.balance}</td><td>{entry.reason}</td>
           </tr>)}</tbody>

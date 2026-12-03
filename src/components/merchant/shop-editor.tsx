@@ -1,6 +1,7 @@
 import { Purchases } from "../../features/purchases/index";
 import { Marketing } from "../../features/marketing/index";
 import { userErrorMessage } from "../../lib/user-errors";
+import { variantPhotoIndex } from "../../lib/product-photo";
 import { AIWorkspace } from "../../features/merchant-ai/workspace";
 import { getThemeId } from "../../features/storefront/config/defaults";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -52,7 +53,9 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
     const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
-    setProducts(p.data ?? []); setOrders(o.data ?? []); setCategories(c.data ?? []);
+    const loadedProducts = p.data ?? [];
+    const images = variantPhotoIndex(loadedProducts);
+    setProducts(loadedProducts); setOrders((o.data ?? []).map((order: Order) => ({ ...order, items: order.items.map(item => ({ ...item, photo: item.photo || images.get(item.variant) })) }))); setCategories(c.data ?? []);
     setLoadFailed(!!(p.error ?? o.error ?? c.error));
     setDataReady(true);
   }, [db, store.id]);
@@ -124,7 +127,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <OnboardingFinish salesMode={salesMode} saving={savingStep || savingMode}
         onEdit={() => void saveTheme(5)} onUseCatalog={() => void chooseMode("catalog")} />
     </div>}
-    {panelOpen && section === "ia" && <AIWorkspace db={db} shop={store.id} onApplied={async purpose=>{
+    {panelOpen && section === "ia" && <AIWorkspace products={products} db={db} shop={store.id} onApplied={async purpose=>{
         if(purpose==="banner"){
           const fresh=await db.from("stores").select("draft,onboarding_step").eq("id",store.id).single();
           if(!fresh.error&&fresh.data){
