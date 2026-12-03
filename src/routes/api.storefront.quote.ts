@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { basketSchema, canonicalBasket, quoteRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
-import { requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
+import { requirePublicRateLimit, storefrontRateLimitResponse } from "../features/storefront-checkout/rate.server";
 import { calculateShipping, type ShippingRate } from "../features/storefront-checkout/melhorenvio.server";
 import { storefrontFeatureEnabled, mpMode } from "../features/storefront-checkout/mercadopago.server";
 import { providerEnvironment } from "../features/commerce/oauth-providers.server";
@@ -82,8 +82,8 @@ export const Route=createFileRoute("/api/storefront/quote")({
         id:q.id,service:q.service_name,priceCents:q.shipping_cents,kind:q.kind,
         expiresAt:q.expires_at,
       }))},{headers:{"Cache-Control":"no-store"}});
-    } catch {
-      return unavailable();
+    } catch (error) {
+      return storefrontRateLimitResponse(error) ?? unavailable();
     }
   }}},
 });

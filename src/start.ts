@@ -1,6 +1,13 @@
 import {createStart,createMiddleware,createCsrfMiddleware} from "@tanstack/react-start";
 import {canonicalPageUrl,publicStoreDomain} from "./lib/host-routing";
 
+import {withBrowserHeaders} from "./lib/browser-headers";
+
+const browserHeaders = createMiddleware().server(async ({request,next}) => {
+  const result = await next();
+  return {...result,response:withBrowserHeaders(request,result.response,import.meta.env.VITE_SUPABASE_URL)};
+});
+
 const canonicalHosts = createMiddleware().server(async ({request,next}) => {
   if (request.method !== "GET" && request.method !== "HEAD") return next();
   const url = new URL(request.url);
@@ -10,5 +17,5 @@ const canonicalHosts = createMiddleware().server(async ({request,next}) => {
   return next();
 });
 export const startInstance = createStart(() => ({
-  requestMiddleware:[createCsrfMiddleware({filter:ctx=>ctx.handlerType==="serverFn"}),canonicalHosts],
+  requestMiddleware:[browserHeaders,createCsrfMiddleware({filter:ctx=>ctx.handlerType==="serverFn"}),canonicalHosts],
 }));

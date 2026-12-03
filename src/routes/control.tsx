@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Control, type ControlSection } from "../features/control";
 
 export const Route = createFileRoute("/control")({
+  headers: () => ({"X-Robots-Tag":"noindex, nofollow"}),
+  head: () => ({meta:[{name:"robots",content:"noindex, nofollow"}]}),
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { secao?: ControlSection; loja?: string } => ({
     loja: typeof search.loja === "string" && /^[a-z0-9-]{1,63}$/.test(search.loja) ? search.loja : undefined,

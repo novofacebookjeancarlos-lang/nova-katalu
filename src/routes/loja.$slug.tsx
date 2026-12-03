@@ -8,6 +8,8 @@ import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
 import { type Catalog } from "../lib/catalog";
 import { purchaseCapabilities } from "../features/storefront/config/capabilities";
+import { publicStoreDomain } from "../lib/host-routing";
+import { storefrontHead } from "../features/storefront/config/seo";
 import { publicDb } from "../lib/supabase";
 
 export const Route = createFileRoute("/loja/$slug")({
@@ -21,6 +23,12 @@ export const Route = createFileRoute("/loja/$slug")({
     const { data, error } = await db.rpc("public_catalog", { shop_slug: params.slug });
     if (error) throw new Error("Não foi possível carregar a loja.");
     return data;
+  },
+  head: ({loaderData,matches}) => {
+    const product = matches.find(match => String(match.routeId) === "/loja/$slug/produto/$product");
+    const productId = (product?.params as {product?: string} | undefined)?.product;
+    return storefrontHead(loaderData,productId,import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain,
+      import.meta.env.VITE_KATALU_CANONICAL_HOSTS === "true");
   },
   pendingComponent: () => <main className="shell"><BrandLink /><p role="status">Carregando vitrine…</p></main>,
   errorComponent: ({ reset }) => <main className="shell">
