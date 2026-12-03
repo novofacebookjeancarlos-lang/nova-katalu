@@ -18,6 +18,7 @@ export async function submitCredentials(
   origin: string,
   hasSession: boolean,
   plano?: PlanId,
+  captchaToken?: string,
 ): Promise<Result> {
   const email = String(fields.get("email") ?? "").trim();
   const password = String(fields.get("password") ?? "");
@@ -25,7 +26,7 @@ export async function submitCredentials(
 
   switch (mode) {
     case "entrar": {
-      const { error } = await db.auth.signInWithPassword({ email, password });
+      const { error } = await db.auth.signInWithPassword({ email, password, options: {captchaToken} });
       if (error?.code === "email_not_confirmed") return failure("Confirme seu e-mail antes de entrar.");
       if (error?.code === "invalid_credentials") return failure("Confira o e-mail e a senha e tente novamente.");
       return error ? failure(userErrorMessage(error, "Não foi possível entrar agora. Tente novamente.")) : { kind: "panel" };
@@ -35,14 +36,14 @@ export async function submitCredentials(
       if (fullName.length < 2) return failure("Informe seu nome com pelo menos dois caracteres.");
       const { data, error } = await db.auth.signUp({
         email, password,
-        options: { emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName, ...(plano ? { signup_plan: plano } : {}) } },
+        options: { captchaToken, emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName, ...(plano ? { signup_plan: plano } : {}) } },
       });
       if (error?.code === "weak_password") return failure("Escolha uma senha mais forte e tente novamente.");
       if (error) return failure("Não foi possível criar a conta. Confira os dados e tente novamente.");
       return data.session ? { kind: "panel" } : { kind: "confirmation", email };
     }
     case "recuperar": {
-      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/acesso?modo=redefinir` });
+      const { error } = await db.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: `${origin}/acesso?modo=redefinir` });
       return error ? failure("Não foi possível enviar as instruções agora. Tente novamente.") : { kind: "recovery" };
     }
     case "redefinir": {
