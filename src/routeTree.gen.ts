@@ -24,6 +24,7 @@ import { Route as ApiStorefrontQuoteRouteImport } from './routes/api.storefront.
 import { Route as ApiStorefrontCheckoutRouteImport } from './routes/api.storefront.checkout'
 import { Route as ApiStorefrontMpWebhookRouteImport } from './routes/api.storefront.mp-webhook'
 import { Route as ApiStorefrontStatusRouteImport } from './routes/api.storefront.status'
+import { Route as ApiCatalogImportRouteImport } from './routes/api.catalog-import'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as ApiAiRouteImport } from './routes/api.ai'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
@@ -112,6 +113,11 @@ const ApiStorefrontStatusRoute = ApiStorefrontStatusRouteImport.update({
   path: '/api/storefront/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCatalogImportRoute = ApiCatalogImportRouteImport.update({
+  id: '/api/catalog-import',
+  path: '/api/catalog-import',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMediaRoute = ApiMediaRouteImport.update({
   id: '/api/media',
   path: '/api/media',
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/api/catalog-import': typeof ApiCatalogImportRoute
   '/api/media': typeof ApiMediaRoute
   '/api/ai': typeof ApiAiRoute
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
@@ -212,6 +219,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/api/catalog-import': typeof ApiCatalogImportRoute
   '/api/media': typeof ApiMediaRoute
   '/api/ai': typeof ApiAiRoute
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/api/catalog-import': typeof ApiCatalogImportRoute
   '/api/media': typeof ApiMediaRoute
   '/api/ai': typeof ApiAiRoute
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
@@ -273,6 +282,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/privacidade'
     | '/termos'
+    | '/api/catalog-import'
     | '/api/media'
     | '/api/ai'
     | '/api/storefront/status'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/privacidade'
     | '/termos'
+    | '/api/catalog-import'
     | '/api/media'
     | '/api/ai'
     | '/api/storefront/status'
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/privacidade'
     | '/termos'
+    | '/api/catalog-import'
     | '/api/media'
     | '/api/ai'
     | '/api/storefront/status'
@@ -367,6 +379,7 @@ export interface RootRouteChildren {
   ApiStorefrontCheckoutRoute: typeof ApiStorefrontCheckoutRoute
   ApiStorefrontMpWebhookRoute: typeof ApiStorefrontMpWebhookRoute
   ApiStorefrontStatusRoute: typeof ApiStorefrontStatusRoute
+  ApiCatalogImportRoute: typeof ApiCatalogImportRoute
   ApiMediaRoute: typeof ApiMediaRoute
   ApiAiRoute: typeof ApiAiRoute
   LSlugRoute: typeof LSlugRoute
@@ -443,6 +456,13 @@ declare module '@tanstack/react-router' {
       path: '/termos'
       fullPath: '/termos'
       preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog-import': {
+      id: '/api/catalog-import'
+      path: '/api/catalog-import'
+      fullPath: '/api/catalog-import'
+      preLoaderRoute: typeof ApiCatalogImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/media': {
@@ -602,6 +622,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStorefrontCheckoutRoute: ApiStorefrontCheckoutRoute,
   ApiStorefrontMpWebhookRoute: ApiStorefrontMpWebhookRoute,
   ApiStorefrontStatusRoute: ApiStorefrontStatusRoute,
+  ApiCatalogImportRoute: ApiCatalogImportRoute,
   ApiMediaRoute: ApiMediaRoute,
   ApiAiRoute: ApiAiRoute,
   LSlugRoute: LSlugRoute,
