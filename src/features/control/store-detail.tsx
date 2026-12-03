@@ -83,7 +83,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
     {panel === "charges" && <section><h3>Mensalidades recentes</h3><Charges stores={[store]} charges={detail.charges} /></section>}
     {panel === "plano" && <SubscriptionOperations db={db} shop={detail.id} mode={detail.mode}/>}
     {panel === "upgrades" && <StoreUpgrades db={db} shop={detail.id}/>}
-    {edit&&<WorkspaceDrawer title="Editar loja" description={slug} busy={saving} onClose={()=>setEdit(false)}><form onSubmit={saveStore}><label>Nome da loja<input name="name" required minLength={2} maxLength={120} defaultValue={detail.name}/></label><label>Motivo<textarea name="reason" required minLength={5} maxLength={300}/></label>{editError&&<p role="alert">{editError}</p>}<footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setEdit(false)}>Cancelar</button><button disabled={saving}>Salvar</button></footer></form></WorkspaceDrawer>}
+    {edit&&<WorkspaceDrawer variant="control" title="Editar loja" description={slug} busy={saving} onClose={()=>setEdit(false)}><form onSubmit={saveStore}><label>Nome da loja<input name="name" required minLength={2} maxLength={120} defaultValue={detail.name}/></label><label>Motivo<textarea name="reason" required minLength={5} maxLength={300}/></label>{editError&&<p role="alert">{editError}</p>}<footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setEdit(false)}>Cancelar</button><button disabled={saving}>Salvar</button></footer></form></WorkspaceDrawer>}
     {panel === "events" && <section><h3>Auditoria recente</h3><History stores={[store]} events={detail.events} /></section>}
   </div>;
 }

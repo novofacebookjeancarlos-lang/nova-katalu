@@ -42,7 +42,7 @@ async function ready() {
         if(key==="control_operations_overview")return route.fulfill({json:{generated_at:"2026-12-01T12:00:00Z",database_bytes:102400,accounts:2,stores:1,products:1,orders:0,billing_environment:"production",billing_events_24h:1,billing_last_event:null,storefront_events_24h:0,storefront_last_event:null,payment_overdue:0,email_pending:0,email_retries:0,ai_review:0,domains_pending:0,commerce_connections:0,commerce_expired:0}});
         if(key==="control_support_store")return route.fulfill({json:{id:store.id,slug:store.slug,name:"Loja Exemplo",mode:"catalog",onboarding_step:7,published:true,suspended:false,account_blocked:false,access_allowed:true,owner_confirmed:true,products:1,orders:0,plan:null,payments:[],connections:[],domain:null,feed:null,notes:[]}});
         if(key==="control_store_courtesy")return route.fulfill({json:{eligible:false,products:150,photos:5,monthly_cents:1790,mode:"catalog",valid_until:null,active:false,reason:null,paid_until:"2099-01-01"}});
-        if(key==="control_accounts")return route.fulfill({json:{total:1,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[{id:"10000000-0000-4000-8000-000000000005",email:"sem-loja@example.test",name:"Conta sem loja",created_at:"2026-12-01T12:00:00Z",last_sign_in_at:null,confirmed:true,administrator:false,blocked:false,block_reason:null,store_id:null,slug:null,sales_mode:null,suspended_at:null,subscription:null,paid_until:null,monthly_cents:null,provider_environment:null,store_status:"without_store",sessions:0}]}});
+        if(key==="control_accounts"){const query=route.request().postDataJSON();if(query.filter_status==="expired")return route.fulfill({json:{total:0,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[]}});return route.fulfill({json:{total:query.filter_status==="with_store"?31:1,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[{id:"10000000-0000-4000-8000-000000000005",email:"sem-loja@example.test",name:"Conta sem loja",created_at:"2026-12-01T12:00:00Z",last_sign_in_at:null,confirmed:true,administrator:false,blocked:false,block_reason:null,store_id:null,slug:null,sales_mode:null,suspended_at:null,subscription:null,paid_until:null,monthly_cents:null,provider_environment:null,store_status:"without_store",sessions:0}]}});}
         if(key==="control_account_history")return route.fulfill({json:{total:events.length,rows:events.map(e=>({...e,target_id:e.store_id,actor_email:"admin@example.test",outcome:"completed",area:"loja"}))}});
         if(key==="unlock_control_code"){unlockAttempts++;return route.fulfill({json:false});}
         if (key === "is_platform_admin") return route.fulfill({ json: admin&&!locked });
@@ -121,11 +121,35 @@ async function ready() {
       assert.equal(await page.getByRole("button",{name:"Quantidade de imagens"}).getAttribute("aria-pressed"),"true");
       await navigate("Usuários cadastrados");
       await page.getByText("sem-loja@example.test",{exact:true}).waitFor();
+      const searchGeometry=await page.locator(".account-filters").evaluate(el=>{const input=el.querySelector("input[type=search]"),wrapper=input.parentElement,select=el.querySelector("select"),submit=el.querySelector("button[type=submit]");return {border:getComputedStyle(input).borderTopWidth,outerBorder:getComputedStyle(wrapper).borderTopWidth,searchHeight:wrapper.getBoundingClientRect().height,selectHeight:select.getBoundingClientRect().height,buttonHeight:submit.getBoundingClientRect().height,bottomDifference:Math.abs(wrapper.getBoundingClientRect().bottom-select.getBoundingClientRect().bottom)};});
+      assert.equal(searchGeometry.border,"0px");assert.equal(searchGeometry.outerBorder,"1px");assert.equal(searchGeometry.searchHeight,searchGeometry.selectHeight);assert.equal(searchGeometry.selectHeight,searchGeometry.buttonHeight);if(width>1000)assert.ok(searchGeometry.bottomDifference<=1);
+      assert.equal(await page.locator(".account-registry .ctrl-pagination").count(),1);
+      assert.equal(await page.getByRole("button",{name:"Próxima página",exact:true}).count(),0);
+      await page.getByLabel("Situação",{exact:true}).selectOption("expired");
+      await page.getByText("Nenhum usuário encontrado.",{exact:true}).waitFor();
+      assert.equal(await page.locator(".account-registry .ctrl-pagination button").count(),0);
+      if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:process.env.CONTROL_SCREENSHOTS+"/control-usuarios-vazio-"+width+".png",fullPage:true});
+      await page.getByLabel("Situação",{exact:true}).selectOption("with_store");
+      await page.getByRole("button",{name:"Próxima página",exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Página anterior",exact:true}).isDisabled(),true);
+      const nextBackground=await page.getByRole("button",{name:"Próxima página",exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor);
+      assert.equal(nextBackground,"rgb(255, 255, 255)");
+      await page.getByRole("button",{name:"Próxima página",exact:true}).click();
+      await page.locator(".ctrl-page-number").getByText("2 / 2",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Próxima página",exact:true}).isDisabled(),true);
+      await page.getByLabel("Situação",{exact:true}).selectOption("");
+      await page.getByText("sem-loja@example.test",{exact:true}).waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       await page.getByRole("button",{name:"Gerenciar",exact:true}).click();
       const userDrawer=page.getByRole("dialog",{name:"Detalhes da conta"});
       await userDrawer.getByText("Sem loja vinculada").waitFor();
       assert.equal(await userDrawer.getByRole("button",{name:"Excluir conta",exact:true}).isEnabled(),true);
       await userDrawer.getByRole("button",{name:"Conceder acesso administrativo"}).waitFor();
+      const actionStyles=await userDrawer.locator(".ctrl-account-action").evaluateAll(items=>items.map(el=>({danger:el.dataset.danger==="true",background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height})));
+      assert.ok(actionStyles.length>=6);assert.ok(actionStyles.every(s=>s.background==="rgb(255, 255, 255)"&&s.height>=44));assert.ok(actionStyles.filter(s=>s.danger).every(s=>s.color==="rgb(165, 44, 58)"));
+      await page.addScriptTag({content:axe.source});
+      assert.deepEqual(await userDrawer.evaluate(async el=>(await axe.run(el)).violations.map(v=>v.id)),[]);
+      if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:process.env.CONTROL_SCREENSHOTS+"/control-usuario-detalhes-"+width+".png"});
       await page.keyboard.press("Escape");
       await userDrawer.waitFor({state:"hidden"});
       if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-usuarios-${width}.png`,fullPage:true});

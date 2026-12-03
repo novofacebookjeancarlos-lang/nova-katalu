@@ -19,3 +19,17 @@
   .control-filter-actions { width: 100%; }
   .control-filter-actions button { flex: 1 1 8rem; width: auto; }
 }
+
+/* Compound search owns its outline; nested native inputs must not draw a second border. */
+.katalu-admin[data-kind=control] .ctrl-search{display:flex;align-items:center;min-height:44px;gap:8px;padding:0 12px;background:var(--vt-surface);border:1px solid var(--vt-line-strong);border-radius:8px;box-sizing:border-box}
+.katalu-admin[data-kind=control] .ctrl-search svg{flex-shrink:0;color:var(--vt-muted)}
+.katalu-admin[data-kind=control] .ctrl-search input[type=search]{appearance:none;display:block;flex:1;min-width:0;width:100%;min-height:42px;height:42px;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;font:400 14px/1.4 var(--vt-font);color:var(--vt-ink);outline:none}
+.katalu-admin[data-kind=control] .ctrl-search:focus-within{border-color:var(--vt-focus);outline:2px solid var(--vt-focus);outline-offset:1px}
+.katalu-admin[data-kind=control] .ctrl-pagination{padding:12px 16px;gap:12px;min-height:56px;font-size:12px;font-variant-numeric:tabular-nums}
+.katalu-admin[data-kind=control] .ctrl-pagination button{width:40px;min-height:40px;background:var(--vt-surface);color:var(--vt-ink);border:1px solid var(--vt-line-strong);border-radius:8px;opacity:1}
+.katalu-admin[data-kind=control] .ctrl-pagination button:not(:disabled):hover{background:var(--vt-blue-tint);color:var(--vt-blue-hover)}
+.katalu-admin[data-kind=control] .ctrl-pagination button:disabled{background:var(--vt-canvas);color:var(--vt-muted);border-color:var(--vt-line);cursor:not-allowed;opacity:1}
+.ctrl-page-number{min-width:44px;text-align:center;white-space:nowrap}
+.ctrl-empty-registry{padding:24px 16px;min-height:120px;display:grid;align-content:center}
+.katalu-admin[data-kind=control] .control-secondary:disabled{color:var(--vt-muted);background:var(--vt-canvas);border-color:var(--vt-line);opacity:1;cursor:not-allowed}
+.katalu-admin[data-kind=control] .control-filters .control-filter-actions{display:flex;gap:8px;flex-wrap:wrap}

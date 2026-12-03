@@ -34,4 +34,10 @@ jobs:
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npx playwright install --with-deps chromium
-      - run: node tests/ui-control.cjs
+      - run: mkdir -p /tmp/control-screenshots && CONTROL_SCREENSHOTS=/tmp/control-screenshots node tests/ui-control.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: control-screenshots
+          path: /tmp/control-screenshots
+          retention-days: 7

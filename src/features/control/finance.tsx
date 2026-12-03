@@ -76,17 +76,13 @@ export function Finance({ db }: { db: SupabaseClient }) {
         <Metric label="Estornadas" value={<AnimatedNumber currency value={data.reversed}/>} icon={<RotateCcw size={18}/>} />
       </div>
       <div className="ctrl-result-head"><div><h2>Cobranças do período</h2><p>{localDate.format(new Date(filters.start))} a {localDate.format(new Date(filters.end))} · {data.total} registros</p></div>{data.total>30&&<small>Ordenação restrita à página atual</small>}</div>
-      <Registry key={page} pageSize={30} columns={["Vencimento", "Loja", "Situação", "Valor", "Referência"]} empty="Nenhuma cobrança neste período."
+      <Registry key={page} pageSize={30} pagination={{page,total:data.total,pageSize:30,onChange:setPage}} columns={["Vencimento", "Loja", "Situação", "Valor", "Referência"]} empty="Nenhuma cobrança neste período."
         rows={data.rows.map(row => ({id: row.provider_payment_id, sortValues:[row.due_on,row.slug,row.status,row.amount_cents,row.provider_payment_id], cells: [
           localDate.format(new Date(row.due_on)), <a href={detailHref(row.slug)}>{row.slug}</a>,
           <span className="control-badge" data-status={row.status==="pending"&&row.due_on<civilDate.format()?"late":row.status}>{row.status === "pending" && row.due_on < civilDate.format() ? "Vencida" : statusLabels[row.status] ?? row.status}</span>,
           money(row.amount_cents), <button type="button" className="control-secondary" onClick={()=>setPayment(row.provider_payment_id)}>Detalhes</button>,
         ]}))}/>
-      {data.total > 30 && <nav aria-label="Páginas de cobranças" className="vt-pagination">
-        <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button>
-        <span>{page} / {Math.ceil(data.total / 30)}</span>
-        <button type="button" disabled={page * 30 >= data.total} onClick={() => setPage(page + 1)}>Próxima</button>
-      </nav>}
+
     </>}
     {payment&&<PaymentDetails db={db} id={payment} onClose={()=>setPayment(undefined)} onRefresh={()=>setRetry(n=>n+1)}/>}
   </div>;

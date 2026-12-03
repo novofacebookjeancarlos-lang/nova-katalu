@@ -25,3 +25,20 @@
 .customer-history { display:grid;list-style:none;margin:0;padding:0; }
 .customer-history li { display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--vt-line); }
 .customer-history small { display:block;color:var(--vt-muted); }
+
+/* Control portal is outside AdminShell: apply its variant explicitly rather than relying on ancestor selectors. */
+.catalog-drawer[data-variant="control"]{width:min(480px,calc(100vw - 24px));font:14px/1.5 var(--vt-font)}
+.catalog-drawer[data-variant="control"] header{padding:18px 20px;align-items:center}
+.catalog-drawer[data-variant="control"] header>div{min-width:0}
+.catalog-drawer[data-variant="control"] header p{overflow-wrap:anywhere;font-size:13px}
+.catalog-drawer[data-variant="control"] header button{width:40px;min-height:40px;flex-shrink:0;padding:0;display:grid;place-items:center}
+.catalog-drawer[data-variant="control"] .catalog-drawer-body{padding:20px}
+.catalog-drawer[data-variant="control"] button.control-secondary,.catalog-drawer[data-variant="control"] button.vt-secondary{background:var(--vt-surface);color:var(--vt-ink);border:1px solid var(--vt-line-strong);font-size:13px;min-height:40px;font-weight:650}
+.catalog-drawer[data-variant="control"] button:is(.control-secondary,.vt-secondary):not(:disabled):hover{background:var(--vt-canvas)}
+.catalog-drawer[data-variant="control"] button:disabled{opacity:1;color:var(--vt-muted);background:var(--vt-canvas);border-color:var(--vt-line);cursor:not-allowed}
+.catalog-drawer[data-variant="control"] button.vt-danger:not(:disabled){background:var(--vt-danger);color:white;border-color:var(--vt-danger)}
+.catalog-drawer[data-variant="control"] form :is(input:not([type=checkbox]),textarea,select){width:100%;margin:0;min-height:44px;border:1px solid var(--vt-line-strong);border-radius:8px;color:var(--vt-ink);background:var(--vt-surface);font:400 14px/1.5 var(--vt-font);padding:10px 12px;box-sizing:border-box}
+.catalog-drawer[data-variant="control"] form label{font:600 13px/1.4 var(--vt-font);color:var(--vt-ink);gap:6px}
+.catalog-drawer[data-variant="control"] footer{padding-top:16px;gap:8px}
+.catalog-drawer[data-variant="control"] footer button{min-height:44px;font:650 13px/1.4 var(--vt-font)}
+@media(max-width:640px){.catalog-drawer[data-variant="control"]{width:100%}.catalog-drawer[data-variant="control"] .catalog-drawer-body{padding:16px 16px max(16px,env(safe-area-inset-bottom))}.catalog-drawer[data-variant="control"] header{padding:14px 16px}.catalog-drawer[data-variant="control"] footer button{flex:1 1 120px}}
