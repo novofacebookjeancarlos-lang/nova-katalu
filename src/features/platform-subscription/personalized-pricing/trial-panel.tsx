@@ -10,7 +10,7 @@ export function TrialPanel({account,initial,authorized,onReload}:Props){
   const trial=account.trial,plan=account.contracts.find(x=>x.kind==="plan");
   const active=trial?.active===true;
   const [editing,setEditing]=useState(!trial);
-  if(!trial&&!account.trialAvailable)return null;
+  if((!trial&&!account.trialAvailable)||(!active&&plan?.active))return null;
   const remaining=trial?Math.max(0,Math.ceil((Date.parse(trial.endsAt)-Date.now())/86400000)):30;
   const quote=selection?calculatePlan(selection):null;
   async function confirm(){
@@ -25,7 +25,7 @@ export function TrialPanel({account,initial,authorized,onReload}:Props){
     finally{setBusy(false);}
   }
   return <section className="card pb-account" aria-label="Cortesia de lançamento">
-    <h3>{active?"Seu período gratuito":trial?"Cortesia encerrada":"30 dias grátis"}</h3>
+    <h3>{active?"Seu período gratuito":trial?.revoked?"Cortesia indisponível":trial?"Cortesia encerrada":"30 dias grátis"}</h3>
     {active?<><p><strong>{remaining} dias restantes</strong> · termina em {date(trial!.firstDueOn)}</p>
       <progress aria-label="Dias gratuitos restantes" value={remaining} max={30}/>
       <p>R$ 0,00 agora · depois {money(plan?.monthlyCents??0)}/mês.</p>

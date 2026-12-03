@@ -71,8 +71,14 @@ test("cortesia limitada a novos clientes, 30 dias imutáveis, sem cobrança ou a
     await assert.rejects(upgrade(plan),/Somente upgrade/);
     assert.equal((await db.query("select count(*)::int n from billing_charges")).rows[0].n,0);
     assert.deepEqual((await db.query("select provider_id,paid_until,status from subscriptions where store_id=$1",[a])).rows[0],{provider_id:null,paid_until:null,status:"pending"});
+    const convert=async(cents)=>(await db.query("select prepare_personalized_trial_conversion($1,$2,$3) id",[a,owner,cents])).rows[0].id;
+    await assert.rejects(convert(1790),/indisponível/);
+    await assert.rejects(db.query("update stores set sales_mode='storefront' where id=$1",[a]),/upgrade autorizado/);
     await db.exec("update personalized_trials set started_at=now()-interval '721 hours',ends_at=now()-interval '1 hour',first_due_on=((now()-interval '1 hour') at time zone 'America/Sao_Paulo')::date");
     assert.equal(await access(),false);
+    await assert.rejects(convert(1490),/divergente/);
+    const converted=await convert(1790);assert.equal(await convert(1790),converted);
+    assert.equal((await db.query("select monthly_cents from subscriptions where id=$1",[converted])).rows[0].monthly_cents,1790);
     assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
     await assert.rejects(db.query("insert into products(store_id,name,description,price_cents) values($1,'Novo','',100)",[a]),/sem cobertura/);
     assert.equal((await start(a,owner,bigger)).endsAt,(await db.query("select to_jsonb(ends_at) as t from personalized_trials where store_id=$1",[a])).rows[0].t);

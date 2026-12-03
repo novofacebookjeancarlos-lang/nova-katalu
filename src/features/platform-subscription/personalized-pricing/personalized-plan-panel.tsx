@@ -53,10 +53,12 @@ export function PersonalizedPlanPanel({authorized,mode,onReload}:{authorized:Aut
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!chosen||busy)return;
     const form=new FormData(e.currentTarget),quote=calculatePlan(chosen);
+    const converting=!!account?.trial;
+    const frozenCents=account?.contracts.find(x=>x.kind==="plan")?.monthlyCents;
     setBusy(true);setMessage("");setError(false);
     try{
       const response=await authorized("/api/billing/start?personalized=1",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({selection:encodeSelection(chosen),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,
+        body:JSON.stringify({... (converting?{action:"convertTrial",expectedTotalCents:frozenCents}:{selection:encodeSelection(chosen),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total}),
           billingName:form.get("billingName"),cpfCnpj:form.get("cpfCnpj"),confirmed:form.get("confirmed")==="on"})});
       const data=await response.json();
       if(!response.ok)throw Error();
@@ -100,12 +102,12 @@ export function PersonalizedPlanPanel({authorized,mode,onReload}:{authorized:Aut
       {account.usage.initialized?<><UsageBar label="Produtos" used={account.usage.products} limit={active.max_products}/><UsageBar label="Fotos no produto com mais fotos" used={account.usage.maxPhotosOnProduct} limit={active.max_photos_per_product}/></>:<p>Contadores em conciliação. Nenhum uso estimado será apresentado como real.</p>}
       {vt&&<><UsageBar label="Vídeos" used={account.usage.videos} limit={vt.max_videos}/>{account.usage.views!==null?<UsageBar label="Visualizações estimadas no ciclo" used={account.usage.views} limit={vt.max_views_per_cycle}/>:<p>Franquia de visualizações em conciliação.</p>}</>}
     </section>}
-    {account.canStart&&!account.trialAvailable&&!account.trial?.active&&!active&&!chosen&&<PlanBuilderCard key={encodeSelection(initial)} initialSelection={initial} fixedType={mode==="catalog"?"catalogo":"loja"}
+    {account.canStart&&!account.trialAvailable&&!account.trial&&!active&&!chosen&&<PlanBuilderCard key={encodeSelection(initial)} initialSelection={initial} fixedType={mode==="catalog"?"catalogo":"loja"}
       allowVideo={account.videoEnabled} restore={!plan} busy={busy} onConfirm={setChosen}/>}
     {account.trial&&!account.trial.active&&!account.trial.revoked&&!plan?.hasProvider&&!chosen&&account.canStart&&
       <button type="button" className="my-plan-primary" onClick={()=>setChosen(initial)}>Pagar primeira mensalidade</button>}
     {chosen&&<form className="card my-plan-signup-form" onSubmit={submit}><h3>Confirme a contratação</h3>
-      <p>Plano {money(calculatePlan(chosen).subtotalPlano)}{chosen.videoHospedagem!==undefined?" + vídeos "+money(calculatePlan(chosen).subtotalVideo):""} / mês.</p>
+      <p>Plano {money(account.trial?plan?.monthlyCents??0:calculatePlan(chosen).subtotalPlano)}{chosen.videoHospedagem!==undefined?" + vídeos "+money(calculatePlan(chosen).subtotalVideo):""} / mês.</p>
       <label>Nome de faturamento<input name="billingName" required minLength={3} maxLength={120} autoComplete="off" disabled={busy}/></label>
       <label>CPF/CNPJ fictício<input name="cpfCnpj" required minLength={11} maxLength={20} inputMode="numeric" autoComplete="off" disabled={busy}/></label>
       <label><input type="checkbox" name="confirmed" required disabled={busy}/> Confirmo os valores e a contratação de teste. Não usarei documentos reais.</label>

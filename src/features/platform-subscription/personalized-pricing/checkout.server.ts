@@ -73,30 +73,42 @@ export async function personalizedCheckout(request:Request){
     const {data:auth,error:authError}=await db.auth.getUser(token);
     if(authError||!auth.user?.email||!auth.user.email_confirmed_at)return reply(401,{message:"Confirme sua conta."});
     const body=await request.json().catch(()=>null);
-    if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>!["selection","priceVersion","expectedTotalCents","billingName","cpfCnpj","confirmed"].includes(k)))
+    if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>!["action","selection","priceVersion","expectedTotalCents","billingName","cpfCnpj","confirmed"].includes(k)))
       return reply(400,{message:"Solicitação inválida."});
+    const converting=body.action==="convertTrial";
+    if(body.action!==undefined&&!converting)return reply(400,{message:"Ação inválida."});
     const selection=decodeSelection(body.selection);
-    if(!selection||body.confirmed!==true||typeof body.billingName!=="string"||typeof body.cpfCnpj!=="string")
+    if((!selection&&!converting)||body.confirmed!==true||typeof body.billingName!=="string"||typeof body.cpfCnpj!=="string")
       return reply(400,{message:"Confira a seleção e os dados de pagamento."});
     const identity={name:body.billingName,cpfCnpj:body.cpfCnpj,email:auth.user.email};
     if(!validBillingIdentity(identity))return reply(400,{message:"Dados de faturamento inválidos."});
-    const {quote,plan,video}=preparePersonalizedQuote(selection);
-    if(body.priceVersion!==pricingConfig.version||body.expectedTotalCents!==quote.total)
+    const prepared=selection?preparePersonalizedQuote(selection):null;
+    if(!converting&&(!prepared||body.priceVersion!==pricingConfig.version||body.expectedTotalCents!==prepared.quote.total))
       return reply(409,{message:"Preço atualizado. Confira o resumo e confirme novamente."});
+    const video=converting?null:prepared?.video;
     if(video&&process.env.ENABLE_PERSONALIZED_VIDEO_BILLING!=="true")
       return reply(409,{message:"Contratação de vídeo ainda indisponível."});
     const {data:store,error}=await db.from("stores").select("id,sales_mode,onboarding_step,suspended_at")
       .eq("owner_id",auth.user.id).maybeSingle();
     if(error)throw error;
-    if(!store||store.suspended_at||store.onboarding_step<6||store.sales_mode!==plan.sales_mode)
+    if(!store||store.suspended_at||store.onboarding_step<6||(!converting&&store.sales_mode!==prepared?.plan.sales_mode))
       return reply(409,{message:"Conclua a pré-configuração na modalidade selecionada."});
+    let baseId:string;
+    if(converting){
+      if(process.env.ENABLE_PERSONALIZED_TRIAL!=="true"||!Number.isSafeInteger(body.expectedTotalCents)||body.expectedTotalCents<=0)return reply(409,{message:"Conversão indisponível."});
+      const {data,error}=await db.rpc("prepare_personalized_trial_conversion",{shop:store.id,actor:auth.user.id,expected_cents:body.expectedTotalCents});
+      if(error||typeof data!=="string")return reply(409,{message:"Confirme a mensalidade original após o fim da cortesia."});
+      baseId=data;
+    }else{
     if(process.env.ENABLE_PERSONALIZED_TRIAL==="true"){
       const {data:trial,error:trialError}=await db.from("personalized_trials").select("ends_at,revoked_at").eq("store_id",store.id).maybeSingle();
       if(trialError)throw trialError;
       if(trial?.revoked_at)return reply(409,{message:"Cortesia revogada. Consulte o suporte."});
-      if(trial && Date.parse(trial.ends_at)>Date.now())return reply(409,{message:"Cortesia vigente. Nenhum pagamento necessário."});
+      if(trial)return reply(409,{message:"Utilize a conversão da cortesia para pagar o valor contratado."});
     }
-    const baseId=await reserve(db,store.id,auth.user.id,plan);
+    if(!prepared)return reply(400,{message:"Seleção inválida."});
+    baseId=await reserve(db,store.id,auth.user.id,prepared.plan);
+    }
     await getOrCreateAsaasCustomer(db,store.id,identity);
     const contracts=[await readContract(db,store.id,baseId)];
     if(video){
@@ -108,6 +120,6 @@ export async function personalizedCheckout(request:Request){
       const provider=await ensureProvider(db,contract);
       invoices.push({kind:contract.kind,monthlyCents:contract.monthly_cents,pix:await loadPersonalizedInvoice(provider,contract.monthly_cents)});
     }
-    return reply(200,{invoices,quote,message:"Confira cada cobrança separadamente. Nenhum acesso é liberado sem confirmação."});
+    return reply(200,{invoices,quote:converting?null:prepared?.quote,message:"Confira cada cobrança separadamente. Nenhum acesso é liberado sem confirmação."});
   }catch{return reply(503,{message:"Contratação em conciliação. Consulte o contrato antes de tentar novamente."});}
 }

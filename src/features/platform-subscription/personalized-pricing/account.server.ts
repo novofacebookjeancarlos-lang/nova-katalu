@@ -70,7 +70,7 @@ export async function personalizedAccount(request:Request) {
       if([record,campaign,used,access].some(x=>x.error))throw Error("Cortesia em conciliação.");
       if(record.data)trial={startedAt:record.data.started_at,endsAt:record.data.ends_at,firstDueOn:record.data.first_due_on,
         active:access.data===true,revoked:!!record.data.revoked_at};
-      trialAvailable=!trial&&!!campaign.data?.enabled&&used.count!==null&&used.count<campaign.data.max_grants&&
+      trialAvailable=!trial&&!legacy.data&&!store.suspended_at&&store.onboarding_step>=6&&(!base||(base.status==="pending"&&!base.provider_id&&!base.paid_until&&!base.creating_since))&&!!campaign.data?.enabled&&used.count!==null&&used.count<campaign.data.max_grants&&
         Date.parse(auth.user.created_at)>=Date.parse(campaign.data.eligible_from);
     }
     const overview:PersonalizedAccount={contracts,trial,trialAvailable,canStart:!store.suspended_at&&store.onboarding_step>=6&&!legacy.data&&

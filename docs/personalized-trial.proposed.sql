@@ -171,4 +171,45 @@ end $$;
 revoke all on function public.upgrade_personalized_trial(uuid,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.upgrade_personalized_trial(uuid,uuid,jsonb) to service_role;
 
+-- Congela os termos escolhidos, não recalcula pela tabela pública atual.
+-- Se o cliente retornar depois do vencimento, o primeiro ciclo começa no dia do pagamento solicitado.
+create function public.prepare_personalized_trial_conversion(shop uuid,actor uuid,expected_cents integer)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare tr public.personalized_trials%rowtype; s public.subscriptions%rowtype; t public.personalized_contract_terms%rowtype;
+  today date:=(now() at time zone 'America/Sao_Paulo')::date;
+begin
+  perform personalized_private.lock_shop(shop);
+  select * into tr from public.personalized_trials x where x.store_id=shop and x.actor_id=actor for update;
+  if not found or tr.revoked_at is not null or tr.ends_at>now()
+    or not exists(select 1 from public.stores x where x.id=shop and x.owner_id=actor and x.suspended_at is null)
+    or not exists(select 1 from public.platform_billing_environment where singleton=true and environment='sandbox')
+    then raise exception 'Conversão indisponível'; end if;
+  select * into s from public.subscriptions x where x.id=tr.contract_id and x.store_id=shop for update;
+  select * into t from public.personalized_contract_terms x where x.id=tr.terms_id and x.contract_id=s.id;
+  if not found or expected_cents is distinct from t.monthly_cents or s.monthly_cents<>t.monthly_cents
+    or s.provider_environment<>'sandbox' or s.cancel_at_period_end or s.canceled_at is not null
+    or not exists(select 1 from public.personalized_contract_state x where x.contract_id=s.id and x.pending_terms_id=t.id)
+    then raise exception 'Contrato ou preço divergente'; end if;
+  if s.provider_id is null and s.creating_since is null and s.customer_ref is null and s.customer_creating_since is null then
+    update public.subscriptions set first_due_on=today,billing_anchor_day=extract(day from today)::smallint,renewal_due_on=today
+      where id=s.id;
+  end if;
+  return s.id;
+end $$;
+revoke all on function public.prepare_personalized_trial_conversion(uuid,uuid,integer) from public,anon,authenticated;
+grant execute on function public.prepare_personalized_trial_conversion(uuid,uuid,integer) to service_role;
+
+-- Bloqueia troca direta de modalidade por RPC legado ou escrita na tabela.
+create function personalized_private.protect_plan_mode() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if new.sales_mode is distinct from old.sales_mode and exists(
+    select 1 from public.personalized_contract_state x join public.subscriptions s on s.id=x.contract_id
+    where x.store_id=old.id and s.kind='plan') then raise exception 'Alteração de modalidade exige upgrade autorizado'; end if;
+  return new;
+end $$;
+revoke all on function personalized_private.protect_plan_mode() from public,anon,authenticated,service_role;
+create trigger personalized_protect_mode before update of sales_mode on public.stores
+  for each row execute function personalized_private.protect_plan_mode();
+
 commit;
