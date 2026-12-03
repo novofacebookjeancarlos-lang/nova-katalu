@@ -9,6 +9,7 @@ type Result =
   | { kind: "panel" }
   | { kind: "confirmation"; email: string }
   | { kind: "recovery" }
+  | { kind: "password-reset" }
   | { kind: "error"; message: string; field?: "repeat" };
 
 export async function submitCredentials(
@@ -16,7 +17,7 @@ export async function submitCredentials(
   mode: Mode,
   fields: FormData,
   origin: string,
-  hasSession: boolean,
+  hasRecoverySession: boolean,
   plano?: PlanId,
 ): Promise<Result> {
   const email = String(fields.get("email") ?? "").trim();
@@ -46,10 +47,15 @@ export async function submitCredentials(
       return error ? failure("Não foi possível enviar as instruções agora. Tente novamente.") : { kind: "recovery" };
     }
     case "redefinir": {
-      if (!hasSession) return failure("Abra o link de recuperação enviado ao seu e-mail.");
+      if (!hasRecoverySession) return failure("Abra o link de recuperação enviado ao seu e-mail.");
       if (password !== fields.get("repeat")) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
       const { error } = await db.auth.updateUser({ password });
-      return error ? failure(userErrorMessage(error, "Não foi possível atualizar a senha. Solicite um novo link e tente novamente.")) : { kind: "panel" };
+      if (error) return failure(userErrorMessage(error, "Não foi possível atualizar a senha. Solicite um novo link e tente novamente."));
+      const revocation = await db.auth.signOut({scope:"global"}).catch(() => ({error:true}));
+      if (revocation.error) {
+        return failure("A senha foi atualizada, mas não foi possível encerrar as sessões anteriores. Entre novamente e contate o suporte.");
+      }
+      return {kind:"password-reset"};
     }
   }
 }
