@@ -65,6 +65,10 @@ begin
     and pg_catalog.to_regprocedure('personalized_private.initialize_catalog_usage(uuid,boolean)') is not null then
     execute 'select personalized_private.initialize_catalog_usage($1,true)' using shop;
   end if;
+  if s.kind='video' and next_status='active'
+    and pg_catalog.to_regprocedure('personalized_private.ensure_video_cycle(uuid,uuid)') is not null then
+    execute 'select personalized_private.ensure_video_cycle($1,$2)' using shop,contract;
+  end if;
 end $$;
 revoke all on function personalized_private.refresh_personalized_coverage(uuid,uuid) from public,anon,authenticated,service_role;
 
