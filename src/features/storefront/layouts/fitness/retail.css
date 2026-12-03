@@ -7,8 +7,9 @@
 .fit-announcement { margin:0; background:#07345a; color:#fff; padding:7px 16px; text-align:center; font-weight:bold; }
 .fit-header { background:var(--fit-blue); color:#fff; }
 .fit-header-inner { width:100%; max-width:1600px; margin:auto; min-height:66px; padding:12px 40px; display:flex; align-items:center; gap:clamp(16px,3.7cqi,58px); }
-.fit-logo { flex:0 1 180px; display:flex; flex-direction:column; align-items:flex-start; color:white!important; font-size:clamp(21px,2.25cqi,35px); line-height:1.03; font-weight:900; font-style:italic; letter-spacing:-1.4px; overflow-wrap:anywhere; }
+.fit-logo { min-width:0; flex:0 1 180px; display:flex; flex-direction:column; align-items:flex-start; color:white!important; font-size:clamp(21px,2.25cqi,35px); line-height:1.03; font-weight:900; font-style:italic; letter-spacing:-1.4px; overflow-wrap:anywhere; }
 .fit-logo img { width:auto; max-width:100%; height:43px; object-fit:contain; }
+.fit-logo-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fit-logo small { margin-top:2px; font-size:10px; font-weight:700; letter-spacing:2px; font-style:normal; text-transform:uppercase; }
 .fit-search { flex:1 1 530px; max-width:540px; min-width:0; margin:0; position:relative; }
 .fit-search input { width:100%; height:40px; min-height:40px; margin:0; padding:9px 48px 9px 16px; border:0; border-radius:10px; color:#222; background:#fff; font-size:15px; box-shadow:0 1px 8px #006c9c30; }

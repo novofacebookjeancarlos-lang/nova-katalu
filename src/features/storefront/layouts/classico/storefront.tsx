@@ -52,7 +52,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       onAdd={add} phone={phone} pricing={pricing}
       onDemoBuy={catalog.id === "demo" && purchase.showWhatsappButton ? () => setDemoNotice(`Compra demonstrativa: ${product.name}.`) : undefined} />
   )}</div>;
-  const brand = <>{theme.logo && <img src={theme.logo} alt="" />}<span>{theme.name}</span></>;
+  const brand = <>{theme.logo && <img src={theme.logo} alt="" />}<span title={theme.name}>{theme.name}</span></>;
 
   const sections = {
     banner: home && banners.length > 0 && <div className="virtual-home">
@@ -91,7 +91,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           <button type="submit" aria-label="Buscar"><Search size={20} aria-hidden /></button>
         </form>}
         {purchase.showBag && onOpenBag && <button className="virtual-bag" type="button" onClick={onOpenBag} aria-label={`Abrir carrinho, ${cartCount} itens`}>
-          <ShoppingBag size={20} aria-hidden /> <span>Carrinho ({cartCount})</span>
+          <ShoppingBag size={20} aria-hidden /> <span><span className="virtual-bag-label">Carrinho </span>({cartCount})</span>
         </button>}
       </div>
     </header>

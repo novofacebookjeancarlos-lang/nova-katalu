@@ -7,8 +7,8 @@
 .seg-announcement{margin:0;padding:9px 16px;text-align:center;color:var(--seg-on-accent);background:var(--seg-accent);font-weight:700;}
 .seg-header{border-bottom:1px solid var(--seg-line);}
 .seg-header-inner{max-width:1600px;margin:auto;min-height:83px;display:flex;align-items:center;gap:clamp(16px,3cqi,44px);padding:12px 36px;}
-.seg-logo{display:inline-flex;align-items:center;margin:0;flex:0 1 200px;font:800 clamp(21px,2.35cqi,33px)/1.05 var(--seg-heading,Arial),Arial,sans-serif;letter-spacing:-.05em;overflow-wrap:anywhere;}
-.seg-logo strong{font:inherit;}
+.seg-logo{min-width:0;display:inline-flex;align-items:center;margin:0;flex:0 1 200px;font:800 clamp(21px,2.35cqi,33px)/1.05 var(--seg-heading,Arial),Arial,sans-serif;letter-spacing:-.05em;overflow-wrap:anywhere;}
+.seg-logo strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;}
 .seg-logo img{display:block;max-width:100%;max-height:49px;object-fit:contain;}
 .seg-search{position:relative;flex:1 1 420px;max-width:570px;margin:0;min-width:0;}
 .seg-search svg{position:absolute;top:50%;left:13px;transform:translateY(-50%);pointer-events:none;}
