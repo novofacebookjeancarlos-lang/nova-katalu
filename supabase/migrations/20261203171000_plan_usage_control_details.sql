@@ -32,4 +32,5 @@ begin
 end $$;
 revoke all on function public.control_store_courtesy(uuid) from public,anon;
 grant execute on function public.control_store_courtesy(uuid) to authenticated;
+create or replace function public.katalu_personalized_release_marker() returns text language sql stable set search_path='' as $$ select 'personalized-photos-v4'::text $$;
 commit;
