@@ -50,7 +50,9 @@ export async function bulkPost(request:Request){
  try{
   const ctx=await context(request);if(!ctx)return reply({message:"Entre na conta."},401);
   if(Number(request.headers.get("content-length"))>16000)return reply({message:"Solicitação inválida."},413);
-  const raw=await request.text();if(raw.length>16000)return reply({message:"Solicitação inválida."},413);
+  const reader=request.body?.getReader();if(!reader)return reply({message:"Solicitação inválida."},400);
+  const chunks:Uint8Array[]=[];let size=0;for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>16000){await reader.cancel();return reply({message:"Solicitação inválida."},413);}chunks.push(part.value);}
+  const raw=Buffer.concat(chunks).toString("utf8");
   const parsed=input.safeParse(JSON.parse(raw));if(!parsed.success)return reply({message:"Solicitação inválida."},400);
   const data=parsed.data,{db,shop,actor}=ctx;
   const call=async(name:string,args:object)=>{const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data;};

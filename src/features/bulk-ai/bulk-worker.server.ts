@@ -78,9 +78,9 @@ export async function maintainBulkQueue(db:SupabaseClient){
  // A stale running item may have consumed provider resources. It requires manual reconciliation.
  const {error:stale}=await db.from("ai_bulk_items").update({state:"uncertain"}).eq("state","running").lt("started_at",new Date(Date.now()-10*60_000).toISOString());
  if(stale)throw stale;
- const {data:old,error}=await db.from("ai_bulk_batches").select("id,store_id,actor_id").lt("created_at",new Date(Date.now()-60*60_000).toISOString()).order("created_at",{ascending:false}).limit(100);
+ const {data:old,error}=await db.from("ai_bulk_items").select("id,store_id,batch_id").eq("state","queued").lt("created_at",new Date(Date.now()-60*60_000).toISOString()).order("created_at").limit(100);
  if(error)throw error;
- for(const b of old??[])await rpc(db,"ai_bulk_discard",{shop:b.store_id,actor:b.actor_id,batch:b.id,item_id:null});
+ for(const i of old??[]){const b=await db.from("ai_bulk_batches").select("actor_id").eq("store_id",i.store_id).eq("id",i.batch_id).single();if(b.error)throw b.error;await rpc(db,"ai_bulk_discard",{shop:i.store_id,actor:b.data.actor_id,batch:i.batch_id,item_id:i.id});}
  const {data:expired,error:readError}=await db.from("ai_bulk_items").select("id,store_id,state").is("cleaned_at",null).lt("expires_at",new Date().toISOString()).limit(100);
  if(readError)throw readError;
  const storage=mediaStore();if(!storage&&expired?.length)throw Error("AI_STORAGE");
