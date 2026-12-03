@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
 import type { Product } from "../../lib/catalog";
 import { userErrorMessage } from "../../lib/user-errors";
-import "./operations.css";
+import "../../ui/vitrina/merchant-operations.css";
 type Supplier={id:string;name:string;document:string;email:string;phone:string;notes:string;active:boolean};
 type Line={variant_id:string;quantity:number;unit_cost_cents:number;name?:string;label?:string};
 type Purchase={id:string;supplier_id:string;supplier_name:string;reference:string;ordered_on:string;due_on:string;lines:Line[];total_cents:number;status:"draft"|"received"|"cancelled"};

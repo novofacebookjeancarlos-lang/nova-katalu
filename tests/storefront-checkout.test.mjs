@@ -121,3 +121,47 @@ test("loja virtual: entrega exige CEP, nome, número, bairro, cidade e UF", asyn
     await assert.rejects(checkout({...expected,number:"20"}),/divergentes/);
   }finally{await db.close();}
 });
+
+test("compras: fornecedor, recebimento atômico, despesa e repetição; loja alheia bloqueada",async()=>{
+  const db=await preparedDatabase();
+  const purchase="80000000-0000-4000-8000-000000000011", supplier="90000000-0000-4000-8000-000000000011";
+  const otherOwner="10000000-0000-4000-8000-000000000012",otherShop="20000000-0000-4000-8000-000000000012";
+  try {
+    await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'other@example.test',now())",[otherOwner]);
+    await db.query("insert into stores(id,owner_id,slug,draft,onboarding_step) values($1,$2,'other-test-shop','{}',7)",[otherShop,otherOwner]);
+    await db.query("insert into merchant_suppliers(id,store_id,name) values($1,$2,'Fornecedor Teste')",[supplier,shop]);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+    await db.exec("set role authenticated");
+    const save=()=>db.query("select save_merchant_purchase($1,$2,$3,'NF-TESTE',current_date,current_date,$4::jsonb) as id",[shop,purchase,supplier,JSON.stringify([{variant_id:variant,quantity:5,unit_cost_cents:1200}])]);
+    assert.equal((await save()).rows[0].id,purchase);
+    assert.equal((await save()).rows[0].id,purchase);
+    await assert.rejects(db.query("update merchant_purchases set status='received' where id=$1",[purchase]),/permission denied/i);
+    const receive=()=>db.query("select finish_merchant_purchase($1,$2,'receive') as status",[shop,purchase]);
+    assert.equal((await receive()).rows[0].status,"received");assert.equal((await receive()).rows[0].status,"received");
+    await assert.rejects(save(),/encerrada/);
+    await db.exec("reset role");
+    assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,8);
+    assert.equal((await db.query("select count(*)::int as n from stock_adjustments where store_id=$1",[shop])).rows[0].n,1);
+    assert.equal(Number((await db.query("select amount_cents from catalog_expenses where store_id=$1",[shop])).rows[0].amount_cents),6000);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[otherOwner]);await db.exec("set role authenticated");
+    assert.equal((await db.query("select * from merchant_purchases where store_id=$1",[shop])).rows.length,0);
+    await assert.rejects(receive(),/Loja indisponível/);
+  }finally{await db.close();}
+});
+test("cupom: desconto real, repetição sem uso duplo, limite e bloqueio de acesso público",async()=>{
+  const db=await preparedDatabase();
+  try{
+    await db.query("insert into merchant_coupons(store_id,code,kind,value,max_uses,minimum_cents) values($1,'TESTE10','percent',10,1,9000)",[shop]);
+    assert.equal((await db.query("select storefront_coupon_discount($1,'TESTE10',10000) as amount",[shop])).rows[0].amount,1000);
+    await assert.rejects(db.query("select storefront_coupon_discount($1,'TESTE10',5000)",[shop]),/Cupom indisponível/);
+    await db.query("update storefront_shipping_quotes set coupon_code='TESTE10',discount_cents=1000 where id=$1",[quote]);
+    const checkout=()=>db.query("select start_storefront_checkout_coupon($1,$2,'Pessoa Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb,'TESTE10') as id",[shop,requestKey,basket,quote]);
+    const id=(await checkout()).rows[0].id;
+    assert.equal((await checkout()).rows[0].id,id);
+    const order=(await db.query("select total_cents,discount_cents,coupon_code from orders where id=$1",[id])).rows[0];
+    assert.equal(Number(order.total_cents),10200);assert.equal(order.discount_cents,1000);assert.equal(order.coupon_code,"TESTE10");
+    await assert.rejects(db.query("select storefront_coupon_discount($1,'TESTE10',10000)",[shop]),/Limite/);
+    await db.exec("set role anon");await assert.rejects(checkout(),/permission denied/i);await db.exec("reset role");
+    assert.equal((await db.query("select record_storefront_payment($1,$2,'mp_test',10200,'paid','event_coupon_paid') as status",[shop,id])).rows[0].status,"paid");
+  }finally{await db.close();}
+});

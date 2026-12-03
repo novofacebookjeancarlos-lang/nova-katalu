@@ -77,3 +77,9 @@ test("Rate-limit: IP jamais gravado em claro e falta de Cloudflare bloqueia",()=
   assert.throws(()=>requestRateDigest(new Request("https://example.test"),
     order.store_id,"quote",secret),/indisponível/);
 });
+
+test("Mercado Pago: desconto e frete correspondem ao total aprovado",()=>{
+  const p=preferencePayload({...order,discount_cents:1000,total_cents:10800},"https://example.test");
+  assert.equal(p.items.reduce((a,b)=>a+b.unit_price*b.quantity,0)+p.shipments.cost,108);
+  assert.throws(()=>preferencePayload({...order,discount_cents:1000,total_cents:11800},"https://example.test"),/divergente/);
+});

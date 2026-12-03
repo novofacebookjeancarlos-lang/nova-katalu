@@ -70,7 +70,7 @@ begin
   if action not in ('receive','cancel') or action is null then raise exception 'Ação inválida'; end if;
   select * into current_purchase from public.merchant_purchases where id=purchase and store_id=shop for update;
   if not found then raise exception 'Compra indisponível'; end if;
-  if current_purchase.status=case when action='receive' then 'received' else 'cancelled' end then return current_purchase.status; end if;
+  if current_purchase.status=(case when action='receive' then 'received' else 'cancelled' end) then return current_purchase.status; end if;
   if current_purchase.status<>'draft' then raise exception 'Compra já encerrada'; end if;
   if action='cancel' then
     update public.merchant_purchases set status='cancelled' where id=purchase and store_id=shop;
