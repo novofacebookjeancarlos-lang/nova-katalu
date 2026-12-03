@@ -1,3 +1,4 @@
+import { confirmTrial } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, asaasEnvironment, type Charge } from "../lib/asaas.server";
 import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
@@ -25,18 +26,35 @@ export const Route = createFileRoute("/api/billing/start")({
         return respond(403, "Confirme seu endereço de e-mail antes de contratar.");
       const body = await request.json().catch(() => null);
       const { slug, billingName, cpfCnpj } = body ?? {};
-      if (typeof slug !== "string" || typeof billingName !== "string" ||
-          typeof cpfCnpj !== "string" || !session.user.email)
-        return respond(400, "Informe o nome, CPF/CNPJ e seu catálogo.");
-      const identity = { name: billingName, cpfCnpj, email: session.user.email };
-      if (!validBillingIdentity(identity)) return respond(400, "Dados de faturamento inválidos.");
-      const { data: shop } = await db.from("stores").select("id,onboarding_step,sales_mode")
+      if (typeof slug !== "string") return respond(400, "Informe seu catálogo.");
+      const { data: shop } = await db.from("stores").select("id,onboarding_step,sales_mode,suspended_at")
         .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
       if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
+      if (shop.suspended_at) return respond(409,"Loja suspensa.");
       if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
+      if(body.action==="startTrial"||body.action==="upgradeTrial"||body.action==="selectPlan"){
+        try{const trial=await confirmTrial(db,shop.id,session.user.id,body);return trial?Response.json({trial},{headers:{"Cache-Control":"no-store"}}):respond(400,"Seleção ou valor inválido.");}catch{return respond(409,"Cortesia indisponível ou alteração não permitida.");}
+      }
+      if(typeof billingName!=="string"||typeof cpfCnpj!=="string")return respond(400,"Informe os dados de faturamento.");
+      const identity={name:billingName,cpfCnpj,email:session.user.email};
+      if(!validBillingIdentity(identity))return respond(400,"Dados de faturamento inválidos.");
+      const {data:contract,error:contractError}=await db.from("subscriptions").select("id,monthly_cents,provider_id").eq("store_id",shop.id).eq("kind","plan").maybeSingle();
+      if(contractError)throw contractError;
+      const {data:terms,error:termsError}=await db.from("personalized_contract_state").select("contract_id").eq("store_id",shop.id).maybeSingle();
+      if(termsError)throw termsError;
       let cents: number;
       try {
-        cents = amountForSalesMode(shop.sales_mode);
+        if(terms&&contract&&!contract.provider_id){
+          const {data,error}=await db.rpc("prepare_personalized_trial_conversion",{shop:shop.id,actor:session.user.id,expected_cents:contract.monthly_cents});
+          if(error||data!==contract.id)return respond(409,"A cortesia ainda está vigente ou a assinatura requer conciliação.");
+          cents=contract.monthly_cents;
+        }else if(contract?.provider_id)cents=contract.monthly_cents;
+        else {
+          const {data:campaign,error}=await db.from("personalized_trial_campaign").select("enabled,eligible_from").eq("singleton",true).single();
+          if(error)throw error;
+          if(campaign&&Date.parse(session.user.created_at)>=Date.parse(campaign.eligible_from))return respond(409,"Escolha seu plano personalizado antes de pagar.");
+          cents = amountForSalesMode(shop.sales_mode);
+        }
       } catch (cause) {
         return respond(409, cause instanceof Error ? cause.message : "Plano indisponível.");
       }
@@ -87,7 +105,7 @@ export const Route = createFileRoute("/api/billing/start")({
           if (error) throw error;
           if (!claimed) return respond(409, "A criação está em conciliação. Tente recuperar a cobrança mais tarde.");
           const created = await asaas<RemoteSubscription>("/subscriptions", {
-            method: "POST", body: JSON.stringify({ customer: customerId, externalReference: reference, cycle: "MONTHLY", billingType: "PIX", value: local.monthly_cents / 100, nextDueDate: new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date()) }),
+            method: "POST", body: JSON.stringify({ customer: customerId, externalReference: reference, cycle: "MONTHLY", billingType: "PIX", value: local.monthly_cents / 100, nextDueDate: terms ? local.first_due_on : new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date()) }),
           });
           provider = created.id;
         }

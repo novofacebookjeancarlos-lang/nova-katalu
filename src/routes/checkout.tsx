@@ -12,6 +12,9 @@ import {
   canChoosePlan, subscriptionLabel,
   type BillingOverview, type PlanId,
 } from "../features/platform-subscription/plan-account";
+import { UnifiedPlanOptions } from "../features/platform-subscription/personalized-pricing/unified-plan-options";
+import { calculatePlan,type PlanSelection } from "../features/platform-subscription/personalized-pricing/calculate-plan";
+import { encodeSelection } from "../features/platform-subscription/personalized-pricing/selection";
 import { CurrentPlan, AvailablePlans, BillingHistory } from "../features/platform-subscription/plan-sections";
 import { BillingSignup, BillingFeedback } from "../features/platform-subscription/billing-signup";
 import { PixCheckout } from "../features/platform-subscription/pix-checkout";
@@ -180,9 +183,17 @@ function MerchantPlan() {
     } finally { setBusy(false); }
   }
 
+  async function confirmTrial(selection:PlanSelection,upgrade:boolean){
+    if(!overview?.store||busy)return false;
+    setBusy(true);setError(false);setMessage("");
+    try{const quote=calculatePlan(selection),res=await authorized("/api/billing/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:overview.store.slug,action:upgrade?"upgradeTrial":overview.personalized?.trialAvailable?"startTrial":"selectPlan",selection:encodeSelection(selection),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,confirmed:true})});
+      if(!res.ok)throw Error();await reload(true);setMessage(upgrade?"Upgrade confirmado.":overview.personalized?.trialAvailable?"Cortesia ativada. Você já pode acessar seu painel.":"Plano selecionado. Continue para pagamento.");return true;
+    }catch{setError(true);setMessage("Não foi possível confirmar a escolha. Confira sua assinatura e tente novamente.");return false;}finally{setBusy(false);}
+  }
+  const unified=!!overview?.personalized;
   const selected = overview?.plans.find(plan => plan.id === overview.store?.mode);
   const canStart = !!overview?.store && overview.store.onboardingStep >= 6 &&
-    selected?.available && canChoosePlan(overview);
+    (overview.personalized?.terms ? !overview.subscription?.hasProvider && !overview.personalized.trial?.active && !overview.personalized.trial?.revoked : !overview.personalized?.canSelect && !!selected?.available && canChoosePlan(overview)) && !overview.personalized?.trialAvailable;
   return <RemoteSettingsShell title="Meu plano"
     subtitle="Consulte sua assinatura, as mensalidades e as opções disponíveis para sua loja.">
     <div className="my-plan-page">
@@ -194,7 +205,7 @@ function MerchantPlan() {
           {pix && <PixCheckout key={pix.id + pix.expirationDate} payment={pix} planName={selected?.title}
             busy={busy} onRefresh={() => void loadInvoice()} onClose={() => setPix(null)} />}
           <BillingFeedback message={message} error={error} />
-          {overview.store?.onboardingStep === 6 && subscriptionLabel(overview.subscription) === "Ativo" &&
+          {overview.store?.onboardingStep === 6 && (subscriptionLabel(overview.subscription) === "Ativo"||overview.personalized?.trial?.active) &&
             <section className="my-plan-activation" aria-labelledby="billing-next-step">
               <div className="my-plan-section-heading">
                 <div><h2 id="billing-next-step">Sua assinatura está ativa</h2>
@@ -213,12 +224,12 @@ function MerchantPlan() {
             <section className="my-plan-empty-state"><h2>Comece pelo seu catálogo</h2>
               <p>Configure sua primeira loja antes de contratar um plano.</p>
               <a href="/onboarding" className="my-plan-primary">Criar meu catálogo</a></section>}
-          <AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />
+          {unified?<UnifiedPlanOptions overview={overview} busy={busy} onConfirm={confirmTrial}/>:<AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />}
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>
           </p>}
           {!!overview.store && overview.store.onboardingStep >= 6 &&
-            overview.sandbox === false && overview.subscription &&
+            !overview.personalized?.terms && overview.sandbox === false && overview.subscription &&
             !overview.subscription.hasProvider &&
             (overview.subscription.status === "active" || overview.subscription.status === "suspended") &&
             <section className="my-plan-guidance">

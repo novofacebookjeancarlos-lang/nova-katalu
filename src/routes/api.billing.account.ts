@@ -1,3 +1,4 @@
+import { unifiedPlanSummary } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
 import {blingAccount,blingCallback} from "../features/erp-export/bling-api.server";
@@ -48,7 +49,9 @@ export const Route = createFileRoute("/api/billing/account")({
     if (new URL(request.url).searchParams.get("domain") === "1") return domainAccount(request);
     if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
     if (new URL(request.url).searchParams.has("personalizedQuote")) return personalizedQuoteResponse(request,process.env.ENABLE_PERSONALIZED_PLAN_QUOTE==="true");
-    if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
+    if (new URL(request.url).searchParams.get("plans") === "1") {
+      try{const {data,error}=await adminDb().from("personalized_trial_campaign").select("enabled").eq("singleton",true).single();if(error)throw error;return reply(200,{plans:plans(),personalized:true,trialAvailable:!!data?.enabled});}catch{return reply(503,{message:"Planos indisponíveis."});}
+    }
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) return reply(401, { message: "Entre na sua conta." });
     try {
@@ -90,7 +93,9 @@ export const Route = createFileRoute("/api/billing/account")({
       ]) : [{ data: [], error: null }, { data: [], error: null }];
       if (history.error) throw history.error;
       if (unpaid.error) throw unpaid.error;
+      const personalized=await unifiedPlanSummary(db,store.id,auth.user.created_at,store.onboarding_step>=6&&(!subscription||(subscription.status==="pending"&&!subscription.provider_id&&!subscription.paid_until)));
       const summary: BillingOverview = {
+        personalized,
         store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
         subscription: subscription ? {
           status: subscription.status === "active" && !subscription.provider_id ? "suspended" : subscription.status,

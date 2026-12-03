@@ -9,13 +9,13 @@ import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
 import { UpgradeMarketplace } from "../features/platform-subscription/upgrade-marketplace";
 import type { UpgradeKind } from "../features/platform-subscription/upgrade-policy";
-import { subscriptionAllowsAccess } from "../features/platform-subscription/access-status";
+
 
 type Subscription = { store_id: string; status: string; paid_until: string | null };
 export function Merchant({ db, user, section, newProduct, upgrade }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean; upgrade?: UpgradeKind }) {
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<Shop[]>([]);
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [, setSubscriptions] = useState<Subscription[]>([]);
   const [message, setMessage] = useState("");
   const [paidAccess, setPaidAccess] = useState(false);
   const load = useCallback(async () => {
@@ -38,8 +38,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);
   const store = stores[0];
-  const subscription = subscriptions.find(item => item.store_id === store?.id);
-  const active = !store?.suspended_at && paidAccess && subscriptionAllowsAccess(subscription);
+  const active = !store?.suspended_at && paidAccess;
   const ready = active && (store?.onboarding_step ?? 0) >= 6;
   // O rascunho do catálogo é configurado antes da assinatura. Publicação
   // continua condicionada ao pagamento confirmado no banco.
@@ -50,11 +49,11 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     : undefined;
 
   useEffect(() => {
-    if (!store || active || store.suspended_at || store.onboarding_step < 6) return;
+    if (!store || store.suspended_at || store.onboarding_step < 6) return;
     // Assinatura é ativada pelo webhook. O painel só consulta o estado,
     // nunca libera por clique ou por resposta do browser de pagamento.
     const refreshOnReturn = () => { if (!document.hidden) void load(); };
-    const timer = window.setInterval(refreshOnReturn, 10_000);
+    const timer = window.setInterval(refreshOnReturn, active ? 60_000 : 10_000);
     document.addEventListener("visibilitychange", refreshOnReturn);
     return () => {
       window.clearInterval(timer);

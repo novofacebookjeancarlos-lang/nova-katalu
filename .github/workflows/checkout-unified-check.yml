@@ -1,0 +1,30 @@
+name: Validar checkout unificado
+on:
+  pull_request:
+    paths:
+      - 'src/routes/checkout.tsx'
+      - 'src/routes/api.billing.*.ts'
+      - 'src/features/platform-subscription/**'
+      - 'docs/personalized-unified-operational.proposed.sql'
+      - 'supabase/migrations/**'
+      - 'tests/personalized-unified-operational.test.mjs'
+      - '.github/workflows/checkout-unified-check.yml'
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: node --experimental-strip-types --test tests/personalized-unified-operational.test.mjs
+      - run: npm run build
+      - run: node scripts/check-client-secrets.mjs

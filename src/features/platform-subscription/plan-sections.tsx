@@ -12,23 +12,24 @@ export function CurrentPlan({ overview, busy, onInvoice }: {
 }) {
   const reduce=useReducedMotion();
   const sub = overview.subscription;
-  const status = subscriptionLabel(sub);
+  const status = overview.personalized?.trial?.active ? "Em cortesia" : subscriptionLabel(sub);
   const plan = overview.plans.find(p => p.id === overview.store?.mode);
   return <motion.section initial={reduce?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} className="my-plan-current" aria-labelledby="current-plan-title">
     <div className="my-plan-current-top">
       <div>
         <p className="my-plan-eyebrow">Minha assinatura</p>
-        <h2 id="current-plan-title">{plan?.title ?? "Escolha seu plano"}</h2>
+        <h2 id="current-plan-title">{plan?.title ?? "Escolha seu plano"}{overview.personalized?.terms ? " personalizado" : ""}</h2>
         <p>{plan?.detail ?? "Seu catálogo ainda não foi criado."}</p>
       </div>
       <span className="my-plan-state" data-state={status.toLowerCase()}>{status}</span>
     </div>
     <div className="my-plan-facts">
-      <div><span>Valor mensal atual</span><strong>{sub ? formatBillingMoney(sub.monthlyCents) : "Ainda não contratado"}</strong></div>
-      <div><span>Válido até</span><strong>{formatBillingDate(sub?.paidUntil ?? null)}</strong></div>
-      <div><span>Próxima cobrança</span><strong>{formatBillingDate(overview.pendingCharge?.dueOn ?? null)}</strong></div>
+      <div><span>Valor mensal atual</span><strong>{overview.personalized?.trial?.active ? "R$ 0,00" : sub ? formatBillingMoney(sub.monthlyCents) : "Ainda não contratado"}</strong></div>
+      <div><span>Válido até</span><strong>{formatBillingDate(overview.personalized?.trial?.active?overview.personalized.trial.firstDueOn:sub?.paidUntil ?? null)}</strong></div>
+      <div><span>Próxima cobrança</span><strong>{formatBillingDate(overview.pendingCharge?.dueOn ?? (overview.personalized?.trial?.active?overview.personalized.trial.firstDueOn:null))}</strong></div>
     </div>
-    {sub?.environmentMismatch ? <p className="my-plan-guidance" role="alert">Esta assinatura pertence a um ambiente financeiro anterior. Consulte o suporte antes de renovar.</p> : sub?.hasProvider && sub.status !== "canceled" ? <div className="my-plan-renewal">
+    {overview.personalized?.terms&&<div className="my-plan-facts"><div><span>Produtos</span><strong>{overview.personalized.usage?.products??"—"} / {overview.personalized.terms.products}</strong></div><div><span>Fotos por produto</span><strong>{overview.personalized.usage?.photos??"—"} / {overview.personalized.terms.photos}</strong></div><div><span>Mensalidade contratada</span><strong>{formatBillingMoney(overview.personalized.terms.monthlyCents)}</strong></div></div>}
+    {overview.personalized?.trial?.active?<p className="my-plan-guidance"><strong>{Math.max(0,Math.ceil((Date.parse(overview.personalized.trial.endsAt)-Date.now())/86400000))} dias grátis restantes.</strong> Nenhuma cobrança durante a cortesia.</p>:sub?.environmentMismatch ? <p className="my-plan-guidance" role="alert">Esta assinatura pertence a um ambiente financeiro anterior. Consulte o suporte antes de renovar.</p> : sub?.hasProvider && sub.status !== "canceled" ? <div className="my-plan-renewal">
       <span className="my-plan-mini-icon"><RefreshCw size={19} aria-hidden="true" /></span>
       <div>
         <strong>Mensalidade recorrente</strong>
