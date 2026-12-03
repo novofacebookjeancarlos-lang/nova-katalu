@@ -7,13 +7,27 @@ export function blingAuthorize(clientId:string,state:string){
  url.searchParams.set("response_type","code");url.searchParams.set("client_id",clientId);url.searchParams.set("state",state);
  return url.toString();
 }
+export class BlingTokenError extends Error {
+ readonly status: number;
+ readonly providerCode?: string;
+ constructor(status: number, providerCode?: string) {
+  super("BLING_TOKEN");
+  this.status=status;
+  this.providerCode=providerCode;
+ }
+}
+const oauthErrors = new Set(["invalid_client","invalid_grant","invalid_request","unauthorized_client","unsupported_grant_type","invalid_scope"]);
 const tokenSchema=z.object({access_token:z.string().min(1).max(24000),refresh_token:z.string().min(1).max(24000),expires_in:z.number().int().positive().max(86400*31)});
 export async function blingToken(grant:"authorization_code"|"refresh_token",value:string,clientId:string,secret:string,request:typeof fetch=fetch){
  if(!value||value.length>24000||!clientId||!secret)throw Error("BLING_TOKEN");
  const body=new URLSearchParams({grant_type:grant,[grant==="authorization_code"?"code":"refresh_token"]:value});
- const response=await request(blingApi+"/oauth/token",{method:"POST",redirect:"error",signal:AbortSignal.timeout(15000),headers:{Authorization:"Basic "+Buffer.from(clientId+":"+secret).toString("base64"),"Content-Type":"application/x-www-form-urlencoded","enable-jwt":"1",Accept:"application/json"},body});
+ const response=await request(blingApi+"/oauth/token",{method:"POST",redirect:"error",signal:AbortSignal.timeout(15000),headers:{Authorization:"Basic "+Buffer.from(clientId+":"+secret).toString("base64"),"Content-Type":"application/x-www-form-urlencoded","enable-jwt":"1",Accept:"1.0"},body});
  if(response.status===429)throw Error("BLING_LIMIT");
- if(!response.ok)throw Error("BLING_TOKEN");
+ if(!response.ok){
+  const payload=await response.json().catch(()=>null);
+  const code=payload?.error?.type??payload?.error;
+  throw new BlingTokenError(response.status,typeof code==="string"&&oauthErrors.has(code)?code:undefined);
+ }
  return tokenSchema.parse(await response.json());
 }
 const rowSchema=z.object({id:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),nome:z.string().max(1000),codigo:z.string().nullish(),tipo:z.string().nullish(),situacao:z.string().nullish(),formato:z.string().nullish(),preco:z.number()});

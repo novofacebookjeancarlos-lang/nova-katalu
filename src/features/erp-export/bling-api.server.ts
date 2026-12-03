@@ -1,7 +1,8 @@
 import {z} from "zod";
+import {blingReturnUrl,type BlingReturn} from "./bling-return";
 import {adminDb} from "../../lib/asaas.server";
 import {seal,unseal,randomState,stateDigest} from "../commerce/oauth-crypto.server";
-import {blingEnabled,callbackUrl,blingAuthorize,blingToken,blingProducts} from "./bling-provider";
+import {blingEnabled,callbackUrl,blingAuthorize,blingToken,blingProducts,BlingTokenError} from "./bling-provider";
 type Db=ReturnType<typeof adminDb>;
 const reply=(status:number,data:object,headers:Record<string,string>={})=>Response.json(data,{status,headers:{"Cache-Control":"private,no-store","Referrer-Policy":"no-referrer",...headers}});
 const cookie=(value:string,age:number)=>"__Host-katalu-bling="+value+"; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age="+age;
@@ -16,7 +17,7 @@ async function saveTokens(db:Db,shop:string,tokens:Awaited<ReturnType<typeof bli
  const {data,error}=await update.select("store_id").maybeSingle();if(error||!data)throw Error("BLING_RECONNECT");
 }
 export async function blingCallback(request:Request){
- const redirect=(result:string)=>new Response(null,{status:303,headers:{Location:"https://app.kataluu.com.br/?bling="+result,"Set-Cookie":cookie("",0),"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
+ const redirect=(result:BlingReturn)=>new Response(null,{status:303,headers:{Location:blingReturnUrl(result),"Set-Cookie":cookie("",0),"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
  try{
   if(!blingEnabled())return redirect("unavailable");
   const url=new URL(request.url);
@@ -25,9 +26,19 @@ export async function blingCallback(request:Request){
   const stored=request.headers.get("cookie")?.split(";").map(s=>s.trim()).find(s=>s.startsWith("__Host-katalu-bling="))?.split("=")[1];
   if(!/^[A-Za-z0-9_-]{43}$/.test(state)||!stored||stateDigest(state)!==stored||!code||code.length>4096)return redirect("error");
   const db=adminDb(),ctx=await rpc(db,"bling_consume_state",{state_digest:stored}),cfg=config();
-  const tokens=await blingToken("authorization_code",code,cfg.id,cfg.secret);
+  let tokens:Awaited<ReturnType<typeof blingToken>>;
+  try{tokens=await blingToken("authorization_code",code,cfg.id,cfg.secret);}
+  catch(error){
+   const rejected=error instanceof BlingTokenError?error:undefined;
+   console.warn("Bling OAuth exchange failed",{status:rejected?.status,providerCode:rejected?.providerCode});
+   return redirect(rejected?.providerCode==="invalid_client"||rejected?.status===401?"credentials":"oauth_rejected");
+  }
   if(!await rpc(db,"bling_access",{shop:ctx.shop,actor:ctx.actor}))return redirect("error");
-  await saveTokens(db,ctx.shop,tokens,ctx.generation,"connect");
+  try{await saveTokens(db,ctx.shop,tokens,ctx.generation,"connect");}
+  catch{
+   console.warn("Bling OAuth connection could not be stored");
+   return redirect("storage_error");
+  }
   return redirect("connected");
  }catch{return redirect("error");}
 }

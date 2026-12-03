@@ -1,15 +1,24 @@
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
+import type {BlingReturn} from "./bling-return";
 import {aiToken} from "../merchant-ai/client";
+const callbackErrors = {
+ error:"A autorização do Bling não foi concluída. Você pode tentar conectar novamente.",
+ credentials:"O Bling recusou as credenciais do aplicativo. Entre em contato com o suporte da Katálu.",
+ oauth_rejected:"O Bling não confirmou a troca da autorização. Tente conectar novamente.",
+ storage_error:"O Bling respondeu, mas a Katálu não conseguiu salvar a conexão. Entre em contato com o suporte.",
+} as const;
 type Item={id:string;name:string;sku:string;priceCents:number;eligible:boolean};
 type Preview={preview:string;items:Item[];page:number;hasMore:boolean};
-export function BlingWorkspace({db}:{db:SupabaseClient}){
+export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackResult?:BlingReturn}){
  const [state,setState]=useState<{allowed:boolean;connection:string}|null>(null),[preview,setPreview]=useState<Preview|null>(null),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const callbackError=callbackResult&&callbackResult in callbackErrors?callbackErrors[callbackResult as keyof typeof callbackErrors]:null;
  const call=useCallback(async<T,>(body?:object)=>{
   const response=await fetch("/api/billing/account?bling=1",{method:body?"POST":"GET",headers:{Authorization:"Bearer "+await aiToken(db),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
   const data=await response.json();if(!response.ok)throw Error(data.message||"Bling indisponível.");return data as T;
  },[db]);
- const reload=useCallback(async()=>{try{setState(await call<{allowed:boolean;connection:string}>());}catch(e){setMessage(e instanceof Error?e.message:"Consulta indisponível.");}},[call]);
+ const [loading,setLoading]=useState(true);
+ const reload=useCallback(async()=>{try{setState(await call<{allowed:boolean;connection:string}>());}catch(e){setMessage(e instanceof Error?e.message:"Consulta indisponível.");}finally{setLoading(false);}},[call]);
  useEffect(()=>{void reload();},[reload]);
  async function action(op:"connect"|"disconnect"|"preview"|"import",page=1){
   if(busy)return;setBusy(true);setMessage("");
@@ -24,7 +33,10 @@ export function BlingWorkspace({db}:{db:SupabaseClient}){
  }
  return <section className="card"><h3>Bling</h3><p>Conecte uma conta autorizada e consulte produtos. Neste piloto, somente produtos simples ativos com SKU são importados, como rascunhos sem estoque. A Katálu não envia vendas nem altera estoque do Bling até a homologação da escrita. A importação e o envio automático exigirão uma conta de teste.</p>
  {message&&<p role="status">{message}</p>}
- {!state?.allowed?<p>Conector ainda indisponível neste ambiente.</p>:<>
+ {!message&&callbackResult==="connected"&&state?.allowed&&state.connection==="connected"&&<p role="status">Conta Bling conectada. Consulte os produtos para iniciar a importação.</p>}
+ {!message&&callbackError&&state?.connection!=="connected"&&<p role="alert">{callbackError}</p>}
+ {!message&&callbackResult==="unavailable"&&<p role="status">A integração estava indisponível ao voltar do Bling.</p>}
+ {loading?<p role="status">Consultando a conexão com o Bling…</p>:!state?<button type="button" className="kat-outline" onClick={()=>{setLoading(true);setMessage("");void reload();}}>Consultar novamente</button>:!state.allowed?<p>Conector ainda indisponível neste ambiente.</p>:<>
  <p>Conexão: {state.connection==="connected"?"Ativa":state.connection==="reconnect"?"Precisa reconectar":state.connection==="connecting"?"Autorização em andamento":"Não conectada"}</p>
  {state.connection!=="connected"&&<button className="button" type="button" disabled={busy} onClick={()=>void action("connect")}>Autorizar conta Bling</button>}
  {state.connection!=="disconnected"&&<button className="kat-outline" type="button" disabled={busy} onClick={()=>void action("disconnect")}>Desconectar</button>}

@@ -12,7 +12,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
  try{
   for(const width of [390,768,1440,1920]){
    const page=await browser.newPage({viewport:{width,height:950},reducedMotion:"reduce"});
-   let calls=0,domainActive=false,erpActive=false,downloads=0;
+   let calls=0,domainActive=false,erpActive=false,blingConnected=false,downloads=0;
    const shop={id:"demo-shop",slug:"demo-shop",draft:{name:"Loja exemplo"},onboarding_step:7,sales_mode:"storefront"};
    await page.addInitScript(()=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"test-token",token_type:"bearer",refresh_token:"test",expires_at:Math.floor(Date.now()/1000)+3600,user:{id:"demo-user",aud:"authenticated",email:"demo@example.test"}})));
    await page.route("https://vitrina-test.supabase.co/**",route=>{
@@ -25,7 +25,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
     const params=new URL(route.request().url()).searchParams;
     if(params.get("erp_export")==="1"){downloads++;const body=route.request().postDataJSON();assert.equal(body.kind,"orders");assert.equal(body.includePeople,false);return route.fulfill({status:200,contentType:"text/csv",body:"Pedido;Total\n123;10,00"});}
     if(params.get("accountant")==="1")return route.fulfill({json:{available:false,settings:null,reports:[]}});
-    if(params.get("bling")==="1")return route.fulfill({json:{allowed:false,connection:"disconnected"}});
+    if(params.get("bling")==="1")return route.fulfill({json:{allowed:blingConnected,connection:blingConnected?"connected":"disconnected"}});
     if(params.get("domain")==="1")return route.fulfill({json:{available:true,allowed:true,domain:null}});
     assert.equal(params.get("upgrades"),"1");
     assert.equal(route.request().headers().authorization,"Bearer test-token");
@@ -75,6 +75,13 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await market.getByRole("button",{name:"Contador",exact:true}).click();await market.getByRole("heading",{name:"Relatório mensal para o contador"}).waitFor();
    await market.getByRole("button",{name:"Bling",exact:true}).click();await market.getByRole("heading",{name:"Bling",exact:true}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   blingConnected=true;
+   await page.goto(base+"/painel?secao=upgrades&upgrade=erp_export&bling=connected");
+   await market.getByRole("status").filter({hasText:"Conta Bling conectada."}).waitFor();
+   assert.equal(await market.getByRole("button",{name:"Bling",exact:true}).getAttribute("aria-pressed"),"true");
+   blingConnected=false;
+   await page.goto(base+"/painel?secao=upgrades&upgrade=erp_export&bling=error");
+   await market.getByRole("alert").filter({hasText:"A autorização do Bling não foi concluída."}).waitFor();
    await page.close();console.log("Upgrades:",width,"px aprovados");
   }
  }finally{await browser.close();}
