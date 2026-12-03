@@ -23,7 +23,7 @@
 
 .classico-store .virtual-brand { grid-column: 1; display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 750; overflow-wrap: anywhere; }
 
-.classico-store .virtual-brand img { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
+.classico-store .virtual-brand img { width: clamp(76px, 6.25vw, 112px); height: clamp(76px, 6.25vw, 112px); object-fit: contain; flex-shrink: 0; }
 
 .classico-store .virtual-search {
   grid-column: 2; display: flex; min-width: 0; min-height: 46px;
