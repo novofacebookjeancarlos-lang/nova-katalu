@@ -3,7 +3,8 @@
 create table control_private.store_deletion_requests (
  store_id uuid primary key, target_id uuid not null, actor_id uuid not null,
  reason text not null check(length(trim(reason)) between 5 and 300),
- requested_at timestamptz not null default now(), removed_at timestamptz
+ requested_at timestamptz not null default now(), removed_at timestamptz,
+ canceled_provider_ids text[], canceled_charges jsonb
 );
 alter table control_private.store_deletion_requests enable row level security;
 revoke all on control_private.store_deletion_requests from public,anon,authenticated,service_role;
@@ -92,6 +93,9 @@ begin
  from public.subscriptions where store_id=p_shop and provider_id is not null;
  if expected is distinct from (select coalesce(array_agg(x order by x),'{}'::text[]) from unnest(p_canceled) x)
  then raise exception 'Cancelamento não confirmado'; end if;
+ update control_private.store_deletion_requests set canceled_provider_ids=expected,
+ canceled_charges=(select coalesce(jsonb_agg(jsonb_build_object('payment',provider_payment_id,'amount_cents',amount_cents,'due_on',due_on,'status_before_deletion',status)),'[]'::jsonb) from public.billing_charges where store_id=p_shop)
+ where store_id=p_shop;
  -- Known, explicitly scoped dependencies in FK order. Paid history is never removed by this tranche.
  delete from control_private.store_courtesies where store_id=p_shop;
  delete from public.personalized_paid_upgrade_requests where store_id=p_shop;
