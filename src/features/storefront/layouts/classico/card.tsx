@@ -8,9 +8,9 @@ import { BrandIcon } from "../../shared/store-footer";
 import { whatsappContact } from "../../shared/contact";
 import type { StorefrontSettings } from "../../config/defaults";
 
-export function ClassicProductCard({ product, slug, preview, open, onAdd, phone, pricing }: {
+export function ClassicProductCard({ product, slug, preview, open, onAdd, phone, pricing, onDemoBuy }: {
   product: Product; slug: string; preview?: boolean; open: () => void; onAdd?: AddProduct;
-  phone?: string; pricing?: StorefrontSettings;
+  phone?: string; pricing?: StorefrontSettings; onDemoBuy?: () => void;
 }) {
   const params = { slug, product: product.id };
   const available = product.variants.some(variant => variant.stock > 0);
@@ -34,8 +34,9 @@ export function ClassicProductCard({ product, slug, preview, open, onAdd, phone,
         {!!pricing.pixPercent && <small>{money(Math.round(amount * (100 - pricing.pixPercent) / 100))} no Pix</small>}
         {(pricing.installments ?? 1) > 1 && <small>Até {pricing.installments}x no cartão</small>}
       </div>}
-      {available && (contact || onAdd) && <div className="virtual-product-cta">
+      {available && (contact || onDemoBuy || onAdd) && <div className="virtual-product-cta">
         {contact && <a className="classic-buy" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp" /> Comprar</a>}
+        {onDemoBuy && <button className="classic-buy" type="button" onClick={onDemoBuy}><BrandIcon name="whatsapp" /> Comprar</button>}
         {onAdd && (single
           ? <button type="button" onClick={() => onAdd(single.id)} aria-label={`${label}: ${product.name}`}><ShoppingBag size={16} aria-hidden /> {label}</button>
           : preview ? <button type="button" onClick={open}><ShoppingBag size={16} aria-hidden /> {label}</button>
