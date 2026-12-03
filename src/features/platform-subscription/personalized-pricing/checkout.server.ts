@@ -46,7 +46,7 @@ async function ensureProvider(db:Db,contract:ProviderContract){
     },
   });
 }
-async function invoice(provider:string,cents:number) {
+export async function loadPersonalizedInvoice(provider:string,cents:number) {
   const all:Charge[]=[];
   for(let offset=0;offset<500;offset+=100){
     const page=await asaas<{data:Charge[];hasMore:boolean}>(`/subscriptions/${encodeURIComponent(provider)}/payments?limit=100&offset=${offset}`);
@@ -100,7 +100,7 @@ export async function personalizedCheckout(request:Request){
     const invoices=[];
     for(const contract of contracts){
       const provider=await ensureProvider(db,contract);
-      invoices.push({kind:contract.kind,monthlyCents:contract.monthly_cents,pix:await invoice(provider,contract.monthly_cents)});
+      invoices.push({kind:contract.kind,monthlyCents:contract.monthly_cents,pix:await loadPersonalizedInvoice(provider,contract.monthly_cents)});
     }
     return reply(200,{invoices,quote,message:"Confira cada cobrança separadamente. Nenhum acesso é liberado sem confirmação."});
   }catch{return reply(503,{message:"Contratação em conciliação. Consulte o contrato antes de tentar novamente."});}

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { personalizedAccount } from "../features/platform-subscription/personalized-pricing/account.server";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
 import { upgradeOverview, upgradeAction } from "../features/platform-subscription/upgrade-api.server";
 import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
@@ -35,6 +36,7 @@ function plans(): PlanOption[] {
 
 export const Route = createFileRoute("/api/billing/account")({
   server: { handlers: { POST: ({ request }) => upgradeAction(request), GET: async ({ request }) => {
+    if (new URL(request.url).searchParams.get("personalized") === "1") return personalizedAccount(request);
     if (new URL(request.url).searchParams.has("personalizedQuote"))
       return personalizedQuoteResponse(request, process.env.ENABLE_PERSONALIZED_PLAN_QUOTE === "true");
     if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
