@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { personalizedCheckout } from "../features/platform-subscription/personalized-pricing/checkout.server";
 import { adminDb, asaas, asaasEnvironment, type Charge } from "../lib/asaas.server";
 import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
 import { validBillingIdentity } from "../features/platform-subscription/billing-document";
@@ -13,6 +14,7 @@ const respond = (status: number, message: string, pix?: PixPayment) => Response.
 
 export const Route = createFileRoute("/api/billing/start")({
   server: { handlers: { POST: async ({ request }) => {
+    if (new URL(request.url).searchParams.get("personalized") === "1") return personalizedCheckout(request);
     try {
       const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
       if (!token) return respond(401, "Entre para continuar.");
@@ -44,6 +46,10 @@ export const Route = createFileRoute("/api/billing/start")({
       if (upsertError) throw upsertError;
       const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).eq("kind","plan").single();
       if (readError) throw readError;
+      const {data:personalized,error:personalizedError}=await db.from("personalized_contract_state")
+        .select("contract_id").eq("contract_id",local.id).eq("store_id",shop.id).maybeSingle();
+      if(personalizedError)throw personalizedError;
+      if(personalized)return respond(409,"Use o checkout personalizado para esta assinatura.");
       if (local.canceled_at) return respond(409, "Assinatura cancelada. A reativação ainda exige operação assistida.");
       if (local.provider_environment !== environment) {
         // Migração de ambiente só para contas sem vínculo financeiro iniciado.

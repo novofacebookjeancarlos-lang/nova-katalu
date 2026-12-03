@@ -1,7 +1,7 @@
 import type { UpgradeKind } from "./upgrade-policy.ts";
 
 export type UpgradeContract = {
-  id: string; store_id: string; kind: UpgradeKind; monthly_cents: number;
+  id: string; store_id: string; kind: UpgradeKind | "plan" | "video"; monthly_cents: number;
   customer_ref: string; provider_id: string | null; creating_since: string | null;
   provider_environment: "sandbox" | "production"; first_due_on: string;
   status: string; cancel_at_period_end: boolean;
@@ -21,10 +21,13 @@ export function upgradeReference(id: string) {
     throw new Error("Contrato inválido.");
   return `katalu-upgrade-${id}`;
 }
+function contractReference(contract: UpgradeContract) {
+  return contract.kind === "plan" ? "vitrina-"+contract.store_id : upgradeReference(contract.id);
+}
 function verifyRemote(remote: Remote, contract: UpgradeContract): string {
   if (!/^sub_[a-zA-Z0-9_]+$/.test(remote.id) ||
       remote.customer !== contract.customer_ref ||
-      remote.externalReference !== upgradeReference(contract.id) ||
+      remote.externalReference !== contractReference(contract) ||
       Math.round(remote.value * 100) !== contract.monthly_cents ||
       remote.cycle !== "MONTHLY" || remote.billingType !== "PIX" ||
       remote.deleted === true || remote.status === "EXPIRED" ||
@@ -40,7 +43,7 @@ export async function ensureUpgradeProvider(contract: UpgradeContract, deps: Dep
       !/^cus_[a-zA-Z0-9_]+$/.test(contract.customer_ref) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(contract.first_due_on))
     throw new Error("Contrato indisponível.");
-  const reference = upgradeReference(contract.id);
+  const reference = contractReference(contract);
   const customer = await deps.request<{id:string;externalReference?:string}>(`/customers/${encodeURIComponent(contract.customer_ref)}`);
   if (customer.id !== contract.customer_ref || customer.externalReference !== contract.store_id)
     throw new Error("Pagador não pertence à loja.");
