@@ -212,4 +212,43 @@ revoke all on function personalized_private.protect_plan_mode() from public,anon
 create trigger personalized_protect_mode before update of sales_mode on public.stores
   for each row execute function personalized_private.protect_plan_mode();
 
+-- Configuração global auditável, protegida pelo mesmo controle administrativo da plataforma.
+create table public.personalized_trial_campaign_audit (
+  id uuid primary key default gen_random_uuid(),actor_id uuid not null references auth.users(id),
+  enabled boolean not null,max_grants integer not null,reason text not null,created_at timestamptz not null default now()
+);
+alter table public.personalized_trial_campaign_audit enable row level security;
+revoke all on public.personalized_trial_campaign_audit from public,anon,authenticated,service_role;
+create function public.control_personalized_trial_campaign()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+  if not public.is_platform_admin() then raise insufficient_privilege; end if;
+  return (select jsonb_build_object('enabled',c.enabled,'maxGrants',c.max_grants,'eligibleFrom',c.eligible_from,
+    'granted',(select count(*) from public.personalized_trials),
+    'active',(select count(*) from public.personalized_trials t where public.personalized_trial_access(t.store_id)))
+    from public.personalized_trial_campaign c where singleton=true);
+end $$;
+revoke all on function public.control_personalized_trial_campaign() from public,anon,authenticated;
+grant execute on function public.control_personalized_trial_campaign() to authenticated;
+create function public.control_set_personalized_trial_campaign(enable_campaign boolean,grant_limit integer,reason text)
+returns void language plpgsql security definer set search_path='' as $$
+declare actor uuid:=auth.uid(); cfg public.personalized_trial_campaign%rowtype; used bigint;
+begin
+  if actor is null or not public.is_platform_admin() then raise insufficient_privilege; end if;
+  if not exists(select 1 from public.platform_billing_environment where singleton=true and environment='sandbox')
+    then raise exception 'Campanha disponível somente em homologação'; end if;
+  if enable_campaign is null or grant_limit is null or grant_limit not between 0 and 100000
+    or reason is null or length(trim(reason)) not between 3 and 500 then raise exception 'Configuração inválida'; end if;
+  select * into cfg from public.personalized_trial_campaign where singleton=true for update;
+  select count(*) into used from public.personalized_trials;
+  if grant_limit<used or (enable_campaign and grant_limit=0) then raise exception 'Limite inferior às vagas já concedidas'; end if;
+  update public.personalized_trial_campaign set enabled=enable_campaign,max_grants=grant_limit,
+    eligible_from=case when not cfg.enabled and enable_campaign and used=0 then now() else cfg.eligible_from end
+    where singleton=true;
+  insert into public.personalized_trial_campaign_audit(actor_id,enabled,max_grants,reason)
+    values(actor,enable_campaign,grant_limit,trim(reason));
+end $$;
+revoke all on function public.control_set_personalized_trial_campaign(boolean,integer,text) from public,anon,authenticated;
+grant execute on function public.control_set_personalized_trial_campaign(boolean,integer,text) to authenticated;
+
 commit;
