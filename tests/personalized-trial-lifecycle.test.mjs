@@ -55,6 +55,20 @@ test("teste grátis exige recorrência confirmada, 3/7 dias e reativação manua
   const confirm=(n)=>db.query("select confirm_trial_billing($1,$2,'sub_trial',$3,(select first_due_on from subscriptions where store_id=$1)) ok",[a,owner,n]);
   assert.equal((await confirm(500)).rows[0].ok,false);
   assert.equal((await confirm(1490)).rows[0].ok,true);assert.equal(await state(),"trial");assert.equal(await publicAccess(),true);
+  await db.query("insert into platform_admins(user_id) values($1)",[other]);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  await db.query("select set_config('request.jwt.claim.aal','aal2',false)");
+  const details=(await db.query("select control_store_courtesy($1) result",[a])).rows[0].result;
+  assert.equal(details.access_state,"trial");
+  assert.equal(details.trial.billing_ready,true);
+  assert.equal(details.selection.monthly_cents,1490);
+  assert.equal(details.selection.products,50);
+  assert.equal(details.selection.photos,5);
+  assert.deepEqual(details.usage,{products:0,photos:0});
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+  await assert.rejects(db.query("select control_store_courtesy($1)",[a]),/permission denied/);
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+
   assert.equal((await db.query("select product_limit from personalized_private.current_limits($1)",[a])).rows[0].product_limit,50);
   await db.query("insert into products(store_id,name,description,price_cents,photos) values($1,'Produto','',100,array['foto'])",[a]);
   await assert.rejects(db.query("insert into products(store_id,name,description,price_cents,photos) values($1,'Excesso','',100,array['1','2','3','4','5','6'])",[a]),/Limite de fotos/);
