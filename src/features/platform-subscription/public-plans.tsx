@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { BrandLink } from "../../components/brand-link";
+import { PlanBuilderCard, personalizedPreviewEnabled } from "./personalized-pricing";
 import { formatBillingMoney, type PlanOption } from "./plan-account";
 import "../../styles/merchant-plan.css";
 import "../auth/access.css";
@@ -12,6 +13,7 @@ export function PublicPlans({ domain }: { domain: string }) {
   const app = `https://app.${domain}/`;
 
   useEffect(() => {
+    if (personalizedPreviewEnabled) return;
     const controller = new AbortController();
     void (async () => {
       const response = await fetch("/api/billing/account?plans=1", {
@@ -32,7 +34,7 @@ export function PublicPlans({ domain }: { domain: string }) {
     <div className="public-plans-content">
       <h1>Escolha seu plano</h1>
       <p>Crie sua conta, configure sua vitrine e conclua a assinatura no painel.</p>
-      {failed ? <p role="alert">Não foi possível carregar os planos. Atualize a página para tentar novamente.</p>
+      {personalizedPreviewEnabled ? <PlanBuilderCard continueHref={`${app}?area=acesso&modo=cadastro`}/> : failed ? <p role="alert">Não foi possível carregar os planos. Atualize a página para tentar novamente.</p>
         : !plans ? <p role="status">Carregando planos…</p>
         : <div className="my-plan-grid">
           {plans.map(plan => <article className="my-plan-option" key={plan.id}>
