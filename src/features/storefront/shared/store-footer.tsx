@@ -22,7 +22,7 @@ export function ProductInformation({product,variant,footer}:{product:Product;var
     {footer?.shipping&&<details><summary>Frete e entregas</summary><p>{footer.shipping}</p></details>}
   </div>;
 }
-export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}){
+export function StoreFooter({catalog,preview,classicDepartments}:{catalog:Catalog;preview?:boolean;classicDepartments?:{names:string[];onSelect:(name:string)=>void}}){
   const {theme,slug}=catalog;
   const settings=storefrontSettings.parse(theme.settings)?.footer??{};
   const dark=settings.style==="dark"||(settings.style!=="light"&&theme.layoutId==="sneakers");
@@ -38,6 +38,34 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
   const policyButton=(title:string,text?:string)=>text?<button type="button" onClick={event=>{policyTrigger.current=event.currentTarget;setPolicy({title,text});}}>{title}</button>:null;
   const email=settings.email?.trim();
   const tel=settings.phone?.replace(/[^+\d]/g,"");
+  const policyDialog = <Dialog.Root open={!!policy} onOpenChange={open=>{if(!open)setPolicy(undefined);}}><Dialog.Portal><Dialog.Overlay className="store-policy-overlay"/><Dialog.Content className="store-policy-dialog" aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();policyTrigger.current?.focus();}}><header><Dialog.Title>{policy?.title}</Dialog.Title><Dialog.Close asChild><button type="button" aria-label="Fechar"><X size={22}/></button></Dialog.Close></header><p>{policy?.text}</p></Dialog.Content></Dialog.Portal></Dialog.Root>;
+  if (classicDepartments) return <footer className="atelier-footer">
+    <div className="atelier-footer-content">
+      <div className="atelier-footer-identity">
+        {preview ? <strong>{theme.name}</strong> : <Link to="/loja/$slug" params={{slug}}>{theme.name}</Link>}
+        {theme.segment && <p>{theme.segment}</p>}
+      </div>
+      <div>
+        <h2>Explore a loja</h2>
+        {classicDepartments.names.map(name => <button type="button" key={name} onClick={() => classicDepartments.onSelect(name)}>{name}</button>)}
+        {policyButton("Quem somos", settings.about)}
+        {policyButton("Política de privacidade", settings.privacy)}
+      </div>
+      <div>
+        <h2>Atendimento</h2>
+        {contact && !preview && <a href={contact} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+        {email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && <a href={"mailto:"+email}>{email}</a>}
+        {tel && <a href={"tel:"+tel}>{settings.phone}</a>}
+        {policyButton("Trocas e devoluções", settings.returns)}
+        {policyButton("Frete e entregas", settings.shipping)}
+        {policyButton("Perguntas frequentes", settings.faq)}
+      </div>
+    </div>
+    <div className="atelier-footer-bottom"><span>{theme.name}{settings.document && " • "+settings.document}</span>
+      <a href={brand.website} target="_blank" rel="noopener noreferrer">Feito com Katálu</a>
+    </div>
+    {policyDialog}
+  </footer>;
   return <footer className={"store-footer-v2"+(dark?" footer-dark":"")}>
     <div className="store-footer-grid">
       <div className="store-footer-brand">
@@ -58,6 +86,6 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
     </div>
     <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><img src={dark?brand.logoOnDark:brand.logo} alt="Katálu"/></a></div>
     {contact&&settings.floatingWhatsapp!==false&&!preview&&<a className="store-whatsapp-float" href={contact} target="_blank" rel="noopener noreferrer" aria-label="Falar com a loja pelo WhatsApp"><BrandIcon name="whatsapp"/></a>}
-    <Dialog.Root open={!!policy} onOpenChange={open=>{if(!open)setPolicy(undefined);}}><Dialog.Portal><Dialog.Overlay className="store-policy-overlay"/><Dialog.Content className="store-policy-dialog" aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();policyTrigger.current?.focus();}}><header><Dialog.Title>{policy?.title}</Dialog.Title><Dialog.Close asChild><button type="button" aria-label="Fechar"><X size={22}/></button></Dialog.Close></header><p>{policy?.text}</p></Dialog.Content></Dialog.Portal></Dialog.Root>
+    {policyDialog}
   </footer>;
 }
