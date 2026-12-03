@@ -8,7 +8,10 @@ export const accountOperation=z.discriminatedUnion("op",[
  z.object({op:z.literal("edit_name"),target,name:z.string().trim().min(2).max(120),reason}).strict(),
  z.object({op:z.literal("edit_email"),target,email,reason}).strict(),
  z.object({op:z.literal("reset_password"),target,password,reason}).strict(),
- ...(["suspend","reactivate","revoke_sessions","delete"] as const).map(op=>z.object({op:z.literal(op),target,reason}).strict()),
+ z.object({op:z.literal("suspend"),target,reason}).strict(),
+ z.object({op:z.literal("reactivate"),target,reason}).strict(),
+ z.object({op:z.literal("revoke_sessions"),target,reason}).strict(),
+ z.object({op:z.literal("delete"),target,reason}).strict(),
  z.object({op:z.literal("payment"),payment:z.string().min(1).max(150)}).strict(),
  z.object({op:z.literal("reconcile_payment"),payment:z.string().min(1).max(150),reason}).strict(),
 ]);
