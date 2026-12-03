@@ -80,3 +80,25 @@ test("upgrade pago reutiliza assinatura, mantém histórico e muda limites só n
   assert.equal((await db.query("select control_refund_state(\'pay_new\') state")).rows[0].state,"uncertain");
  }finally{await db.close()}
 });
+
+test("upgrade de conta anterior com 71 imagens para faixa 100 preserva imagens e aplica limites após Pix",async()=>{
+ const db=new PGlite();try{
+  await setup(db);
+  const {preparePersonalizedQuote}=await import("../src/features/platform-subscription/personalized-pricing/quote.server.ts");
+  const quote=preparePersonalizedQuote({tipo:"catalogo",faixaProdutos:50,faixaFotos:100}).plan;
+  assert.equal(quote.monthly_cents,3890);
+  await db.query("insert into products(store_id,name,description,price_cents,photos) values($1,'Teste 71','',100,array(select 'foto-'||n from generate_series(1,71) n))",[a]);
+  assert.equal((await db.query("select apply_billing_snapshot('evt_old','sub_plan_a','pay_old',500,(now() at time zone 'America/Sao_Paulo')::date,'paid',now()) ok")).rows[0].ok,true);
+  const reserve=async q=>(await db.query("select reserve_paid_plan_upgrade($1,$2,$3::jsonb,'sub_plan_a',(select paid_until+1 from subscriptions where store_id=$1),500) id",[a,owner,JSON.stringify(q)])).rows[0].id;
+  await assert.rejects(reserve(preparePersonalizedQuote({tipo:"catalogo",faixaProdutos:50,faixaFotos:50}).plan),/Limites inferiores ao consumo/);
+  const id=await reserve(quote);
+  assert.equal((await db.query("select monthly_cents from subscriptions where store_id=$1",[a])).rows[0].monthly_cents,500);
+  assert.equal((await db.query("select confirm_paid_plan_upgrade($1,$2,'sub_plan_a',3890) ok",[a,id])).rows[0].ok,true);
+  assert.equal((await db.query("select apply_billing_snapshot('evt_new','sub_plan_a','pay_new',3890,(select effective_on from personalized_paid_upgrade_requests where id=$1),'paid',now()) ok",[id])).rows[0].ok,true);
+  assert.deepEqual((await db.query("select * from personalized_private.current_limits($1)",[a])).rows,[{product_limit:50,photo_limit:100}]);
+  assert.deepEqual((await db.query("select personalized_plan_usage($1) usage",[a])).rows[0].usage,{products:1,photos:71});
+  await db.query("update products set photos=array(select 'foto-'||n from generate_series(1,100) n) where store_id=$1",[a]);
+  await assert.rejects(db.query("update products set photos=array(select 'foto-'||n from generate_series(1,101) n) where store_id=$1",[a]),/Limite de fotos/);
+  assert.equal((await db.query("select monthly_cents from subscriptions where store_id=$1",[a])).rows[0].monthly_cents,3890);
+ }finally{await db.close()}
+});

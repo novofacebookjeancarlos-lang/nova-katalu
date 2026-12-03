@@ -29,7 +29,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: node --experimental-strip-types --test tests/personalized-trial-lifecycle.test.mjs tests/plan-provider.test.mjs tests/personalized-usage-preflight.test.mjs
+      - run: node --experimental-strip-types --test tests/personalized-trial-lifecycle.test.mjs tests/plan-provider.test.mjs tests/personalized-usage-preflight.test.mjs tests/personalized-pricing.test.mjs tests/personalized-selection.test.mjs tests/personalized-checkout-quote.test.mjs tests/personalized-paid-upgrade.test.mjs
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npx playwright install --with-deps chromium

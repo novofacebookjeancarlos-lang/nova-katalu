@@ -4,7 +4,7 @@ import { calculatePlan } from "../src/features/platform-subscription/personalize
 import { pricingConfig } from "../src/features/platform-subscription/personalized-pricing/pricing.config.ts";
 
 const productLimits = [50, 150, 500, 1000, 2000, 5000, 10000];
-const photoLimits = [5, 10, 20, 30];
+const photoLimits = [5, 10, 20, 30, 50, 100];
 // Independent expected commercial totals, including the upward ,90 rule.
 const expected = {
   catalogo: [[1490,1790,2090,2390],[1790,2090,2390,2690],[2090,2390,2690,2990],[2390,2690,2990,3290],[2690,2990,3290,3590],[2990,3290,3590,3890],[3290,3590,3890,4190]],
@@ -14,12 +14,18 @@ const videoHosts = [[undefined,0],[10,490],[30,990],[100,1990]];
 const videoViews = [[3000,990],[10000,2490],[30000,5990]];
 
 for (const tipo of ["catalogo", "loja"]) {
-  test(`28 combinações do plano ${tipo} e 252 combinações com vídeo`, () => {
+  test(`42 combinações do plano ${tipo} e 378 combinações com vídeo`, () => {
     for (const [p, faixaProdutos] of productLimits.entries()) {
       for (const [f, faixaFotos] of photoLimits.entries()) {
         const selection = Object.freeze({ tipo, faixaProdutos, faixaFotos });
         const quote = calculatePlan(selection);
-        assert.equal(quote.subtotalPlano, expected[tipo][p][f]);
+        if(f<4)assert.equal(quote.subtotalPlano, expected[tipo][p][f]);
+        else{
+          const extras50=[1500,1500,2400,4800,9500,23600,47200];
+          const extras100=[2400,2400,4800,9500,18900,47200,94400];
+          assert.equal(quote.subtotalPlano,expected[tipo][p][0]+(faixaFotos===50?extras50[p]:extras100[p]));
+          assert.ok(quote.adicionalFotos>=faixaProdutos*faixaFotos*5*1024*1024/1e9*.015*6*2*100);
+        }
         assert.equal(quote.total, quote.subtotalPlano);
         assert.equal(quote.base + quote.adicionalProdutos + quote.adicionalFotos + quote.ajusteArredondamento, quote.subtotalPlano);
         assert.equal(quote.total % 100, 90);
@@ -48,7 +54,7 @@ test("rejeita valores arbitrários, tipos errados e pacotes de vídeo incompleto
     null, [], 50, {}, { ...valid, tipo: "storefront" },
     { ...valid, tipo: "constructor" }, { ...valid, faixaProdutos: "50" },
     { ...valid, faixaProdutos: 51 }, { ...valid, faixaProdutos: 10001 },
-    { ...valid, faixaFotos: 31 }, { ...valid, faixaFotos: NaN },
+    { ...valid, faixaFotos: 31 }, { ...valid, faixaFotos: 101 }, { ...valid, faixaFotos: NaN },
     { ...valid, videoHospedagem: 10 }, { ...valid, videoViews: 3000 },
     { ...valid, videoHospedagem: 0, videoViews: 0 },
     { ...valid, videoHospedagem: 10, videoViews: 30001 },

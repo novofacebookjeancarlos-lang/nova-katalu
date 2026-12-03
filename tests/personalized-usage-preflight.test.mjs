@@ -4,8 +4,10 @@ import {minimumForUsage,planUsageIssue} from "../src/features/platform-subscript
 import {upgradeErrorMessage} from "../src/features/platform-subscription/personalized-pricing/upgrade-errors.ts";
 import {planUsage} from "../src/features/platform-subscription/personalized-pricing/usage.server.ts";
 const selection={tipo:"catalogo",faixaProdutos:50,faixaFotos:5};
-test("loja anterior com 43 produtos e 71 fotos não pode escolher plano até 30 fotos",()=>{
- assert.equal(minimumForUsage(selection,{products:43,photos:71}),null);
+test("loja de teste com 43 produtos e 71 fotos pode escolher 100 sem exclusão",()=>{
+ assert.deepEqual(minimumForUsage(selection,{products:43,photos:71}),{...selection,faixaFotos:100});
+ assert.equal(minimumForUsage(selection,{products:43,photos:101}),null);
+ assert.equal(planUsageIssue({products:43,photos:71},{...selection,faixaFotos:100}),null);
  assert.equal(planUsageIssue({products:43,photos:71},selection),"PLAN_PHOTOS_LIMIT");
  assert.match(upgradeErrorMessage(Error("PLAN_PHOTOS_LIMIT")),/variações/);
 });
