@@ -51,3 +51,12 @@ CSV/XLSX com modelos oficiais verificados, filtros, neutralização de fórmulas
 
 ## Próximo lote do pacote 1
 Inventariar todos os consumidores de subscriptions, billing_charges e RPCs (checkout, publicação, Control, documentos fiscais internos, recarga de IA e jobs); preparar migração versionada compatível com os registros existentes, testes PGlite de backfill e duas lojas, reserva de contratação por contrato, webhook e conciliação por contrato, endpoints/menus e e-mails. Não avançar à contratação real antes de comprovar sandbox e CI integral.
+
+## Incremento 2 — identidade dos contratos e proteção da cobrança base
+
+- A migração `20261203121000_billing_contract_identity.sql` expande as tabelas financeiras existentes; não cria ledger paralelo. Mantém a PK por loja temporariamente e um CHECK explícito restringindo kind=plan até o cutover de todos os consumidores. Adiciona ID estável, tipo, moeda, ciclo, data de renovação e cancelamento programado; preenche entitlement_id nas cobranças preservando todos os dados; FK composta impede vínculo de loja diferente.
+- Catálogo de upgrades com domínio a 499 centavos e demais preços nulos; todas as vendas públicas desligadas. RLS e escrita exclusiva do servidor.
+- A RPC de conciliação passa a calcular vigência por contrato e rejeita reutilização de ID de pagamento/evento entre contratos; o acesso base exige fatura do próprio plano. Checkout, consulta de conta, pagador, polling, painel e checkout da vitrine passam a filtrar kind=plan. Histórico de mensalidade filtra entitlement_id. Conciliação ordena pelo ID estável.
+- Inventário remoto somente leitura: 14 funções SQL referenciam as tabelas (IA, Control, troca de plano, acesso e conciliação); as dependências precisam de revisão integral antes de remover plan_only e a PK antiga. A tabela de catálogo não concede acesso piloto por si só.
+- Teste PGlite novo executa migrações anteriores, simula duas lojas e uma cobrança paga, aplica a expansão, compara o histórico, testa valor divergente, colisões de IDs, estorno, FK composta, RLS e vendas desligadas. A execução integral depende do GitHub Actions; não considerar aprovada até ler o resultado do SHA correto.
+- Sem CLI Supabase ou PGlite disponível no ambiente local; arquivo versionado segue o formato dos nomes reais do repositório. Não foi aplicado ao banco hospedado. Rollback nesta etapa: descartar branch antes de implantação; após futura aplicação, usar migração reversa revisada com schema e histórico validados, nunca apagar dados ou colunas com upgrades existentes.

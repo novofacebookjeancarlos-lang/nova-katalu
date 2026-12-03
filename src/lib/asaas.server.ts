@@ -61,7 +61,7 @@ export async function isPlatformCharge(subscription: string): Promise<boolean> {
   const reference = /^vitrina-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
   if (!reference || !remote.customer) return false;
   const { data: local, error: localError } = await db.from("subscriptions").select("provider_id")
-    .eq("store_id", reference[1]).eq("customer_ref", remote.customer).maybeSingle();
+    .eq("store_id", reference[1]).eq("kind","plan").eq("customer_ref", remote.customer).maybeSingle();
   if (localError) throw localError;
   // An event can arrive before checkout saves the Asaas subscription ID. Retry that event.
   if (local && !local.provider_id) throw new Error("Assinatura do Asaas aguardando vínculo.");

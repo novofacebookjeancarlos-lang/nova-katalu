@@ -50,8 +50,8 @@ export const Route = createFileRoute("/api/billing/account")({
         store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), sandbox: mode === "sandbox",
       } satisfies BillingOverview);
       const { data: subscription, error: subError } = await db.from("subscriptions")
-        .select("status,paid_until,monthly_cents,provider_id,canceled_at,provider_environment")
-        .eq("store_id", store.id).maybeSingle();
+        .select("id,status,paid_until,monthly_cents,provider_id,canceled_at,provider_environment")
+        .eq("store_id", store.id).eq("kind","plan").maybeSingle();
       if (subError) throw subError;
       if (subscription && subscription.provider_environment !== mode &&
           (subscription.provider_id || subscription.paid_until || subscription.status !== "pending"))
@@ -60,18 +60,19 @@ export const Route = createFileRoute("/api/billing/account")({
       const paymentId = params.get("payment");
       if (paymentId !== null) {
         if (!/^pay_[a-zA-Z0-9_]+$/.test(paymentId)) return reply(400, { message: "Cobrança inválida." });
+        if (!subscription) return reply(200, { status: "pending" });
         const { data, error } = await db.from("billing_charges").select("status")
-          .eq("store_id", store.id).eq("provider_payment_id", paymentId).maybeSingle();
+          .eq("store_id", store.id).eq("entitlement_id", subscription.id).eq("provider_payment_id", paymentId).maybeSingle();
         if (error) throw error;
         return reply(200, { status: data?.status ?? "pending" });
       }
-      const [history, unpaid] = await Promise.all([
+      const [history, unpaid] = subscription ? await Promise.all([
         db.from("billing_charges").select("due_on,status,amount_cents")
-          .eq("store_id", store.id).order("due_on", { ascending: false }).limit(12),
+          .eq("store_id", store.id).eq("entitlement_id", subscription.id).order("due_on", { ascending: false }).limit(12),
         db.from("billing_charges").select("due_on,status,amount_cents")
-          .eq("store_id", store.id).in("status", ["pending","late"])
+          .eq("store_id", store.id).eq("entitlement_id", subscription.id).in("status", ["pending","late"])
           .order("due_on", { ascending: true }).limit(1),
-      ]);
+      ]) : [{ data: [], error: null }, { data: [], error: null }];
       if (history.error) throw history.error;
       if (unpaid.error) throw unpaid.error;
       const summary: BillingOverview = {

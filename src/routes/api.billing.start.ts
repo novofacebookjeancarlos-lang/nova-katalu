@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/billing/start")({
       }
       const { error: upsertError } = await db.from("subscriptions").upsert({ store_id: shop.id, monthly_cents: cents }, { onConflict: "store_id", ignoreDuplicates: true });
       if (upsertError) throw upsertError;
-      const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).single();
+      const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).eq("kind","plan").single();
       if (readError) throw readError;
       if (local.canceled_at) return respond(409, "Assinatura cancelada. A reativação ainda exige operação assistida.");
       if (local.provider_environment !== environment) {
@@ -52,7 +52,7 @@ export const Route = createFileRoute("/api/billing/start")({
           return respond(409, "Assinatura de outro ambiente financeiro. Regularize antes de cobrar.");
         const { data: moved, error: switchError } = await db.from("subscriptions")
           .update({ provider_environment: environment })
-          .eq("store_id",shop.id).eq("provider_environment",local.provider_environment)
+          .eq("store_id",shop.id).eq("kind","plan").eq("provider_environment",local.provider_environment)
           .is("provider_id",null).is("customer_ref",null).is("paid_until",null)
           .eq("status","pending").select("provider_environment").maybeSingle();
         if (switchError || !moved)
@@ -63,7 +63,7 @@ export const Route = createFileRoute("/api/billing/start")({
         if (local.paid_until || local.status !== "pending")
           return respond(409, "Preço da assinatura divergente. Conciliação necessária antes de cobrar.");
         const { data: updated, error: priceError } = await db.from("subscriptions")
-          .update({ monthly_cents: cents }).eq("store_id", shop.id)
+          .update({ monthly_cents: cents }).eq("store_id", shop.id).eq("kind","plan")
           .is("provider_id", null).is("creating_since", null).is("paid_until", null).eq("status", "pending").eq("monthly_cents", local.monthly_cents)
           .select("monthly_cents").maybeSingle();
         if (priceError || !updated)
@@ -83,7 +83,7 @@ export const Route = createFileRoute("/api/billing/start")({
         provider = matching[0]?.id ?? null;
         if (!provider) {
           // A claimed POST with unknown outcome is recovered by reference on retry.
-          const { data: claimed, error } = await db.from("subscriptions").update({ creating_since: new Date().toISOString(), customer_ref: customerId }).eq("store_id", shop.id).is("provider_id", null).is("creating_since", null).eq("monthly_cents", local.monthly_cents).select("store_id").maybeSingle();
+          const { data: claimed, error } = await db.from("subscriptions").update({ creating_since: new Date().toISOString(), customer_ref: customerId }).eq("store_id", shop.id).eq("kind","plan").is("provider_id", null).is("creating_since", null).eq("monthly_cents", local.monthly_cents).select("store_id").maybeSingle();
           if (error) throw error;
           if (!claimed) return respond(409, "A criação está em conciliação. Tente recuperar a cobrança mais tarde.");
           const created = await asaas<RemoteSubscription>("/subscriptions", {
@@ -92,7 +92,7 @@ export const Route = createFileRoute("/api/billing/start")({
           provider = created.id;
         }
         if (!provider || !/^sub_[a-zA-Z0-9_]+$/.test(provider)) throw new Error("Assinatura inválida.");
-        const { error } = await db.from("subscriptions").update({ provider_id: provider, customer_ref: customerId, creating_since: null }).eq("store_id", shop.id).is("provider_id", null);
+        const { error } = await db.from("subscriptions").update({ provider_id: provider, customer_ref: customerId, creating_since: null }).eq("store_id", shop.id).eq("kind","plan").is("provider_id", null);
         if (error) throw error;
       }
       const payments = await asaas<{ data: Charge[] }>(`/subscriptions/${provider}/payments?limit=20`);

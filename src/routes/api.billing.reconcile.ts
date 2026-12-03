@@ -22,7 +22,7 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     let failures = 0;
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
       const { data, error } = await db.from("subscriptions").select("provider_id")
-        .eq("provider_environment",environment).not("provider_id", "is", null).order("store_id").range(from, from + PAGE - 1);
+        .eq("provider_environment",environment).not("provider_id", "is", null).order("id").range(from, from + PAGE - 1);
       if (error || !data) return Response.json({
         checked, failures: failures + 1, error: "Leitura de assinaturas incompleta.",
       }, { status: 503, headers: { "Cache-Control": "no-store" } });
