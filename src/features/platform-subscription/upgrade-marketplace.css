@@ -47,3 +47,8 @@
 @media(prefers-reduced-motion:reduce){.upgrade-card,.upgrade-market :is(.upgrade-primary,.upgrade-secondary){transition:none}.upgrade-card:hover{transform:none}}
 
 .upgrade-market .kd-heading h1{font-size:clamp(25px,2.7vw,35px);font-weight:720;line-height:1.12;letter-spacing:-.045em;margin:5px 0 8px;color:var(--vt-ink)}.upgrade-market .kd-heading p{font-size:14px;color:var(--vt-muted)}.upgrade-history-button{justify-self:start}.upgrade-mark[data-kind=erp_export]{background:var(--vt-surface);width:84px}.upgrade-mark[data-kind=erp_export] img{width:66px;height:auto;max-width:85%}
+
+/* Tablet rail can reduce the actual content width well below the viewport. */
+.upgrade-market{container-type:inline-size}
+@container (max-width:680px){.upgrade-grid{grid-template-columns:1fr}.upgrade-card{padding:20px}.upgrade-detail-grid{grid-template-columns:1fr}.upgrade-card-top{flex-wrap:wrap}}
+@container (max-width:410px){.upgrade-card{padding:16px}.upgrade-card-bottom>:is(.upgrade-primary,.upgrade-secondary){width:100%}}
