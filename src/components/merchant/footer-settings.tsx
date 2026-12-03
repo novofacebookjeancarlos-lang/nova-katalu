@@ -54,7 +54,7 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
     </section>
     <section className="appearance-card">
       <h2><FileText aria-hidden="true"/> Rodapé e informações da loja</h2>
-      <label>Cor do rodapé<select value={current.style??"auto"} onChange={e=>patch({style:e.target.value as FooterSettings["style"]})}><option value="auto">Combinar com o layout</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+      <label>Cor do rodapé<select value={current.style === "dark" ? "dark" : "light"} onChange={e=>patch({style:e.target.value === "dark" ? "dark" : "light"})}><option value="light">Branco</option><option value="dark">Preto</option></select></label>
       <p>Os selos de segurança da plataforma e a assinatura Feito com Katálu são automáticos em todas as lojas.</p>
       <div className="store-policy-fields">{texts.map(([key,label])=><label key={key}>{label}<textarea rows={3} maxLength={5000} value={current[key]??""} onChange={e=>patch({[key]:e.target.value})}/></label>)}</div>
     </section></>}

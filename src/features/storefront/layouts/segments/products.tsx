@@ -93,7 +93,7 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
   const photos=[...new Set([...product.photos,...product.variants.flatMap(v=>v.photo?[v.photo]:[])])];
   const active=photo || variant?.photo || photos[0];
   const fashion=segment==="colecoes";
-  const axes=fashion?fashionAxes(product.variants):null;
+  const axes=fashionAxes(product.variants);
   const chosen=axes?.rows.find(row=>row.variant.id===id)?.attrs??{};
   const selectVariant=(next:string)=>{setId(next);setQuantity(1);setPhoto(undefined);};
   const groupedOptions=axes && axes.keys.map(key=>{
