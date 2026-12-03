@@ -14,29 +14,31 @@ import { Route as AcessoRouteImport } from './routes/acesso'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContaRouteImport } from './routes/conta'
 import { Route as ControlRouteImport } from './routes/control'
-import { Route as PainelRouteImport } from './routes/painel'
+import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
-import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bootstrap'
-import { Route as ApiControlAccountsRouteImport } from './routes/api.control.accounts'
-import { Route as ApiHealthRouteImport } from './routes/api.health'
-import { Route as ApiStorefrontShipmentRouteImport } from './routes/api.storefront.shipment'
-import { Route as ApiStorefrontQuoteRouteImport } from './routes/api.storefront.quote'
-import { Route as ApiStorefrontCheckoutRouteImport } from './routes/api.storefront.checkout'
-import { Route as ApiStorefrontMpWebhookRouteImport } from './routes/api.storefront.mp-webhook'
-import { Route as ApiStorefrontStatusRouteImport } from './routes/api.storefront.status'
-import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as ApiAiRouteImport } from './routes/api.ai'
+import { Route as ApiHealthRouteImport } from './routes/api.health'
+import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
+import { Route as PrivacidadeSolicitacoesRouteImport } from './routes/privacidade_.solicitacoes'
+import { Route as ApiBillingAccountRouteImport } from './routes/api.billing.account'
 import { Route as ApiBillingReconcileRouteImport } from './routes/api.billing.reconcile'
 import { Route as ApiBillingStartRouteImport } from './routes/api.billing.start'
-import { Route as ApiBillingAccountRouteImport } from './routes/api.billing.account'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api.billing.webhook'
-import { Route as ApiIntegrationsStartRouteImport } from './routes/api.integrations.start'
+import { Route as ApiControlAccountsRouteImport } from './routes/api.control.accounts'
+import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bootstrap'
 import { Route as ApiIntegrationsCallbackRouteImport } from './routes/api.integrations.callback'
 import { Route as ApiIntegrationsDisconnectRouteImport } from './routes/api.integrations.disconnect'
+import { Route as ApiIntegrationsStartRouteImport } from './routes/api.integrations.start'
+import { Route as ApiStorefrontCheckoutRouteImport } from './routes/api.storefront.checkout'
+import { Route as ApiStorefrontMpWebhookRouteImport } from './routes/api.storefront.mp-webhook'
+import { Route as ApiStorefrontQuoteRouteImport } from './routes/api.storefront.quote'
+import { Route as ApiStorefrontShipmentRouteImport } from './routes/api.storefront.shipment'
+import { Route as ApiStorefrontStatusRouteImport } from './routes/api.storefront.status'
 import { Route as LojaSlugProdutoProductRouteImport } from './routes/loja.$slug.produto.$product'
 
 const IndexRoute = IndexRouteImport.update({
@@ -64,14 +66,19 @@ const ControlRoute = ControlRouteImport.update({
   path: '/control',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PainelRoute = PainelRouteImport.update({
-  id: '/painel',
-  path: '/painel',
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PainelRoute = PainelRouteImport.update({
+  id: '/painel',
+  path: '/painel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
@@ -84,14 +91,9 @@ const TermosRoute = TermosRouteImport.update({
   path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiControlBootstrapRoute = ApiControlBootstrapRouteImport.update({
-  id: '/api/control/bootstrap',
-  path: '/api/control/bootstrap',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiControlAccountsRoute = ApiControlAccountsRouteImport.update({
-  id: '/api/control/accounts',
-  path: '/api/control/accounts',
+const ApiAiRoute = ApiAiRouteImport.update({
+  id: '/api/ai',
+  path: '/api/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -99,39 +101,9 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiStorefrontShipmentRoute = ApiStorefrontShipmentRouteImport.update({
-  id: '/api/storefront/shipment',
-  path: '/api/storefront/shipment',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStorefrontQuoteRoute = ApiStorefrontQuoteRouteImport.update({
-  id: '/api/storefront/quote',
-  path: '/api/storefront/quote',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStorefrontCheckoutRoute = ApiStorefrontCheckoutRouteImport.update({
-  id: '/api/storefront/checkout',
-  path: '/api/storefront/checkout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStorefrontMpWebhookRoute = ApiStorefrontMpWebhookRouteImport.update({
-  id: '/api/storefront/mp-webhook',
-  path: '/api/storefront/mp-webhook',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStorefrontStatusRoute = ApiStorefrontStatusRouteImport.update({
-  id: '/api/storefront/status',
-  path: '/api/storefront/status',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiMediaRoute = ApiMediaRouteImport.update({
   id: '/api/media',
   path: '/api/media',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAiRoute = ApiAiRouteImport.update({
-  id: '/api/ai',
-  path: '/api/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LSlugRoute = LSlugRouteImport.update({
@@ -144,6 +116,16 @@ const LojaSlugRoute = LojaSlugRouteImport.update({
   path: '/loja/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacidadeSolicitacoesRoute = PrivacidadeSolicitacoesRouteImport.update({
+  id: '/privacidade_/solicitacoes',
+  path: '/privacidade/solicitacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingAccountRoute = ApiBillingAccountRouteImport.update({
+  id: '/api/billing/account',
+  path: '/api/billing/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBillingReconcileRoute = ApiBillingReconcileRouteImport.update({
   id: '/api/billing/reconcile',
   path: '/api/billing/reconcile',
@@ -154,19 +136,19 @@ const ApiBillingStartRoute = ApiBillingStartRouteImport.update({
   path: '/api/billing/start',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiBillingAccountRoute = ApiBillingAccountRouteImport.update({
-  id: '/api/billing/account',
-  path: '/api/billing/account',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
   id: '/api/billing/webhook',
   path: '/api/billing/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiIntegrationsStartRoute = ApiIntegrationsStartRouteImport.update({
-  id: '/api/integrations/start',
-  path: '/api/integrations/start',
+const ApiControlAccountsRoute = ApiControlAccountsRouteImport.update({
+  id: '/api/control/accounts',
+  path: '/api/control/accounts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiControlBootstrapRoute = ApiControlBootstrapRouteImport.update({
+  id: '/api/control/bootstrap',
+  path: '/api/control/bootstrap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIntegrationsCallbackRoute = ApiIntegrationsCallbackRouteImport.update({
@@ -174,9 +156,40 @@ const ApiIntegrationsCallbackRoute = ApiIntegrationsCallbackRouteImport.update({
   path: '/api/integrations/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiIntegrationsDisconnectRoute = ApiIntegrationsDisconnectRouteImport.update({
-  id: '/api/integrations/disconnect',
-  path: '/api/integrations/disconnect',
+const ApiIntegrationsDisconnectRoute =
+  ApiIntegrationsDisconnectRouteImport.update({
+    id: '/api/integrations/disconnect',
+    path: '/api/integrations/disconnect',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiIntegrationsStartRoute = ApiIntegrationsStartRouteImport.update({
+  id: '/api/integrations/start',
+  path: '/api/integrations/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStorefrontCheckoutRoute = ApiStorefrontCheckoutRouteImport.update({
+  id: '/api/storefront/checkout',
+  path: '/api/storefront/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStorefrontMpWebhookRoute = ApiStorefrontMpWebhookRouteImport.update({
+  id: '/api/storefront/mp-webhook',
+  path: '/api/storefront/mp-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStorefrontQuoteRoute = ApiStorefrontQuoteRouteImport.update({
+  id: '/api/storefront/quote',
+  path: '/api/storefront/quote',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStorefrontShipmentRoute = ApiStorefrontShipmentRouteImport.update({
+  id: '/api/storefront/shipment',
+  path: '/api/storefront/shipment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStorefrontStatusRoute = ApiStorefrontStatusRouteImport.update({
+  id: '/api/storefront/status',
+  path: '/api/storefront/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LojaSlugProdutoProductRoute = LojaSlugProdutoProductRouteImport.update({
@@ -191,29 +204,31 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
-  '/painel': typeof PainelRoute
+  '/cookies': typeof CookiesRoute
   '/onboarding': typeof OnboardingRoute
+  '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
-  '/api/media': typeof ApiMediaRoute
   '/api/ai': typeof ApiAiRoute
-  '/api/storefront/status': typeof ApiStorefrontStatusRoute
-  '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
-  '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
-  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
-  '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
-  '/api/control/bootstrap': typeof ApiControlBootstrapRoute
-  '/api/control/accounts': typeof ApiControlAccountsRoute
+  '/api/media': typeof ApiMediaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
+  '/privacidade/solicitacoes': typeof PrivacidadeSolicitacoesRoute
+  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
-  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
-  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/control/accounts': typeof ApiControlAccountsRoute
+  '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
+  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
+  '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
+  '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
+  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
+  '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/loja/$slug/produto/$product': typeof LojaSlugProdutoProductRoute
 }
 export interface FileRoutesByTo {
@@ -222,29 +237,31 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
-  '/painel': typeof PainelRoute
+  '/cookies': typeof CookiesRoute
   '/onboarding': typeof OnboardingRoute
+  '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
-  '/api/media': typeof ApiMediaRoute
   '/api/ai': typeof ApiAiRoute
-  '/api/storefront/status': typeof ApiStorefrontStatusRoute
-  '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
-  '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
-  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
-  '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
-  '/api/control/bootstrap': typeof ApiControlBootstrapRoute
-  '/api/control/accounts': typeof ApiControlAccountsRoute
+  '/api/media': typeof ApiMediaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
+  '/privacidade/solicitacoes': typeof PrivacidadeSolicitacoesRoute
+  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
-  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
-  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/control/accounts': typeof ApiControlAccountsRoute
+  '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
+  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
+  '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
+  '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
+  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
+  '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/loja/$slug/produto/$product': typeof LojaSlugProdutoProductRoute
 }
 export interface FileRoutesById {
@@ -254,29 +271,31 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
-  '/painel': typeof PainelRoute
+  '/cookies': typeof CookiesRoute
   '/onboarding': typeof OnboardingRoute
+  '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
-  '/api/media': typeof ApiMediaRoute
   '/api/ai': typeof ApiAiRoute
-  '/api/storefront/status': typeof ApiStorefrontStatusRoute
-  '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
-  '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
-  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
-  '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
-  '/api/control/bootstrap': typeof ApiControlBootstrapRoute
-  '/api/control/accounts': typeof ApiControlAccountsRoute
+  '/api/media': typeof ApiMediaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
+  '/privacidade_/solicitacoes': typeof PrivacidadeSolicitacoesRoute
+  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
-  '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
-  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/control/accounts': typeof ApiControlAccountsRoute
+  '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
+  '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
+  '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
+  '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
+  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
+  '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/loja/$slug/produto/$product': typeof LojaSlugProdutoProductRoute
 }
 export interface FileRouteTypes {
@@ -287,29 +306,31 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/conta'
     | '/control'
-    | '/painel'
+    | '/cookies'
     | '/onboarding'
+    | '/painel'
     | '/privacidade'
     | '/termos'
-    | '/api/media'
     | '/api/ai'
-    | '/api/storefront/status'
-    | '/api/storefront/mp-webhook'
-    | '/api/storefront/checkout'
-    | '/api/storefront/shipment'
-    | '/api/storefront/quote'
     | '/api/health'
-    | '/api/control/bootstrap'
-    | '/api/control/accounts'
+    | '/api/media'
     | '/l/$slug'
     | '/loja/$slug'
+    | '/privacidade/solicitacoes'
+    | '/api/billing/account'
     | '/api/billing/reconcile'
     | '/api/billing/start'
-    | '/api/billing/account'
     | '/api/billing/webhook'
-    | '/api/integrations/start'
+    | '/api/control/accounts'
+    | '/api/control/bootstrap'
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
+    | '/api/integrations/start'
+    | '/api/storefront/checkout'
+    | '/api/storefront/mp-webhook'
+    | '/api/storefront/quote'
+    | '/api/storefront/shipment'
+    | '/api/storefront/status'
     | '/loja/$slug/produto/$product'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -318,29 +339,31 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/conta'
     | '/control'
-    | '/painel'
+    | '/cookies'
     | '/onboarding'
+    | '/painel'
     | '/privacidade'
     | '/termos'
-    | '/api/media'
     | '/api/ai'
-    | '/api/storefront/status'
-    | '/api/storefront/mp-webhook'
-    | '/api/storefront/checkout'
-    | '/api/storefront/shipment'
-    | '/api/storefront/quote'
     | '/api/health'
-    | '/api/control/bootstrap'
-    | '/api/control/accounts'
+    | '/api/media'
     | '/l/$slug'
     | '/loja/$slug'
+    | '/privacidade/solicitacoes'
+    | '/api/billing/account'
     | '/api/billing/reconcile'
     | '/api/billing/start'
-    | '/api/billing/account'
     | '/api/billing/webhook'
-    | '/api/integrations/start'
+    | '/api/control/accounts'
+    | '/api/control/bootstrap'
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
+    | '/api/integrations/start'
+    | '/api/storefront/checkout'
+    | '/api/storefront/mp-webhook'
+    | '/api/storefront/quote'
+    | '/api/storefront/shipment'
+    | '/api/storefront/status'
     | '/loja/$slug/produto/$product'
   id:
     | '__root__'
@@ -349,29 +372,31 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/conta'
     | '/control'
-    | '/painel'
+    | '/cookies'
     | '/onboarding'
+    | '/painel'
     | '/privacidade'
     | '/termos'
-    | '/api/media'
     | '/api/ai'
-    | '/api/storefront/status'
-    | '/api/storefront/mp-webhook'
-    | '/api/storefront/checkout'
-    | '/api/storefront/shipment'
-    | '/api/storefront/quote'
     | '/api/health'
-    | '/api/control/bootstrap'
-    | '/api/control/accounts'
+    | '/api/media'
     | '/l/$slug'
     | '/loja/$slug'
+    | '/privacidade_/solicitacoes'
+    | '/api/billing/account'
     | '/api/billing/reconcile'
     | '/api/billing/start'
-    | '/api/billing/account'
     | '/api/billing/webhook'
-    | '/api/integrations/start'
+    | '/api/control/accounts'
+    | '/api/control/bootstrap'
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
+    | '/api/integrations/start'
+    | '/api/storefront/checkout'
+    | '/api/storefront/mp-webhook'
+    | '/api/storefront/quote'
+    | '/api/storefront/shipment'
+    | '/api/storefront/status'
     | '/loja/$slug/produto/$product'
   fileRoutesById: FileRoutesById
 }
@@ -381,29 +406,31 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   ContaRoute: typeof ContaRoute
   ControlRoute: typeof ControlRoute
-  PainelRoute: typeof PainelRoute
+  CookiesRoute: typeof CookiesRoute
   OnboardingRoute: typeof OnboardingRoute
+  PainelRoute: typeof PainelRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   TermosRoute: typeof TermosRoute
-  ApiControlBootstrapRoute: typeof ApiControlBootstrapRoute
-  ApiControlAccountsRoute: typeof ApiControlAccountsRoute
-  ApiHealthRoute: typeof ApiHealthRoute
-  ApiStorefrontShipmentRoute: typeof ApiStorefrontShipmentRoute
-  ApiStorefrontQuoteRoute: typeof ApiStorefrontQuoteRoute
-  ApiStorefrontCheckoutRoute: typeof ApiStorefrontCheckoutRoute
-  ApiStorefrontMpWebhookRoute: typeof ApiStorefrontMpWebhookRoute
-  ApiStorefrontStatusRoute: typeof ApiStorefrontStatusRoute
-  ApiMediaRoute: typeof ApiMediaRoute
   ApiAiRoute: typeof ApiAiRoute
+  ApiHealthRoute: typeof ApiHealthRoute
+  ApiMediaRoute: typeof ApiMediaRoute
   LSlugRoute: typeof LSlugRoute
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
+  PrivacidadeSolicitacoesRoute: typeof PrivacidadeSolicitacoesRoute
+  ApiBillingAccountRoute: typeof ApiBillingAccountRoute
   ApiBillingReconcileRoute: typeof ApiBillingReconcileRoute
   ApiBillingStartRoute: typeof ApiBillingStartRoute
-  ApiBillingAccountRoute: typeof ApiBillingAccountRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
-  ApiIntegrationsStartRoute: typeof ApiIntegrationsStartRoute
+  ApiControlAccountsRoute: typeof ApiControlAccountsRoute
+  ApiControlBootstrapRoute: typeof ApiControlBootstrapRoute
   ApiIntegrationsCallbackRoute: typeof ApiIntegrationsCallbackRoute
   ApiIntegrationsDisconnectRoute: typeof ApiIntegrationsDisconnectRoute
+  ApiIntegrationsStartRoute: typeof ApiIntegrationsStartRoute
+  ApiStorefrontCheckoutRoute: typeof ApiStorefrontCheckoutRoute
+  ApiStorefrontMpWebhookRoute: typeof ApiStorefrontMpWebhookRoute
+  ApiStorefrontQuoteRoute: typeof ApiStorefrontQuoteRoute
+  ApiStorefrontShipmentRoute: typeof ApiStorefrontShipmentRoute
+  ApiStorefrontStatusRoute: typeof ApiStorefrontStatusRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -443,11 +470,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ControlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/painel': {
-      id: '/painel'
-      path: '/painel'
-      fullPath: '/painel'
-      preLoaderRoute: typeof PainelRouteImport
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -455,6 +482,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/painel': {
+      id: '/painel'
+      path: '/painel'
+      fullPath: '/painel'
+      preLoaderRoute: typeof PainelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidade': {
@@ -471,32 +505,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/media': {
-      id: '/api/media'
-      path: '/api/media'
-      fullPath: '/api/media'
-      preLoaderRoute: typeof ApiMediaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/ai': {
       id: '/api/ai'
       path: '/api/ai'
       fullPath: '/api/ai'
       preLoaderRoute: typeof ApiAiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/control/bootstrap': {
-      id: '/api/control/bootstrap'
-      path: '/api/control/bootstrap'
-      fullPath: '/api/control/bootstrap'
-      preLoaderRoute: typeof ApiControlBootstrapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/control/accounts': {
-      id: '/api/control/accounts'
-      path: '/api/control/accounts'
-      fullPath: '/api/control/accounts'
-      preLoaderRoute: typeof ApiControlAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -506,39 +519,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/storefront/shipment': {
-      id: '/api/storefront/shipment'
-      path: '/api/storefront/shipment'
-      fullPath: '/api/storefront/shipment'
-      preLoaderRoute: typeof ApiStorefrontShipmentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/storefront/quote': {
-      id: '/api/storefront/quote'
-      path: '/api/storefront/quote'
-      fullPath: '/api/storefront/quote'
-      preLoaderRoute: typeof ApiStorefrontQuoteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/storefront/checkout': {
-      id: '/api/storefront/checkout'
-      path: '/api/storefront/checkout'
-      fullPath: '/api/storefront/checkout'
-      preLoaderRoute: typeof ApiStorefrontCheckoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/storefront/mp-webhook': {
-      id: '/api/storefront/mp-webhook'
-      path: '/api/storefront/mp-webhook'
-      fullPath: '/api/storefront/mp-webhook'
-      preLoaderRoute: typeof ApiStorefrontMpWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/storefront/status': {
-      id: '/api/storefront/status'
-      path: '/api/storefront/status'
-      fullPath: '/api/storefront/status'
-      preLoaderRoute: typeof ApiStorefrontStatusRouteImport
+    '/api/media': {
+      id: '/api/media'
+      path: '/api/media'
+      fullPath: '/api/media'
+      preLoaderRoute: typeof ApiMediaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/l/$slug': {
@@ -555,6 +540,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LojaSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacidade_/solicitacoes': {
+      id: '/privacidade_/solicitacoes'
+      path: '/privacidade/solicitacoes'
+      fullPath: '/privacidade/solicitacoes'
+      preLoaderRoute: typeof PrivacidadeSolicitacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/account': {
+      id: '/api/billing/account'
+      path: '/api/billing/account'
+      fullPath: '/api/billing/account'
+      preLoaderRoute: typeof ApiBillingAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/billing/reconcile': {
       id: '/api/billing/reconcile'
       path: '/api/billing/reconcile'
@@ -569,13 +568,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingStartRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/billing/account': {
-      id: '/api/billing/account'
-      path: '/api/billing/account'
-      fullPath: '/api/billing/account'
-      preLoaderRoute: typeof ApiBillingAccountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/billing/webhook': {
       id: '/api/billing/webhook'
       path: '/api/billing/webhook'
@@ -583,11 +575,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/integrations/start': {
-      id: '/api/integrations/start'
-      path: '/api/integrations/start'
-      fullPath: '/api/integrations/start'
-      preLoaderRoute: typeof ApiIntegrationsStartRouteImport
+    '/api/control/accounts': {
+      id: '/api/control/accounts'
+      path: '/api/control/accounts'
+      fullPath: '/api/control/accounts'
+      preLoaderRoute: typeof ApiControlAccountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control/bootstrap': {
+      id: '/api/control/bootstrap'
+      path: '/api/control/bootstrap'
+      fullPath: '/api/control/bootstrap'
+      preLoaderRoute: typeof ApiControlBootstrapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/integrations/callback': {
@@ -602,6 +601,48 @@ declare module '@tanstack/react-router' {
       path: '/api/integrations/disconnect'
       fullPath: '/api/integrations/disconnect'
       preLoaderRoute: typeof ApiIntegrationsDisconnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/integrations/start': {
+      id: '/api/integrations/start'
+      path: '/api/integrations/start'
+      fullPath: '/api/integrations/start'
+      preLoaderRoute: typeof ApiIntegrationsStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/storefront/checkout': {
+      id: '/api/storefront/checkout'
+      path: '/api/storefront/checkout'
+      fullPath: '/api/storefront/checkout'
+      preLoaderRoute: typeof ApiStorefrontCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/storefront/mp-webhook': {
+      id: '/api/storefront/mp-webhook'
+      path: '/api/storefront/mp-webhook'
+      fullPath: '/api/storefront/mp-webhook'
+      preLoaderRoute: typeof ApiStorefrontMpWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/storefront/quote': {
+      id: '/api/storefront/quote'
+      path: '/api/storefront/quote'
+      fullPath: '/api/storefront/quote'
+      preLoaderRoute: typeof ApiStorefrontQuoteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/storefront/shipment': {
+      id: '/api/storefront/shipment'
+      path: '/api/storefront/shipment'
+      fullPath: '/api/storefront/shipment'
+      preLoaderRoute: typeof ApiStorefrontShipmentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/storefront/status': {
+      id: '/api/storefront/status'
+      path: '/api/storefront/status'
+      fullPath: '/api/storefront/status'
+      preLoaderRoute: typeof ApiStorefrontStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loja/$slug/produto/$product': {
@@ -632,39 +673,42 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   ContaRoute: ContaRoute,
   ControlRoute: ControlRoute,
-  PainelRoute: PainelRoute,
+  CookiesRoute: CookiesRoute,
   OnboardingRoute: OnboardingRoute,
+  PainelRoute: PainelRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   TermosRoute: TermosRoute,
-  ApiControlBootstrapRoute: ApiControlBootstrapRoute,
-  ApiControlAccountsRoute: ApiControlAccountsRoute,
-  ApiHealthRoute: ApiHealthRoute,
-  ApiStorefrontShipmentRoute: ApiStorefrontShipmentRoute,
-  ApiStorefrontQuoteRoute: ApiStorefrontQuoteRoute,
-  ApiStorefrontCheckoutRoute: ApiStorefrontCheckoutRoute,
-  ApiStorefrontMpWebhookRoute: ApiStorefrontMpWebhookRoute,
-  ApiStorefrontStatusRoute: ApiStorefrontStatusRoute,
-  ApiMediaRoute: ApiMediaRoute,
   ApiAiRoute: ApiAiRoute,
+  ApiHealthRoute: ApiHealthRoute,
+  ApiMediaRoute: ApiMediaRoute,
   LSlugRoute: LSlugRoute,
   LojaSlugRoute: LojaSlugRouteWithChildren,
+  PrivacidadeSolicitacoesRoute: PrivacidadeSolicitacoesRoute,
+  ApiBillingAccountRoute: ApiBillingAccountRoute,
   ApiBillingReconcileRoute: ApiBillingReconcileRoute,
   ApiBillingStartRoute: ApiBillingStartRoute,
-  ApiBillingAccountRoute: ApiBillingAccountRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
-  ApiIntegrationsStartRoute: ApiIntegrationsStartRoute,
+  ApiControlAccountsRoute: ApiControlAccountsRoute,
+  ApiControlBootstrapRoute: ApiControlBootstrapRoute,
   ApiIntegrationsCallbackRoute: ApiIntegrationsCallbackRoute,
   ApiIntegrationsDisconnectRoute: ApiIntegrationsDisconnectRoute,
+  ApiIntegrationsStartRoute: ApiIntegrationsStartRoute,
+  ApiStorefrontCheckoutRoute: ApiStorefrontCheckoutRoute,
+  ApiStorefrontMpWebhookRoute: ApiStorefrontMpWebhookRoute,
+  ApiStorefrontQuoteRoute: ApiStorefrontQuoteRoute,
+  ApiStorefrontShipmentRoute: ApiStorefrontShipmentRoute,
+  ApiStorefrontStatusRoute: ApiStorefrontStatusRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

@@ -31,3 +31,7 @@
 @media(prefers-reduced-motion:reduce){.ka-auth *,.access-confirmation,.access-confirmation-overlay,.access-spinner{animation:none!important;transition:none!important}}
 
 .onboarding-first-steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}.onboarding-first-steps>span{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:var(--vt-success);padding:7px 9px;background:var(--vt-success-surface);border-radius:8px}.onboarding-first-steps>span[aria-current=step]{background:var(--vt-blue-tint);color:var(--vt-blue-hover)}.onboarding-address{display:flex;align-items:flex-start;gap:10px;padding:14px;background:var(--vt-canvas);border:1px solid var(--vt-line);border-radius:10px;min-width:0}.onboarding-address>svg{flex:none;color:var(--vt-blue-hover);margin-top:4px}.onboarding-address>div{display:grid;gap:4px;min-width:0}.onboarding-address strong{font-size:13px;overflow-wrap:anywhere}.onboarding-address small{color:var(--vt-muted);font-size:11px}.ka-auth.onboarding-loading{display:grid;place-items:center;grid-template-columns:1fr;padding:24px}.onboarding-loading .kd-loading{width:min(100%,420px)}
+
+.ka-auth .access-fields label.access-terms{display:flex;align-items:flex-start;gap:9px;font-weight:400;line-height:1.45}
+.ka-auth .access-terms input[type=checkbox]{flex:none;width:1.125rem;height:1.125rem;min-height:0;margin:.15em 0 0;accent-color:var(--vt-blue,#245edb)}
+.ka-auth .access-terms a{text-decoration:underline}

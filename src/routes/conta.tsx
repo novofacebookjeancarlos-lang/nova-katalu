@@ -93,5 +93,10 @@ function Account() {
           </a>
         </section>
       </>}
+    <section className="settings-panel">
+      <h2>Privacidade</h2>
+      <p>Consulte seus direitos ou envie um pedido sobre os dados da conta.</p>
+      <a className="settings-outline" href="/privacidade/solicitacoes">Solicitações de privacidade</a>
+    </section>
   </RemoteSettingsShell>;
 }

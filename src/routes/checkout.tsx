@@ -1,3 +1,4 @@
+import { cancellationLink } from "../features/legal/operator";
 import { apiError, approvedMessage, UserError, userErrorMessage } from "../lib/user-errors";
 import { billingMessages } from "../features/platform-subscription/billing-messages";
 import { createFileRoute } from "@tanstack/react-router";
@@ -246,6 +247,10 @@ function MerchantPlan() {
           <BillingHistory overview={overview} />
         </> : <div className="my-plan-error" role="alert"><p>{message || "Não foi possível carregar o plano."}</p>
           <button type="button" onClick={() => void reload()}>Tentar novamente</button></div>}
+      <section className="my-plan-guidance">
+        <h2>Atendimento da assinatura</h2>
+        <p><a href={cancellationLink}>Solicitar cancelamento ou reembolso</a> · <a href="/termos">Termos de Uso</a> · <a href="/privacidade">Privacidade</a></p>
+      </section>
     </div>
   </RemoteSettingsShell>;
 }
