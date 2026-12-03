@@ -42,7 +42,6 @@ test("teste grátis exige recorrência confirmada, 3/7 dias e reativação manua
  const db=new PGlite();
  try{
   await setup(db);
-  await db.exec(await readFile("docs/personalized-trial-lifecycle.proposed.sql","utf8"));
   const terms={kind:"plan",price_table_version:"personalized-2026-12-03-v2",sales_mode:"catalog",max_products:50,max_photos_per_product:5,base_cents:1490,product_cents:0,photo_cents:0,rounding_cents:0,monthly_cents:1490};
   await db.exec("update auth.users set email_confirmed_at=now(),created_at=now();update personalized_trial_campaign set enabled=true,eligible_from=now()-interval '1 day'");
   await db.query("update subscriptions set provider_id=null,customer_ref=null where store_id=$1",[a]);

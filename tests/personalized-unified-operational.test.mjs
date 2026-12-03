@@ -37,7 +37,7 @@ async function setup(db) {
 
 
 
-test("checkout único: cortesia, upgrade, vencimento, preço congelado e pagamento no ledger",async()=>{
+test("checkout único: upgrade antes da vinculação, preço congelado e pagamento no ledger",async()=>{
  const db=new PGlite();
  try{
   await setup(db);
@@ -48,19 +48,20 @@ test("checkout único: cortesia, upgrade, vencimento, preço congelado e pagamen
   await db.query("update subscriptions set provider_id=null,customer_ref=null where store_id=$1",[a]);
   const tr=(await start()).rows[0].result;
   assert.equal(Date.parse(tr.endsAt)-Date.parse(tr.startedAt),30*86400000);
-  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,true);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
   assert.equal((await db.query("select count(*)::int n from billing_charges")).rows[0].n,0);
   const higher={...terms,max_products:150,product_cents:300,monthly_cents:1790};
   const upgrade=q=>db.query("select upgrade_personalized_trial($1,$2,$3::jsonb) result",[a,owner,JSON.stringify(q)]);
   assert.equal((await upgrade(higher)).rows[0].result.endsAt,tr.endsAt);
   await assert.rejects(upgrade(terms),/Somente upgrade/);
   await db.exec("update personalized_trial_campaign set enabled=false");
+  await db.query("update subscriptions set provider_id='sub_unified',customer_ref='cus_a' where store_id=$1",[a]);
+  assert.equal((await db.query("select confirm_trial_billing($1,$2,'sub_unified',1790,(select first_due_on from subscriptions where store_id=$1)) ok",[a,owner])).rows[0].ok,true);
   assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,true);
   await db.query("update personalized_trials set started_at=now()-interval '721 hours',ends_at=now()-interval '1 hour',first_due_on=((now()-interval '1 hour') at time zone 'America/Sao_Paulo')::date where store_id=$1",[a]);
-  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
-  await assert.rejects(db.query("select prepare_personalized_trial_conversion($1,$2,1490)",[a,owner]),/divergente/);
-  await db.query("select prepare_personalized_trial_conversion($1,$2,1790)",[a,owner]);
-  await db.query("update subscriptions set provider_id='sub_unified',customer_ref='cus_a' where store_id=$1",[a]);
+  await db.query("update subscriptions set first_due_on=(select first_due_on from personalized_trials where store_id=$1) where store_id=$1",[a]);
+  await db.query("update personalized_contract_terms set effective_from=(select first_due_on from personalized_trials where store_id=$1) where store_id=$1",[a]);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,true);
   const settle=amount=>db.query("select apply_billing_snapshot('evt_unified','sub_unified','pay_unified',$1,(now() at time zone 'America/Sao_Paulo')::date,'paid',now()) ok",[amount]);
   assert.equal((await settle(1490)).rows[0].ok,false);
   assert.equal((await settle(1790)).rows[0].ok,true);
