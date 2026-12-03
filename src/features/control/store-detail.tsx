@@ -1,6 +1,7 @@
 import { StoreUpgrades } from "./store-upgrades";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
-import { useEffect, useState } from "react";
+import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Layers, Image, Package, Store as StoreIcon } from "lucide-react";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
@@ -25,6 +26,7 @@ const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) {
   const [detail, setDetail] = useState<Detail | null>();
   const [retry,setRetry]=useState(0);
+  const [edit,setEdit]=useState(false),[saving,setSaving]=useState(false),[editError,setEditError]=useState("");
   const [error, setError] = useState(false);
   const [panel, setPanel] = useState<keyof typeof panelLabels>("products");
   useEffect(() => {
@@ -46,6 +48,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
     id: detail.id, slug, email: detail.email, suspended_at: detail.suspendedAt,
     subscription: detail.subscription?.status ?? null, paid_until: detail.subscription?.paidUntil ?? null,
   };
+  async function saveStore(event:FormEvent<HTMLFormElement>){event.preventDefault();if(saving||!detail)return;setSaving(true);setEditError("");try{const f=new FormData(event.currentTarget);const {error}=await db.rpc("control_edit_store",{shop:detail.id,display_name:String(f.get("name")??""),reason:String(f.get("reason")??"")});if(error)throw error;setEdit(false);setRetry(n=>n+1);}catch{setEditError("Não foi possível editar a loja.");}finally{setSaving(false);}}
   const address = storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain);
   return <div className="control-report">
     {back}
@@ -60,7 +63,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
       <Metric label="Vitrine" value={detail.suspendedAt ? "Suspensa" : detail.published ? "Publicada" : "Não publicada"} icon={<StoreIcon size={18}/>} />
     </div>
     <section className="kd-panel control-report-summary">
-      <h3>Conta e assinatura</h3>
+      <div className="ctrl-registry-head"><h3>Conta e assinatura</h3><button type="button" className="control-secondary" onClick={()=>{setEdit(true);setEditError("");}}>Editar nome da loja</button></div>
       <dl className="control-detail-list">
         <div><dt>Modalidade</dt><dd>{detail.mode === "storefront" ? "Loja virtual" : "Catálogo"}</dd></div>
         <div><dt>Conta criada em</dt><dd>{date.format(new Date(detail.createdAt))}</dd></div>
@@ -78,6 +81,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
     </section>}
     {panel === "charges" && <section><h3>Mensalidades recentes</h3><Charges stores={[store]} charges={detail.charges} /></section>}
     {panel === "upgrades" && <StoreUpgrades db={db} shop={detail.id}/>}
+    {edit&&<WorkspaceDrawer title="Editar loja" description={slug} busy={saving} onClose={()=>setEdit(false)}><form onSubmit={saveStore}><label>Nome da loja<input name="name" required minLength={2} maxLength={120} defaultValue={detail.name}/></label><label>Motivo<textarea name="reason" required minLength={5} maxLength={300}/></label>{editError&&<p role="alert">{editError}</p>}<footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setEdit(false)}>Cancelar</button><button disabled={saving}>Salvar</button></footer></form></WorkspaceDrawer>}
     {panel === "events" && <section><h3>Auditoria recente</h3><History stores={[store]} events={detail.events} /></section>}
   </div>;
 }

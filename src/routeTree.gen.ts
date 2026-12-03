@@ -19,6 +19,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bootstrap'
+import { Route as ApiControlAccountsRouteImport } from './routes/api.control.accounts'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiStorefrontShipmentRouteImport } from './routes/api.storefront.shipment'
 import { Route as ApiStorefrontQuoteRouteImport } from './routes/api.storefront.quote'
@@ -86,6 +87,11 @@ const TermosRoute = TermosRouteImport.update({
 const ApiControlBootstrapRoute = ApiControlBootstrapRouteImport.update({
   id: '/api/control/bootstrap',
   path: '/api/control/bootstrap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiControlAccountsRoute = ApiControlAccountsRouteImport.update({
+  id: '/api/control/accounts',
+  path: '/api/control/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -198,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
+  '/api/control/accounts': typeof ApiControlAccountsRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
@@ -228,6 +235,7 @@ export interface FileRoutesByTo {
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
+  '/api/control/accounts': typeof ApiControlAccountsRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
@@ -259,6 +267,7 @@ export interface FileRoutesById {
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
+  '/api/control/accounts': typeof ApiControlAccountsRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
@@ -291,6 +300,7 @@ export interface FileRouteTypes {
     | '/api/storefront/quote'
     | '/api/health'
     | '/api/control/bootstrap'
+    | '/api/control/accounts'
     | '/l/$slug'
     | '/loja/$slug'
     | '/api/billing/reconcile'
@@ -321,6 +331,7 @@ export interface FileRouteTypes {
     | '/api/storefront/quote'
     | '/api/health'
     | '/api/control/bootstrap'
+    | '/api/control/accounts'
     | '/l/$slug'
     | '/loja/$slug'
     | '/api/billing/reconcile'
@@ -351,6 +362,7 @@ export interface FileRouteTypes {
     | '/api/storefront/quote'
     | '/api/health'
     | '/api/control/bootstrap'
+    | '/api/control/accounts'
     | '/l/$slug'
     | '/loja/$slug'
     | '/api/billing/reconcile'
@@ -374,6 +386,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   TermosRoute: typeof TermosRoute
   ApiControlBootstrapRoute: typeof ApiControlBootstrapRoute
+  ApiControlAccountsRoute: typeof ApiControlAccountsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiStorefrontShipmentRoute: typeof ApiStorefrontShipmentRoute
   ApiStorefrontQuoteRoute: typeof ApiStorefrontQuoteRoute
@@ -477,6 +490,13 @@ declare module '@tanstack/react-router' {
       path: '/api/control/bootstrap'
       fullPath: '/api/control/bootstrap'
       preLoaderRoute: typeof ApiControlBootstrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control/accounts': {
+      id: '/api/control/accounts'
+      path: '/api/control/accounts'
+      fullPath: '/api/control/accounts'
+      preLoaderRoute: typeof ApiControlAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -617,6 +637,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   TermosRoute: TermosRoute,
   ApiControlBootstrapRoute: ApiControlBootstrapRoute,
+  ApiControlAccountsRoute: ApiControlAccountsRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiStorefrontShipmentRoute: ApiStorefrontShipmentRoute,
   ApiStorefrontQuoteRoute: ApiStorefrontQuoteRoute,

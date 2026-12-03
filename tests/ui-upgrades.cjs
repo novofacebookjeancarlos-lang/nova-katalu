@@ -17,6 +17,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await page.addInitScript(()=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"test-token",token_type:"bearer",refresh_token:"test",expires_at:Math.floor(Date.now()/1000)+3600,user:{id:"demo-user",aud:"authenticated",email:"demo@example.test"}})));
    await page.route("https://vitrina-test.supabase.co/**",route=>{
     const key=new URL(route.request().url()).pathname.split("/").at(-1);
+    if(key==="control_account_allowed")return route.fulfill({json:true});
     return route.fulfill({json:({stores:[shop],subscriptions:[{store_id:shop.id,status:"active",paid_until:"2099-01-01"}],merchant_paid_access:true})[key]??[]});
    });
    

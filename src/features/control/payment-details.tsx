@@ -1,0 +1,12 @@
+import {useState} from "react";
+import type {SupabaseClient} from "@supabase/supabase-js";
+import {WorkspaceDrawer} from "../../ui/vitrina/workspace-drawer";
+import {runAccountOperation} from "./accounts-client";
+import {money} from "../../lib/brand";
+type Payment={status:string;value:number;dueDate:string;billingType?:string;invoiceUrl?:string};
+const statuses:Record<string,string>={PENDING:"Pendente",OVERDUE:"Vencida",RECEIVED:"Recebida",CONFIRMED:"Confirmada",REFUNDED:"Estornada",DELETED:"Cancelada",CHARGEBACK_REQUESTED:"Contestação",AWAITING_RISK_ANALYSIS:"Em análise"};
+export function PaymentDetails({db,id,onClose,onRefresh}:{db:SupabaseClient;id:string;onClose:()=>void;onRefresh:()=>void}){
+ const [data,setData]=useState<Payment>(),[reason,setReason]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false);
+ async function load(reconcile=false){if(busy)return;setBusy(true);setMessage("");setError(false);try{const result=await runAccountOperation(db,reconcile?{op:"reconcile_payment",payment:id,reason}:{op:"payment",payment:id});setData(result.payment);if(reconcile){setMessage("Cobrança consultada no Asaas e conciliação registrada.");onRefresh();}}catch(e){setError(true);setMessage(e instanceof Error?e.message:"Consulta indisponível.");}finally{setBusy(false);}}
+ return <WorkspaceDrawer title="Detalhes da cobrança" description={id} busy={busy} onClose={onClose}><div className="account-payment-details"><button className="control-secondary" disabled={busy} type="button" onClick={()=>void load()}>Consultar Asaas</button>{data&&<><dl className="control-detail-list"><div><dt>Situação oficial</dt><dd>{statuses[data.status]??"Estado não identificado"}</dd></div><div><dt>Valor</dt><dd>{money(Math.round(data.value*100))}</dd></div><div><dt>Forma</dt><dd>{data.billingType==="PIX"?"Pix":data.billingType==="BOLETO"?"Boleto":data.billingType==="CREDIT_CARD"?"Cartão":"Não informada"}</dd></div><div><dt>Vencimento</dt><dd>{data.dueDate.split("-").reverse().join("/")}</dd></div></dl>{data.invoiceUrl&&<a href={data.invoiceUrl} target="_blank" rel="noopener noreferrer">Abrir cobrança oficial do Asaas</a>}<form onSubmit={e=>{e.preventDefault();void load(true);}}><label>Motivo da conciliação<textarea required minLength={5} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)}/></label><button disabled={busy||reason.trim().length<5}>Conciliar cobrança</button></form></>}{message&&<p role={error?"alert":"status"}>{message}</p>}</div></WorkspaceDrawer>;
+}

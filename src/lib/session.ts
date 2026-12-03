@@ -14,5 +14,6 @@ export function useSession() {
     });
     return () => data.subscription.unsubscribe();
   },[db]);
+  useEffect(()=>{if(!db||!session)return;let active=true;const check=async()=>{const {data,error}=await db.rpc("control_account_allowed");if(active&&!error&&data===false){setSession(null);await db.auth.signOut({scope:"local"});}};void check().catch(()=>{});const timer=window.setInterval(()=>void check().catch(()=>{}),30000);return()=>{active=false;window.clearInterval(timer);};},[db,session?.access_token]);
   return { db,session,recovery };
 }
