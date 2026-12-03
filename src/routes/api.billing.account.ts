@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
 import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
@@ -33,6 +34,8 @@ function plans(): PlanOption[] {
 
 export const Route = createFileRoute("/api/billing/account")({
   server: { handlers: { GET: async ({ request }) => {
+    if (new URL(request.url).searchParams.has("personalizedQuote"))
+      return personalizedQuoteResponse(request, process.env.ENABLE_PERSONALIZED_PLAN_QUOTE === "true");
     if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) return reply(401, { message: "Entre na sua conta." });
