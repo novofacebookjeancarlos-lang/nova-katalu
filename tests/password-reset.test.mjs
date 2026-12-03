@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
@@ -47,8 +48,9 @@ test("reset encerra a sessão global após atualizar a senha", async () => {
     async signOut(options) {calls.push(options.scope);return {error:null};},
   }};
   const fields=new FormData();
-  fields.set("password","fixture-pass-01");
-  fields.set("repeat","fixture-pass-01");
+  const fixture = randomUUID();
+  fields.set("password",fixture);
+  fields.set("repeat",fixture);
   assert.equal((await submitCredentials(db,"redefinir",fields,"https://preview.example.invalid",false)).kind,"error");
   assert.deepEqual(calls,[]);
   assert.equal((await submitCredentials(db,"redefinir",fields,"https://preview.example.invalid",true)).kind,"password-reset");

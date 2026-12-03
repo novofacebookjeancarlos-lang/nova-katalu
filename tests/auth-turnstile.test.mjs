@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
@@ -25,7 +26,7 @@ test("cadastro, login e recuperação encaminham o desafio ao Supabase Auth", as
   const fields = new FormData();
   fields.set("full_name","Conta fictícia");
   fields.set("email","teste@example.invalid");
-  fields.set("password","fixture-pass-01");
+  fields.set("password",randomUUID());
   for (const mode of ["cadastro","entrar","recuperar"]) {
     await submitCredentials(db,mode,fields,"https://preview.example.invalid",false,undefined,token);
   }
