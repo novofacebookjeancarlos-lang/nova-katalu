@@ -3,11 +3,11 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {Menu,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
 import {BrandLink} from "../../components/brand-link";
 import "./admin-shell.css";
-export function AdminShell({kind,title,navigation,account,children}:{kind:"merchant"|"control";title:string;navigation:ReactNode;account:ReactNode;children:ReactNode}){
+export function AdminShell({kind,title,navigation,account,children,immersive=false}:{kind:"merchant"|"control";title:string;navigation:ReactNode;account:ReactNode;children:ReactNode;immersive?:boolean}){
  const [collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false);
  const menu=useRef<HTMLButtonElement>(null);
  const page=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(!page.current||matchMedia("(prefers-reduced-motion: reduce)").matches||!page.current.animate)return;const animation=page.current.animate([{transform:"translateY(10px)"},{transform:"translateY(0)"}],{duration:440,easing:"cubic-bezier(.16,1,.3,1)"});return()=>animation.cancel();},[title]);
+ useEffect(()=>{if(immersive||!page.current||matchMedia("(prefers-reduced-motion: reduce)").matches||!page.current.animate)return;const animation=page.current.animate([{transform:"translateY(10px)"},{transform:"translateY(0)"}],{duration:440,easing:"cubic-bezier(.16,1,.3,1)"});return()=>animation.cancel();},[title,immersive]);
  useEffect(()=>{try{setCollapsed(localStorage.getItem("katalu:rail:"+kind)==="compact");}catch{}},[kind]);
  useEffect(()=>{
    
@@ -17,7 +17,7 @@ export function AdminShell({kind,title,navigation,account,children}:{kind:"merch
    return()=>query.removeEventListener("change",dismiss);
  },[kind]);
  const href=kind==="control"?"/control":"/painel";
- return <div className="katalu-admin" data-kind={kind} data-collapsed={collapsed} data-mobile={mobile}>
+ return <div className="katalu-admin" data-kind={kind} data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile}>
  <a className="ka-skip" href="#katalu-main">Pular para conteúdo</a>
  <header className="ka-mobile"><BrandLink href={href}/><button type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-haspopup="dialog" onClick={()=>setMobile(!mobile)}>{mobile?<X size={19}/>:<Menu size={19}/>} Menu</button></header>
  <aside className="ka-rail" id="ka-rail"><div className="ka-rail-head"><BrandLink href={href}/><button className="ka-collapse" type="button" aria-label={collapsed?"Expandir menu":"Recolher menu"} aria-expanded={!collapsed} onClick={()=>{setCollapsed(!collapsed);try{localStorage.setItem("katalu:rail:"+kind,collapsed?"full":"compact");}catch{}}}>{collapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button></div>
@@ -37,5 +37,5 @@ export function AdminShell({kind,title,navigation,account,children}:{kind:"merch
      </Dialog.Content>
    </Dialog.Portal>
  </Dialog.Root>}
- <main className="ka-main" id="katalu-main" tabIndex={-1}><div className="ka-breadcrumb"><span>{kind==="control"?"Control":"Painel"}</span><span aria-hidden="true">/</span><strong>{title}</strong></div><div className="ka-page" ref={page}>{children}</div></main></div>;
+ <main className="ka-main" id="katalu-main" tabIndex={-1}>{!immersive&&<div className="ka-breadcrumb"><span>{kind==="control"?"Control":"Painel"}</span><span aria-hidden="true">/</span><strong>{title}</strong></div>}<div className="ka-page" ref={page}>{children}</div></main></div>;
 }

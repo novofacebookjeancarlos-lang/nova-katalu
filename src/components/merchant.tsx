@@ -62,8 +62,10 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
 
   if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
 
+  const showAIWorkspace = ready && currentSection === "ia";
+
   return <Workspace section={currentSection} ready={ready} storefrontHref={storefrontHref} onboardingStep={!ready && store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
-    <header className="merchant-topbar">
+    {!showAIWorkspace && <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
         <div><small>Meu catálogo</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
@@ -71,8 +73,8 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
       <div className="row">
         {storefrontHref && <a className="kat-outline" href={storefrontHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
       </div>
-    </header>
-    <div className="merchant-content-inner">
+    </header>}
+    <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
       {loading ? <LoadingState label="Carregando lojas"/> : <>
         {(active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));

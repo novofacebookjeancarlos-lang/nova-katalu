@@ -1,3 +1,4 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import {CreditStatement} from "./credit-statement";
 import {ImageApplication} from "./image-application";
 import {userErrorMessage} from "../../lib/user-errors";
@@ -12,7 +13,7 @@ import "./workspace.css";
 import {aiToken as token,aiRequest} from "./client";
 import {TopupDialog} from "./topup-dialog";
 const call=(db:SupabaseClient,body:object)=>aiRequest<WorkspaceState>(db,body);
-function PrivateImage({db,shop,id}:{db:SupabaseClient;shop:string;id:string}){
+function PrivateImage({db,shop,id,revealOnLoad=false}:{db:SupabaseClient;shop:string;id:string;revealOnLoad?:boolean}){
  const [src,setSrc]=useState(""),[error,setError]=useState(false);
  useEffect(()=>{let active=true,url="";const abort=new AbortController();
  void (async()=>{try{const query=new URLSearchParams({shop,image:id});const response=await fetch("/api/ai?"+query,{headers:{Authorization:"Bearer "+await token(db)},signal:abort.signal});
@@ -20,7 +21,39 @@ function PrivateImage({db,shop,id}:{db:SupabaseClient;shop:string;id:string}){
  }catch{if(active)setError(true);}})();
  return()=>{active=false;abort.abort();if(url)URL.revokeObjectURL(url);};
  },[db,shop,id]);
- return error?<p role="alert">Imagem indisponível.</p>:src?<figure className="ai-image"><img src={src} alt="Arte gerada pela inteligência artificial"/><a download={"katalu-"+id+".webp"} href={src}><Download size={16}/> Baixar imagem</a></figure>:<div className="ai-image-placeholder" role="status">Carregando imagem…</div>;
+ if(error)return <p role="alert">Imagem indisponível.</p>;
+ if(!src)return <div className="ai-image-placeholder" role="status">Carregando imagem…</div>;
+ const filename="katalu-"+id+".webp";
+ const alt="Arte gerada pela inteligência artificial";
+ return <figure className="ai-image">
+  <Dialog.Root>
+   <Dialog.Trigger className="ai-image-trigger" aria-label="Ampliar imagem gerada">
+    <img src={src} alt={alt} onError={()=>setError(true)} onLoad={event=>{
+     if(!revealOnLoad)return;
+     const image=event.currentTarget;
+     const stream=image.closest(".ai-stream");
+     if(!stream)return;
+     const viewport=stream.getBoundingClientRect();
+     const bounds=image.getBoundingClientRect();
+     if(bounds.top>=viewport.top && bounds.top<viewport.bottom && bounds.bottom>viewport.bottom){
+      stream.scrollTop+=bounds.bottom-viewport.bottom;
+     }
+    }}/>
+   </Dialog.Trigger>
+   <Dialog.Portal>
+    <Dialog.Overlay className="ai-image-overlay"/>
+    <Dialog.Content className="ai-image-modal" aria-describedby={undefined}>
+     <header>
+      <Dialog.Title>Imagem gerada</Dialog.Title>
+      <Dialog.Close aria-label="Fechar imagem ampliada"><X size={21} aria-hidden="true"/></Dialog.Close>
+     </header>
+     <img src={src} alt={alt}/>
+     <a download={filename} href={src}><Download size={16} aria-hidden="true"/> Baixar imagem</a>
+    </Dialog.Content>
+   </Dialog.Portal>
+  </Dialog.Root>
+  <a download={filename} href={src}><Download size={16} aria-hidden="true"/> Baixar imagem</a>
+ </figure>;
 }
 function AttachmentThumbnail({db,shop,id,index}:{db:SupabaseClient;shop:string;id:string;index:number}){
  const [src,setSrc]=useState(""),[failed,setFailed]=useState(false);
@@ -58,10 +91,10 @@ function ShopAIWorkspace({db,shop,onApplied}:Props){
  const [mode,setMode]=useState<Mode>("assistant"),[purpose,setPurpose]=useState<Purpose>("banner");
  const [conversation,setConversation]=useState<string>(()=>crypto.randomUUID());
  const [prompt,setPrompt]=useState(""),[busy,setBusy]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[gallery,setGallery]=useState(false),[statement,setStatement]=useState(false);
- const [pending,setPending]=useState<string>();
  const [archive,setArchive]=useState<Turn[]>([]),[olderHasMore,setOlderHasMore]=useState<boolean>(),[historyBusy,setHistoryBusy]=useState(false);
  const acceptState=useCallback((next:WorkspaceState)=>{setData(next);setArchive(prev=>mergeTurns(prev,next.turns));},[]);
  const [attachments,setAttachments]=useState<{file:File;url:string}[]>([]);
+ const [pending,setPending]=useState<{prompt:string; attachments:typeof attachments}>();
  const attachmentRef=useRef(attachments),fileInput=useRef<HTMLInputElement>(null);
  attachmentRef.current=attachments;
  useEffect(()=>()=>{for(const item of attachmentRef.current)URL.revokeObjectURL(item.url);},[]);
@@ -97,9 +130,14 @@ function ShopAIWorkspace({db,shop,onApplied}:Props){
  async function send(event:FormEvent){
   event.preventDefault();
   const value=prompt.trim()||(attachments.length?(mode==="studio"?"Crie uma arte usando as imagens anexadas.":"Analise as imagens anexadas."):"");if(!value||running.current||!data?.enabled||reserved)return;
-  running.current=true;setRefreshStatus("idle");setBusy(true);setPending(value);setError("");
-  try{const result=await aiRequest<WorkspaceState>(db,{op:"send",shop,id:crypto.randomUUID(),conversation,mode,purpose:mode==="assistant"?"chat":purpose,prompt:value},attachments.map(a=>a.file));acceptState(result);setPrompt("");clearAttachments();}
-  catch(e){await refresh();setError(userErrorMessage(e,"Não foi possível enviar a mensagem. Tente novamente."));}
+  const submitted={prompt,attachments};
+  running.current=true;setRefreshStatus("idle");setBusy(true);setPending({prompt:value,attachments});setPrompt("");setError("");
+  try{
+   const result=await aiRequest<WorkspaceState>(db,{op:"send",shop,id:crypto.randomUUID(),conversation,mode,purpose:mode==="assistant"?"chat":purpose,prompt:value},submitted.attachments.map(a=>a.file));
+   acceptState(result);clearAttachments();
+  }catch(e){
+   await refresh();setPrompt(submitted.prompt);setError(userErrorMessage(e,"Não foi possível enviar a mensagem. Tente novamente."));
+  }
   finally{setPending(undefined);running.current=false;setBusy(false);}
  }
  async function confirm(turn:Turn){
@@ -138,13 +176,13 @@ function ShopAIWorkspace({db,shop,onApplied}:Props){
    <div className="ai-stream" ref={live} aria-busy={loading||busy} aria-label={statement?"Extrato de créditos":gallery?"Galeria de imagens":"Conversa"}>
     {loading?<div className="ai-welcome" role="status">Carregando seu espaço de IA…</div>:statement?<CreditStatement db={db} shop={shop}/>:gallery?<div className="ai-gallery"><h2>Minhas imagens</h2><p>Artes geradas para a sua loja.</p><div>{turns.filter(t=>t.has_image).map(t=><article key={t.id}><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}<p>{t.prompt}</p></article>)}</div>{!turns.some(t=>t.has_image)&&<p>As imagens geradas aparecerão aqui.</p>}{moreHistory}</div>:<>
      {!visible.length&&!pending&&<div className="ai-welcome"><span className="ai-welcome-mark"><Sparkles size={33}/></span><h2>{mode==="assistant"?"O que vamos fazer na sua loja hoje?":"Vamos criar algo para sua vitrine?"}</h2><p>{mode==="assistant"?"Crie produtos, consulte vendas, ajuste estoque ou administre pedidos. Você aprova as alterações.":"Descreva uma arte para seu banner, categoria ou produto."}</p><div className="ai-suggestions">{(mode==="assistant"?["Cadastre uma camiseta por R$ 79,90","Crie a categoria Lançamentos"]:["Crie um banner de lançamento","Crie uma imagem para minha categoria"]).map(value=><button key={value} type="button" disabled={!data?.enabled||busy} onClick={()=>setPrompt(value)}>{value}</button>)}</div></div>}
-     {visible.map(t=><article key={t.id} className="ai-turn"><div className="ai-user">{!!t.attachment_count&&<div className="ai-attachment-grid">{Array.from({length:t.attachment_count},(_,index)=><AttachmentThumbnail key={index} db={db} shop={shop} id={t.id} index={index}/>)}</div>}{t.prompt}</div><div className="ai-assistant"><span className="ai-avatar"><Sparkles size={18}/></span><div className="ai-reply">{t.state==="complete"?<><p>{t.reply}</p>{t.credits_used!==undefined&&<small className="ai-consumption">{formatCredits(t.credits_used)} consumidos{t.free_credits_used?` · ${formatCredits(t.free_credits_used)} gratuitos`:null}{t.paid_credits_used?` · ${formatCredits(t.paid_credits_used)} da carteira`:null}</small>}{t.has_image&&<><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}</>}{t.proposal&&<ProposalCard proposal={t.proposal} applied={!!t.applied_at} busy={busy||reserved||!data?.enabled} onConfirm={()=>void confirm(t)}/>}</>:<p>{t.state==="failed"?"Não foi possível concluir esta solicitação.":"Solicitação em processamento ou conciliação."}</p>}</div></div></article>)}
-     {pending&&<div className="ai-turn"><div className="ai-user">{attachments.length>0&&<div className="ai-attachment-grid">{attachments.map(a=><img key={a.url} src={a.url} alt="Referência em envio"/>)}</div>}{pending}</div><p className="ai-thinking" role="status"><Sparkles size={17}/> {mode==="studio"?"Criando sua imagem…":"Preparando resposta…"}</p></div>}
+     {visible.map(t=><article key={t.id} className="ai-turn"><div className="ai-user">{!!t.attachment_count&&<div className="ai-attachment-grid">{Array.from({length:t.attachment_count},(_,index)=><AttachmentThumbnail key={index} db={db} shop={shop} id={t.id} index={index}/>)}</div>}{t.prompt}</div><div className="ai-assistant"><span className="ai-avatar"><Sparkles size={18}/></span><div className="ai-reply">{t.state==="complete"?<><p>{t.reply}</p>{t.credits_used!==undefined&&<small className="ai-consumption">{formatCredits(t.credits_used)} consumidos{t.free_credits_used?` · ${formatCredits(t.free_credits_used)} gratuitos`:null}{t.paid_credits_used?` · ${formatCredits(t.paid_credits_used)} da carteira`:null}</small>}{t.has_image&&<><PrivateImage db={db} shop={shop} id={t.id} revealOnLoad={t.id===visible.at(-1)?.id}/>{application(t)}</>}{t.proposal&&<ProposalCard proposal={t.proposal} applied={!!t.applied_at} busy={busy||reserved||!data?.enabled} onConfirm={()=>void confirm(t)}/>}</>:<p>{t.state==="failed"?"Não foi possível concluir esta solicitação.":"Solicitação em processamento ou conciliação."}</p>}</div></div></article>)}
+     {pending&&<div className="ai-turn"><div className="ai-user">{pending.attachments.length>0&&<div className="ai-attachment-grid">{pending.attachments.map(a=><img key={a.url} src={a.url} alt="Referência em envio"/>)}</div>}{pending.prompt}</div><p className="ai-thinking" role="status"><Sparkles size={17}/> {mode==="studio"?"Criando sua imagem…":"Preparando resposta…"}</p></div>}
     </>}
    </div>
    {!gallery&&!statement&&<form className="ai-composer" onSubmit={send}>
     {mode==="studio"&&<div className="ai-purpose" role="group" aria-label="Tipo de imagem">{([{id:"banner",label:"Banner 8:3"},{id:"category",label:"Categoria 1:1"},{id:"product",label:"Produto 1:1"}] as const).map(p=><button key={p.id} type="button" aria-pressed={purpose===p.id} disabled={busy} onClick={()=>setPurpose(p.id)}>{p.label}</button>)}</div>}
-    {attachments.length>0&&<div className="ai-attachment-grid ai-attachment-preview">{attachments.map((a,index)=><div key={a.url}><img src={a.url} alt={"Anexo "+(index+1)}/><button type="button" disabled={busy} aria-label={"Remover anexo "+(index+1)} onClick={()=>removeAttachment(index)}><X size={15}/></button></div>)}</div>}
+    {!pending&&attachments.length>0&&<div className="ai-attachment-grid ai-attachment-preview">{attachments.map((a,index)=><div key={a.url}><img src={a.url} alt={"Anexo "+(index+1)}/><button type="button" disabled={busy} aria-label={"Remover anexo "+(index+1)} onClick={()=>removeAttachment(index)}><X size={15}/></button></div>)}</div>}
     <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label="Selecionar imagens" onChange={e=>{addFiles(e.currentTarget.files);e.currentTarget.value="";}}/>
     <label className="sr-only" htmlFor="ai-prompt">Mensagem para a Katálu IA</label><textarea id="ai-prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={mode==="assistant"?"Descreva a tarefa que deseja realizar…":"Descreva a imagem que deseja criar…"} rows={2} maxLength={3000} disabled={!data?.enabled||busy||reserved} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
     {data?.metered_enabled&&<p className="ai-credit-estimate">{mode==="assistant"?"A reserva de texto é calculada conforme a mensagem, histórico e anexos, antes de chamar a IA.":<>Reserva de imagem: até {formatCredits(Math.min(data.image_max_credits??6000,(data.free_credits??0)+(data.paid_enabled?(data.balance_credits??0):0)))}. Mínimo: {formatCredits(data.image_min_credits??750)}.</>} Só o consumo medido será debitado; o restante será liberado.</p>}

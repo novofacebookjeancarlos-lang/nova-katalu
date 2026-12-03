@@ -78,3 +78,7 @@ Validação local com dados simulados. Chromium verificou Gestão de IA e Contro
 | Sacola do catálogo · `src/features/storefront/shared/bag.css:60` | Média | Cidade e UF ficam alinhadas, com a mesma altura e colunas que podem encolher em telas estreitas. |
 
 Verificação da ampliação em Chromium com dados simulados. A suíte de interface passou em 390 e 1440 px, incluindo o alinhamento dos filtros de Produtos, a seleção de UF no catálogo e a simulação na sacola. Control e IA passaram em 390, 768, 1440 e 1920 px. TypeScript, build e 61 testes passaram.
+
+### Chat da Katálu IA
+
+O painel da IA usa a altura útil da janela, sem o cabeçalho da vitrine. A conversa tem rolagem própria e o compositor fica no rodapé. O envio limpa o campo imediatamente e mantém a mensagem na conversa enquanto a operação está pendente. Se o envio falhar, o rascunho volta ao campo. Imagens geradas na conversa e na galeria abrem em um modal com ampliação, download e retorno de foco ao fechar.

@@ -1,4 +1,5 @@
 const {chromium}=require("playwright");
+const {readFileSync}=require("node:fs");
 const axe=require("axe-core");
 const assert=require("node:assert/strict");
 const {spawn}=require("node:child_process");
@@ -10,7 +11,10 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
  await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
  try{
  for(const width of [1440,1920,768,390]){
-  const page=await browser.newPage({viewport:{width,height:900}});
+  const height=width===390?720:900;
+  const page=await browser.newPage({viewport:{width,height}});
+  let completeMessage;
+  const messagePending=new Promise(resolve=>{completeMessage=resolve;});
   await page.addInitScript(actor=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"fixture-token",token_type:"bearer",refresh_token:"fixture",expires_at:Math.floor(Date.now()/1000)+3600,user:{id:actor,aud:"authenticated",email:"fixture@example.test"}})),actor);
   const store={id:shop,slug:"loja-teste",draft:{name:"Loja Teste",layoutId:"geral"},onboarding_step:7,suspended_at:null,sales_mode:"catalog"};
   const fixtures={stores:[store],subscriptions:[{store_id:shop,status:"active",paid_until:"2099-01-01"}],merchant_paid_access:true,products:[],orders:[],categories:[],is_platform_admin:true,has_platform_admin_membership:true,control_stores:[{id:shop,slug:store.slug,email:"fixture@example.test",suspended_at:null,subscription:"active",paid_until:"2099-01-01"}],control_metrics:[{stores_total:1,subscriptions_active:1,paid_revenue_30d_cents:500,paid_charges_30d:1}],admin_events:[]};
@@ -20,9 +24,10 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   const control={summary:{cost_nano_usd:25000000,paid_credits:600,free_credits:50,unknown_costs:0,review_count:0,input_tokens:3000,output_tokens:200,topups_cents:990},settings,configured:true,worker_enabled:false,text_model:"gpt-6-luna",image_model:"gpt-image-2.5-sunburst",pilots:[],turns:[],topups:[]};let created=0,recargas=0,stateDelay=0,initialControlFailure=true;
   await page.route("**/api/ai*",async route=>{
     const req=route.request();
-    if(req.method()==="GET"){assert.match(req.headers().authorization,/^Bearer /);return route.fulfill({contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=","base64")});}
+    if(req.method()==="GET"){assert.match(req.headers().authorization,/^Bearer /);
+      if(!new URL(req.url()).searchParams.has("attachment"))return route.fulfill({contentType:"image/webp",body:readFileSync("public/brand/katalu-horizontal.webp")});return route.fulfill({contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=","base64")});}
     if(req.headers()["content-type"]?.startsWith("multipart/form-data")){
-     const raw=req.postDataBuffer().toString("utf8");const payload=raw.match(/name="payload"\r\n\r\n([^\r\n]+)/);assert.ok(payload);const input=JSON.parse(payload[1]);assert.equal(input.shop,shop);assert.equal(input.mode,"studio");assert.match(raw,/name="image"; filename="referencia.png"/);data.turns.push({id:input.id,conversation_id:input.conversation,mode:input.mode,purpose:input.purpose,prompt:input.prompt,state:"complete",reply:"Arte criada usando suas imagens de referência.",proposal:null,has_image:false,attachment_count:1,charge_cents:0,created_at:"2026-12-02T12:00:00Z",applied_at:null});return route.fulfill({json:data});
+     const raw=req.postDataBuffer().toString("utf8");const payload=raw.match(/name="payload"\r\n\r\n([^\r\n]+)/);assert.ok(payload);const input=JSON.parse(payload[1]);assert.equal(input.shop,shop);assert.equal(input.mode,"studio");assert.match(raw,/name="image"; filename="referencia.png"/);data.turns.push({id:input.id,conversation_id:input.conversation,mode:input.mode,purpose:input.purpose,prompt:input.prompt,state:"complete",reply:"Arte criada usando suas imagens de referência.",proposal:null,has_image:true,attachment_count:1,charge_cents:0,created_at:"2026-12-02T12:00:00Z",applied_at:null});return route.fulfill({json:data});
     }
     const input=req.postDataJSON();
     assert.match(route.request().headers().authorization,/^Bearer /);
@@ -36,7 +41,7 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
     assert.equal(input.shop,shop);
     if(input.op==="statement")return route.fulfill({json:{has_more:false,entries:[{id:"fixture-credit",kind:"topup",label:"Recarga Pix",created_at:"2026-12-02T12:00:00Z",state:"received",paid_credits:9900,free_credits:0,reserved_credits:0},{id:"fixture-use",kind:"consumption",label:"Cadastro de categoria",created_at:"2026-12-02T12:01:00Z",state:"complete",paid_credits:0,free_credits:27,reserved_credits:0}]}});
     if(input.op==="history"){assert.equal(input.before.id,"10000000-0000-4000-8000-000000000003");data.history_has_more=false;return route.fulfill({json:{history_has_more:false,turns:[{id:"10000000-0000-4000-8000-000000000005",conversation_id:"10000000-0000-4000-8000-000000000006",mode:"assistant",purpose:"chat",prompt:"Conversa antiga recuperada",state:"complete",reply:"Resposta antiga recuperada.",proposal:null,has_image:false,charge_cents:0,created_at:"2026-11-01T12:00:00Z",applied_at:null}]}});}
-    if(input.op==="send"){data.turns.push({id:input.id,conversation_id:input.conversation,mode:input.mode,purpose:input.purpose,prompt:input.prompt,state:"complete",reply:"Confira a categoria.",proposal:{action:"create_category",name:"Lançamentos"},has_image:false,charge_cents:0,created_at:"2026-12-02T12:00:00Z",applied_at:null});data.text_left--;data.free_credits-=27;data.turns.at(-1).credits_used=27;data.turns.at(-1).free_credits_used=27;return route.fulfill({json:data});}
+    if(input.op==="send"){await messagePending;data.turns.push({id:input.id,conversation_id:input.conversation,mode:input.mode,purpose:input.purpose,prompt:input.prompt,state:"complete",reply:"Confira a categoria.",proposal:{action:"create_category",name:"Lançamentos"},has_image:false,charge_cents:0,created_at:"2026-12-02T12:00:00Z",applied_at:null});data.text_left--;data.free_credits-=27;data.turns.at(-1).credits_used=27;data.turns.at(-1).free_credits_used=27;return route.fulfill({json:data});}
     if(input.op==="confirm"){created++;data.turns.find(t=>t.id===input.id).applied_at="2026-12-02T12:01:00Z";return route.fulfill({json:data});}
     if(input.op==="topup_start"){recargas++;assert.equal(input.cents,990);return route.fulfill({json:{id:"fixture-topup",amount_cents:990,state:"pending",pix:{id:"pay_fixture",amountCents:990,dueOn:"2099-01-01",expirationDate:"2099-01-01 23:59:59",encodedImage:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=",payload:"000201-fixture"}}});}
     if(input.op==="topup_status"){data.balance_cents=990;data.balance_credits=9900;return route.fulfill({json:{id:"fixture-topup",amount_cents:990,state:"received",pix:null}});}
@@ -45,6 +50,13 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
     return route.fulfill({json:data});
   });
   await page.goto(base+"/painel?secao=ia");
+  await page.getByRole("region",{name:"Katálu IA",exact:true}).waitFor();
+  assert.equal(await page.locator(".merchant-topbar").count(),0);
+  const workspace=await page.locator(".ai-workspace").boundingBox();
+  const composer=await page.locator(".ai-composer").boundingBox();
+  assert.ok(workspace.y<70 && Math.abs(workspace.y+workspace.height-height)<2);
+  const main=await page.locator(".ai-main").boundingBox();
+  assert.ok(composer.y+composer.height<=height && composer.width/main.width>.65);
   await page.getByRole("heading",{name:"O que vamos fazer na sua loja hoje?"}).waitFor();
   if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();
   await page.getByRole("button",{name:"Carregar histórico anterior",exact:true}).click();
@@ -55,6 +67,10 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   const prompt=page.getByRole("textbox",{name:"Mensagem para a Katálu IA"});
   await prompt.fill("Crie a categoria Lançamentos");
   await page.getByRole("button",{name:"Enviar mensagem"}).click();
+  await page.getByRole("status").filter({hasText:"Preparando resposta…"}).waitFor();
+  assert.equal(await prompt.inputValue(),"");
+  assert.equal(await page.locator(".ai-user").filter({hasText:"Crie a categoria Lançamentos"}).count(),1);
+  completeMessage();
   await page.getByRole("heading",{name:"Lançamentos",exact:true}).waitFor();
   await page.getByText("27 créditos consumidos · 27 créditos gratuitos",{exact:true}).waitFor();
   assert.equal(created,0);
@@ -103,6 +119,15 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   await page.getByRole("button",{name:"Enviar mensagem"}).click();
   await page.getByText("Arte criada usando suas imagens de referência.",{exact:true}).waitFor();
   await page.getByRole("img",{name:"Referência enviada 1",exact:true}).waitFor();
+  const zoom=page.getByRole("button",{name:"Ampliar imagem gerada"});
+  await zoom.click();
+  const imageModal=page.getByRole("dialog",{name:"Imagem gerada"});
+  await imageModal.getByRole("img",{name:"Arte gerada pela inteligência artificial"}).evaluate(image=>image.decode());
+  assert.ok(await imageModal.getByRole("link",{name:"Baixar imagem"}).isVisible());
+  await page.keyboard.press("Escape");
+  await imageModal.waitFor({state:"hidden"});
+  assert.ok(await zoom.evaluate(button=>document.activeElement===button));
+
   if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();
   await page.getByRole("button",{name:"Nova conversa"}).click();
   if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();

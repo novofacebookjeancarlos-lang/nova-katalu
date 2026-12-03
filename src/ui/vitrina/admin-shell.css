@@ -31,3 +31,22 @@
 @keyframes ka-menu-fade { from { opacity:0; } }
 @keyframes ka-menu-fade-out { to { opacity:0; } }
 @media(prefers-reduced-motion:reduce) { .ka-menu-backdrop,.ka-menu-backdrop[data-state=closed],.ka-merchant-menu,.ka-merchant-menu[data-state=closed] { animation:none; } }
+
+.katalu-admin[data-immersive] {
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.katalu-admin[data-immersive] :is(.ka-main, .ka-page) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  .katalu-admin[data-immersive] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
