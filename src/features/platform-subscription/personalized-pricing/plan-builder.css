@@ -5,7 +5,7 @@
 .pb-fields,.pb-summary,.pb-group,.pb-option{min-width:0}.pb-group{border:0;padding:0;margin:0 0 1.2rem}.pb-group legend{font-weight:700;font-size:.95rem;margin-bottom:.65rem;padding:0}
 .pb-types,.pb-tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.pb-tiers{grid-template-columns:repeat(auto-fit,minmax(min(100%,106px),1fr))}
 .pb-card .pb-option{position:relative;display:flex;flex-direction:column;gap:.25rem;justify-content:center;align-items:flex-start;padding:.65rem .7rem;border:1px solid var(--vt-line-strong,#b7c4d6);border-radius:var(--vt-radius-md,.75rem);cursor:pointer;min-height:58px;overflow-wrap:anywhere;background:var(--vt-surface,#fff);color:var(--vt-ink,#15191f);line-height:1.3}
-.pb-card .pb-option input{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;opacity:0}.pb-option:has(input:checked){border-color:var(--vt-blue,#245edb);background:var(--vt-blue-tint,#edf2ff);box-shadow:inset 0 0 0 1px var(--vt-blue,#245edb)}
+.pb-card .pb-option input{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;opacity:0;pointer-events:none;left:0;top:0}.pb-option:has(input:checked){border-color:var(--vt-blue,#245edb);background:var(--vt-blue-tint,#edf2ff);box-shadow:inset 0 0 0 1px var(--vt-blue,#245edb)}
 .pb-option:has(input:focus-visible),.pb-card button:focus-visible,.pb-card a:focus-visible,.pb-video-toggle input:focus-visible{outline:3px solid var(--vt-focus,#214bc7);outline-offset:3px}
 .pb-option span{font-size:.88rem;font-weight:650}.pb-option small,.pb-video-toggle small{font-size:.75rem;color:var(--vt-muted,#58626f);font-weight:400;line-height:1.4}
 .pb-types .pb-option{min-height:100px}.pb-video{border:1px solid var(--vt-line,#dce3ec);border-radius:var(--vt-radius-md,.75rem);margin-top:1rem}
@@ -38,3 +38,6 @@
 @media(max-width:1050px){.pb-tiers{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.pb-layout{grid-template-columns:minmax(0,1fr)}.pb-summary{position:static}.pb-tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.pb-types .pb-option{min-height:90px}}
 @media(prefers-reduced-motion:reduce){.pb-card .pb-option{transition:none}}
+
+/* Keep option targets clear of the fixed landing header while preserving native radio keyboard focus. */
+.pb-card .pb-option,.pb-card .pb-option>span{scroll-margin-top:100px}
