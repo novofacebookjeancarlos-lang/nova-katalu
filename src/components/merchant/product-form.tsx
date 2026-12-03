@@ -178,7 +178,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         </div>
         <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
           <legend>Combinações</legend>
-          <VariantEditor db={db} shop={shop} options={options} onChange={value => change("options", value)} onUploadChange={updateUploads} />
+          <VariantEditor cover={photos[0]} db={db} shop={shop} options={options} onChange={value => change("options", value)} onUploadChange={updateUploads} />
         </fieldset>
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>

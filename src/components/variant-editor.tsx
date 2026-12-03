@@ -1,3 +1,4 @@
+import { ProductThumbnail } from "../ui/vitrina/product-thumbnail";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { motion,useReducedMotion } from "motion/react";
 import { Search,Check,Plus,Palette,Ruler,SlidersHorizontal } from "lucide-react";
@@ -13,6 +14,7 @@ type Props = {
   db: SupabaseClient;
   shop: string;
   options: Variant[];
+  cover?: string;
   onUploadChange?: (busy: boolean) => void;
   onChange: Dispatch<SetStateAction<Variant[]>>;
 };
@@ -30,7 +32,7 @@ function ColorDot({ value }: { value: string }) {
   return color ? <span className="variant-color-dot" aria-hidden="true" style={{ backgroundColor: color }} /> : null;
 }
 
-export function VariantEditor({ db, shop, options, onChange, onUploadChange }: Props) {
+export function VariantEditor({ db, shop, options, onChange, onUploadChange, cover }: Props) {
   const reduce=useReducedMotion();
   const [pickerOpen,setPickerOpen]=useState(false);
   const [query,setQuery]=useState("");
@@ -158,10 +160,11 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange }: P
             onChange={event => update(option.id, { label: event.target.value })} /></th>
           <td>
             {option.photo && <div className="variant-photo">
-              <img src={option.photo} width={36} height={36} alt="" />
+              <ProductThumbnail src={option.photo} size={36}/>
               <button className="merchant-icon" type="button" aria-label={`Remover foto de ${option.label}`}
                 onClick={() => update(option.id, { photo: null })}>×</button>
             </div>}
+            {!option.photo && <ProductThumbnail src={cover} size={36} />}
             <MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />
           </td>
           <td><input aria-label={`Estoque de ${option.label}`} type="number" min="0" max="2147483647" step="1" value={option.stock || ""}
