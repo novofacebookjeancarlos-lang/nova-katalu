@@ -2,6 +2,8 @@
 -- As consultas do plano e os relatórios já foram delimitados nas migrações anteriores.
 -- O catálogo continua com todas as flags desligadas.
 alter table public.billing_charges drop constraint billing_charges_store_id_fkey;
+-- Retain compatibility with the published Worker upsert(store_id) until a separate commercial cutover.
+create unique index subscriptions_legacy_store_unique on public.subscriptions(store_id);
 alter table public.subscriptions drop constraint subscriptions_pkey;
 alter table public.subscriptions add constraint subscriptions_pkey primary key(id);
 alter table public.subscriptions drop constraint subscriptions_id_unique;
@@ -105,6 +107,7 @@ as $function$
 declare price integer; base public.subscriptions%rowtype; contract uuid;
   today date:=(now() at time zone 'America/Sao_Paulo')::date;
 begin
+  if to_regclass('public.subscriptions_legacy_store_unique') is not null then raise exception 'Upgrade indisponível até liberação da cobrança'; end if;
   select * into base from public.subscriptions
     where store_id=shop and kind='plan' for update;
   if not found or not public.store_access_allowed(shop)

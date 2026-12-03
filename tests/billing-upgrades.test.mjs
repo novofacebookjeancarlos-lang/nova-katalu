@@ -8,7 +8,7 @@ const b = "20000000-0000-4000-8000-000000000002";
 const owner = "10000000-0000-4000-8000-000000000001";
 const other = "10000000-0000-4000-8000-000000000002";
 
-async function setup(db) {
+async function setup(db,commercialFixture=true) {
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]);
     create table storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;
@@ -21,6 +21,8 @@ async function setup(db) {
     insert into auth.users(id,email) values ('${owner}','a@example.invalid'),('${other}','b@example.invalid');`);
   for (const file of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort())
     await db.exec(await readFile("supabase/migrations/" + file,"utf8"));
+  // Only the disposable test database simulates the future commercial cutover.
+  if(commercialFixture) await db.exec("drop index public.subscriptions_legacy_store_unique");
   await db.query("insert into stores(id,owner_id,slug,onboarding_step) values($1,$2,'loja-a',6),($3,$4,'loja-b',6)",[a,owner,b,other]);
   await db.query("select ensure_plan_contract($1,500)",[a]);
   await db.query("select ensure_plan_contract($1,999)",[a]);
@@ -141,4 +143,17 @@ test("tolerância, regularização, cancelamento e piloto não dependem do venci
     await db.exec("update store_addon_pilots set expires_at=now()-interval '1 second'");
     assert.equal(await allowed(db,a,"bulk_ai"),false);
   } finally { await db.close(); }
+});
+
+test("release guard preserves checkout of published Worker and blocks commercial upgrades",async()=>{
+ const db=new PGlite();try{
+  await setup(db,false);
+  await db.query("insert into subscriptions(store_id,monthly_cents) values($1,999) on conflict(store_id) do nothing",[a]);
+  assert.equal((await db.query("select monthly_cents from subscriptions where store_id=$1",[a])).rows[0].monthly_cents,500);
+  await settle(db,"guard_paid","sub_plan_a","pay_guard",500,"paid");
+  assert.equal(await baseAccess(db,a),true);
+  await db.exec("update addon_catalog set feature_enabled=true,public_sale_enabled=true where kind='domain'");
+  await assert.rejects(reserve(db,a),/indisponível/);
+  assert.equal((await db.query("select public.katalu_upgrades_release_marker() version")).rows[0].version,"upgrades-20261203131000");
+ }finally{await db.close();}
 });
