@@ -5,7 +5,7 @@ export const Route = createFileRoute("/control")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { secao?: ControlSection; loja?: string } => ({
     loja: typeof search.loja === "string" && /^[a-z0-9-]{1,63}$/.test(search.loja) ? search.loja : undefined,
-    secao: search.secao === "ia" || search.secao === "uso" || search.secao === "lojas" || search.secao === "cobrancas" || search.secao === "auditoria" || search.secao === "componentes" ? search.secao : undefined,
+    secao: search.secao === "usuarios" || search.secao === "assinaturas" || search.secao === "seguranca" || search.secao === "ia" || search.secao === "uso" || search.secao === "lojas" || search.secao === "cobrancas" || search.secao === "auditoria" || search.secao === "componentes" ? search.secao : undefined,
   }),
   component: ControlRoute,
 });

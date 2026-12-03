@@ -27,6 +27,7 @@ export async function submitCredentials(
     case "entrar": {
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error?.code === "email_not_confirmed") return failure("Confirme seu e-mail antes de entrar.");
+      if (error?.code === "user_banned") return failure("Sua conta está suspensa. Entre em contato com o suporte da Katálu.");
       if (error?.code === "invalid_credentials") return failure("Confira o e-mail e a senha e tente novamente.");
       return error ? failure(userErrorMessage(error, "Não foi possível entrar agora. Tente novamente.")) : { kind: "panel" };
     }
@@ -37,6 +38,8 @@ export async function submitCredentials(
         email, password,
         options: { emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName, ...(plano ? { signup_plan: plano } : {}) } },
       });
+      if (error?.code === "user_already_exists" || error?.code === "email_exists") return failure("Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha.");
+      if (error?.code === "user_banned") return failure("Não foi possível cadastrar este e-mail. Entre em contato com o suporte.");
       if (error?.code === "weak_password") return failure("Escolha uma senha mais forte e tente novamente.");
       if (error) return failure("Não foi possível criar a conta. Confira os dados e tente novamente.");
       return data.session ? { kind: "panel" } : { kind: "confirmation", email };

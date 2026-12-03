@@ -4,6 +4,7 @@ import { ArrowDownLeft, CalendarClock, CircleAlert, RotateCcw } from "lucide-rea
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { Metric,LoadingState,AnimatedNumber } from "../../ui/vitrina/dashboard";
 import { money } from "../../lib/brand";
+import { PaymentDetails } from "./payment-details";
 import { Registry } from "./views";
 import { detailHref } from "./insights";
 import type { Charge } from "./repository";
@@ -26,6 +27,7 @@ export function Finance({ db }: { db: SupabaseClient }) {
   const [invalid,setInvalid]=useState("");
   const [retry,setRetry]=useState(0);
   const [page, setPage] = useState(1);
+  const [payment,setPayment]=useState<string>();
   const [data, setData] = useState<FinanceData>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -78,7 +80,7 @@ export function Finance({ db }: { db: SupabaseClient }) {
         rows={data.rows.map(row => ({id: row.provider_payment_id, sortValues:[row.due_on,row.slug,row.status,row.amount_cents,row.provider_payment_id], cells: [
           localDate.format(new Date(row.due_on)), <a href={detailHref(row.slug)}>{row.slug}</a>,
           <span className="control-badge" data-status={row.status==="pending"&&row.due_on<civilDate.format()?"late":row.status}>{row.status === "pending" && row.due_on < civilDate.format() ? "Vencida" : statusLabels[row.status] ?? row.status}</span>,
-          money(row.amount_cents), row.provider_payment_id,
+          money(row.amount_cents), <button type="button" className="control-secondary" onClick={()=>setPayment(row.provider_payment_id)}>Detalhes</button>,
         ]}))}/>
       {data.total > 30 && <nav aria-label="Páginas de cobranças" className="vt-pagination">
         <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button>
@@ -86,5 +88,6 @@ export function Finance({ db }: { db: SupabaseClient }) {
         <button type="button" disabled={page * 30 >= data.total} onClick={() => setPage(page + 1)}>Próxima</button>
       </nav>}
     </>}
+    {payment&&<PaymentDetails db={db} id={payment} onClose={()=>setPayment(undefined)} onRefresh={()=>setRetry(n=>n+1)}/>}
   </div>;
 }
