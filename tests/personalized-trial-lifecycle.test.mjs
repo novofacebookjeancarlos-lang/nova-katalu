@@ -58,7 +58,10 @@ test("teste grátis exige recorrência confirmada, 3/7 dias e reativação manua
   assert.equal((await confirm(1490)).rows[0].ok,true);assert.equal(await state(),"trial");assert.equal(await publicAccess(),true);
   assert.equal((await db.query("select product_limit from personalized_private.current_limits($1)",[a])).rows[0].product_limit,50);
   await db.query("insert into products(store_id,name,description,price_cents,photos) values($1,'Produto','',100,array['foto'])",[a]);
-  assert.equal((await db.query("select product_count from personalized_usage_counters where store_id=$1",[a])).rows[0].product_count,1);
+  await assert.rejects(db.query("insert into products(store_id,name,description,price_cents,photos) values($1,'Excesso','',100,array['1','2','3','4','5','6'])",[a]),/Limite de fotos/);
+  await db.query("insert into products(store_id,name,description,price_cents) select $1,'P'||n,'',100 from generate_series(1,49) n",[a]);
+  await assert.rejects(db.query("insert into products(store_id,name,description,price_cents) values($1,'Excesso','',100)",[a]),/Limite de produtos/);
+  assert.equal((await db.query("select product_count from personalized_usage_counters where store_id=$1",[a])).rows[0].product_count,50);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
   const panel=async()=>(await db.query("select merchant_paid_access($1) allowed",[a])).rows[0].allowed;
   assert.equal(await panel(),true);
