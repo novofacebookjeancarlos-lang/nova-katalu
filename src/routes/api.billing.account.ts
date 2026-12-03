@@ -1,3 +1,4 @@
+import {expectedPixCents} from "../features/platform-subscription/personalized-pricing/paid-upgrade.server";
 import { unifiedPlanSummary } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
@@ -135,7 +136,7 @@ export const Route = createFileRoute("/api/billing/account")({
           if (!payment) return reply(200, {
             pix: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas.",
           });
-          return reply(200, { pix: await loadPixPayment(payment.id, subscription.provider_id, subscription.monthly_cents) });
+          return reply(200, { pix: await loadPixPayment(payment.id, subscription.provider_id, await expectedPixCents(db,store.id,subscription.id,payment.id,payment.dueDate)) });
         }
       }
       return reply(503, { message: "Não foi possível verificar todas as mensalidades. Tente novamente." });
