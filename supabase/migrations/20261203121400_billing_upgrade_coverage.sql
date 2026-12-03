@@ -28,7 +28,8 @@ begin
   end if;
   new_status:=case
     when contract_row.canceled_at is not null then 'canceled'
-    when contract_row.cancel_at_period_end and (coverage is null or today>coverage) then 'canceled'
+    when contract_row.cancel_at_period_end and (coverage is null or today>coverage) then
+      case when contract_row.cancellation_confirmed_at is not null then 'canceled' else 'suspended' end
     when coverage>=today then 'active'
     when grace>=today then case when today<=renewal then 'active' else 'late' end
     when coverage is not null then 'suspended'
@@ -139,9 +140,10 @@ begin
     order by paid_until,id limit batch_size for update skip locked
   )
   update public.subscriptions s set
-    status=case when s.cancel_at_period_end then 'canceled'
+    status=case when s.cancel_at_period_end then
+                  case when s.cancellation_confirmed_at is not null then 'canceled' else 'suspended' end
                 when s.grace_until<current_day then 'suspended' else 'late' end,
-    canceled_at=case when s.cancel_at_period_end then coalesce(s.canceled_at,now()) else s.canceled_at end
+    canceled_at=case when s.cancel_at_period_end and s.cancellation_confirmed_at is not null then coalesce(s.canceled_at,now()) else s.canceled_at end
   from due where s.id=due.id;
   get diagnostics changed=row_count;
   return changed;

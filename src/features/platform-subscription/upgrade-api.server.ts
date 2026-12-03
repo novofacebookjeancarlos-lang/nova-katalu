@@ -3,12 +3,13 @@ import { assertBillingEnvironment } from "./billing-environment.server.ts";
 import { ensureUpgradeProvider, type UpgradeContract } from "./upgrade-provider.server.ts";
 import { upgradeKinds, type UpgradeKind } from "./upgrade-policy.ts";
 import { findRenewalInvoice } from "./plan-account.ts";
+import { processUpgradeCancellation } from "./upgrade-cancellation.server.ts";
 import { loadPixPayment } from "./pix-payment.server.ts";
 
 const reply = (status: number, data: object) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const saleEnabled = (mode: string) => mode === "sandbox" && process.env.ENABLE_UPGRADE_BILLING === "true";
-const columns = "id,store_id,kind,monthly_cents,customer_ref,provider_id,creating_since,provider_environment,first_due_on,status,cancel_at_period_end,paid_until,renewal_due_on,grace_until";
-type StoredContract = UpgradeContract & { paid_until: string | null; renewal_due_on: string | null; grace_until: string | null };
+const columns = "id,store_id,kind,monthly_cents,customer_ref,provider_id,creating_since,provider_environment,first_due_on,status,cancel_at_period_end,paid_until,renewal_due_on,grace_until,cancellation_requested_at,cancellation_confirmed_at";
+type StoredContract = UpgradeContract & { paid_until: string | null; renewal_due_on: string | null; grace_until: string | null; cancellation_requested_at:string|null; cancellation_confirmed_at:string|null };
 type Catalog = { kind: UpgradeKind; name: string; monthly_cents: number | null; feature_enabled: boolean; public_sale_enabled: boolean };
 function isKind(value: unknown): value is UpgradeKind {
   return upgradeKinds.some(kind => kind === value);
@@ -68,7 +69,9 @@ export async function upgradeOverview(request: Request) {
         paidUntil:contract?.paid_until ?? null,renewalDue:contract?.renewal_due_on ?? null,
         graceUntil:contract?.grace_until ?? null,cancelAtPeriodEnd:contract?.cancel_at_period_end ?? false,
         canContract:available && (!contract || (contract.status === "pending" && !contract.provider_id && !contract.cancel_at_period_end && contract.monthly_cents === item.monthly_cents)),
-        canInvoice:available && !!contract?.provider_id && !contract.cancel_at_period_end,
+        canInvoice:saleEnabled(ctx.mode) && sameMode && !!contract?.provider_id && !contract.cancel_at_period_end,
+        canCancel:saleEnabled(ctx.mode) && sameMode && !!contract?.provider_id && !contract.cancellation_confirmed_at,
+        cancellationPending:!!contract?.cancellation_requested_at && !contract.cancellation_confirmed_at,
       };
     }));
     return reply(200,{upgrades,sandbox:ctx.mode==="sandbox"});
@@ -118,17 +121,24 @@ export async function upgradeAction(request: Request) {
     const ctx=await context(request);
     if(!ctx) return reply(401,{message:"Entre na sua conta."});
     // Deliberadamente restrito ao Sandbox até aceite de cancelamento e validação real.
-    if(!ctx.eligible || !saleEnabled(ctx.mode)) return reply(403,{message:"Contratação de upgrades indisponível neste ambiente."});
+    if(!saleEnabled(ctx.mode)) return reply(403,{message:"Contratação de upgrades indisponível neste ambiente."});
     const body=await request.json().catch(()=>null);
-    if(!body || !isKind(body.kind) || !["contract","invoice"].includes(body.action))
+    if(!body || !isKind(body.kind) || !["contract","invoice","cancel"].includes(body.action))
       return reply(400,{message:"Operação inválida."});
     const kind:UpgradeKind=body.kind;
-    const item=(await loadCatalog(ctx)).find(a=>a.kind===kind);
-    if(!item?.feature_enabled || !item.public_sale_enabled || item.monthly_cents===null)
-      return reply(409,{message:"Upgrade ainda não disponível."});
     let contract=await openContract(ctx,kind);
+    if(body.action==="cancel"){
+      if(body.confirmCancellation!==true || !contract?.provider_id || contract.provider_environment!==ctx.mode) return reply(409,{message:"Confirme o cancelamento."});
+      const {error}=await ctx.db.rpc("request_upgrade_cancellation",{shop:ctx.store.id,contract:contract.id});
+      if(error)throw error;
+      await processUpgradeCancellation(ctx.db,{...contract,provider_id:contract.provider_id});
+      return reply(200,{message:"Recorrência encerrada. O período já pago permanece disponível."});
+    }
+    const item=(await loadCatalog(ctx)).find(a=>a.kind===kind);
+    if(body.action==="contract" && (!ctx.eligible || !item?.feature_enabled || !item.public_sale_enabled || item.monthly_cents===null))
+      return reply(409,{message:"Upgrade ainda não disponível."});
     if(body.action==="contract"){
-      if(!Number.isSafeInteger(body.expectedMonthlyCents) || body.expectedMonthlyCents!==item.monthly_cents ||
+      if(!Number.isSafeInteger(body.expectedMonthlyCents) || body.expectedMonthlyCents!==item?.monthly_cents ||
          (contract && (contract.monthly_cents!==body.expectedMonthlyCents || contract.status!=="pending" || contract.cancel_at_period_end)))
         return reply(409,{message:"Contrato ou preço mudou. Atualize antes de contratar."});
       const { data:id,error }=await ctx.db.rpc("reserve_upgrade_contract",{shop:ctx.store.id,requested_kind:kind});
