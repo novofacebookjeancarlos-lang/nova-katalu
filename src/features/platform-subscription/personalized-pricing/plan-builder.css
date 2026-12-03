@@ -41,3 +41,5 @@
 
 /* Keep option targets clear of the fixed landing header while preserving native radio keyboard focus. */
 .pb-card .pb-option,.pb-card .pb-option>span{scroll-margin-top:100px}
+
+.pb-card .pb-option input[type=radio]{min-width:0;max-width:1px;max-height:1px}

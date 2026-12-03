@@ -1,6 +1,6 @@
 import type { CatalogCheckout } from "../storefront/shared/catalog-checkout";
 
-type Item = { variant: string; name: string; label: string; quantity: number; price_cents: number };
+type Item = { variant: string; name: string; label: string; quantity: number; price_cents: number; photo?: string | null };
 export type Order = {
   id: string; order_code?: string | null; catalog_checkout?: CatalogCheckout | null;
   channel: string; status: string; buyer: string; created_at: string; customer_id?: string | null;

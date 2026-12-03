@@ -1,7 +1,9 @@
+import {selectedFeedVariant} from "../../../google-feed/feed-format";
+import { ProductPhotoContent, ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
+import { productPhoto } from "../../../../lib/product-photo";
 import { BrandIcon, ProductInformation } from "../../shared/store-footer";
 import type { FooterSettings } from "../../config/footer";
 import { Link, useRouterState } from "@tanstack/react-router";
-import {selectedFeedVariant} from "../../../google-feed/feed-format";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Menu, Minus, Plus, Search, ShoppingCart } from "lucide-react";
 import { motion,useReducedMotion } from "motion/react";
 import { ProductPhotoZoom } from "../../shared/photo-zoom";
@@ -20,7 +22,7 @@ import { getBanners } from "../../config/banners";
 type Props = { catalog: Catalog; productId?: string; onAdd?: AddProduct; onOpenBag?: () => void; cartCount?: number; preview?: boolean };
 type ItemProps = { product: Product; pricing?: StorefrontSettings; demo: boolean; onAdd?: AddProduct; phone?: string };
 function Photo({ src, alt, eager, children }: { src?: string | null; alt: string; eager?: boolean; children?:ReactNode }) {
-  return <span className="fit-image-frame">{src ? <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} /> : <ImageIcon size={38} aria-hidden="true" />}{children}</span>;
+  return <span className="fit-image-frame"><ProductPhotoContent src={src} alt={alt} eager={eager} fallbackSize={38} />{children}</span>;
 }
 function basePrice(product: Product) { return product.sale_price_cents ?? product.price_cents; }
 function displayPrice(product: Product) {
@@ -56,7 +58,7 @@ function RetailCard({ product, pricing, demo, onAdd, phone, slug, preview, open,
   const available = product.variants.filter(v => v.stock > 0);
   const params = { slug, product: product.id };
   const contact = productInquiry(phone,slug,product,undefined,!!pricing);
-  const image = <Photo src={product.photos[0]} alt={product.name} />;
+  const image = <Photo src={productPhoto(product)} alt={product.name} />;
   const title = preview ? <button type="button" onClick={open}>{product.name}</button> : <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>;
   const label = pricing?.addLabel || "Comprar";
   return <article className="fit-card">
@@ -102,7 +104,7 @@ function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: It
       <Ribbon product={product} pricing={pricing} />
       {(product.variants.length > 1 || variant?.label !== "Padrão") && !!product.variants.length && <fieldset className="fit-options"><legend>Sabor ou formato</legend>
         {product.variants.map(v => <button type="button" key={v.id} disabled={!v.stock} aria-pressed={v.id === choice}
-          onClick={() => { setChoice(v.id); setPhoto(undefined); setQuantity(1); }}>{v.label}</button>)}</fieldset>}
+          onClick={() => { setChoice(v.id); setPhoto(undefined); setQuantity(1); }}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}</fieldset>}
       {onAdd && stock > 0 && <>
         <div className="fit-quantity"><span>Quantidade</span>
           <button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantity(n => Math.max(1,n-1))}><Minus size={16}/></button>

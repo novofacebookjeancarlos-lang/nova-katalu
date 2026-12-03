@@ -364,6 +364,10 @@ async function checkAccessibility(page) {
       await open.click();
       const drawer = page.getByRole("dialog", { name: "Pedido #KT-1098" });
       await drawer.getByRole("heading", { name: "Itens do pedido" }).waitFor();
+      const thumb = drawer.locator(".order-line-items .product-thumbnail img").first();
+      await thumb.waitFor();
+      assert.equal(await thumb.getAttribute("src"), "/store-demos/moda-4-1.webp");
+      await page.waitForFunction(()=>{const image=document.querySelector(".order-line-items .product-thumbnail img");return image?.complete && image.naturalWidth>0;});
       await checkAccessibility(page);
       await page.waitForFunction(() => {
         const panel = document.querySelector(".order-drawer");

@@ -1,7 +1,9 @@
+import {selectedFeedVariant} from "../../../google-feed/feed-format";
+import { ProductPhotoContent, ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
+import { productPhoto } from "../../../../lib/product-photo";
 import { BrandIcon, ProductInformation } from "../../shared/store-footer";
 import type { FooterSettings } from "../../config/footer";
 import { Link, useRouterState } from "@tanstack/react-router";
-import {selectedFeedVariant} from "../../../google-feed/feed-format";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
 import { motion,useReducedMotion } from "motion/react";
 import { ProductPhotoZoom } from "../../shared/photo-zoom";
@@ -24,7 +26,7 @@ export function getDisplayPrice(product: Product) {
   return amounts.length ? Math.min(...amounts) : original(product);
 }
 export function Photo({ src, alt, eager, children }: {src?:string|null;alt:string;eager?:boolean;children?:ReactNode}) {
-  return <span className="seg-photo">{src ? <img src={src} alt={alt} loading={eager?"eager":"lazy"} /> : <ImageIcon size={40} aria-hidden="true"/>}{children}</span>;
+  return <span className="seg-photo"><ProductPhotoContent src={src} alt={alt} eager={eager} fallbackSize={40} />{children}</span>;
 }
 function Price({ product, settings, demo, exact }: Pick<ItemProps,"product"|"settings"|"demo"> & {exact?:number|null}) {
   const amount=exact ?? getDisplayPrice(product);
@@ -53,7 +55,7 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
 }) {
   const params={slug,product:product.id};
   const available=product.variants.filter(v=>v.stock>0);
-  const photo=<Photo src={product.photos[0]} alt={product.name}/>;
+  const photo=<Photo src={productPhoto(product)} alt={product.name}/>;
   const name=preview?<button type="button" className="seg-title-button" onClick={open}>{product.name}</button>:
     <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>;
   const buttonText=settings?.addLabel || (segment==="colecoes"?"Escolher":segment==="sneakers"?"Comprar":"Adicionar à sacola");
@@ -124,7 +126,7 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
       {axes ? groupedOptions : (product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options">
         <legend>{segmentLabels[segment]}</legend>
         {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}
-          onClick={()=>{setId(v.id);setQuantity(1);setPhoto(undefined);}}>{v.label}</button>)}
+          onClick={()=>{setId(v.id);setQuantity(1);setPhoto(undefined);}}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}
       </fieldset>}
       {onAdd && <><div className="seg-qty"><span>Quantidade</span>
         <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>setQuantity(v=>Math.max(1,v-1))}><Minus size={16}/></button>

@@ -17,6 +17,7 @@ A auditoria da Katálu forneceu o inventário de rotas e as evidências por ambi
 | Cupons, promoções, financeiro e relatórios | _app.marketing, _app.financeiro | — | — | Pendentes | Sem aceite |
 | Tema, contatos e domínio | settings.domain, storefront | /painel | Cores, fontes, logo, WhatsApp, rascunho e publicação | Verificação e roteamento de domínio próprio pendentes | PGlite testa publicação |
 | Control e histórico | control.stores, control.financial, control.suporte | /control | Busca, filtro, assinatura, receita das cobranças exibidas, suspensão, reativação e auditoria | Suporte delegado, ajustes de usuário, liberação manual, financeiro agregado e conciliação administrativa pendentes | PGlite testa papéis, suspensão, reativação e auditoria |
+| Miniaturas de produto (03/12/2026) | Capa e foto da variação; fallback sem foto | /painel, /control, /loja/:slug | Produtos, estoque, compras, pedidos, histórico, IA, importação, detalhes e sacola | Implementação em branch; validação visual específica e deploy pendentes | Teste unitário product-photo e verificações Playwright de pedidos/Control; resultados em CI |
 | Isolamento de duas lojas | RLS e funções de owner da Katálu | APIs Supabase | Leitura e gravação restritas, inclusive upload | Validado localmente. Teste autenticado publicado pendente | tests/database.test.mjs |
 
 ## Skills aplicadas
