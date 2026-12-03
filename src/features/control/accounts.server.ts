@@ -42,7 +42,8 @@ export async function controlAccounts(request:Request){
    if(check.error||check.data!==true)return reply({message:op.op==="delete"?"A exclusão exige uma conta sem loja vinculada e que não seja administradora.":"Conta protegida ou não encontrada."},409);
    const lookup=await db.auth.admin.getUserById(target);
    if(lookup.error||!lookup.data.user)return reply({message:"Conta não encontrada."},404);
-   if(op.op==="edit_email"&&lookup.data.user.banned_until&&new Date(lookup.data.user.banned_until)>new Date())return reply({message:"Reative a conta antes de trocar seu e-mail."},409);
+   const bannedUntil=(lookup.data.user as {banned_until?:string}).banned_until;
+   if(op.op==="edit_email"&&bannedUntil&&new Date(bannedUntil)>new Date())return reply({message:"Reative a conta antes de trocar seu e-mail."},409);
   }
   const log=(outcome:"requested"|"completed"|"failed",id:string|null=target)=>scoped.rpc("control_account_log",{target:id,operation:op.op,reason:op.reason,outcome});
   if((await log("requested")).error)return reply({message:"Não foi possível registrar a ação."},503);

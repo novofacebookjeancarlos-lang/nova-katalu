@@ -10,11 +10,11 @@ import { saoPauloDate } from "../platform-subscription/access-status";
 import { detailHref } from "./insights";
 
 function statusOf(store: Store) {
-  return store.suspended_at ? "suspended" : store.subscription==="active" && (!store.paid_until || store.paid_until<saoPauloDate()) ? "expired" : store.subscription ?? "pending";
+  return store.suspended_at ? "suspended" : store.subscription==="suspended" ? "billing_suspended" : store.subscription==="active" && (!store.paid_until || store.paid_until<saoPauloDate()) ? "expired" : store.subscription ?? "pending";
 }
 
 function labelOf(store: Store) {
-  const labels: Record<string, string> = { suspended: "Suspensa pelo Control", active: "Ativa", pending: "Pendente", expired:"Vencida", late:"Vencida", canceled:"Cancelada", past_due:"Vencida" };
+  const labels: Record<string, string> = { suspended: "Suspensa pelo Control", billing_suspended:"Assinatura suspensa", active: "Ativa", pending: "Pendente", expired:"Vencida", late:"Vencida", canceled:"Cancelada", past_due:"Vencida" };
   const status = statusOf(store);
   return labels[status] ?? status;
 }
@@ -51,7 +51,7 @@ export function StoreRegistry({ stores, changeStatus }: {
   const planLabels: Record<string,string> = { active: "Ativa", pending: "Pendente", canceled: "Cancelada", past_due: "Atrasada", expired: "Expirada", suspended:"Suspensa", late:"Vencida" };
   const due = (value: string | null) => value ? new Date(value).toLocaleDateString("pt-BR", { timeZone: "UTC" }) : "Não informado";
 
-  const filters=[["","Todas"],["active","Ativas"],["suspended","Suspensas"],["pending","Pendentes"],["expired","Vencidas"]] as const;
+  const filters=[["","Todas"],["active","Ativas"],["suspended","Suspensas"],["pending","Pendentes"],["expired","Vencidas"],["billing_suspended","Assinatura suspensa"]] as const;
   return <section className="ctrl-registry" aria-label="Lojas cadastradas">
     <div className="ctrl-registry-head"><div><h2>Gerenciar lojas</h2><p>Acompanhe os proprietários, assinaturas e acesso de cada loja.</p></div><span className="ctrl-count"><StoreIcon size={16}/>{stores.length} lojas cadastradas</span></div>
     <div className="ctrl-filter-panel">

@@ -27,7 +27,7 @@ async function ready() {
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600,
         user: { id: "demo-admin", aud: "authenticated", email: "admin@example.test" },
       })));
-      const store = { id: "demo-store", slug: "loja-exemplo", email: "lojista@example.test", suspended_at: null, subscription: "active", paid_until: null };
+      const store = { id: "demo-store", slug: "loja-exemplo", email: "lojista@example.test", suspended_at: null, subscription: "active", paid_until: "2099-01-01" };
       const events = [];
       let admin = true;
       let locked=false;
@@ -37,6 +37,9 @@ async function ready() {
       const mutations = [];
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
+        if(key==="control_account_allowed")return route.fulfill({json:true});
+        if(key==="control_accounts")return route.fulfill({json:{total:1,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[{id:"10000000-0000-4000-8000-000000000005",email:"sem-loja@example.test",name:"Conta sem loja",created_at:"2026-12-01T12:00:00Z",last_sign_in_at:null,confirmed:true,administrator:false,blocked:false,block_reason:null,store_id:null,slug:null,sales_mode:null,suspended_at:null,subscription:null,paid_until:null,monthly_cents:null,provider_environment:null,store_status:"without_store",sessions:0}]}});
+        if(key==="control_account_history")return route.fulfill({json:{total:events.length,rows:events.map(e=>({...e,target_id:e.store_id,actor_email:"admin@example.test",outcome:"completed",area:"loja"}))}});
         if(key==="unlock_control_code"){unlockAttempts++;return route.fulfill({json:false});}
         if (key === "is_platform_admin") return route.fulfill({ json: admin&&!locked });
         if (key === "control_stores") { registryReads++; return route.fulfill({ json: [store] }); }
@@ -107,6 +110,15 @@ async function ready() {
       await navigate("Uso da plataforma");
       await page.getByRole("button",{name:"Quantidade de imagens"}).click();
       assert.equal(await page.getByRole("button",{name:"Quantidade de imagens"}).getAttribute("aria-pressed"),"true");
+      await navigate("Usuários cadastrados");
+      await page.getByText("sem-loja@example.test",{exact:true}).waitFor();
+      await page.getByRole("button",{name:"Gerenciar",exact:true}).click();
+      const userDrawer=page.getByRole("dialog",{name:"Detalhes da conta"});
+      await userDrawer.getByText("Sem loja vinculada").waitFor();
+      assert.equal(await userDrawer.getByRole("button",{name:"Excluir conta",exact:true}).isEnabled(),true);
+      await page.keyboard.press("Escape");
+      await userDrawer.waitFor({state:"hidden"});
+      if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-usuarios-${width}.png`,fullPage:true});
       await navigate("Financeiro");
       await page.getByRole("cell", { name: "Paga",exact:true }).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-cobrancas-${width}.png`,fullPage:true});

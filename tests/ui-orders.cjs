@@ -38,6 +38,7 @@ async function fixture(page) {
   })));
   await page.route("https://vitrina-test.supabase.co/**", async route => {
     const key = new URL(route.request().url()).pathname.split("/").at(-1);
+    if(key==="control_account_allowed")return route.fulfill({json:true});
     if(key==="stores"&&route.request().method()==="PATCH"){
       const body=route.request().postDataJSON();
       assert.equal(new URL(route.request().url()).searchParams.get("id"),"eq.demo-shop");

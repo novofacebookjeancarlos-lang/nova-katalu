@@ -14,6 +14,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    const overview={store:{id:"demo-shop",slug:"demo-shop",mode:"catalog",onboardingStep:6},subscription:null,pendingCharge:null,charges:[],sandbox:true,plans:[{id:"catalog",title:"Catálogo",detail:"Venda por WhatsApp",monthlyCents:500,available:true,features:[]},{id:"storefront",title:"Loja Virtual",detail:"Checkout",monthlyCents:null,available:false,features:[]}],personalized:{terms:null,scheduled:null,trial:null,trialAvailable:true,canSelect:true,usage:null}};
    await page.route("https://vitrina-test.supabase.co/**",route=>{
      const key=new URL(route.request().url()).pathname.split("/").at(-1);
+     if(key==="control_account_allowed")return route.fulfill({json:true});
      return route.fulfill({json:key==="stores"?[{id:"demo-shop",slug:"demo-shop",draft:{name:"Loja Teste"},sales_mode:"catalog",onboarding_step:overview.store.onboardingStep}]:key==="merchant_paid_access"?!!overview.personalized.trial?.active:key==="subscriptions"?[]:false});
    });
    const requests=[];
