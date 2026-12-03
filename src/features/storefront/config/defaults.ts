@@ -1,6 +1,9 @@
 import type { FooterSettings } from "./footer";
 export const storefrontIds = ["geral", "colecoes", "fitness", "sneakers", "rituais", "classico"] as const;
 export type LayoutId = typeof storefrontIds[number];
+/** Existing layout IDs remain renderable; only these may be selected for new configurations. */
+export const selectableStorefrontIds = ["colecoes","classico"] as const;
+export function selectableThemeId(value:unknown):typeof selectableStorefrontIds[number]{return value==="colecoes"?"colecoes":"classico";}
 
 export const themeNames: Record<LayoutId, string> = {
   geral: "Geral", colecoes: "Moda", fitness: "Fitness", sneakers: "Tênis", rituais: "Beleza", classico: "Catálogo clássico",

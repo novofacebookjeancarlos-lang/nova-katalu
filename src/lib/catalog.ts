@@ -7,7 +7,7 @@ export type Variant = { id: string; label: string; sku?: string | null; photo?: 
 export type Product = { category?: string | null; id: string; name: string; description: string; price_cents?: number; sale_price_cents?: number | null; photos: string[]; variants: Variant[] };
 export type SalesMode = "catalog" | "storefront";
 export type Catalog = { sales_mode?: SalesMode; id: string; slug: string; theme: Theme; products: Product[] };
-export const defaultTheme: Theme = { name: "Minha loja", font: "moderno", accent: "#3d5145", layoutId: "geral" };
+export const defaultTheme: Theme = { name: "Minha loja", font: "moderno", accent: "#3d5145", layoutId: "classico" };
 export function readableAccent(hex: string | undefined) {
   if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return { bg: "#3d5145", fg: "#fff" };
   const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)

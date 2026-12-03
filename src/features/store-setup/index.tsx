@@ -55,7 +55,7 @@ export function BasicStoreSetup({db,catalog,published,saving,save,publish}:{
     {finished?<section className="bs-surface bs-complete" aria-labelledby="bs-complete-title">
       <span className="bs-complete-icon"><Check size={24}/></span><h2 id="bs-complete-title">Configuração básica salva</h2>
       <p>{published?"As informações da vitrine foram atualizadas.":"Seus dados foram salvos. Cadastre um produto visível para publicar a vitrine."}</p>
-      {storefront&&<p>Antes de vender online, confirme as conexões do Mercado Pago e do Melhor Envio (se houver envio), os dados de frete e a disponibilidade do checkout.</p>}
+      {storefront&&<><p>Antes de vender online, confirme as conexões do Mercado Pago e do Melhor Envio (se houver envio), os dados de frete e a disponibilidade do checkout.</p>{!draft.settings?.originPostalCode&&!draft.settings?.allowPickup&&<p role="status">Atenção: falta configurar entrega ou retirada. O cliente não poderá finalizar uma compra até você informar essas opções.</p>}<Link className="bs-link" to="/painel" search={{secao:"loja-frete"}}>Configurar frete e retirada <ArrowRight size={15}/></Link></>}
       <div className="bs-shortcuts"><Link to="/painel" search={{secao:"configuracao"}}><Palette size={20}/><span><strong>Logo, banners e aparência</strong><small>Personalizar vitrine</small></span><ArrowRight size={16}/></Link>
       <Link to="/painel" search={{secao:"categorias"}}><Tags size={20}/><span><strong>Categorias</strong><small>Organizar a loja</small></span><ArrowRight size={16}/></Link>
       <Link to="/painel" search={{secao:"produtos"}}><Package size={20}/><span><strong>Produtos</strong><small>Cadastrar itens para vender</small></span><ArrowRight size={16}/></Link></div>

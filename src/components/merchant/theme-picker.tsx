@@ -2,7 +2,7 @@ import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background"
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, Eye, Monitor, Smartphone, X } from "lucide-react";
 import { useId, useState } from "react";
-import { storefrontIds, themeNames, type LayoutId } from "../../features/storefront/config/defaults";
+import { selectableStorefrontIds, themeNames, type LayoutId } from "../../features/storefront/config/defaults";
 import { getStoreDemo } from "../../features/storefront/demo/catalogs";
 import { StorefrontPreview } from "./storefront-preview";
 import "./theme-picker.css";
@@ -10,7 +10,7 @@ import type { Catalog, Theme } from "../../lib/catalog";
 
 export function ThemePicker({ theme, update, catalog }: { theme: Theme; catalog?: Catalog; update: (values: Partial<Theme>) => void }) {
   const reduce=useReducedMotion();
-  const selected: LayoutId = theme.layoutId ?? "geral";
+  const selected: LayoutId = theme.layoutId ?? "classico";
   const [showPreview, setShowPreview] = useState(false);
   const [view, setView] = useState<"mobile" | "desktop">("mobile");
   const previewId = useId();
@@ -23,8 +23,9 @@ export function ThemePicker({ theme, update, catalog }: { theme: Theme; catalog?
 
   return <fieldset className="appearance-options layout-demo-picker">
     <legend>Layout da vitrine</legend>
+    {selected!=="colecoes"&&selected!=="classico"&&<p>Seu layout atual ({themeNames[selected]}) foi preservado. Para trocar, escolha Moda ou Catálogo clássico.</p>}
     <div className="layout-demo-grid">
-      {storefrontIds.map(id => <motion.div whileHover={reduce?undefined:{y:-3}} whileTap={reduce?undefined:{scale:.985}} className="layout-demo-option" key={id} data-selected={selected === id}>
+      {selectableStorefrontIds.map(id => <motion.div whileHover={reduce?undefined:{y:-3}} whileTap={reduce?undefined:{scale:.985}} className="layout-demo-option" key={id} data-selected={selected === id}>
         <label>
           <img src={`/landing/${id}.webp`} width={960} height={600} alt="" loading="lazy" />
           <span><input type="radio" name={`storefront-theme-${previewId}`} checked={selected === id}

@@ -3,7 +3,7 @@ import { Marketing } from "../../features/marketing/index";
 import { userErrorMessage } from "../../lib/user-errors";
 import { variantPhotoIndex } from "../../lib/product-photo";
 import { AIWorkspace } from "../../features/merchant-ai/workspace";
-import { getThemeId } from "../../features/storefront/config/defaults";
+import { getThemeId,selectableThemeId } from "../../features/storefront/config/defaults";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { sections, type Section } from "./navigation";
@@ -39,7 +39,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
 }) {
   const creatingProduct = section === "produtos" && newProduct;
   const navigate = useNavigate({ from: "/painel" });
-  const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft, layoutId: getThemeId(store.draft?.layoutId) });
+  const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft, layoutId: store.onboarding_step<6?selectableThemeId(store.draft?.layoutId):getThemeId(store.draft?.layoutId) });
   const publishInFlight=useRef(false);
   const [savingStep, setSavingStep] = useState(false);
   const [salesMode, setSalesMode] = useState<SalesMode>(store.sales_mode ?? "catalog");
@@ -126,7 +126,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {step < 6 && <OnboardingSteps theme={theme} saving={savingStep}
       update={values => setTheme(current => ({ ...current, ...values }))}
       onNext={async () => {
-        if (await saveTheme(6) && !subscriptionActive)
+        if (await saveTheme(6,{...theme,layoutId:selectableThemeId(theme.layoutId)}) && !subscriptionActive)
           await navigate({ to: "/checkout" });
       }} />}
     {step === 6 && !panelOpen && <div className="onboarding-final-layout">

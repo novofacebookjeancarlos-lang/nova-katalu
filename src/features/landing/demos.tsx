@@ -3,10 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 
 const demos = [
   { id: "colecoes", label: "Moda", name: "Trama Solar", note: "Coleções por temporada, categorias ilustradas e escolha de tamanho." },
-  { id: "geral", label: "Varejo", name: "Casa Estação", note: "Busca em destaque e navegação por departamentos." },
-  { id: "fitness", label: "Fitness", name: "Carga Ativa", note: "Vitrine de treino com categorias por tipo de suplemento." },
-  { id: "sneakers", label: "Tênis", name: "Ritmo", note: "Campanha panorâmica, filtros por categoria e numeração." },
-  { id: "rituais", label: "Beleza", name: "Casa Âmbar", note: "Categorias ilustradas e escolha de volume ou tonalidade." },
+  { id: "classico", label: "Catálogo clássico", name: "Catálogo clássico", note: "Produtos em destaque, busca e navegação simples para qualquer segmento." },
 ];
 
 export function DemoGallery() {
@@ -17,10 +14,10 @@ export function DemoGallery() {
   return <section className="kl-demo" id="demos">
     <div className="kl-container">
       <div className="kl-section-intro" data-reveal>
-        <h2>Cinco lojas. Cada uma com um jeito de vender.</h2>
+        <h2>Dois layouts. Escolha seu jeito de vender.</h2>
         <p>Abra uma demonstração e experimente a vitrine que mais combina com seu negócio.</p>
       </div>
-      <div className="kl-gallery" aria-label="Escolher uma loja de demonstração">
+      <div className="kl-gallery kl-gallery-two" aria-label="Escolher uma loja de demonstração">
         {demos.map((demo, i) => <button type="button" key={demo.id} className="kl-gallery-option"
           disabled={!ready} aria-pressed={active === i} onClick={() => setActive(i)} onFocus={() => setActive(i)}
           onMouseEnter={() => setActive(i)}>

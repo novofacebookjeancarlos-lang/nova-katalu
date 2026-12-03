@@ -20,7 +20,7 @@ const questions = [
   ["Como publico minha loja?", "Crie sua conta, configure sua vitrine e conclua as etapas disponíveis no painel."],
   ["Posso alterar o visual depois?", "Sim. No painel você pode mudar cores, layout e imagens da sua loja e publicar as alterações."],
   ["Posso receber pedidos pelo WhatsApp?", "Sim. No catálogo, o cliente monta a sacola e encaminha o pedido para o WhatsApp da loja."],
-  ["Onde posso ver as opções de layout?", "Abra uma das cinco lojas de demonstração ou use a prévia na tela de Aparência do painel."],
+  ["Onde posso ver as opções de layout?", "Abra uma das duas lojas de demonstração ou use a prévia na tela de Aparência do painel."],
   ["Posso cadastrar produtos com variações?", "Sim. Você pode organizar fotos, opções e preço por produto e variação."],
 ];
 

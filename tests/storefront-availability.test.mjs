@@ -24,3 +24,6 @@ test("missing delivery keeps bag available but cannot start payment; shipping re
  assert.equal((await checkoutAvailability(db(),shipping,env)).shipping,true);
  assert.equal((await checkoutAvailability(db({providers:connections.slice(0,1)}),shipping,env)).deliveryReady,false);
 });
+
+import {selectableStorefrontIds,selectableThemeId,getThemeId} from "../src/features/storefront/config/defaults.ts";
+test("only Moda and Catálogo clássico are selectable; old layouts remain renderable",()=>{assert.deepEqual(selectableStorefrontIds,["colecoes","classico"]);assert.equal(selectableThemeId("fitness"),"classico");assert.equal(selectableThemeId("colecoes"),"colecoes");assert.equal(getThemeId("fitness"),"fitness");});
