@@ -7,6 +7,7 @@ import { Navigate } from "@tanstack/react-router";
 import { LoadingState } from "../ui/vitrina/dashboard";
 import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
+import { UpgradeScreen, sectionUpgrade } from "../features/platform-subscription/upgrade-screen";
 import { subscriptionAllowsAccess } from "../features/platform-subscription/access-status";
 
 type Subscription = { store_id: string; status: string; paid_until: string | null };
@@ -63,6 +64,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
   if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
 
   const showAIWorkspace = ready && currentSection === "ia";
+  const upgradeKind = ready ? sectionUpgrade(currentSection) : null;
 
   return <Workspace section={currentSection} ready={ready} storefrontHref={storefrontHref} onboardingStep={!ready && store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
     {!showAIWorkspace && <header className="merchant-topbar">
@@ -76,7 +78,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     </header>}
     <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
       {loading ? <LoadingState label="Carregando lojas"/> : <>
-        {(active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
+        {upgradeKind ? <UpgradeScreen key={upgradeKind} db={db} kind={upgradeKind} /> : (active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <section className="card">

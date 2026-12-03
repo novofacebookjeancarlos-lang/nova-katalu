@@ -44,6 +44,17 @@ export async function upgradeOverview(request: Request) {
   try {
     const ctx = await context(request);
     if (!ctx) return reply(401,{message:"Entre na sua conta."});
+    const params = new URL(request.url).searchParams;
+    if (params.has("payment")) {
+      const payment = params.get("payment"), kind = params.get("kind");
+      if (!isKind(kind) || !payment || !/^pay_[a-zA-Z0-9_]+$/.test(payment)) return reply(400,{message:"Cobrança inválida."});
+      const contract = await openContract(ctx,kind);
+      if (!contract || contract.provider_environment !== ctx.mode) return reply(404,{message:"Contrato indisponível."});
+      const {data,error} = await ctx.db.from("billing_charges").select("status").eq("store_id",ctx.store.id)
+        .eq("entitlement_id",contract.id).eq("provider_payment_id",payment).maybeSingle();
+      if(error) throw error;
+      return reply(200,{status:data?.status ?? "pending"});
+    }
     const catalog = await loadCatalog(ctx);
     const upgrades = await Promise.all(catalog.map(async item => {
       const contract = await openContract(ctx,item.kind);
