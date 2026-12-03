@@ -4,7 +4,7 @@ export type AccountAction="invite"|"edit_name"|"edit_email"|"reset_password"|"su
 type Item={id:AccountAction;label:string;detail:string;icon:LucideIcon;danger?:boolean;disabled?:boolean};
 function ActionRow({item,onSelect}:{item:Item;onSelect:(id:AccountAction)=>void}){
  const Icon=item.icon;
- return <button type="button" className="ctrl-account-action" data-danger={item.danger||undefined} disabled={item.disabled} onClick={()=>onSelect(item.id)}><span className="ctrl-action-icon"><Icon size={17} aria-hidden="true"/></span><span className="ctrl-action-copy"><strong>{item.label}</strong><small>{item.detail}</small></span><ChevronRight className="ctrl-action-arrow" size={16} aria-hidden="true"/></button>;
+ return <button type="button" aria-label={item.label} className="ctrl-account-action" data-danger={item.danger||undefined} disabled={item.disabled} onClick={()=>onSelect(item.id)}><span className="ctrl-action-icon"><Icon size={17} aria-hidden="true"/></span><span className="ctrl-action-copy"><strong>{item.label}</strong><small>{item.detail}</small></span><ChevronRight className="ctrl-action-arrow" size={16} aria-hidden="true"/></button>;
 }
 export function AccountActionList({account,onSelect}:{account:AccountRow;onSelect:(id:AccountAction)=>void}){
  const profile:Item[]=[{id:"edit_name",label:"Alterar nome",detail:"Atualizar os dados do perfil",icon:UserRoundPen},{id:"edit_email",label:"Alterar e-mail",detail:account.blocked?"Reative a conta para alterar o e-mail":"Atualizar o endereço de acesso",icon:Mail,disabled:account.blocked}];
