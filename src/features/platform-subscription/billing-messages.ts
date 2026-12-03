@@ -1,5 +1,8 @@
+import {upgradeMessages,upgradeFallback} from "./personalized-pricing/upgrade-errors";
 const support = "Não foi possível confirmar a situação da assinatura. Fale com o suporte antes de tentar pagar novamente.";
 export const billingMessages: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Object.values(upgradeMessages).map(message=>[message,message])),
+  [upgradeFallback]:upgradeFallback,
   "Confirme seu endereço de e-mail antes de contratar.": "Confirme seu e-mail antes de contratar o plano.",
   "Informe o nome, CPF/CNPJ e seu catálogo.": "Preencha o nome e o CPF ou CNPJ para contratar.",
   "Cortesia indisponível ou alteração não permitida.": "Não foi possível liberar o teste. Confira a assinatura ou fale com o suporte.",

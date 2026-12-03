@@ -15,4 +15,4 @@ export const advancedOperation=z.discriminatedUnion("op",[
 ]);
 export type AdvancedOperation=z.infer<typeof advancedOperation>;
 export type DeletePreview={allowed:boolean;store_id:string|null;slug:string|null;blockers:{relation:string;count:number}[]};
-export type Courtesy={eligible:boolean;products:number|null;photos:number|null;monthly_cents:number|null;mode:"catalog"|"storefront"|null;valid_until:string|null;active:boolean;reason:string|null;paid_until:string|null};
+export type Courtesy={eligible:boolean;products:number|null;photos:number|null;monthly_cents:number|null;mode:"catalog"|"storefront"|null;valid_until:string|null;active:boolean;reason:string|null;paid_until:string|null;access_state?:string;next_due_on?:string|null;usage?:{products:number;photos:number};trial?:{ends_at:string;first_due_on:string;billing_ready:boolean;revoked:boolean}|null;selection?:{products:number;photos:number;monthly_cents:number;mode:"catalog"|"storefront";effective_on:string;status:string}|null};

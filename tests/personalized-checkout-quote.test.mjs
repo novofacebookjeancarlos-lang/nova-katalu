@@ -55,3 +55,12 @@ test("vídeos separados, cancelamento no fim do ciclo e avisos de uso",()=>{
   assert.equal(usageStatus(100,100),"limit");
   assert.equal(usageStatus(101,100),"limit");
 });
+
+test("novas faixas são calculadas pelo servidor e preservam preços anteriores",()=>{
+ const first=preparePersonalizedQuote({...base,faixaFotos:50}).plan;
+ const second=preparePersonalizedQuote({...base,faixaFotos:100}).plan;
+ assert.equal(first.monthly_cents,2990);assert.equal(second.monthly_cents,3890);
+ assert.equal(second.max_photos_per_product,100);
+ assert.equal(second.price_table_version,pricingConfig.version);
+ assert.equal(preparePersonalizedQuote({...base,tipo:"loja",faixaFotos:100}).plan.monthly_cents,4390);
+});

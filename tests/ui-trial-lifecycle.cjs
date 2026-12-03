@@ -52,6 +52,29 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    assert.equal(requests.length,1);
    await page.goto(base+"/painel");await page.getByRole("heading",{name:"Acesso bloqueado"}).waitFor();
    console.log(width+"px: adesão, redirecionamento, cobrança futura, limites e bloqueios (mock) aprovados.");
+   overview.store.mode="catalog";overview.subscription={status:"active",paidUntil:"2099-01-01",monthlyCents:500,hasProvider:true};
+   overview.personalized={terms:null,scheduled:null,trial:null,trialAvailable:false,canSelect:false,usage:{products:43,photos:71},accessState:"legacy"};
+   overview.pendingCharge=null;overview.charges=[];
+   await page.unroute("**/api/billing/start");
+   await page.route("**/api/billing/start",route=>{
+     const body=route.request().postDataJSON();requests.push(body);
+     assert.equal(body.action,"upgradePaid");assert.equal(body.selection,"catalogo.50.100.0.0");
+     assert.equal(body.expectedTotalCents,3890);assert.equal(body.priceVersion,"personalized-2026-12-03-v3");
+     overview.personalized.scheduled={mode:"catalog",products:50,photos:100,monthlyCents:3890,effectiveOn:"2099-01-02",status:"synced"};
+     return route.fulfill({json:{scheduled:true,monthlyCents:3890,effectiveOn:"2099-01-02"}});
+   });
+   await page.goto(base+"/checkout");
+   await page.getByRole("button",{name:"Fazer upgrade"}).click();
+   await page.locator('[data-plan-builder][data-ready="true"]').waitFor();
+   assert.equal(await card.getByLabel("31–50",{exact:true}).isDisabled(),true);
+   assert.equal(await card.getByLabel("51–100",{exact:true}).isChecked(),true);
+   await card.locator("[data-plan-total]").getByText(/38,90/).waitFor();
+   await card.getByRole("button",{name:"Confirmar seleção"}).click();
+   await page.getByRole("button",{name:"Confirmar upgrade",exact:true}).click();
+   await page.getByRole("heading",{name:"Upgrade programado"}).waitFor();
+   assert.equal(requests.length,2);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   console.log(width+"px: conta legada 43 produtos/71 fotos seleciona 100 fotos e agenda R$38,90 (mock).");
    await page.close();
   }
  }finally{await browser.close();}

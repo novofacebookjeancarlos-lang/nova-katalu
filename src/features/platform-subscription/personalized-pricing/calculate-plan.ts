@@ -1,4 +1,4 @@
-import { pricingConfig } from "./pricing.config.ts";
+import { pricingConfig, expandedPhotoCents } from "./pricing.config.ts";
 
 export type PlanType = "catalogo" | "loja";
 type Tier = { readonly limit: number; readonly cents: number };
@@ -56,11 +56,12 @@ export function calculatePlan(input: unknown): PlanQuote {
   const products = findTier(plan.products, value.faixaProdutos, "produtos");
   const photos = findTier(plan.photos, value.faixaFotos, "fotos");
   const video = videoQuote(value.videoHospedagem, value.videoViews);
-  const raw = plan.base + products.cents + photos.cents;
+  const photoCents=expandedPhotoCents(products.limit,photos);
+  const raw = plan.base + products.cents + photoCents;
   const subtotalPlano = roundPlanCents(raw, plan.ceiling);
   const subtotalVideo = video.hosting.cents + video.views.cents;
   return {
-    base: plan.base, adicionalProdutos: products.cents, adicionalFotos: photos.cents,
+    base: plan.base, adicionalProdutos: products.cents, adicionalFotos: photoCents,
     ajusteArredondamento: subtotalPlano - raw, subtotalPlano,
     videoHospedagem: video.hosting.cents, videoViews: video.views.cents, subtotalVideo,
     total: subtotalPlano + subtotalVideo,

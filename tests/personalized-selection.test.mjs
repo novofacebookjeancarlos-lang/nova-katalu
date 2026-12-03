@@ -18,13 +18,16 @@ test("próxima faixa preserva os outros limites e respeita o teto", () => {
   assert.deepEqual(nextSelection(defaultSelection,"products"), {...defaultSelection,faixaProdutos:150});
   assert.deepEqual(nextSelection(defaultSelection,"photos"), {...defaultSelection,faixaFotos:10});
   assert.equal(nextSelection({...defaultSelection,faixaProdutos:10000},"products"), undefined);
-  assert.equal(nextSelection({...defaultSelection,faixaFotos:30},"photos"), undefined);
+  assert.deepEqual(nextSelection({...defaultSelection,faixaFotos:30},"photos"),{...defaultSelection,faixaFotos:50});
+  assert.deepEqual(nextSelection({...defaultSelection,faixaFotos:50},"photos"),{...defaultSelection,faixaFotos:100});
+  assert.equal(nextSelection({...defaultSelection,faixaFotos:100},"photos"), undefined);
+  assert.deepEqual(decodeSelection("catalogo.50.100.0.0"),{...defaultSelection,faixaFotos:100});
 });
 test("rascunho expira e preço nunca é restaurado do armazenamento", () => {
   const now=100000;
   const raw=storePreview(defaultSelection,now);
   assert.deepEqual(restorePreview(raw,now+1),defaultSelection);
   assert.equal(restorePreview(raw,now+7*24*60*60*1000),undefined);
-  assert.equal(restorePreview(raw.replace("personalized-2026-12-03-v2","personalized-2026-12-03-v1"),now),undefined);
+  assert.equal(restorePreview(raw.replace("personalized-2026-12-03-v3","personalized-2026-12-03-v2"),now),undefined);
   assert.equal(restorePreview("invalid",now),undefined);
 });
