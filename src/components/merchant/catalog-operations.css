@@ -96,3 +96,26 @@
 .vt-import-drop input { margin:.3rem 0 0;max-width:330px; }
 .vt-import-progress:not(:empty) { padding:.6rem .8rem;border-left:3px solid var(--vt-blue);background:var(--vt-blue-tint);border-radius:5px; }
 @media(prefers-reduced-motion:reduce) { .vt-import-drop { transition:none; } }
+
+.vt-pagination {
+  border-top: 1px solid var(--vt-line);
+  color: var(--vt-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.merchant-content .vt-pagination .vt-secondary {
+  border: 1px solid var(--vt-line);
+  background: var(--vt-surface);
+  color: var(--vt-ink);
+}
+
+.merchant-content .vt-pagination .vt-secondary:hover:not(:disabled) {
+  background: var(--vt-blue-tint);
+  color: var(--vt-blue-hover);
+}
+
+@media (max-width: 480px) {
+  .vt-pagination { justify-content: center; }
+  .vt-pagination small { width: 100%; margin: 0; text-align: center; }
+}

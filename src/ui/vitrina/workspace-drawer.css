@@ -3,16 +3,22 @@
 .catalog-drawer header { display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px;border-bottom:1px solid var(--vt-line); }
 .catalog-drawer h2 { margin:0;font-size:20px;letter-spacing:-.035em; }
 .catalog-drawer h2:focus { outline:none; }
-.catalog-drawer p { margin:4px 0;color:var(--vt-muted); }
-.catalog-drawer-body { overflow:auto;overscroll-behavior:contain;padding:16px; }
+.catalog-drawer p { margin:4px 0;color:var(--vt-muted);overflow-wrap:anywhere; }
+.catalog-drawer header > div { min-width:0; }
+.catalog-drawer header > button { flex:none; }
+.catalog-drawer-body { min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px; }
 .catalog-drawer form { display:grid;gap:12px; }
 .catalog-drawer label { display:grid;gap:4px;margin:0; }
-.catalog-drawer :is(input,select) { width:100%; }
+.catalog-drawer :is(input:not([type=checkbox],[type=radio],[type=color]),select,textarea) { width:100%;min-width:0;margin:0; }
+.catalog-drawer :is(input[type=checkbox],input[type=radio]) { display:inline-block;min-height:0;margin:0; }
+.catalog-drawer :is(form,label,fieldset) { min-width:0; }
 .catalog-drawer fieldset { display:grid;gap:12px; }
 .catalog-drawer footer { display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--vt-line); }
 .catalog-drawer button { min-height:37px;padding:7px 12px;border-radius:7px;background:var(--vt-blue);color:white;border:1px solid transparent; }
 .catalog-drawer :is(header button,.vt-secondary) { color:var(--vt-ink);background:white;border-color:var(--vt-line); }
-.catalog-drawer .vt-danger { background:var(--vt-danger); }
+.catalog-drawer button:where(:not(.control-secondary,.vt-secondary,.vt-danger)):not(:disabled):hover { background:var(--vt-blue-hover);color:white; }
+.catalog-drawer :is(header button,.vt-secondary):not(:disabled):hover { background:var(--vt-canvas);color:var(--vt-ink); }
+.catalog-drawer .vt-danger,.catalog-drawer .vt-danger:not(:disabled):hover { background:var(--vt-danger);color:white; }
 .catalog-drawer button:disabled { opacity:.55; }
 .catalog-drawer :is(button,input,select):focus-visible { outline:2px solid var(--vt-focus);outline-offset:2px; }
 @keyframes catalog-drawer-in { from { transform:translateX(25%); } }

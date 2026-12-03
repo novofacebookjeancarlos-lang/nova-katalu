@@ -37,8 +37,8 @@
 .orders-empty h3 { margin:0;font-size:15px; }
 .order-overlay { position:fixed;inset:0;background:#1a233753;backdrop-filter:blur(3px);z-index:120; }
 .order-drawer { position:fixed;top:12px;right:12px;width:min(calc(100% - 24px),495px);max-height:calc(100dvh - 24px);z-index:121;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:17px;overflow:hidden;box-shadow:0 22px 65px #121c3640; }
-.order-drawer-header { display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;padding:15px 17px;background:var(--vt-surface);border-bottom:1px solid var(--vt-line); }
-.order-drawer-header h2 { font-size:25px; }
+.order-drawer-header { display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center;padding:15px 17px;background:var(--vt-surface);border-bottom:1px solid var(--vt-line); }
+.order-drawer-header h2 { font-size:25px; overflow-wrap:anywhere; }
 .order-drawer-header h2:focus,.order-step h3:focus { outline:none; }
 .order-drawer-body { position:relative;overflow:auto;overscroll-behavior:contain;padding:12px 17px; }
 .order-step { display:grid;gap:13px; }
@@ -64,7 +64,8 @@
 .order-icon-button { min-width:42px;padding:6px; }
 .order-drawer-header .order-icon-button { background:transparent;color:var(--vt-muted);border-color:transparent; }
 .order-primary { background:var(--vt-blue);border-color:var(--vt-blue);color:white; }
-.order-primary:hover { background:var(--vt-blue-hover); }
+.order-primary:hover:not(:disabled) { background:var(--vt-blue-hover);color:white; }
+.order-secondary:hover:not(:disabled),.order-icon-button:hover:not(:disabled) { background:var(--vt-blue-tint);color:var(--vt-blue-hover); }
 .order-destructive { background:var(--vt-danger);border-color:var(--vt-danger);color:white; }
 .order-drawer button:active:not(:disabled) { transform:scale(.98); }
 .order-review,.order-receipt { padding:clamp(16px,4vw,27px); }
