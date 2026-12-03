@@ -44,9 +44,15 @@ const demoDescriptions: Record<LayoutId, string[]> = {
   fitness: ["Escolha a apresentação disponível antes de adicionar à sacola. Produto demonstrativo.", "Compare as apresentações da vitrine. Produto demonstrativo.", "Confira os sabores e formatos no catálogo de demonstração.", "Acessórios e snacks da seleção de treino, com disponibilidade indicada na vitrine."],
   sneakers: ["Modelo casual para combinar com jeans e roupas do dia a dia. Confira os números disponíveis.", "Linha de corrida com numeração selecionável na vitrine.", "Seleção de modelos para treino. Confira o tamanho antes de adicionar à sacola.", "Tênis da linha skate com as numerações disponíveis acima."],
   rituais: ["Seleção de séruns para a rotina de cuidados. Confira o volume disponível.", "Cuidados para a rotina de hidratação. Confira a apresentação disponível.", "Explore as tonalidades da coleção e confira a apresentação.", "Compare os tamanhos disponíveis para experimentar ou presentear."],
+  classico: [],
 };
 
 export function getStoreDemo(slug: string): Catalog | undefined {
+  if (slug === "~classico") {
+    const sample = getStoreDemo("~colecoes");
+    if (!sample) return;
+    return { ...sample, slug, theme: { ...sample.theme, layoutId: "classico", settings: {} } };
+  }
   const target = slug === "demonstracao" ? "~geral" : slug;
   const demo = storeDemos.find(item => item.slug === target);
   if (!demo) return;

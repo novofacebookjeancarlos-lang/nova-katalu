@@ -17,4 +17,5 @@ export const layoutSettings: Record<LayoutId, { columns: number; max: number; se
   fitness: { columns: 4, max: 5, sections: ["banner", "categories", "products"], bag: "side" },
   sneakers: { columns: 3, max: 4, sections: ["banner", "categories", "products"], bag: "page" },
   rituais: { columns: 4, max: 5, sections: ["banner", "categories", "products"], bag: "bottom" },
+  classico: { columns: 4, max: 4, sections: ["banner", "categories", "products"], bag: "side" },
 };

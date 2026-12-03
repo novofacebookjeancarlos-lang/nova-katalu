@@ -1,9 +1,9 @@
 import type { FooterSettings } from "./footer";
-export const storefrontIds = ["geral", "colecoes", "fitness", "sneakers", "rituais"] as const;
+export const storefrontIds = ["geral", "colecoes", "fitness", "sneakers", "rituais", "classico"] as const;
 export type LayoutId = typeof storefrontIds[number];
 
 export const themeNames: Record<LayoutId, string> = {
-  geral: "Geral", colecoes: "Moda", fitness: "Fitness", sneakers: "Tênis", rituais: "Beleza",
+  geral: "Geral", colecoes: "Moda", fitness: "Fitness", sneakers: "Tênis", rituais: "Beleza", classico: "Catálogo clássico",
 };
 
 export function getThemeId(value: unknown): LayoutId {
