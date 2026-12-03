@@ -1,3 +1,4 @@
+import {schedulePaidUpgrade,expectedPixCents} from "../features/platform-subscription/personalized-pricing/paid-upgrade.server";
 import { confirmTrial } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, asaasEnvironment, type Charge } from "../lib/asaas.server";
@@ -32,6 +33,9 @@ export const Route = createFileRoute("/api/billing/start")({
       if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
       if (shop.suspended_at) return respond(409,"Loja suspensa.");
       if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
+      if(body.action==="upgradePaid"){
+        try{return Response.json(await schedulePaidUpgrade(db,shop.id,session.user.id,body),{headers:{"Cache-Control":"no-store"}});}catch{return respond(409,"Não foi possível confirmar o upgrade. Consulte sua assinatura e tente novamente.");}
+      }
       if(body.action==="startTrial"||body.action==="upgradeTrial"||body.action==="selectPlan"){
         try{const trial=await confirmTrial(db,shop.id,session.user.id,body);return trial?Response.json({trial},{headers:{"Cache-Control":"no-store"}}):respond(400,"Seleção ou valor inválido.");}catch{return respond(409,"Cortesia indisponível ou alteração não permitida.");}
       }
@@ -118,7 +122,7 @@ export const Route = createFileRoute("/api/billing/start")({
         throw new Error("Cobrança de outra assinatura.");
       const payment = findRenewalInvoice(payments.data);
       if (!payment) return respond(200, "Assinatura localizada. Consulte a mensalidade para verificar a cobrança.");
-      return respond(200, "", await loadPixPayment(payment.id, provider, local.monthly_cents));
+      return respond(200, "", await loadPixPayment(payment.id, provider, await expectedPixCents(db,shop.id,local.id,payment.id,payment.dueDate)));
     } catch (cause) {
       if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas.")
         return respond(422, cause.message);

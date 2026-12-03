@@ -5,7 +5,7 @@ on:
       - 'src/routes/checkout.tsx'
       - 'src/routes/api.billing.*.ts'
       - 'src/features/platform-subscription/**'
-      - 'docs/personalized-unified-operational.proposed.sql'
+      - 'docs/personalized-*.proposed.sql'
       - 'supabase/migrations/**'
       - 'tests/personalized-unified-operational.test.mjs'
       - '.github/workflows/checkout-unified-check.yml'
@@ -25,6 +25,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: node --experimental-strip-types --test tests/personalized-unified-operational.test.mjs
+      - run: node --experimental-strip-types --test tests/personalized-unified-operational.test.mjs tests/personalized-paid-upgrade.test.mjs
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs

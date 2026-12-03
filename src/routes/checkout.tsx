@@ -12,7 +12,7 @@ import {
   canChoosePlan, subscriptionLabel,
   type BillingOverview, type PlanId,
 } from "../features/platform-subscription/plan-account";
-import { UnifiedPlanOptions } from "../features/platform-subscription/personalized-pricing/unified-plan-options";
+import { UnifiedPlanOptions,type PlanAction } from "../features/platform-subscription/personalized-pricing/unified-plan-options";
 import { calculatePlan,type PlanSelection } from "../features/platform-subscription/personalized-pricing/calculate-plan";
 import { encodeSelection } from "../features/platform-subscription/personalized-pricing/selection";
 import { CurrentPlan, AvailablePlans, BillingHistory } from "../features/platform-subscription/plan-sections";
@@ -183,12 +183,12 @@ function MerchantPlan() {
     } finally { setBusy(false); }
   }
 
-  async function confirmTrial(selection:PlanSelection,upgrade:boolean){
+  async function confirmTrial(selection:PlanSelection,action:PlanAction){
     if(!overview?.store||busy)return false;
     setBusy(true);setError(false);setMessage("");
-    try{const quote=calculatePlan(selection),res=await authorized("/api/billing/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:overview.store.slug,action:upgrade?"upgradeTrial":overview.personalized?.trialAvailable?"startTrial":"selectPlan",selection:encodeSelection(selection),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,confirmed:true})});
-      if(!res.ok)throw Error();await reload(true);setMessage(upgrade?"Upgrade confirmado.":overview.personalized?.trialAvailable?"Cortesia ativada. Você já pode acessar seu painel.":"Plano selecionado. Continue para pagamento.");return true;
-    }catch{setError(true);setMessage("Não foi possível confirmar a escolha. Confira sua assinatura e tente novamente.");return false;}finally{setBusy(false);}
+    try{const quote=calculatePlan(selection),res=await authorized("/api/billing/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:overview.store.slug,action,selection:encodeSelection(selection),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,confirmed:true})});
+      if(!res.ok)throw Error();await reload(true);setMessage(action==="upgradePaid"?"Upgrade programado para a próxima mensalidade.":action==="upgradeTrial"?"Upgrade confirmado.":action==="startTrial"?"Cortesia ativada. Você já pode acessar seu painel.":"Plano selecionado. Continue para pagamento.");return true;
+    }catch{setError(true);setMessage("Não foi possível confirmar a escolha. Confira sua assinatura e tente novamente.");await reload(true);return false;}finally{setBusy(false);}
   }
   const unified=!!overview?.personalized;
   const selected = overview?.plans.find(plan => plan.id === overview.store?.mode);

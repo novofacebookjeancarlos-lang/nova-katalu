@@ -212,4 +212,14 @@ grant execute on function public.apply_billing_snapshot(text,text,text,integer,d
 
 
 create or replace function public.katalu_personalized_release_marker() returns text language sql stable set search_path='' as $$ select 'personalized-unified-v2'::text $$;
+create function public.expected_personalized_pix_amount(contract uuid,shop uuid,payment text,due date)
+returns int language plpgsql stable security definer set search_path='' as $$
+declare fallback int;
+begin
+ select s.monthly_cents into fallback from public.subscriptions s where s.id=contract and s.store_id=shop and s.kind='plan';
+ if not found then raise exception 'Assinatura inválida';end if;
+ return personalized_private.expected_plan_amount(contract,shop,payment,due,fallback);
+end $$;
+revoke all on function public.expected_personalized_pix_amount(uuid,uuid,text,date) from public,anon,authenticated;
+grant execute on function public.expected_personalized_pix_amount(uuid,uuid,text,date) to service_role;
 commit;
