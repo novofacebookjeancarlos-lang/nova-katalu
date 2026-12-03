@@ -6,7 +6,7 @@ const storeId = "5a92c928-7c41-4b59-a91a-25dad4b99bb0";
 const identity = { name: "Ateliê de Teste", cpfCnpj: "123.456.789-09", email: "teste@example.test" };
 
 function fakeDb() {
-  const row = { store_id: storeId, customer_ref: null, customer_creating_since: null };
+  const row = { store_id: storeId, kind: "plan", customer_ref: null, customer_creating_since: null };
   return {
     row,
     from(table) {

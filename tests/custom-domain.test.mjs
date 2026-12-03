@@ -1,0 +1,47 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {normalizeCustomHostname,checkCustomDns,routeRecord,domainPathAllowed} from "../src/features/custom-domain/domain-dns.ts";
+import {cloudflareDomains,verificationDetails} from "../src/features/custom-domain/cloudflare-domain.server.ts";
+const host="www.loja-exemplo.com.br",target="clientes.kataluu.com.br",parent="loja-exemplo.com.br";
+test("somente www/loja externos; sem apex, URL, porta, IP ou domínio da plataforma",()=>{
+ assert.equal(normalizeCustomHostname("WWW.LOJA-EXEMPLO.COM.BR.","kataluu.com.br"),host);
+ for(const v of ["loja-exemplo.com.br","www.com.br","https://"+host,host+":80",host+"/a","www.127.0.0.1","www.kataluu.com.br","loja.foo.local","www.a..com.br"])assert.throws(()=>normalizeCustomHostname(v,"kataluu.com.br"));
+});
+function resolver(mode){
+ return async(url)=>{
+  const n=url.searchParams.get("name"),type=url.searchParams.get("type"),Answer=[];
+  if(n===parent&&type==="NS")Answer.push({name:parent,type:2,data:"ns1.example.net."});
+  if(n===host&&type==="NS"&&mode==="apex")Answer.push({name:host,type:2,data:"ns1.example.net."});
+  if(n===host&&type==="CNAME"&&["ready","wrong","apex"].includes(mode))Answer.push({name:host,type:5,data:mode==="wrong"?"wrong.example.net.":target+"."});
+  if(n===host&&type==="A"&&mode==="conflict")Answer.push({name:host,type:1,data:"192.0.2.10"});
+  return Response.json({Status:0,Answer});
+ };
+}
+test("diagnóstico CNAME correto, conflito A, destino errado, raiz e ausência",async()=>{
+ for(const [mode,code] of [["ready","ready"],["wrong","wrong_target"],["conflict","address_conflict"],["missing","missing"],["apex","apex"]]){
+  const result=await checkCustomDns(host,target,resolver(mode));assert.equal(result.code,code);assert.equal(result.ready,mode==="ready");
+ }
+});
+test("cache exclusivo por hostname e caminho público da loja; impede painel, outra loja e webhooks",()=>{
+ const storeId="20000000-0000-4000-8000-000000000001",rec={host,slug:"loja-a",storeId,active:true,validUntil:"2026-12-31T00:00:00Z"};
+ assert.equal(routeRecord(rec,"www.outra.com.br"),null);assert.deepEqual(routeRecord(rec,host),rec);
+ const allow=(p,m="GET")=>domainPathAllowed(new URL("https://"+host+p),rec,m);
+ assert.equal(allow("/loja/loja-a"),true);assert.equal(allow("/loja/loja-a/produto/abc"),true);
+ for(const p of ["/loja/loja-b","/painel","/control","/acesso","/api/billing/account","/api/storefront/mp-webhook","/api/storefront/status?slug=loja-b","/api/media?key=vitrina-media/outro/product/x.jpg"])assert.equal(allow(p),false);
+ assert.equal(allow("/api/media?key=vitrina-media/"+storeId+"/product/x.jpg"),true);
+ assert.equal(allow("/api/storefront/checkout","POST"),true);assert.equal(allow("/api/media","POST"),false);
+});
+test("Cloudflare usa hostname exato, método TXT e registros de validação, sem metadata Enterprise",async()=>{
+ const id="a".repeat(32),item={id,hostname:host,status:"active",ssl:{status:"active",validation_records:[{txt_name:"_acme-challenge."+host,txt_value:"fixture"}]},ownership_verification:{type:"txt",name:"_cf-custom-hostname."+host,value:"fixture"}};
+ const calls=[];const cf=cloudflareDomains({zone:"b".repeat(32),target,token:"fixture"},async(url,init)=>{
+  calls.push({url,init});
+  if(url.endsWith("/fallback_origin"))return Response.json({success:true,result:{status:"active"}});
+  if(url.includes("?"))return Response.json({success:true,result:[item],result_info:{total_pages:1}});
+  return Response.json({success:true,result:item});
+ });
+ assert.equal(await cf.fallbackReady(),true);assert.equal((await cf.lookup(host)).id,id);
+ assert.equal((await cf.create(host)).ssl.status,"active");assert.equal((await cf.get(host,id)).hostname,host);
+ const body=JSON.parse(calls.find(c=>c.init.method==="POST").init.body);assert.equal(body.ssl.method,"txt");assert.equal(body.custom_metadata,undefined);
+ assert.equal(verificationDetails(item).certificates[0].name,"_acme-challenge."+host);
+ await assert.rejects(cf.get("www.outra.com.br",id),/divergente/);
+});

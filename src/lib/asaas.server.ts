@@ -1,3 +1,5 @@
+import {syncGoogleFeed,feedEnabled} from "../features/google-feed/feed-storage.server.ts";
+import {syncDomainRoute} from "../features/custom-domain/domain-routing.server.ts";
 import { createClient } from "@supabase/supabase-js";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
 
@@ -58,10 +60,20 @@ export async function isPlatformCharge(subscription: string): Promise<boolean> {
   const remote = await asaas<{ externalReference?: string; customer?: string }>(
     `/subscriptions/${encodeURIComponent(subscription)}`,
   );
+  const upgradeReference = /^katalu-upgrade-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
+  if (upgradeReference && remote.customer) {
+    const { data: contract, error: contractError } = await db.from("subscriptions")
+      .select("provider_id,provider_environment").eq("id", upgradeReference[1])
+      .neq("kind","plan").eq("customer_ref",remote.customer).maybeSingle();
+    if (contractError) throw contractError;
+    if (!contract || contract.provider_environment !== asaasEnvironment()) return false;
+    if (!contract.provider_id) throw new Error("Upgrade do Asaas aguardando vínculo.");
+    return contract.provider_id === subscription;
+  }
   const reference = /^vitrina-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
   if (!reference || !remote.customer) return false;
   const { data: local, error: localError } = await db.from("subscriptions").select("provider_id")
-    .eq("store_id", reference[1]).eq("customer_ref", remote.customer).maybeSingle();
+    .eq("store_id", reference[1]).eq("kind","plan").eq("customer_ref", remote.customer).maybeSingle();
   if (localError) throw localError;
   // An event can arrive before checkout saves the Asaas subscription ID. Retry that event.
   if (local && !local.provider_id) throw new Error("Assinatura do Asaas aguardando vínculo.");
@@ -81,7 +93,7 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
   const environment = asaasEnvironment();
   await assertBillingEnvironment(db,environment);
   const { data: linked, error: linkError } = await db.from("subscriptions")
-    .select("provider_environment").eq("provider_id",charge.subscription).maybeSingle();
+    .select("provider_environment,store_id").eq("provider_id",charge.subscription).maybeSingle();
   if (linkError || !linked || linked.provider_environment !== environment)
     throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
   const { data, error } = await db.rpc("apply_billing_snapshot", {
@@ -89,4 +101,6 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
     amount, due: charge.dueDate, outcome, observation: observedAt,
   });
   if (error || !data) throw new Error("Cobrança sem vínculo ou aguardando processamento.");
+  if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true")await syncDomainRoute(db,linked.store_id);
+  if(feedEnabled())await syncGoogleFeed(db,linked.store_id);
 }
