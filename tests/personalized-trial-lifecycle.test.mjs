@@ -66,7 +66,7 @@ test("teste grátis exige recorrência confirmada, 3/7 dias e reativação manua
   assert.equal(details.selection.photos,5);
   assert.deepEqual(details.usage,{products:0,photos:0});
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
-  await assert.rejects(db.query("select control_store_courtesy($1)",[a]),/permission denied/);
+  await assert.rejects(db.query("select control_store_courtesy($1)",[a]),/permission denied|insufficient_privilege/);
   await db.query("select set_config('request.jwt.claim.sub','',false)");
 
   assert.equal((await db.query("select product_limit from personalized_private.current_limits($1)",[a])).rows[0].product_limit,50);
