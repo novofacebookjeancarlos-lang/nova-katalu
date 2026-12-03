@@ -53,6 +53,7 @@ test("reserva integral de lote, devolução parcial, idempotência e proteção 
  await db.query("insert into products(id,store_id,name,description,price_cents) values($1,$4,'Um','Original',1000),($2,$4,'Dois','Original',1000),($3,$5,'Outra loja','Original',1000)",[p1,p2,p3,a,b]);
  const quote=async()=>(await db.query("select ai_bulk_quote($1,$2,'description',2) result",[a,owner])).rows[0].result;
  const balance=async()=>(await db.query("select balance_cents*10+credit_remainder as n from ai_wallets where store_id=$1",[a])).rows[0].n;
+ await db.query('update ai_trial_grants set remaining_units=0 where owner_id=$1',[owner]); // paid-only fixture
  const q=await quote();
  assert.equal(q.affordable,false);
  const reserve=(ids=[p1,p2],cap=q.capEach)=>db.query("select ai_bulk_reserve($1,$2,$3,'description','Melhore',$4,$5,$6)",[a,owner,batch,ids,cap,q.version]);
