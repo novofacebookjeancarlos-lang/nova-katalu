@@ -68,7 +68,7 @@ async function ready() {
         stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo", segment: "Moda e acessórios", banner: "/store-demos/moda-banner.webp"}, onboarding_step: 7 }],
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
         products: [{id:"p",name:"Vaso",photos:["/store-demos/moda-4-1.webp"],price_cents:5000,visible:true,variants:[]}],
-        orders: [], categories: [], customers: [],
+        orders: [], categories: [], customers: [], merchant_purchases:[], merchant_suppliers:[], merchant_campaigns:[], merchant_coupons:[],
         catalog_finance_summary: {revenue_cents:6000,sale_count:1,paid_expenses_cents:1000,open_cents:2500,overdue_cents:0},
         catalog_expenses: [{id:"expense-fixture",description:"Embalagens",amount_cents:2500,due_date:"2099-01-01",paid_date:null}],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
@@ -85,7 +85,7 @@ async function ready() {
           return route.fulfill({ json: paid });
         }
         if (key === "commerce_connection_status") {
-          return route.fulfill({ json: [] });
+          return route.fulfill({ json: fixtures.commerce_connection_status??[] });
         }
         if (key === "choose_store_sales_mode") {
           fixtures.stores[0].sales_mode = route.request().postDataJSON().mode;
@@ -374,15 +374,42 @@ async function ready() {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:`${process.env.UI_SCREENSHOTS}/faturamento-loja-${width}.png`,fullPage:true});
       await page.goto(base + "/painel?secao=configuracao");
-      await page.getByRole("heading", { name: "Configurações", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "Configurações gerais", exact: true }).waitFor();
       const settingsTabs = page.getByRole("tablist", { name: "Áreas de configuração" });
-      await settingsTabs.getByRole("tab", { name: "Integrações" }).click();
+      assert.equal(await settingsTabs.getByRole("tab",{name:"Integrações"}).count(),0);
+      await settingsTabs.getByRole("tab",{name:"Dados e contatos"}).click();
+      await page.getByRole("heading",{name:"Dados e informações da empresa"}).waitFor();
+      assert.equal(await page.getByRole("heading",{name:"Meios de pagamento",exact:true}).count(),0);
+      if(width===390)await page.getByRole("button",{name:"Menu",exact:true}).click();
+      const nav=page.getByRole("navigation",{name:"Operação da loja"});
+      const shopGroup=nav.getByRole("button",{name:"Loja virtual",exact:true});
+      if(await shopGroup.getAttribute("aria-expanded")==="false")await shopGroup.click();
+      await nav.getByRole("link",{name:"Mercado Pago e Melhor Envio",exact:true}).click();
       await page.getByRole("heading", { name: "Contas conectadas" }).waitFor();
       await page.getByRole("button",{name:"Conectar",exact:true}).first().waitFor();
       assert.equal(await page.getByRole("button", { name: "Conectar", exact: true }).count(), 2);
       assert.equal(await page.getByRole("heading", { name: "Aparência", exact: true }).isVisible(), false);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/integracoes-${width}.png`, fullPage: true});
-      await settingsTabs.getByRole("tab", { name: "Aparência" }).click();
+      fixtures.commerce_connection_status=[{provider:"mercadopago",connected_at:"2026-12-02T12:00:00Z",expires_at:"2099-01-01T12:00:00Z"}];
+      await page.route("**/api/integrations/start",route=>{
+        assert.deepEqual(route.request().postDataJSON(),{provider:"mercadopago",storeId:"demo-shop",action:"check"});
+        return route.fulfill({json:{connected:true,environment:"sandbox",checkedAt:"2026-12-03T12:00:00Z"}});
+      });
+      await page.reload();
+      await page.getByRole("button",{name:"Testar conexão",exact:true}).click();
+      await page.getByText("Conexão verificada · Teste",{exact:true}).waitFor();
+      await page.unroute("**/api/integrations/start");
+      fixtures.commerce_connection_status=[];
+      await page.goto(base+"/painel?secao=marketing");
+      await page.getByRole("heading",{name:"Campanhas e cupons",exact:true}).waitFor();
+      await page.getByRole("button",{name:"Novo cupom",exact:true}).click();
+      await page.getByLabel("Código",{exact:true}).waitFor();
+      await page.goto(base+"/painel?secao=compras");
+      await page.getByRole("heading",{name:"Compras e fornecedores",exact:true}).last().waitFor();
+      await page.getByRole("button",{name:"Fornecedores",exact:true}).click();
+      await page.getByRole("button",{name:"Novo fornecedor",exact:true}).click();
+      await page.getByLabel("Nome",{exact:true}).waitFor();
+      await page.goto(base+"/painel?secao=configuracao");
       await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
       fixtures.stores[0].sales_mode = "catalog";
       await page.goto(base + "/painel?secao=configuracao");
@@ -597,6 +624,7 @@ async function ready() {
           await page.screenshot({path:`${folder}/${slug}-ampliacao-${width}.png`});
           await page.keyboard.press("Escape");
           await zoomDialog.waitFor({state:"hidden"});
+          await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Ampliar foto do produto");
           assert.equal(await zoom.evaluate(e=>document.activeElement===e),true);
           await store.getByRole("button", { name: /^(Adicionar ao carrinho|Comprar)$/ }).click();
           const dialog = page.getByRole("dialog", { name: /Minha sacola/ });

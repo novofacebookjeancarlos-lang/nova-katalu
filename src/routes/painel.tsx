@@ -9,9 +9,10 @@ import "../styles/remote-merchant-components.css";
 export const Route = createFileRoute("/painel")({
   component: Panel,
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean } => ({
+  validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; conexao?: "ok"|"erro" } => ({
     secao: sections.find(item => item.id === search.secao)?.id,
     novo: search.novo === true ? true : undefined,
+    conexao: search.conexao==="ok"||search.conexao==="erro"?search.conexao:undefined,
   }),
 });
 

@@ -19,13 +19,13 @@ export const sections=[
  {id:"loja-integracoes",label:"Mercado Pago e Melhor Envio",icon:PlugZap},
  {id:"loja-frete",label:"Frete e retirada",icon:Truck},
  {id:"loja-config",label:"Meios de pagamento",icon:SlidersHorizontal},
- {id:"configuracao",label:"Configurações gerais",icon:Settings},
+ {id:"configuracao",label:"Aparência e dados",icon:Settings},
 ] as const;
 export type Section=(typeof sections)[number]["id"];
 export const groups=[
  {id:"operacao",label:"Gestão compartilhada",icon:Package,items:["produtos","categorias","estoque","compras","importar","clientes","pedidos","faturamento","contas-pagar"]},
  {id:"catalogo",label:"Catálogo",icon:BookOpen,mode:"catalog",items:["catalogo-pedidos","catalogo-config"]},
  {id:"loja",label:"Loja virtual",icon:Store,mode:"storefront",items:["loja-pedidos","marketing","loja-integracoes","loja-frete","loja-config"]},
- {id:"geral",label:"Minha presença online",icon:Settings,items:["configuracao","previa"]},
+ {id:"geral",label:"Configurações gerais",icon:Settings,items:["configuracao","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:"catalog"|"storefront";items:readonly Section[]}[];
 export function groupFor(section:Section){return groups.find(group=>group.items.some(id=>id===section))?.id;}

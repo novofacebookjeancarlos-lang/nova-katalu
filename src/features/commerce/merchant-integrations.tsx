@@ -71,7 +71,7 @@ export function MerchantIntegrations({ db, storeId }: {
         const url = new URL(payload.authorizeUrl);
         const allowed = provider === "mercadopago" ? ["auth.mercadopago.com"] :
           ["sandbox.melhorenvio.com.br","www.melhorenvio.com.br","melhorenvio.com.br"];
-        if (url.protocol !== "https:" || !allowed.includes(url.host)) throw new Error("Destino OAuth inválido.");
+        if (url.protocol !== "https:" || url.username || url.password || !allowed.includes(url.host)) throw new Error("Destino OAuth inválido.");
         window.location.assign(url.toString());
       }
     } catch (error) {
