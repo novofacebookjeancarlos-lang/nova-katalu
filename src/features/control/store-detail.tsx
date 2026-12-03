@@ -1,3 +1,4 @@
+import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Layers, Image, Package, Store as StoreIcon } from "lucide-react";
@@ -13,7 +14,7 @@ type Detail = {
   suspendedAt: string | null; step: number; mode: string;
   usage: { products: number; visible_products: number; photos: number; categories: number };
   subscription: { status: string; paidUntil: string | null; monthlyCents: number | null; environment: string } | null;
-  products: { id: string; name: string; price_cents: number; sale_price_cents: number | null; photos: number; visible: boolean }[];
+  products: { id: string; name: string; price_cents: number; sale_price_cents: number | null; photos: number; photo_url?: string | null; visible: boolean }[];
   charges: Charge[]; events: AuditEvent[];
 };
 const subscriptions: Record<string,string> = { active: "Ativa", pending: "Pendente", late: "Em atraso", suspended: "Suspensa", canceled: "Cancelada" };
@@ -72,7 +73,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
     {panel === "products" && <section><h3>Produtos</h3>
       {detail.usage.products > detail.products.length && <p>Exibindo os primeiros {detail.products.length} produtos por nome.</p>}
       <Registry columns={["Produto","Preço","Fotos","Visibilidade"]} empty="Nenhum produto cadastrado."
-        rows={detail.products.map(p => ({id:p.id,sortValues:[p.name,p.sale_price_cents??p.price_cents,p.photos,p.visible?"Visível":"Oculto"],cells:[p.name,money(p.sale_price_cents ?? p.price_cents),p.photos,p.visible ? "Visível" : "Oculto"]}))} />
+        rows={detail.products.map(p => ({id:p.id,sortValues:[p.name,p.sale_price_cents??p.price_cents,p.photos,p.visible?"Visível":"Oculto"],cells:[<ProductThumbnailLabel src={p.photo_url}>{p.name}</ProductThumbnailLabel>,money(p.sale_price_cents ?? p.price_cents),p.photos,p.visible ? "Visível" : "Oculto"]}))} />
     </section>}
     {panel === "charges" && <section><h3>Mensalidades recentes</h3><Charges stores={[store]} charges={detail.charges} /></section>}
     {panel === "events" && <section><h3>Auditoria recente</h3><History stores={[store]} events={detail.events} /></section>}
