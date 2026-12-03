@@ -22,10 +22,10 @@ export function ProductInformation({product,variant,footer}:{product:Product;var
     {footer?.shipping&&<details><summary>Frete e entregas</summary><p>{footer.shipping}</p></details>}
   </div>;
 }
-export function StoreFooter({catalog,preview,classicDepartments}:{catalog:Catalog;preview?:boolean;classicDepartments?:{names:string[];onSelect:(name:string)=>void}}){
+export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}){
   const {theme,slug}=catalog;
   const settings=storefrontSettings.parse(theme.settings)?.footer??{};
-  const dark=settings.style==="dark"||(settings.style!=="light"&&theme.layoutId==="sneakers");
+  const dark=settings.style==="dark";
   const contact=whatsappContact(theme.whatsapp,settings.whatsappMessage||"Olá! Gostaria de mais informações.");
   const payments=settings.payments??(catalog.sales_mode!=="storefront"?paymentNames:catalog.id==="demo"?["pix","visa","mastercard","elo"] as const:[]);
   const socials=socialNames.flatMap(name=>{const href=safePublicLink(settings.social?.[name]);return href?[{name,href}]:[];});
@@ -39,33 +39,6 @@ export function StoreFooter({catalog,preview,classicDepartments}:{catalog:Catalo
   const email=settings.email?.trim();
   const tel=settings.phone?.replace(/[^+\d]/g,"");
   const policyDialog = <Dialog.Root open={!!policy} onOpenChange={open=>{if(!open)setPolicy(undefined);}}><Dialog.Portal><Dialog.Overlay className="store-policy-overlay"/><Dialog.Content className="store-policy-dialog" aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();policyTrigger.current?.focus();}}><header><Dialog.Title>{policy?.title}</Dialog.Title><Dialog.Close asChild><button type="button" aria-label="Fechar"><X size={22}/></button></Dialog.Close></header><p>{policy?.text}</p></Dialog.Content></Dialog.Portal></Dialog.Root>;
-  if (classicDepartments) return <footer className="atelier-footer">
-    <div className="atelier-footer-content">
-      <div className="atelier-footer-identity">
-        {preview ? <strong>{theme.name}</strong> : <Link to="/loja/$slug" params={{slug}}>{theme.name}</Link>}
-        {theme.segment && <p>{theme.segment}</p>}
-      </div>
-      <div>
-        <h2>Explore a loja</h2>
-        {classicDepartments.names.map(name => <button type="button" key={name} onClick={() => classicDepartments.onSelect(name)}>{name}</button>)}
-        {policyButton("Quem somos", settings.about)}
-        {policyButton("Política de privacidade", settings.privacy)}
-      </div>
-      <div>
-        <h2>Atendimento</h2>
-        {contact && !preview && <a href={contact} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-        {email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && <a href={"mailto:"+email}>{email}</a>}
-        {tel && <a href={"tel:"+tel}>{settings.phone}</a>}
-        {policyButton("Trocas e devoluções", settings.returns)}
-        {policyButton("Frete e entregas", settings.shipping)}
-        {policyButton("Perguntas frequentes", settings.faq)}
-      </div>
-    </div>
-    <div className="atelier-footer-bottom"><span>{theme.name}{settings.document && " • "+settings.document}</span>
-      <a href={brand.website} target="_blank" rel="noopener noreferrer">Feito com Katálu</a>
-    </div>
-    {policyDialog}
-  </footer>;
   return <footer className={"store-footer-v2"+(dark?" footer-dark":"")}>
     <div className="store-footer-grid">
       <div className="store-footer-brand">

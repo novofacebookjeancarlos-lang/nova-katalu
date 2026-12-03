@@ -8,8 +8,9 @@ import "./shared/store.css";
 import "./shared/type.css";
 type Props = { catalog: Catalog; productId?: string; onAdd?: AddProduct; onOpenBag?: () => void; cartCount?: number; preview?: boolean };
 export function Storefront(props: Props) {
-  if (props.catalog.theme.layoutId === "classico") return <ClassicStorefront key={props.catalog.slug} {...props}/>;
-  return <>{props.catalog.theme.layoutId === "fitness"
+  return <>{props.catalog.theme.layoutId === "classico"
+    ? <ClassicStorefront key={props.catalog.slug} {...props}/>
+    : props.catalog.theme.layoutId === "fitness"
     ? <SupplementStorefront key={props.catalog.slug} {...props}/>
     : <SegmentedStorefront key={props.catalog.slug + ":" + props.catalog.theme.layoutId} {...props}/>}<StoreFooter catalog={props.catalog} preview={props.preview}/></>;
 }

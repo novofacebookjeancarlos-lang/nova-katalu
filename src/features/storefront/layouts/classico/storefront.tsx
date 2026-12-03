@@ -6,7 +6,6 @@ import { resolveStorefront } from "../../config/resolve";
 import { getBanners } from "../../config/banners";
 import { typePair } from "../../config/identity";
 import { layoutSettings } from "../../config/layout-settings";
-import { StoreFooter } from "../../shared/store-footer";
 import "../segments/segments.css";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import type { AddProduct } from "../../shared/product";
@@ -107,9 +106,5 @@ export function ClassicStorefront({ catalog, productId, onAdd, onOpenBag, cartCo
       {order.map(id => <div key={id}>{sections[id]}</div>)}
       {!home && !order.includes("products") && sections.products}
     </>}
-    <StoreFooter catalog={catalog} preview={preview} classicDepartments={{
-      names: settings?.showCategories === false ? [] : categories,
-      onSelect: chooseCategory,
-    }} />
   </div>;
 }

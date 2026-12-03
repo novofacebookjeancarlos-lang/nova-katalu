@@ -173,62 +173,6 @@
   color: var(--atelier-muted);
 }
 
-.classico-store .atelier-footer {
-  padding: 52px 40px 0;
-  background: #f3f3f1;
-}
-
-.classico-store .atelier-footer-content {
-  max-width: 1240px;
-  margin: auto;
-  display: flex;
-  gap: 72px;
-  padding-bottom: 48px;
-}
-
-.classico-store .atelier-footer-content > div {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.classico-store .atelier-footer-content > .atelier-footer-identity {
-  flex: 2;
-}
-
-.classico-store .atelier-footer-identity > a {
-  font-size: 23px;
-  font-weight: 650;
-  letter-spacing: -0.7px;
-}
-
-.classico-store .atelier-footer-content h2 {
-  font-size: 12px;
-  font-weight: 650;
-  margin: 0 0 9px;
-}
-
-.classico-store .atelier-footer-content p,
-.classico-store .atelier-footer-content > div > a:not(.atelier-footer-identity > a) {
-  font-size: 12px;
-  color: #666;
-  line-height: 1.7;
-  max-width: 340px;
-}
-
-.classico-store .atelier-footer-bottom {
-  max-width: 1240px;
-  margin: auto;
-  border-top: 1px solid #ddd;
-  display: flex;
-  justify-content: space-between;
-  padding: 20px 0;
-  font-size: 10px;
-  color: #777;
-}
-
 .classico-store {
   background: #fff;
   --virtual-ink: #151515;
@@ -272,19 +216,11 @@
   .classico-store .atelier-home { gap: 30px; }
 }
 
-.classico-store .atelier-footer button { color: #555; font-size: 12px; min-height: 32px; text-align: start; }
-@media (max-width: 680px) {
-  .classico-store .atelier-footer { padding: 32px 14px 0; }
-  .classico-store .atelier-footer-content { flex-wrap: wrap; gap: 20px; }
-  .classico-store .atelier-footer-identity { flex-basis: 100%; }
-}
-
 /* The legacy storefront has neutral controls. The panel's blue button defaults
    must not cascade into search, departments, collections or the footer. */
 .classico-store .virtual-header,
 .classico-store .virtual-departments,
-.classico-store .atelier-main,
-.classico-store .atelier-footer {
+.classico-store .atelier-main {
   color: #151515;
 }
 .classico-store .virtual-search input {
@@ -294,7 +230,7 @@
   min-height: 0;
   box-shadow: none;
 }
-.classico-store :is(.virtual-search button, .atelier-section-title button, .atelier-footer button) {
+.classico-store :is(.virtual-search button, .atelier-section-title button) {
   background: transparent;
   color: inherit;
 }
@@ -309,10 +245,29 @@
   padding: 0;
 }
 .classico-store .virtual-departments button { color: #151515; }
-.classico-store .atelier-footer button {
-  padding: 0;
-  min-height: 28px;
-}
 .classico-store .atelier-see-all button { border-radius: 0; }
 .classico-store .virtual-product-cta button:not(.classic-buy) { background: #fff; color: inherit; }
 .classico-store .virtual-product-photo { border-radius: 0; }
+
+.classico-store .seg-purchase .fashion-options {
+  margin: 18px 0 20px;
+  gap: 10px;
+}
+.classico-store .seg-purchase .fashion-options button {
+  min-height: 44px;
+}
+.classico-store .seg-purchase .fashion-colors button.fashion-swatch {
+  width: 44px;
+  height: 44px;
+}
+
+.classico-store {
+  container: segment / inline-size;
+  --seg-ink: #151515;
+  --seg-action: #151515;
+  --seg-action-text: #fff;
+  --seg-accent: #151515;
+  --seg-on-accent: #fff;
+  --seg-radius: 8px;
+  --seg-line: #e5e7eb;
+}
