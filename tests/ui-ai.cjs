@@ -185,8 +185,8 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   assert.equal(await pilot.inputValue(),shop);
   assert.equal(await addPilot.isEnabled(),true);
   await page.getByText("gpt-6-luna: acesso confirmado",{exact:true}).waitFor();
-  await page.getByRole("heading",{name:"Financeiro da inteligência artificial"}).waitFor();await page.getByLabel("Loja do relatório").selectOption(shop);await page.getByRole("button",{name:"Aplicar filtros"}).click();await page.getByText("Período / loja filtrados",{exact:false}).waitFor();await page.getByRole("button",{name:"Limpar filtros"}).click();await page.getByLabel("Créditos gratuitos por semana").fill("102");await page.getByRole("button",{name:"Salvar configurações"}).click();
-  await page.getByText("Configurações salvas e auditadas.",{exact:true}).waitFor();assert.equal(settings.weekly_credits,850);
+  await page.getByRole("heading",{name:"Financeiro da inteligência artificial"}).waitFor();await page.getByLabel("Loja do relatório").selectOption(shop);await page.getByRole("button",{name:"Aplicar filtros"}).click();await page.getByText("Período / loja filtrados",{exact:false}).waitFor();await page.getByRole("button",{name:"Limpar filtros"}).click();await page.getByText("250 créditos de boas-vindas",{exact:true}).waitFor();await page.getByRole("button",{name:"Salvar configurações"}).click();
+  await page.getByText("Configurações salvas e auditadas.",{exact:true}).waitFor();assert.equal(settings.weekly_credits,0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   if(process.env.AI_SCREENSHOTS)await page.screenshot({path:process.env.AI_SCREENSHOTS+"/ai-control-"+width+".png",fullPage:true});
   console.log("Katálu IA "+width+"px: criação confirmada, recarga simulada, alternância e Control");
