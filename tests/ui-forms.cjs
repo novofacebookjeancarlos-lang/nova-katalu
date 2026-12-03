@@ -670,7 +670,11 @@ async function ready() {
             await picker.getByRole("button",{name:"Selecionar várias variações"}).click();
             const inputs=picker.locator("input:not(:disabled)");
             if(await inputs.count()>=2){
-              await inputs.nth(0).fill("1");await inputs.nth(1).fill("2");
+              assert.equal(await inputs.nth(0).inputValue(),"");
+              await inputs.nth(0).fill("2");await inputs.nth(0).press("Backspace");
+              assert.equal(await inputs.nth(0).inputValue(),"");
+              await inputs.nth(0).press("1");assert.equal(await inputs.nth(0).inputValue(),"1");
+              await inputs.nth(1).fill("2");
               await picker.getByRole("button",{name:"Adicionar selecionados à sacola"}).click();
               await dialog.waitFor();
               assert.ok(await dialog.locator(".vs-bag-items li").count()>=2);
@@ -685,6 +689,10 @@ async function ready() {
       await page.getByRole("link", { name: "Caneca Índigo", exact: true }).click();
       await page.getByRole("heading", { name: "Caneca Índigo" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produto-publico-${width}.png`, fullPage: true});
+      const qty=page.getByRole("spinbutton",{name:"Quantidade",exact:true});
+      await qty.fill("2");await qty.press("Backspace");assert.equal(await qty.inputValue(),"");
+      await qty.press("1");assert.equal(await qty.inputValue(),"1");
+      await qty.fill("");
       const add = page.getByRole("button", { name: "Adicionar ao carrinho" });
       const bag = page.getByRole("dialog", { name: /Minha sacola/ });
       for (let attempt = 0; attempt < 5 && !await bag.isVisible(); attempt++) {

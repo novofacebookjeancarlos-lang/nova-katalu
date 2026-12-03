@@ -65,3 +65,6 @@ Use o padrão de campos compartilhado em `src/styles.css`. Em formulários com m
 ## Tipografia da vitrine pública
 
 A vitrine pública usa os pares hospedados no projeto em `src/features/storefront/config/identity.ts`. As fontes são servidas com `font-display: swap`. A recomendação de tipografia de sistema continua para as demais áreas.
+
+## Regra permanente — campos numéricos
+Todo campo numérico editável deve aceitar apagar todos os caracteres e permanecer vazio durante a edição. Valores sugeridos ficam em placeholder, não como dígitos obrigatórios. Não usar Number(raw)||0, Number(raw)||1 ou clamps que convertam string vazia em valor ao digitar. Separar texto de edição de valor efetivo para cálculo, validar no salvamento/adição, preservar zero real quando explicitamente informado e manter limites de estoque e financeiros. Testar apagar com Backspace, selecionar tudo, colar e redigitar. Campos obrigatórios vazios não podem ser enviados como zero implícito.

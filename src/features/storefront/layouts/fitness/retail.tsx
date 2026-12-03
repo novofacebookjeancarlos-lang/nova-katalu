@@ -1,3 +1,4 @@
+import { quantityDraft,quantityValue } from "../../../../lib/numeric-input";
 import { MultiVariantPicker } from "../../shared/multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
 import {selectedFeedVariant} from "../../../google-feed/feed-format";
@@ -88,11 +89,12 @@ function RetailDetail({ product, pricing, demo, onAdd, onAddMany, phone, footer,
   const requested=useRouterState({select:s=>s.location.searchStr});
   const [choice, setChoice] = useState(() => selectedFeedVariant(requested,product.variants) ?? (product.variants.find(v => v.stock > 0) ?? product.variants[0])?.id);
   const [photo, setPhoto] = useState<string>();
-  const [quantity, setQuantity] = useState(1);
+  const [quantityInput,setQuantityInput]=useState("");
   const variant = product.variants.find(v => v.id === choice);
   const photos = [...new Set([...product.photos, ...product.variants.flatMap(v => v.photo ? [v.photo] : [])])];
   const active = photo || variant?.photo || photos[0];
   const stock = variant?.stock ?? 0;
+  const quantity=quantityValue(quantityInput,Math.min(stock,999));
   const contact = productInquiry(phone,slug,product,variant,!!pricing,quantity);
   const label = pricing?.addLabel || "Comprar";
   return <article className="fit-detail">
@@ -106,12 +108,12 @@ function RetailDetail({ product, pricing, demo, onAdd, onAddMany, phone, footer,
       <Ribbon product={product} pricing={pricing} />
       {(product.variants.length > 1 || variant?.label !== "Padrão") && !!product.variants.length && <fieldset className="fit-options"><legend>Sabor ou formato</legend>
         {product.variants.map(v => <button type="button" key={v.id} disabled={!v.stock} aria-pressed={v.id === choice}
-          onClick={() => { setChoice(v.id); setPhoto(undefined); setQuantity(1); }}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}</fieldset>}
+          onClick={() => { setChoice(v.id); setPhoto(undefined); setQuantityInput(""); }}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}</fieldset>}
       {onAdd && stock > 0 && <>
         <div className="fit-quantity"><span>Quantidade</span>
-          <button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantity(n => Math.max(1,n-1))}><Minus size={16}/></button>
-          <input aria-label="Quantidade" type="number" min={1} max={stock} value={quantity} onChange={e => setQuantity(Math.max(1,Math.min(stock, Math.floor(Number(e.target.value)||1))))} />
-          <button type="button" aria-label="Aumentar quantidade" disabled={quantity >= stock} onClick={() => setQuantity(n => Math.min(stock,n+1))}><Plus size={16}/></button>
+          <button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantityInput(String(Math.max(1,quantity-1)))}><Minus size={16}/></button>
+          <input aria-label="Quantidade" type="number" min={1} max={stock} placeholder="1" value={quantityInput} onChange={e=>setQuantityInput(quantityDraft(e.target.value,Math.min(stock,999),1))} />
+          <button type="button" aria-label="Aumentar quantidade" disabled={quantity >= Math.min(stock,999)} onClick={() => setQuantityInput(String(Math.min(stock,999,quantity+1)))}><Plus size={16}/></button>
         </div>
         <RippleButton type="button" className="fit-buy" onClick={() => variant && onAdd(variant.id,quantity)}>{label} <ShoppingCart size={24}/></RippleButton>
       </>}

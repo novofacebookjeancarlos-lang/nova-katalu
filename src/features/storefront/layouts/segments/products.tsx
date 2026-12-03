@@ -1,3 +1,4 @@
+import { quantityDraft,quantityValue } from "../../../../lib/numeric-input";
 import { MultiVariantPicker } from "../../shared/multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
 import {selectedFeedVariant} from "../../../google-feed/feed-format";
@@ -89,15 +90,16 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
   const requested=useRouterState({select:s=>s.location.searchStr});
   const [id,setId]=useState(()=>selectedFeedVariant(requested,product.variants) ?? (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
   const [photo,setPhoto]=useState<string>();
-  const [quantity,setQuantity]=useState(1);
+  const [quantityInput,setQuantityInput]=useState("");
   const variant=product.variants.find(v=>v.id===id);
   const stock=variant?.stock ?? 0;
+  const quantity=quantityValue(quantityInput,Math.min(stock,999));
   const photos=[...new Set([...product.photos,...product.variants.flatMap(v=>v.photo?[v.photo]:[])])];
   const active=photo || variant?.photo || photos[0];
   const fashion=segment==="colecoes";
   const axes=fashionAxes(product.variants);
   const chosen=axes?.rows.find(row=>row.variant.id===id)?.attrs??{};
-  const selectVariant=(next:string)=>{setId(next);setQuantity(1);setPhoto(undefined);};
+  const selectVariant=(next:string)=>{setId(next);setQuantityInput("");setPhoto(undefined);};
   const groupedOptions=axes && axes.keys.map(key=>{
     const preceding=axes.keys.slice(0,axes.keys.indexOf(key));
     const candidates=axes.rows.filter(row=>preceding.every(axis=>row.attrs[axis]===chosen[axis]));
@@ -128,12 +130,12 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
       {axes ? groupedOptions : (product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options">
         <legend>{segmentLabels[segment]}</legend>
         {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}
-          onClick={()=>{setId(v.id);setQuantity(1);setPhoto(undefined);}}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}
+          onClick={()=>{setId(v.id);setQuantityInput("");setPhoto(undefined);}}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}
       </fieldset>}
       {onAdd && <><div className="seg-qty"><span>Quantidade</span>
-        <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>setQuantity(v=>Math.max(1,v-1))}><Minus size={16}/></button>
-        <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" value={quantity} onChange={e=>setQuantity(Math.min(Math.max(1,stock),Math.max(1,Math.floor(Number(e.target.value)||1))))}/>
-        <button type="button" disabled={quantity>=stock} aria-label="Aumentar quantidade" onClick={()=>setQuantity(v=>Math.min(stock,v+1))}><Plus size={16}/></button>
+        <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>setQuantityInput(String(Math.max(1,quantity-1)))}><Minus size={16}/></button>
+        <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>setQuantityInput(quantityDraft(e.target.value,Math.min(stock,999),1))}/>
+        <button type="button" disabled={quantity>=Math.min(stock,999)} aria-label="Aumentar quantidade" onClick={()=>setQuantityInput(String(Math.min(stock,999,quantity+1)))}><Plus size={16}/></button>
       </div><div className={fashion?"fashion-purchase-actions":undefined}>
         {fashion && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
         <RippleButton className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
