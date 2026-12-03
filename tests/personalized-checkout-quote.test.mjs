@@ -15,9 +15,9 @@ test("servidor recalcula cotação e divide contratos sem criar cobrança",async
   assert.equal(result.headers.get("cache-control"),"no-store");
   const body=await result.json();
   assert.equal(body.previewOnly,true);
-  assert.equal(body.plan.monthly_cents,2390);
+  assert.equal(body.plan.monthly_cents,2890);
   assert.equal(body.video.monthly_cents,3480);
-  assert.equal(body.quote.total,5870);
+  assert.equal(body.quote.total,6370);
   assert.equal(body.plan.sales_mode,"storefront");
   assert.equal(body.video.max_views_per_cycle,10000);
   assert.equal(preparePersonalizedQuote(base).video,null);

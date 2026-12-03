@@ -31,28 +31,39 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js","dev","-
       await card.getByText("Loja virtual",{exact:true}).click();
       await card.locator("[data-plan-total]").getByText(/19,90/).waitFor();
       await card.getByText("151–500",{exact:true}).click();
-      await card.locator("[data-plan-total]").getByText(/22,90/).waitFor();
+      await card.locator("[data-plan-total]").getByText(/25,90/).waitFor();
       await card.getByText("6–10",{exact:true}).click();
-      await card.locator("[data-plan-total]").getByText(/23,90/).waitFor();
-      assert.match(await card.locator("[data-plan-total]").innerText(),/23,90/);
-      await card.getByRole("checkbox").check();
-      await card.locator("[data-plan-total]").getByText(/38,70/).waitFor();
-      assert.match(await card.locator("[data-plan-total]").innerText(),/38,70/);
+      await card.locator("[data-plan-total]").getByText(/28,90/).waitFor();
+      assert.match(await card.locator("[data-plan-total]").innerText(),/28,90/);
+      assert.equal(await card.getByRole("checkbox").count(),0);
+      assert.equal(await card.locator(".pb-fields").getByText(/R\$/).count(),0);
+      const title=page.getByRole("heading",{name:"Escolha como quer vender."});
+      const layout=await page.locator(".kl-plans").evaluate(section=>{
+        const heading=section.querySelector(".kl-section-intro").getBoundingClientRect();
+        const card=section.querySelector(".pb-card").getBoundingClientRect();
+        return {headingBottom:heading.bottom,cardTop:card.top};
+      });
+      assert.ok(layout.cardTop>=layout.headingBottom,"O título deve ficar acima do configurador");
+      assert.equal(await title.count(),1);
       await card.getByRole("button",{name:"Salvar simulação"}).click();
       await card.getByText("Simulação salva neste navegador.").waitFor();
       await page.reload();
       await page.locator('[data-plan-builder][data-ready="true"]').waitFor();
-      await card.locator("[data-plan-total]").getByText(/38,70/).waitFor();
-      assert.match(await card.locator("[data-plan-total]").innerText(),/38,70/);
+      await card.locator("[data-plan-total]").getByText(/28,90/).waitFor();
+      assert.match(await card.locator("[data-plan-total]").innerText(),/28,90/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       await page.addScriptTag({content:axe.source});
       const violations=await page.evaluate(async()=> (await axe.run("[data-plan-builder]")).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));
       assert.deepEqual(violations,[]);
       if(isolated){assert.equal(await card.getByRole("link",{name:"Continuar para cadastro"}).count(),0);}
       else{const href=await card.getByRole("link",{name:"Continuar para cadastro"}).getAttribute("href");
-      assert.match(href,/simulacao=loja\.500\.10\.10\.3000/);}
+      assert.match(href,/simulacao=loja\.500\.10\.0\.0/);}
       if(process.env.PLAN_SCREENSHOTS)await card.screenshot({path:process.env.PLAN_SCREENSHOTS+"/plan-builder-"+width+".png"});
       assert.equal(billingCalls,0);
+      await page.goto(base+(isolated?"/?simulador=1&":"/?")+"simulacao=loja.500.10.10.3000");
+      await page.locator('[data-plan-builder][data-ready="true"]').waitFor();
+      await card.locator("[data-plan-total]").getByText(/28,90/).waitFor();
+      assert.equal(await card.getByRole("checkbox").count(),0);
       await page.close();
     }
   }finally{await browser.close()}

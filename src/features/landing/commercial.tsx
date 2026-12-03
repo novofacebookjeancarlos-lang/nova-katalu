@@ -29,7 +29,7 @@ export function Plans() {
   const [isolatedPreview, setIsolatedPreview] = useState(false);
   useEffect(() => { setIsolatedPreview(isIsolatedPlanPreview(window.location.search)); }, []);
   const [guide,setGuide]=useState(false);
-  return <section className="kl-plan-band" id="planos"><div className="kl-container kl-section kl-plans">
+  return <section className="kl-plan-band" id="planos"><div className="kl-container kl-section kl-plans" data-builder={personalizedPreviewEnabled||isolatedPreview?true:undefined}>
     <div className="kl-section-intro" data-reveal><h2>Escolha como quer vender.</h2><p>Compare o catálogo com pedidos pelo WhatsApp e a modalidade de loja virtual.</p></div>
     {personalizedPreviewEnabled ? <PlanBuilderCard continueHref={signup}/> : isolatedPreview ? <PlanBuilderCard/> : <>
     <div className="kl-table-wrap" data-reveal>

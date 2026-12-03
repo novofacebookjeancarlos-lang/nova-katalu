@@ -56,7 +56,7 @@ export function AvailablePlans({ overview, changing, onChoose }: {
       <div><h2 id="available-plans-title">Planos para sua loja</h2>
         <p>Compare os recursos e escolha o que faz sentido para o seu negócio.</p></div>
     </div>
-    {personalizedPreviewEnabled && <PlanBuilderCard mode="upgrade" initialSelection={selectionForMode(overview.store?.mode === "storefront" ? "loja" : "catalogo")}/>}
+    {personalizedPreviewEnabled && <PlanBuilderCard mode={overview.subscription?.status==="active" && !!overview.store ? "upgrade" : "signup"} restore={false} initialSelection={selectionForMode(overview.store?.mode === "storefront" ? "loja" : "catalogo")}/>}
     {personalizedPreviewEnabled && <h3>Opções de contratação vigentes</h3>}
     <div className="my-plan-grid">
       {overview.plans.map(plan => {

@@ -8,7 +8,7 @@ test("seleção transportada entre subdomínios sem preço ou dados pessoais", (
   const url = new URL(previewHref("https://app.example.test/?area=acesso&modo=cadastro", selection));
   assert.equal(url.searchParams.get("modo"), "cadastro");
   assert.deepEqual(decodeSelection(url.searchParams.get("simulacao")), selection);
-  assert.equal(calculatePlan(selection).total, 5870);
+  assert.equal(calculatePlan(selection).total, 6370);
 });
 test("rejeita seleção adulterada e pacote incompleto", () => {
   for (const invalid of [null, {}, "catalogo.50.5.10.0", "loja.10001.5.0.0", "loja.50.31.0.0", "loja.50.5.0.0.1", "catalogo.50.5.0.0&total=1"]) assert.equal(decodeSelection(invalid), undefined);
@@ -25,6 +25,6 @@ test("rascunho expira e preço nunca é restaurado do armazenamento", () => {
   const raw=storePreview(defaultSelection,now);
   assert.deepEqual(restorePreview(raw,now+1),defaultSelection);
   assert.equal(restorePreview(raw,now+7*24*60*60*1000),undefined);
-  assert.equal(restorePreview(raw.replace("personalized-2026-12-03-v1","old"),now),undefined);
+  assert.equal(restorePreview(raw.replace("personalized-2026-12-03-v2","personalized-2026-12-03-v1"),now),undefined);
   assert.equal(restorePreview("invalid",now),undefined);
 });
