@@ -35,7 +35,9 @@ export async function googleFeedAccount(request:Request){
   const host=domain?.active===true?String(domain.host):shop.slug+".kataluu.com.br";
   if(request.method==="POST"){
    if(Number(request.headers.get("content-length"))>4000)return reply(413,{message:"Solicitação inválida."});
-   const input=schema.safeParse(await request.json().catch(()=>null));if(!input.success)return reply(400,{message:"Solicitação inválida."});
+   const reader=request.body?.getReader();if(!reader)return reply(400,{message:"Solicitação inválida."});
+   const chunks:Uint8Array[]=[];let bytes=0;for(;;){const part=await reader.read();if(part.done)break;bytes+=part.value.length;if(bytes>4000){await reader.cancel();return reply(413,{message:"Solicitação inválida."});}chunks.push(part.value);}
+   const input=schema.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));if(!input.success)return reply(400,{message:"Solicitação inválida."});
    const value=input.data;
    if(value.op==="disable"||value.op==="rotate"){
     if(!config)return reply(409,{message:"Feed ainda não criado."});
@@ -69,7 +71,7 @@ export async function googleFeedAccount(request:Request){
    }
    config=await read();
   }
-  const page=Math.max(0,Math.min(100,Number(new URL(request.url).searchParams.get("page"))||0));
+  const page=Math.floor(Math.max(0,Math.min(100,Number(new URL(request.url).searchParams.get("page"))||0)));
   const products=available?await db.from("products").select("id,name,variants(id,label,google_feed_variant_meta(*))").eq("store_id",shop.id).eq("visible",true).order("name").order("id").range(page*20,page*20+19):{data:[],error:null};
   if(products.error)throw products.error;
   return reply(200,{available,host,mode:shop.sales_mode,config:config?{...config,url:"https://kataluu.com.br/feed/google/"+config.token+".xml",tsvUrl:"https://kataluu.com.br/feed/google/"+config.token+".tsv",token:undefined}:null,products:products.data??[],page});

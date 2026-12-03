@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AlertCircle, CalendarDays, LockKeyhole } from "lucide-react";
 import { LoadingState } from "../../ui/vitrina/dashboard";
+import { GoogleFeedWorkspace } from "../google-feed/feed-workspace";
 import { BulkWorkspace } from "../bulk-ai/bulk-workspace";
 import { DomainSettings } from "../custom-domain/domain-settings";
 import { PixCheckout } from "./pix-checkout";
@@ -121,7 +122,8 @@ export function UpgradeScreen({db,kind}:{db:SupabaseClient;kind:UpgradeKind}) {
       {pix&&<PixCheckout key={pix.id+pix.expirationDate} payment={pix} planName={info.title} busy={busy} onRefresh={()=>void action("invoice")} onClose={()=>setPix(null)}/>}
       {kind==="domain"&&(summary.allowed||summary.status)&&<DomainSettings db={db}/>}
       {kind==="bulk_ai"&&<BulkWorkspace db={db}/>}
-      {kind!=="domain"&&kind!=="bulk_ai"&&summary.allowed&&<section className="card"><h2>Acesso autorizado</h2><p>O direito foi confirmado pelo servidor. A área operacional deste upgrade ainda está em implementação.</p></section>}
+      {kind==="google_feed"&&<GoogleFeedWorkspace db={db}/>}
+      {kind!=="domain"&&kind!=="bulk_ai"&&kind!=="google_feed"&&summary.allowed&&<section className="card"><h2>Acesso autorizado</h2><p>O direito foi confirmado pelo servidor. A área operacional deste upgrade ainda está em implementação.</p></section>}
     </>}
   </div>;
 }

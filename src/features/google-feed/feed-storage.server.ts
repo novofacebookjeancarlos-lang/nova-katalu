@@ -5,7 +5,7 @@ import {imageDimensions} from "./image-dimensions";
 
 export const feedEnabled=()=>process.env.KATALU_GOOGLE_FEED_ENABLED==="true";
 type Access={allowed:boolean;host:string;revision:number;token:string;verifiedHost:string|null;validUntil:string};
-type Manifest={revision:number;generatedAt:string;observedAt:string;validUntil:string;active:boolean;host:string;xml?:string;tsv?:string;count?:number};
+import {mayReplaceManifest,type Manifest} from "./manifest-policy";
 type Store=NonNullable<ReturnType<typeof mediaStore>>;
 const tokenPattern=/^[a-f0-9]{64}$/;
 const key=(token:string)=>"vitrina-google-feed/"+token+"/manifest.json";
@@ -17,11 +17,6 @@ async function manifest(storage:Store,token:string){
  return {value:await response.json() as Manifest,etag:response.headers.get("etag")!};
 }
 /** CAS plus revision ordering: an older generation cannot overwrite a newer publication or revocation. */
-export function mayReplaceManifest(previous:Manifest|null,next:Manifest){
- if(!previous)return true;
- if(previous.revision!==next.revision)return previous.revision<next.revision;
- return Date.parse(previous.observedAt)<=Date.parse(next.observedAt);
-}
 async function publishManifest(storage:Store,token:string,value:Manifest){
  for(let i=0;i<3;i++){
   const old=await manifest(storage,token);
@@ -43,8 +38,8 @@ export async function revokeFeedToken(token:string,revision:number){
 }
 export async function syncGoogleFeed(db:SupabaseClient,shop:string,force=false){
  if(!feedEnabled())return;
- const storage=mediaStore();if(!storage)throw Error("FEED_STORAGE");
  const initial=await access(db,shop);if(!initial)return;
+ const storage=mediaStore();if(!storage)throw Error("FEED_STORAGE");
  const observedAt=new Date().toISOString();
  const save=async(status:string,diagnostics?:object,published?:number)=>{
   const payload:Record<string,unknown>={status,last_synced_at:observedAt};
