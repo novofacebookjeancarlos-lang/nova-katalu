@@ -5,10 +5,12 @@ import { FileArchive, Upload } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { readBackup } from "../../lib/catalog-import/archive";
 import { uploadImage } from "../../lib/media";
+import { importAction, assertImportTime, type TemporaryUpload } from "../../lib/catalog-import/temporary-client";
 
 export function CatalogImport({ db, shop, refresh }: {
   db: SupabaseClient; shop: string; refresh: () => Promise<void>;
 }) {
+  const [temporary, setTemporary] = useState<TemporaryUpload>();
   const [filename, setFilename] = useState("");
   const [backup, setBackup] = useState<Awaited<ReturnType<typeof readBackup>>>();
   const [uploaded, setUploaded] = useState(new Map<string, string>());
@@ -25,10 +27,17 @@ export function CatalogImport({ db, shop, refresh }: {
     setFilename(file.name);
     setBackup(undefined);
     setUploaded(new Map());
+    let staged: TemporaryUpload | undefined;
     try {
       const { readBackup } = await import("../../lib/catalog-import/archive");
-      setBackup(await readBackup(file));
+      staged = await importAction(db, shop, "stage", undefined, file) as TemporaryUpload;
+      setTemporary(staged);
+      const parsed = await readBackup(file);
+      assertImportTime(staged);
+      setBackup(parsed);
     } catch (problem) {
+      if (staged) await importAction(db, shop, "fail", staged).catch(() => undefined);
+      setTemporary(undefined);
       setError(userErrorMessage(problem, "Não foi possível ler o arquivo. Confira se o backup está completo e tente novamente."));
     } finally {
       setBusy(false);
@@ -37,36 +46,43 @@ export function CatalogImport({ db, shop, refresh }: {
   }
 
   async function run() {
-    if (!backup || busy) return;
+    if (!backup || !temporary || busy) return;
     setBusy(true);
     setError("");
     try {
+      assertImportTime(temporary);
       const { data: previous, error: lookupError } = await db.from("catalog_imports")
         .select("digest").eq("store_id", shop).eq("digest", backup.digest).maybeSingle();
       if (lookupError) throw lookupError;
-      if (previous) { setProgress("Este arquivo já foi importado nesta loja."); return; }
+      if (previous) { await importAction(db, shop, "cancel", temporary); setTemporary(undefined); setBackup(undefined); setProgress("Este arquivo já foi importado nesta loja."); return; }
 
       const urls = new Map(uploaded);
       for (const [path, photo] of backup.photos) {
+        assertImportTime(temporary);
         if (urls.has(path)) continue;
         setProgress(`Enviando foto ${urls.size + 1} de ${backup.photos.size}…`);
         urls.set(path, await uploadImage(db, shop, "product", photo));
         setUploaded(new Map(urls));
       }
       setProgress("Gravando catálogo…");
-      const { data, error } = await db.rpc("import_catalog_backup_with_category_images", {
-        shop, backup_digest: backup.digest, category_names: backup.categories,
+      assertImportTime(temporary);
+      const result = await importAction(db, shop, "commit", temporary, JSON.stringify({
+        backup_digest: backup.digest, category_names: backup.categories,
         category_photos: backup.categoryPhotos.map(({ name, photo }) => ({ name, photo: urls.get(photo) })),
         products: backup.products.map(product => ({
           ...product, photos: product.photos.map(path => urls.get(path)),
           variants: product.variants.map(variant => ({ ...variant, photo: urls.get(variant.photo) ?? null })),
         })),
-      });
-      if (error) throw error;
-      setProgress(data ? `${backup.products.length} produtos importados.` : "Este arquivo já foi importado nesta loja.");
+      }));
+      setTemporary(undefined);
+      setProgress(result.imported ? `${backup.products.length} produtos importados.` : "Este arquivo já foi importado nesta loja.");
       setBackup(undefined);
       await refresh();
     } catch (problem) {
+      await importAction(db, shop, "fail", temporary).catch(() => undefined);
+      setTemporary(undefined);
+      setBackup(undefined);
+      setUploaded(new Map());
       setProgress("");
       setError(userErrorMessage(problem, "Não foi possível importar o backup. Confira o arquivo e tente novamente."));
     } finally {
@@ -105,7 +121,7 @@ export function CatalogImport({ db, shop, refresh }: {
         <ul className="vt-import-products">{backup.products.slice(0, 5).map((product, index) => <li key={index}>{product.name}</li>)}</ul>
         <p>Categorias com o mesmo nome serão reaproveitadas. Fotos existentes serão preservadas.</p>
         <div className="vt-actions">
-          <button type="button" className="vt-secondary" disabled={busy} onClick={() => { setBackup(undefined); setError(""); setProgress(""); }}>Trocar arquivo</button>
+          <button type="button" className="vt-secondary" disabled={busy} onClick={async () => { if (temporary) { setBusy(true); await importAction(db, shop, "cancel", temporary).catch(() => undefined); setBusy(false); } setTemporary(undefined); setBackup(undefined); setError(""); setProgress(""); }}>Trocar arquivo</button>
           <button type="button" disabled={busy} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar catálogo</button>
         </div>
       </>}
