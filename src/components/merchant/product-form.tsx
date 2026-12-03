@@ -8,6 +8,7 @@ import { useState, useLayoutEffect, useRef, type FormEvent } from "react";
 import { ArrowLeft, Camera, ClipboardList, Eye, Layers, Tag, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MediaField } from "../media-field";
+import { MerchantProductVideos } from "../../features/platform-subscription/personalized-pricing/merchant-video-panel";
 import { VariantEditor } from "../variant-editor";
 import type { Category, MerchantProduct } from "./types";
 import { productSections, useProductDraft } from "./product-draft";
@@ -155,6 +156,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         {photos.length < 100 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={100 - photos.length} onUploadChange={updateUploads}
           onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])].slice(0, 100))} /></div>}
         </div>
+        {import.meta.env.VITE_PERSONALIZED_VIDEO_UI === "true" && (product && !copying ? <MerchantProductVideos db={db} productId={product.id} onBusy={updateUploads}/> : <p>Salve o produto para adicionar vídeos curtos.</p>)}
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
         <legend>Preços</legend>
