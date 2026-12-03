@@ -7,8 +7,7 @@ concurrency:
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -78,4 +77,4 @@ jobs:
             zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
             git /repo --redact=100 --verbose
 
-# CI valida e guarda evidências; somente release-production.yml publica Workers.
+# Pull requests e o release reutilizam as mesmas verificações; apenas release-production.yml publica Workers.

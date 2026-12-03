@@ -19,7 +19,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  homologar:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirmacao == 'PUBLICAR-NOVA-KATALU') }}
+    uses: ./.github/workflows/quality.yml
   publicar:
+    needs: homologar
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirmacao == 'PUBLICAR-NOVA-KATALU') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
