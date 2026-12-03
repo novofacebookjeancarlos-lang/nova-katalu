@@ -186,14 +186,14 @@ function MerchantPlan() {
   async function confirmTrial(selection:PlanSelection,upgrade:boolean){
     if(!overview?.store||busy)return false;
     setBusy(true);setError(false);setMessage("");
-    try{const quote=calculatePlan(selection),res=await authorized("/api/billing/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:overview.store.slug,action:upgrade?"upgradeTrial":"startTrial",selection:encodeSelection(selection),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,confirmed:true})});
-      if(!res.ok)throw Error();await reload(true);setMessage(upgrade?"Upgrade confirmado.":"Cortesia ativada. Você já pode acessar seu painel.");return true;
+    try{const quote=calculatePlan(selection),res=await authorized("/api/billing/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:overview.store.slug,action:upgrade?"upgradeTrial":overview.personalized?.trialAvailable?"startTrial":"selectPlan",selection:encodeSelection(selection),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,confirmed:true})});
+      if(!res.ok)throw Error();await reload(true);setMessage(upgrade?"Upgrade confirmado.":overview.personalized?.trialAvailable?"Cortesia ativada. Você já pode acessar seu painel.":"Plano selecionado. Continue para pagamento.");return true;
     }catch{setError(true);setMessage("Não foi possível confirmar a escolha. Confira sua assinatura e tente novamente.");return false;}finally{setBusy(false);}
   }
   const unified=!!overview?.personalized;
   const selected = overview?.plans.find(plan => plan.id === overview.store?.mode);
   const canStart = !!overview?.store && overview.store.onboardingStep >= 6 &&
-    (selected?.available||!!overview.personalized?.terms) && canChoosePlan(overview) && !overview.personalized?.trial?.active && !overview.personalized?.trialAvailable;
+    (overview.personalized?.terms ? !overview.subscription?.hasProvider && !overview.personalized.trial?.active && !overview.personalized.trial?.revoked : !overview.personalized?.canSelect && !!selected?.available && canChoosePlan(overview)) && !overview.personalized?.trialAvailable;
   return <RemoteSettingsShell title="Meu plano"
     subtitle="Consulte sua assinatura, as mensalidades e as opções disponíveis para sua loja.">
     <div className="my-plan-page">

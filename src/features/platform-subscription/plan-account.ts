@@ -24,7 +24,7 @@ export type BillingOverview = {
   charges: ChargeSummary[];
   plans: PlanOption[];
   sandbox: boolean;
-  personalized?:{terms:{mode:PlanId;products:number;photos:number;monthlyCents:number}|null;trial:{endsAt:string;firstDueOn:string;active:boolean;revoked:boolean}|null;trialAvailable:boolean;usage:{products:number;photos:number}|null};
+  personalized?:{terms:{mode:PlanId;products:number;photos:number;monthlyCents:number}|null;trial:{endsAt:string;firstDueOn:string;active:boolean;revoked:boolean}|null;trialAvailable:boolean;canSelect:boolean;usage:{products:number;photos:number}|null};
 };
 export function formatBillingMoney(cents: number | null): string {
   if (cents == null) return "Em definição";

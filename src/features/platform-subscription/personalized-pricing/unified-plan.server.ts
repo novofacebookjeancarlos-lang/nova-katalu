@@ -19,7 +19,7 @@ export async function unifiedPlanSummary(db:SupabaseClient,shop:string,actorCrea
     terms={mode:data.sales_mode,products:data.max_products,photos:data.max_photos_per_product,monthlyCents:data.monthly_cents};
   }
   return {terms,trial:trial.data?{endsAt:trial.data.ends_at,firstDueOn:trial.data.first_due_on,active:!trial.data.revoked_at&&Date.parse(trial.data.ends_at)>Date.now(),revoked:!!trial.data.revoked_at}:null,
-    trialAvailable:!terms&&canStart&&!!campaign.data?.enabled&&Date.parse(actorCreated)>=Date.parse(campaign.data.eligible_from),
+    canSelect:!terms&&canStart,trialAvailable:!terms&&canStart&&!!campaign.data?.enabled&&Date.parse(actorCreated)>=Date.parse(campaign.data.eligible_from),
     usage:usage.data?.initialized_at?{products:usage.data.product_count,photos:photos.data?.[0]?.photo_count??0}:null};
 }
 export async function confirmTrial(db:SupabaseClient,shop:string,actor:string,body:Record<string,unknown>){
@@ -28,7 +28,13 @@ export async function confirmTrial(db:SupabaseClient,shop:string,actor:string,bo
   if(!selection||selection.videoHospedagem!==undefined)return null;
   const {quote,plan}=preparePersonalizedQuote(selection);
   if(body.expectedTotalCents!==quote.total||body.priceVersion!==quote.priceTableVersion)return null;
-  const {data,error}=await db.rpc(body.action==="upgradeTrial"?"upgrade_personalized_trial":"start_personalized_trial",{shop,actor,quote:plan});
+  if(body.action==="selectPlan"){
+    const {data:campaign,error}=await db.from("personalized_trial_campaign").select("enabled,eligible_from").eq("singleton",true).single();
+    if(error||!campaign)throw Error("Campanha indisponível.");
+    const {data:user,error:userError}=await db.auth.admin.getUserById(actor);
+    if(userError||!user.user||(campaign.enabled&&Date.parse(user.user.created_at)>=Date.parse(campaign.eligible_from)))throw Error("Use a cortesia disponível.");
+  }
+  const {data,error}=await db.rpc(body.action==="upgradeTrial"?"upgrade_personalized_trial":body.action==="selectPlan"?"reserve_personalized_initial":"start_personalized_trial",{shop,actor,quote:plan});
   if(error)throw Error("Não foi possível confirmar a cortesia.");
   return data;
 }

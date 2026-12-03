@@ -10,6 +10,7 @@ import "./public-plans.css";
 export function PublicPlans({ domain }: { domain: string }) {
   const [plans, setPlans] = useState<PlanOption[]>();
   const [failed, setFailed] = useState(false);
+  const [commercial,setCommercial]=useState(false),[trial,setTrial]=useState(false);
   const app = `https://app.${domain}/`;
 
   useEffect(() => {
@@ -20,7 +21,8 @@ export function PublicPlans({ domain }: { domain: string }) {
         signal: controller.signal, credentials: "omit",
       });
       if (!response.ok) throw new Error("Planos indisponíveis.");
-      const result = await response.json() as { plans: PlanOption[] };
+      const result = await response.json() as { plans: PlanOption[];personalized?:boolean;trialAvailable?:boolean };
+      setCommercial(result.personalized===true);setTrial(result.trialAvailable===true);
       setPlans(result.plans);
     })().catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
@@ -34,7 +36,8 @@ export function PublicPlans({ domain }: { domain: string }) {
     <div className="public-plans-content">
       <h1>Escolha seu plano</h1>
       <p>Crie sua conta, configure sua vitrine e conclua a assinatura no painel.</p>
-      {personalizedPreviewEnabled ? <PlanBuilderCard continueHref={`${app}?area=acesso&modo=cadastro`}/> : failed ? <p role="alert">Não foi possível carregar os planos. Atualize a página para tentar novamente.</p>
+      {trial&&<p>30 dias grátis para novos clientes, sem pagamento inicial.</p>}
+      {personalizedPreviewEnabled||commercial ? <PlanBuilderCard continueHref={`${app}?area=acesso&modo=cadastro`}/> : failed ? <p role="alert">Não foi possível carregar os planos. Atualize a página para tentar novamente.</p>
         : !plans ? <p role="status">Carregando planos…</p>
         : <div className="my-plan-grid">
           {plans.map(plan => <article className="my-plan-option" key={plan.id}>

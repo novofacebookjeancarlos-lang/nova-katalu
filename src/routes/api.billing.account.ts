@@ -49,7 +49,9 @@ export const Route = createFileRoute("/api/billing/account")({
     if (new URL(request.url).searchParams.get("domain") === "1") return domainAccount(request);
     if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
     if (new URL(request.url).searchParams.has("personalizedQuote")) return personalizedQuoteResponse(request,process.env.ENABLE_PERSONALIZED_PLAN_QUOTE==="true");
-    if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
+    if (new URL(request.url).searchParams.get("plans") === "1") {
+      try{const {data,error}=await adminDb().from("personalized_trial_campaign").select("enabled").eq("singleton",true).single();if(error)throw error;return reply(200,{plans:plans(),personalized:true,trialAvailable:!!data?.enabled});}catch{return reply(503,{message:"Planos indisponíveis."});}
+    }
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) return reply(401, { message: "Entre na sua conta." });
     try {

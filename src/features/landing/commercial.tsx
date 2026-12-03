@@ -27,11 +27,13 @@ const questions = [
 export function Plans() {
   const [expanded, setExpanded] = useState(false);
   const [isolatedPreview, setIsolatedPreview] = useState(false);
+  const [commercial,setCommercial]=useState(false),[trial,setTrial]=useState(false);
+  useEffect(()=>{const c=new AbortController();fetch("/api/billing/account?plans=1",{signal:c.signal}).then(r=>r.ok?r.json():null).then(x=>{setCommercial(x?.personalized===true);setTrial(x?.trialAvailable===true);}).catch(()=>{});return()=>c.abort();},[]);
   useEffect(() => { setIsolatedPreview(isIsolatedPlanPreview(window.location.search)); }, []);
   const [guide,setGuide]=useState(false);
-  return <section className="kl-plan-band" id="planos"><div className="kl-container kl-section kl-plans" data-builder={personalizedPreviewEnabled||isolatedPreview?true:undefined}>
+  return <section className="kl-plan-band" id="planos"><div className="kl-container kl-section kl-plans" data-builder={personalizedPreviewEnabled||commercial||isolatedPreview?true:undefined}>
     <div className="kl-section-intro" data-reveal><h2>Escolha como quer vender.</h2><p>Compare o catálogo com pedidos pelo WhatsApp e a modalidade de loja virtual.</p></div>
-    {personalizedPreviewEnabled ? <PlanBuilderCard continueHref={signup}/> : isolatedPreview ? <PlanBuilderCard/> : <>
+    {personalizedPreviewEnabled||commercial ? <>{trial&&<p>30 dias grátis para novos clientes. Sem pagamento inicial.</p>}<PlanBuilderCard continueHref={signup}/></> : isolatedPreview ? <PlanBuilderCard/> : <>
     <div className="kl-table-wrap" data-reveal>
       <table>
         <caption className="sr-only">Comparação entre catálogo público e loja virtual</caption>

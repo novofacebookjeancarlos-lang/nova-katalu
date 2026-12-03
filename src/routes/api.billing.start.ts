@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/billing/start")({
       if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
       if (shop.suspended_at) return respond(409,"Loja suspensa.");
       if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
-      if(body.action==="startTrial"||body.action==="upgradeTrial"){
+      if(body.action==="startTrial"||body.action==="upgradeTrial"||body.action==="selectPlan"){
         try{const trial=await confirmTrial(db,shop.id,session.user.id,body);return trial?Response.json({trial},{headers:{"Cache-Control":"no-store"}}):respond(400,"Seleção ou valor inválido.");}catch{return respond(409,"Cortesia indisponível ou alteração não permitida.");}
       }
       if(typeof billingName!=="string"||typeof cpfCnpj!=="string")return respond(400,"Informe os dados de faturamento.");
@@ -44,12 +44,17 @@ export const Route = createFileRoute("/api/billing/start")({
       if(termsError)throw termsError;
       let cents: number;
       try {
-        if(terms&&contract){
+        if(terms&&contract&&!contract.provider_id){
           const {data,error}=await db.rpc("prepare_personalized_trial_conversion",{shop:shop.id,actor:session.user.id,expected_cents:contract.monthly_cents});
           if(error||data!==contract.id)return respond(409,"A cortesia ainda está vigente ou a assinatura requer conciliação.");
           cents=contract.monthly_cents;
         }else if(contract?.provider_id)cents=contract.monthly_cents;
-        else cents = amountForSalesMode(shop.sales_mode);
+        else {
+          const {data:campaign,error}=await db.from("personalized_trial_campaign").select("enabled,eligible_from").eq("singleton",true).single();
+          if(error)throw error;
+          if(campaign&&Date.parse(session.user.created_at)>=Date.parse(campaign.eligible_from))return respond(409,"Escolha seu plano personalizado antes de pagar.");
+          cents = amountForSalesMode(shop.sales_mode);
+        }
       } catch (cause) {
         return respond(409, cause instanceof Error ? cause.message : "Plano indisponível.");
       }

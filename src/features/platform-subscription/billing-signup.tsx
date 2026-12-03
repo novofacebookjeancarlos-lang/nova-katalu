@@ -13,7 +13,7 @@ export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
     <div className="my-plan-section-heading">
       <div>
         <h2 id="plan-activate-title">Ative sua assinatura mensal</h2>
-        <p>Depois da confirmação do pagamento, o catálogo poderá ser publicado.</p>
+        <p>Depois da confirmação do pagamento, o acesso ao plano contratado será liberado.</p>
       </div>
     </div>
     {!show ? <button type="button" className="my-plan-primary" onClick={() => setShow(true)}>
