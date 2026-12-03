@@ -9,6 +9,7 @@ type RecordRow={order_id:string;store_id:string;provider_id:string|null;provider
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
 const result=(data:object)=>Response.json(data,{headers:{"Cache-Control":"no-store"}});
 const summary=(row:RecordRow|null)=>row?{status:row.status,pendingAction:row.pending_action,priceCents:row.price_cents,tracking:row.tracking,providerStatus:row.provider_status}:null;
+const shipmentPaths={cancel:"shipment/cancel"} as const;
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 async function meRequest(token:string,path:string,body?:object){
  const userAgent=process.env.ME_USER_AGENT;if(!userAgent||!userAgent.includes("@"))throw new Error("Contato técnico indisponível.");
@@ -81,7 +82,7 @@ export async function shipmentHandler(request:Request){
    // The action marker is also a compare-and-set fence against concurrent operations.
    let update=db.from("storefront_shipments").update({status,provider_status:typeof current.status==="string"?current.status.slice(0,80):null,
      tracking:typeof current.tracking==="string"?current.tracking.slice(0,100):null,
-     price_cents:readPrice(current.price)??row!.price_cents,pending_action:pending,updated_at:new Date().toISOString()}).eq("order_id",order.id).eq("store_id",input.shop);
+     price_cents:readPrice(current.price)??row!.price_cents,pending_action:pending,updated_at:new Date().toISOString()}).eq("order_id",input.orderId).eq("store_id",input.shop);
    update=row!.pending_action?update.eq("pending_action",row!.pending_action):update.is("pending_action",null);
    const {data,error}=await update.select("*").maybeSingle();
    if(error||!data)throw new Error("A situação do envio mudou. Atualize.");
@@ -98,13 +99,17 @@ export async function shipmentHandler(request:Request){
     input.action==="generate"?row.status==="paid":
     input.action==="cancel"?["cart","paid","generated"].includes(row.status):false;
   if(!allowed)return reply(409,"A situação ou o valor do envio mudou. Atualize antes de continuar.");
+  if(input.action==="buy"){
+   const cart=await meRequest(access,"cart/"+row.provider_id);
+   if(cart?.id!==row.provider_id||readPrice(cart.price)!==input.expectedPriceCents)return reply(409,"O valor da etiqueta mudou. Atualize antes de comprar.");
+  }
   const {data:claimed,error:claimError}=await db.from("storefront_shipments").update({pending_action:input.action,updated_at:new Date().toISOString()})
    .eq("order_id",order.id).eq("store_id",input.shop).eq("status",row.status).is("pending_action",null).select("order_id").maybeSingle();
   if(claimError||!claimed)return reply(409,"Outra operação está em andamento.");
   row.pending_action=input.action;
   if(input.action==="buy")await meRequest(access,"shipment/checkout",{orders:[row.provider_id]});
   if(input.action==="generate")await meRequest(access,"shipment/generate",{orders:[row.provider_id]});
-  if(input.action==="cancel")await meRequest(access,"shipment/cancel",{order:{id:row.provider_id,reason_id:2,description:input.reason}});
+  if(input.action==="cancel")await meRequest(access,shipmentPaths.cancel,{order:{id:row.provider_id,reason_id:2,description:input.reason}});
   return result({shipment:summary(await synchronize())});
  }catch{return reply(502,"Não foi possível confirmar a operação. Atualize a situação antes de repetir.");}
 }

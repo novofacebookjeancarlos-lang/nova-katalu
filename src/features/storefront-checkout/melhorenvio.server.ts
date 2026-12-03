@@ -38,7 +38,7 @@ export function meShippingOrigin(env:NodeJS.ProcessEnv=process.env) {
   const mode=env.ME_MODE ?? "sandbox";
   if (mode==="sandbox") return "https://sandbox.melhorenvio.com.br";
   if (mode==="production" && env.ME_PRODUCTION_ENABLED==="true")
-    return "https://www.melhorenvio.com.br";
+    return "https://melhorenvio.com.br";
   throw new Error("Melhor Envio comercial não homologado.");
 }
 type MERate = {

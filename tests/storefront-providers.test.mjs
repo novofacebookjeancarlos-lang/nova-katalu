@@ -83,3 +83,21 @@ test("Mercado Pago: desconto e frete correspondem ao total aprovado",()=>{
   assert.equal(p.items.reduce((a,b)=>a+b.unit_price*b.quantity,0)+p.shipments.cost,108);
   assert.throws(()=>preferencePayload({...order,discount_cents:1000,total_cents:11800},"https://example.test"),/divergente/);
 });
+
+test("Melhor Envio: volumes de cotação e dados fiscais estritos",async()=>{
+ const {parseShipmentVolumes}=await import("../src/features/storefront-checkout/melhorenvio.server.ts");
+ const {shipmentRequest,providerShipmentState,confirmedAction,privatePrintUrl}=await import("../src/features/shipping/contracts.ts");
+ assert.deepEqual(parseShipmentVolumes([{dimensions:{height:12,width:18,length:30},weight:"0.3"}]),[{height:12,width:18,length:30,weight:.3}]);
+ assert.deepEqual(parseShipmentVolumes([{dimensions:{height:0,width:18,length:30},weight:"0.3"}]),[]);
+ assert.equal(providerShipmentState({status:"pending"}),"cart");
+ assert.equal(providerShipmentState({status:"released",paid_at:"2026-12-01"}),"paid");
+ assert.equal(providerShipmentState({status:"released",generated_at:"2026-12-01"}),"generated");
+ assert.equal(confirmedAction("buy","cart"),false);assert.equal(confirmedAction("buy","paid"),true);
+ assert.equal(confirmedAction("cancel","generated"),false);assert.equal(confirmedAction("cancel","cancelled"),true);
+ assert.throws(()=>privatePrintUrl("https://other.example.test/label"),/inválido/);
+ assert.equal(privatePrintUrl("https://sandbox.melhorenvio.com.br/label"),"https://sandbox.melhorenvio.com.br/label");
+ const base={shop:order.store_id,orderId:order.id};
+ assert.equal(shipmentRequest.safeParse({...base,action:"buy",expectedPriceCents:1}).success,true);
+ assert.equal(shipmentRequest.safeParse({...base,action:"buy",expectedPriceCents:-1}).success,false);
+ assert.equal(shipmentRequest.safeParse({...base,action:"create",sender:{},recipientDocument:"1",invoiceKey:"1"}).success,false);
+});

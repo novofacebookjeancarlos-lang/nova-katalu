@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { stateDigest, seal, unseal, type CommerceProvider } from "../features/commerce/oauth-crypto.server";
-import { exchangeAuthorizationCode, providerConfig, providerEnvironment } from "../features/commerce/oauth-providers.server";
+import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifiedProviderUserId } from "../features/commerce/oauth-providers.server";
 
 const back = (request: Request, successful = false) => new Response(null, {
   status: 303,
@@ -48,6 +48,7 @@ export const Route = createFileRoute("/api/integrations/callback")({
       if (claimError || !claimed) return back(request);
       const verifier = unseal(attempt.encrypted_verifier, attempt.store_id, provider);
       const response = await exchangeAuthorizationCode(provider, code, verifier);
+      const accountId = await verifiedProviderUserId(provider,response);
       const expiresAt = new Date(Date.now() + response.expires_in * 1000).toISOString();
       const { error: saveError } = await db.from("commerce_connections").upsert({
         store_id: attempt.store_id,
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/api/integrations/callback")({
         encrypted_access: seal(response.access_token, attempt.store_id, provider),
         encrypted_refresh: seal(response.refresh_token, attempt.store_id, provider),
         expires_at: expiresAt,
-        provider_user_id: response.user_id == null ? null : String(response.user_id),
+        provider_user_id: accountId,
         connected_at: new Date().toISOString(),
         refresh_started_at: null,
       }, { onConflict: "store_id,provider" });
