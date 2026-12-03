@@ -16,8 +16,12 @@ function SectionLink({id,section,previewHref,onClick}:{id:Section;section:Sectio
 function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Section;ready?:boolean;previewHref:string;mode:SalesMode;onClick?:()=>void}){
  const prefix=useId();
  const selected=groupFor(section);
- const [open,setOpen]=useState<string[]>(()=>["operacao","geral",mode==="catalog"?"catalogo":"loja",...(selected?[selected]:[])]);
- useEffect(()=>{if(selected)setOpen(current=>current.includes(selected)?current:[...current,selected]);},[selected]);
+ // Start the overview with every group collapsed. A direct section link reveals only its own group.
+ const [open,setOpen]=useState<string[]>(()=>selected?[selected]:[]);
+ useEffect(()=>{
+   if(section==="visao-geral")setOpen(current=>current.length?[]:current);
+   else if(selected)setOpen(current=>current.includes(selected)?current:[...current,selected]);
+ },[section,selected]);
  const toggle=(id:string)=>setOpen(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
  return <nav aria-label="Operação da loja" className="merchant-topic-nav">
  <div className="ka-group merchant-nav-group"><span className="ka-label merchant-nav-label">Início</span><SectionLink id="visao-geral" section={section} previewHref={previewHref} onClick={onClick}/>{ready&&<SectionLink id="ia" section={section} previewHref={previewHref} onClick={onClick}/>}</div>

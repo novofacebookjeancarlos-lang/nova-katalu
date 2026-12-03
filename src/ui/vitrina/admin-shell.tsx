@@ -26,7 +26,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  {<Dialog.Root open={mobile} onOpenChange={setMobile}>
    <Dialog.Portal>
      <Dialog.Overlay className="ka-menu-backdrop" />
-     <Dialog.Content className="ka-merchant-menu" onCloseAutoFocus={event=>{event.preventDefault();menu.current?.focus();}}>
+     <Dialog.Content className="ka-merchant-menu" data-kind={kind} onCloseAutoFocus={event=>{event.preventDefault();menu.current?.focus();}}>
        <div className="ka-menu-heading">
          <Dialog.Title>{kind==="control"?"Navegação administrativa":"Navegação da loja"}</Dialog.Title>
          <Dialog.Close aria-label="Fechar menu"><X aria-hidden="true" size={19}/></Dialog.Close>
