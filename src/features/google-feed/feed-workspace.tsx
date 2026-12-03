@@ -1,0 +1,74 @@
+import {useCallback,useEffect,useState} from "react";
+import type {SupabaseClient} from "@supabase/supabase-js";
+import {Copy,RefreshCw,ExternalLink} from "lucide-react";
+import {aiToken} from "../merchant-ai/client";
+import type {VariantMeta} from "./feed-format";
+import "./feed-workspace.css";
+type Product={id:string;name:string;variants:{id:string;label:string;google_feed_variant_meta:VariantMeta|null|VariantMeta[]}[]};
+type Config={enabled:boolean;verified_host:string|null;revision:number;published_revision:number|null;last_generated_at:string|null;status:string;url:string;tsvUrl:string;diagnostics:{count?:number;invalid?:number;remaining?:number;message?:string;issues?:{variantId:string;product:string;reason:string}[]}};
+type State={available:boolean;host:string;mode:string;config:Config|null;products:Product[];page:number};
+const states:Record<string,string>={pending:"Aguardando geração",ready:"Arquivo gerado",blocked:"Acesso ou checkout indisponível",verify_host:"Confirme o domínio no Merchant Center",checking_images:"Validando imagens",invalid:"Dados inválidos",disabled:"Desativado"};
+function VariantEditor({variant,save,busy}:{variant:Product["variants"][number];save:(body:object)=>Promise<boolean>;busy:boolean}){
+ const m=Array.isArray(variant.google_feed_variant_meta)?variant.google_feed_variant_meta[0]:variant.google_feed_variant_meta;
+ const [brand,setBrand]=useState(m?.brand??""),[gtin,setGtin]=useState(m?.gtin??""),[mpn,setMpn]=useState(m?.mpn??"");
+ const [exists,setExists]=useState(m?.identifier_exists??true),[condition,setCondition]=useState(m?.condition??"new");
+ const [category,setCategory]=useState(m?.google_category??""),[gender,setGender]=useState(m?.gender??""),[age,setAge]=useState(m?.age_group??"");
+ return <details className="google-variant"><summary>{variant.label} · {m?"Identificadores registrados":"Pendente"}</summary>
+ <form onSubmit={e=>{e.preventDefault();void save({op:"metadata",variant:variant.id,brand:exists?brand:"",gtin:exists?gtin:"",mpn:exists?mpn:"",identifierExists:exists,condition,googleCategory:category,gender,ageGroup:age});}}>
+  <label><input type="checkbox" checked={!exists} onChange={e=>setExists(!e.target.checked)}/> Produto não possui marca, GTIN ou MPN atribuídos pelo fabricante.</label>
+  <div className="form-grid"><label>Marca<input disabled={!exists} value={brand} maxLength={70} onChange={e=>setBrand(e.target.value)}/></label>
+  <label>GTIN / EAN<input disabled={!exists} value={gtin} inputMode="numeric" maxLength={14} onChange={e=>setGtin(e.target.value)}/></label>
+  <label>MPN (código do fabricante)<input disabled={!exists} value={mpn} maxLength={70} onChange={e=>setMpn(e.target.value)}/></label>
+  <label>Condição<select value={condition} onChange={e=>setCondition(e.target.value as VariantMeta["condition"])}><option value="new">Novo</option><option value="used">Usado</option><option value="refurbished">Recondicionado</option></select></label>
+  <label>Categoria Google (ID)<input value={category} onChange={e=>setCategory(e.target.value)} maxLength={200}/></label>
+  <label>Gênero<select value={gender} onChange={e=>setGender(e.target.value)}><option value="">Não se aplica</option><option value="male">Masculino</option><option value="female">Feminino</option><option value="unisex">Unissex</option></select></label>
+  <label>Faixa etária<select value={age} onChange={e=>setAge(e.target.value)}><option value="">Não se aplica</option><option value="newborn">Recém-nascido</option><option value="infant">Bebê</option><option value="toddler">Primeira infância</option><option value="kids">Infantil</option><option value="adult">Adulto</option></select></label></div>
+  <button type="submit" className="kat-outline" disabled={busy}>Salvar dados da variação</button>
+ </form></details>;
+}
+export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
+ const [state,setState]=useState<State|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[failed,setFailed]=useState(false),[confirmed,setConfirmed]=useState(false),[change,setChange]=useState<"rotate"|"disable"|null>(null);
+ const call=useCallback(async(body?:object,page=0)=>{
+  const res=await fetch("/api/billing/account?google_feed=1&page="+page,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+await aiToken(db),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+  const result=await res.json();if(!res.ok)throw Error(result.message||"Não foi possível consultar o feed.");return result as State;
+ },[db]);
+ const load=useCallback(async(page=0)=>{setBusy(true);setFailed(false);try{setState(await call(undefined,page));}catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Consulta indisponível.");}finally{setBusy(false);}},[call]);
+ useEffect(()=>{void load();},[load]);
+ async function action(body:object){if(busy)return false;setBusy(true);setFailed(false);setMessage("");
+  try{setState(await call(body,state?.page??0));setMessage("Configuração atualizada.");setConfirmed(false);setChange(null);return true;}
+  catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Operação indisponível.");return false;}finally{setBusy(false);}
+ }
+ async function copy(value:string){try{await navigator.clipboard.writeText(value);setMessage("URL copiada.");setFailed(false);}catch{setMessage("Selecione a URL e copie manualmente.");setFailed(true);}}
+ const c=state?.config;
+ return <section className="card google-feed"><header><h2>Fonte de produtos do Google</h2><p>Gere um arquivo de produtos por variação para importar no Merchant Center. Não cria anúncios nem garante aprovação.</p></header>
+ {message&&<p role={failed?"alert":"status"}>{message}</p>}
+ {!state?<button className="kat-outline" disabled={busy} onClick={()=>void load()}>Consultar configuração</button>:<>
+  {!state.available&&<p>Upgrade ainda não habilitado para esta loja.</p>}
+  {state.mode!=="storefront"&&<p>Este piloto exige loja virtual com checkout online. O catálogo exclusivamente por WhatsApp não está habilitado.</p>}
+  <div className="google-feed-address"><h3>Endereço da loja</h3><p>https://{state.host}</p><p>Confirme e reivindique este endereço no Merchant Center. A Katálu registra sua confirmação, mas não verifica a conta Google automaticamente.</p>
+   <a href="https://merchants.google.com/" target="_blank" rel="noopener noreferrer">Abrir Merchant Center <ExternalLink size={14}/></a>
+   {state.available&&state.mode==="storefront"&&(!c?.enabled||c.verified_host!==state.host)&&<>
+    <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Confirmei a propriedade do endereço no Merchant Center.</label>
+    <button className="button" type="button" disabled={busy||!confirmed} onClick={()=>void action({op:"enable",host:state.host,confirmed:true})}>Habilitar fonte de produtos</button></>}
+  </div>
+  {c&&<section className="google-feed-address"><h3>Situação do arquivo</h3><p role="status">{states[c.status]??c.status}{c.revision!==c.published_revision?" · Há alterações para publicar":""}</p>
+   {c.last_generated_at&&<p>Última geração: {new Date(c.last_generated_at).toLocaleString("pt-BR")}</p>}
+   {c.diagnostics.count!==undefined&&<p>{c.diagnostics.count} variações exportadas · {c.diagnostics.invalid??0} pendências</p>}
+   {c.diagnostics.remaining!==undefined&&<p>{c.diagnostics.remaining} imagens aguardando verificação.</p>}
+   {c.diagnostics.message&&<p>{c.diagnostics.message}</p>}
+   {c.enabled&&<><label>URL XML<input readOnly value={c.url}/></label><button className="kat-outline" type="button" onClick={()=>void copy(c.url)}><Copy size={16}/> Copiar XML</button>
+    <label>URL TSV<input readOnly value={c.tsvUrl}/></label><button className="kat-outline" type="button" onClick={()=>void copy(c.tsvUrl)}><Copy size={16}/> Copiar TSV</button>
+    <p>Use a URL XML em fontes de dados por arquivo, com atualização diária, idioma português e país Brasil. Configure frete e devoluções no Google. A URL funciona como chave de acesso ao catálogo público; não divulgue sem necessidade.</p>
+    <div className="row"><button className="button" type="button" disabled={busy||!state.available} onClick={()=>void action({op:"refresh"})}><RefreshCw size={16}/> Atualizar arquivo</button><button className="kat-outline" type="button" disabled={busy} onClick={()=>setChange("rotate")}>Trocar URL</button><button className="kat-outline" type="button" disabled={busy} onClick={()=>setChange("disable")}>Desativar feed</button></div>
+   </>}
+   {change&&<div><p>{change==="rotate"?"A URL anterior será revogada. Atualize a fonte no Google.":"O arquivo deixará de ser disponibilizado. A remoção no Google depende do processamento do Merchant Center."}</p><button type="button" className="kat-outline" disabled={busy} onClick={()=>void action({op:change,confirmed:true})}>Confirmar</button><button type="button" className="kat-outline" onClick={()=>setChange(null)}>Voltar</button></div>}
+   {!!c.diagnostics.issues?.length&&<details><summary>Erros por produto e variação (até 100)</summary>{c.diagnostics.issues.map(i=><p key={i.variantId}>{i.product} — {i.reason}</p>)}</details>}
+  </section>}
+  {state.available&&state.mode==="storefront"&&<section className="google-feed-address"><h3>Dados do Google por variação</h3><p>Preencha os identificadores reais. Use fotos originais com no mínimo 500 × 500 pixels e descrições que correspondam ao produto.</p>
+   {!state.products.length&&<p>Nenhum produto publicado nesta página.</p>}
+   {state.products.map(p=><details className="google-product" key={p.id}><summary>{p.name} · {p.variants.length} variações</summary>{p.variants.map(v=><VariantEditor key={v.id} variant={v} save={action} busy={busy}/>)}</details>)}
+   <div className="row"><button className="kat-outline" type="button" disabled={busy||state.page===0} onClick={()=>void load(state.page-1)}>Anterior</button><span>Página {state.page+1}</span><button className="kat-outline" type="button" disabled={busy||state.products.length<20} onClick={()=>void load(state.page+1)}>Próxima</button></div>
+  </section>}
+ </>}
+ </section>;
+}

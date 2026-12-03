@@ -21,7 +21,7 @@ export function BillingActivation({ db, slug, enabled }: {
           .select("id,suspended_at").eq("slug", slug).maybeSingle();
         if (shopError || !shop) throw new Error("Catálogo indisponível.");
         const { data, error } = await db.from("subscriptions")
-          .select("status,paid_until").eq("store_id", shop.id).maybeSingle();
+          .select("status,paid_until").eq("store_id", shop.id).eq("kind","plan").maybeSingle();
         if (error) throw error;
         if (!valid) return;
         const active = !shop.suspended_at && subscriptionAllowsAccess(data);

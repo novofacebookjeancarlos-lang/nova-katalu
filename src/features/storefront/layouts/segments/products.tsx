@@ -1,6 +1,7 @@
 import { BrandIcon, ProductInformation } from "../../shared/store-footer";
 import type { FooterSettings } from "../../config/footer";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import {selectedFeedVariant} from "../../../google-feed/feed-format";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
 import { motion,useReducedMotion } from "motion/react";
 import { ProductPhotoZoom } from "../../shared/photo-zoom";
@@ -81,7 +82,8 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
 }
 export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact,favorite=false,toggleFavorite,footer,slug}:ItemProps & {slug:string;favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
   const reduce=useReducedMotion();
-  const [id,setId]=useState(()=> (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
+  const requested=useRouterState({select:s=>s.location.searchStr});
+  const [id,setId]=useState(()=>selectedFeedVariant(requested,product.variants) ?? (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
   const [photo,setPhoto]=useState<string>();
   const [quantity,setQuantity]=useState(1);
   const variant=product.variants.find(v=>v.id===id);
