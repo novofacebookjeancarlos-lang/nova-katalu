@@ -6,7 +6,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags,Paperclip,X} from "lucide-react";
 import {AnimatedBackground} from "../../ui/vitrina/motion/animated-background";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
-import {centsBRL,formatCredits,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState,type HistoryPage} from "./contracts";
+import {centsBRL,formatCredits,type Mode,type Purpose,type Proposal,type AppearancePatch,type Turn,type WorkspaceState,type HistoryPage} from "./contracts";
 import "./workspace.css";
 
 import {aiToken as token,aiRequest} from "./client";
@@ -31,6 +31,14 @@ function AttachmentThumbnail({db,shop,id,index}:{db:SupabaseClient;shop:string;i
  return src?<a href={src} target="_blank" rel="noreferrer" aria-label={"Abrir referência "+(index+1)}><img src={src} alt={"Referência enviada "+(index+1)}/></a>:<span className="ai-attachment-placeholder">{failed?"Indisponível":"Carregando…"}</span>;
 }
 function ProposalCard({proposal,applied,busy,onConfirm}:{proposal:Proposal;applied:boolean;busy:boolean;onConfirm:()=>void}){
+ if(proposal.action==="update_appearance"||proposal.action==="update_category"||proposal.action==="update_variant"){
+  const labels={update_appearance:"Personalizar vitrine",update_category:"Renomear categoria",update_variant:"Editar variação"};
+  const themeLabels:Record<string,string>={name:"Nome",headline:"Chamada",accent:"Cor principal",font:"Tipografia",radius:"Arredondamento",buttonStyle:"Botão",layoutId:"Layout"};
+  return <section className="ai-proposal" aria-label="Proposta de alteração"><header><span className="ai-proposal-icon"><Tags size={21}/></span><div><small>{labels[proposal.action]}</small><h3>{proposal.target_label??"Destino verificado"}</h3></div>{applied&&<CheckCircle2 size={21}/>}</header>
+   {proposal.action==="update_appearance"?<ul>{Object.entries(proposal.patch).map(([key,value])=><li key={key}><span>{themeLabels[key]??key}</span><span>{value}</span></li>)}</ul>:<ul>{proposal.name!==null&&<li><span>Novo nome</span><span>{proposal.name}</span></li>}{proposal.action==="update_variant"&&(proposal.inherit_price||proposal.price_cents!==null)&&<li><span>Preço da variação</span><span>{proposal.inherit_price?"Usar preço base":centsBRL(proposal.price_cents??0)}</span></li>}</ul>}
+   {applied?<p className="ai-success"><CheckCircle2 size={17}/> Alteração concluída.</p>:<><p>{proposal.action==="update_appearance"?"As alterações selecionadas serão aplicadas à vitrine publicada, se houver, sem publicar outros rascunhos.":"Confira os novos dados antes de alterar o catálogo."}</p><RippleButton type="button" disabled={busy} onClick={onConfirm}>{labels[proposal.action]}</RippleButton></>}
+  </section>;
+ }
  if(proposal.action==="update_product"||proposal.action==="adjust_stock"||proposal.action==="confirm_order"||proposal.action==="cancel_order"){
   const labels={update_product:"Editar produto",adjust_stock:"Ajustar estoque",confirm_order:"Confirmar venda",cancel_order:"Cancelar pedido"};
   const expected=proposal.expected??{};
@@ -49,7 +57,7 @@ function ProposalCard({proposal,applied,busy,onConfirm}:{proposal:Proposal;appli
   {applied?<p className="ai-success"><CheckCircle2 size={17}/> Cadastro concluído.</p>:<><p>Confira os dados. Nada será cadastrado sem sua confirmação.</p><RippleButton type="button" disabled={busy} onClick={onConfirm}>{product?"Confirmar cadastro do produto oculto":"Confirmar criação da categoria"}</RippleButton></>}
  </section>;
 }
-type Props={db:SupabaseClient;shop:string;onApplied:(purpose?:Purpose)=>void|Promise<void>};
+type Props={db:SupabaseClient;shop:string;onApplied:(purpose?:Purpose|"appearance",patch?:AppearancePatch)=>void|Promise<void>};
 export function AIWorkspace(props:Props){return <ShopAIWorkspace key={props.shop} {...props}/>;}
 function mergeTurns(...pages:Turn[][]){const map=new Map<string,Turn>();for(const page of pages)for(const turn of page)map.set(turn.id,turn);return [...map.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));}
 function ShopAIWorkspace({db,shop,onApplied}:Props){
@@ -96,7 +104,7 @@ function ShopAIWorkspace({db,shop,onApplied}:Props){
  async function confirm(turn:Turn){
   if(running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setError("");
-  try{acceptState(await call(db,{op:"confirm",shop,id:turn.id}));setArchive(prev=>prev.map(t=>t.id===turn.id?{...t,applied_at:t.applied_at??new Date().toISOString()}:t));await onApplied();}
+  try{acceptState(await call(db,{op:"confirm",shop,id:turn.id}));setArchive(prev=>prev.map(t=>t.id===turn.id?{...t,applied_at:t.applied_at??new Date().toISOString()}:t));await (turn.proposal?.action==="update_appearance"?onApplied("appearance",turn.proposal.patch):onApplied());}
   catch(e){setError(userErrorMessage(e,"Não foi possível concluir o cadastro. Confira os dados e tente novamente."));}
   finally{running.current=false;setBusy(false);}
  }
