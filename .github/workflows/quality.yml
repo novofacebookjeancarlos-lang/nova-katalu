@@ -48,6 +48,10 @@ jobs:
         run: node tests/ui-ai.cjs
         env:
           AI_SCREENSHOTS: artifacts/screenshots
+      - name: Validar loja de upgrades em quatro larguras
+        run: node tests/ui-upgrades.cjs
+        env:
+          UPGRADE_SCREENSHOTS: artifacts/screenshots
       - name: Validar fluxo de pedidos em seis larguras
         run: node tests/ui-orders.cjs
         env:

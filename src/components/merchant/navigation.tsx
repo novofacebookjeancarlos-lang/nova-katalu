@@ -33,6 +33,7 @@ function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Se
    <div className="merchant-topic-items" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} section={section} previewHref={previewHref} onClick={onClick}/>)}</div>
   </div>;
  })}
+ {ready&&<div className="ka-group merchant-nav-group merchant-upgrade-link"><SectionLink id="upgrades" section={section} previewHref={previewHref} onClick={onClick}/></div>}
  </nav>;
 }
 export function Workspace({section,ready,storefrontHref,onboardingStep,signOut,children,mode="catalog"}:{section:Section;ready?:boolean;storefrontHref?:string;onboardingStep?:number;signOut?:()=>void;children:ReactNode;mode?:SalesMode}){
