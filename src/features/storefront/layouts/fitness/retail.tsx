@@ -1,6 +1,7 @@
 import { BrandIcon, ProductInformation } from "../../shared/store-footer";
 import type { FooterSettings } from "../../config/footer";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import {selectedFeedVariant} from "../../../google-feed/feed-format";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Menu, Minus, Plus, Search, ShoppingCart } from "lucide-react";
 import { motion,useReducedMotion } from "motion/react";
 import { ProductPhotoZoom } from "../../shared/photo-zoom";
@@ -80,7 +81,8 @@ function RetailCard({ product, pricing, demo, onAdd, phone, slug, preview, open,
 
 function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: ItemProps & {footer?:FooterSettings;slug:string}) {
   const reduce=useReducedMotion();
-  const [choice, setChoice] = useState(() => (product.variants.find(v => v.stock > 0) ?? product.variants[0])?.id);
+  const requested=useRouterState({select:s=>s.location.searchStr});
+  const [choice, setChoice] = useState(() => selectedFeedVariant(requested,product.variants) ?? (product.variants.find(v => v.stock > 0) ?? product.variants[0])?.id);
   const [photo, setPhoto] = useState<string>();
   const [quantity, setQuantity] = useState(1);
   const variant = product.variants.find(v => v.id === choice);

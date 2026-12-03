@@ -1,0 +1,70 @@
+import {adminDb} from "../../lib/asaas.server.ts";
+import { publicStoreDomain } from "../../lib/host-routing.ts";
+import {normalizeCustomHostname,checkCustomDns} from "./domain-dns.ts";
+import {domainConfig,cloudflareDomains,verificationDetails} from "./cloudflare-domain.server.ts";
+import {syncDomainRoute} from "./domain-routing.server.ts";
+const reply=(status:number,data:object)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+const fields="store_id,hostname,cloudflare_id,creation_started_at,hostname_status,ssl_status,dns_ready,dns_checked_at,details,detached_at";
+async function domainContext(request:Request){
+ const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];if(!token)return null;
+ const db=adminDb();const {data:auth,error}=await db.auth.getUser(token);
+ if(error||!auth.user?.email_confirmed_at)return null;
+ const {data:shop,error:shopError}=await db.from("stores").select("id,slug").eq("owner_id",auth.user.id).maybeSingle();
+ if(shopError)throw shopError;if(!shop)return null;
+ const {data:allowed,error:accessError}=await db.rpc("upgrade_entitlement_allowed",{shop:shop.id,requested_kind:"domain"});
+ if(accessError)throw accessError;
+ return {db,shop,allowed:allowed===true};
+}
+export async function domainAccount(request:Request){
+ try{
+  const ctx=await domainContext(request);if(!ctx)return reply(401,{message:"Entre na conta."});
+  const config=domainConfig();if(!config)return reply(200,{available:false,domain:null,message:"Domínio próprio em homologação."});
+  const {db,shop,allowed}=ctx;
+  const read=async()=>{const {data,error}=await db.from("store_custom_domains").select(fields).eq("store_id",shop.id).maybeSingle();if(error)throw error;return data;};
+  let row=await read();
+  const state=()=>reply(200,{available:true,allowed,target:config.target,domain:row?{hostname:row.hostname,hostnameStatus:row.hostname_status,sslStatus:row.ssl_status,dnsReady:row.dns_ready,details:row.details,detached:!!row.detached_at,checking:!!row.creation_started_at&&!row.cloudflare_id}:null});
+  if(request.method==="GET")return state();
+  const body=await request.json().catch(()=>null);
+  if(!body||!["reserve","verify","detach"].includes(body.action))return reply(400,{message:"Operação inválida."});
+  if(body.action==="detach"){
+   if(!row||body.confirm!==true)return reply(400,{message:"Confirme a desconexão."});
+   const {error}=await db.from("store_custom_domains").update({detached_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("store_id",shop.id);
+   if(error)throw error;await syncDomainRoute(db,shop.id);row=await read();return state();
+  }
+  if(!allowed)return reply(403,{message:"Regularize o upgrade antes de conectar o domínio."});
+  if(body.action==="reserve"){
+   let host:string;try{host=normalizeCustomHostname(body.hostname,process.env.KATALU_SAAS_BASE_DOMAIN||publicStoreDomain);}catch(e){return reply(400,{message:e instanceof Error?e.message:"Domínio inválido."});}
+   const {error}=await db.rpc("reserve_custom_domain",{shop:shop.id,host});
+   if(error)return reply(409,{message:"Domínio indisponível ou já vinculado. Confira a loja."});
+   row=await read();return state();
+  }
+  if(!row)return reply(409,{message:"Informe o domínio primeiro."});
+  const host=row.hostname,cf=cloudflareDomains(config);
+  const dns=await checkCustomDns(host,config.target);
+  let details={...row.details,dns};
+  // Fail closed immediately when DNS no longer matches, before contacting Cloudflare.
+  const checked=await db.from("store_custom_domains").update({dns_ready:dns.ready,dns_checked_at:new Date().toISOString(),details}).eq("store_id",shop.id);
+  if(checked.error)throw checked.error;
+  if(!dns.ready){await syncDomainRoute(db,shop.id);row=await read();return state();}
+  if(!(await cf.fallbackReady()))return reply(503,{message:"Origem Cloudflare ainda não habilitada."});
+  let item;
+  if(row.cloudflare_id)item=await cf.get(host,row.cloudflare_id);
+  else{
+   const existing=await cf.lookup(host);
+   // Never adopt a pre-existing hostname without a reservation made by this application.
+   if(existing&&!row.creation_started_at)return reply(409,{message:"Domínio já registrado na Cloudflare; solicite conciliação."});
+   if(existing)item=existing;
+   else{
+    if(row.creation_started_at)return reply(409,{message:"Criação em conciliação; não será repetida automaticamente."});
+    const {data:claim,error}=await db.from("store_custom_domains").update({creation_started_at:new Date().toISOString()})
+      .eq("store_id",shop.id).is("creation_started_at",null).is("cloudflare_id",null).select("store_id").maybeSingle();
+    if(error)throw error;if(!claim)return reply(409,{message:"Outra verificação em andamento."});
+    item=await cf.create(host);
+   }
+  }
+  details={dns,...verificationDetails(item)};
+  const {error}=await db.from("store_custom_domains").update({cloudflare_id:item.id,hostname_status:item.status,ssl_status:item.ssl?.status??"pending",details,detached_at:null,updated_at:new Date().toISOString()}).eq("store_id",shop.id).eq("hostname",host);
+  if(error)throw error;
+  await syncDomainRoute(db,shop.id);row=await read();return state();
+ }catch{return reply(503,{message:"Não foi possível confirmar o domínio. Tente verificar novamente; nenhum hostname será duplicado."});}
+}

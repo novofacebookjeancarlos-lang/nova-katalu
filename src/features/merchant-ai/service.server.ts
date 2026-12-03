@@ -30,7 +30,7 @@ async function access(request:Request,shop:string){
 }
 type Access=NonNullable<Awaited<ReturnType<typeof access>>>;
 async function historyPage({admin,store}:Pick<Access,"admin"|"store">,before?:{created_at:string;id:string}):Promise<HistoryPage>{
- let query=admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,usage,charge_cents,reserved_credits,free_credits,paid_credits,pricing_version,created_at,applied_at").eq("store_id",store.id);
+ let query=admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,usage,charge_cents,reserved_credits,free_credits,paid_credits,pricing_version,created_at,applied_at").eq("store_id",store.id).is("bulk_batch_id",null);
  if(before)query=query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
  const {data,error}=await query.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(101);
  if(error)throw Error("AI_DB");

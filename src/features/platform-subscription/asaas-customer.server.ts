@@ -19,7 +19,7 @@ function verified(customer: Customer, storeId: string) {
 async function saveCustomer(db: SupabaseClient, storeId: string, customerId: string) {
   const { data, error } = await db.from("subscriptions")
     .update({ customer_ref: customerId, customer_creating_since: null })
-    .eq("store_id", storeId).is("customer_ref", null)
+    .eq("store_id", storeId).eq("kind","plan").is("customer_ref", null)
     .select("store_id").maybeSingle();
   if (error || !data) throw new Error("Não foi possível vincular o pagador.");
 }
@@ -29,7 +29,7 @@ export async function getOrCreateAsaasCustomer(
 ): Promise<string> {
   if (!validBillingIdentity(identity)) throw new Error("Dados de faturamento inválidos.");
   const { data: subscription, error } = await db.from("subscriptions")
-    .select("customer_ref").eq("store_id", storeId).single();
+    .select("customer_ref").eq("store_id", storeId).eq("kind","plan").single();
   if (error) throw error;
 
   if (subscription.customer_ref) {
@@ -55,7 +55,7 @@ export async function getOrCreateAsaasCustomer(
 
   const { data: claim, error: claimError } = await db.from("subscriptions")
     .update({ customer_creating_since: new Date().toISOString() })
-    .eq("store_id", storeId).is("customer_ref", null)
+    .eq("store_id", storeId).eq("kind","plan").is("customer_ref", null)
     .is("customer_creating_since", null)
     .select("store_id").maybeSingle();
   if (claimError) throw claimError;
@@ -79,7 +79,7 @@ export async function getOrCreateAsaasCustomer(
     if (cause instanceof Error && /^Asaas respondeu HTTP (400|422)\.$/.test(cause.message)) {
       const { error: releaseError } = await db.from("subscriptions")
         .update({ customer_creating_since: null })
-        .eq("store_id", storeId).is("customer_ref", null);
+        .eq("store_id", storeId).eq("kind","plan").is("customer_ref", null);
       if (releaseError) throw releaseError;
       throw new Error("Dados de faturamento recusados pelo Asaas.");
     }

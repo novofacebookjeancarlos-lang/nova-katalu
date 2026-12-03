@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, asaasEnvironment, settle, type Charge } from "../lib/asaas.server";
+import {refreshDomainRoutes} from "../features/custom-domain/domain-routing.server";
+import { reconcileUpgradeCancellations } from "../features/platform-subscription/upgrade-cancellation.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 
 const PAGE = 200;
@@ -18,11 +20,17 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     const environment = asaasEnvironment();
     try { await assertBillingEnvironment(db,environment); }
     catch { return Response.json({ error: "Ambiente financeiro não conferido." }, { status: 503 }); }
+    // O cron existente atualiza os upgrades vencidos em lotes indexados.
+    // A autorização por data é independente da execução desta rotina.
+    const expiry = await db.rpc("expire_due_upgrades", { environment, batch_size: 200 });
+    if (expiry.error) return Response.json({ error: "Expiração de upgrades incompleta." },
+      { status: 503, headers: { "Cache-Control": "no-store" } });
     let checked = 0;
-    let failures = 0;
+    let failures = environment==="sandbox" ? await reconcileUpgradeCancellations(db).catch(()=>1) : 0;
+    failures+=await refreshDomainRoutes(db).catch(()=>1);
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
       const { data, error } = await db.from("subscriptions").select("provider_id")
-        .eq("provider_environment",environment).not("provider_id", "is", null).order("store_id").range(from, from + PAGE - 1);
+        .eq("provider_environment",environment).is("cancellation_confirmed_at",null).not("provider_id", "is", null).order("id").range(from, from + PAGE - 1);
       if (error || !data) return Response.json({
         checked, failures: failures + 1, error: "Leitura de assinaturas incompleta.",
       }, { status: 503, headers: { "Cache-Control": "no-store" } });
