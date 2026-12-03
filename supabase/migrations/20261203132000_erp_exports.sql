@@ -64,8 +64,8 @@ begin
     union all
     select e.id::text,e.paid_date::timestamp at time zone 'America/Sao_Paulo','despesa_paga',-e.amount_cents
     from public.catalog_expenses e where e.store_id=shop and e.paid_date between start_on and end_on
-  ), bounded as (select * from entries order by at,ref,kind limit 20001)
-  select coalesce(jsonb_agg(jsonb_build_object('ref',ref,'date',at,'kind',kind,'amount',amount) order by at,ref,kind),'[]') into result from bounded;
+  ), bounded as (select * from entries e order by e.at,e.ref,e.kind limit 20001)
+  select coalesce(jsonb_agg(jsonb_build_object('ref',b.ref,'date',b.at,'kind',b.kind,'amount',b.amount) order by b.at,b.ref,b.kind),'[]') into result from bounded b;
   if jsonb_array_length(result)>20000 then raise exception 'ERP_LIMIT'; end if;
  end if;
  return jsonb_build_object('kind',kind,'from',start_on,'to',end_on,'rows',result,'count',jsonb_array_length(result));
