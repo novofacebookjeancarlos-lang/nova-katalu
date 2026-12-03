@@ -17,8 +17,8 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   await page.route("https://vitrina-test.supabase.co/**",route=>route.fulfill({json:fixtures[new URL(route.request().url()).pathname.split("/").at(-1)]??false}));
   const data={enabled:true,metered_enabled:true,paid_enabled:true,free_credits:750,balance_credits:0,balance_cents:0,images_left:3,text_left:30,topups_enabled:true,minimum_topup_cents:990,text_cents:5,image_cents:50,history_has_more:true,turns:[{id:"10000000-0000-4000-8000-000000000003",conversation_id:"10000000-0000-4000-8000-000000000004",mode:"assistant",purpose:"chat",prompt:"Conversa recente de teste",state:"complete",reply:"Resposta recente.",proposal:null,has_image:false,charge_cents:0,created_at:"2026-12-01T12:00:00Z",applied_at:null}],targets:{products:[],categories:[]}};
   const settings={metered_enabled:true,weekly_credits:750,enabled:false,paid_enabled:false,topups_enabled:false,pilot_only:true,weekly_images:3,weekly_text:30,daily_global_limit:100,daily_image_limit:20,minimum_topup_cents:990,text_cents:0,image_cents:0};
-  const control={summary:{cost_nano_usd:25000000,paid_credits:600,free_credits:50,unknown_costs:0,review_count:0,input_tokens:3000,output_tokens:200,topups_cents:990},settings,configured:true,worker_enabled:false,text_model:"gpt-6-luna",image_model:"gpt-image-2.5-sunburst",pilots:[],turns:[],topups:[]};let created=0,recargas=0;
-  await page.route("**/api/ai*",route=>{
+  const control={summary:{cost_nano_usd:25000000,paid_credits:600,free_credits:50,unknown_costs:0,review_count:0,input_tokens:3000,output_tokens:200,topups_cents:990},settings,configured:true,worker_enabled:false,text_model:"gpt-6-luna",image_model:"gpt-image-2.5-sunburst",pilots:[],turns:[],topups:[]};let created=0,recargas=0,stateDelay=0;
+  await page.route("**/api/ai*",async route=>{
     const req=route.request();
     if(req.method()==="GET"){assert.match(req.headers().authorization,/^Bearer /);return route.fulfill({contentType:"image/png",body:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=","base64")});}
     if(req.headers()["content-type"]?.startsWith("multipart/form-data")){
@@ -36,7 +36,9 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
     if(input.op==="confirm"){created++;data.turns.find(t=>t.id===input.id).applied_at="2026-12-02T12:01:00Z";return route.fulfill({json:data});}
     if(input.op==="topup_start"){recargas++;assert.equal(input.cents,990);return route.fulfill({json:{id:"fixture-topup",amount_cents:990,state:"pending",pix:{id:"pay_fixture",amountCents:990,dueOn:"2099-01-01",expirationDate:"2099-01-01 23:59:59",encodedImage:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEioAAAAASUVORK5CYII=",payload:"000201-fixture"}}});}
     if(input.op==="topup_status"){data.balance_cents=990;data.balance_credits=9900;return route.fulfill({json:{id:"fixture-topup",amount_cents:990,state:"received",pix:null}});}
-    assert.equal(input.op,"state");return route.fulfill({json:data});
+    assert.equal(input.op,"state");
+    if(stateDelay)await new Promise(resolve=>setTimeout(resolve,stateDelay));
+    return route.fulfill({json:data});
   });
   await page.goto(base+"/painel?secao=ia");
   await page.getByRole("heading",{name:"O que vamos fazer na sua loja hoje?"}).waitFor();
@@ -65,6 +67,19 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   await dialog.getByText("Pagamento confirmado",{exact:true}).waitFor();
   await dialog.getByRole("button",{name:"Concluir"}).click();
   await page.getByRole("button",{name:/Saldo de IA.*9\.900/}).waitFor();
+  const refresh=page.getByRole("button",{name:"Atualizar saldo e histórico"});
+  stateDelay=400;
+  await refresh.click();
+  await page.getByText("Atualizando saldo…",{exact:true}).waitFor();
+  assert.ok(await refresh.isDisabled());
+  await page.getByText("Saldo atualizado.",{exact:true}).waitFor();
+  data.balance_credits=9896;
+  data.turns.at(-1).credits_used=31;
+  data.turns.at(-1).paid_credits_used=4;
+  await refresh.click();
+  await page.getByRole("button",{name:/Saldo de IA.*9\.896/}).waitFor();
+  await page.getByText("31 créditos consumidos · 27 créditos gratuitos · 4 créditos da carteira",{exact:true}).waitFor();
+  stateDelay=0;
   if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();
   await page.getByRole("button",{name:"Extrato de créditos",exact:true}).click();
   await page.getByRole("heading",{name:"Extrato de créditos",exact:true}).waitFor();
