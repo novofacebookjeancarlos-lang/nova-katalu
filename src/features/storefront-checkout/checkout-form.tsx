@@ -7,7 +7,7 @@ import type { Catalog } from "../../lib/catalog";
 import { onlineCheckoutError } from "../storefront/shared/order-errors";
 import { validMercadoPagoCheckoutUrl } from "./contracts";
 
-type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string};
+type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string;discountCents?:number};
 type BasketLine={variant_id:string;quantity:number};
 type ApiProblem={message?:string};
 type QuotesResponse=ApiProblem & {quotes?:Quote[]};
@@ -26,6 +26,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
   const [operation,setOperation]=useState<"quote"|"pay">();
   const [name,setName]=useState("");
   const [email,setEmail]=useState("");
+  const [coupon,setCoupon]=useState("");
   const [cep,setCep]=useState("");
   const [phone,setPhone]=useState("");
   const [street,setStreet]=useState("");
@@ -66,11 +67,11 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
     try{
       const response=await fetch("/api/storefront/quote",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({slug:catalog.slug,requestKey:key,destinationCep:cep,basket:basketItems(cart)}),
+        body:JSON.stringify({slug:catalog.slug,requestKey:key,destinationCep:cep,...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),basket:basketItems(cart)}),
       });
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
-        { setError(true); setMessage(onlineCheckoutError("quote", response.status)); return; }
+        { setError(true); setMessage(response.status===422&&coupon.trim()?"Cupom indisponível. Confira o código e o valor mínimo.":onlineCheckoutError("quote", response.status)); return; }
       setQuotes(payload.quotes);
       setSelected(payload.quotes[0].id);
     }catch{
@@ -86,7 +87,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
           slug:catalog.slug,requestKey,quoteId:chosen.id,
-          buyerName:name.trim(),buyerEmail:email.trim(),buyerPhone:phone,
+          buyerName:name.trim(),buyerEmail:email.trim(),buyerPhone:phone,...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),
           ...(chosen.kind==="melhorenvio"?{
             deliveryAddress:{
               postalCode:cep,street:street.trim(),number:number.trim(),
@@ -99,7 +100,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       });
       const payload=await response.json() as CheckoutResponse;
       if(!response.ok || !payload.checkoutUrl)
-        { setError(true); setMessage(onlineCheckoutError("pay", response.status)); return; }
+        { setError(true); setMessage(onlineCheckoutError("pay", response.status)); setBusy(false);setOperation(undefined);return; }
       window.location.assign(validMercadoPagoCheckoutUrl(payload.checkoutUrl));
     }catch{
       setError(true);
@@ -131,6 +132,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
         value={cep} onChange={event=>changeCep(event.target.value)}
         autoComplete="postal-code" disabled={busy} placeholder="Somente números"/>
     </label>
+    <label>Cupom de desconto (opcional)<input maxLength={32} value={coupon} disabled={busy} onChange={e=>{setCoupon(e.target.value.toUpperCase());setQuotes([]);setSelected("");setRequestKey("");setMessage("");}} placeholder="Código do cupom"/></label>
     <div className="vs-bag-total-row"><span>Produtos</span><strong>{money(subtotal)}</strong></div>
     <RippleButton className="vs-bag-checkout" type="submit" disabled={busy || cep.length!==8}>
       {operation==="quote"?<><LoaderCircle className="vs-checkout-spin" size={17}/> Conferindo…</>:quotes.length?"Recalcular frete":"Calcular frete"}
@@ -171,9 +173,10 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
           disabled={busy} placeholder="SP"/>
       </label>
     </motion.fieldset>}
+    {chosen && Boolean(chosen.discountCents) && <div className="vs-bag-total-row"><span>Desconto</span><strong>−{money(chosen.discountCents??0)}</strong></div>}
     {chosen && <div className="vs-bag-total-row">
       <span>Total com {chosen.kind==="pickup"?"retirada":"frete"}</span>
-      <strong>{money(subtotal+chosen.priceCents)}</strong>
+      <strong>{money(subtotal+chosen.priceCents-(chosen.discountCents??0))}</strong>
     </div>}
     {chosen && <RippleButton type="button" className="vs-bag-checkout"
       disabled={busy || !readyToPay} onClick={()=>void pay()}>

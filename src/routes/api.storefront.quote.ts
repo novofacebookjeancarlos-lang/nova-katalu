@@ -23,20 +23,22 @@ export const Route=createFileRoute("/api/storefront/quote")({
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
       await requirePublicRateLimit(db,request,basket.storeId,"quote");
       const {data:previous,error:readError}=await db.from("storefront_shipping_quotes")
-        .select("id,basket,service_id,service_name,shipping_cents,expires_at,kind")
+        .select("id,basket,service_id,service_name,shipping_cents,expires_at,kind,destination_cep,product_total_cents,coupon_code,discount_cents")
         .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
       if(readError) throw readError;
       if(previous?.length){
-        const same=previous.every(quote=>sameBasket(quote.basket,basket.canonical));
+        const same=previous.every(quote=>sameBasket(quote.basket,basket.canonical) && quote.destination_cep===input.destinationCep && Number(quote.product_total_cents)===basket.productTotalCents && quote.coupon_code===(input.coupon??""));
         if(!same) return Response.json({message:"Carrinho alterado. Refaça a solicitação de frete."},{status:409});
         const valid=previous.filter(quote=>Date.parse(quote.expires_at)>Date.now());
         if(!valid.length) return Response.json({message:"A cotação venceu. Atualize sua sacola."},{status:409});
         return Response.json({quotes:valid.map(quote=>({
           id:quote.id,service:quote.service_name,priceCents:quote.shipping_cents,
-          expiresAt:quote.expires_at,kind:quote.kind,
+          expiresAt:quote.expires_at,kind:quote.kind,discountCents:quote.discount_cents,
         }))},{headers:{"Cache-Control":"no-store"}});
       }
 
+      const {data:discount,error:discountError}=await db.rpc("storefront_coupon_discount",{shop:basket.storeId,coupon:input.coupon??"",subtotal:basket.productTotalCents});
+      if(discountError || !Number.isSafeInteger(discount))return Response.json({message:"Cupom indisponível. Confira o código e o valor mínimo."},{status:422});
       const rates:({kind:"melhorenvio"|"pickup"} & ShippingRate)[]=[];
       if(basket.allowPickup){
         rates.push({kind:"pickup",serviceId:"pickup",name:"Retirar na loja",priceCents:0,days:null});
@@ -65,7 +67,7 @@ export const Route=createFileRoute("/api/storefront/quote")({
       const payload=rates.map(item=>({
         store_id:basket.storeId,request_key:input.requestKey,
         destination_cep:input.destinationCep,basket:basket.canonical,
-        product_total_cents:basket.productTotalCents,service_id:item.serviceId,
+        product_total_cents:basket.productTotalCents,coupon_code:input.coupon??"",discount_cents:discount,service_id:item.serviceId,
         service_name:item.name,kind:item.kind,shipping_cents:item.priceCents,
         expires_at:expiresAt,
       }));
@@ -73,14 +75,14 @@ export const Route=createFileRoute("/api/storefront/quote")({
         .upsert(payload,{onConflict:"store_id,request_key,service_id",ignoreDuplicates:true});
       if(writeError) throw writeError;
       const {data:confirmed,error:confirmError}=await db.from("storefront_shipping_quotes")
-        .select("id,basket,service_name,shipping_cents,kind,expires_at")
+        .select("id,basket,service_name,shipping_cents,kind,expires_at,destination_cep,product_total_cents,coupon_code,discount_cents")
         .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
       if(confirmError || !confirmed?.length) throw confirmError ?? new Error("Cotação indisponível.");
-      if(confirmed.some(q=>!sameBasket(q.basket,basket.canonical)))
+      if(confirmed.some(q=>!sameBasket(q.basket,basket.canonical)||q.destination_cep!==input.destinationCep||Number(q.product_total_cents)!==basket.productTotalCents||q.coupon_code!==(input.coupon??"")))
         return Response.json({message:"Cotação modificada. Refaça o carrinho."},{status:409});
       return Response.json({quotes:confirmed.map(q=>({
         id:q.id,service:q.service_name,priceCents:q.shipping_cents,kind:q.kind,
-        expiresAt:q.expires_at,
+        expiresAt:q.expires_at,discountCents:q.discount_cents,
       }))},{headers:{"Cache-Control":"no-store"}});
     } catch {
       return unavailable();

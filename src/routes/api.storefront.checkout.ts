@@ -23,29 +23,29 @@ export const Route=createFileRoute("/api/storefront/checkout")({
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
       await requirePublicRateLimit(db,request,basket.storeId,"checkout");
       const {data:quote,error:quoteError}=await db.from("storefront_shipping_quotes")
-        .select("basket,product_total_cents,shipping_cents,expires_at,kind,destination_cep")
+        .select("basket,product_total_cents,shipping_cents,expires_at,kind,destination_cep,coupon_code,discount_cents")
         .eq("id",input.quoteId).eq("store_id",basket.storeId)
         .eq("request_key",input.requestKey).maybeSingle();
       if(quoteError || !quote || Date.parse(quote.expires_at)<=Date.now() ||
           !sameBasket(quote.basket,basket.canonical) ||
-          Number(quote.product_total_cents)!==basket.productTotalCents)
+          Number(quote.product_total_cents)!==basket.productTotalCents || quote.coupon_code!==(input.coupon??""))
         return reply(409,"Cotação expirada ou carrinho alterado. Recalcule o frete.");
       if(quote.kind==="melhorenvio" && (!input.deliveryAddress ||
           input.deliveryAddress.postalCode!==quote.destination_cep))
         return reply(400,"Informe o endereço completo do destinatário.");
       if(quote.kind==="pickup" && input.deliveryAddress)
         return reply(400,"Retirada não deve conter endereço de entrega.");
-      const {data:orderId,error:orderError}=await db.rpc("start_storefront_checkout_delivery",{
+      const {data:orderId,error:orderError}=await db.rpc("start_storefront_checkout_coupon",{
         shop:basket.storeId,request_key:input.requestKey,
         customer_name:input.buyerName,customer_email:input.buyerEmail,
         customer_phone:input.buyerPhone,
         basket:basket.canonical,selected_quote:input.quoteId,
-        delivery_address:input.deliveryAddress ?? {},
+        delivery_address:input.deliveryAddress ?? {},coupon:input.coupon??"",
       });
       if(orderError || typeof orderId!=="string") return reply(409,"Pedido não disponível. Confira o estoque.");
 
       const {data:order,error:loadError}=await db.from("orders")
-        .select("id,store_id,buyer_email,items,shipping_cents,total_cents,payment_status")
+        .select("id,store_id,buyer_email,items,shipping_cents,total_cents,payment_status,discount_cents")
         .eq("id",orderId).eq("store_id",basket.storeId).maybeSingle();
       if(loadError || !order || !Array.isArray(order.items) || order.payment_status!=="pending")
         return reply(409,"Pedido indisponível para pagamento.");
@@ -74,7 +74,7 @@ export const Route=createFileRoute("/api/storefront/checkout")({
 
       const created=await createStorefrontPreference({
         ...order,store_slug:basket.slug,total_cents:Number(order.total_cents),
-        shipping_cents:Number(order.shipping_cents),maxInstallments:basket.maxInstallments,
+        shipping_cents:Number(order.shipping_cents),discount_cents:Number(order.discount_cents),maxInstallments:basket.maxInstallments,
       });
       const {data:saved,error:saveError}=await db.from("storefront_payment_attempts")
         .update({preference_id:created.id,checkout_url:created.url})

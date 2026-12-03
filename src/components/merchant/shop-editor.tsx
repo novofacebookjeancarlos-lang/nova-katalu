@@ -1,3 +1,5 @@
+import { Purchases } from "../../features/purchases/index";
+import { Marketing } from "../../features/marketing/index";
 import { userErrorMessage } from "../../lib/user-errors";
 import { AIWorkspace } from "../../features/merchant-ai/workspace";
 import { getThemeId } from "../../features/storefront/config/defaults";
