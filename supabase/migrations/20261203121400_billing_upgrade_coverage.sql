@@ -3,32 +3,32 @@
 create function public.refresh_upgrade_coverage(contract uuid)
 returns void language plpgsql security invoker set search_path=''
 as $function$
-declare row public.subscriptions%rowtype; latest_paid date; next_month date;
+declare contract_row public.subscriptions%rowtype; latest_paid date; next_month date;
   expected_due date; actual_due date; renewal date; coverage date; grace date;
   today date:=(now() at time zone 'America/Sao_Paulo')::date; new_status text;
 begin
-  select * into row from public.subscriptions where id=contract and kind<>'plan' for update;
+  select * into contract_row from public.subscriptions where id=contract and kind<>'plan' for update;
   if not found then raise exception 'Contrato de upgrade inválido'; end if;
   select max(c.due_on) into latest_paid from public.billing_charges c
-    where c.entitlement_id=contract and c.store_id=row.store_id and c.status='paid';
+    where c.entitlement_id=contract and c.store_id=contract_row.store_id and c.status='paid';
   if latest_paid is not null then
     next_month:=(date_trunc('month',latest_paid::timestamp)+interval '1 month')::date;
-    expected_due:=next_month+least(row.billing_anchor_day::int,
+    expected_due:=next_month+least(contract_row.billing_anchor_day::int,
       extract(day from (next_month+interval '1 month - 1 day'))::int)-1;
     -- Quando já há cobrança oficial no mês de renovação, sua data prevalece.
     -- Não usar uma cobrança de mês posterior para prolongar cobertura gratuitamente.
     select min(c.due_on) into actual_due from public.billing_charges c
-      where c.entitlement_id=contract and c.store_id=row.store_id and c.status<>'canceled'
+      where c.entitlement_id=contract and c.store_id=contract_row.store_id and c.status<>'canceled'
         and c.due_on>=next_month and c.due_on<(next_month+interval '1 month')::date;
     renewal:=coalesce(actual_due,expected_due);
     coverage:=renewal-1;
-    if not row.cancel_at_period_end then grace:=renewal+3; end if;
+    if not contract_row.cancel_at_period_end then grace:=renewal+3; end if;
   else
-    renewal:=row.first_due_on;
+    renewal:=contract_row.first_due_on;
   end if;
   new_status:=case
-    when row.canceled_at is not null then 'canceled'
-    when row.cancel_at_period_end and (coverage is null or today>coverage) then 'canceled'
+    when contract_row.canceled_at is not null then 'canceled'
+    when contract_row.cancel_at_period_end and (coverage is null or today>coverage) then 'canceled'
     when coverage>=today then 'active'
     when grace>=today then case when today<=renewal then 'active' else 'late' end
     when coverage is not null then 'suspended'

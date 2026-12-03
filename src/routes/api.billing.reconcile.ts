@@ -18,6 +18,11 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     const environment = asaasEnvironment();
     try { await assertBillingEnvironment(db,environment); }
     catch { return Response.json({ error: "Ambiente financeiro não conferido." }, { status: 503 }); }
+    // O cron existente atualiza os upgrades vencidos em lotes indexados.
+    // A autorização por data é independente da execução desta rotina.
+    const expiry = await db.rpc("expire_due_upgrades", { environment, batch_size: 200 });
+    if (expiry.error) return Response.json({ error: "Expiração de upgrades incompleta." },
+      { status: 503, headers: { "Cache-Control": "no-store" } });
     let checked = 0;
     let failures = 0;
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {

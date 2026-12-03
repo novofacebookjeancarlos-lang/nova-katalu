@@ -61,7 +61,7 @@ grant select on public.store_addon_pilots to authenticated;
 grant select,insert,update,delete on public.store_addon_pilots to service_role;
 create policy store_addon_pilots_read on public.store_addon_pilots
   for select to authenticated using(
-    public.has_store_role(store_id,array['owner']) or (select public.is_platform_admin())
+    (select public.is_platform_admin())
   );
 
 -- A liberação é privada: base elegível, flag e direito pago ou piloto explícito.
@@ -121,7 +121,8 @@ begin
     today,extract(day from today)::smallint,today,'pending')
   on conflict(store_id,kind) where kind<>'plan' and status<>'canceled' do nothing;
   select id into contract from public.subscriptions
-    where store_id=shop and kind=requested_kind and status<>'canceled';
+    where store_id=shop and kind=requested_kind and status<>'canceled'
+      and provider_environment=base.provider_environment and customer_ref=base.customer_ref;
   if contract is null then raise exception 'Contrato em conciliação'; end if;
   return contract;
 end $function$;

@@ -58,6 +58,16 @@ export async function isPlatformCharge(subscription: string): Promise<boolean> {
   const remote = await asaas<{ externalReference?: string; customer?: string }>(
     `/subscriptions/${encodeURIComponent(subscription)}`,
   );
+  const upgradeReference = /^katalu-upgrade-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
+  if (upgradeReference && remote.customer) {
+    const { data: contract, error: contractError } = await db.from("subscriptions")
+      .select("provider_id,provider_environment").eq("id", upgradeReference[1])
+      .neq("kind","plan").eq("customer_ref",remote.customer).maybeSingle();
+    if (contractError) throw contractError;
+    if (!contract || contract.provider_environment !== asaasEnvironment()) return false;
+    if (!contract.provider_id) throw new Error("Upgrade do Asaas aguardando vínculo.");
+    return contract.provider_id === subscription;
+  }
   const reference = /^vitrina-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
   if (!reference || !remote.customer) return false;
   const { data: local, error: localError } = await db.from("subscriptions").select("provider_id")
