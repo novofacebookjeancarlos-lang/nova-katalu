@@ -17,7 +17,7 @@ export async function submitCredentials(
   mode: Mode,
   fields: FormData,
   origin: string,
-  hasRecoverySession: boolean,
+  hasSession: boolean,
   plano?: PlanId,
 ): Promise<Result> {
   const email = String(fields.get("email") ?? "").trim();
@@ -47,7 +47,7 @@ export async function submitCredentials(
       return error ? failure("Não foi possível enviar as instruções agora. Tente novamente.") : { kind: "recovery" };
     }
     case "redefinir": {
-      if (!hasRecoverySession) return failure("Abra o link de recuperação enviado ao seu e-mail.");
+      if (!hasSession) return failure("Abra o link de recuperação enviado ao seu e-mail.");
       if (password !== fields.get("repeat")) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
       const { error } = await db.auth.updateUser({ password });
       if (error) return failure(userErrorMessage(error, "Não foi possível atualizar a senha. Solicite um novo link e tente novamente."));

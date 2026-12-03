@@ -41,7 +41,7 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
     setNotice(undefined);
     const form = event.currentTarget;
     try {
-      const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session && recovery), plano);
+      const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session), plano);
       if (result.kind === "panel") {
         window.location.replace(modo === "cadastro" ? "/onboarding" : "/painel");
       } else if (result.kind === "password-reset") {
