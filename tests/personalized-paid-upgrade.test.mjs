@@ -59,5 +59,24 @@ test("upgrade pago reutiliza assinatura, mantém histórico e muda limites só n
   assert.equal((await db.query("select status from personalized_paid_upgrade_requests where id=$1",[id])).rows[0].status,"applied");
   assert.equal((await db.query("select apply_billing_snapshot('evt_old_replay','sub_plan_a','pay_old',500,(now() at time zone 'America/Sao_Paulo')::date,'paid',now()) ok")).rows[0].ok,true);
   assert.equal((await db.query("select count(*)::int n from subscriptions")).rows[0].n,2);
+  await db.query("insert into platform_admins(user_id) values($1)",[other]);
+  await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[other]);
+  await db.query("select set_config(\'request.jwt.claim.aal\',\'aal2\',false)");
+  await db.query("update subscriptions set status=\'late\',paid_until=(now() at time zone \'America/Sao_Paulo\')::date-1 where store_id=$1",[a]);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
+  const before=(await db.query("select count(*)::int n from billing_charges")).rows[0].n;
+  await db.query("select control_set_store_courtesy($1,(now() at time zone \'America/Sao_Paulo\')::date+7,\'Cortesia de teste\')",[a]);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,true);
+  assert.deepEqual((await db.query("select * from personalized_private.current_limits($1)",[a])).rows,[{product_limit:150,photo_limit:5}]);
+  assert.equal((await db.query("select count(*)::int n from billing_charges")).rows[0].n,before);
+  await db.query("select control_store_status($1,true,\'Suspensão teste\')",[a]);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
+  await db.query("select control_store_status($1,false,\'Reativação teste\')",[a]);
+  await db.query("select control_set_store_courtesy($1,null,\'Revogar cortesia teste\')",[a]);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
+  const reserveRefund=()=>db.query("select control_refund_reserve($1,\'pay_new\',$2,1790,\'Estorno de teste\') ok",[other,a]);
+  assert.equal((await reserveRefund()).rows[0].ok,true);assert.equal((await reserveRefund()).rows[0].ok,false);
+  await db.query("select control_refund_update($1,\'pay_new\',\'uncertain\')",[other]);
+  assert.equal((await db.query("select control_refund_state(\'pay_new\') state")).rows[0].state,"uncertain");
  }finally{await db.close()}
 });
