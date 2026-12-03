@@ -30,10 +30,11 @@ export function PlanBuilderCard({ mode = "signup", initialSelection = defaultSel
   const id = useId();
   const [selection, setSelection] = useState(initialSelection);
   const [saved, setSaved] = useState("");
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!restore) return;
-    const draft = readPreview();
+    const draft = restore ? readPreview() : undefined;
     if (draft) setSelection(draft);
+    setReady(true);
   }, [restore]);
   const quote = calculatePlan(selection);
   const config = pricingConfig[selection.tipo];
@@ -45,12 +46,12 @@ export function PlanBuilderCard({ mode = "signup", initialSelection = defaultSel
   function save() {
     setSaved(savePreview(selection) ? "Simulação salva neste navegador." : "Não foi possível salvar no navegador. Sua seleção continua nesta tela.");
   }
-  return <section className="pb-card" aria-labelledby={id + "-title"} data-plan-builder>
+  return <section className="pb-card" aria-labelledby={id + "-title"} data-plan-builder data-ready={ready}>
     <div className="pb-head"><span className="pb-eyebrow">Simulador · Homologação</span>
       <h2 id={id + "-title"}>{mode === "upgrade" ? "Simule seu novo plano" : "Monte seu plano"}</h2>
       <p>Escolha o que sua loja precisa. Esta simulação não altera sua assinatura nem gera cobrança.</p>
     </div>
-    <div className="pb-layout"><div className="pb-fields">
+    <div className="pb-layout" inert={!ready}><div className="pb-fields">
       <fieldset className="pb-group"><legend>1. Como você quer vender?</legend>
         <div className="pb-types">
           <label className="pb-option"><input type="radio" name={id + "-type"} checked={selection.tipo === "catalogo"} onChange={() => update({ tipo: "catalogo" })}/>
