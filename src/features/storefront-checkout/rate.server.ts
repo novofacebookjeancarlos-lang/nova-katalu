@@ -1,6 +1,15 @@
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+class StorefrontRateLimitError extends Error {}
+
+export function storefrontRateLimitResponse(error: unknown): Response | undefined {
+  if (!(error instanceof StorefrontRateLimitError)) return;
+  return Response.json({message:error.message},{
+    status:429,headers:{"Cache-Control":"no-store","Retry-After":"600"},
+  });
+}
+
 export type PublicOperation = "quote" | "checkout";
 
 export function requestRateDigest(request: Request, storeId: string, action: PublicOperation,
@@ -21,5 +30,5 @@ export async function requirePublicRateLimit(
     ip_digest:digest,operation:action,
   });
   if(error) throw new Error("Proteção temporariamente indisponível.");
-  if(data!==true) throw new Error("Limite de tentativas atingido. Tente mais tarde.");
+  if(data!==true) throw new StorefrontRateLimitError("Limite de tentativas atingido. Tente mais tarde.");
 }
