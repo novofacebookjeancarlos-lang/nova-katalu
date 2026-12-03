@@ -1,10 +1,17 @@
 import { userErrorMessage } from "../../lib/user-errors";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import "./catalog-operations.css";
 import { FileArchive, Upload } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { readBackup } from "../../lib/catalog-import/archive";
 import { uploadImage } from "../../lib/media";
+
+function ImportProductPreview({name,file}:{name:string;file?:File}) {
+  const [src,setSrc]=useState<string>();
+  useEffect(()=>{if(!file){setSrc(undefined);return;}const url=URL.createObjectURL(file);setSrc(url);return()=>URL.revokeObjectURL(url);},[file]);
+  return <ProductThumbnailLabel src={src}>{name}</ProductThumbnailLabel>;
+}
 
 export function CatalogImport({ db, shop, refresh }: {
   db: SupabaseClient; shop: string; refresh: () => Promise<void>;
@@ -102,7 +109,7 @@ export function CatalogImport({ db, shop, refresh }: {
           <div><dt>Fotos</dt><dd>{backup.photos.size}</dd></div>
           <div><dt>Categorias com foto</dt><dd>{backup.categoryPhotos.length}</dd></div>
         </dl>
-        <ul className="vt-import-products">{backup.products.slice(0, 5).map((product, index) => <li key={index}>{product.name}</li>)}</ul>
+        <ul className="vt-import-products">{backup.products.slice(0, 5).map((product, index) => <li key={index}><ImportProductPreview name={product.name} file={backup.photos.get(product.photos[0] || product.variants.find(v=>v.photo)?.photo || "")} /></li>)}</ul>
         <p>Categorias com o mesmo nome serão reaproveitadas. Fotos existentes serão preservadas.</p>
         <div className="vt-actions">
           <button type="button" className="vt-secondary" disabled={busy} onClick={() => { setBackup(undefined); setError(""); setProgress(""); }}>Trocar arquivo</button>

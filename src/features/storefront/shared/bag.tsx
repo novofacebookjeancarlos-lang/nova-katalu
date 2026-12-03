@@ -1,3 +1,4 @@
+import { productPhoto } from "../../../lib/product-photo";
 import { BrandIcon } from "./store-footer";
 import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag as BagIcon, Trash2, X } from "lucide-react";
 import { AnimatePresence,motion,useReducedMotion } from "motion/react";
@@ -40,7 +41,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
     <div className="vs-bag-body">
     <div className="vs-bag-lines">
       {lines.length > 0 ? <ul className="vs-bag-items"><AnimatePresence initial={false}>{lines.map(({ product, variant, quantity, unit }) => <motion.li layout={!reduce} initial={reduce?false:{y:8}} animate={{y:0}} exit={reduce?undefined:{opacity:0,x:12}} transition={{duration:reduce?0:.22}} key={variant.id}>
-        <div className="vs-bag-thumb"><ProductImage src={variant.photo || product.photos[0]} alt={product.name} /></div>
+        <div className="vs-bag-thumb"><ProductImage src={productPhoto(product,variant)} alt={product.name} /></div>
         <div className="vs-bag-item-info">
           <strong>{product.name}</strong>
           {variant.label !== "Padrão" && <span>{variant.label}</span>}
