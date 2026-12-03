@@ -1,11 +1,12 @@
 import type { UpgradeKind } from "./upgrade-policy.ts";
 
 export type UpgradeContract = {
-  id: string; store_id: string; kind: UpgradeKind | "plan" | "video"; monthly_cents: number;
+  id: string; store_id: string; kind: UpgradeKind; monthly_cents: number;
   customer_ref: string; provider_id: string | null; creating_since: string | null;
   provider_environment: "sandbox" | "production"; first_due_on: string;
   status: string; cancel_at_period_end: boolean;
 };
+export type ProviderContract = Omit<UpgradeContract,"kind"> & { kind: UpgradeKind | "plan" | "video" };
 type Remote = {
   id: string; customer: string; externalReference: string; value: number;
   cycle: string; billingType: string; deleted?: boolean; status?: string;
@@ -21,10 +22,10 @@ export function upgradeReference(id: string) {
     throw new Error("Contrato inválido.");
   return `katalu-upgrade-${id}`;
 }
-function contractReference(contract: UpgradeContract) {
+function contractReference(contract: ProviderContract) {
   return contract.kind === "plan" ? "vitrina-"+contract.store_id : upgradeReference(contract.id);
 }
-function verifyRemote(remote: Remote, contract: UpgradeContract): string {
+function verifyRemote(remote: Remote, contract: ProviderContract): string {
   if (!/^sub_[a-zA-Z0-9_]+$/.test(remote.id) ||
       remote.customer !== contract.customer_ref ||
       remote.externalReference !== contractReference(contract) ||
@@ -37,7 +38,7 @@ function verifyRemote(remote: Remote, contract: UpgradeContract): string {
 }
 
 /** Reserves before POST; ambiguous responses keep the reservation for recovery. */
-export async function ensureUpgradeProvider(contract: UpgradeContract, deps: Dependencies): Promise<string> {
+export async function ensureUpgradeProvider(contract: ProviderContract, deps: Dependencies): Promise<string> {
   if (contract.status === "canceled" || contract.cancel_at_period_end ||
       !Number.isSafeInteger(contract.monthly_cents) || contract.monthly_cents <= 0 ||
       !/^cus_[a-zA-Z0-9_]+$/.test(contract.customer_ref) ||

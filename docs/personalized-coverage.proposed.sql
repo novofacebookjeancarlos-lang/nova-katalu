@@ -60,6 +60,11 @@ begin
   update public.subscriptions set paid_until=coverage,renewal_due_on=renewal,grace_until=grace,
     status=next_status,canceled_at=case when next_status='canceled' then coalesce(canceled_at,now()) else canceled_at end
     where id=contract and store_id=shop;
+  -- Activation initializes material counters only after the enforcement proposal is installed.
+  if s.kind='plan' and next_status='active' and st.active_terms_id is null
+    and pg_catalog.to_regprocedure('personalized_private.initialize_catalog_usage(uuid,boolean)') is not null then
+    execute 'select personalized_private.initialize_catalog_usage($1,true)' using shop;
+  end if;
 end $$;
 revoke all on function personalized_private.refresh_personalized_coverage(uuid,uuid) from public,anon,authenticated,service_role;
 

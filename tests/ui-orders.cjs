@@ -166,8 +166,9 @@ async function checkAccessibility(page) {
           const navigation = page.getByRole("dialog", { name: "Navegação da loja" });
           const topics=navigation.locator(".merchant-topic-toggle");
           await topics.first().waitFor();
-          assert.equal(await topics.count(),4);
-          assert.deepEqual(await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-expanded"))),["false","false","false","false"]);
+          assert.equal(await topics.count(),5);
+          assert.ok((await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-label")))).includes("Upgrades"));
+          assert.deepEqual(await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-expanded"))),["false","false","false","false","false"]);
           const group=navigation.getByRole("button",{name:"Gestão compartilhada",exact:true});
           await group.click();
           await navigation.getByRole("link", { name: "Produtos", exact: true }).waitFor();
@@ -182,8 +183,9 @@ async function checkAccessibility(page) {
           const nav=page.getByRole("navigation", { name: "Operação da loja" });
           const topics=nav.locator(".merchant-topic-toggle");
           await topics.first().waitFor();
-          assert.equal(await topics.count(),4);
-          assert.deepEqual(await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-expanded"))),["false","false","false","false"]);
+          assert.equal(await topics.count(),5);
+          assert.ok((await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-label")))).includes("Upgrades"));
+          assert.deepEqual(await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-expanded"))),["false","false","false","false","false"]);
           const boxes=await topics.evaluateAll(buttons=>buttons.map(button=>{const r=button.getBoundingClientRect();return {y:r.y,height:r.height};}));
           assert.ok(boxes.every((box,i)=>!i||box.y-boxes[i-1].y-boxes[i-1].height<=8),"Espaço excessivo entre tópicos");
           const group=nav.getByRole("button",{name:"Gestão compartilhada",exact:true});

@@ -21,7 +21,8 @@ test("upload direto restringe duração, exige assinatura e não expõe chave",a
   const body=JSON.parse(calls[0].init.body);
   assert.equal(body.maxDurationSeconds,10);
   assert.equal(body.requireSignedURLs,true);
-  assert.equal(body.creator,shop);
+  assert.equal(calls[0].init.headers["Upload-Creator"],shop);
+  assert.equal(body.creator,undefined);
   assert.equal(body.meta.reservationId,reservation);
   assert.equal(result.expiry,new Date(now+30*60_000).toISOString());
   assert.equal(JSON.stringify(result).includes("fixture-only"),false);

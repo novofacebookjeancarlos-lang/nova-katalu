@@ -2,7 +2,7 @@ import { adminDb, asaas, asaasEnvironment, type Charge } from "../../../lib/asaa
 import { assertBillingEnvironment } from "../billing-environment.server.ts";
 import { getOrCreateAsaasCustomer } from "../asaas-customer.server.ts";
 import { validBillingIdentity } from "../billing-document.ts";
-import { ensureUpgradeProvider, type UpgradeContract } from "../upgrade-provider.server.ts";
+import { ensureUpgradeProvider, type ProviderContract } from "../upgrade-provider.server.ts";
 import { loadPixPayment } from "../pix-payment.server.ts";
 import { findRenewalInvoice } from "../plan-account.ts";
 import { preparePersonalizedQuote, type BaseTerms, type VideoTerms } from "./quote.server.ts";
@@ -15,14 +15,14 @@ const fields="id,store_id,kind,monthly_cents,customer_ref,provider_id,creating_s
 async function readContract(db:Db,shop:string,contract:string) {
   const {data,error}=await db.from("subscriptions").select(fields).eq("id",contract).eq("store_id",shop).single();
   if(error||!data)throw Error("Contrato não localizado.");
-  return data as UpgradeContract;
+  return data as ProviderContract;
 }
 async function reserve(db:Db,shop:string,actor:string,quote:BaseTerms|VideoTerms){
   const {data,error}=await db.rpc("reserve_personalized_initial",{shop,actor,quote});
   if(error||typeof data!=="string")throw Error("Reserva indisponível.");
   return data;
 }
-async function ensureProvider(db:Db,contract:UpgradeContract){
+async function ensureProvider(db:Db,contract:ProviderContract){
   if(contract.provider_environment!=="sandbox")throw Error("Ambiente inválido.");
   const match=()=>db.from("subscriptions").update({creating_since:new Date().toISOString()})
     .eq("id",contract.id).eq("store_id",contract.store_id).eq("provider_environment","sandbox")

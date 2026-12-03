@@ -52,11 +52,11 @@ export function createStreamAdapter(config: StreamConfig, request: Fetcher = fet
     if (!config.enabled || !idPattern.test(config.accountId) || !config.token)
       throw new Error("Stream indisponível neste ambiente.");
   }
-  async function call(path: string, method: string, body?: object): Promise<Json> {
+  async function call(path: string, method: string, body?: object, extraHeaders?: Record<string,string>): Promise<Json> {
     guard();
     const response = await request("https://api.cloudflare.com/client/v4/accounts/"+config.accountId+"/stream"+path,{
-      method, headers: { Authorization: "Bearer "+config.token, "Content-Type": "application/json" },
-      redirect: "error", ...(body ? {body:JSON.stringify(body)} : {}),
+      method, headers: { Authorization: "Bearer "+config.token, "Content-Type": "application/json", ...extraHeaders },
+      redirect: "error", signal:AbortSignal.timeout(15000), ...(body ? {body:JSON.stringify(body)} : {}),
     });
     if (!response.ok) throw new Error("Não foi possível confirmar a operação no Stream.");
     const envelope=asObject(await response.json());
@@ -72,8 +72,8 @@ export function createStreamAdapter(config: StreamConfig, request: Fetcher = fet
       const expiry = new Date(now+30*60_000).toISOString();
       const result=await call("/direct_upload","POST",{
         maxDurationSeconds: pricingConfig.video.maxDurationSeconds, requireSignedURLs:true,
-        expiry, creator:storeId, meta:{reservationId},
-      });
+        expiry, meta:{reservationId},
+      },{"Upload-Creator":storeId});
       if(typeof result.uid!=="string")throw new Error("Reserva Stream inconclusiva.");
       return {uid:requireId(result.uid),uploadURL:uploadURL(result.uploadURL),expiry};
     },
@@ -102,7 +102,7 @@ export function createStreamAdapter(config: StreamConfig, request: Fetcher = fet
     async deleteVideo(uid: string) {
       guard();
       const response=await request("https://api.cloudflare.com/client/v4/accounts/"+config.accountId+"/stream/"+requireId(uid),{
-        method:"DELETE",headers:{Authorization:"Bearer "+config.token},redirect:"error",
+        method:"DELETE",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+config.token},redirect:"error",
       });
       // Do not release a paid slot on ambiguous 404 or failed network request.
       if(response.status===204)return;
