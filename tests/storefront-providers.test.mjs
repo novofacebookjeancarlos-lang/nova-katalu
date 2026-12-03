@@ -7,7 +7,7 @@ import {
 import {
   parseShippingRates, shippingProduct, meShippingOrigin,
 } from "../src/features/storefront-checkout/melhorenvio.server.ts";
-import { requestRateDigest } from "../src/features/storefront-checkout/rate.server.ts";
+import { requestRateDigest, requirePublicRateLimit, storefrontRateLimitResponse } from "../src/features/storefront-checkout/rate.server.ts";
 
 const order={
   id:"10000000-0000-4000-8000-000000000001",
@@ -76,4 +76,21 @@ test("Rate-limit: IP jamais gravado em claro e falta de Cloudflare bloqueia",()=
   assert.notEqual(requestRateDigest(req,"different-store","quote",secret),a);
   assert.throws(()=>requestRateDigest(new Request("https://example.test"),
     order.store_id,"quote",secret),/indisponível/);
+});
+
+test("rate-limit público informa 429 só quando a cota foi excedida", async () => {
+  const previous = process.env.STOREFRONT_RATE_SECRET;
+  process.env.STOREFRONT_RATE_SECRET = "fixture-secret-for-rate-testing";
+  try {
+    const request = new Request("https://preview.example.invalid/",{headers:{"cf-connecting-ip":"192.0.2.8"}});
+    const db = {rpc: async () => ({data:false,error:null})};
+    const response = await requirePublicRateLimit(db,request,"fixture","checkout").catch(storefrontRateLimitResponse);
+    assert.equal(response.status,429);
+    assert.equal(response.headers.get("Retry-After"),"600");
+    assert.match((await response.json()).message,/Tente mais tarde/);
+    assert.equal(storefrontRateLimitResponse(new Error("banco indisponível")),undefined);
+  } finally {
+    if (previous===undefined) delete process.env.STOREFRONT_RATE_SECRET;
+    else process.env.STOREFRONT_RATE_SECRET=previous;
+  }
 });
