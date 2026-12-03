@@ -1,7 +1,7 @@
 name: Validar checkout unificado
 on:
   push:
-    branches: [feat/unified-paid-upgrade]
+    branches: [feat/trial-lifecycle-asaas]
   pull_request:
     paths:
       - 'src/routes/checkout.tsx'
@@ -27,8 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: node --experimental-strip-types --test tests/personalized-unified-operational.test.mjs tests/personalized-paid-upgrade.test.mjs
+      - run: node --experimental-strip-types --test tests/personalized-trial-lifecycle.test.mjs
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npx playwright install --with-deps chromium
-      - run: node tests/ui-unified-checkout.cjs
+      - run: node tests/ui-trial-lifecycle.cjs

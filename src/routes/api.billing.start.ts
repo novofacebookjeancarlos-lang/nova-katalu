@@ -1,8 +1,8 @@
 import {schedulePaidUpgrade,expectedPixCents} from "../features/platform-subscription/personalized-pricing/paid-upgrade.server";
 import { confirmTrial } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
 import { createFileRoute } from "@tanstack/react-router";
-import { adminDb, asaas, asaasEnvironment, type Charge } from "../lib/asaas.server";
-import { getOrCreateAsaasCustomer } from "../features/platform-subscription/asaas-customer.server";
+import { adminDb, asaasEnvironment } from "../lib/asaas.server";
+import { ensurePlanProvider } from "../features/platform-subscription/plan-provider.server";
 import { validBillingIdentity } from "../features/platform-subscription/billing-document";
 import { findRenewalInvoice } from "../features/platform-subscription/plan-account";
 import { loadPixPayment } from "../features/platform-subscription/pix-payment.server";
@@ -10,7 +10,6 @@ import type { PixPayment } from "../features/platform-subscription/pix-payment";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 
-type RemoteSubscription = { id: string; customer: string; externalReference: string };
 const respond = (status: number, message: string, pix?: PixPayment) => Response.json({ message, pix }, { status, headers: { "Cache-Control": "no-store" } });
 
 export const Route = createFileRoute("/api/billing/start")({
@@ -36,19 +35,29 @@ export const Route = createFileRoute("/api/billing/start")({
       if(body.action==="upgradePaid"){
         try{return Response.json(await schedulePaidUpgrade(db,shop.id,session.user.id,body),{headers:{"Cache-Control":"no-store"}});}catch{return respond(409,"Não foi possível confirmar o upgrade. Consulte sua assinatura e tente novamente.");}
       }
-      if(body.action==="startTrial"||body.action==="upgradeTrial"||body.action==="selectPlan"){
+      if(body.action==="upgradeTrial"||body.action==="selectPlan"){
         try{const trial=await confirmTrial(db,shop.id,session.user.id,body);return trial?Response.json({trial},{headers:{"Cache-Control":"no-store"}}):respond(400,"Seleção ou valor inválido.");}catch{return respond(409,"Cortesia indisponível ou alteração não permitida.");}
       }
       if(typeof billingName!=="string"||typeof cpfCnpj!=="string")return respond(400,"Informe os dados de faturamento.");
       const identity={name:billingName,cpfCnpj,email:session.user.email};
       if(!validBillingIdentity(identity))return respond(400,"Dados de faturamento inválidos.");
+      const startingTrial=body.action==="startTrial"||body.action==="resumeTrial";
+      if(body.action==="startTrial"){
+        try{if(!await confirmTrial(db,shop.id,session.user.id,body))return respond(400,"Seleção ou valor inválido.");}
+        catch{return respond(409,"Cortesia indisponível ou alteração não permitida.");}
+      }
+      const {data:trial,error:trialError}=await db.from("personalized_trials").select("first_due_on,ends_at,billing_ready_at,revoked_at,actor_id").eq("store_id",shop.id).maybeSingle();
+      if(trialError)throw trialError;
+      if(startingTrial&&(!trial||trial.actor_id!==session.user.id||trial.revoked_at||Date.parse(trial.ends_at)<=Date.now()))return respond(409,"Cortesia indisponível ou alteração não permitida.");
+      if(!startingTrial&&trial&&!trial.billing_ready_at)return respond(409,"Finalize a ativação da cortesia antes de pagar.");
       const {data:contract,error:contractError}=await db.from("subscriptions").select("id,monthly_cents,provider_id").eq("store_id",shop.id).eq("kind","plan").maybeSingle();
       if(contractError)throw contractError;
       const {data:terms,error:termsError}=await db.from("personalized_contract_state").select("contract_id").eq("store_id",shop.id).maybeSingle();
       if(termsError)throw termsError;
       let cents: number;
       try {
-        if(terms&&contract&&!contract.provider_id){
+        if(startingTrial&&contract&&terms)cents=contract.monthly_cents;
+        else if(terms&&contract&&!contract.provider_id){
           const {data,error}=await db.rpc("prepare_personalized_trial_conversion",{shop:shop.id,actor:session.user.id,expected_cents:contract.monthly_cents});
           if(error||data!==contract.id)return respond(409,"A cortesia ainda está vigente ou a assinatura requer conciliação.");
           cents=contract.monthly_cents;
@@ -92,35 +101,10 @@ export const Route = createFileRoute("/api/billing/start")({
           return respond(409, "A assinatura mudou durante a contratação. Consulte novamente.");
         local.monthly_cents = updated.monthly_cents;
       }
-      const customerId = await getOrCreateAsaasCustomer(db, shop.id, identity);
-      if (local.customer_ref && local.customer_ref !== customerId) return respond(409, "Pagador inconsistente; conciliação necessária.");
-
-      let provider = local.provider_id as string | null;
-      if (!provider) {
-        const reference = `vitrina-${shop.id}`;
-        const found = await asaas<{ data: RemoteSubscription[]; hasMore?: boolean }>(`/subscriptions?externalReference=${reference}&customer=${customerId}&limit=100`);
-        const matching = found.data.filter(item => item.externalReference === reference && item.customer === customerId);
-        if (found.hasMore || matching.length > 1)
-          return respond(409, "Busca incompleta ou assinaturas duplicadas no Asaas. Conciliação necessária.");
-        provider = matching[0]?.id ?? null;
-        if (!provider) {
-          // A claimed POST with unknown outcome is recovered by reference on retry.
-          const { data: claimed, error } = await db.from("subscriptions").update({ creating_since: new Date().toISOString(), customer_ref: customerId }).eq("store_id", shop.id).eq("kind","plan").is("provider_id", null).is("creating_since", null).eq("monthly_cents", local.monthly_cents).select("store_id").maybeSingle();
-          if (error) throw error;
-          if (!claimed) return respond(409, "A criação está em conciliação. Tente recuperar a cobrança mais tarde.");
-          const created = await asaas<RemoteSubscription>("/subscriptions", {
-            method: "POST", body: JSON.stringify({ customer: customerId, externalReference: reference, cycle: "MONTHLY", billingType: "PIX", value: local.monthly_cents / 100, nextDueDate: terms ? local.first_due_on : new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date()) }),
-          });
-          provider = created.id;
-        }
-        if (!provider || !/^sub_[a-zA-Z0-9_]+$/.test(provider)) throw new Error("Assinatura inválida.");
-        const { error } = await db.from("subscriptions").update({ provider_id: provider, customer_ref: customerId, creating_since: null }).eq("store_id", shop.id).eq("kind","plan").is("provider_id", null);
-        if (error) throw error;
-      }
-      const payments = await asaas<{ data: Charge[] }>(`/subscriptions/${provider}/payments?limit=20`);
-      if (payments.data.some(payment => payment.subscription && payment.subscription !== provider))
-        throw new Error("Cobrança de outra assinatura.");
-      const payment = findRenewalInvoice(payments.data);
+      const due=startingTrial&&trial?trial.first_due_on:terms?local.first_due_on:new Intl.DateTimeFormat("fr-CA",{timeZone:"America/Sao_Paulo",dateStyle:"short"}).format(new Date());
+      const {provider,payments}=await ensurePlanProvider(db,shop.id,local,identity,due,startingTrial&&trial?{shop:shop.id,actor:session.user.id,due,amount:local.monthly_cents}:undefined);
+      if(startingTrial)return Response.json({trial:{active:true,firstDueOn:due,monthlyCents:local.monthly_cents}},{headers:{"Cache-Control":"no-store"}});
+      const payment = findRenewalInvoice(payments);
       if (!payment) return respond(200, "Assinatura localizada. Consulte a mensalidade para verificar a cobrança.");
       return respond(200, "", await loadPixPayment(payment.id, provider, await expectedPixCents(db,shop.id,local.id,payment.id,payment.dueDate)));
     } catch (cause) {

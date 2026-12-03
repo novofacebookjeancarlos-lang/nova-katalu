@@ -12,6 +12,7 @@ import {
   canChoosePlan, subscriptionLabel,
   type BillingOverview, type PlanId,
 } from "../features/platform-subscription/plan-account";
+import type {BillingDetails} from "../features/platform-subscription/personalized-pricing/trial-confirmation";
 import { UnifiedPlanOptions,type PlanAction } from "../features/platform-subscription/personalized-pricing/unified-plan-options";
 import { calculatePlan,type PlanSelection } from "../features/platform-subscription/personalized-pricing/calculate-plan";
 import { encodeSelection } from "../features/platform-subscription/personalized-pricing/selection";
@@ -183,17 +184,17 @@ function MerchantPlan() {
     } finally { setBusy(false); }
   }
 
-  async function confirmTrial(selection:PlanSelection,action:PlanAction){
+  async function confirmTrial(selection:PlanSelection,action:PlanAction,details?:BillingDetails){
     if(!overview?.store||busy)return false;
     setBusy(true);setError(false);setMessage("");
-    try{const quote=calculatePlan(selection),res=await authorized("/api/billing/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:overview.store.slug,action,selection:encodeSelection(selection),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,confirmed:true})});
-      if(!res.ok)throw Error();await reload(true);setMessage(action==="upgradePaid"?"Upgrade programado para a próxima mensalidade.":action==="upgradeTrial"?"Upgrade confirmado.":action==="startTrial"?"Cortesia ativada. Você já pode acessar seu painel.":"Plano selecionado. Continue para pagamento.");return true;
-    }catch{setError(true);setMessage("Não foi possível confirmar a escolha. Confira sua assinatura e tente novamente.");await reload(true);return false;}finally{setBusy(false);}
+    try{const quote=calculatePlan(selection),res=await authorized("/api/billing/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:overview.store.slug,action,selection:encodeSelection(selection),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,confirmed:true,...details})});
+      if(!res.ok){const payload=await res.json().catch(()=>null);throw apiError(res.status,payload?.message,billingMessages,"Não foi possível confirmar a escolha.");}const fresh=await reload(true);if((action==="startTrial"||action==="resumeTrial")&&fresh?.personalized?.trial?.active){window.location.replace("/painel");return true;}setMessage(action==="upgradePaid"?"Upgrade programado para a próxima mensalidade.":action==="upgradeTrial"?"Upgrade confirmado.":(action==="startTrial"||action==="resumeTrial")?"Cortesia ativada. Você já pode acessar seu painel.":"Plano selecionado. Continue para pagamento.");return true;
+    }catch(cause){setError(true);setMessage(userErrorMessage(cause,"Não foi possível confirmar a escolha. Confira sua assinatura e tente novamente."));await reload(true);return false;}finally{setBusy(false);}
   }
   const unified=!!overview?.personalized;
   const selected = overview?.plans.find(plan => plan.id === overview.store?.mode);
   const canStart = !!overview?.store && overview.store.onboardingStep >= 6 &&
-    (overview.personalized?.terms ? !overview.subscription?.hasProvider && !overview.personalized.trial?.active && !overview.personalized.trial?.revoked : !overview.personalized?.canSelect && !!selected?.available && canChoosePlan(overview)) && !overview.personalized?.trialAvailable;
+    (overview.personalized?.terms ? !overview.subscription?.hasProvider && !overview.personalized.trial && overview.personalized.accessState!=="support_locked" : !overview.personalized?.canSelect && !!selected?.available && canChoosePlan(overview)) && !overview.personalized?.trialAvailable;
   return <RemoteSettingsShell title="Meu plano"
     subtitle="Consulte sua assinatura, as mensalidades e as opções disponíveis para sua loja.">
     <div className="my-plan-page">
@@ -224,7 +225,7 @@ function MerchantPlan() {
             <section className="my-plan-empty-state"><h2>Comece pelo seu catálogo</h2>
               <p>Configure sua primeira loja antes de contratar um plano.</p>
               <a href="/onboarding" className="my-plan-primary">Criar meu catálogo</a></section>}
-          {unified?<UnifiedPlanOptions overview={overview} busy={busy} onConfirm={confirmTrial}/>:<AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />}
+          {unified?<UnifiedPlanOptions overview={overview} busy={busy} billingName={billingName} onConfirm={confirmTrial}/>:<AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />}
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>
           </p>}

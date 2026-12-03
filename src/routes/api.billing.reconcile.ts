@@ -26,6 +26,8 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     const expiry = await db.rpc("expire_due_upgrades", { environment, batch_size: 200 });
     if (expiry.error) return Response.json({ error: "Expiração de upgrades incompleta." },
       { status: 503, headers: { "Cache-Control": "no-store" } });
+    const holds=await db.rpc("expire_personalized_plans",{batch_size:200});
+    if(holds.error)return Response.json({error:"Bloqueios de mensalidade em conciliação."},{status:503});
     let checked = 0;
     let failures = environment==="sandbox" ? await reconcileUpgradeCancellations(db).catch(()=>1) : 0;
     failures+=await refreshDomainRoutes(db).catch(()=>1);
