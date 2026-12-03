@@ -18,7 +18,13 @@ export function melhorEnvioUserAgent(value=process.env.ME_USER_AGENT):string {
  return /^[^\s()]+@[^\s()]+$/.test(contact)?"Katalu ("+contact+")":contact;
 }
 export class OAuthProviderError extends Error {
- constructor(readonly stage:"token"|"identity",readonly status:number|null,readonly detail:"http"|"network"|"redirect"|"json"|"missing_id"|"conflicting_id"="http"){super("OAuth "+stage+" "+detail+(status===null?"":" HTTP "+status));}
+ readonly stage:"token"|"identity";
+ readonly status:number|null;
+ readonly detail:"http"|"network"|"redirect"|"json"|"missing_id"|"conflicting_id";
+ constructor(stage:OAuthProviderError["stage"],status:number|null,detail:OAuthProviderError["detail"]="http"){
+  super("OAuth "+stage+" "+detail+(status===null?"":" HTTP "+status));
+  this.stage=stage;this.status=status;this.detail=detail;
+ }
 }
 
 export function providerConfig(provider: CommerceProvider): Configuration {

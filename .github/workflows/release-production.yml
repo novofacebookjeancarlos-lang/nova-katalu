@@ -188,7 +188,7 @@ jobs:
           set -euo pipefail
           flags=()
           # Release único autorizado: não reativa os switches em pushes posteriores.
-          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-producao-20261203.md | grep -Fxq docs/checkout-producao-20261203.md; then
+          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-producao-ativacao.md | grep -Fxq docs/checkout-producao-ativacao.md; then
             node --input-type=module <<'NODE'
           import {readFileSync} from "node:fs";
           const names=new Set(JSON.parse(readFileSync("/tmp/nova-katalu-secrets.json","utf8")).map(x=>x.name));
@@ -201,5 +201,8 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 30 "$HEALTHCHECK_URL" -o /dev/null
           curl --fail --silent --show-error --retry 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/billing/account?plans=1" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; if(JSON.parse(s).personalized!==true) process.exit(1);'
+          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-producao-ativacao.md | grep -Fxq docs/checkout-producao-ativacao.md; then
+            curl --fail --silent --show-error --retry 3 --max-time 30 "https://teste-pagamentos.kataluu.com.br/api/storefront/status?slug=teste-pagamentos" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const result=JSON.parse(s); if(result.enabled!==true) throw Error("Checkout de produção ainda indisponível"); console.log("Checkout ativo; entrega configurada:",result.deliveryReady===true);'
+          fi
           # Falha se o Worker foi publicado sem a migração ou em modo de cobrança diferente do banco.
           curl --fail --silent --show-error --retry 3 --retry-delay 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/health" -o /dev/null
