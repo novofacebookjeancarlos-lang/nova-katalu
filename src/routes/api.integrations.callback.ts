@@ -7,7 +7,7 @@ import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifie
 const back = (request: Request, successful = false) => new Response(null, {
   status: 303,
   headers: {
-    Location: new URL(successful ? "/painel?secao=configuracao" : "/painel?secao=configuracao", request.url).toString(),
+    Location: new URL(successful ? "/painel?secao=loja-integracoes&conexao=ok" : "/painel?secao=loja-integracoes&conexao=erro", request.url).toString(),
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
     "Set-Cookie": "kat_oauth_nonce=; Path=/api/integrations/callback; HttpOnly; SameSite=Lax; Max-Age=0",
@@ -47,6 +47,8 @@ export const Route = createFileRoute("/api/integrations/callback")({
         .gt("expires_at", new Date().toISOString()).select("state_hash").maybeSingle();
       if (claimError || !claimed) return back(request);
       const verifier = unseal(attempt.encrypted_verifier, attempt.store_id, provider);
+      const {data:store,error:storeError}=await db.from("stores").select("id").eq("id",attempt.store_id).eq("sales_mode","storefront").is("suspended_at",null).maybeSingle();
+      if(storeError||!store)return back(request);
       const response = await exchangeAuthorizationCode(provider, code, verifier);
       const accountId = await verifiedProviderUserId(provider,response);
       const expiresAt = new Date(Date.now() + response.expires_in * 1000).toISOString();

@@ -25,6 +25,8 @@ export function MerchantIntegrations({ db, storeId }: {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [busy, setBusy] = useState<CommerceProvider>();
   const [notice, setNotice] = useState("");
+  const [checks,setChecks]=useState<Partial<Record<CommerceProvider,{environment:string;checkedAt:string}>>>({});
+  useEffect(()=>{const value=new URLSearchParams(window.location.search).get("conexao");if(value==="ok")setNotice("Conta conectada. Use Testar conexão para verificar o acesso.");else if(value==="erro")setNotice("A autorização não foi concluída. Tente conectar novamente.");},[]);
   const load = useCallback(async () => {
     setLoading(true);setLoadError(false);
     try {
@@ -61,13 +63,14 @@ export function MerchantIntegrations({ db, storeId }: {
         "Loja virtual indisponível nesta conta.": "Esta integração está disponível para contas com Loja Virtual ativa.",
       }, disconnect ? "Não foi possível desconectar a conta. Tente novamente." : "Não foi possível conectar a conta. Tente novamente.");
       if (disconnect) {
+        setChecks(current=>({...current,[provider]:undefined}));
         setNotice("Conta desconectada da sua loja.");
         await load();
         setDisconnecting(undefined);
       } else if (payload.authorizeUrl) {
         const url = new URL(payload.authorizeUrl);
         const allowed = provider === "mercadopago" ? ["auth.mercadopago.com"] :
-          ["sandbox.melhorenvio.com.br","www.melhorenvio.com.br"];
+          ["sandbox.melhorenvio.com.br","www.melhorenvio.com.br","melhorenvio.com.br"];
         if (url.protocol !== "https:" || !allowed.includes(url.host)) throw new Error("Destino OAuth inválido.");
         window.location.assign(url.toString());
       }
@@ -76,6 +79,18 @@ export function MerchantIntegrations({ db, storeId }: {
     } finally {
       setBusy(undefined);
     }
+  }
+
+  async function check(provider:CommerceProvider){
+    if(busy)return;setBusy(provider);setNotice("");setChecks(current=>({...current,[provider]:undefined}));
+    try{
+      const {data:{session}}=await db.auth.getSession();if(!session)throw new UserError("Entre novamente para testar a conexão.");
+      const response=await fetch("/api/integrations/start",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({provider,storeId,action:"check"})});
+      const payload=await response.json();
+      if(!response.ok||payload.connected!==true||!["sandbox","production"].includes(payload.environment))throw apiError(response.status,payload.message,{},"Não foi possível confirmar a conexão.");
+      setChecks(current=>({...current,[provider]:{environment:payload.environment,checkedAt:payload.checkedAt}}));
+      setNotice("Conexão validada. Nenhum pagamento ou frete foi comprado neste teste.");
+    }catch(error){setNotice(userErrorMessage(error,"Não foi possível confirmar a conexão."));}finally{setBusy(undefined);}
   }
 
   return <section className="merchant-connections" aria-labelledby="merchant-integrations-title">
@@ -103,6 +118,8 @@ export function MerchantIntegrations({ db, storeId }: {
               </span>
             </div>
           </div>
+          {checks[item.id]&&<p className="merchant-provider-status" data-connected="true" role="status">Conexão verificada · {checks[item.id]?.environment==="sandbox"?"Teste":"Produção"}</p>}
+          {connected&&<RippleButton type="button" className="merchant-connection-action" disabled={!!busy} onClick={()=>void check(item.id)}>{busy===item.id?"Verificando…":"Testar conexão"}</RippleButton>}
           <RippleButton type="button" className="merchant-connection-action"
             data-disconnect={!!connected} disabled={!!busy}
             onClick={() => connected?setDisconnecting(item.id):void act(item.id,false)}>
@@ -120,7 +137,7 @@ export function MerchantIntegrations({ db, storeId }: {
     </WorkspaceDrawer>}
     <div className="merchant-connections-note">
       <ShieldCheck size={17} aria-hidden="true" />
-      <p>Conexões em ambiente de testes. Pagamentos e fretes reais dependem da homologação.</p>
+      <p>Conecte sua conta e clique em Testar conexão para conferir o acesso sem movimentar dinheiro. Um teste de conexão não substitui uma compra completa em ambiente de testes.</p>
     </div>
   </section>;
 }
