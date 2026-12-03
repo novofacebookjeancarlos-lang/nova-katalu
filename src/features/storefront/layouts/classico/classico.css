@@ -238,8 +238,8 @@
 }
 .classico-store .shop-banner-carousel { width: 100%; margin: 0; }
 .classico-store .shop-banner-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.classico-store .shop-banner-stage { aspect-ratio: 8 / 3; }
-.classico-store .shop-banner-stage img { object-fit: cover; }
+.classico-store .shop-banner-stage { aspect-ratio: auto; background: transparent; }
+.classico-store .shop-banner-stage img { height: auto; aspect-ratio: auto; }
 .classico-store .virtual-departments ul { list-style: none; margin: 0; padding: 0; }
 .classico-store.virtual-store .atelier-main {
   width: min(1240px, 81%);
