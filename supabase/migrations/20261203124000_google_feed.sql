@@ -49,13 +49,14 @@ create trigger google_feed_variants after insert or update or delete on public.v
 create trigger google_feed_categories after insert or update or delete on public.categories for each row execute function public.google_feed_dirty();
 create trigger google_feed_metadata after insert or update or delete on public.google_feed_variant_meta for each row execute function public.google_feed_dirty();
 create trigger google_feed_store after update of published,suspended_at,slug,sales_mode on public.stores for each row execute function public.google_feed_dirty();
-create trigger google_feed_domain after insert or update or delete on public.store_custom_domains for each row execute function public.google_feed_dirty();
+create trigger google_feed_domain after insert or delete or update of hostname,hostname_status,ssl_status,dns_ready,detached_at on public.store_custom_domains for each row execute function public.google_feed_dirty();
 
 create function public.google_feed_access(shop uuid)
 returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object(
   'allowed',f.enabled and s.published is not null and s.sales_mode='storefront'
-    and public.upgrade_entitlement_allowed(shop,'google_feed'),
+    and public.upgrade_entitlement_allowed(shop,'google_feed')
+    and exists(select 1 from public.storefront_checkout_runtime r join public.commerce_connections c on c.store_id=s.id and c.provider='mercadopago' and c.environment=r.environment where r.singleton and r.enabled),
   'host',case when (public.custom_domain_route_snapshot(shop)->>'active')::boolean then
       public.custom_domain_route_snapshot(shop)->>'host' else s.slug||'.kataluu.com.br' end,
   'revision',f.revision,'token',f.token,'verifiedHost',f.verified_host,
