@@ -1,3 +1,4 @@
+import { SubscriptionOperations } from "./subscription-operations";
 import { StoreUpgrades } from "./store-upgrades";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
@@ -20,7 +21,7 @@ type Detail = {
   charges: Charge[]; events: AuditEvent[];
 };
 const subscriptions: Record<string,string> = { active: "Ativa", pending: "Pendente", late: "Em atraso", suspended: "Suspensa", canceled: "Cancelada" };
-const panelLabels = { products: "Produtos", charges: "Mensalidades", events: "Auditoria", upgrades:"Upgrades" };
+const panelLabels = { products: "Produtos", charges: "Mensalidades", events: "Auditoria", upgrades:"Upgrades", plano:"Plano e cortesia" };
 const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
 export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) {
@@ -80,6 +81,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
         rows={detail.products.map(p => ({id:p.id,sortValues:[p.name,p.sale_price_cents??p.price_cents,p.photos,p.visible?"Visível":"Oculto"],cells:[<ProductThumbnailLabel src={p.photo_url}>{p.name}</ProductThumbnailLabel>,money(p.sale_price_cents ?? p.price_cents),p.photos,p.visible ? "Visível" : "Oculto"]}))} />
     </section>}
     {panel === "charges" && <section><h3>Mensalidades recentes</h3><Charges stores={[store]} charges={detail.charges} /></section>}
+    {panel === "plano" && <SubscriptionOperations db={db} shop={detail.id} mode={detail.mode}/>}
     {panel === "upgrades" && <StoreUpgrades db={db} shop={detail.id}/>}
     {edit&&<WorkspaceDrawer title="Editar loja" description={slug} busy={saving} onClose={()=>setEdit(false)}><form onSubmit={saveStore}><label>Nome da loja<input name="name" required minLength={2} maxLength={120} defaultValue={detail.name}/></label><label>Motivo<textarea name="reason" required minLength={5} maxLength={300}/></label>{editError&&<p role="alert">{editError}</p>}<footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setEdit(false)}>Cancelar</button><button disabled={saving}>Salvar</button></footer></form></WorkspaceDrawer>}
     {panel === "events" && <section><h3>Auditoria recente</h3><History stores={[store]} events={detail.events} /></section>}

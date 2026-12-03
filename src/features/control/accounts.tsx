@@ -7,6 +7,7 @@ import {money} from "../../lib/brand";
 import {Registry} from "./views";
 import {detailHref} from "./insights";
 import {runAccountOperation} from "./accounts-client";
+import {AdvancedAccountActions} from "./advanced-account-actions";
 import {accountOperation,accountStatus,operationsLabel,subscriptionLabel,type AccountPage,type AccountRow} from "./accounts-contracts";
 import "./accounts.css";
 const dt=(v:string|null)=>v?new Date(v).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"—";
@@ -47,6 +48,7 @@ export function Accounts({db,mode="users"}:{db:SupabaseClient;mode?:Mode}){
   {(selected||action==="invite")&&<WorkspaceDrawer title={action?operationsLabel[action]:"Detalhes da conta"} description={selected?.email??"Envie um convite para o novo usuário."} busy={busy} onClose={close}>
    {selected&&<dl className="control-detail-list"><div><dt>Nome</dt><dd>{selected.name||"Não informado"}</dd></div><div><dt>Conta</dt><dd>{accountLabel(selected)}</dd></div><div><dt>Cadastro</dt><dd>{dt(selected.created_at)}</dd></div><div><dt>Último acesso</dt><dd>{dt(selected.last_sign_in_at)}</dd></div><div><dt>Loja</dt><dd>{selected.slug?<a href={detailHref(selected.slug)}>{selected.slug}</a>:"Sem loja vinculada"}</dd></div><div><dt>Vencimento</dt><dd>{due(selected.paid_until)}</dd></div><div><dt>Sessões registradas</dt><dd>{selected.sessions}</dd></div>{selected.block_reason&&<div><dt>Motivo da suspensão</dt><dd>{selected.block_reason}</dd></div>}</dl>}
    {!action&&selected&&<>{selected.administrator?<p>Conta administrativa protegida contra edição, suspensão e exclusão neste painel.</p>:<div className="account-actions">{(["edit_name","edit_email","reset_password",selected.blocked?"reactivate":"suspend","revoke_sessions","delete"] as Action[]).map(a=><button key={a} type="button" className="control-secondary" disabled={a==="delete"&&!!selected.store_id||a==="edit_email"&&selected.blocked} onClick={()=>start(a)}>{operationsLabel[a]}</button>)}</div>}{selected.store_id&&<p>Para excluir uma conta com loja, é necessário encerrar os contratos e tratar os dados vinculados. A suspensão não apaga registros.</p>}</>}
+   {!action&&selected&&<AdvancedAccountActions key={selected.id} db={db} account={selected} onDone={message=>{setNotice(message);setSelected(undefined);setAction(undefined);setPage(1);setRetry(n=>n+1);}}/>}
    {action&&<form key={action} onSubmit={submit}>
     {action==="invite"||action==="edit_email"?<label>E-mail<input name="email" type="email" required maxLength={254} defaultValue={action==="edit_email"?selected?.email:""}/></label>:null}
     {action==="edit_name"&&<label>Nome<input name="name" required minLength={2} maxLength={120} defaultValue={selected?.name}/></label>}

@@ -15,6 +15,7 @@ language sql stable security definer set search_path='' as $$
    when st.support_locked_at is not null then 'support_locked'
    when s.suspended_at is not null or exists(select 1 from control_private.account_blocks ab where ab.user_id=s.owner_id)
      or b.canceled_at is not null or b.status='canceled' or b.provider_environment<>cfg.environment then 'unavailable'
+   when control_private.courtesy_active(shop) then 'courtesy'
    when tr.revoked_at is not null then 'unavailable'
    when tr.store_id is not null and tr.billing_ready_at is null then 'preparing'
    when b.provider_id is null then 'preparing'
@@ -107,7 +108,7 @@ revoke all on function personalized_private.release_support_lock(uuid) from publ
 create or replace function public.store_access_allowed(shop uuid) returns boolean language sql stable security definer set search_path='' as $$
  select not exists(select 1 from public.stores st join control_private.account_blocks ab on ab.user_id=st.owner_id where st.id=shop)
  and (case when exists(select 1 from public.personalized_contract_state st join public.subscriptions b on b.id=st.contract_id where st.store_id=shop and b.kind='plan') then
-    personalized_private.billing_state(shop) in ('trial','current','grace_public')
+    personalized_private.billing_state(shop) in ('trial','current','grace_public','courtesy')
     else exists(
     select 1 from public.stores s
     join public.subscriptions b on b.store_id=s.id and b.kind='plan'
@@ -125,7 +126,7 @@ $$;
 create or replace function public.merchant_paid_access(shop uuid) returns boolean
 language sql stable security definer set search_path='' as $$
  select public.owns_store(shop) and (case when personalized_private.billing_state(shop)='legacy' then public.store_access_allowed(shop)
- else personalized_private.billing_state(shop) in ('trial','current','grace_public','grace_panel') end)
+ else personalized_private.billing_state(shop) in ('trial','current','grace_public','grace_panel','courtesy') end)
 $$;
 create or replace function public.control_account_allowed() returns boolean
 language sql stable security definer set search_path='' as $$
@@ -214,6 +215,10 @@ revoke all on function personalized_private.initialize_catalog_usage(uuid,boolea
 create or replace function personalized_private.current_limits(shop uuid)
 returns table(product_limit integer,photo_limit integer) language plpgsql volatile security definer set search_path='' as $$
 begin
+ if personalized_private.billing_state(shop)='courtesy' then
+   return query select t.max_products,t.max_photos_per_product from control_private.store_courtesies g join public.personalized_contract_terms t on t.id=g.terms_id where g.store_id=shop;
+   return;
+ end if;
  if personalized_private.billing_state(shop) not in ('trial','current','grace_public','grace_panel') then
    raise exception 'Plano personalizado sem cobertura vigente' using errcode='P0001';end if;
  return query select t.max_products,t.max_photos_per_product from public.personalized_contract_state st

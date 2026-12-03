@@ -2,6 +2,8 @@ import {adminDb,asaas,asaasEnvironment,settle,type Charge} from "../../lib/asaas
 import {publicDb} from "../../lib/supabase";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
 import {accountOperation} from "./accounts-contracts";
+import {advancedOperation} from "./operations-contracts";
+import {advancedControl} from "./operations.server";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 export async function controlAccounts(request:Request){
  const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
@@ -12,7 +14,10 @@ export async function controlAccounts(request:Request){
   const {data:{user},error}=await scoped.auth.getUser(token);
   const role=await scoped.rpc("is_platform_admin");
   if(error||!user?.email_confirmed_at||role.error||role.data!==true)return reply({message:"Acesso administrativo não autorizado."},403);
-  const input=accountOperation.safeParse(await request.json().catch(()=>null));
+  const body=await request.json().catch(()=>null);
+  const advanced=advancedOperation.safeParse(body);
+  if(advanced.success)return await advancedControl(scoped,user,advanced.data);
+  const input=accountOperation.safeParse(body);
   if(!input.success)return reply({message:"Confira os dados, o motivo e a senha mínima de 12 caracteres."},400);
   const op=input.data,db=adminDb();
   if(op.op==="payment"||op.op==="reconcile_payment"){

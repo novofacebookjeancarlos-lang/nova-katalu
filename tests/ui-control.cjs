@@ -38,6 +38,7 @@ async function ready() {
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if(key==="control_account_allowed")return route.fulfill({json:true});
+        if(key==="control_store_courtesy")return route.fulfill({json:{eligible:false,products:150,photos:5,monthly_cents:1790,mode:"catalog",valid_until:null,active:false,reason:null,paid_until:"2099-01-01"}});
         if(key==="control_accounts")return route.fulfill({json:{total:1,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[{id:"10000000-0000-4000-8000-000000000005",email:"sem-loja@example.test",name:"Conta sem loja",created_at:"2026-12-01T12:00:00Z",last_sign_in_at:null,confirmed:true,administrator:false,blocked:false,block_reason:null,store_id:null,slug:null,sales_mode:null,suspended_at:null,subscription:null,paid_until:null,monthly_cents:null,provider_environment:null,store_status:"without_store",sessions:0}]}});
         if(key==="control_account_history")return route.fulfill({json:{total:events.length,rows:events.map(e=>({...e,target_id:e.store_id,actor_email:"admin@example.test",outcome:"completed",area:"loja"}))}});
         if(key==="unlock_control_code"){unlockAttempts++;return route.fulfill({json:false});}
@@ -65,6 +66,7 @@ async function ready() {
         return route.fulfill({ json: false });
       });
 
+      await page.route("**/api/control/accounts",route=>route.fulfill({json:{owner:true,refundsEnabled:false}}));
       async function navigate(name){if(width<=760)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
@@ -107,6 +109,10 @@ async function ready() {
       assert.equal(await thumb.getAttribute("src"),"/store-demos/moda-4-1.webp");
       await page.getByRole("navigation",{name:"Seções da loja"}).getByRole("button",{name:"Mensalidades"}).click();
       await page.getByRole("heading",{name:"Mensalidades recentes"}).waitFor();
+      await page.getByRole("navigation",{name:"Seções da loja"}).getByRole("button",{name:"Plano e cortesia"}).click();
+      await page.getByRole("heading",{name:"Plano, limites e acesso de cortesia"}).waitFor();
+      await page.getByRole("heading",{name:"Agendar upgrade do plano"}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Agendar upgrade"}).isDisabled(),true);
       await navigate("Uso da plataforma");
       await page.getByRole("button",{name:"Quantidade de imagens"}).click();
       assert.equal(await page.getByRole("button",{name:"Quantidade de imagens"}).getAttribute("aria-pressed"),"true");
@@ -116,6 +122,7 @@ async function ready() {
       const userDrawer=page.getByRole("dialog",{name:"Detalhes da conta"});
       await userDrawer.getByText("Sem loja vinculada").waitFor();
       assert.equal(await userDrawer.getByRole("button",{name:"Excluir conta",exact:true}).isEnabled(),true);
+      await userDrawer.getByRole("button",{name:"Conceder acesso administrativo"}).waitFor();
       await page.keyboard.press("Escape");
       await userDrawer.waitFor({state:"hidden"});
       if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-usuarios-${width}.png`,fullPage:true});
