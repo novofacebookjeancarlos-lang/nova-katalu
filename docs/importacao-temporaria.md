@@ -9,3 +9,7 @@ Escopo SEG-07, SEG-17, ARQ-06: importação ZIP/JSON do lojista. O repositório 
 - Testes locais de lógica: npm test. Homologação real pendente: ZIP válido, ZIP inválido, cancelar/trocar, abandono, falha de exclusão, concorrência com commit, duas lojas, URLs no catálogo público.
 - Limitações desta revisão: imagens definitivas enviadas antes de commit podem ficar sem referência após falha; não apagá-las sem mecanismo seguro de referência. Commits com resposta perdida precisam de conciliação pelo recibo existente; o cron apaga o original expirado, mas não inventa resultado da transação. CSV/XLSX e criação de demo com arquivo ainda precisam de integração específica.
 - Skills: katalu-importacao, katalu-midia-r2, cloudflare-security-audit, workers-best-practices, verification-before-completion. Revisão independente e execução integral de CI ainda pendentes.
+
+## Revisão de CI
+- Execução 47097439495: typecheck, arquitetura, testes unitários, build, segredos no bundle, UI IA e Control passaram. UI pedidos falhou porque a fixture não interceptava a nova API de importação; corrigida sem suprimir a validação de arquivo inválido. Gitleaks sinalizou oito fixtures históricas verificadas, com exceções específicas por fingerprint.
+- Revisão de commits expirados: remove também intermediários; resultado sem confirmação vira histórico incerto após 15 minutos adicionais, nunca sucesso inventado. Ainda exige conciliação do recibo e homologação real.

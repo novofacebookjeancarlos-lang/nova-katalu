@@ -1,6 +1,9 @@
 // The only bucket accepted here is the private import binding, never the media bucket.
 export const importTtl = 60 * 60 * 1000;
 export const importCron = "*/5 * * * *";
+// Only the original is time-limited; after this grace period a lost commit
+// response is recorded as uncertain, not as a failure or a confirmed success.
+export const commitReconciliationGrace = 15 * 60 * 1000;
 export const expiredMessage = "O prazo de uma hora terminou. Envie o arquivo novamente para importar.";
 export const maxImportBytes = 25 * 1024 * 1024;
 export const validImportId = (id: string) => /^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
@@ -73,8 +76,16 @@ export async function sweepImports(bucket: ImportBucket, now = Date.now()) {
         if (current.job.status === "committing") {
           // The commit RPC no longer reads the original. Never interrupt it or
           // label an unknown database outcome as a definitive failure.
-          await bucket.delete(originalKey(id));
-          result.pendingCommit++;
+          for await (const object of objects(bucket, "temporary/" + id + "/")) await bucket.delete(object.key);
+          if (now < current.job.expiresAt + commitReconciliationGrace) {
+            result.pendingCommit++;
+            continue;
+          }
+          const uncertain = await changeJob(bucket, current, { status: "uncertain", finishedAt: now, count: 0,
+            error: "Gravação não confirmada. Confira o catálogo antes de importar novamente." });
+          if (!uncertain) continue;
+          await disposeJob(bucket, uncertain.job);
+          result.cleaned++;
           continue;
         }
         const next = await changeJob(bucket, current, { status: "expired", count: 0, error: expiredMessage, finishedAt: now });

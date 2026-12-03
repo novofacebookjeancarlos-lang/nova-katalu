@@ -42,7 +42,8 @@ export async function importRequest(request: Request, bucket: ImportBucket | und
         if (!body) { await settleJob(bucket, current, "failed", 0, "Arquivo vazio ou acima de 25 MB."); return fail(413, "Use um arquivo de até 25 MB."); }
         if (Date.now() >= current.job.expiresAt) { await settleJob(bucket, current, "expired", 0, expiredMessage); return fail(410, expiredMessage); }
         const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", body)), b => b.toString(16).padStart(2,"0")).join("");
-        await bucket.put(originalKey(current.job.id), body, { onlyIf: { etagDoesNotMatch: "*" } });
+        const stored = await bucket.put(originalKey(current.job.id), body, { onlyIf: { etagDoesNotMatch: "*" } });
+        if (!stored) throw new Error("Não foi possível gravar o original.");
         const ready = await changeJob(bucket, current, { status: "ready", digest });
         if (!ready) { await bucket.delete(originalKey(current.job.id)); return fail(410, expiredMessage); }
         return ok({ id: ready.job.id, expiresAt: ready.job.expiresAt, digest });

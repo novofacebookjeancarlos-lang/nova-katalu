@@ -93,7 +93,23 @@ async function fixture(page) {
     assert.equal(route.request().headers()["x-shop"],store.id);
     return route.fulfill({json:{url:"/store-demos/moda-4-2.webp"}});
   });
-  return { calls, productWrites,settingsWrites };
+  // Same-origin HTTP fixture: exercise staging and terminal failure in the browser.
+  const importCalls = [];
+  const importId = "1800000000000-11111111-1111-4111-8111-111111111111";
+  await page.route(base+"/api/catalog-import", async route => {
+    const headers = route.request().headers();
+    assert.equal(route.request().method(),"POST");
+    assert.equal(headers["x-shop"],store.id);
+    importCalls.push(headers["x-import-action"]);
+    if (headers["x-import-action"] === "stage") {
+      assert.ok(route.request().postDataBuffer()?.length);
+      return route.fulfill({json:{id:importId,expiresAt:Date.now()+3600000,digest:"a".repeat(64)}});
+    }
+    assert.equal(headers["x-import-id"],importId);
+    assert.equal(headers["x-import-action"],"fail");
+    return route.fulfill({json:{closed:true}});
+  });
+  return { calls, productWrites,settingsWrites,importCalls };
 }
 
 async function capture(page, label, width) {

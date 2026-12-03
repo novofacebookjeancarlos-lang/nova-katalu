@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createJob, changeJob, loadJob, settleJob, sweepImports, originalKey, importTtl } from "../src/lib/catalog-import/temporary.ts";
+import { createJob, changeJob, loadJob, settleJob, sweepImports, originalKey, importTtl, commitReconciliationGrace } from "../src/lib/catalog-import/temporary.ts";
 class Bucket {
   rows = new Map(); seq = 0; fail = false;
   async put(key, value, opts) {
@@ -60,4 +60,18 @@ test("commit claim and expiry are mutually exclusive; commit uses no original",a
   assert.equal(summary.pendingCommit,1); assert.equal(await bucket.get(originalKey(current.job.id)),null);
   assert.equal(await settleJob(bucket,claimed,"success",1),true);
   assert.equal((await (await bucket.get("history/"+current.job.id+".json")).json()).status,"success");
+});
+
+test("lost commit response cannot keep active metadata forever",async()=>{
+  const bucket=new Bucket(); const current=await ready(bucket);
+  const claimed=await changeJob(bucket,current,{status:"committing"});
+  await bucket.put("temporary/"+current.job.id+"/intermediate","intermediate");
+  const first=await sweepImports(bucket,now+importTtl);
+  assert.equal(first.pendingCommit,1);
+  assert.equal(await bucket.get("temporary/"+current.job.id+"/intermediate"),null);
+  const second=await sweepImports(bucket,now+importTtl+commitReconciliationGrace);
+  assert.equal(second.cleaned,1);
+  assert.equal(await loadJob(bucket,current.job.id),null);
+  assert.equal((await (await bucket.get("history/"+current.job.id+".json")).json()).status,"uncertain");
+  assert.equal(await settleJob(bucket,claimed,"success",1),false);
 });

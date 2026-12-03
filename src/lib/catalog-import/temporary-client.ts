@@ -13,6 +13,7 @@ export async function importAction(db: SupabaseClient, shop: string, action: "st
   if (!response.ok) throw new UserError(response.status === 410 ? expired :
     response.status === 401 ? "Entre novamente para importar seu catálogo." :
     response.status === 413 ? "Use um arquivo de até 25 MB." :
+    action === "stage" ? "Não foi possível enviar o arquivo de backup. Tente novamente." :
     "Não foi possível concluir a importação. Confira os produtos antes de reenviar o arquivo.");
   return data;
 }
