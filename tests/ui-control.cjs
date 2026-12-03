@@ -38,6 +38,9 @@ async function ready() {
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if(key==="control_account_allowed")return route.fulfill({json:true});
+        if(key==="control_personalized_trial_campaign")return route.fulfill({json:{enabled:false,eligibleFrom:"2026-12-01T00:00:00Z",granted:0,active:0}});
+        if(key==="control_operations_overview")return route.fulfill({json:{generated_at:"2026-12-01T12:00:00Z",database_bytes:102400,accounts:2,stores:1,products:1,orders:0,billing_environment:"production",billing_events_24h:1,billing_last_event:null,storefront_events_24h:0,storefront_last_event:null,payment_overdue:0,email_pending:0,email_retries:0,ai_review:0,domains_pending:0,commerce_connections:0,commerce_expired:0}});
+        if(key==="control_support_store")return route.fulfill({json:{id:store.id,slug:store.slug,name:"Loja Exemplo",mode:"catalog",onboarding_step:7,published:true,suspended:false,account_blocked:false,access_allowed:true,owner_confirmed:true,products:1,orders:0,plan:null,payments:[],connections:[],domain:null,feed:null,notes:[]}});
         if(key==="control_store_courtesy")return route.fulfill({json:{eligible:false,products:150,photos:5,monthly_cents:1790,mode:"catalog",valid_until:null,active:false,reason:null,paid_until:"2099-01-01"}});
         if(key==="control_accounts")return route.fulfill({json:{total:1,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[{id:"10000000-0000-4000-8000-000000000005",email:"sem-loja@example.test",name:"Conta sem loja",created_at:"2026-12-01T12:00:00Z",last_sign_in_at:null,confirmed:true,administrator:false,blocked:false,block_reason:null,store_id:null,slug:null,sales_mode:null,suspended_at:null,subscription:null,paid_until:null,monthly_cents:null,provider_environment:null,store_status:"without_store",sessions:0}]}});
         if(key==="control_account_history")return route.fulfill({json:{total:events.length,rows:events.map(e=>({...e,target_id:e.store_id,actor_email:"admin@example.test",outcome:"completed",area:"loja"}))}});
@@ -66,7 +69,7 @@ async function ready() {
         return route.fulfill({ json: false });
       });
 
-      await page.route("**/api/control/accounts",route=>route.fulfill({json:{owner:true,refundsEnabled:false}}));
+      await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
       async function navigate(name){if(width<=760)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
@@ -126,6 +129,20 @@ async function ready() {
       await page.keyboard.press("Escape");
       await userDrawer.waitFor({state:"hidden"});
       if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-usuarios-${width}.png`,fullPage:true});
+      await navigate("Planos e configurações");
+      await page.getByRole("heading",{name:"Campanha de 30 dias de cortesia"}).waitFor();
+      await page.getByText("Desabilitada",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Salvar campanha"}).isDisabled(),true);
+      await navigate("Operação e suporte");
+      await page.getByRole("combobox",{name:"Loja",exact:true}).selectOption(store.id);
+      await page.getByRole("heading",{name:"Notas internas de atendimento"}).waitFor();
+      await page.getByRole("button",{name:"Monitoramento",exact:true}).click();
+      await page.getByRole("heading",{name:"Integrações e configuração"}).waitFor();
+      await page.getByRole("button",{name:"Armazenamento",exact:true}).click();
+      await page.getByRole("button",{name:"Consultar R2"}).click();
+      await page.getByText(/Todas as páginas desse prefixo/).waitFor();
+      await page.getByRole("button",{name:"Backup e exportação",exact:true}).click();
+      await page.getByRole("button",{name:"Exportar diagnóstico JSON"}).waitFor();
       await navigate("Financeiro");
       await page.getByRole("cell", { name: "Paga",exact:true }).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-cobrancas-${width}.png`,fullPage:true});
