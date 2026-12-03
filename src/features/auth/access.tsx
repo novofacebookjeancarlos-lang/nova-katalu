@@ -20,7 +20,7 @@ const copy = {
   redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;
 
-export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
+export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanId; confirmacao?: "ok" | "reenviar" }) {
   const reduce=useReducedMotion();
   const { db, session, recovery } = useSession();
   const [notice, setNotice] = useState<{ message: string; error?: boolean; field?: "repeat" }>();
@@ -29,7 +29,7 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
   const needsCaptcha = Boolean(turnstileSiteKey) && modo !== "redefinir";
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [pendingEmail, setPendingEmail] = useState("");
+  const [pendingEmail, setPendingEmail] = useState<string | null>(modo === "entrar" && confirmacao === "reenviar" ? "" : null);
   const { heading, description, action } = copy[modo];
   const maySubmit = modo !== "redefinir" || Boolean(session);
 
@@ -51,10 +51,11 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
         window.location.replace(modo === "cadastro" ? "/onboarding" : "/painel");
       } else if (result.kind === "confirmation") {
         setPendingEmail(result.email);
-        setNotice({ message: "Enviamos um link de confirmação. Abra o e-mail para continuar." });
+
       } else if (result.kind === "recovery") {
         setNotice({ message: "Se houver uma conta para esse endereço, confira as instruções no e-mail." });
       } else {
+        if (modo === "entrar" && result.message === "Confirme seu e-mail antes de entrar.") setPendingEmail(String(new FormData(form).get("email") ?? "").trim());
         setNotice({ message: result.message, error: true, field: result.field });
         if (result.field) form.querySelector<HTMLInputElement>('[name="repeat"]')?.focus();
       }
@@ -89,6 +90,7 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
           <span className="access-symbol" aria-hidden="true">{modo==="cadastro"?<UserRound size={22}/>:modo==="recuperar"?<Mail size={22}/>:<KeyRound size={22}/>}</span>
           <h1 id="access-heading">{heading}</h1><p>{description}</p>
         </header>
+        {confirmacao === "ok" && <p className="access-feedback" role="status">Se você já confirmou seu e-mail, entre com sua senha para continuar.</p>}
         {!db ? <p className="access-feedback" role="alert">Banco indisponível.</p> : <form className="access-fields" onSubmit={submit} aria-busy={busy}>
           {modo === "cadastro" && <label>Seu nome<input name="full_name" autoComplete="name" minLength={2} required /></label>}
           {modo !== "redefinir" && <label>E-mail<input type="email" name="email" autoComplete="email" required /></label>}
@@ -126,6 +128,10 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
         <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a>
       </footer>
     </section>
-    {pendingEmail && <EmailConfirmation email={pendingEmail} onClose={() => setPendingEmail("")} />}
+    {pendingEmail !== null && db && <EmailConfirmation email={pendingEmail} db={db} recentlySent={modo === "cadastro"}
+      onClose={() => setPendingEmail(null)} onCorrect={modo === "cadastro" ? () => {
+        setPendingEmail(null);
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>('input[name="email"]')?.select());
+      } : undefined} />}
   </main>;
 }

@@ -12,12 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AcessoRouteImport } from './routes/acesso'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ConfirmarEmailRouteImport } from './routes/confirmar-email'
 import { Route as ContaRouteImport } from './routes/conta'
 import { Route as ControlRouteImport } from './routes/control'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ApiAiRouteImport } from './routes/api.ai'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
@@ -56,6 +58,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfirmarEmailRoute = ConfirmarEmailRouteImport.update({
+  id: '/confirmar-email',
+  path: '/confirmar-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContaRoute = ContaRouteImport.update({
   id: '/conta',
   path: '/conta',
@@ -84,6 +91,11 @@ const PainelRoute = PainelRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
+  id: '/recuperar-senha',
+  path: '/recuperar-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermosRoute = TermosRouteImport.update({
@@ -202,12 +214,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acesso': typeof AcessoRoute
   '/checkout': typeof CheckoutRoute
+  '/confirmar-email': typeof ConfirmarEmailRoute
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/cookies': typeof CookiesRoute
   '/onboarding': typeof OnboardingRoute
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
   '/api/health': typeof ApiHealthRoute
@@ -235,12 +249,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acesso': typeof AcessoRoute
   '/checkout': typeof CheckoutRoute
+  '/confirmar-email': typeof ConfirmarEmailRoute
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/cookies': typeof CookiesRoute
   '/onboarding': typeof OnboardingRoute
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
   '/api/health': typeof ApiHealthRoute
@@ -269,12 +285,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/acesso': typeof AcessoRoute
   '/checkout': typeof CheckoutRoute
+  '/confirmar-email': typeof ConfirmarEmailRoute
   '/conta': typeof ContaRoute
   '/control': typeof ControlRoute
   '/cookies': typeof CookiesRoute
   '/onboarding': typeof OnboardingRoute
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
   '/api/health': typeof ApiHealthRoute
@@ -304,12 +322,14 @@ export interface FileRouteTypes {
     | '/'
     | '/acesso'
     | '/checkout'
+    | '/confirmar-email'
     | '/conta'
     | '/control'
     | '/cookies'
     | '/onboarding'
     | '/painel'
     | '/privacidade'
+    | '/recuperar-senha'
     | '/termos'
     | '/api/ai'
     | '/api/health'
@@ -337,12 +357,14 @@ export interface FileRouteTypes {
     | '/'
     | '/acesso'
     | '/checkout'
+    | '/confirmar-email'
     | '/conta'
     | '/control'
     | '/cookies'
     | '/onboarding'
     | '/painel'
     | '/privacidade'
+    | '/recuperar-senha'
     | '/termos'
     | '/api/ai'
     | '/api/health'
@@ -370,12 +392,14 @@ export interface FileRouteTypes {
     | '/'
     | '/acesso'
     | '/checkout'
+    | '/confirmar-email'
     | '/conta'
     | '/control'
     | '/cookies'
     | '/onboarding'
     | '/painel'
     | '/privacidade'
+    | '/recuperar-senha'
     | '/termos'
     | '/api/ai'
     | '/api/health'
@@ -404,12 +428,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AcessoRoute: typeof AcessoRoute
   CheckoutRoute: typeof CheckoutRoute
+  ConfirmarEmailRoute: typeof ConfirmarEmailRoute
   ContaRoute: typeof ContaRoute
   ControlRoute: typeof ControlRoute
   CookiesRoute: typeof CookiesRoute
   OnboardingRoute: typeof OnboardingRoute
   PainelRoute: typeof PainelRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   TermosRoute: typeof TermosRoute
   ApiAiRoute: typeof ApiAiRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -456,6 +482,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confirmar-email': {
+      id: '/confirmar-email'
+      path: '/confirmar-email'
+      fullPath: '/confirmar-email'
+      preLoaderRoute: typeof ConfirmarEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/conta': {
       id: '/conta'
       path: '/conta'
@@ -496,6 +529,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recuperar-senha': {
+      id: '/recuperar-senha'
+      path: '/recuperar-senha'
+      fullPath: '/recuperar-senha'
+      preLoaderRoute: typeof RecuperarSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termos': {
@@ -671,12 +711,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AcessoRoute: AcessoRoute,
   CheckoutRoute: CheckoutRoute,
+  ConfirmarEmailRoute: ConfirmarEmailRoute,
   ContaRoute: ContaRoute,
   ControlRoute: ControlRoute,
   CookiesRoute: CookiesRoute,
   OnboardingRoute: OnboardingRoute,
   PainelRoute: PainelRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  RecuperarSenhaRoute: RecuperarSenhaRoute,
   TermosRoute: TermosRoute,
   ApiAiRoute: ApiAiRoute,
   ApiHealthRoute: ApiHealthRoute,

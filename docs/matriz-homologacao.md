@@ -31,3 +31,7 @@ Frontend Design, UI UX Pro Max e Bencium Controlled orientaram a identidade, for
 - Chrome com viewport 390 × 844: busca por Duna, adição ao carrinho, submissão no modo demonstração e navegação até a página de produto. A demonstração não cria pedido no banco.
 - Supabase hospedado exclusivo: migrações de mídia e Control aplicadas. A validação de RLS da gravação de mídia, suspensão e reativação com histórico foi executada no Postgres local.
 - Jornada autenticada publicada, recebimento de confirmação por e-mail, pagamentos sandbox e teste publicado de duas lojas seguem pendentes. Nenhum dos cinco fluxos completos atingiu o aceite publicado nesta revisão.
+
+### Confirmação de e-mail e recuperação
+
+DAD-02 e SEG-10. A confirmação usa o SDK Supabase com TokenHash no fragmento e exige ação explícita na rota. A recuperação usa uma rota e um tipo de token próprios. Os templates de produção ficam em `supabase/templates` e devem ser instalados no painel do projeto depois que as rotas e a logo estiverem publicadas. O Supabase pode responder `otp_expired` tanto para tokens expirados quanto consumidos. A interface reconhece reutilização no mesmo navegador por um marcador derivado e mostra uma mensagem combinada nos demais casos. A seleção de plano continua nos metadados da conta.

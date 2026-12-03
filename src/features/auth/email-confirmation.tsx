@@ -1,17 +1,72 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { MailCheck, ArrowRight, X } from "lucide-react";
-import {motion,useReducedMotion} from "motion/react";
-import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { MailCheck, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { TurnstileChallenge, turnstileSiteKey } from "./turnstile";
 
-export function EmailConfirmation({email,onClose}:{email:string;onClose:()=>void}){
- const reduce=useReducedMotion();
- return <Dialog.Root open onOpenChange={open=>{if(!open)onClose();}}><Dialog.Portal>
-  <Dialog.Overlay className="access-confirmation-overlay"/>
-  <Dialog.Content className="access-confirmation">
-   <div className="access-confirmation-top"><Dialog.Close asChild><button type="button" aria-label="Fechar confirmação"><X size={20}/></button></Dialog.Close></div>
-   <motion.div className="access-confirmation-art" aria-hidden="true" initial={reduce?false:{scale:.8}} animate={{scale:1}} transition={reduce?{duration:0}:{type:"spring",bounce:.25,duration:.5}}><MailCheck size={38} strokeWidth={1.7}/></motion.div>
-   <div className="access-confirmation-body"><Dialog.Title>Confira seu e-mail</Dialog.Title><Dialog.Description>Enviamos um link de confirmação para o endereço abaixo. Confirme seu e-mail para acessar o painel.</Dialog.Description><strong className="access-confirmation-email">{email}</strong><p className="access-confirmation-hint">Se não encontrar a mensagem, confira a pasta de spam ou lixo eletrônico.</p></div>
-   <div className="access-confirmation-actions"><Dialog.Close asChild><RippleButton className="access-submit" type="button">Entendi <ArrowRight size={16}/></RippleButton></Dialog.Close></div>
-  </Dialog.Content>
- </Dialog.Portal></Dialog.Root>;
+const cooldownMilliseconds = 60_000;
+
+export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect }: {
+  email: string; db: SupabaseClient; recentlySent: boolean; onClose: () => void; onCorrect?: () => void;
+}) {
+  const [address, setAddress] = useState(email);
+  const [deadline, setDeadline] = useState(() => recentlySent ? Date.now() + cooldownMilliseconds : 0);
+  const [now, setNow] = useState(Date.now);
+  const [captcha, setCaptcha] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
+
+  useEffect(() => {
+    if (!deadline) return;
+    const timer = window.setInterval(() => {
+      const next = Date.now();
+      setNow(next);
+      if (next >= deadline) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [deadline]);
+
+  async function resend(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || remaining || !address.trim() || (turnstileSiteKey && !captcha)) return;
+    setBusy(true);
+    setNow(Date.now());
+    setDeadline(Date.now() + cooldownMilliseconds);
+    try {
+      const { error } = await db.auth.resend({ type: "signup", email: address.trim(), options: {
+        emailRedirectTo: window.location.origin + "/onboarding", captchaToken: captcha || undefined,
+      } });
+      setMessage(error ? "Não foi possível reenviar agora. Aguarde um minuto e tente novamente." : "Se houver um cadastro pendente, confira sua caixa de entrada e a pasta de spam.");
+    } catch {
+      setMessage("Não foi possível reenviar agora. Aguarde um minuto e tente novamente.");
+    } finally {
+      setCaptcha("");
+      setAttempt(value => value + 1);
+      setBusy(false);
+    }
+  }
+
+  return <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}><Dialog.Portal>
+    <Dialog.Overlay className="access-confirmation-overlay" />
+    <Dialog.Content className="access-confirmation">
+      <div className="access-confirmation-top"><Dialog.Close asChild><button type="button" aria-label="Fechar confirmação"><X size={20}/></button></Dialog.Close></div>
+      <div className="access-confirmation-art" aria-hidden="true"><MailCheck size={38} strokeWidth={1.7}/></div>
+      <div className="access-confirmation-body">
+        <Dialog.Title>Confira seu e-mail</Dialog.Title>
+        <Dialog.Description>Abra o link de confirmação para continuar. Confira também a pasta de spam.</Dialog.Description>
+        {email && <strong className="access-confirmation-email">{email}</strong>}
+      </div>
+      <form className="access-confirmation-resend access-fields" onSubmit={resend}>
+        {!email && <label>E-mail<input type="email" required autoComplete="email" value={address} onChange={event => setAddress(event.target.value)} /></label>}
+        {turnstileSiteKey && !remaining && <TurnstileChallenge key={attempt} onToken={setCaptcha}/>}
+        <button className="access-submit" type="submit" disabled={Boolean(busy || remaining || (turnstileSiteKey && !captcha))}>
+          {busy ? "Reenviando…" : remaining ? `Reenviar e-mail em ${remaining}s` : "Reenviar e-mail"}
+        </button>
+        {message && <p role="status">{message}</p>}
+        {onCorrect && <button type="button" onClick={onCorrect}>Corrigir endereço de e-mail</button>}
+      </form>
+    </Dialog.Content>
+  </Dialog.Portal></Dialog.Root>;
 }
