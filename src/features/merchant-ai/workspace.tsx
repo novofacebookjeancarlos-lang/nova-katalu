@@ -20,6 +20,7 @@ import {TopupDialog} from "./topup-dialog";
 const call=(db:SupabaseClient,body:object)=>aiRequest<WorkspaceState>(db,body);
 function PrivateImage({db,shop,id,revealOnLoad=false}:{db:SupabaseClient;shop:string;id:string;revealOnLoad?:boolean}){
  const [src,setSrc]=useState(""),[error,setError]=useState(false);
+ const trigger=useRef<HTMLButtonElement>(null);
  useEffect(()=>{let active=true,url="";const abort=new AbortController();
  void (async()=>{try{const query=new URLSearchParams({shop,image:id});const response=await fetch("/api/ai?"+query,{headers:{Authorization:"Bearer "+await token(db)},signal:abort.signal});
  if(!response.ok)throw Error();url=URL.createObjectURL(await response.blob());if(active)setSrc(url);else URL.revokeObjectURL(url);
@@ -32,7 +33,7 @@ function PrivateImage({db,shop,id,revealOnLoad=false}:{db:SupabaseClient;shop:st
  const alt="Arte gerada pela inteligência artificial";
  return <figure className="ai-image">
   <Dialog.Root>
-   <Dialog.Trigger className="ai-image-trigger" aria-label="Ampliar imagem gerada">
+   <Dialog.Trigger ref={trigger} className="ai-image-trigger" aria-label="Ampliar imagem gerada">
     <img src={src} alt={alt} onError={()=>setError(true)} onLoad={event=>{
      if(!revealOnLoad)return;
      const image=event.currentTarget;
@@ -47,7 +48,7 @@ function PrivateImage({db,shop,id,revealOnLoad=false}:{db:SupabaseClient;shop:st
    </Dialog.Trigger>
    <Dialog.Portal>
     <Dialog.Overlay className="ai-image-overlay"/>
-    <Dialog.Content className="ai-image-modal" aria-describedby={undefined}>
+    <Dialog.Content className="ai-image-modal" aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();trigger.current?.focus({preventScroll:true});}}>
      <header>
       <Dialog.Title>Imagem gerada</Dialog.Title>
       <Dialog.Close aria-label="Fechar imagem ampliada"><X size={21} aria-hidden="true"/></Dialog.Close>

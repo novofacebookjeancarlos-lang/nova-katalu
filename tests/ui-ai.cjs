@@ -132,6 +132,8 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   assert.ok(await imageModal.getByRole("link",{name:"Baixar imagem"}).isVisible());
   await page.keyboard.press("Escape");
   await imageModal.waitFor({state:"hidden"});
+  // Focus restoration is performed by the dialog close lifecycle, after the overlay is hidden.
+  await page.waitForFunction(button=>document.activeElement===button,await zoom.elementHandle());
   assert.ok(await zoom.evaluate(button=>document.activeElement===button));
 
   if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();

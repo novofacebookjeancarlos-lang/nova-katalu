@@ -44,7 +44,13 @@ jobs:
         run: node tests/ui-personalized-plans.cjs
         env:
           PLAN_PREVIEW_ONLY: "true"
+      - name: Validar loja de upgrades em quatro larguras
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: node tests/ui-upgrades.cjs
+        env:
+          UPGRADE_SCREENSHOTS: artifacts/screenshots
       - name: Validar Katálu IA em quatro larguras
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: node tests/ui-ai.cjs
         env:
           AI_SCREENSHOTS: artifacts/screenshots
