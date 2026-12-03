@@ -121,14 +121,41 @@ async function ready() {
       assert.equal(await page.getByRole("button",{name:"Quantidade de imagens"}).getAttribute("aria-pressed"),"true");
       await navigate("Usuários cadastrados");
       await page.getByText("sem-loja@example.test",{exact:true}).waitFor();
+      const accountSearch = page.getByRole("searchbox",{name:"Buscar usuários"});
+      assert.equal(await accountSearch.evaluate(node=>getComputedStyle(node).borderTopWidth),"0px");
+      const accountPager = page.getByRole("navigation",{name:"Paginação dos registros"});
+      assert.equal(await accountPager.count(),1);
+      assert.equal(await accountPager.getByRole("button",{name:"Página anterior"}).isDisabled(),true);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       await page.getByRole("button",{name:"Gerenciar",exact:true}).click();
       const userDrawer=page.getByRole("dialog",{name:"Detalhes da conta"});
       await userDrawer.getByText("Sem loja vinculada").waitFor();
+      const editName = userDrawer.getByRole("button",{name:"Alterar nome"});
+      await editName.hover();
+      const hoverColors=await editName.evaluate(node=>{
+        const style=getComputedStyle(node);
+        const sample=document.createElement("span");
+        sample.style.color="var(--vt-blue-hover)";
+        node.append(sample);
+        const expected=getComputedStyle(sample).color;
+        sample.remove();
+        return {text:style.color,expected};
+      });
+      assert.equal(hoverColors.text,hoverColors.expected);
+      assert.equal(await userDrawer.evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+      await page.keyboard.press("Tab");
+      await editName.focus();
+      assert.notEqual(await editName.evaluate(node=>getComputedStyle(node).outlineStyle),"none");
       assert.equal(await userDrawer.getByRole("button",{name:"Excluir conta",exact:true}).isEnabled(),true);
       await userDrawer.getByRole("button",{name:"Conceder acesso administrativo"}).waitFor();
       await page.keyboard.press("Escape");
       await userDrawer.waitFor({state:"hidden"});
       if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-usuarios-${width}.png`,fullPage:true});
+      for (const section of ["Assinaturas", "Segurança e sessões", "Gestão de IA"]) {
+        await navigate(section);
+        await page.locator(".ka-breadcrumb strong").getByText(section,{exact:true}).waitFor();
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,section);
+      }
       await navigate("Planos e configurações");
       await page.getByRole("heading",{name:"Campanha de 30 dias de cortesia"}).waitFor();
       await page.getByText("Desabilitada",{exact:true}).waitFor();
@@ -145,6 +172,13 @@ async function ready() {
       await page.getByRole("button",{name:"Exportar diagnóstico JSON"}).waitFor();
       await navigate("Financeiro");
       await page.getByRole("cell", { name: "Paga",exact:true }).waitFor();
+      assert.equal(await page.getByRole("navigation",{name:"Paginação dos registros"}).count(),1);
+      await page.getByRole("button",{name:"Detalhes",exact:true}).click();
+      const paymentDrawer=page.getByRole("dialog",{name:"Detalhes da cobrança"});
+      await paymentDrawer.getByRole("button",{name:"Consultar Asaas"}).hover();
+      assert.equal(await paymentDrawer.evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+      await page.keyboard.press("Escape");
+      await paymentDrawer.waitFor({state:"hidden"});
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-cobrancas-${width}.png`,fullPage:true});
       await page.getByLabel("Vencimento inicial").fill("2026-12-31");
       await page.getByLabel("Vencimento final").fill("2026-12-01");
