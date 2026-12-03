@@ -42,6 +42,7 @@ as $$
   select jsonb_build_object('host',d.hostname,'slug',s.slug,'storeId',s.id,
     'active',d.detached_at is null and d.cloudflare_id is not null
       and d.hostname_status='active' and d.ssl_status='active' and d.dns_ready
+      and d.dns_checked_at>now()-interval '24 hours'
       and s.published is not null and public.upgrade_entitlement_allowed(s.id,'domain'),
     'validUntil',least(
       now()+interval '20 minutes',

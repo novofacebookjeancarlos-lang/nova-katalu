@@ -1,7 +1,8 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import { mediaStore } from "../../lib/r2.server.ts";
 import { resolveHost, storeAddress } from "../../lib/host-routing.ts";
-import { routeRecord,domainPathAllowed, type DomainRoute } from "./domain-dns.ts";
+import {domainConfig,cloudflareDomains,verificationDetails} from "./cloudflare-domain.server.ts";
+import {checkCustomDns,routeRecord,domainPathAllowed, type DomainRoute } from "./domain-dns.ts";
 const key=(host:string)=>"vitrina-domain-route/"+host+".json";
 export async function syncDomainRoute(db:SupabaseClient,shop:string){
  const {data,error}=await db.rpc("custom_domain_route_snapshot",{shop});
@@ -15,10 +16,26 @@ export async function syncDomainRoute(db:SupabaseClient,shop:string){
 }
 export async function refreshDomainRoutes(db:SupabaseClient){
  if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true")return 0;
- const {data,error}=await db.from("store_custom_domains").select("store_id")
+ const config=domainConfig();if(!config)return 0;
+ const cf=cloudflareDomains(config);
+ const {data,error}=await db.from("store_custom_domains").select("store_id,hostname,cloudflare_id,dns_checked_at,detached_at")
   .not("cloudflare_id","is",null).order("route_synced_at",{ascending:true,nullsFirst:true}).limit(200);
  if(error)throw error;let failures=0;
- for(const row of data??[]){try{await syncDomainRoute(db,row.store_id);}catch{failures++;}}
+ for(const row of data??[]){try{
+  // DNS/TLS is rechecked daily, not on visits. A failed validation does not extend an old positive result.
+  if(!row.detached_at&&(!row.dns_checked_at||Date.parse(row.dns_checked_at)<Date.now()-24*60*60_000)){
+   try{
+    const dns=await checkCustomDns(row.hostname,config.target);
+    const item=await cf.get(row.hostname,row.cloudflare_id);
+    const {error:checked}=await db.from("store_custom_domains").update({dns_ready:dns.ready,hostname_status:item.status,ssl_status:item.ssl?.status??"pending",details:{dns,...verificationDetails(item)},dns_checked_at:new Date().toISOString()}).eq("store_id",row.store_id).eq("cloudflare_id",row.cloudflare_id).is("detached_at",null);
+    if(checked)throw checked;
+   }catch{
+    const {error:blocked}=await db.from("store_custom_domains").update({dns_ready:false}).eq("store_id",row.store_id).eq("cloudflare_id",row.cloudflare_id);
+    if(blocked)throw blocked;failures++;
+   }
+  }
+  await syncDomainRoute(db,row.store_id);
+ }catch{failures++;}}
  return failures;
 }
 const deny=(status=404)=>new Response("Domínio indisponível.",{status,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex"}});
