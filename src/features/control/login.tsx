@@ -2,20 +2,24 @@ import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { LoaderCircle,ArrowRight } from "lucide-react";
 import {ControlAccessShell,SecretField} from "./access-shell";
+import {TurnstileChallenge,turnstileSiteKey} from "../auth/turnstile";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 
 export function ControlLogin({ db }: { db: SupabaseClient }) {
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (turnstileSiteKey && !captchaToken)) return;
     setBusy(true);
     setError("");
     const fields = new FormData(event.currentTarget);
     try {
       const { error: signInError } = await db.auth.signInWithPassword({
+        options: {captchaToken: captchaToken || undefined},
         email: String(fields.get("email") ?? "").trim(),
         password: String(fields.get("password") ?? ""),
       });
@@ -23,6 +27,8 @@ export function ControlLogin({ db }: { db: SupabaseClient }) {
     } catch {
       setError("O acesso administrativo está temporariamente indisponível.");
     } finally {
+      setCaptchaToken("");
+      setCaptchaAttempt(value => value + 1);
       setBusy(false);
     }
   }
@@ -32,7 +38,8 @@ export function ControlLogin({ db }: { db: SupabaseClient }) {
       <label className="ca-field">E-mail administrativo<input name="email" type="email" autoComplete="username" required disabled={busy}/></label>
       <SecretField label="Senha" name="password" autoComplete="current-password" disabled={busy}/>
       {error&&<p className="ca-feedback" role="alert">{error}</p>}
-      <RippleButton className="ca-submit" type="submit" disabled={busy}>{busy?<><LoaderCircle size={17} className="ca-spin"/> Entrando…</>:<>Entrar no Control <ArrowRight size={17}/></>}</RippleButton>
+      {turnstileSiteKey && <TurnstileChallenge key={captchaAttempt} onToken={setCaptchaToken}/> }
+      <RippleButton className="ca-submit" type="submit" disabled={busy || Boolean(turnstileSiteKey && !captchaToken)}>{busy?<><LoaderCircle size={17} className="ca-spin"/> Entrando…</>:<>Entrar no Control <ArrowRight size={17}/></>}</RippleButton>
     </form>
   </ControlAccessShell>;
 }
