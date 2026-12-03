@@ -78,7 +78,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     </header>}
     <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
       {loading ? <LoadingState label="Carregando lojas"/> : <>
-        {upgradeKind ? <UpgradeScreen key={upgradeKind} db={db} kind={upgradeKind}/> : (active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
+        {upgradeKind ? <UpgradeScreen key={upgradeKind} db={db} kind={upgradeKind} /> : (active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <section className="card">

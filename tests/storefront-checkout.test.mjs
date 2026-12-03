@@ -31,7 +31,7 @@ async function preparedDatabase() {
   for(const migration of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort())
     await db.exec(await readFile("supabase/migrations/"+migration,"utf8"));
   await db.query("insert into stores(id,owner_id,slug,draft,published,onboarding_step,sales_mode) values($1,$2,'virtual-real','{}','{\"name\":\"Virtual Real\"}',7,'storefront')",[shop,owner]);
-  await db.query("insert into subscriptions(store_id,provider_id,provider_environment,status,monthly_cents,paid_until) values($1,'sub_demo','production','active',2990,(now() at time zone 'America/Sao_Paulo')::date+30)",[shop]);
+  await db.query("insert into subscriptions(store_id,provider_id,provider_environment,status,paid_until) values($1,'sub_demo','production','active',(now() at time zone 'America/Sao_Paulo')::date+30)",[shop]);
   const settled=await db.query("select apply_billing_snapshot('evt_real_fixture','sub_demo','pay_real_fixture',2990,(now() at time zone 'America/Sao_Paulo')::date,'paid',now()) as ok");
   assert.equal(settled.rows[0].ok,true);
   await db.query("insert into products(id,store_id,name,price_cents,visible) values($1,$2,'Camiseta',5000,true)",[product,shop]);

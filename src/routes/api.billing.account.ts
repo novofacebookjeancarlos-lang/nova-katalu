@@ -1,7 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { merchantVideos } from "../features/platform-subscription/personalized-pricing/video-api.server";
 import { personalizedAccount } from "../features/platform-subscription/personalized-pricing/account.server";
+import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
+import {blingAccount,blingCallback} from "../features/erp-export/bling-api.server";
+import {accountantAccount,accountantDownload,accountantJob} from "../features/erp-export/accountant.server";
+import {erpExport} from "../features/erp-export/export-api.server";
+import {googleFeedAccount,googleFeedJob} from "../features/google-feed/feed-api.server";
+import { domainAccount } from "../features/custom-domain/domain-api.server";
 import { upgradeOverview, upgradeAction } from "../features/platform-subscription/upgrade-api.server";
 import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
@@ -36,12 +41,17 @@ function plans(): PlanOption[] {
 }
 
 export const Route = createFileRoute("/api/billing/account")({
-  server: { handlers: { POST: ({ request }) => new URL(request.url).searchParams.get("videos")==="1"?merchantVideos(request):upgradeAction(request), GET: async ({ request }) => {
+  server: { handlers: { POST: ({ request }) => {const p=new URL(request.url).searchParams;return p.get("videos")==="1"?merchantVideos(request):p.get("bling")==="1"?blingAccount(request):p.get("accountant_job")==="1"?accountantJob(request):p.get("accountant")==="1"?accountantAccount(request):p.get("erp_export")==="1"?erpExport(request):p.get("google_feed_job")==="1"?googleFeedJob(request):p.get("google_feed")==="1"?googleFeedAccount(request):p.get("domain")==="1"?domainAccount(request):upgradeAction(request);}, GET: async ({ request }) => {
     if (new URL(request.url).searchParams.get("videos") === "1") return merchantVideos(request);
     if (new URL(request.url).searchParams.get("personalized") === "1") return personalizedAccount(request);
-    if (new URL(request.url).searchParams.has("personalizedQuote"))
-      return personalizedQuoteResponse(request, process.env.ENABLE_PERSONALIZED_PLAN_QUOTE === "true");
+    if (new URL(request.url).searchParams.get("bling_callback")==="1") return blingCallback(request);
+    if (new URL(request.url).searchParams.get("bling")==="1") return blingAccount(request);
+    if (new URL(request.url).searchParams.has("accountant_report")) return accountantDownload(request);
+    if (new URL(request.url).searchParams.get("accountant")==="1") return accountantAccount(request);
+    if (new URL(request.url).searchParams.get("google_feed")==="1") return googleFeedAccount(request);
+    if (new URL(request.url).searchParams.get("domain") === "1") return domainAccount(request);
     if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
+    if (new URL(request.url).searchParams.has("personalizedQuote")) return personalizedQuoteResponse(request,process.env.ENABLE_PERSONALIZED_PLAN_QUOTE==="true");
     if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) return reply(401, { message: "Entre na sua conta." });

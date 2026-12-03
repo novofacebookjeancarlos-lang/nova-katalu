@@ -1,3 +1,4 @@
+import { StoreUpgrades } from "./store-upgrades";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -6,7 +7,6 @@ import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background"
 import { Metric,LoadingState } from "../../ui/vitrina/dashboard";
 import { money } from "../../lib/brand";
 import { publicStoreDomain, storeAddress } from "../../lib/host-routing";
-import { StoreUpgrades } from "./store-upgrades";
 import { Charges, History, Registry } from "./views";
 import type { AuditEvent, Charge } from "./repository";
 

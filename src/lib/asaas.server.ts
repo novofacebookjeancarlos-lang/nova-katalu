@@ -1,3 +1,5 @@
+import {syncGoogleFeed,feedEnabled} from "../features/google-feed/feed-storage.server.ts";
+import {syncDomainRoute} from "../features/custom-domain/domain-routing.server.ts";
 import { createClient } from "@supabase/supabase-js";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
 
@@ -91,7 +93,7 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
   const environment = asaasEnvironment();
   await assertBillingEnvironment(db,environment);
   const { data: linked, error: linkError } = await db.from("subscriptions")
-    .select("provider_environment").eq("provider_id",charge.subscription).maybeSingle();
+    .select("provider_environment,store_id").eq("provider_id",charge.subscription).maybeSingle();
   if (linkError || !linked || linked.provider_environment !== environment)
     throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
   const { data, error } = await db.rpc("apply_billing_snapshot", {
@@ -99,4 +101,6 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
     amount, due: charge.dueDate, outcome, observation: observedAt,
   });
   if (error || !data) throw new Error("Cobrança sem vínculo ou aguardando processamento.");
+  if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true")await syncDomainRoute(db,linked.store_id);
+  if(feedEnabled())await syncGoogleFeed(db,linked.store_id);
 }

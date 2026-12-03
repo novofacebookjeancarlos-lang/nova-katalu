@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AlertCircle, CalendarDays, LockKeyhole } from "lucide-react";
 import { LoadingState } from "../../ui/vitrina/dashboard";
+import { ErpWorkspace } from "../erp-export/export-workspace";
+import { GoogleFeedWorkspace } from "../google-feed/feed-workspace";
+import { BulkWorkspace } from "../bulk-ai/bulk-workspace";
+import { DomainSettings } from "../custom-domain/domain-settings";
 import { PixCheckout } from "./pix-checkout";
 import { formatBillingDate, formatBillingMoney } from "./plan-account";
 import type { PixPayment } from "./pix-payment";
@@ -117,7 +121,10 @@ export function UpgradeScreen({db,kind}:{db:SupabaseClient;kind:UpgradeKind}) {
         {summary.canCancel&&<details><summary>Cancelar recorrência</summary><p>As cobranças abertas serão removidas pelo Asaas. Pagamentos já feitos não serão estornados; a vigência paga permanece.</p><label><input type="checkbox" checked={cancelConfirm} onChange={e=>setCancelConfirm(e.target.checked)}/> Confirmo o encerramento da recorrência.</label><button type="button" className="kat-outline" disabled={busy||!cancelConfirm} onClick={()=>void action("cancel")}>Confirmar cancelamento</button></details>}
       </section>
       {pix&&<PixCheckout key={pix.id+pix.expirationDate} payment={pix} planName={info.title} busy={busy} onRefresh={()=>void action("invoice")} onClose={()=>setPix(null)}/>}
-      {summary.allowed&&<section className="card"><h2>Acesso autorizado</h2><p>O direito foi confirmado pelo servidor. A área operacional deste upgrade ainda está em implementação.</p></section>}
+      {kind==="domain"&&(summary.allowed||summary.status)&&<DomainSettings db={db}/>}
+      {kind==="bulk_ai"&&<BulkWorkspace db={db}/>}
+      {kind==="google_feed"&&<GoogleFeedWorkspace db={db}/>}
+      {kind==="erp_export"&&summary.allowed&&<ErpWorkspace db={db}/>}
     </>}
   </div>;
 }
