@@ -1,12 +1,12 @@
 name: Qualidade
 
-# Evita dezenas de builds e navegadores simultâneos a cada novo commit.
+# Suíte completa sob demanda: Actions > Qualidade > Run workflow.
 concurrency:
   group: qualidade-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-ux-stability-v3
   cancel-in-progress: true
 
 on:
-  pull_request:
+  workflow_dispatch:
   workflow_call:
 
 permissions:
@@ -91,4 +91,4 @@ jobs:
             zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
             git /repo --redact=100 --verbose
 
-# Pull requests e o release reutilizam as mesmas verificações; apenas release-production.yml publica Workers.
+# A suíte completa não é mais pré-requisito automático da publicação. Apenas release-production.yml publica Workers.

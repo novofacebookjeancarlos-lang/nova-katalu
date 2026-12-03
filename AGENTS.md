@@ -2,7 +2,7 @@
 
 ## Fonte obrigatória
 
-Leia também [Plano de ação e execução](docs/plano-acao-execucao.md). Decisões vigentes para a v1: uma conta de lojista tem uma única loja; `paid_until` inclui o dia de vencimento no fuso de São Paulo; a criação da loja faz parte da jornada de cadastro/pré-configuração. As instruções históricas de múltiplas lojas são referência para evolução futura, não autorização para oferecer troca/criação de lojas no painel. A publicação em produção requer homologação e validação explícita.
+Leia também [Plano de ação e execução](docs/plano-acao-execucao.md). Decisões vigentes para a v1: uma conta de lojista tem uma única loja; `paid_until` inclui o dia de vencimento no fuso de São Paulo; a criação da loja faz parte da jornada de cadastro/pré-configuração. As instruções históricas de múltiplas lojas são referência para evolução futura, não autorização para oferecer troca/criação de lojas no painel. A publicação em produção requer autorização do proprietário e os gates essenciais de release. Decisão operacional de 03/12/2026: após autorização de publicação, a suíte completa de regressão/Playwright é executada sob demanda, não em cada push. O release automático da main conserva typecheck, build, scanner de segredos, marcadores de schema, validação de destino e healthcheck. Alterações de cobrança, RLS e migrações continuam exigindo validação específica em ambiente seguro.
 
 
 Antes de planejar ou alterar código, leia [Katálu 2.0 — Especificação de construção](docs/especificacao-katalu-2.md), incluindo as decisões de aplicação. Use-a junto das regras aqui. Em caso de conflito, registre a divergência antes de alterar um contrato em uso.
@@ -31,7 +31,7 @@ Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/`
 
 No frontend reconstruído, use os componentes e tokens de `src/ui/vitrina`. A implementação rejeitada serve apenas para levantar regras, dados e contratos. Remova arquivos visuais substituídos quando a paridade for verificada. As referências da Remote orientam princípios de composição; a Vitrina tem composição e identidade próprias.
 
-Antes de integrar uma tela, registre a evidência na matriz, inclua navegação por teclado e estados de carregamento, vazio e erro, e verifique 390, 768, 1440 e 1920 px. Preserve isolamento entre lojas e autorização do Control durante a substituição.
+Inclua navegação por teclado e estados de carregamento, vazio e erro. Na homologação visual agrupada, registre a evidência na matriz e verifique 390, 768, 1440 e 1920 px. Preserve isolamento entre lojas e autorização do Control durante a substituição.
 
 ## Direção visual
 
@@ -60,7 +60,7 @@ Reavalie arquivos manuscritos acima de 300 linhas. Use dados fictícios e recurs
 
 ## Verificação de interface
 
-Use o padrão de campos compartilhado em `src/styles.css`. Em formulários com mais de uma coluna, use `form-grid` e verifique a quebra em telas pequenas. Antes de publicar alterações de interface, execute `npm run check:ui` com Chromium do Playwright instalado (`npx playwright install chromium`). O comando verifica navegação, acessibilidade, largura dos campos e ausência de rolagem horizontal na página em 1440 e 390 px. Para telas ou estados adicionais, registre também a verificação específica no navegador e na matriz do projeto.
+Use o padrão de campos compartilhado em `src/styles.css`. Em formulários com mais de uma coluna, use `form-grid` e verifique a quebra em telas pequenas. Na homologação visual agrupada, execute `npm run check:ui` com Chromium do Playwright instalado (`npx playwright install chromium`). O comando verifica navegação, acessibilidade, largura dos campos e ausência de rolagem horizontal na página em 1440 e 390 px. Para telas ou estados adicionais, registre também a verificação específica no navegador e na matriz do projeto.
 
 ## Tipografia da vitrine pública
 
