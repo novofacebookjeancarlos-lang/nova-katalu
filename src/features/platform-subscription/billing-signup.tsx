@@ -1,7 +1,12 @@
 import {motion,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { ArrowRight, CircleCheck, LockKeyhole } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
+
+export function BillingIdentityFields({name,onName,busy,sandbox}:{name:string;onName:(value:string)=>void;busy:boolean;sandbox:boolean}){
+  const id=useId();
+  return <><label htmlFor={id+"-name"}>Nome para faturamento<input id={id+"-name"} name="billingName" required minLength={3} maxLength={120} autoComplete="name" value={name} disabled={busy} onChange={event=>onName(event.target.value)}/></label><label htmlFor={id+"-document"}>{sandbox?"CPF ou CNPJ fictício de teste":"CPF ou CNPJ"}<input id={id+"-document"} name="cpfCnpj" required minLength={11} maxLength={20} autoComplete="off" inputMode="numeric" disabled={busy}/></label></>;
+}
 
 export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
   name: string; onName: (value: string) => void; busy: boolean; sandbox: boolean;
@@ -19,14 +24,7 @@ export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
     {!show ? <button type="button" className="my-plan-primary" onClick={() => setShow(true)}>
       Continuar para pagamento <ArrowRight size={17} aria-hidden="true" />
     </button> : <motion.form initial={reduce?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} className="my-plan-signup-form" onSubmit={onSubmit} aria-busy={busy}>
-      <label htmlFor="plan-billing-name">Nome para faturamento
-        <input id="plan-billing-name" name="billingName" required minLength={3} maxLength={120}
-          autoComplete="name" value={name} disabled={busy} onChange={event => onName(event.target.value)} />
-      </label>
-      <label htmlFor="plan-billing-document">{sandbox ? "CPF ou CNPJ fictício de teste" : "CPF ou CNPJ"}
-        <input id="plan-billing-document" name="cpfCnpj" required minLength={11} maxLength={20}
-          autoComplete="off" inputMode="numeric" placeholder={sandbox ? "Somente dados de teste" : undefined} disabled={busy} />
-      </label>
+      <BillingIdentityFields name={name} onName={onName} busy={busy} sandbox={sandbox}/>
       <p className="my-plan-secure"><LockKeyhole size={16} aria-hidden="true" />
         {sandbox ? "A cobrança é processada no Asaas Sandbox. Não use documentos reais." : "A assinatura mensal é cobrada pelo Asaas."}</p>
       <div className="my-plan-form-actions">

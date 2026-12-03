@@ -1,5 +1,6 @@
 import {expectedPixCents} from "../features/platform-subscription/personalized-pricing/paid-upgrade.server";
 import { unifiedPlanSummary } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
+import {publicDb} from "../lib/supabase";
 import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
 import {blingAccount,blingCallback} from "../features/erp-export/bling-api.server";
@@ -61,6 +62,11 @@ export const Route = createFileRoute("/api/billing/account")({
       await assertBillingEnvironment(db,mode);
       const { data: auth, error: authError } = await db.auth.getUser(token);
       if (authError || !auth.user) return reply(401, { message: "Sessão expirada. Entre novamente." });
+      const scoped=publicDb(token);
+      if(!scoped)return reply(503,{message:"Banco indisponível."});
+      const guard=await scoped.rpc("control_account_allowed");
+      if(guard.error)return reply(503,{message:"Não foi possível conferir a sessão."});
+      if(guard.data!==true){const locked=await scoped.rpc("merchant_billing_locked");if(locked.error||locked.data!==true)return reply(403,{message:"Acesso bloqueado. Fale com o suporte."});}
       const { data: store, error: storeError } = await db.from("stores")
         .select("id,slug,sales_mode,onboarding_step").eq("owner_id", auth.user.id)
         .limit(1).maybeSingle();

@@ -1,3 +1,4 @@
+import type { MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
@@ -13,8 +14,8 @@ import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
 import type { Category, MerchantProduct } from "./types";
 
-export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding, loading }: {
-  db: SupabaseClient; shop: string; products: MerchantProduct[]; categories: Category[];
+export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding, loading, limits }: {
+  db: SupabaseClient; shop: string; products: MerchantProduct[]; categories: Category[]; limits: MerchantLimits;
   loading?: boolean; onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
@@ -60,15 +61,16 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     }
   }
 
-  if (editor) return <ProductForm onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
+  const full=limits.maxProducts!==null&&limits.productCount>=limits.maxProducts;
+  if (editor && (!full || (editor.product && !editor.copy))) return <ProductForm photoLimit={limits.maxPhotos} onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
     product={editor.product} copying={editor.copy} close={closeEditor}
     onSaved={async () => { closeEditor(); notify("Produto salvo."); await refresh(); }} />;
 
   const Title = onboarding ? "h2" : "h1";
   return <section className="vt-catalog vt-product-list">
     <header className="vt-catalog-heading">
-      <div><Title>Produtos</Title><p>{products.length} produtos cadastrados</p></div>
-      <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
+      <div><Title>Produtos</Title><p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p></div>
+      {full?<Link to="/checkout" className="button vt-primary">Aumentar limite do plano</Link>:<Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>}
     </header>
     <div className="vt-surface">
     <div className="products-status vitrina-segments" role="group" aria-label="Visibilidade dos produtos">
@@ -123,7 +125,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
               <Menu.Trigger className="products-menu-trigger" aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
               <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end" collisionPadding={10}>
                 <Menu.Item onSelect={() => setEditor({ product })}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
-                <Menu.Item onSelect={() => setEditor({ product, copy: true })}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
+                <Menu.Item disabled={full} onSelect={() => setEditor({ product, copy: true })}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
                 <Menu.Separator />
                 <Menu.Item disabled={saving} onSelect={() => void updateVisibility([product.id], !product.visible)}>
                   {product.visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}

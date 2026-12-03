@@ -1,3 +1,4 @@
+import { countDistinctPhotos } from "../features/platform-subscription/merchant-limits";
 import { ProductThumbnail } from "../ui/vitrina/product-thumbnail";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { motion,useReducedMotion } from "motion/react";
@@ -15,6 +16,8 @@ type Props = {
   shop: string;
   options: Variant[];
   cover?: string;
+  basePhotos?: string[];
+  photoLimit?: number;
   onUploadChange?: (busy: boolean) => void;
   onChange: Dispatch<SetStateAction<Variant[]>>;
 };
@@ -32,7 +35,7 @@ function ColorDot({ value }: { value: string }) {
   return color ? <span className="variant-color-dot" aria-hidden="true" style={{ backgroundColor: color }} /> : null;
 }
 
-export function VariantEditor({ db, shop, options, onChange, onUploadChange, cover }: Props) {
+export function VariantEditor({ db, shop, options, onChange, onUploadChange, cover, basePhotos=[], photoLimit=100 }: Props) {
   const reduce=useReducedMotion();
   const [pickerOpen,setPickerOpen]=useState(false);
   const [query,setQuery]=useState("");
@@ -165,7 +168,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
                 onClick={() => update(option.id, { photo: null })}>×</button>
             </div>}
             {!option.photo && <ProductThumbnail src={cover} size={36} />}
-            <MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />
+            {countDistinctPhotos(basePhotos,options.filter(v=>v.id!==option.id))<photoLimit?<MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />:<small>Limite de fotos atingido</small>}
           </td>
           <td><input aria-label={`Estoque de ${option.label}`} type="number" min="0" max="2147483647" step="1" value={option.stock || ""}
             onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></td>

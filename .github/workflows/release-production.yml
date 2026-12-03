@@ -124,7 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_personalized_release_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
-          test "$marker" = '"personalized-unified-v2"'
+          test "$marker" = '"personalized-lifecycle-v3"'
       - name: Conferir migração de segurança do Control P0
         run: |
           set -euo pipefail

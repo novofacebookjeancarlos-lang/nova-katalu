@@ -16,9 +16,13 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<Shop[]>([]);
   const [, setSubscriptions] = useState<Subscription[]>([]);
+  const [accountBlocked,setAccountBlocked]=useState(false);
   const [message, setMessage] = useState("");
   const [paidAccess, setPaidAccess] = useState(false);
   const load = useCallback(async () => {
+    const guard=await db.rpc("control_account_allowed");
+    if(guard.data===false&&!guard.error){setAccountBlocked(true);setLoading(false);return;}
+    setAccountBlocked(false);
     const [shopList, billing] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until").eq("kind","plan")]);
     // A confirmação de pagamento é verificada no Postgres protegido, nunca
     // inferida de um status no navegador ou de uma URL do Asaas.
@@ -49,7 +53,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     : undefined;
 
   useEffect(() => {
-    if (!store || store.suspended_at || store.onboarding_step < 6) return;
+    if(accountBlocked||!store||store.suspended_at||store.onboarding_step<6)return;
     // Assinatura é ativada pelo webhook. O painel só consulta o estado,
     // nunca libera por clique ou por resposta do browser de pagamento.
     const refreshOnReturn = () => { if (!document.hidden) void load(); };
@@ -59,8 +63,9 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refreshOnReturn);
     };
-  }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load]);
+  }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
 
+  if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><section className="card"><h1>Acesso bloqueado</h1><p>Fale com o suporte para regularizar e liberar sua conta.</p><a className="button" href="/checkout">Consultar mensalidade</a></section></Workspace>;
   if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
 
   const showUpgrades = ready && currentSection === "upgrades";

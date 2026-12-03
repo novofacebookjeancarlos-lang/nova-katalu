@@ -12,7 +12,8 @@ export function CurrentPlan({ overview, busy, onInvoice }: {
 }) {
   const reduce=useReducedMotion();
   const sub = overview.subscription;
-  const status = overview.personalized?.trial?.active ? "Em cortesia" : subscriptionLabel(sub);
+  const access=overview.personalized?.accessState;
+  const status = access==="support_locked"?"Bloqueado":access==="grace_panel"||access==="grace_public"?"Em atraso":access==="preparing"?"Ativação pendente":overview.personalized?.trial?.active ? "Em cortesia" : subscriptionLabel(sub);
   const plan = overview.plans.find(p => p.id === overview.store?.mode);
   return <motion.section initial={reduce?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} className="my-plan-current" aria-labelledby="current-plan-title">
     <div className="my-plan-current-top">
@@ -29,7 +30,11 @@ export function CurrentPlan({ overview, busy, onInvoice }: {
       <div><span>Próxima cobrança</span><strong>{formatBillingDate(overview.pendingCharge?.dueOn ?? overview.personalized?.scheduled?.effectiveOn ?? (overview.personalized?.trial?.active?overview.personalized.trial.firstDueOn:null))}</strong></div>
     </div>
     {overview.personalized?.terms&&<div className="my-plan-facts"><div><span>Produtos</span><strong>{overview.personalized.usage?.products??"—"} / {overview.personalized.terms.products}</strong></div><div><span>Fotos por produto</span><strong>{overview.personalized.usage?.photos??"—"} / {overview.personalized.terms.photos}</strong></div><div><span>Mensalidade contratada</span><strong>{formatBillingMoney(overview.personalized.terms.monthlyCents)}</strong></div></div>}
-    {overview.personalized?.trial?.active?<p className="my-plan-guidance"><strong>{Math.max(0,Math.ceil((Date.parse(overview.personalized.trial.endsAt)-Date.now())/86400000))} dias grátis restantes.</strong> Nenhuma cobrança durante a cortesia.</p>:sub?.environmentMismatch ? <p className="my-plan-guidance" role="alert">Esta assinatura pertence a um ambiente financeiro anterior. Consulte o suporte antes de renovar.</p> : sub?.hasProvider && sub.status !== "canceled" ? <div className="my-plan-renewal">
+    {access==="support_locked"&&<p className="my-plan-guidance" role="alert">Acesso bloqueado após 7 dias de atraso. Depois do pagamento, fale com o suporte para reativação.</p>}
+    {access==="grace_panel"&&<p className="my-plan-guidance" role="alert">Sua vitrine está bloqueada. Regularize antes do bloqueio do painel no 7º dia.</p>}
+    {access==="grace_public"&&<p className="my-plan-guidance" role="alert">Mensalidade em atraso. A vitrine será bloqueada no 3º dia e o painel no 7º dia.</p>}
+    {overview.personalized?.trial?.active?<p className="my-plan-guidance"><strong>{Math.max(0,Math.ceil((Date.parse(overview.personalized.trial.endsAt)-Date.now())/86400000))} dias grátis restantes.</strong> Primeira mensalidade programada para {formatBillingDate(overview.personalized.trial.firstDueOn)}. Nenhum pagamento hoje.</p>:null}
+    {sub?.environmentMismatch ? <p className="my-plan-guidance" role="alert">Esta assinatura pertence a um ambiente financeiro anterior. Consulte o suporte antes de renovar.</p> : sub?.hasProvider && sub.status !== "canceled" ? <div className="my-plan-renewal">
       <span className="my-plan-mini-icon"><RefreshCw size={19} aria-hidden="true" /></span>
       <div>
         <strong>Mensalidade recorrente</strong>

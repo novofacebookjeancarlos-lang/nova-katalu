@@ -2,6 +2,8 @@ const support = "Não foi possível confirmar a situação da assinatura. Fale c
 export const billingMessages: Readonly<Record<string, string>> = {
   "Confirme seu endereço de e-mail antes de contratar.": "Confirme seu e-mail antes de contratar o plano.",
   "Informe o nome, CPF/CNPJ e seu catálogo.": "Preencha o nome e o CPF ou CNPJ para contratar.",
+  "Cortesia indisponível ou alteração não permitida.": "Não foi possível liberar o teste. Confira a assinatura ou fale com o suporte.",
+  "Finalize a ativação da cortesia antes de pagar.": "Finalize a ativação do seu período gratuito.",
   "Dados de faturamento inválidos.": "Confira o nome e o CPF ou CNPJ informados.",
   "Dados de faturamento recusados pelo Asaas.": "Os dados de cobrança não foram aceitos. Confira o nome e o CPF ou CNPJ.",
   "Catálogo não encontrado na sua conta.": "Crie sua loja antes de contratar o plano.",
