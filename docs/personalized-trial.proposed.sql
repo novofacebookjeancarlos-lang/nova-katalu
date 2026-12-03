@@ -1,0 +1,90 @@
+-- CANDIDATO: instalar somente em banco de homologação após personalized-checkout.
+-- Cortesia distinta de pagamento. Campanha desligada e zero vagas por padrão.
+begin;
+create table public.personalized_trial_campaign (
+  singleton boolean primary key default true check(singleton),
+  enabled boolean not null default false,
+  max_grants integer not null default 0 check(max_grants between 0 and 100000),
+  eligible_from timestamptz not null default now()
+);
+insert into public.personalized_trial_campaign(singleton) values(true);
+create table public.personalized_trials (
+  store_id uuid primary key references public.stores(id),
+  actor_id uuid not null unique references auth.users(id),
+  contract_id uuid not null unique,
+  terms_id uuid not null,
+  started_at timestamptz not null,
+  ends_at timestamptz not null,
+  first_due_on date not null,
+  revoked_at timestamptz,
+  foreign key(terms_id,contract_id,store_id) references public.personalized_contract_terms(id,contract_id,store_id),
+  check(ends_at=started_at+interval '720 hours'),
+  check(first_due_on=(ends_at at time zone 'America/Sao_Paulo')::date)
+);
+alter table public.personalized_trial_campaign enable row level security;
+alter table public.personalized_trials enable row level security;
+revoke all on public.personalized_trial_campaign,public.personalized_trials from public,anon,authenticated,service_role;
+grant select on public.personalized_trial_campaign,public.personalized_trials to service_role;
+grant select on public.personalized_trials to authenticated;
+create policy trial_owner_read on public.personalized_trials for select to authenticated using(public.has_store_role(store_id,array['owner']::text[]));
+
+-- Reserva atômica da cortesia e snapshot. Sem chamada Asaas nem fatura R$0.
+create function public.start_personalized_trial(shop uuid,actor uuid,quote jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare cfg public.personalized_trial_campaign%rowtype; trial public.personalized_trials%rowtype;
+  s public.subscriptions%rowtype; t public.personalized_contract_terms%rowtype;
+  chosen uuid; start_time timestamptz:=now(); end_time timestamptz:=now()+interval '720 hours'; due date;
+begin
+  if shop is null or actor is null or jsonb_typeof(quote) is distinct from 'object' or quote->>'kind' is distinct from 'plan'
+    or not exists(select 1 from public.platform_billing_environment where singleton=true and environment='sandbox')
+    then raise exception 'Cortesia indisponível'; end if;
+  -- Serialização global apenas na admissão; impede exceder a quantidade de vagas.
+  select * into cfg from public.personalized_trial_campaign where singleton=true for update;
+  if not found then raise exception 'Campanha indisponível'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(shop::text,52713));
+  if not exists(select 1 from public.stores st join auth.users u on u.id=st.owner_id
+    where st.id=shop and st.owner_id=actor and st.onboarding_step>=6 and st.suspended_at is null
+      and u.email_confirmed_at is not null) then raise exception 'Loja indisponível'; end if;
+  select * into trial from public.personalized_trials x where x.store_id=shop and x.actor_id=actor;
+  if found then
+    select * into t from public.personalized_contract_terms x where x.id=trial.terms_id;
+    if not (to_jsonb(t) @> quote) then raise exception 'Cortesia já iniciada com outro plano'; end if;
+    return jsonb_build_object('startedAt',trial.started_at,'endsAt',trial.ends_at,'firstDueOn',trial.first_due_on,'monthlyCents',t.monthly_cents);
+  end if;
+  if not cfg.enabled or (select count(*) from public.personalized_trials)>=cfg.max_grants
+    or not exists(select 1 from auth.users u where u.id=actor and u.created_at>=cfg.eligible_from)
+    or exists(select 1 from public.personalized_trials x where x.actor_id=actor)
+    then raise exception 'Vagas de cortesia indisponíveis'; end if;
+  -- Não converter pagantes, clientes anteriores ou cobranças iniciadas em teste grátis.
+  if exists(select 1 from public.subscriptions x where x.store_id=shop and (x.provider_id is not null
+    or x.customer_ref is not null or x.paid_until is not null or x.creating_since is not null
+    or x.customer_creating_since is not null or x.status<>'pending'))
+    or exists(select 1 from public.billing_charges x where x.store_id=shop)
+    then raise exception 'Contrato anterior preservado'; end if;
+  chosen:=public.reserve_personalized_initial(shop,actor,quote);
+  select terms.* into t from public.personalized_contract_state st join public.personalized_contract_terms terms
+    on terms.id=st.pending_terms_id where st.contract_id=chosen and st.store_id=shop;
+  if not found or not (to_jsonb(t) @> quote) then raise exception 'Termos indisponíveis'; end if;
+  due:=(end_time at time zone 'America/Sao_Paulo')::date;
+  update public.subscriptions set first_due_on=due,billing_anchor_day=extract(day from due)::smallint,renewal_due_on=due where id=chosen;
+  insert into public.personalized_trials(store_id,actor_id,contract_id,terms_id,started_at,ends_at,first_due_on)
+    values(shop,actor,chosen,t.id,start_time,end_time,due);
+  return jsonb_build_object('startedAt',start_time,'endsAt',end_time,'firstDueOn',due,'monthlyCents',t.monthly_cents);
+end $$;
+revoke all on function public.start_personalized_trial(uuid,uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.start_personalized_trial(uuid,uuid,jsonb) to service_role;
+
+-- Autorização separada, não representa dinheiro recebido e não altera o ledger.
+-- Consumidores da autorização ainda devem ser integrados antes de qualquer campanha.
+create function public.personalized_trial_access(shop uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.personalized_trials tr join public.stores st on st.id=tr.store_id
+   join public.subscriptions s on s.id=tr.contract_id and s.store_id=tr.store_id and s.kind='plan'
+   join public.platform_billing_environment cfg on cfg.singleton=true and cfg.environment=s.provider_environment
+   where tr.store_id=shop and st.suspended_at is null and tr.actor_id=st.owner_id
+   and tr.revoked_at is null and tr.started_at<=now() and tr.ends_at>now()
+   and s.canceled_at is null and not s.cancel_at_period_end and s.status in ('pending','active'))
+$$;
+revoke all on function public.personalized_trial_access(uuid) from public,anon,authenticated;
+grant execute on function public.personalized_trial_access(uuid) to service_role;
+commit;

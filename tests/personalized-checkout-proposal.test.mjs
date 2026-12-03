@@ -39,6 +39,8 @@ test("reserva inicial é idempotente e não substitui clientes existentes",async
   const db=new PGlite();
   try{
     await setup(db);
+    // Banco descartável: simula retirada do índice de compatibilidade com o Worker anterior.
+    await db.exec("drop index if exists public.subscriptions_legacy_store_unique");
     for(const file of ["schema","invoice","coverage","checkout"]){
       const path=file==="schema"?"docs/personalized-plans-schema.proposed.sql":"docs/personalized-"+file+".proposed.sql";
       await db.exec(await readFile(path,"utf8"));

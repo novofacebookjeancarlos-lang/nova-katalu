@@ -36,6 +36,8 @@ test("proposta de planos preserva contratos e faturas e impede mistura de lojas"
   const db=new PGlite();
   try {
     await setup(db);
+    // Banco descartável: simula retirada do índice de compatibilidade com o Worker anterior.
+    await db.exec("drop index if exists public.subscriptions_legacy_store_unique");
     await db.query("select apply_billing_snapshot('evt_base','sub_plan_a','pay_base',500,current_date,'paid',now())");
     const oldContracts=(await db.query("select * from subscriptions order by id")).rows;
     const oldCharges=(await db.query("select * from billing_charges order by provider_payment_id")).rows;

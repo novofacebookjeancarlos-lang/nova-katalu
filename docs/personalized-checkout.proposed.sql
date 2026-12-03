@@ -16,6 +16,8 @@ begin
     or not exists(select 1 from public.platform_billing_environment where singleton=true and environment='sandbox')
     then raise exception 'Contratação personalizada indisponível'; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(shop::text,52713));
+  if requested_kind='video' and to_regclass('public.subscriptions_legacy_store_unique') is not null then
+    raise exception 'Vídeos indisponíveis até o cutover comercial'; end if;
   if not exists(select 1 from public.stores x where x.id=shop and x.owner_id=actor
     and x.onboarding_step>=6 and x.suspended_at is null
     and (requested_kind='video' or x.sales_mode=requested_mode)) then raise exception 'Loja ou modalidade indisponível'; end if;
