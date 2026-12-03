@@ -1,5 +1,7 @@
 name: Validar checkout unificado
 on:
+  push:
+    branches: [feat/unified-paid-upgrade]
   pull_request:
     paths:
       - 'src/routes/checkout.tsx'
@@ -28,3 +30,5 @@ jobs:
       - run: node --experimental-strip-types --test tests/personalized-unified-operational.test.mjs tests/personalized-paid-upgrade.test.mjs
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-unified-checkout.cjs
