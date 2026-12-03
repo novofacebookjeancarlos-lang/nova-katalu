@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {googleFeedAccount,googleFeedJob} from "../features/google-feed/feed-api.server";
 import { domainAccount } from "../features/custom-domain/domain-api.server";
 import { upgradeOverview, upgradeAction } from "../features/platform-subscription/upgrade-api.server";
 import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
@@ -34,7 +35,8 @@ function plans(): PlanOption[] {
 }
 
 export const Route = createFileRoute("/api/billing/account")({
-  server: { handlers: { POST: ({ request }) => new URL(request.url).searchParams.get("domain")==="1" ? domainAccount(request) : upgradeAction(request), GET: async ({ request }) => {
+  server: { handlers: { POST: ({ request }) => {const p=new URL(request.url).searchParams;return p.get("google_feed_job")==="1"?googleFeedJob(request):p.get("google_feed")==="1"?googleFeedAccount(request):p.get("domain")==="1"?domainAccount(request):upgradeAction(request);}, GET: async ({ request }) => {
+    if (new URL(request.url).searchParams.get("google_feed")==="1") return googleFeedAccount(request);
     if (new URL(request.url).searchParams.get("domain") === "1") return domainAccount(request);
     if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
     if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
