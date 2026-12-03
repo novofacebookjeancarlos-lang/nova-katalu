@@ -62,7 +62,7 @@ test("upgrade pago reutiliza assinatura, mantém histórico e muda limites só n
   await db.query("insert into platform_admins(user_id) values($1)",[other]);
   await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[other]);
   await db.query("select set_config(\'request.jwt.claim.aal\',\'aal2\',false)");
-  await db.query("update subscriptions set status=\'late\',paid_until=(now() at time zone \'America/Sao_Paulo\')::date-1 where store_id=$1",[a]);
+  await db.query("update subscriptions set status=\'late\',paid_until=(now() at time zone \'America/Sao_Paulo\')::date-10 where store_id=$1",[a]);
   assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
   const before=(await db.query("select count(*)::int n from billing_charges")).rows[0].n;
   await db.query("select control_set_store_courtesy($1,(now() at time zone \'America/Sao_Paulo\')::date+7,\'Cortesia de teste\')",[a]);
