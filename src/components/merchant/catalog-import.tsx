@@ -1,3 +1,4 @@
+import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState } from "react";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
@@ -13,8 +14,8 @@ function ImportProductPreview({name,file}:{name:string;file?:File}) {
   return <ProductThumbnailLabel src={src}>{name}</ProductThumbnailLabel>;
 }
 
-export function CatalogImport({ db, shop, refresh }: {
-  db: SupabaseClient; shop: string; refresh: () => Promise<void>;
+export function CatalogImport({ db, shop, refresh, limits }: {
+  db: SupabaseClient; shop: string; limits: MerchantLimits; refresh: () => Promise<void>;
 }) {
   const [filename, setFilename] = useState("");
   const [backup, setBackup] = useState<Awaited<ReturnType<typeof readBackup>>>();
@@ -53,6 +54,8 @@ export function CatalogImport({ db, shop, refresh }: {
       if (lookupError) throw lookupError;
       if (previous) { setProgress("Este arquivo já foi importado nesta loja."); return; }
 
+      if(limits.maxProducts!==null && limits.productCount+backup.products.length>limits.maxProducts){setError(`A importação ultrapassa o limite de ${limits.maxProducts} produtos do seu plano.`);return;}
+      if(backup.products.some(p=>countDistinctPhotos(p.photos,p.variants)>limits.maxPhotos)){setError(`A importação contém produtos acima do limite de ${limits.maxPhotos} fotos.`);return;}
       const urls = new Map(uploaded);
       for (const [path, photo] of backup.photos) {
         if (urls.has(path)) continue;

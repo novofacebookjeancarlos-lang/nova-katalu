@@ -402,4 +402,22 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.merchant_billing_locked() from public,anon;
 grant execute on function public.merchant_billing_locked() to authenticated;
+-- Authenticated presentation of the same quotas enforced by database triggers.
+create function public.merchant_plan_limits(shop uuid) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare p integer; f integer; used bigint;
+begin
+ if not public.merchant_paid_access(shop) then raise exception 'Acesso ao painel indisponível' using errcode='42501';end if;
+ if exists(select 1 from personalized_private.enforced_stores where store_id=shop) then
+   select product_limit,photo_limit into p,f from personalized_private.current_limits(shop);
+   select product_count into used from public.personalized_usage_counters where store_id=shop;
+   if used is null then raise exception 'Contador do plano indisponível';end if;
+ else
+   f:=100;
+   select count(*) into used from public.products where store_id=shop;
+ end if;
+ return jsonb_build_object('maxProducts',p,'maxPhotos',f,'productCount',used);
+end $$;
+revoke all on function public.merchant_plan_limits(uuid) from public,anon;
+grant execute on function public.merchant_plan_limits(uuid) to authenticated;
 commit;

@@ -1,3 +1,4 @@
+import { countDistinctPhotos } from "../../features/platform-subscription/merchant-limits";
 import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
 import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
@@ -22,9 +23,9 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number][0];
 
-export function ProductForm({ db, shop, categories, product, copying, close, onSaved, onboarding }: {
+export function ProductForm({ db, shop, categories, product, copying, close, onSaved, onboarding, photoLimit }: {
   db: SupabaseClient; shop: string; categories: Category[]; product?: MerchantProduct; copying?: boolean;
-  onboarding?: boolean; close: () => void; onSaved: () => Promise<void>;
+  photoLimit: number; onboarding?: boolean; close: () => void; onSaved: () => Promise<void>;
 }) {
   const reduce=useReducedMotion();
   const simpleVariant = product?.variants.length === 1 && product.variants[0].label === "Padrão" &&
@@ -33,6 +34,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const hasSavedOptions = !copying && Boolean(product?.variants.length && !simpleVariant);
   const { draft, change, clear, changed } = useProductDraft(shop, product, !!copying, simpleVariant);
   const { id, defaultVariantId, section, withOptions, name, price, promotion, category, photos, options } = draft;
+  const photoCount=countDistinctPhotos(photos,withOptions?options:[]);
+  const remainingPhotos=Math.max(0,photoLimit-photoCount);
   const nextSection = productSections[productSections.indexOf(section) + 1];
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,6 +75,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       }
       return;
     }
+    if(photoCount>photoLimit){navigateSection("photos");setError(`Seu plano permite ${photoLimit} fotos por produto, incluindo variações. Remova fotos ou aumente o limite.`);return;}
     const form = new FormData(event.currentTarget);
     if (withOptions && !options.length) {
       navigateSection("stock");
@@ -144,7 +148,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
         <legend>Fotos do produto</legend>
-        <p>A primeira foto é a capa do produto. Você pode adicionar até 100 fotos.</p>
+        <p>A primeira foto é a capa. {photoCount} / {photoLimit} fotos utilizadas, incluindo variações.</p>
         <div className="vt-photos"><AnimatePresence initial={false}>{photos.map((url, index) => <motion.div layout={!reduce&&photos.length<=30} initial={reduce?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0}} className="vt-photo" key={url}>
           <img src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
           {index === 0 && <span className="vt-photo-cover">✓ Capa</span>}
@@ -153,8 +157,9 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           <button type="button" className="vt-secondary" aria-label={`Remover foto ${index + 1}`}
             onClick={() => change("photos", current => current.filter(item => item !== url))}><X aria-hidden="true" /></button>
         </motion.div>)}</AnimatePresence>
-        {photos.length < 100 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={100 - photos.length} onUploadChange={updateUploads}
-          onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])].slice(0, 100))} /></div>}
+        {remainingPhotos===0&&<p>Limite de fotos atingido. <a href="/checkout">Aumentar limite do plano</a></p>}
+        {remainingPhotos > 0 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={remainingPhotos} onUploadChange={updateUploads}
+          onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])])} /></div>}
         </div>
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
@@ -178,7 +183,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         </div>
         <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
           <legend>Combinações</legend>
-          <VariantEditor cover={photos[0]} db={db} shop={shop} options={options} onChange={value => change("options", value)} onUploadChange={updateUploads} />
+          <VariantEditor basePhotos={photos} photoLimit={photoLimit} cover={photos[0]} db={db} shop={shop} options={options} onChange={value => change("options", value)} onUploadChange={updateUploads} />
         </fieldset>
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>

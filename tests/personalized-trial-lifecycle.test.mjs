@@ -65,6 +65,8 @@ test("teste grátis exige recorrência confirmada, 3/7 dias e reativação manua
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
   const panel=async()=>(await db.query("select merchant_paid_access($1) allowed",[a])).rows[0].allowed;
   assert.equal(await panel(),true);
+  assert.deepEqual((await db.query("select merchant_plan_limits($1) result",[a])).rows[0].result,{maxProducts:50,maxPhotos:5,productCount:50});
+  await assert.rejects(db.query("select merchant_plan_limits($1)",[b]),/Acesso ao painel/);
   const age=async(days)=>{await db.query("update personalized_trials set started_at=now()-interval '720 hours'-$2*interval '1 day',ends_at=now()-$2*interval '1 day',first_due_on=((now()-$2*interval '1 day') at time zone 'America/Sao_Paulo')::date where store_id=$1",[a,days]);await db.query("update subscriptions set first_due_on=(select first_due_on from personalized_trials where store_id=$1) where store_id=$1",[a]);};
   await age(1);assert.equal(await state(),"grace_public");assert.equal(await publicAccess(),true);assert.equal(await panel(),true);
   await age(3);assert.equal(await state(),"grace_panel");assert.equal(await publicAccess(),false);assert.equal(await panel(),true);

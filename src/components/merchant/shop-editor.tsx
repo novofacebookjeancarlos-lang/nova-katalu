@@ -14,6 +14,8 @@ import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../li
 import { OnboardingSteps } from "./onboarding-steps";
 import { StorePreview } from "./store-preview";
 import { Products } from "./products";
+import { loadMerchantProducts } from "./load-products";
+import { isMerchantLimits, type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import { Orders, type Order } from "../../features/orders";
 import { Customers } from "../../features/customers";
 import { CatalogFinance } from "../../features/billing-reports/catalog-finance";
@@ -47,16 +49,18 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [dataReady, setDataReady] = useState(false);
+  const [limits,setLimits]=useState<MerchantLimits>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [status, setStatus] = useState("");
   const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
-    const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
+    const [p, o, c, l] = await Promise.all([loadMerchantProducts(db,store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id),db.rpc("merchant_plan_limits",{shop:store.id})]);
+    setLimits(isMerchantLimits(l.data)?l.data:undefined);
     const loadedProducts = p.data ?? [];
     const images = variantPhotoIndex(loadedProducts);
     setProducts(loadedProducts); setOrders((o.data ?? []).map((order: Order) => ({ ...order, items: order.items.map(item => ({ ...item, photo: item.photo || images.get(item.variant) })) }))); setCategories(c.data ?? []);
-    setLoadFailed(!!(p.error ?? o.error ?? c.error));
+    setLoadFailed(!!(p.error ?? o.error ?? c.error ?? l.error)||!isMerchantLimits(l.data));
     setDataReady(true);
   }, [db, store.id]);
   useEffect(() => { if (panelOpen) void refresh(); }, [panelOpen, refresh]);
@@ -139,10 +143,10 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
         await refresh();
       }}/>} 
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
-    {panelOpen && section === "produtos" && <>
+    {panelOpen && section === "produtos" && dataReady && !loadFailed && limits && <>
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
-        db={db} shop={store.id} products={products} categories={categories} refresh={refresh} notify={setStatus} />
+        db={db} shop={store.id} products={products} categories={categories} limits={limits} refresh={refresh} notify={setStatus} />
       {step === 6 && !creatingProduct && <div className="onboarding-finish-actions">
         {!products.some(product => product.visible) && <p>Cadastre um produto visível para publicar sua vitrine.</p>}
         <button disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
@@ -159,7 +163,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "loja-integracoes" && (salesMode==="storefront"?<MerchantIntegrations db={db} storeId={store.id}/>:<ModeNotice/>)}
     {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={updateTheme}/>:<ModeNotice/>)}
     {panelOpen && section === "contas-pagar" && <CatalogFinance db={db} shop={store.id}/>}
-    {panelOpen && section === "importar" && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
+    {panelOpen && section === "importar" && limits && !loadFailed && <CatalogImport db={db} shop={store.id} limits={limits} refresh={refresh} />}
     {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
