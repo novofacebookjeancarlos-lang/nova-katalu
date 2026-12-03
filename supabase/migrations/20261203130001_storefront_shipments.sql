@@ -15,3 +15,12 @@ create index storefront_shipments_store on public.storefront_shipments(store_id,
 alter table public.storefront_shipments enable row level security;
 revoke all on public.storefront_shipments from public,anon,authenticated;
 grant all on public.storefront_shipments to service_role;
+
+-- Marker for the release pipeline, independent of the existing Asaas marker.
+-- Public version only: no merchant data, credentials or runtime settings.
+create function public.katalu_commerce_release_marker()
+returns text language sql immutable security invoker set search_path='' as $$
+  select 'commerce-20261203130001'::text
+$$;
+revoke all on function public.katalu_commerce_release_marker() from public,anon,authenticated;
+grant execute on function public.katalu_commerce_release_marker() to anon,authenticated,service_role;

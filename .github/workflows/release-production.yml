@@ -85,6 +85,18 @@ jobs:
             echo "::error::Migração comercial ausente ou incompatível. Não publicar o Worker."
             exit 1
           fi
+      - name: Conferir migração de compras, cupons e logística antes de implantar
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 \
+            -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_commerce_release_marker" \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
+            -H 'Content-Type: application/json' --data '{}')"
+          if [[ "$marker" != '"commerce-20261203130001"' ]]; then
+            echo "::error::Migrações de compras, cupons e logística ausentes. Não publicar o Worker."
+            exit 1
+          fi
       - name: Conferir segredos preexistentes do Worker
         shell: bash
         run: |

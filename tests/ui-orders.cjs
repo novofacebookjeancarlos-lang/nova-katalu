@@ -285,9 +285,16 @@ async function checkAccessibility(page) {
         await appearance.waitFor();
         await appearance.focus();
         await page.keyboard.press("ArrowRight");
-        const config=tabs.getByRole("tab",{name:"Configurar catálogo"});
+        const config=tabs.getByRole("tab",{name:"Dados e contatos"});
         assert.equal(await config.getAttribute("aria-selected"),"true");
-        const panel=page.getByRole("tabpanel",{name:"Configurar catálogo"});
+        const general=page.getByRole("tabpanel",{name:"Dados e contatos"});
+        await general.getByRole("heading",{name:"Dados e informações da empresa"}).waitFor();
+        assert.equal(await general.getByRole("switch",{name:/Cobrar taxa de entrega/}).count(),0);
+        await config.focus();await page.keyboard.press("ArrowLeft");
+        assert.equal(await appearance.getAttribute("aria-selected"),"true");
+        await page.goto(base+"/painel?secao=catalogo-config");
+        await page.getByRole("heading",{name:"Pagamento e recebimento pelo WhatsApp",exact:true}).waitFor();
+        const panel=page.locator(".merchant-settings-page");
         await panel.getByRole("switch",{name:/Cobrar taxa de entrega/}).click();
         await panel.getByLabel("Valor da taxa (R$)",{exact:true}).fill("12.50");
         const save=panel.getByRole("button",{name:"Salvar configurações"});
@@ -298,7 +305,8 @@ async function checkAccessibility(page) {
         assert.equal(settingsWrites.at(-1).settings.footer.deliveryFeeCents,1250);
         assert.equal(settingsWrites.at(-1).settings.footer.chargeDelivery,true);
         await capture(page,"configuracao-catalogo",width);
-        await config.focus();await page.keyboard.press("ArrowLeft");
+        await page.goto(base+"/painel?secao=configuracao");
+        await appearance.waitFor();
         assert.equal(await appearance.getAttribute("aria-selected"),"true");
         await page.getByRole("complementary",{name:"Prévia da vitrine"}).getByRole("button",{name:"Desktop"}).click();
         assert.equal(await page.locator(".appearance-grid").getAttribute("data-device"),"desktop");

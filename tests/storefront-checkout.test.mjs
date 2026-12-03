@@ -165,3 +165,12 @@ test("cupom: desconto real, repetição sem uso duplo, limite e bloqueio de aces
     assert.equal((await db.query("select record_storefront_payment($1,$2,'mp_test',10200,'paid','event_coupon_paid') as status",[shop,id])).rows[0].status,"paid");
   }finally{await db.close();}
 });
+
+test("release exige marcador da expansão comercial sem expor dados de loja",async()=>{
+ const db=await preparedDatabase();
+ try{
+  await db.exec("set role anon");
+  assert.equal((await db.query("select public.katalu_commerce_release_marker() as version")).rows[0].version,"commerce-20261203130001");
+  await assert.rejects(db.query("select * from public.storefront_shipments"),/permission denied/i);
+ }finally{await db.close();}
+});
