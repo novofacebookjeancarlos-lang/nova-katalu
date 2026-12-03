@@ -123,6 +123,22 @@ async function ready() {
       await page.getByText("sem-loja@example.test",{exact:true}).waitFor();
       const accountSearch = page.getByRole("searchbox",{name:"Buscar usuários"});
       assert.equal(await accountSearch.evaluate(node=>getComputedStyle(node).borderTopWidth),"0px");
+      const toolbar = page.locator(".account-registry .account-filters");
+      const [searchFrame, statusField, searchButton, clearButton] = await Promise.all([
+        toolbar.locator(".ctrl-search").boundingBox(),
+        toolbar.getByRole("combobox", { name: "Situação" }).boundingBox(),
+        toolbar.getByRole("button", { name: "Buscar", exact: true }).boundingBox(),
+        toolbar.getByRole("button", { name: "Limpar", exact: true }).boundingBox(),
+      ]);
+      [searchFrame, statusField, searchButton, clearButton].forEach(box => assert.equal(box.height, 44));
+      assert.equal(searchButton.y, clearButton.y);
+      if (width > 600) {
+        assert.equal(searchFrame.y, statusField.y);
+        assert.equal(statusField.y, searchButton.y);
+      } else {
+        assert.ok(searchFrame.y < statusField.y);
+        assert.ok(statusField.y < searchButton.y);
+      }
       const accountPager = page.getByRole("navigation",{name:"Paginação dos registros"});
       assert.equal(await accountPager.count(),1);
       assert.equal(await accountPager.getByRole("button",{name:"Página anterior"}).isDisabled(),true);

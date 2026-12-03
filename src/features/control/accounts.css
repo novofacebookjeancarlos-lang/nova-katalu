@@ -11,17 +11,39 @@
   min-width: 0;
 }
 
+.account-registry .account-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, max-content) max-content;
+  align-items: end;
+}
+
+.account-search-field,
 .account-filter-status {
   display: grid;
   gap: 4px;
-  min-width: 9rem;
+  min-width: 0;
   margin: 0;
   font-size: 12px;
   font-weight: 650;
 }
 
-.account-filters .account-filter-status select { margin: 0; min-height: 42px; }
-.account-filters .control-secondary { min-height: 42px; }
+/* The search wrapper owns the border, including the keyboard focus ring. */
+.account-registry .account-search-field .ctrl-search > input[type="search"] {
+  border: 0;
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.account-registry .account-filters :is(.ctrl-search, select, .control-secondary) {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+}
+
+.account-filters .account-filter-status select { margin: 0; width: 100%; }
 
 .account-filter-buttons {
   display: flex;
@@ -89,7 +111,8 @@
 
 @media (max-width: 600px) {
   .account-filters .ctrl-search { flex-basis: 100%; }
-  .account-filter-status { flex: 1 1 7rem; min-width: 0; }
+  .account-registry .account-filters { grid-template-columns: minmax(0, 1fr); }
+  .account-registry .account-filter-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-actions button { min-height: 44px; }
 }
 
