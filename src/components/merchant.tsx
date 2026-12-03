@@ -7,11 +7,12 @@ import { Navigate } from "@tanstack/react-router";
 import { LoadingState } from "../ui/vitrina/dashboard";
 import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
-import { UpgradeScreen, sectionUpgrade } from "../features/platform-subscription/upgrade-screen";
+import { UpgradeMarketplace } from "../features/platform-subscription/upgrade-marketplace";
+import type { UpgradeKind } from "../features/platform-subscription/upgrade-policy";
 import { subscriptionAllowsAccess } from "../features/platform-subscription/access-status";
 
 type Subscription = { store_id: string; status: string; paid_until: string | null };
-export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean }) {
+export function Merchant({ db, user, section, newProduct, upgrade }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean; upgrade?: UpgradeKind }) {
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<Shop[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -63,7 +64,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
 
   if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
 
-  const upgradeKind = ready ? sectionUpgrade(currentSection) : null;
+  const showUpgrades = ready && currentSection === "upgrades";
   const showAIWorkspace = ready && currentSection === "ia";
 
   return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} onboardingStep={!ready && store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
@@ -78,7 +79,7 @@ export function Merchant({ db, user, section, newProduct }: { db: SupabaseClient
     </header>}
     <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
       {loading ? <LoadingState label="Carregando lojas"/> : <>
-        {upgradeKind ? <UpgradeScreen key={upgradeKind} db={db} kind={upgradeKind} /> : (active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
+        {showUpgrades ? <UpgradeMarketplace db={db} selected={upgrade} /> : (active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <section className="card">
