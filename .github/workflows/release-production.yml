@@ -78,6 +78,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Validar regra de acesso do checkout e layouts oferecidos
+        run: node --experimental-strip-types --test tests/storefront-availability.test.mjs
       - name: Verificar segredos no histórico Git
         run: |
           docker run --rm -v "$PWD:/repo:ro" \
@@ -181,7 +183,20 @@ jobs:
             curl --fail --silent --show-error --max-time 20 "https://$host/api/health" | grep -q '"status":"ok"'
           done
       - name: Implantar Worker novo preservando bindings existentes
-        run: npx --yes wrangler@4.170.0 deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=()
+          # Release único autorizado: não reativa os switches em pushes posteriores.
+          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-producao-20261203.md | grep -Fxq docs/checkout-producao-20261203.md; then
+            node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          const names=new Set(JSON.parse(readFileSync("/tmp/nova-katalu-secrets.json","utf8")).map(x=>x.name));
+          for(const k of ["MP_CLIENT_SECRET","MP_WEBHOOK_SECRET","ME_CLIENT_SECRET","INTEGRATIONS_ENCRYPTION_KEY","STOREFRONT_RATE_SECRET"]){if(!names.has(k))throw Error("Secret ausente: "+k);}
+          NODE
+            flags=(--var STOREFRONT_CHECKOUT_ENABLED:true ME_FULFILLMENT_ENABLED:true)
+          fi
+          npx --yes wrangler@4.170.0 deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars "${flags[@]}"
       - name: Testar página pública após deploy
         run: |
           curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 30 "$HEALTHCHECK_URL" -o /dev/null
