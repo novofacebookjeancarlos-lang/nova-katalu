@@ -390,4 +390,16 @@ revoke all on function public.reserve_personalized_initial(uuid,uuid,jsonb) from
 grant execute on function public.reserve_personalized_initial(uuid,uuid,jsonb) to service_role;
 
 
+-- O lojista bloqueado por cobrança pode consultar a própria mensalidade, sem
+-- reabrir o acesso aos dados operacionais nem permitir um usuário suspenso.
+create function public.merchant_billing_locked() returns boolean
+language sql stable security definer set search_path='' as $$
+ select (select auth.uid()) is not null
+ and not exists(select 1 from control_private.account_blocks b where b.user_id=(select auth.uid()))
+ and not exists(select 1 from auth.users u where u.id=(select auth.uid()) and coalesce((to_jsonb(u)->>'banned_until')::timestamptz>now(),false))
+ and not exists(select 1 from control_private.revoked_account_sessions r where r.user_id=(select auth.uid()) and r.session_id::text=(select auth.jwt()->>'session_id'))
+ and exists(select 1 from public.stores s where s.owner_id=(select auth.uid()) and personalized_private.billing_state(s.id)='support_locked')
+$$;
+revoke all on function public.merchant_billing_locked() from public,anon;
+grant execute on function public.merchant_billing_locked() to authenticated;
 commit;

@@ -15,6 +15,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await page.route("https://vitrina-test.supabase.co/**",route=>{
      const key=new URL(route.request().url()).pathname.split("/").at(-1);
      if(key==="control_account_allowed")return route.fulfill({json:overview.personalized.accessState!=="support_locked"});
+     if(key==="merchant_billing_locked")return route.fulfill({json:overview.personalized.accessState==="support_locked"});
      return route.fulfill({json:key==="stores"?[{id:"demo-shop",slug:"demo-shop",draft:{name:"Loja Teste"},sales_mode:overview.store.mode,onboarding_step:overview.store.onboardingStep}]:key==="merchant_paid_access"?["trial","grace_public","grace_panel","current"].includes(overview.personalized.accessState):key==="subscriptions"?[]:key==="user"?user:[]});
    });
    const requests=[];

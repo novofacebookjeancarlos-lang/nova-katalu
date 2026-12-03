@@ -23,9 +23,9 @@ export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:Loc
   let provider=local.provider_id;
   if(!provider){
     const reference="vitrina-"+shop;
-    const found=await deps.asaas<{data:RemotePlan[];hasMore?:boolean}>(`/subscriptions?externalReference=${encodeURIComponent(reference)}&customer=${encodeURIComponent(customer)}&limit=100`);
+    const found=await deps.asaas<{data:RemotePlan[];hasMore?:boolean}>(`/subscriptions?externalReference=${encodeURIComponent(reference)}&customer=${encodeURIComponent(customer)}&includeDeleted=true&limit=100`);
     const matching=found.data.filter(x=>x.externalReference===reference&&x.customer===customer);
-    if(found.hasMore||matching.length>1)throw Error("Busca incompleta ou assinaturas duplicadas no Asaas. Conciliação necessária.");
+    if(found.hasMore!==false||matching.length>1||matching.length!==found.data.length)throw Error("Busca incompleta ou assinaturas duplicadas no Asaas. Conciliação necessária.");
     provider=matching[0]?.id??null;
     if(!provider){
       const {data:claim,error}=await db.from("subscriptions").update({creating_since:new Date().toISOString(),customer_ref:customer})
