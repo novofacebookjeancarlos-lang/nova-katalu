@@ -19,7 +19,7 @@ test("confirmed AI actions: stale snapshots, tenant scope, idempotent stock and 
  await db.exec(await readFile("supabase/migrations/20261130185431_202611300001_core.sql","utf8"));
  await db.exec(`alter table stores add column suspended_at timestamptz;alter table categories add column photo text;alter table variants add column attributes jsonb not null default '{}';alter table subscriptions add column provider_environment text not null default 'sandbox',add column customer_ref text;alter table orders add column confirmed_at timestamptz;
  create table stock_adjustments(id uuid primary key default gen_random_uuid(),store_id uuid not null,variant_id uuid not null,delta integer not null,balance integer not null,reason text not null);alter table stock_adjustments enable row level security;`);
- for(const p of ["20261202213000_ai_workspace_foundation.sql","20261202215500_ai_topups_control.sql","20261202232000_ai_metered_credits.sql","20261202234000_ai_confirmed_actions.sql","20261202234500_ai_financial_report.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
+ for(const p of ["20261202213000_ai_workspace_foundation.sql","20261202215500_ai_topups_control.sql","20261202232000_ai_metered_credits.sql","20261202234000_ai_confirmed_actions.sql","20261202234500_ai_financial_report.sql","20261202235000_ai_versioned_pricing.sql","20261203000000_ai_catalog_appearance.sql"])await db.exec(await readFile("supabase/migrations/"+p,"utf8"));
  const owner=id(1),other=id(2),shop=id(3),second=id(4),product=id(5),foreign=id(6),variant=id(7),order=id(8);
  await db.query("insert into auth.users values($1),($2)",[owner,other]);
  await db.query("insert into stores(id,owner_id,slug,onboarding_step) values($1,$2,'loja-a',6),($3,$4,'loja-b',6)",[shop,owner,second,other]);
@@ -51,10 +51,23 @@ test("confirmed AI actions: stale snapshots, tenant scope, idempotent stock and 
  await apply(16);await apply(16);
  assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,13);
  assert.equal((await db.query("select status from orders where id=$1",[order])).rows[0].status,"canceled");
+
+ await proposal(17,{action:"update_variant",target_id:variant,name:"P pequeno",price_cents:1300,inherit_price:false,expected:{label:"P",price_cents:null}});
+ await apply(17);await apply(17);
+ assert.deepEqual((await db.query("select label,price_cents,stock from variants where id=$1",[variant])).rows[0],{label:"P pequeno",price_cents:1300,stock:13});
+ await db.query("insert into categories(id,store_id,name) values($1,$2,'Categoria antiga')",[id(18),shop]);
+ await proposal(19,{action:"update_category",target_id:id(18),name:"Categoria nova",expected:{name:"Categoria antiga"}});
+ await apply(19);assert.equal((await db.query("select name from categories where id=$1",[id(18)])).rows[0].name,"Categoria nova");
+ await db.query("update stores set draft=$2::jsonb,published=$3::jsonb where id=$1",[shop,JSON.stringify({name:"Rascunho",accent:"#000000",headline:"Rascunho privado"}),JSON.stringify({name:"Pública",accent:"#111111",headline:"Publicado"})]);
+ await proposal(20,{action:"update_appearance",patch:{accent:"#334455",layoutId:"colecoes"},expected:{draft:{accent:"#000000",layoutId:null},published:{accent:"#111111",layoutId:null}}});
+ await proposal(21,{action:"update_appearance",patch:{accent:"#555555"},expected:{draft:{accent:"#000000"},published:{accent:"#111111"}}});
+ await proposal(22,{action:"update_appearance",patch:{whatsapp:"1234"},expected:{draft:{whatsapp:null},published:{whatsapp:null}}});
+ await apply(20);await apply(20);await assert.rejects(apply(21),/AI_STALE/);await assert.rejects(apply(22),/AI_INPUT/);
+ const theme=(await db.query("select draft,published from stores where id=$1",[shop])).rows[0];assert.equal(theme.draft.accent,"#334455");assert.equal(theme.published.accent,"#334455");assert.equal(theme.draft.headline,"Rascunho privado");assert.equal(theme.published.headline,"Publicado");
  await db.exec("reset role");assert.equal((await db.query("select count(*)::int n from stock_adjustments")).rows[0].n,3);
  await db.query("insert into ai_wallets(store_id,balance_cents,credit_remainder) values($1,990,7),($2,500,0)",[shop,second]);
  const report=async(s,start=null,end=null)=>(await db.query("select ai_financial_report($1,$2,$3) result",[start,end,s])).rows[0].result;
- const selected=await report(shop);assert.equal(selected.summary.available_credits,9907);assert.equal(selected.ranking.length,1);assert.equal(selected.ranking[0].store_name,"loja-a");assert.ok(selected.turns.every(t=>t.store_id===shop));assert.ok(selected.turns.some(t=>t.operation==="confirm_order"&&t.applied));assert.equal((await report(second)).summary.available_credits,5000);assert.equal((await report(null)).summary.available_credits,14907);assert.equal((await report(shop,"2000-01-01","2000-01-02")).turns.length,0);
+ const selected=await report(shop);assert.equal(selected.summary.available_credits,9907);assert.equal(selected.ranking.length,1);assert.equal(selected.ranking[0].store_name,"Rascunho");assert.ok(selected.turns.every(t=>t.store_id===shop));assert.ok(selected.turns.some(t=>t.operation==="confirm_order"&&t.applied));assert.equal((await report(second)).summary.available_credits,5000);assert.equal((await report(null)).summary.available_credits,14907);assert.equal((await report(shop,"2000-01-01","2000-01-02")).turns.length,0);
  await db.exec("set role authenticated");await assert.rejects(report(shop),/permission denied/);await db.exec("reset role");
  }finally{await db.close();}
 });
