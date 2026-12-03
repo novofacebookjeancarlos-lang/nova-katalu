@@ -3,6 +3,7 @@ import { catalogMonthlyCents } from "../platform-subscription/catalog-price";
 import * as Dialog from "@radix-ui/react-dialog";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { useState } from "react";
+import { PlanBuilderCard, personalizedPreviewEnabled } from "../platform-subscription/personalized-pricing";
 import { ArrowRight, Check, ChevronDown, Plus, X } from "lucide-react";
 
 const signup = "/acesso?modo=cadastro";
@@ -27,6 +28,7 @@ export function Plans() {
   const [guide,setGuide]=useState(false);
   return <section className="kl-plan-band" id="planos"><div className="kl-container kl-section kl-plans">
     <div className="kl-section-intro" data-reveal><h2>Escolha como quer vender.</h2><p>Compare o catálogo com pedidos pelo WhatsApp e a modalidade de loja virtual.</p></div>
+    {personalizedPreviewEnabled ? <PlanBuilderCard continueHref={signup}/> : <>
     <div className="kl-table-wrap" data-reveal>
       <table>
         <caption className="sr-only">Comparação entre catálogo público e loja virtual</caption>
@@ -43,7 +45,7 @@ export function Plans() {
       <Dialog.Root open={guide} onOpenChange={setGuide}><Dialog.Trigger asChild><RippleButton className="kl-expand" type="button" rippleColor="#245edb">Qual opção escolher?</RippleButton></Dialog.Trigger>
       <Dialog.Portal><Dialog.Overlay className="kl-guide-overlay"/><Dialog.Content className="kl-guide"><div className="kl-guide-content"><div className="kl-guide-head"><Dialog.Title>Como você quer vender?</Dialog.Title><Dialog.Close asChild><button type="button" aria-label="Fechar guia"><X size={20} aria-hidden="true"/></button></Dialog.Close></div><Dialog.Description>Escolha a modalidade que combina com a operação da sua loja.</Dialog.Description><div className="kl-guide-choice"><h3>Receber pedidos pelo WhatsApp</h3><p>Escolha o catálogo para compartilhar o link da sua vitrine e combinar pagamento e entrega com o cliente.</p></div><div className="kl-guide-choice"><h3>Vender com checkout online</h3><p>A opção de loja virtual é voltada a quem precisa receber pedidos por checkout. Consulte a disponibilidade no painel.</p></div><a className="kl-button kl-button-dark" href={signup}>Criar conta <ArrowRight size={17} aria-hidden="true"/></a></div></Dialog.Content></Dialog.Portal></Dialog.Root>
     </div>
-
+    </>}
   </div></section>;
 }
 

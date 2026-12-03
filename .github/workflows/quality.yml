@@ -37,6 +37,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Preparar evidências visuais
         run: mkdir -p artifacts/screenshots
+      - name: Validar simulador de planos em quatro larguras
+        run: node tests/ui-personalized-plans.cjs
+        env:
+          PLAN_SCREENSHOTS: artifacts/screenshots
       - name: Validar Katálu IA em quatro larguras
         run: node tests/ui-ai.cjs
         env:
