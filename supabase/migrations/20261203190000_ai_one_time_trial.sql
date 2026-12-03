@@ -1,7 +1,7 @@
 -- Once per auth account. 2083 ledger units = 249.96 display credits (0.12/unit).
 -- Round down to avoid exceeding the advertised 250; wallet funds are untouched.
 -- Migration is atomic. Stop if any old reservation is outstanding.
-lock table public.ai_config in share row exclusive mode;
+lock table public.ai_config in exclusive mode;
 do $$ begin
  if exists(select 1 from public.ai_turns where state='reserved') then
    raise exception 'Finish outstanding AI reservations before enabling the one-time trial';
