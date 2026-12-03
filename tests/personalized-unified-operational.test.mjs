@@ -41,7 +41,6 @@ test("checkout único: cortesia, upgrade, vencimento, preço congelado e pagamen
  const db=new PGlite();
  try{
   await setup(db);
-  await db.exec(await readFile("docs/personalized-unified-operational.proposed.sql","utf8"));
   const terms={kind:"plan",price_table_version:"personalized-2026-12-03-v2",sales_mode:"catalog",max_products:50,max_photos_per_product:5,base_cents:1490,product_cents:0,photo_cents:0,rounding_cents:0,monthly_cents:1490};
   const start=(q=terms)=>db.query("select start_personalized_trial($1,$2,$3::jsonb) result",[a,owner,JSON.stringify(q)]);
   await db.exec("update auth.users set email_confirmed_at=now(),created_at=now();update personalized_trial_campaign set enabled=true,eligible_from=now()-interval '1 day'");
