@@ -23,6 +23,7 @@ create or replace function public.control_account_allowed() returns boolean
 language sql stable security definer set search_path='' as $$
  select (select auth.uid()) is not null
  and not exists(select 1 from control_private.account_blocks b where b.user_id=(select auth.uid()))
+ and not exists(select 1 from auth.users u where u.id=(select auth.uid()) and coalesce((to_jsonb(u)->>'banned_until')::timestamptz>now(),false))
  and not exists(select 1 from control_private.revoked_account_sessions r where r.user_id=(select auth.uid()) and r.session_id::text=(select auth.jwt()->>'session_id'))
 $$;
 revoke all on function public.control_account_allowed() from public,anon;
@@ -120,7 +121,8 @@ begin
   insert into control_private.revoked_account_sessions(session_id,user_id) select ss.id,ss.user_id from auth.sessions ss where ss.user_id=target on conflict(session_id) do nothing;
   delete from auth.sessions where user_id=target;
  end if;
-end $$;
+ perform public.control_account_log(target,operation,reason,'completed');
+end $;
 create or replace function public.control_account_history(search_text text default '',page_number integer default 1) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare result jsonb;
