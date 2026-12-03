@@ -1,3 +1,4 @@
+import { commercialTermsEnabled, commercialTermsVersion } from "../legal/operator";
 import { userErrorMessage } from "../../lib/user-errors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlanId } from "../platform-subscription/plan-account";
@@ -35,9 +36,13 @@ export async function submitCredentials(
     case "cadastro": {
       const fullName = String(fields.get("full_name") ?? "").trim();
       if (fullName.length < 2) return failure("Informe seu nome com pelo menos dois caracteres.");
+      if (commercialTermsEnabled && fields.get("accept_terms") !== "on") {
+        return failure("Aceite os Termos de Uso para criar a conta.");
+      }
       const { data, error } = await db.auth.signUp({
         email, password,
-        options: { captchaToken, emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName, ...(plano ? { signup_plan: plano } : {}) } },
+        options: { captchaToken, emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName, ...(plano ? { signup_plan: plano } : {}),
+          ...(commercialTermsEnabled ? { accepted_terms_version: commercialTermsVersion } : {}) } },
       });
       if (error?.code === "user_already_exists" || error?.code === "email_exists") return failure("Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha.");
       if (error?.code === "user_banned") return failure("Não foi possível cadastrar este e-mail. Entre em contato com o suporte.");

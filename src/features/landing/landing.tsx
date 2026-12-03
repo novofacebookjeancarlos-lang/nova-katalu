@@ -118,7 +118,7 @@ export function Landing() {
       <BrandLink className="kl-brand" />
       <nav aria-label="Informações">
         <a href="#recursos">Plataforma</a><a href="#demos">Lojas demo</a><a href="#perguntas">Dúvidas</a>
-        <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/acesso">Entrar</a>
+        <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/acesso">Entrar</a>
       </nav>
       <small>{brand.description}</small>
     </footer>

@@ -1,3 +1,4 @@
+import { commercialTermsEnabled } from "../legal/operator";
 import {motion,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, Mail, UserRound, ShieldCheck } from "lucide-react";
@@ -108,6 +109,10 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
           {modo === "redefinir" && !maySubmit && <p className="access-feedback" role="status">{session === undefined ?
             "Verificando o link de recuperação…" : <>Abra o link recebido por e-mail ou <a href="/acesso?modo=recuperar">solicite outro</a>.</>}</p>}
           {notice && <p id="access-notice" className="access-feedback" data-error={notice.error} role={notice.error ? "alert" : "status"}>{notice.message}</p>}
+          {modo === "cadastro" && commercialTermsEnabled && <label className="access-terms">
+            <input name="accept_terms" type="checkbox" required />
+            <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a>. Consulte a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
+          </label>}
           {needsCaptcha && <TurnstileChallenge key={captchaAttempt} onToken={setCaptchaToken}/> }
           <RippleButton className="access-submit" type="submit" disabled={busy || !maySubmit || (needsCaptcha && !captchaToken)}>
             {busy ? <>Aguarde… <LoaderCircle className="access-spinner" size={18} aria-hidden="true" /></> : <>{action} <ArrowRight size={16} aria-hidden="true" /></>}
@@ -117,8 +122,8 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
       </motion.div>
 
       <footer className="access-footer">
-        {modo === "cadastro" && <p>Ao criar uma conta, você concorda com os documentos abaixo.</p>}
-        <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a>
+        {modo === "cadastro" && !commercialTermsEnabled && <p>Consulte os documentos antes de criar a conta.</p>}
+        <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a>
       </footer>
     </section>
     {pendingEmail && <EmailConfirmation email={pendingEmail} onClose={() => setPendingEmail("")} />}
