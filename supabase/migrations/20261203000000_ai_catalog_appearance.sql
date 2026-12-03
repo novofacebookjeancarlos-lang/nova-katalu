@@ -36,60 +36,7 @@ begin
       if jsonb_typeof(patch->field) is distinct from 'string' or not (
          (field='name' and length(trim(field_value)) between 1 and 120) or
          (field='headline' and length(field_value)<=180) or
-         (field='accent' and field_value ~ '^#[0-9a-fA-F]{6}
-    action_name:=plan->>'action';target:=(plan->>'target_id')::uuid;previous:=plan->'expected';
-    if target is null or jsonb_typeof(previous) is distinct from 'object' then raise exception 'AI_INPUT'; end if;
-    if action_name='update_product' then
-      select * into product_row from public.products where store_id=shop and id=target for update;
-      if not found then raise exception 'AI_NOT_FOUND'; end if;
-      if previous is distinct from jsonb_build_object('name',product_row.name,'description',product_row.description,'price_cents',product_row.price_cents,'visible',product_row.visible) then raise exception 'AI_STALE'; end if;
-      if (plan->>'name' is not null and length(trim(plan->>'name')) not between 1 and 120) or
-         (plan->>'description' is not null and length(plan->>'description')>3000) or
-         (plan->>'price_cents' is not null and ((plan->>'price_cents')::int not between 0 and 100000000)) then raise exception 'AI_INPUT'; end if;
-      update public.products set name=coalesce(trim(plan->>'name'),name),description=coalesce(plan->>'description',description),
-        price_cents=coalesce((plan->>'price_cents')::int,price_cents),visible=coalesce((plan->>'visible')::boolean,visible)
-        where id=target and store_id=shop;
-    elsif action_name='adjust_stock' then
-      select * into variant_row from public.variants where store_id=shop and id=target for update;
-      if not found then raise exception 'AI_NOT_FOUND'; end if;
-      if previous is distinct from jsonb_build_object('stock',variant_row.stock) then raise exception 'AI_STALE'; end if;
-      delta:=(plan->>'stock_delta')::int;
-      if delta is null or delta=0 or delta not between -1000000 and 1000000 or coalesce(length(trim(plan->>'reason')),0) not between 1 and 160 then raise exception 'AI_INPUT'; end if;
-      update public.variants set stock=stock+delta where id=target and store_id=shop and stock::bigint+delta between 0 and 2147483647 returning stock into balance;
-      if not found then raise exception 'AI_TARGET'; end if;
-      insert into public.stock_adjustments(store_id,variant_id,delta,balance,reason) values(shop,target,delta,balance,trim(plan->>'reason'));
-    else
-      -- Same inventory and status semantics as the merchant WhatsApp order RPCs.
-      -- Lock the order and variations in deterministic order; all stock adjustments and confirmation are atomic.
-      select * into order_row from public.orders where id=target and store_id=shop for update;
-      if not found or order_row.channel<>'whatsapp' or order_row.status<>'requested' then raise exception 'AI_NOT_FOUND'; end if;
-      if (previous->>'status') is distinct from order_row.status or
-         (previous->>'confirmed_at')::timestamptz is distinct from order_row.confirmed_at or
-         (previous->>'total_cents')::bigint is distinct from order_row.total_cents then raise exception 'AI_STALE'; end if;
-      if action_name='confirm_order' and order_row.confirmed_at is not null then raise exception 'AI_STALE'; end if;
-      if action_name='confirm_order' or order_row.confirmed_at is not null then
-        for line in select * from jsonb_to_recordset(order_row.items) as item(variant uuid,quantity integer) order by variant loop
-          if line.variant is null or line.quantity is null or line.quantity<=0 then raise exception 'AI_INPUT'; end if;
-          delta:=case when action_name='confirm_order' then -line.quantity else line.quantity end;
-          update public.variants set stock=stock+delta where id=line.variant and store_id=shop and stock::bigint+delta between 0 and 2147483647 returning stock into balance;
-          if not found then raise exception 'AI_TARGET'; end if;
-          insert into public.stock_adjustments(store_id,variant_id,delta,balance,reason) values(shop,line.variant,delta,balance,case when action_name='confirm_order' then 'Pedido ' else 'Cancelamento ' end||target::text);
-        end loop;
-      end if;
-      if action_name='confirm_order' then update public.orders set confirmed_at=now() where id=target and store_id=shop;
-      else update public.orders set status='canceled' where id=target and store_id=shop; end if;
-    end if;
-    result_id:=target;
-  else raise exception 'AI_INPUT'; end if;
-  update public.ai_turns set applied_at=now(),applied_id=result_id where store_id=shop and id=req;
-  return result_id;
-end $$;
-revoke all on function public.ai_apply_creation(uuid,uuid,uuid) from public,anon,authenticated;
-grant execute on function public.ai_apply_creation(uuid,uuid,uuid) to service_role;
-
--- Only the existing server role needs to record the same stock audit events as the merchant RPCs.
-grant insert on public.stock_adjustments to service_role;
-) or
+         (field='accent' and field_value ~ '^#[0-9a-fA-F]{6}$') or
          (field='font' and field_value in ('moderno','editorial','classico')) or
          (field='radius' and field_value in ('sm','md','lg')) or
          (field='buttonStyle' and field_value in ('solid','outline')) or
