@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { basketSchema, canonicalBasket, checkoutRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
-import { requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
+import { requirePublicRateLimit, storefrontRateLimitResponse } from "../features/storefront-checkout/rate.server";
 import { createStorefrontPreference, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
@@ -85,8 +85,8 @@ export const Route=createFileRoute("/api/storefront/checkout")({
         .eq("id",order.id).eq("store_id",basket.storeId);
       return Response.json({checkoutUrl:created.url,orderId:order.id},
         {headers:{"Cache-Control":"no-store"}});
-    } catch {
-      return reply(503,"Não foi possível preparar o pagamento. O pedido não será cobrado novamente automaticamente.");
+    } catch (error) {
+      return storefrontRateLimitResponse(error) ?? reply(503,"Não foi possível preparar o pagamento. O pedido não será cobrado novamente automaticamente.");
     }
   }}},
 });

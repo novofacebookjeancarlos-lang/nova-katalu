@@ -126,7 +126,7 @@ async function ready(){for(let i=0;i<80&&server.exitCode===null;i++){if(await fe
   assert.ok(await imageModal.getByRole("link",{name:"Baixar imagem"}).isVisible());
   await page.keyboard.press("Escape");
   await imageModal.waitFor({state:"hidden"});
-  assert.ok(await zoom.evaluate(button=>document.activeElement===button));
+  await zoom.and(page.locator(":focus")).waitFor();
 
   if(width<=760)await page.getByRole("button",{name:"Abrir histórico de conversas"}).click();
   await page.getByRole("button",{name:"Nova conversa"}).click();

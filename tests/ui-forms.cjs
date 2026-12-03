@@ -597,7 +597,7 @@ async function ready() {
           await page.screenshot({path:`${folder}/${slug}-ampliacao-${width}.png`});
           await page.keyboard.press("Escape");
           await zoomDialog.waitFor({state:"hidden"});
-          assert.equal(await zoom.evaluate(e=>document.activeElement===e),true);
+          await zoom.and(page.locator(":focus")).waitFor();
           await store.getByRole("button", { name: /^(Adicionar ao carrinho|Comprar)$/ }).click();
           const dialog = page.getByRole("dialog", { name: /Minha sacola/ });
           await dialog.waitFor();

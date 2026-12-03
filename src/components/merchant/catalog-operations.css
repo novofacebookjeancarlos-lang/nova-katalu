@@ -14,11 +14,12 @@
 .vt-catalog :is(button,.vt-primary) { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; }
 .merchant-content .vt-catalog .vt-secondary,.merchant-content .vt-catalog .vt-entry-nav button { background:transparent; color:var(--vt-catalog-muted); }
 .vt-surface,.vt-entry-form,.vt-entry-preview { border:1px solid var(--vt-catalog-rule); border-radius:var(--vt-radius-md); background:var(--vt-surface); min-width:0; }
-.vt-filter-strip { display:grid; grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)); align-items:end; padding:1rem; gap:.75rem; }
+.vt-filter-strip { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(0,1.2fr) minmax(0,1fr); align-items:end; padding:1rem; gap:.75rem; }
 .vt-filter-strip label,.vt-entry-fields label { min-width:0; }
 .vt-filter-strip label { display:grid; gap:6px; margin:0; }
 .vt-entry-fields :is(input:not([type=checkbox]),select,textarea) { margin-top:.35rem; width:100%; }
-.merchant-content .vt-filter-strip :is(input,select) { width:100%; min-height:46px; margin:0; }
+.merchant-content .vt-filter-strip :is(input,select) { width:100%; height:46px; margin:0; }
+.merchant-content .vt-filter-strip select { white-space:nowrap; }
 .vt-search { display:block; position:relative; min-width:0; }
 .vt-search svg { position:absolute; width:17px; top:50%; transform:translateY(-50%); left:.75rem; pointer-events:none; color:var(--vt-catalog-muted); }
 .merchant-content .vt-filter-strip .vt-search input { padding-inline-start:2.25rem; }

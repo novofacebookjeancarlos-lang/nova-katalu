@@ -9,6 +9,7 @@ import { passwordMinimum, submitCredentials } from "./credentials";
 import { EmailConfirmation } from "./email-confirmation";
 import type { PlanId } from "../platform-subscription/plan-account";
 import type { Mode } from "./modes";
+import {AuthTurnstile,authTurnstileKey} from "./turnstile";
 import "./access.css";
 
 const copy = {
@@ -25,8 +26,11 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
+  const [captchaToken,setCaptchaToken] = useState("");
+  const [captchaAttempt,setCaptchaAttempt] = useState(0);
+  const requiresCaptcha = Boolean(authTurnstileKey) && modo !== "redefinir";
   const { heading, description, action } = copy[modo];
-  const maySubmit = modo !== "redefinir" || Boolean(session);
+  const maySubmit = modo !== "redefinir" || Boolean(session && recovery);
 
   useEffect(() => {
     if (!session || recovery) return;
@@ -36,14 +40,16 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!db || busy || !maySubmit) return;
+    if (!db || busy || !maySubmit || (requiresCaptcha && !captchaToken)) return;
     setBusy(true);
     setNotice(undefined);
     const form = event.currentTarget;
     try {
-      const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session), plano);
+      const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session), plano, requiresCaptcha ? captchaToken : undefined);
       if (result.kind === "panel") {
         window.location.replace(modo === "cadastro" ? "/onboarding" : "/painel");
+      } else if (result.kind === "password-reset") {
+        setNotice({message:"Senha atualizada. Volte ao login para entrar com a nova senha."});
       } else if (result.kind === "confirmation") {
         setPendingEmail(result.email);
         setNotice({ message: "Enviamos um link de confirmação. Abra o e-mail para continuar." });
@@ -56,6 +62,7 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
     } catch {
       setNotice({ message: "O acesso está indisponível no momento. Tente novamente.", error: true });
     } finally {
+      if (requiresCaptcha) {setCaptchaToken("");setCaptchaAttempt(value => value+1);}
       setBusy(false);
     }
   }
@@ -102,7 +109,8 @@ export function Access({ modo, plano }: { modo: Mode; plano?: PlanId }) {
           {modo === "redefinir" && !maySubmit && <p className="access-feedback" role="status">{session === undefined ?
             "Verificando o link de recuperação…" : <>Abra o link recebido por e-mail ou <a href="/acesso?modo=recuperar">solicite outro</a>.</>}</p>}
           {notice && <p id="access-notice" className="access-feedback" data-error={notice.error} role={notice.error ? "alert" : "status"}>{notice.message}</p>}
-          <RippleButton className="access-submit" type="submit" disabled={busy || !maySubmit}>
+          {requiresCaptcha && <AuthTurnstile key={modo + captchaAttempt} onToken={setCaptchaToken}/>}
+          <RippleButton className="access-submit" type="submit" disabled={busy || !maySubmit || (requiresCaptcha && !captchaToken)}>
             {busy ? <>Aguarde… <LoaderCircle className="access-spinner" size={18} aria-hidden="true" /></> : <>{action} <ArrowRight size={16} aria-hidden="true" /></>}
           </RippleButton>
         </form>}
