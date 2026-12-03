@@ -4,9 +4,9 @@ import { resolveHost, storeAddress } from "../../lib/host-routing.ts";
 import { routeRecord,domainPathAllowed, type DomainRoute } from "./domain-dns.ts";
 const key=(host:string)=>"vitrina-domain-route/"+host+".json";
 export async function syncDomainRoute(db:SupabaseClient,shop:string){
- const storage=mediaStore();if(!storage)throw Error("R2 não configurado.");
  const {data,error}=await db.rpc("custom_domain_route_snapshot",{shop});
  if(error)throw error;if(!data)return;
+ const storage=mediaStore();if(!storage)throw Error("R2 não configurado.");
  const record=routeRecord(data,data.host);if(!record)throw Error("Projeção inválida.");
  const r=await storage(key(record.host),{method:"PUT",headers:{"Content-Type":"application/json","Cache-Control":"no-store"},body:JSON.stringify(record)});
  if(!r.ok)throw Error("Falha ao atualizar rota.");

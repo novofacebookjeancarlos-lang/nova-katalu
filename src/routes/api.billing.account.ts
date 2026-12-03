@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { domainAccount } from "../features/custom-domain/domain-api.server";
 import { upgradeOverview, upgradeAction } from "../features/platform-subscription/upgrade-api.server";
 import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
@@ -33,7 +34,8 @@ function plans(): PlanOption[] {
 }
 
 export const Route = createFileRoute("/api/billing/account")({
-  server: { handlers: { POST: ({ request }) => upgradeAction(request), GET: async ({ request }) => {
+  server: { handlers: { POST: ({ request }) => new URL(request.url).searchParams.get("domain")==="1" ? domainAccount(request) : upgradeAction(request), GET: async ({ request }) => {
+    if (new URL(request.url).searchParams.get("domain") === "1") return domainAccount(request);
     if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
     if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
