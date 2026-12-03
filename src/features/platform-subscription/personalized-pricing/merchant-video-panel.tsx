@@ -31,13 +31,13 @@ export function MerchantProductVideos({db,productId,onBusy}:{db:SupabaseClient;p
   }
   async function upload(file:File){
     await run(async()=>{
-      if(!["video/mp4","video/webm","video/quicktime"].includes(file.type)||file.size>50*1024*1024)throw Error("Envie MP4, WebM ou MOV de até 50 MB.");
+      if(!["video/mp4","video/webm","video/quicktime"].includes(file.type)||file.size<=0||file.size>25*1024*1024)throw Error("Envie MP4, WebM ou MOV de até 25 MB.");
       const duration=await durationOf(file);
       if(!Number.isFinite(duration)||duration<=0||duration>10)throw Error("O vídeo deve ter no máximo 10 segundos.");
       const id=crypto.randomUUID();
       const reservation=await api(db,"",{action:"reserve",id,productId,duration});
       const url=new URL(reservation.uploadURL);
-      if(url.protocol!=="https:"||!(url.hostname==="upload.videodelivery.net"||url.hostname.endsWith(".cloudflarestream.com")))throw Error("Endereço de envio inválido.");
+      if(url.protocol!=="https:"||url.username||url.password||url.port||!(url.hostname==="upload.videodelivery.net"||url.hostname.endsWith(".cloudflarestream.com")))throw Error("Endereço de envio inválido.");
       const form=new FormData();form.append("file",file);
       const response=await fetch(url,{method:"POST",body:form,credentials:"omit"});
       if(!response.ok)throw Error("Envio não confirmado. Atualize o status antes de tentar novamente.");

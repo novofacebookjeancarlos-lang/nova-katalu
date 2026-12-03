@@ -1,3 +1,4 @@
+import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
 import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
@@ -7,8 +8,8 @@ import { money } from "../../lib/brand";
 import { useState, useLayoutEffect, useRef, type FormEvent } from "react";
 import { ArrowLeft, Camera, ClipboardList, Eye, Layers, Tag, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MediaField } from "../media-field";
 import { MerchantProductVideos } from "../../features/platform-subscription/personalized-pricing/merchant-video-panel";
+import { MediaField } from "../media-field";
 import { VariantEditor } from "../variant-editor";
 import type { Category, MerchantProduct } from "./types";
 import { productSections, useProductDraft } from "./product-draft";
@@ -110,7 +111,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     <header className="vt-catalog-heading">
       <div>
         <button type="button" className="vt-secondary" onClick={close} disabled={busy || uploads > 0}><ArrowLeft aria-hidden="true" /> Produtos</button>
-        <Title>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title><p>Os campos com * são obrigatórios.</p>
+        <Title>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title>{name.trim() && <div className="product-thumbnail-preview"><ProductThumbnailLabel src={photos[0] || options.find(v => v.photo)?.photo}>{name}</ProductThumbnailLabel></div>}<p>Os campos com * são obrigatórios.</p>
       </div>
       <div className="vt-actions">
         <button type="button" className="vt-secondary" onClick={close} disabled={busy || uploads > 0}>Sair do editor</button>
@@ -179,7 +180,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         </div>
         <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
           <legend>Combinações</legend>
-          <VariantEditor db={db} shop={shop} options={options} onChange={value => change("options", value)} onUploadChange={updateUploads} />
+          <VariantEditor cover={photos[0]} db={db} shop={shop} options={options} onChange={value => change("options", value)} onUploadChange={updateUploads} />
         </fieldset>
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>
@@ -200,7 +201,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     <aside className="vt-entry-preview" aria-label="Prévia da capa">
       <h2>Prévia na vitrine</h2>
       <div className="vt-preview-image">
-        {photos[0] ? <img src={photos[0]} alt="Capa do produto" /> : <Camera size={28} strokeWidth={1.5} aria-hidden="true" />}
+        <ProductPhotoContent src={photos[0] || options.find(v => v.photo)?.photo} alt="Capa do produto" fallbackSize={28} />
       </div>
       <div className="vt-preview-info">
         <span>{categories.find(item => item.id === category)?.name}</span>

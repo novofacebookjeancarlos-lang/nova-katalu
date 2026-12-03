@@ -1,3 +1,5 @@
+import { ProductPhotoContent, ProductThumbnail } from "../../../ui/vitrina/product-thumbnail";
+import { productPhoto } from "../../../lib/product-photo";
 import { ProductShortVideo } from "../../platform-subscription/personalized-pricing/product-short-video";
 import { BrandIcon } from "./store-footer";
 import { Link } from "@tanstack/react-router";
@@ -12,7 +14,7 @@ import { whatsappContact } from "./contact";
 export type AddProduct = (id: string, quantity?: number) => void;
 
 export function ProductImage({ src, alt = "", eager }: { src?: string | null; alt?: string; eager?: boolean }) {
-  return <div className="vs-media">{src ? <img src={src} alt={alt} loading={eager ? undefined : "lazy"} /> : <ImageIcon aria-hidden="true" />}</div>;
+  return <div className="vs-media"><ProductPhotoContent src={src} alt={alt} eager={eager} /></div>;
 }
 
 export function Price({ product, override, pricing, installmentLimit }: { product: Product; override?: number | null; pricing?: StorefrontSettings; installmentLimit?: boolean }) {
@@ -39,7 +41,7 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}.`);
   return <article className="vs-tile">
     <div className="vs-tile-image">
-      {preview ? <ProductImage src={product.photos[0]} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver foto e detalhes de ${product.name}`}><ProductImage src={product.photos[0]} /></Link>}
+      {preview ? <ProductImage src={productPhoto(product)} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver foto e detalhes de ${product.name}`}><ProductImage src={productPhoto(product)} /></Link>}
       {!available ? <span className="vs-badge">Esgotado</span> : pricing && pricing.showPromotion !== false && product.sale_price_cents != null && <span className="vs-badge vs-badge-offer">{discount > 0 ? `−${discount}%` : "Oferta"}</span>}
     </div>
     {fitness && product.category && <span className="vs-fitness-card-category">{product.category}</span>}
@@ -67,7 +69,7 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
   const [photo, setPhoto] = useState<string>();
   const [quantityInput, setQuantityInput] = useState("");
   const variant = product.variants.find(item => item.id === choice);
-  const image = photo || variant?.photo || product.photos[0];
+  const image = photo || productPhoto(product, variant);
   const photos = [...new Set([...product.photos, ...product.variants.flatMap(item => item.photo ? [item.photo] : [])])];
   const max = variant?.stock ?? 0;
   const quantity = Math.min(max || 1, Math.max(1, Math.floor(Number(quantityInput) || 1)));
@@ -99,7 +101,7 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
       <legend>{optionLabel ?? "Variação"}</legend>
       {product.variants.map(item => <label key={item.id} title={item.stock ? undefined : "Sem estoque"}>
         <input type="radio" name={`variant-${product.id}`} checked={choice === item.id} disabled={!item.stock}
-          onChange={() => { setChoice(item.id); setPhoto(undefined); setQuantityInput(""); }} /><span>{item.label}</span>
+          onChange={() => { setChoice(item.id); setPhoto(undefined); setQuantityInput(""); }} /><span>{item.photo && <ProductThumbnail src={productPhoto(product,item)} size={28} />} {item.label}</span>
       </label>)}
     </fieldset>}
     {variant && <p className="vs-availability" role="status">{max ? "Em estoque" : "Esgotado"}</p>}

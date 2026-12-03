@@ -1,3 +1,4 @@
+import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import {OrderShipment} from "../shipping/index";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, LoaderCircle, Package, ReceiptText, ShoppingBag, UserRound } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -60,7 +61,7 @@ export function OrderDetails({ db, shop, order, refresh, action, result, error, 
             <section className="order-detail-block">
               <h3><ShoppingBag size={18} aria-hidden="true" /> Itens do pedido <span>{quantity} un.</span></h3>
               <ul className="order-line-items">{order.items.map((item, index) => <li key={item.variant + index}>
-                <span className="order-item-icon"><Package size={18} aria-hidden="true" /></span>
+                <ProductThumbnail src={item.photo} size={44} />
                 <div><strong>{item.name}</strong><small>{item.label !== "Padrão" && item.label + " · "}{item.quantity} × {money(item.price_cents)}</small></div>
                 <b>{money(item.quantity * item.price_cents)}</b>
               </li>)}</ul>

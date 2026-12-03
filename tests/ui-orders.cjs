@@ -167,7 +167,7 @@ async function checkAccessibility(page) {
           const topics=navigation.locator(".merchant-topic-toggle");
           await topics.first().waitFor();
           assert.equal(await topics.count(),5);
-          assert.ok((await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-label")))).includes("Upgrades"));
+          assert.equal(await topics.getByText("Upgrades",{exact:true}).count(),1);
           assert.deepEqual(await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-expanded"))),["false","false","false","false","false"]);
           const group=navigation.getByRole("button",{name:"Gestão compartilhada",exact:true});
           await group.click();
@@ -184,7 +184,7 @@ async function checkAccessibility(page) {
           const topics=nav.locator(".merchant-topic-toggle");
           await topics.first().waitFor();
           assert.equal(await topics.count(),5);
-          assert.ok((await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-label")))).includes("Upgrades"));
+          assert.equal(await topics.getByText("Upgrades",{exact:true}).count(),1);
           assert.deepEqual(await topics.evaluateAll(buttons=>buttons.map(button=>button.getAttribute("aria-expanded"))),["false","false","false","false","false"]);
           const boxes=await topics.evaluateAll(buttons=>buttons.map(button=>{const r=button.getBoundingClientRect();return {y:r.y,height:r.height};}));
           assert.ok(boxes.every((box,i)=>!i||box.y-boxes[i-1].y-boxes[i-1].height<=8),"Espaço excessivo entre tópicos");
@@ -364,6 +364,10 @@ async function checkAccessibility(page) {
       await open.click();
       const drawer = page.getByRole("dialog", { name: "Pedido #KT-1098" });
       await drawer.getByRole("heading", { name: "Itens do pedido" }).waitFor();
+      const thumb = drawer.locator(".order-line-items .product-thumbnail img").first();
+      await thumb.waitFor();
+      assert.equal(await thumb.getAttribute("src"), "/store-demos/moda-4-1.webp");
+      await page.waitForFunction(()=>{const image=document.querySelector(".order-line-items .product-thumbnail img");return image?.complete && image.naturalWidth>0;});
       await checkAccessibility(page);
       await page.waitForFunction(() => {
         const panel = document.querySelector(".order-drawer");

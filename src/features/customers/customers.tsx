@@ -1,3 +1,4 @@
+import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -122,7 +123,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
     {history && <WorkspaceDrawer title="Histórico de pedidos" description={history.name} busy={false} onClose={() => setHistory(undefined)}>
       {customerOrders.length ? <ul className="customer-history">{customerOrders.map(order =>
         <li key={order.id}><div><strong>{order.order_code ? "#" + order.order_code : "Pedido sem código"}</strong>
-          <small>{new Date(order.created_at).toLocaleDateString("pt-BR")} · {orderStatus(order)}</small></div>
+          <small>{new Date(order.created_at).toLocaleDateString("pt-BR")} · {orderStatus(order)}</small>{order.items.map((item,index)=><div className="product-thumbnail-preview" key={item.variant+index}><ProductThumbnailLabel src={item.photo} size={32}>{item.name}{item.label!=="Padrão"?" · "+item.label:""}</ProductThumbnailLabel></div>)}</div>
           <strong>{money(order.total_cents)}</strong></li>
       )}</ul> : <p>Nenhum pedido vinculado ao contato foi carregado no painel.</p>}
       <footer><button type="button" className="vt-secondary" onClick={() => setHistory(undefined)}>Voltar</button></footer>

@@ -47,7 +47,7 @@ async function ready() {
         if(key==="has_platform_admin_membership")return route.fulfill({json:admin});
         if(key==="control_usage")return route.fulfill({json:{clients:1,accounts:1,products:3,photos:5,published:1,byProducts:[{id:"fixture-owner",email:store.email,stores:1,products:3,photos:5}],byPhotos:[{id:"fixture-owner",email:store.email,stores:1,products:3,photos:5}],stores:[{slug:store.slug,name:"Loja Exemplo",email:store.email,products:3,photos:5,categories:1}]}});
         if(key==="control_finance")return route.fulfill({json:{paid:5000,pending:0,late:0,reversed:0,total:1,rows:[{slug:store.slug,provider_payment_id:"fixture-charge",store_id:store.id,amount_cents:5000,status:"paid",due_on:"2026-12-01"}]}});
-        if(key==="control_store_detail")return route.fulfill({json:{id:store.id,slug:store.slug,name:"Loja Exemplo",email:store.email,createdAt:"2026-12-01",published:true,suspendedAt:store.suspended_at,step:7,mode:"catalog",usage:{products:1,visible_products:1,photos:1,categories:1},subscription:{status:"active",paidUntil:null,monthlyCents:500,environment:"production"},products:[{id:"fixture-product",name:"Produto exemplo",price_cents:5000,sale_price_cents:null,photos:1,visible:true}],charges:[],events}});
+        if(key==="control_store_detail")return route.fulfill({json:{id:store.id,slug:store.slug,name:"Loja Exemplo",email:store.email,createdAt:"2026-12-01",published:true,suspendedAt:store.suspended_at,step:7,mode:"catalog",usage:{products:1,visible_products:1,photos:1,categories:1},subscription:{status:"active",paidUntil:null,monthlyCents:500,environment:"production"},products:[{id:"fixture-product",name:"Produto exemplo",price_cents:5000,sale_price_cents:null,photos:1,photo_url:"/store-demos/moda-4-1.webp",visible:true}],charges:[],events}});
         if (key === "control_charges") return route.fulfill({ json: [{ provider_payment_id: "fixture-charge", store_id: store.id, amount_cents: 5000, status: "paid", due_on: "2026-12-01" }] });
         if (key === "admin_events") return route.fulfill({ json: events });
         if (key === "control_store_status") {
@@ -99,6 +99,9 @@ async function ready() {
 
       await page.getByRole("link",{name:"Ver detalhes de loja-exemplo"}).click();
       await page.getByRole("heading",{name:"Loja Exemplo",exact:true}).waitFor();
+      const thumb=page.locator(".control-report .product-thumbnail img").first();
+      await thumb.waitFor();
+      assert.equal(await thumb.getAttribute("src"),"/store-demos/moda-4-1.webp");
       await page.getByRole("navigation",{name:"Seções da loja"}).getByRole("button",{name:"Mensalidades"}).click();
       await page.getByRole("heading",{name:"Mensalidades recentes"}).waitFor();
       await navigate("Uso da plataforma");

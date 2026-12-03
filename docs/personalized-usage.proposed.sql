@@ -79,9 +79,6 @@ begin
   if enforce then select product_limit,photo_limit into max_p,max_f from personalized_private.current_limits(shop); end if;
   select product_count into n from public.personalized_usage_counters where store_id=shop and initialized_at is not null;
   if not found then raise exception 'Consumo não conciliado' using errcode='P0001'; end if;
-  if enforce and n>max_p then
-    raise exception 'Limite de produtos: % de %. Remova % ou faça upgrade.',n,max_p,n-max_p using errcode='P0001';
-  end if;
   if exists(select 1 from public.products p where p.store_id=shop and p.id=item) then
     photos:=personalized_private.photo_count(shop,item);
     select photo_count into prior from public.personalized_product_photo_usage where store_id=shop and product_id=item;
@@ -112,12 +109,16 @@ revoke all on function personalized_private.check_catalog_write() from public,an
 -- Contador incremental, protegido pelo lock anterior. Rollback de limite reverte o delta.
 create function personalized_private.adjust_product_count() returns trigger
 language plpgsql security definer set search_path='' as $$
-declare shop uuid:=case when tg_op='DELETE' then old.store_id else new.store_id end;
+declare shop uuid:=case when tg_op='DELETE' then old.store_id else new.store_id end; n integer; cap integer;
 begin
   if exists(select 1 from personalized_private.enforced_stores e where e.store_id=shop) then
     update public.personalized_usage_counters set product_count=product_count+case when tg_op='DELETE' then -1 else 1 end,
-      updated_at=now() where store_id=shop and initialized_at is not null;
+      updated_at=now() where store_id=shop and initialized_at is not null returning product_count into n;
     if not found then raise exception 'Consumo não conciliado'; end if;
+    if tg_op='INSERT' then
+      select product_limit into cap from personalized_private.current_limits(shop);
+      if n>cap then raise exception 'Limite de produtos: % de %. Remova % ou faça upgrade.',n,cap,n-cap using errcode='P0001'; end if;
+    end if;
   end if;
   return null;
 end $$;
