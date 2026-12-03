@@ -89,7 +89,7 @@ export async function blingAccount(request:Request){
     throw e;
    }
    const {data:current}=await db.from("bling_connections").select("generation,state").eq("store_id",shop).single();
-   if(current?.generation!==conn.generation||current.state!=="connected")throw Error("BLING_RECONNECT");
+   if(!current||current.generation!==conn.generation||current.state!=="connected")throw Error("BLING_RECONNECT");
    await db.from("bling_import_previews").delete().eq("store_id",shop).lt("expires_at",new Date().toISOString());
    const {data,error}=await db.from("bling_import_previews").insert({store_id:shop,generation:conn.generation,items}).select("id").single();
    if(error)throw error;return reply(200,{preview:data.id,items,page:v.page,hasMore:items.length===50});
