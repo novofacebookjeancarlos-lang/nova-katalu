@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AlertCircle, CalendarDays, LockKeyhole } from "lucide-react";
 import { LoadingState } from "../../ui/vitrina/dashboard";
+import { ErpWorkspace } from "../erp-export/export-workspace";
 import { GoogleFeedWorkspace } from "../google-feed/feed-workspace";
 import { BulkWorkspace } from "../bulk-ai/bulk-workspace";
 import { DomainSettings } from "../custom-domain/domain-settings";
@@ -123,7 +124,7 @@ export function UpgradeScreen({db,kind}:{db:SupabaseClient;kind:UpgradeKind}) {
       {kind==="domain"&&(summary.allowed||summary.status)&&<DomainSettings db={db}/>}
       {kind==="bulk_ai"&&<BulkWorkspace db={db}/>}
       {kind==="google_feed"&&<GoogleFeedWorkspace db={db}/>}
-      {kind!=="domain"&&kind!=="bulk_ai"&&kind!=="google_feed"&&summary.allowed&&<section className="card"><h2>Acesso autorizado</h2><p>O direito foi confirmado pelo servidor. A área operacional deste upgrade ainda está em implementação.</p></section>}
+      {kind==="erp_export"&&summary.allowed&&<ErpWorkspace db={db}/>}
     </>}
   </div>;
 }
