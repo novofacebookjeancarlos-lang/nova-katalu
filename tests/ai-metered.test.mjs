@@ -68,6 +68,18 @@ test("metered credits: real usage, cache, promotional split, exact fractional ba
  assert.deepEqual(await state(shop),{free_credits:0,balance_credits:paidOnly.balance_credits-9});
  await db.query("delete from ai_weekly_credit_exclusions where store_id=$1",[shop]);
  assert.ok((await state(shop)).free_credits>0);
+ await db.exec(await readFile("supabase/migrations/20261203090000_ai_studio_and_minimum.sql","utf8"));
+ await db.exec("update ai_config set weekly_credits=0,fx_milli=6000,markup_milli=4000,rates=jsonb_set(rates,'{text_output}','500');update ai_turns set created_at=now()-interval '2 minutes'");
+ const beforeMinimum=await state(shop);
+ const minimum=(await dynamic(40)).rows[0].result;
+ assert.equal(minimum.reserved_credits,50);
+ await finish(shop,40,true,"gpt-6-luna",text);
+ await finish(shop,40,true,"gpt-6-luna",text);
+ assert.equal((await state(shop)).balance_credits,beforeMinimum.balance_credits-50);
+ await db.query("update ai_wallets set balance_cents=1000,credit_remainder=0 where store_id=$1",[shop]);
+ await db.query("select ai_reserve_metered_v2($1,$2,$3,$4,'studio','logo','Crie minha logo',null,null)",[shop,owner,id(41),id(141)]);
+ await finish(shop,41,true,"gpt-image-2.5-sunburst",img,"vitrina-ai/test.webp");
+ assert.ok((await state(shop)).balance_credits<9950);
  await assert.rejects(db.exec("update ai_config set rates='{}'"),/check constraint/);
  await db.exec("set role authenticated");await assert.rejects(dynamic(32),/permission denied/);await db.exec("reset role");
 

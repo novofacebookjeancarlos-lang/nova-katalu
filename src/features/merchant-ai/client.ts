@@ -1,3 +1,4 @@
+import {studioMessages} from "./studio-rules";
 import {apiError,UserError} from "../../lib/user-errors";
 import type {SupabaseClient} from "@supabase/supabase-js";
 export async function aiToken(db:SupabaseClient){
@@ -13,6 +14,8 @@ export async function aiRequest<T>(db:SupabaseClient,body:object,images:File[]=[
  const response=await fetch(url,{method:"POST",headers,body:payload});
  const data=await response.json().catch(()=>null);
  if(!response.ok)throw apiError(response.status,data?.message,{
+   [studioMessages.brief]:studioMessages.brief,
+   [studioMessages.metering]:studioMessages.metering,
    "Acesso não autorizado.":"Confira se sua loja está ativa e se o e-mail da conta foi confirmado.",
    "A Katálu IA ainda não foi ativada.":"A Katálu IA ainda não está disponível para a sua loja.",
    "Existe uma solicitação em processamento ou conciliação.":"Já há uma solicitação em andamento. Aguarde antes de enviar outra.",

@@ -1,7 +1,7 @@
 import { z } from "zod";
 export const uuid=z.string().uuid();
 export const modeSchema=z.enum(["assistant","studio"]);
-export const purposeSchema=z.enum(["chat","banner","category","product"]);
+export const purposeSchema=z.enum(["chat","banner","category","product","logo"]);
 export type Mode=z.infer<typeof modeSchema>;
 export type Purpose=z.infer<typeof purposeSchema>;
 const money=z.number().int().min(0).max(100000000);
@@ -45,22 +45,29 @@ export function parseProposal(raw:unknown):{reply:string;proposal:Proposal|null}
  return {reply:r.reply,proposal:{action:r.action,name:r.name,description:r.description??"",category:r.category,price_cents:r.price_cents,
  variants:r.variants.map(({color,size,...v})=>{const attributes:Record<string,string>={};if(color)attributes.Cor=color;if(size)attributes.Tamanho=size;return {...v,attributes};})}};
 }
+export const studioBriefSchema=z.object({
+ segment:z.string().trim().max(120).optional(),
+ palette:z.string().trim().max(120).optional(),
+}).strict();
+export type StudioBrief=z.infer<typeof studioBriefSchema>;
 export const requestSchema=z.discriminatedUnion("op",[
  z.object({op:z.literal("state"),shop:uuid}).strict(),
  z.object({op:z.literal("statement"),shop:uuid,offset:z.number().int().min(0).max(100000)}).strict(),
  z.object({op:z.literal("history"),shop:uuid,before:z.object({created_at:z.string().datetime({offset:true}),id:uuid}).strict()}).strict(),
- z.object({op:z.literal("send"),shop:uuid,id:uuid,conversation:uuid,mode:modeSchema,purpose:purposeSchema,prompt:z.string().trim().min(1).max(3000)}).strict(),
+ z.object({op:z.literal("send"),shop:uuid,id:uuid,conversation:uuid,mode:modeSchema,purpose:purposeSchema,prompt:z.string().trim().min(1).max(3000),brief:studioBriefSchema.optional()}).strict(),
  z.object({op:z.literal("confirm"),shop:uuid,id:uuid}).strict(),
  z.object({op:z.literal("topup_start"),shop:uuid,cents:z.number().int().min(990).max(100000)}).strict(),
  z.object({op:z.literal("topup_status"),shop:uuid,id:uuid}).strict(),
  z.object({op:z.literal("apply_image"),shop:uuid,id:uuid,target:uuid}).strict()
 ]);
-export type Turn={credits_used?:number;free_credits_used?:number;paid_credits_used?:number;reserved_credits?:number;attachment_count?:number;id:string;conversation_id:string;mode:Mode;purpose:Purpose;prompt:string;state:"reserved"|"complete"|"failed";reply:string|null;proposal:Proposal|null;has_image:boolean;charge_cents:number;created_at:string;applied_at:string|null};
-export type StatementEntry={id:string;kind:"consumption"|"topup";label:string;created_at:string;state:string;paid_credits:number;free_credits:number;reserved_credits:number};
+export type Turn={pricing_version?:string|null;credits_used?:number;free_credits_used?:number;paid_credits_used?:number;reserved_credits?:number;attachment_count?:number;id:string;conversation_id:string;mode:Mode;purpose:Purpose;prompt:string;state:"reserved"|"complete"|"failed";reply:string|null;proposal:Proposal|null;has_image:boolean;charge_cents:number;created_at:string;applied_at:string|null};
+export type StatementEntry={original_unit?:boolean;id:string;kind:"consumption"|"topup";label:string;created_at:string;state:string;paid_credits:number;free_credits:number;reserved_credits:number};
 export type StatementPage={entries:StatementEntry[];has_more:boolean};
 export type HistoryPage={turns:Turn[];history_has_more:boolean};
 export type WorkspaceState={image_min_credits?:number;image_max_credits?:number;history_has_more?:boolean;metered_enabled?:boolean;balance_credits?:number;free_credits?:number;paid_enabled?:boolean;enabled:boolean;balance_cents:number;images_left:number;text_left:number;turns:Turn[];topups_enabled?:boolean;minimum_topup_cents?:number;wallet_blocked?:boolean;text_cents?:number;image_cents?:number;targets?:{products:{id:string;name:string}[];categories:{id:string;name:string}[]};pending_topup?:{id:string;amount_cents:number;state:string}|null};
 export const centsBRL=(cents:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(cents/100);
 
-export const formatCredits=(credits:number)=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:0}).format(credits)+" créditos";
+export const toDisplayCredits=(ledgerUnits:number)=>Math.round(ledgerUnits*12)/100;
+export const formatCredits=(credits:number,originalUnit=false)=>new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(originalUnit?credits:toDisplayCredits(credits))+" créditos";
+export const asLedgerUnits=(credits:number)=>Math.round(credits*100/12);
 export const maxTurnCredits=(mode:Mode)=>mode==="studio"?6000:300;

@@ -140,3 +140,9 @@
   gap: 7px;
   color: var(--vt-blue-hover);
 }
+
+.ai-brief { padding: 4px 8px; }
+.ai-brief summary { color: var(--vt-blue-hover); font-size: 12px; cursor: pointer; }
+.ai-brief > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; }
+.ai-brief label { margin: 0; font-size: 12px; }
+.ai-brief input { width: 100%; }

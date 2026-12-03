@@ -1,3 +1,4 @@
+export const storefrontBanner = { width: 1536, height: 576, ratio: "8:3" } as const;
 export const maxBanners = 10;
 export function getBanners(theme: { banner?: string; banners?: string[] }): string[] {
   const values = Array.isArray(theme.banners) ? theme.banners : [theme.banner];

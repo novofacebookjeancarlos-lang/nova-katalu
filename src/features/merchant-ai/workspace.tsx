@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import {storefrontBanner} from "../storefront/config/banners";
 import {CreditStatement} from "./credit-statement";
 import {ImageApplication} from "./image-application";
 import {userErrorMessage} from "../../lib/user-errors";
@@ -7,7 +8,8 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowUp,Plus,MessageSquare,Image as ImageIcon,Sparkles,PanelLeft,RefreshCw,Download,CheckCircle2,Clock3,AlertCircle,Package,Tags,Paperclip,X} from "lucide-react";
 import {AnimatedBackground} from "../../ui/vitrina/motion/animated-background";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
-import {centsBRL,formatCredits,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState,type HistoryPage} from "./contracts";
+import {centsBRL,formatCredits,type Mode,type Purpose,type Proposal,type Turn,type WorkspaceState,type HistoryPage,type StudioBrief} from "./contracts";
+import {studioIntent,studioMessages} from "./studio-rules";
 import "./workspace.css";
 
 import {aiToken as token,aiRequest} from "./client";
@@ -87,6 +89,8 @@ export function AIWorkspace(props:Props){return <ShopAIWorkspace key={props.shop
 function mergeTurns(...pages:Turn[][]){const map=new Map<string,Turn>();for(const page of pages)for(const turn of page)map.set(turn.id,turn);return [...map.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));}
 function ShopAIWorkspace({db,shop,onApplied}:Props){
  const [data,setData]=useState<WorkspaceState>(),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [brief,setBrief]=useState<StudioBrief>({});
+ const [showBrief,setShowBrief]=useState(false);
  const [refreshStatus,setRefreshStatus]=useState<"idle"|"loading"|"done">("idle");
  const [mode,setMode]=useState<Mode>("assistant"),[purpose,setPurpose]=useState<Purpose>("banner");
  const [conversation,setConversation]=useState<string>(()=>crypto.randomUUID());
@@ -130,13 +134,21 @@ function ShopAIWorkspace({db,shop,onApplied}:Props){
  async function send(event:FormEvent){
   event.preventDefault();
   const value=prompt.trim()||(attachments.length?(mode==="studio"?"Crie uma arte usando as imagens anexadas.":"Analise as imagens anexadas."):"");if(!value||running.current||!data?.enabled||reserved)return;
+  const routed=mode==="assistant"?studioIntent(value):undefined;
+  const nextMode=routed?"studio":mode;
+  const nextPurpose=routed??(mode==="assistant"?"chat":purpose);
+  const nextConversation=routed?crypto.randomUUID():conversation;
+  if(routed){setMode("studio");setPurpose(routed);setConversation(nextConversation);}
   const submitted={prompt,attachments};
   running.current=true;setRefreshStatus("idle");setBusy(true);setPending({prompt:value,attachments});setPrompt("");setError("");
   try{
-   const result=await aiRequest<WorkspaceState>(db,{op:"send",shop,id:crypto.randomUUID(),conversation,mode,purpose:mode==="assistant"?"chat":purpose,prompt:value},submitted.attachments.map(a=>a.file));
+   const result=await aiRequest<WorkspaceState>(db,{op:"send",shop,id:crypto.randomUUID(),conversation:nextConversation,mode:nextMode,purpose:nextPurpose,prompt:value,...(nextMode==="studio"?{brief}:{})},submitted.attachments.map(a=>a.file));
    acceptState(result);clearAttachments();
   }catch(e){
-   await refresh();setPrompt(submitted.prompt);setError(userErrorMessage(e,"Não foi possível enviar a mensagem. Tente novamente."));
+   await refresh();setPrompt(submitted.prompt);
+   const message=userErrorMessage(e,"Não foi possível enviar a mensagem. Tente novamente.");
+   setError(message);
+   if(message===studioMessages.brief)setShowBrief(true);
   }
   finally{setPending(undefined);running.current=false;setBusy(false);}
  }
@@ -154,12 +166,12 @@ function ShopAIWorkspace({db,shop,onApplied}:Props){
   catch(e){setError(userErrorMessage(e,"Não foi possível aplicar a imagem. Confira o destino."));}
   finally{running.current=false;setBusy(false);}
  }
- const application=(t:Turn)=><ImageApplication turn={t} shop={shop} targets={data?.targets} disabled={busy||reserved||!data?.enabled} onApply={target=>void applyImage(t,target)}/>;
+ const application=(t:Turn)=>t.purpose==="logo"?null:<ImageApplication turn={t} shop={shop} targets={data?.targets} disabled={busy||reserved||!data?.enabled} onApply={target=>void applyImage(t,target)}/>;
  return <section className="ai-workspace" aria-label="Katálu IA"><h1 className="sr-only">Katálu IA</h1>
   <aside className="ai-history" data-open={historyOpen} aria-label="Histórico de conversas">
    <div className="ai-history-top"><span className="ai-mark"><Sparkles size={22}/></span><strong>Katálu IA</strong><button className="ai-mobile-close" type="button" onClick={()=>setHistoryOpen(false)} aria-label="Fechar histórico">×</button></div>
    <RippleButton className="ai-new" type="button" disabled={busy} onClick={()=>newConversation()}><Plus size={17}/> Nova conversa</RippleButton>
-   <div className="ai-history-list"><small>CONVERSAS RECENTES</small>{conversations.length?conversations.map(t=><button type="button" disabled={busy} key={t.conversation_id} aria-current={!gallery&&!statement&&conversation===t.conversation_id?"page":undefined} onClick={()=>{clearAttachments();setMode(t.mode);setConversation(t.conversation_id);setGallery(false);setHistoryOpen(false);setPrompt("");setError("");}}>{t.mode==="studio"?<ImageIcon size={16}/>:<MessageSquare size={16}/>}<span>{t.prompt}</span></button>):<p>Nenhuma conversa ainda.</p>}{moreHistory}</div>
+   <div className="ai-history-list"><small>CONVERSAS RECENTES</small>{conversations.length?conversations.map(t=><button type="button" disabled={busy} key={t.conversation_id} aria-current={!gallery&&!statement&&conversation===t.conversation_id?"page":undefined} onClick={()=>{clearAttachments();setMode(t.mode);if(t.mode==="studio")setPurpose(t.purpose);setConversation(t.conversation_id);setGallery(false);setHistoryOpen(false);setPrompt("");setError("");}}>{t.mode==="studio"?<ImageIcon size={16}/>:<MessageSquare size={16}/>}<span>{t.prompt}</span></button>):<p>Nenhuma conversa ainda.</p>}{moreHistory}</div>
    <button type="button" className="ai-gallery-link" disabled={busy} aria-pressed={gallery} onClick={()=>{setGallery(true);setStatement(false);setHistoryOpen(false);}}><ImageIcon size={18}/> Minha galeria</button>
    <button type="button" className="ai-gallery-link" disabled={busy||historyBusy} aria-pressed={statement} onClick={()=>{setStatement(true);setGallery(false);setHistoryOpen(false);}}>Extrato de créditos</button>
    <div className="ai-private">Histórico exclusivo da sua loja.</div>
@@ -176,16 +188,23 @@ function ShopAIWorkspace({db,shop,onApplied}:Props){
    <div className="ai-stream" ref={live} aria-busy={loading||busy} aria-label={statement?"Extrato de créditos":gallery?"Galeria de imagens":"Conversa"}>
     {loading?<div className="ai-welcome" role="status">Carregando seu espaço de IA…</div>:statement?<CreditStatement db={db} shop={shop}/>:gallery?<div className="ai-gallery"><h2>Minhas imagens</h2><p>Artes geradas para a sua loja.</p><div>{turns.filter(t=>t.has_image).map(t=><article key={t.id}><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}<p>{t.prompt}</p></article>)}</div>{!turns.some(t=>t.has_image)&&<p>As imagens geradas aparecerão aqui.</p>}{moreHistory}</div>:<>
      {!visible.length&&!pending&&<div className="ai-welcome"><span className="ai-welcome-mark"><Sparkles size={33}/></span><h2>{mode==="assistant"?"O que vamos fazer na sua loja hoje?":"Vamos criar algo para sua vitrine?"}</h2><p>{mode==="assistant"?"Crie produtos, consulte vendas, ajuste estoque ou administre pedidos. Você aprova as alterações.":"Descreva uma arte para seu banner, categoria ou produto."}</p><div className="ai-suggestions">{(mode==="assistant"?["Cadastre uma camiseta por R$ 79,90","Crie a categoria Lançamentos"]:["Crie um banner de lançamento","Crie uma imagem para minha categoria"]).map(value=><button key={value} type="button" disabled={!data?.enabled||busy} onClick={()=>setPrompt(value)}>{value}</button>)}</div></div>}
-     {visible.map(t=><article key={t.id} className="ai-turn"><div className="ai-user">{!!t.attachment_count&&<div className="ai-attachment-grid">{Array.from({length:t.attachment_count},(_,index)=><AttachmentThumbnail key={index} db={db} shop={shop} id={t.id} index={index}/>)}</div>}{t.prompt}</div><div className="ai-assistant"><span className="ai-avatar"><Sparkles size={18}/></span><div className="ai-reply">{t.state==="complete"?<><p>{t.reply}</p>{t.credits_used!==undefined&&<small className="ai-consumption">{formatCredits(t.credits_used)} consumidos{t.free_credits_used?` · ${formatCredits(t.free_credits_used)} gratuitos`:null}{t.paid_credits_used?` · ${formatCredits(t.paid_credits_used)} da carteira`:null}</small>}{t.has_image&&<><PrivateImage db={db} shop={shop} id={t.id} revealOnLoad={t.id===visible.at(-1)?.id}/>{application(t)}</>}{t.proposal&&<ProposalCard proposal={t.proposal} applied={!!t.applied_at} busy={busy||reserved||!data?.enabled} onConfirm={()=>void confirm(t)}/>}</>:<p>{t.state==="failed"?"Não foi possível concluir esta solicitação.":"Solicitação em processamento ou conciliação."}</p>}</div></div></article>)}
+     {visible.map(t=><article key={t.id} className="ai-turn"><div className="ai-user">{!!t.attachment_count&&<div className="ai-attachment-grid">{Array.from({length:t.attachment_count},(_,index)=><AttachmentThumbnail key={index} db={db} shop={shop} id={t.id} index={index}/>)}</div>}{t.prompt}</div><div className="ai-assistant"><span className="ai-avatar"><Sparkles size={18}/></span><div className="ai-reply">{t.state==="complete"?<><p>{t.reply}</p>{t.credits_used!==undefined&&<small className="ai-consumption">{formatCredits(t.credits_used,t.pricing_version!==undefined&&!t.pricing_version?.startsWith("v4-"))} consumidos{t.free_credits_used?` · ${formatCredits(t.free_credits_used,t.pricing_version!==undefined&&!t.pricing_version?.startsWith("v4-"))} gratuitos`:null}{t.paid_credits_used?` · ${formatCredits(t.paid_credits_used,t.pricing_version!==undefined&&!t.pricing_version?.startsWith("v4-"))} da carteira`:null}</small>}{t.has_image&&<><PrivateImage db={db} shop={shop} id={t.id} revealOnLoad={t.id===visible.at(-1)?.id}/>{application(t)}</>}{t.proposal&&<ProposalCard proposal={t.proposal} applied={!!t.applied_at} busy={busy||reserved||!data?.enabled} onConfirm={()=>void confirm(t)}/>}</>:<p>{t.state==="failed"?"Não foi possível concluir esta solicitação.":"Solicitação em processamento ou conciliação."}</p>}</div></div></article>)}
      {pending&&<div className="ai-turn"><div className="ai-user">{pending.attachments.length>0&&<div className="ai-attachment-grid">{pending.attachments.map(a=><img key={a.url} src={a.url} alt="Referência em envio"/>)}</div>}{pending.prompt}</div><p className="ai-thinking" role="status"><Sparkles size={17}/> {mode==="studio"?"Criando sua imagem…":"Preparando resposta…"}</p></div>}
     </>}
    </div>
    {!gallery&&!statement&&<form className="ai-composer" onSubmit={send}>
-    {mode==="studio"&&<div className="ai-purpose" role="group" aria-label="Tipo de imagem">{([{id:"banner",label:"Banner 8:3"},{id:"category",label:"Categoria 1:1"},{id:"product",label:"Produto 1:1"}] as const).map(p=><button key={p.id} type="button" aria-pressed={purpose===p.id} disabled={busy} onClick={()=>setPurpose(p.id)}>{p.label}</button>)}</div>}
+    {mode==="studio"&&<div className="ai-purpose" role="group" aria-label="Tipo de imagem">{([{id:"banner",label:`Banner ${storefrontBanner.ratio}`},{id:"logo",label:"Logo"},{id:"category",label:"Categoria 1:1"},{id:"product",label:"Produto 1:1"}] as const).map(p=><button key={p.id} type="button" aria-pressed={purpose===p.id} disabled={busy} onClick={()=>setPurpose(p.id)}>{p.label}</button>)}</div>}
+    {mode==="studio"&&(purpose==="banner"||purpose==="logo")&&<details className="ai-brief" open={showBrief} onToggle={event=>setShowBrief(event.currentTarget.open)}>
+     <summary>Informações da arte</summary>
+     <div>
+      <label>Segmento<input value={brief.segment??""} placeholder="Usar o segmento da loja" maxLength={120} disabled={busy} onChange={event=>setBrief({...brief,segment:event.target.value})}/></label>
+      <label>Paleta de cores<input value={brief.palette??""} placeholder="Usar as cores da loja" maxLength={120} disabled={busy} onChange={event=>setBrief({...brief,palette:event.target.value})}/></label>
+     </div>
+    </details>}
     {!pending&&attachments.length>0&&<div className="ai-attachment-grid ai-attachment-preview">{attachments.map((a,index)=><div key={a.url}><img src={a.url} alt={"Anexo "+(index+1)}/><button type="button" disabled={busy} aria-label={"Remover anexo "+(index+1)} onClick={()=>removeAttachment(index)}><X size={15}/></button></div>)}</div>}
     <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label="Selecionar imagens" onChange={e=>{addFiles(e.currentTarget.files);e.currentTarget.value="";}}/>
     <label className="sr-only" htmlFor="ai-prompt">Mensagem para a Katálu IA</label><textarea id="ai-prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder={mode==="assistant"?"Descreva a tarefa que deseja realizar…":"Descreva a imagem que deseja criar…"} rows={2} maxLength={3000} disabled={!data?.enabled||busy||reserved} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
-    {data?.metered_enabled&&<p className="ai-credit-estimate">{mode==="assistant"?"A reserva de texto é calculada conforme a mensagem, histórico e anexos, antes de chamar a IA.":<>Reserva de imagem: até {formatCredits(Math.min(data.image_max_credits??6000,(data.free_credits??0)+(data.paid_enabled?(data.balance_credits??0):0)))}. Mínimo: {formatCredits(data.image_min_credits??750)}.</>} Só o consumo medido será debitado; o restante será liberado.</p>}
+    {data?.metered_enabled&&<p className="ai-credit-estimate">{mode==="assistant"?"Mínimo de 6 créditos por mensagem processada. A reserva depende da mensagem, histórico e anexos.":<>Reserva de imagem: até {formatCredits(Math.min(data.image_max_credits??6000,(data.free_credits??0)+(data.paid_enabled?(data.balance_credits??0):0)))}. Saldo mínimo para iniciar: {formatCredits(data.image_min_credits??750)}.</>} O débito segue o consumo medido, com mínimo de 6 créditos; o restante será liberado.</p>}
     <div className="ai-composer-footer"><button type="button" className="ai-attach-button" aria-label="Anexar imagens" title="Anexar imagens (até 4)" disabled={!data?.enabled||busy||reserved||attachments.length>=4} onClick={()=>fileInput.current?.click()}><Paperclip size={20}/></button><small>{mode==="assistant"?"Confira os dados antes de confirmar.":"A imagem é salva na sua galeria privada."}</small><RippleButton type="submit" aria-label="Enviar mensagem" disabled={!data?.enabled||busy||reserved||(!prompt.trim()&&!attachments.length)}><ArrowUp size={21}/></RippleButton></div>
    </form>}
    <footer className="ai-footer">A IA pode cometer erros. Revise os dados e as artes. Não compartilhe senhas ou dados sensíveis.</footer>

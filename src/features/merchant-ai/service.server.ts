@@ -8,7 +8,8 @@ import {publicDb} from "../../lib/supabase";
 import {mediaStore} from "../../lib/r2.server";
 import {requestSchema,uuid, type WorkspaceState,type HistoryPage,type StatementPage,type StatementEntry} from "./contracts";
 import {aiAvailable,askAssistant,generateImage,assistantBudget,type AssistantInput} from "./provider.server";
-import {selectCatalogReferences} from "./catalog-image";
+import {selectCatalogReferences,catalogPhotoKey,type ReferenceProduct} from "./catalog-image";
+import {studioMessages} from "./studio-rules";
 import {attachmentManifest,attachmentKey,parseAttachments,saveAttachments,MAX_MULTIPART_BYTES,type Attachment,type AttachmentType} from "./attachments.server";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Limite semanal atingido ou saldo insuficiente.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente.",AI_STALE:"Os dados mudaram desde a proposta. Solicite uma nova ação antes de confirmar.",AI_TARGET:"O destino da operação não foi encontrado."};
@@ -23,13 +24,13 @@ async function access(request:Request,shop:string){
  const {data:paid,error:paidError}=await db.rpc("merchant_paid_access",{shop});
  if(paidError||paid!==true)return;
  const admin=adminDb();
- const {data:store,error:storeError}=await admin.from("stores").select("id,owner_id,draft,suspended_at,onboarding_step").eq("id",shop).eq("owner_id",user.id).maybeSingle();
+ const {data:store,error:storeError}=await admin.from("stores").select("id,owner_id,slug,draft,suspended_at,onboarding_step").eq("id",shop).eq("owner_id",user.id).maybeSingle();
  if(storeError||!store||store.suspended_at||store.onboarding_step<6)return;
  return {admin,store,actor:user.id,merchantDb:db};
 }
 type Access=NonNullable<Awaited<ReturnType<typeof access>>>;
 async function historyPage({admin,store}:Pick<Access,"admin"|"store">,before?:{created_at:string;id:string}):Promise<HistoryPage>{
- let query=admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,usage,charge_cents,reserved_credits,free_credits,paid_credits,created_at,applied_at").eq("store_id",store.id);
+ let query=admin.from("ai_turns").select("id,conversation_id,mode,purpose,prompt,state,reply,proposal,image_key,usage,charge_cents,reserved_credits,free_credits,paid_credits,pricing_version,created_at,applied_at").eq("store_id",store.id);
  if(before)query=query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
  const {data,error}=await query.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(101);
  if(error)throw Error("AI_DB");
@@ -37,17 +38,18 @@ async function historyPage({admin,store}:Pick<Access,"admin"|"store">,before?:{c
  return {history_has_more:rows.length>100,turns:rows.slice(0,100).map(({image_key,usage,free_credits,paid_credits,...turn})=>({...turn,credits_used:turn.state==="complete"?(turn.reserved_credits?free_credits+paid_credits:turn.charge_cents*10):0,free_credits_used:free_credits,paid_credits_used:turn.reserved_credits?paid_credits:turn.state==="complete"?turn.charge_cents*10:0,has_image:!!image_key,attachment_count:attachmentManifest(usage).length})).reverse()};
 }
 async function statementPage({admin,store}:Access,offset:number):Promise<StatementPage>{
- const [turns,topups]=await Promise.all([
-  admin.from("ai_turns").select("id,mode,purpose,proposal,state,charge_cents,reserved_credits,free_credits,paid_credits,created_at").eq("store_id",store.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+50),
-  admin.from("ai_topups").select("id,amount_cents,state,created_at,credited_at").eq("store_id",store.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+50)
+ const [turns,topups,config]=await Promise.all([
+  admin.from("ai_turns").select("id,mode,purpose,proposal,state,charge_cents,reserved_credits,free_credits,paid_credits,pricing_version,created_at").eq("store_id",store.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+50),
+  admin.from("ai_topups").select("id,amount_cents,state,created_at,credited_at").eq("store_id",store.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+50),
+  admin.from("ai_config").select("credit_display_started_at").eq("singleton",true).single()
  ]);
- if(turns.error||topups.error)throw Error("AI_DB");
+ if(turns.error||topups.error||config.error)throw Error("AI_DB");
  const entries:StatementEntry[]=[];
  for(const t of (turns.data??[]).slice(0,50)){
-  const label=t.mode==="studio"?({banner:"Criação de banner",category:"Imagem de categoria",product:"Imagem de produto"} as Record<string,string>)[t.purpose]??"Imagem":t.proposal?.action==="create_product"?"Cadastro de produto":t.proposal?.action==="create_category"?"Cadastro de categoria":"Conversa ou consulta";
-  entries.push({id:t.id,kind:"consumption",label,created_at:t.created_at,state:t.state,paid_credits:t.state==="complete"?(t.reserved_credits?t.paid_credits:t.charge_cents*10):0,free_credits:t.state==="complete"?t.free_credits:0,reserved_credits:t.state==="reserved"?(t.reserved_credits||t.charge_cents*10):0});
+  const label=t.mode==="studio"?({banner:"Criação de banner",category:"Imagem de categoria",product:"Imagem de produto",logo:"Criação de logo"} as Record<string,string>)[t.purpose]??"Imagem":t.proposal?.action==="create_product"?"Cadastro de produto":t.proposal?.action==="create_category"?"Cadastro de categoria":"Conversa ou consulta";
+  entries.push({id:t.id,kind:"consumption",label,original_unit:!t.pricing_version?.startsWith("v4-"),created_at:t.created_at,state:t.state,paid_credits:t.state==="complete"?(t.reserved_credits?t.paid_credits:t.charge_cents*10):0,free_credits:t.state==="complete"?t.free_credits:0,reserved_credits:t.state==="reserved"?(t.reserved_credits||t.charge_cents*10):0});
  }
- for(const t of (topups.data??[]).slice(0,50))entries.push({id:t.id,kind:"topup",label:"Recarga Pix",created_at:t.credited_at??t.created_at,state:t.state,paid_credits:t.state==="received"?t.amount_cents*10:0,free_credits:0,reserved_credits:0});
+ for(const t of (topups.data??[]).slice(0,50))entries.push({id:t.id,kind:"topup",label:"Recarga Pix",original_unit:Date.parse(t.credited_at??t.created_at)<Date.parse(config.data.credit_display_started_at),created_at:t.credited_at??t.created_at,state:t.state,paid_credits:t.state==="received"?t.amount_cents*10:0,free_credits:0,reserved_credits:0});
  return {entries:entries.sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id)),has_more:(turns.data?.length??0)>50||(topups.data?.length??0)>50};
 }
 async function state({admin,store}:Access):Promise<WorkspaceState>{
@@ -133,15 +135,38 @@ export async function aiPost(request:Request){
   }
   const config=await admin.from("ai_config").select("metered_enabled").eq("singleton",true).single();if(config.error)throw Error("AI_DB");
   const metered=config.data.metered_enabled===true;
+  if(!metered)return response({message:studioMessages.metering},409);
   const model=input.mode==="studio"?(process.env.KATALU_AI_IMAGE_MODEL||"gpt-image-2.5-sunburst"):(process.env.KATALU_AI_TEXT_MODEL||"gpt-6-luna");
-  if(metered&&!(input.mode==="studio"?["gpt-image-2.5-sunburst","gpt-image-2.6-sunburst"].includes(model):model==="gpt-6-luna"))return response({message:"Modelo sem tarifa cadastrada. Procure o suporte."},503);
-   const draft=store.draft??{};const brand={name:String(draft.name??"").slice(0,120),segment:String(draft.segment??"").slice(0,120),accent:String(draft.accent??"").slice(0,20),layoutId:String(draft.layoutId??"geral").slice(0,30)};
+  if(!(input.mode==="studio"?["gpt-image-2.5-sunburst","gpt-image-2.6-sunburst"].includes(model):model==="gpt-6-luna"))return response({message:"Modelo sem tarifa cadastrada. Procure o suporte."},503);
+  const draft=store.draft??{};
+  const brand={
+   name:String(draft.name||store.slug).trim().slice(0,120),
+   segment:(input.brief?.segment||String(draft.segment??"")).trim().slice(0,120),
+   accent:(input.brief?.palette||String(draft.accent??"")).trim().slice(0,120),
+   layoutId:String(draft.layoutId??"geral").slice(0,30),
+  };
+  let references:ReferenceProduct[]=[];
+  if(input.mode==="studio"){
+   if((input.purpose==="logo"||input.purpose==="banner")&&(!brand.segment||!brand.accent))
+    return response({message:studioMessages.brief},422);
+   if(input.purpose!=="logo"&&!(input.purpose==="product"&&attachments.length)){
+    const [products,categories]=await Promise.all([
+     admin.from("products").select("id,name,category_id,photos,visible").eq("store_id",store.id).eq("visible",true).order("name").limit(500),
+     admin.from("categories").select("id,name").eq("store_id",store.id).order("name").limit(500)
+    ]);
+    if(products.error||categories.error)throw Error("AI_DB");
+    try{references=selectCatalogReferences(products.data??[],categories.data??[],input.prompt,input.purpose,attachments.length>0);}
+    catch{return response({message:studioMessages.reference},422);}
+    if(!attachments.length&&!references.some(product=>product.photos.some(photo=>catalogPhotoKey(photo,store.id))))
+     return response({message:studioMessages.reference},422);
+   }
+  }
   let assistantInput:AssistantInput|undefined;
   if(input.mode==="assistant"){
     const [categories,products,history,metrics,actions]=await Promise.all([
      admin.from("categories").select("name").eq("store_id",store.id).order("name").limit(50),
      admin.from("products").select("name,price_cents,visible").eq("store_id",store.id).order("name").limit(30),
-     admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(8),
+     admin.from("ai_turns").select("prompt,reply").eq("store_id",store.id).eq("conversation_id",input.conversation).eq("state","complete").order("created_at",{ascending:false}).limit(4),
      merchantMetrics(scope.merchantDb,store.id,input.prompt),actionContext(scope.merchantDb,store.id,input.prompt)
     ]);
     if(categories.error||products.error||history.error)throw new Error("AI_DB");
@@ -149,8 +174,8 @@ export async function aiPost(request:Request){
     assistantInput={prompt:input.prompt,context:{brand,categories:categories.data,products:products.data,metrics,actions},history:(history.data??[]).reverse().map(x=>({prompt:x.prompt.slice(0,1000),reply:x.reply?.slice(0,1500)??null}))};
   }
   const budget=assistantInput?assistantBudget(assistantInput,attachments.length):{input_budget:null,output_budget:null};
-  const finishRpc=metered?"ai_finish_metered":"ai_finish";
-  const {data:claim,error}=await admin.rpc(metered?"ai_reserve_metered_v2":"ai_reserve",{shop:store.id,actor,req:input.id,convo:input.conversation,channel:input.mode,goal:input.purpose,content:input.prompt,...(metered?budget:{})});
+  const finishRpc="ai_finish_metered";
+  const {data:claim,error}=await admin.rpc("ai_reserve_metered_v2",{shop:store.id,actor,req:input.id,convo:input.conversation,channel:input.mode,goal:input.purpose,content:input.prompt,...budget});
   if(error)return response({message:errors[error.message]??"Não foi possível reservar créditos."},409);
   if(!claim?.reserved)return response(await state(scope));
   let result:{reply:string;proposal:unknown;key:string|null;model:string;usage:object};
@@ -161,12 +186,6 @@ export async function aiPost(request:Request){
    attachmentTypes=await saveAttachments(store.id,input.id,attachments);
 
    if(input.mode==="studio"){
-    const [products,categories]=await Promise.all([
-     admin.from("products").select("id,name,category_id,photos,visible").eq("store_id",store.id).eq("visible",true).order("name").limit(500),
-     admin.from("categories").select("id,name").eq("store_id",store.id).order("name").limit(500)
-    ]);
-    if(products.error||categories.error)throw Error("AI_DB");
-    const references=selectCatalogReferences(products.data??[],categories.data??[],input.prompt,input.purpose,attachments.length>0);
     const generated=await generateImage(store.id,input.id,input.purpose,input.prompt,brand,references,attachments,onUsage);
     result={...generated,proposal:null};
    }else{
@@ -178,14 +197,14 @@ export async function aiPost(request:Request){
    const {error:failure}=await admin.rpc(finishRpc,{shop:store.id,req:input.id,ok:false,answer:null,plan:null,object_key:null,model_name:providerModel,model_usage:{...providerUsage,katalu_attachment_types:attachmentTypes}});
    if(failure)return response({message:"Solicitação em conciliação. Não tente gerar novamente."},503);
    if(e instanceof Error&&e.message==="AI_TARGET")return response({message:"Não foi possível localizar ou validar o destino. Informe o nome ou código correto. Nenhum crédito foi consumido."},422);
-   if(e instanceof Error&&e.message==="AI_REFERENCE_REQUIRED")return response({message:"Informe o nome exato de um produto do catálogo ou anexe uma foto. Nenhum crédito foi consumido."},422);
+   if(e instanceof Error&&e.message==="AI_REFERENCE_REQUIRED")return response({message:studioMessages.reference},422);
    return response({message:"Não foi possível concluir. A reserva foi liberada."},502);
   }
   // Não estornar se o provedor concluiu mas o resultado da gravação ficou incerto.
   const {error:finishError}=await admin.rpc(finishRpc,{shop:store.id,req:input.id,ok:true,answer:result.reply,plan:result.proposal,object_key:result.key,model_name:result.model,model_usage:{...result.usage,katalu_attachment_types:attachmentTypes}});
   if(finishError)return response({message:"Resultado em conciliação. Não envie outra solicitação."},503);
   const finalState=await state(scope);
-  if(metered&&finalState.turns.find(t=>t.id===input.id)?.state==="failed")return response({message:"Consumo sem medição confirmada. Créditos liberados; solicitação em revisão."},502);
+  if(finalState.turns.find(t=>t.id===input.id)?.state==="failed")return response({message:"Consumo sem medição confirmada. Créditos liberados; solicitação em revisão."},502);
   return response(finalState);
  }catch{return response({message:"Katálu IA temporariamente indisponível."},503);}
 }
