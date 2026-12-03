@@ -1,3 +1,4 @@
+import { melhorEnvioUserAgent } from "../commerce/oauth-providers.server";
 import { getMerchantProviderToken } from "../commerce/provider-token.server.ts";
 import { brlToCents } from "./contracts.ts";
 
@@ -74,8 +75,7 @@ export async function calculateShipping(
   if (!/^\d{8}$/.test(originCep) || !/^\d{8}$/.test(destinationCep) ||
       products.length<1 || products.length>50) throw new Error("Origem, destino ou carrinho inválidos.");
   const token=await getMerchantProviderToken(storeId,"melhorenvio");
-  const userAgent=process.env.ME_USER_AGENT;
-  if (!userAgent || !userAgent.includes("@")) throw new Error("Configure o contato técnico do Melhor Envio.");
+  const userAgent=melhorEnvioUserAgent();
   const response=await fetch(meShippingOrigin()+"/api/v2/me/shipment/calculate",{
     method:"POST",signal:AbortSignal.timeout(15_000),
     headers:{

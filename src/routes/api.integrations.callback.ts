@@ -2,12 +2,14 @@ import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { stateDigest, seal, unseal, type CommerceProvider } from "../features/commerce/oauth-crypto.server";
-import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifiedProviderUserId } from "../features/commerce/oauth-providers.server";
+import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifiedProviderUserId, OAuthProviderError } from "../features/commerce/oauth-providers.server";
 
-const back = (request: Request, successful = false) => new Response(null, {
+import type { OAuthFailure } from "../features/commerce/oauth-feedback";
+
+const back = (request: Request, successful = false, failure:OAuthFailure="expired") => new Response(null, {
   status: 303,
   headers: {
-    Location: new URL(successful ? "/painel?secao=loja-integracoes&conexao=ok" : "/painel?secao=loja-integracoes&conexao=erro", request.url).toString(),
+    Location: new URL(successful ? "/painel?secao=loja-integracoes&conexao=ok" : "/painel?secao=loja-integracoes&conexao=erro&motivo="+failure, request.url).toString(),
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
     "Set-Cookie": "kat_oauth_nonce=; Path=/api/integrations/callback; HttpOnly; SameSite=Lax; Max-Age=0",
@@ -16,8 +18,9 @@ const back = (request: Request, successful = false) => new Response(null, {
 
 export const Route = createFileRoute("/api/integrations/callback")({
   server: { handlers: { GET: async ({ request }) => {
-    if (process.env.ENABLE_COMMERCE_OAUTH !== "true") return back(request);
+    if (process.env.ENABLE_COMMERCE_OAUTH !== "true") return back(request,false,"config");
     const url = new URL(request.url);
+    if(url.searchParams.has("error"))return back(request,false,"denied");
     const state = url.searchParams.get("state") ?? "";
     const code = url.searchParams.get("code") ?? "";
     if (!/^[\w-]{30,200}$/.test(state) || !code || code.length > 2048)
@@ -37,6 +40,7 @@ export const Route = createFileRoute("/api/integrations/callback")({
     const stored = Buffer.from(attempt.nonce_hash, "hex");
     if (digest.length !== stored.length || !timingSafeEqual(digest, stored)) return back(request);
 
+    let phase:OAuthFailure="config";
     try {
       const provider = attempt.provider as CommerceProvider;
       const config = providerConfig(provider);
@@ -46,12 +50,16 @@ export const Route = createFileRoute("/api/integrations/callback")({
         .eq("state_hash", stateDigest(state)).is("claimed_at", null)
         .gt("expires_at", new Date().toISOString()).select("state_hash").maybeSingle();
       if (claimError || !claimed) return back(request);
+      phase="config";
       const verifier = unseal(attempt.encrypted_verifier, attempt.store_id, provider);
       const {data:store,error:storeError}=await db.from("stores").select("id").eq("id",attempt.store_id).eq("sales_mode","storefront").is("suspended_at",null).maybeSingle();
-      if(storeError||!store)return back(request);
+      if(storeError||!store)return back(request,false,"store");
+      phase="token";
       const response = await exchangeAuthorizationCode(provider, code, verifier);
+      phase="identity";
       const accountId = await verifiedProviderUserId(provider,response);
       const expiresAt = new Date(Date.now() + response.expires_in * 1000).toISOString();
+      phase="save";
       const { error: saveError } = await db.from("commerce_connections").upsert({
         store_id: attempt.store_id,
         provider,
@@ -65,8 +73,12 @@ export const Route = createFileRoute("/api/integrations/callback")({
       }, { onConflict: "store_id,provider" });
       if (saveError) throw saveError;
       return back(request, true);
-    } catch {
-      return back(request);
+    } catch(error) {
+      const status=error instanceof OAuthProviderError?error.status:undefined;
+      const reason:OAuthFailure=phase==="token"&&(status===401||status===403)?"credentials":phase;
+      // Never log callback URL, authorization code, provider response, or credentials.
+      console.warn("commerce_oauth_failed",{provider:attempt.provider,stage:phase,status:status??null});
+      return back(request,false,reason);
     }
   } } },
 });

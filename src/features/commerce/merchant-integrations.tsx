@@ -1,3 +1,4 @@
+import { oauthFailure,oauthMessages } from "./oauth-feedback";
 import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
@@ -26,7 +27,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
   const [busy, setBusy] = useState<CommerceProvider>();
   const [notice, setNotice] = useState("");
   const [checks,setChecks]=useState<Partial<Record<CommerceProvider,{environment:string;checkedAt:string}>>>({});
-  useEffect(()=>{const value=new URLSearchParams(window.location.search).get("conexao");if(value==="ok")setNotice("Conta conectada. Use Testar conexão para verificar o acesso.");else if(value==="erro")setNotice("A autorização não foi concluída. Tente conectar novamente.");},[]);
+  useEffect(()=>{const params=new URLSearchParams(window.location.search);const value=params.get("conexao");if(value==="ok")setNotice("Conta conectada. Use Testar conexão para verificar o acesso.");else if(value==="erro")setNotice(oauthMessages[oauthFailure(params.get("motivo"))??"denied"]);},[]);
   const load = useCallback(async () => {
     setLoading(true);setLoadError(false);
     try {

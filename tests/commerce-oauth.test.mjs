@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { randomState, stateDigest, seal, unseal, challenge } from "../src/features/commerce/oauth-crypto.server.ts";
-import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens, providerEnvironment, verifiedProviderUserId } from "../src/features/commerce/oauth-providers.server.ts";
+import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens, providerEnvironment, verifiedProviderUserId, melhorEnvioUserAgent, OAuthProviderError } from "../src/features/commerce/oauth-providers.server.ts";
 
 const shop = "10000000-0000-4000-8000-000000000001";
 const other = "10000000-0000-4000-8000-000000000002";
@@ -154,5 +154,18 @@ test("Melhor Envio: identifica a conta via perfil e não confia no user_id opcio
   assert.equal(await verifiedProviderUserId("melhorenvio",token),"account-example");
   await assert.rejects(verifiedProviderUserId("mercadopago",token),/identificada/);
   assert.equal(await verifiedProviderUserId("mercadopago",{...token,user_id:123}),"123");
+ }finally{globalThis.fetch=previous;for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+});
+
+test("Melhor Envio: contato simples vira User-Agent com nome da plataforma",()=>{
+ assert.equal(melhorEnvioUserAgent("suporte@example.test"),"Katalu (suporte@example.test)");
+ assert.equal(melhorEnvioUserAgent("Katalu Tests (contato@example.test)"),"Katalu Tests (contato@example.test)");
+ assert.throws(()=>melhorEnvioUserAgent("sem contato"));
+ assert.throws(()=>melhorEnvioUserAgent("email@example.test\r\nX: y"));
+});
+test("Melhor Envio: falha de token preserva status sem expor resposta secreta",async()=>{
+ Object.assign(process.env,env);const previous=globalThis.fetch;
+ try{globalThis.fetch=async()=>Response.json({error:"invalid_client",secret:"fixture-sensitive"},{status:401});
+ await assert.rejects(exchangeAuthorizationCode("melhorenvio","code","verifier"),e=>e instanceof OAuthProviderError&&e.stage==="token"&&e.status===401&&!e.message.includes("fixture-sensitive"));
  }finally{globalThis.fetch=previous;for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

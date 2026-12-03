@@ -11,6 +11,16 @@ function required(value: string | undefined, name: string) {
   return value;
 }
 
+/** The provider requires application name and technical contact; accept the existing email-only configuration. */
+export function melhorEnvioUserAgent(value=process.env.ME_USER_AGENT):string {
+ const contact=required(value?.trim(),"ME_USER_AGENT");
+ if(!/^[\x20-\x7E]+$/.test(contact)||!/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(contact))throw new Error("Contato técnico do Melhor Envio inválido.");
+ return /^[^\s()]+@[^\s()]+$/.test(contact)?"Katalu ("+contact+")":contact;
+}
+export class OAuthProviderError extends Error {
+ constructor(readonly stage:"token"|"identity",readonly status:number){super("OAuth "+stage+" HTTP "+status);}
+}
+
 export function providerConfig(provider: CommerceProvider): Configuration {
   const prefix = provider === "mercadopago" ? "MP" : "ME";
   const clientId = required(process.env[`${prefix}_CLIENT_ID`], `${prefix}_CLIENT_ID`);
@@ -91,12 +101,12 @@ export async function exchangeAuthorizationCode(
       "Content-Type": "application/json",
       ...(provider === "melhorenvio" ? {
         Accept: "application/json",
-        "User-Agent": required(process.env.ME_USER_AGENT, "ME_USER_AGENT"),
+        "User-Agent": melhorEnvioUserAgent(),
       } : {}),
     },
     body: JSON.stringify(payload),
   });
-  if (!response.ok) throw new Error(`Falha OAuth do provedor: HTTP ${response.status}`);
+  if (!response.ok) throw new OAuthProviderError("token",response.status);
   const data = await response.json() as ProviderToken;
   if (!data.access_token || !data.refresh_token ||
       !Number.isFinite(data.expires_in) || data.expires_in <= 0)
@@ -122,7 +132,7 @@ export async function refreshProviderTokens(
       "Content-Type": "application/json",
       Accept: "application/json",
       ...(provider === "melhorenvio" ? {
-        "User-Agent": required(process.env.ME_USER_AGENT, "ME_USER_AGENT"),
+        "User-Agent": melhorEnvioUserAgent(),
       } : {}),
     },
     body: JSON.stringify({
@@ -149,9 +159,9 @@ export async function verifiedProviderUserId(provider:CommerceProvider,token:Pro
  }
  const origin=providerEnvironment(provider)==="production"?"https://melhorenvio.com.br":"https://sandbox.melhorenvio.com.br";
  const response=await fetch(origin+"/api/v2/me",{redirect:"error",signal:AbortSignal.timeout(15000),headers:{
-  Authorization:"Bearer "+token.access_token,Accept:"application/json","User-Agent":required(process.env.ME_USER_AGENT,"ME_USER_AGENT"),
+  Authorization:"Bearer "+token.access_token,Accept:"application/json","User-Agent":melhorEnvioUserAgent(),
  }});
- if(!response.ok)throw new Error("Conta Melhor Envio não identificada.");
+ if(!response.ok)throw new OAuthProviderError("identity",response.status);
  const account=await response.json();
  const id=String(account?.id??"");
  if(!/^[a-zA-Z0-9_-]{1,200}$/.test(id))throw new Error("Conta Melhor Envio não identificada.");

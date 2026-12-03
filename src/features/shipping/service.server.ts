@@ -1,3 +1,4 @@
+import { melhorEnvioUserAgent } from "../commerce/oauth-providers.server";
 import {discountedLines} from "../../lib/discount-allocation";
 import { adminDb } from "../../lib/asaas.server";
 import { publicDb } from "../../lib/supabase";
@@ -13,7 +14,7 @@ const summary=(row:RecordRow|null)=>row?{status:row.status,pendingAction:row.pen
 const shipmentPaths={cancel:"shipment/cancel"} as const;
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 async function meRequest(token:string,path:string,body?:object){
- const userAgent=process.env.ME_USER_AGENT;if(!userAgent||!userAgent.includes("@"))throw new Error("Contato técnico indisponível.");
+ const userAgent=melhorEnvioUserAgent();
  const response=await fetch(meShippingOrigin()+"/api/v2/me/"+path,{
   method:body?"POST":"GET",redirect:"error",signal:AbortSignal.timeout(20000),
   headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json","User-Agent":userAgent},
