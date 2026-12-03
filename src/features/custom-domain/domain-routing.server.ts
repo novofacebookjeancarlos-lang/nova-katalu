@@ -1,0 +1,57 @@
+import type {SupabaseClient} from "@supabase/supabase-js";
+import { mediaStore } from "../../lib/r2.server.ts";
+import { resolveHost, storeAddress } from "../../lib/host-routing.ts";
+import { routeRecord,domainPathAllowed, type DomainRoute } from "./domain-dns.ts";
+const key=(host:string)=>"vitrina-domain-route/"+host+".json";
+export async function syncDomainRoute(db:SupabaseClient,shop:string){
+ const storage=mediaStore();if(!storage)throw Error("R2 não configurado.");
+ const {data,error}=await db.rpc("custom_domain_route_snapshot",{shop});
+ if(error)throw error;if(!data)return;
+ const record=routeRecord(data,data.host);if(!record)throw Error("Projeção inválida.");
+ const r=await storage(key(record.host),{method:"PUT",headers:{"Content-Type":"application/json","Cache-Control":"no-store"},body:JSON.stringify(record)});
+ if(!r.ok)throw Error("Falha ao atualizar rota.");
+ const saved=await db.from("store_custom_domains").update({route_synced_at:new Date().toISOString()}).eq("store_id",shop);
+ if(saved.error)throw saved.error;
+}
+export async function refreshDomainRoutes(db:SupabaseClient){
+ if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true")return 0;
+ const {data,error}=await db.from("store_custom_domains").select("store_id")
+  .not("cloudflare_id","is",null).order("route_synced_at",{ascending:true,nullsFirst:true}).limit(200);
+ if(error)throw error;let failures=0;
+ for(const row of data??[]){try{await syncDomainRoute(db,row.store_id);}catch{failures++;}}
+ return failures;
+}
+const deny=(status=404)=>new Response("Domínio indisponível.",{status,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex"}});
+const redirect=(url:string)=>new Response(null,{status:302,headers:{Location:url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
+async function validBody(request:Request,record:DomainRoute){
+ try{
+  const cloned=request.clone();const reader=cloned.body?.getReader();if(!reader)return false;
+  const chunks:Uint8Array[]=[];let size=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>65536){void reader.cancel();return false;}chunks.push(value);}
+  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
+  return JSON.parse(new TextDecoder().decode(bytes)).slug===record.slug;
+ }catch{return false;}
+}
+/** No Supabase access on hostname resolution. R2 is the materialized routing cache. */
+export async function customDomainResponse(request:Request,base:string){
+ if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true")return;
+ const url=new URL(request.url),host=url.hostname.toLowerCase();
+ if(resolveHost(host,base).kind!=="preview")return;
+ if((process.env.KATALU_DOMAIN_PREVIEW_HOSTS??"").split(",").map(s=>s.trim().toLowerCase()).includes(host))return;
+ if(!/^(www|loja)\.[a-z0-9.-]+$/.test(host))return deny();
+ try{
+  const storage=mediaStore();if(!storage)return deny(503);
+  const r=await storage(key(host));if(!r.ok)return deny(r.status===404?404:503);
+  const record=routeRecord(await r.json(),host);if(!record)return deny();
+  if(!record.active||Date.parse(record.validUntil)<=Date.now()){
+    if(request.method!=="GET"&&request.method!=="HEAD")return deny(403);
+    return redirect(storeAddress(record.slug,base));
+  }
+  if(url.pathname==="/"&&(request.method==="GET"||request.method==="HEAD"))
+    return redirect("https://"+host+"/loja/"+record.slug);
+  if(request.headers.has("authorization")||!domainPathAllowed(url,record,request.method))return deny(403);
+  if(request.method==="POST"&&!(await validBody(request,record)))return deny(403);
+  // Only public storefront routes are delegated; no admin, auth, webhook or billing endpoints.
+  return undefined;
+ }catch{return deny(503);}
+}
