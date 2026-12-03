@@ -145,7 +145,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onAdd
   function toggleFavorite(id: string) { setFavorites(old => old.includes(id) ? old.filter(x => x !== id) : [...old,id]); }
   const card = (product: Product) => <RetailCard key={product.id} product={product} pricing={pricing} demo={demo} phone={phone} onAdd={canAdd}
     slug={slug} preview={preview} open={() => setPreviewProduct(product.id)} favorite={favorites.includes(product.id)} toggleFavorite={() => toggleFavorite(product.id)} />;
-  const logo = <>{theme.logo ? <img src={theme.logo} alt={theme.name}/> : <>{theme.name}{demo && <small>SUPLEMENTOS</small>}</>}</>;
+  const logo = <>{theme.logo ? <img src={theme.logo} alt={theme.name}/> : <><span className="fit-logo-name">{theme.name}</span>{demo && <small>SUPLEMENTOS</small>}</>}</>;
   return <section className="fit-store" style={{"--fit-columns":model.columns} as CSSProperties}>
     {!preview && !currentId && <h1 className="sr-only">{theme.name}</h1>}
     {settings?.announcement && <p className="fit-announcement">{settings.announcement}</p>}
