@@ -70,7 +70,7 @@ export async function syncGoogleFeed(db:SupabaseClient,shop:string,force=false){
  const missing=keys.filter(k=>!dimensions.has(k));
  for(const objectKey of missing.slice(0,20)){
   const r=await storage(objectKey,{headers:{Range:"bytes=0-65535"}});
-  if(!r.ok){if(r.status!==404)throw Error("FEED_STORAGE");continue;}
+  if(!r.ok){if(r.status!==404)throw Error("FEED_STORAGE");const zero={width:0,height:0};const {error}=await db.from("google_feed_image_checks").upsert({store_id:shop,object_key:objectKey,...zero},{onConflict:"store_id,object_key"});if(error)throw error;dimensions.set(objectKey,zero);continue;}
   const reader=r.body?.getReader();if(!reader)continue;
   const chunks:Uint8Array[]=[];let count=0;
   for(;;){const p=await reader.read();if(p.done)break;const remaining=65536-count;chunks.push(p.value.subarray(0,remaining));count+=Math.min(p.value.length,remaining);if(count>=65536){await reader.cancel();break;}}
