@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
 import {erpExport} from "../features/erp-export/export-api.server";
 import {googleFeedAccount,googleFeedJob} from "../features/google-feed/feed-api.server";
 import { domainAccount } from "../features/custom-domain/domain-api.server";
@@ -40,6 +41,7 @@ export const Route = createFileRoute("/api/billing/account")({
     if (new URL(request.url).searchParams.get("google_feed")==="1") return googleFeedAccount(request);
     if (new URL(request.url).searchParams.get("domain") === "1") return domainAccount(request);
     if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
+    if (new URL(request.url).searchParams.has("personalizedQuote")) return personalizedQuoteResponse(request,process.env.ENABLE_PERSONALIZED_PLAN_QUOTE==="true");
     if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) return reply(401, { message: "Entre na sua conta." });

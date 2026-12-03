@@ -1,6 +1,7 @@
 import {motion,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { Check, CalendarDays, QrCode, RefreshCw } from "lucide-react";
+import { PlanBuilderCard, personalizedPreviewEnabled, selectionForMode } from "./personalized-pricing";
 import {
   canChoosePlan, formatBillingDate, formatBillingMoney, subscriptionLabel,
   type BillingOverview, type PlanId,
@@ -55,6 +56,8 @@ export function AvailablePlans({ overview, changing, onChoose }: {
       <div><h2 id="available-plans-title">Planos para sua loja</h2>
         <p>Compare os recursos e escolha o que faz sentido para o seu negócio.</p></div>
     </div>
+    {personalizedPreviewEnabled && <PlanBuilderCard mode="upgrade" initialSelection={selectionForMode(overview.store?.mode === "storefront" ? "loja" : "catalogo")}/>}
+    {personalizedPreviewEnabled && <h3>Opções de contratação vigentes</h3>}
     <div className="my-plan-grid">
       {overview.plans.map(plan => {
         const current = overview.store?.mode === plan.id;

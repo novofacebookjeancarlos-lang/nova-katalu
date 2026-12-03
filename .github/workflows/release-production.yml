@@ -113,6 +113,11 @@ jobs:
             echo "::error::Migrações ou trava de cobrança dos upgrades ausentes. Não publicar o Worker."
             exit 1
           fi
+      - name: Conferir migração ERP
+        run: |
+          set -euo pipefail
+          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_erp_release_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
+          test "$marker" = '"erp-20261203133000"'
       - name: Conferir segredos preexistentes do Worker
         shell: bash
         run: |

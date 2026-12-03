@@ -4,6 +4,7 @@ import { ArrowRight,CheckCircle2,ShieldCheck,LayoutTemplate,AlertCircle } from "
 import { money } from "../../lib/brand";
 import { catalogMonthlyCents } from "../../features/platform-subscription/catalog-price";
 import "./onboarding-finish.css";
+import { PlanBuilderCard, personalizedPreviewEnabled, selectionForMode } from "../../features/platform-subscription/personalized-pricing";
 
 export function OnboardingFinish({ salesMode, onEdit, onUseCatalog, saving }: {
   salesMode: "catalog" | "storefront";
@@ -16,6 +17,8 @@ export function OnboardingFinish({ salesMode, onEdit, onUseCatalog, saving }: {
     <div className="onboarding-stage-indicator"><span><CheckCircle2 size={15}/> Sua marca</span><span><CheckCircle2 size={15}/> Layout</span><span aria-current="step">Assinatura</span></div>
     <span className="onboarding-finish-icon" aria-hidden="true">{salesMode==="storefront"?<AlertCircle size={29}/>:<CheckCircle2 size={29}/>}</span>
     <h2 id="onboarding-finish-title">Ative seu catálogo</h2>
+    {personalizedPreviewEnabled && <PlanBuilderCard initialSelection={selectionForMode(salesMode === "storefront" ? "loja" : "catalogo")}/>}
+    {personalizedPreviewEnabled && <p>As opções de ativação abaixo ainda usam o plano vigente.</p>}
     {salesMode === "storefront" ? <>
       <p className="onboarding-finish-copy">A contratação da loja virtual ainda está indisponível.</p>
       <RippleButton type="button" disabled={saving} onClick={onUseCatalog}>Usar catálogo por WhatsApp</RippleButton>
