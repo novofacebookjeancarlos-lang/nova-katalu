@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
+import {TrialPanel} from "./trial-panel";
 import {PlanBuilderCard} from "./plan-builder-card";
 import {calculatePlan,type PlanSelection} from "./calculate-plan";
 import {contractedSelection,type PersonalizedAccount,type ContractKind,type PersonalizedInvoice} from "./account-contracts";
@@ -81,14 +82,15 @@ export function PersonalizedPlanPanel({authorized,mode,onReload}:{authorized:Aut
   if(loading)return <p role="status">Carregando seus limites e contratos…</p>;
   if(!account)return <section className="card"><p role="alert">{message}</p><button type="button" onClick={()=>void reload()}>Tentar novamente</button></section>;
   const plan=account.contracts.find(x=>x.kind==="plan"),video=account.contracts.find(x=>x.kind==="video");
-  const active=plan?.active?.kind==="plan"?plan.active:null,vt=video?.active?.kind==="video"?video.active:null;
+  const active=plan?.active?.kind==="plan"?plan.active:account.trial?.active&&plan?.pending?.kind==="plan"?plan.pending:null,vt=video?.active?.kind==="video"?video.active:null;
   const initial=contractedSelection(account.contracts)??selectionForMode(mode==="catalog"?"catalogo":"loja");
   return <section className="pb-account" aria-label="Plano personalizado">
     <h2>Seu plano personalizado</h2><p>Ambiente de homologação. Nenhuma cobrança real.</p>
     {message&&<p role={error?"alert":"status"}>{message}</p>}
+    <TrialPanel account={account} initial={initial} authorized={authorized} onReload={()=>{void reload();onReload();}}/>
     {account.legacyLifetime&&<p>Plano vitalício preservado, sem mensalidade do plano base.</p>}
     {account.contracts.map(contract=><section className="card" key={contract.kind}><h3>{contract.kind==="plan"?"Plano base":"Vídeos curtos"}</h3>
-      <p><strong>{money(contract.monthlyCents)} / mês</strong> · {({active:"Ativo",pending:"Aguardando pagamento",late:"Em atraso",suspended:"Suspenso",canceled:"Cancelado"} as Record<string,string>)[contract.status]??"Em conciliação"}</p>
+      <p><strong>{money(contract.monthlyCents)} / mês</strong> · {({trial:"Em cortesia",active:"Ativo",pending:"Aguardando pagamento",late:"Em atraso",suspended:"Suspenso",canceled:"Cancelado"} as Record<string,string>)[account.trial?.active&&contract.kind==="plan"?"trial":contract.status]??"Em conciliação"}</p>
       <p>Próxima cobrança: {date(contract.renewalDue)} · Vigência: {date(contract.paidUntil)}</p>
       {contract.graceUntil&&contract.status==="late"&&<p>Regularize até {date(contract.graceUntil)}.</p>}
       {contract.kind==="video"&&contract.active?.kind==="video"&&<p>Hospedagem {money(contract.active.video_hosting_cents)} + visualizações {money(contract.active.video_views_cents)}</p>}
@@ -98,8 +100,10 @@ export function PersonalizedPlanPanel({authorized,mode,onReload}:{authorized:Aut
       {account.usage.initialized?<><UsageBar label="Produtos" used={account.usage.products} limit={active.max_products}/><UsageBar label="Fotos no produto com mais fotos" used={account.usage.maxPhotosOnProduct} limit={active.max_photos_per_product}/></>:<p>Contadores em conciliação. Nenhum uso estimado será apresentado como real.</p>}
       {vt&&<><UsageBar label="Vídeos" used={account.usage.videos} limit={vt.max_videos}/>{account.usage.views!==null?<UsageBar label="Visualizações estimadas no ciclo" used={account.usage.views} limit={vt.max_views_per_cycle}/>:<p>Franquia de visualizações em conciliação.</p>}</>}
     </section>}
-    {account.canStart&&!active&&!chosen&&<PlanBuilderCard key={encodeSelection(initial)} initialSelection={initial} fixedType={mode==="catalog"?"catalogo":"loja"}
+    {account.canStart&&!account.trialAvailable&&!account.trial?.active&&!active&&!chosen&&<PlanBuilderCard key={encodeSelection(initial)} initialSelection={initial} fixedType={mode==="catalog"?"catalogo":"loja"}
       allowVideo={account.videoEnabled} restore={!plan} busy={busy} onConfirm={setChosen}/>}
+    {account.trial&&!account.trial.active&&!account.trial.revoked&&!plan?.hasProvider&&!chosen&&account.canStart&&
+      <button type="button" className="my-plan-primary" onClick={()=>setChosen(initial)}>Pagar primeira mensalidade</button>}
     {chosen&&<form className="card my-plan-signup-form" onSubmit={submit}><h3>Confirme a contratação</h3>
       <p>Plano {money(calculatePlan(chosen).subtotalPlano)}{chosen.videoHospedagem!==undefined?" + vídeos "+money(calculatePlan(chosen).subtotalVideo):""} / mês.</p>
       <label>Nome de faturamento<input name="billingName" required minLength={3} maxLength={120} autoComplete="off" disabled={busy}/></label>

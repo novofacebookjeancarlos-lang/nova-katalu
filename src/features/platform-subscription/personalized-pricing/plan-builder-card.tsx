@@ -12,22 +12,22 @@ type Tier = { readonly limit: number; readonly cents: number };
 function baseSelection(value:PlanSelection):PlanSelection { return {tipo:value.tipo,faixaProdutos:value.faixaProdutos,faixaFotos:value.faixaFotos}; }
 const number = (value: number) => value.toLocaleString("pt-BR");
 
-function TierChoices({ title, tiers, selected, onSelect, prefix }: {
-  title: string; tiers: readonly Tier[]; selected: number; onSelect: (limit: number) => void; prefix: string;
+function TierChoices({ title, tiers, selected, onSelect, prefix, minimum }: {
+  title: string; tiers: readonly Tier[]; selected: number; onSelect: (limit: number) => void; prefix: string; minimum?: number;
 }) {
   const group = useId();
   return <fieldset className="pb-group">
     <legend>{title}</legend>
     <div className="pb-tiers">{tiers.map((tier, index) => <label key={tier.limit} className="pb-option">
-      <input type="radio" name={group} checked={selected === tier.limit} onChange={() => onSelect(tier.limit)} />
+      <input type="radio" name={group} checked={selected === tier.limit} disabled={minimum!==undefined&&tier.limit<minimum} onChange={() => onSelect(tier.limit)} />
       <span>{prefix ? prefix + " " + number(tier.limit) : index === 0 ? "Até " + number(tier.limit) : number(tiers[index - 1].limit + 1) + "–" + number(tier.limit)}</span>
       <Check className="pb-option-check" size={16} aria-hidden="true"/>
     </label>)}</div>
   </fieldset>;
 }
 
-export function PlanBuilderCard({ mode = "signup", initialSelection = defaultSelection, continueHref, restore = true, fixedType, allowVideo = true, busy = false, onConfirm }: {
-  mode?: "signup" | "upgrade"; initialSelection?: PlanSelection; continueHref?: string; restore?: boolean; fixedType?: PlanSelection["tipo"]; allowVideo?: boolean; busy?: boolean; onConfirm?: (selection:PlanSelection)=>void;
+export function PlanBuilderCard({ mode = "signup", initialSelection = defaultSelection, continueHref, restore = true, fixedType, allowVideo = true, busy = false, onConfirm, minimumSelection }: {
+  mode?: "signup" | "upgrade"; initialSelection?: PlanSelection; continueHref?: string; restore?: boolean; fixedType?: PlanSelection["tipo"]; allowVideo?: boolean; busy?: boolean; onConfirm?: (selection:PlanSelection)=>void; minimumSelection?:PlanSelection;
 }) {
   const id = useId();
   const [selection, setSelection] = useState(()=> mode==="signup" ? baseSelection(initialSelection) : initialSelection);
@@ -62,8 +62,8 @@ export function PlanBuilderCard({ mode = "signup", initialSelection = defaultSel
             <ShoppingBag aria-hidden="true" size={22}/><span>Loja virtual</span><small>Checkout online</small></label>
         </div>
       </fieldset>
-      <TierChoices title="2. Quantidade de produtos" tiers={config.products} selected={selection.faixaProdutos} onSelect={faixaProdutos => update({ faixaProdutos })} prefix="" />
-      <TierChoices title="3. Fotos por produto" tiers={config.photos} selected={selection.faixaFotos} onSelect={faixaFotos => update({ faixaFotos })} prefix="" />
+      <TierChoices title="2. Quantidade de produtos" tiers={config.products} minimum={minimumSelection?.faixaProdutos} selected={selection.faixaProdutos} onSelect={faixaProdutos => update({ faixaProdutos })} prefix="" />
+      <TierChoices title="3. Fotos por produto" tiers={config.photos} minimum={minimumSelection?.faixaFotos} selected={selection.faixaFotos} onSelect={faixaFotos => update({ faixaFotos })} prefix="" />
       <p className="pb-note">Precisa de limites maiores? Fale com a gente.</p>
       {mode==="upgrade" && allowVideo && <div className="pb-video"><label className="pb-video-toggle"><Film size={20} aria-hidden="true"/><span><strong>Adicionar vídeos de até {pricingConfig.video.maxDurationSeconds}s</strong><small>Opcional · hospedagem e visualizações</small></span>
         <input type="checkbox" checked={video} onChange={e => update(e.target.checked ? { videoHospedagem: pricingConfig.video.hosting[0].limit, videoViews: pricingConfig.video.views[0].limit } : { videoHospedagem: undefined, videoViews: undefined })}/></label>

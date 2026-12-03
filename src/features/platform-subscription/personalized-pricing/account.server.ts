@@ -59,7 +59,21 @@ export async function personalizedAccount(request:Request) {
     });
     const base=subs.data?.find(x=>x.kind==="plan");
     const current=cycle.data?.[0];
-    const overview:PersonalizedAccount={contracts,canStart:!store.suspended_at&&store.onboarding_step>=6&&!legacy.data&&
+    let trial:PersonalizedAccount["trial"]=null,trialAvailable=false;
+    if(process.env.ENABLE_PERSONALIZED_TRIAL==="true"){
+      const [record,campaign,used,access]=await Promise.all([
+        db.from("personalized_trials").select("started_at,ends_at,first_due_on,revoked_at").eq("store_id",store.id).maybeSingle(),
+        db.from("personalized_trial_campaign").select("enabled,max_grants,eligible_from").eq("singleton",true).single(),
+        db.from("personalized_trials").select("store_id",{count:"exact",head:true}),
+        db.rpc("personalized_trial_access",{shop:store.id}),
+      ]);
+      if([record,campaign,used,access].some(x=>x.error))throw Error("Cortesia em conciliação.");
+      if(record.data)trial={startedAt:record.data.started_at,endsAt:record.data.ends_at,firstDueOn:record.data.first_due_on,
+        active:access.data===true,revoked:!!record.data.revoked_at};
+      trialAvailable=!trial&&!!campaign.data?.enabled&&used.count!==null&&used.count<campaign.data.max_grants&&
+        Date.parse(auth.user.created_at)>=Date.parse(campaign.data.eligible_from);
+    }
+    const overview:PersonalizedAccount={contracts,trial,trialAvailable,canStart:!store.suspended_at&&store.onboarding_step>=6&&!legacy.data&&
       (!base||(base.status==="pending"&&!base.paid_until&&(!base.provider_id||stateMap.has(base.id)))),
       videoEnabled:process.env.ENABLE_PERSONALIZED_VIDEO_BILLING==="true",legacyLifetime:!!legacy.data,
       usage:{initialized:!!counts.data?.initialized_at,products:counts.data?.product_count??0,maxPhotosOnProduct:photos.data?.[0]?.photo_count??0,

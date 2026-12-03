@@ -1,3 +1,4 @@
+import { trialAction } from "../features/platform-subscription/personalized-pricing/trial.server";
 import { personalizedCheckout } from "../features/platform-subscription/personalized-pricing/checkout.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, asaasEnvironment, type Charge } from "../lib/asaas.server";
@@ -14,6 +15,7 @@ const respond = (status: number, message: string, pix?: PixPayment) => Response.
 
 export const Route = createFileRoute("/api/billing/start")({
   server: { handlers: { POST: async ({ request }) => {
+    if (new URL(request.url).searchParams.get("trial") === "1") return trialAction(request);
     if (new URL(request.url).searchParams.get("personalized") === "1") return personalizedCheckout(request);
     try {
       const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];

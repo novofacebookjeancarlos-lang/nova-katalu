@@ -8,6 +8,8 @@ export type ContractSummary = {
   active:BaseTerms|VideoTerms|null; pending:BaseTerms|VideoTerms|null;
 };
 export type PersonalizedAccount = {
+  trial:{startedAt:string;endsAt:string;firstDueOn:string;active:boolean;revoked:boolean}|null;
+  trialAvailable:boolean;
   contracts:ContractSummary[]; canStart:boolean; videoEnabled:boolean;
   usage:{ initialized:boolean; products:number; maxPhotosOnProduct:number; videos:number; views:number|null };
   legacyLifetime:boolean;
