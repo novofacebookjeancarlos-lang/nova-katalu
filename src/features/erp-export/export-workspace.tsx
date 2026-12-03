@@ -1,5 +1,6 @@
 import {useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
+import {BlingWorkspace} from "./bling-workspace";
 import {AccountantSettings} from "./accountant-settings";
 import {Download} from "lucide-react";
 import {aiToken} from "../merchant-ai/client";
@@ -33,5 +34,5 @@ export function ErpWorkspace({db}:{db:SupabaseClient}){
  <p>Dados pessoais ficam fora por padrão. Arquivo entregue apenas à sessão autenticada. Período máximo de 366 dias.</p>
  <button className="button" disabled={busy||!from||!to||from>to||(kind==="customers"&&!people)} type="submit"><Download size={16}/>{busy?"Gerando…":"Gerar arquivo"}</button>
  </form><hr/><h3>Integrações ERP</h3><p>Bling v3: conector em homologação. Olist/Tiny e Conta Azul: layouts oficiais ainda não certificados. Nenhum envio automático ativado.</p>
- <AccountantSettings db={db}/></section>;
+ <AccountantSettings db={db}/><BlingWorkspace db={db}/></section>;
 }
