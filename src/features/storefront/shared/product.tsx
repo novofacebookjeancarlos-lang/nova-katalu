@@ -1,5 +1,6 @@
 import { ProductPhotoContent, ProductThumbnail } from "../../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../../lib/product-photo";
+import { ProductShortVideo } from "../../platform-subscription/personalized-pricing/product-short-video";
 import { BrandIcon } from "./store-footer";
 import { Link } from "@tanstack/react-router";
 import { ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
@@ -77,6 +78,7 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
 
   const gallery = <div className="vs-gallery">
     <ProductImage src={image} alt={product.name} eager />
+    {import.meta.env.VITE_PERSONALIZED_VIDEO_UI === "true" && <ProductShortVideo key={product.id} product={product.id}/>}
     {photos.length > 1 && <div className="vs-thumbs" role="group" aria-label="Fotos do produto">
       {photos.map((url, index) => <button key={url} type="button" aria-pressed={url === image}
         aria-label={`Ver foto ${index + 1}`} onClick={() => setPhoto(url)}><img src={url} alt="" /></button>)}

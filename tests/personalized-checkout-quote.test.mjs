@@ -37,7 +37,8 @@ test("redução informa exatamente uso excedente e preserva preço histórico",(
   assert.deepEqual(assessPlanChange(current,target,{...usage,products:620,maxPhotosOnProduct:12}),{
     timing:"blocked",blocked:[{resource:"products",current:620,limit:50,remove:570},{resource:"maxPhotosOnProduct",current:12,limit:5,remove:7}]
   });
-  assert.equal(assessPlanChange(current,target,usage).timing,"next_cycle");
+  assert.equal(assessPlanChange(current,target,usage).timing,"blocked");
+  assert.equal(assessPlanChange(current,{...current,max_products:1000,max_photos_per_product:5,monthly_cents:current.monthly_cents+300},usage).timing,"blocked","a redução de um limite não é upgrade");
   assert.equal(assessPlanChange(target,current,usage).timing,"after_payment");
   assert.equal(assessPlanChange({...target,monthly_cents:500},target,usage).timing,"after_payment");
   assert.equal(assessPlanChange(target,target,usage).timing,"unchanged");
@@ -48,7 +49,7 @@ test("vídeos separados, cancelamento no fim do ciclo e avisos de uso",()=>{
   const lower=preparePersonalizedQuote({...base,videoHospedagem:10,videoViews:3000}).video;
   assert.equal(assessVideoChange(null,current,usage).timing,"after_payment");
   assert.equal(assessVideoChange(current,lower,{...usage,videos:20}).timing,"blocked");
-  assert.equal(assessVideoChange(current,lower,usage).timing,"next_cycle");
+  assert.equal(assessVideoChange(current,lower,usage).timing,"blocked");
   assert.equal(assessVideoChange(current,null,{...usage,videos:30,views:10000}).timing,"next_cycle");
   assert.equal(usageStatus(79,100),"normal");
   assert.equal(usageStatus(80,100),"warning");

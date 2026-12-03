@@ -6,6 +6,7 @@ export type UpgradeContract = {
   provider_environment: "sandbox" | "production"; first_due_on: string;
   status: string; cancel_at_period_end: boolean;
 };
+export type ProviderContract = Omit<UpgradeContract,"kind"> & { kind: UpgradeKind | "plan" | "video" };
 type Remote = {
   id: string; customer: string; externalReference: string; value: number;
   cycle: string; billingType: string; deleted?: boolean; status?: string;
@@ -21,10 +22,13 @@ export function upgradeReference(id: string) {
     throw new Error("Contrato inválido.");
   return `katalu-upgrade-${id}`;
 }
-function verifyRemote(remote: Remote, contract: UpgradeContract): string {
+function contractReference(contract: ProviderContract) {
+  return contract.kind === "plan" ? "vitrina-"+contract.store_id : upgradeReference(contract.id);
+}
+function verifyRemote(remote: Remote, contract: ProviderContract): string {
   if (!/^sub_[a-zA-Z0-9_]+$/.test(remote.id) ||
       remote.customer !== contract.customer_ref ||
-      remote.externalReference !== upgradeReference(contract.id) ||
+      remote.externalReference !== contractReference(contract) ||
       Math.round(remote.value * 100) !== contract.monthly_cents ||
       remote.cycle !== "MONTHLY" || remote.billingType !== "PIX" ||
       remote.deleted === true || remote.status === "EXPIRED" ||
@@ -34,13 +38,13 @@ function verifyRemote(remote: Remote, contract: UpgradeContract): string {
 }
 
 /** Reserves before POST; ambiguous responses keep the reservation for recovery. */
-export async function ensureUpgradeProvider(contract: UpgradeContract, deps: Dependencies): Promise<string> {
+export async function ensureUpgradeProvider(contract: ProviderContract, deps: Dependencies): Promise<string> {
   if (contract.status === "canceled" || contract.cancel_at_period_end ||
       !Number.isSafeInteger(contract.monthly_cents) || contract.monthly_cents <= 0 ||
       !/^cus_[a-zA-Z0-9_]+$/.test(contract.customer_ref) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(contract.first_due_on))
     throw new Error("Contrato indisponível.");
-  const reference = upgradeReference(contract.id);
+  const reference = contractReference(contract);
   const customer = await deps.request<{id:string;externalReference?:string}>(`/customers/${encodeURIComponent(contract.customer_ref)}`);
   if (customer.id !== contract.customer_ref || customer.externalReference !== contract.store_id)
     throw new Error("Pagador não pertence à loja.");

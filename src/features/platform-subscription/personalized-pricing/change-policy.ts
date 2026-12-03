@@ -15,10 +15,10 @@ function excess(resource: UsageKind, current: number, limit: number): Excess[] {
   return current > limit ? [{ resource, current, limit, remove: current-limit }] : [];
 }
 function timing(reduced: boolean, increased: boolean, over: Excess[]): Timing {
-  return over.length ? "blocked" : reduced ? "next_cycle" : increased ? "after_payment" : "unchanged";
+  return over.length || reduced ? "blocked" : increased ? "after_payment" : "unchanged";
 }
 
-/** Existing terms come from the immutable database snapshot, never current pricing. */
+/** Existing terms come from the immutable database snapshot. Self-service may only increase the contract. */
 export function assessPlanChange(current: BaseTerms, target: BaseTerms, usage: Usage) {
   assertUsage(usage);
   const blocked = [

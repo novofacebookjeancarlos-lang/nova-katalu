@@ -1,3 +1,4 @@
+import { reconcileStreamAnalytics } from "../features/platform-subscription/personalized-pricing/stream-analytics.server";
 import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb, asaas, asaasEnvironment, settle, type Charge } from "../lib/asaas.server";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     let failures = environment==="sandbox" ? await reconcileUpgradeCancellations(db).catch(()=>1) : 0;
     failures+=await refreshDomainRoutes(db).catch(()=>1);
     failures+=await sendUpgradeEmails(db,environment).catch(()=>1);
+    if(environment==="sandbox" && process.env.ENABLE_PERSONALIZED_STREAM==="true") failures+=await reconcileStreamAnalytics(db).catch(()=>1);
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
       const { data, error } = await db.from("subscriptions").select("provider_id")
         .eq("provider_environment",environment).is("cancellation_confirmed_at",null).not("provider_id", "is", null).order("id").range(from, from + PAGE - 1);

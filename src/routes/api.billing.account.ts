@@ -1,3 +1,5 @@
+import { merchantVideos } from "../features/platform-subscription/personalized-pricing/video-api.server";
+import { personalizedAccount } from "../features/platform-subscription/personalized-pricing/account.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
 import {blingAccount,blingCallback} from "../features/erp-export/bling-api.server";
@@ -39,7 +41,9 @@ function plans(): PlanOption[] {
 }
 
 export const Route = createFileRoute("/api/billing/account")({
-  server: { handlers: { POST: ({ request }) => {const p=new URL(request.url).searchParams;return p.get("bling")==="1"?blingAccount(request):p.get("accountant_job")==="1"?accountantJob(request):p.get("accountant")==="1"?accountantAccount(request):p.get("erp_export")==="1"?erpExport(request):p.get("google_feed_job")==="1"?googleFeedJob(request):p.get("google_feed")==="1"?googleFeedAccount(request):p.get("domain")==="1"?domainAccount(request):upgradeAction(request);}, GET: async ({ request }) => {
+  server: { handlers: { POST: ({ request }) => {const p=new URL(request.url).searchParams;return p.get("videos")==="1"?merchantVideos(request):p.get("bling")==="1"?blingAccount(request):p.get("accountant_job")==="1"?accountantJob(request):p.get("accountant")==="1"?accountantAccount(request):p.get("erp_export")==="1"?erpExport(request):p.get("google_feed_job")==="1"?googleFeedJob(request):p.get("google_feed")==="1"?googleFeedAccount(request):p.get("domain")==="1"?domainAccount(request):upgradeAction(request);}, GET: async ({ request }) => {
+    if (new URL(request.url).searchParams.get("videos") === "1") return merchantVideos(request);
+    if (new URL(request.url).searchParams.get("personalized") === "1") return personalizedAccount(request);
     if (new URL(request.url).searchParams.get("bling_callback")==="1") return blingCallback(request);
     if (new URL(request.url).searchParams.get("bling")==="1") return blingAccount(request);
     if (new URL(request.url).searchParams.has("accountant_report")) return accountantDownload(request);

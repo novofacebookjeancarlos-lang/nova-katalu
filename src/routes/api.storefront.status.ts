@@ -1,3 +1,4 @@
+import { publicVideo } from "../features/platform-subscription/personalized-pricing/public-video.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { mpMode, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
@@ -5,7 +6,8 @@ import { saoPauloDate } from "../features/platform-subscription/access-status";
 import { providerEnvironment } from "../features/commerce/oauth-providers.server";
 
 export const Route=createFileRoute("/api/storefront/status")({
-  server:{handlers:{GET:async({request})=>{
+  server:{handlers:{POST:({request})=>new URL(request.url).searchParams.get("video")==="1"?publicVideo(request):new Response(null,{status:405}),GET:async({request})=>{
+    if(new URL(request.url).searchParams.get("video")==="1")return publicVideo(request);
     const headers={"Cache-Control":"no-store"};
     const off=()=>Response.json({enabled:false},{headers});
     if(!storefrontFeatureEnabled()) return off();

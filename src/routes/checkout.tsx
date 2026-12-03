@@ -12,6 +12,7 @@ import {
   canChoosePlan, subscriptionLabel,
   type BillingOverview, type PlanId,
 } from "../features/platform-subscription/plan-account";
+import { PersonalizedPlanPanel } from "../features/platform-subscription/personalized-pricing/personalized-plan-panel";
 import { CurrentPlan, AvailablePlans, BillingHistory } from "../features/platform-subscription/plan-sections";
 import { BillingSignup, BillingFeedback } from "../features/platform-subscription/billing-signup";
 import { PixCheckout } from "../features/platform-subscription/pix-checkout";
@@ -180,6 +181,8 @@ function MerchantPlan() {
     } finally { setBusy(false); }
   }
 
+  const reloadPersonalized=useCallback(()=>{void reload(true);},[reload]);
+  const personalized=overview?.sandbox===true && import.meta.env.VITE_PERSONALIZED_BILLING_UI==="true";
   const selected = overview?.plans.find(plan => plan.id === overview.store?.mode);
   const canStart = !!overview?.store && overview.store.onboardingStep >= 6 &&
     selected?.available && canChoosePlan(overview);
@@ -213,7 +216,7 @@ function MerchantPlan() {
             <section className="my-plan-empty-state"><h2>Comece pelo seu catálogo</h2>
               <p>Configure sua primeira loja antes de contratar um plano.</p>
               <a href="/onboarding" className="my-plan-primary">Criar meu catálogo</a></section>}
-          <AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />
+          {personalized&&overview.store?<PersonalizedPlanPanel authorized={authorized} mode={overview.store.mode} onReload={reloadPersonalized}/>:<AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />}
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
             Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>
           </p>}
@@ -229,7 +232,7 @@ function MerchantPlan() {
                 {busy ? "Conferindo…" : "Regularizar e contratar"}
               </button>
             </section>}
-          {canStart && !pix && <BillingSignup name={billingName} onName={setBillingName}
+          {!personalized && canStart && !pix && <BillingSignup name={billingName} onName={setBillingName}
             busy={busy} sandbox={overview.sandbox} onSubmit={event => void startBilling(event)} />}
           <BillingHistory overview={overview} />
         </> : <div className="my-plan-error" role="alert"><p>{message || "Não foi possível carregar o plano."}</p>
