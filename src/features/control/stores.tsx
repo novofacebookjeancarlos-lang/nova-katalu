@@ -68,7 +68,7 @@ export function StoreRegistry({ stores, changeStatus }: {
               onClick={() => { setError(""); setTarget(store); }}>{store.suspended_at ? "Reativar" : "Suspender"}</button>
           </div>],
       }))} />
-    {target&&<WorkspaceDrawer title={target.suspended_at?"Reativar loja":"Suspender loja"} description="A alteração de acesso será registrada no histórico administrativo." busy={busy} onClose={()=>setTarget(undefined)}>
+    {target&&<WorkspaceDrawer variant="control" title={target.suspended_at?"Reativar loja":"Suspender loja"} description="A alteração de acesso será registrada no histórico administrativo." busy={busy} onClose={()=>setTarget(undefined)}>
       <form onSubmit={submit}>
         <div className="ctrl-action-review" data-danger={!target.suspended_at}><span>{target.suspended_at?<ShieldCheck size={23}/>:<ShieldOff size={23}/>}</span><div><strong>{target.slug}</strong><p>{target.email}</p><small>{target.suspended_at?"O acesso será reavaliado conforme a assinatura da loja.":"O acesso da loja ficará suspenso pelo Control."}</small></div></div>
         <label>Motivo<textarea name="reason" required minLength={5} maxLength={300} rows={4} placeholder="Informe o motivo desta alteração"/></label>

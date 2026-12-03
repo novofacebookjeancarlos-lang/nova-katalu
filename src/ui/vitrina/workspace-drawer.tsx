@@ -3,8 +3,8 @@ import { X } from "lucide-react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import "./workspace-drawer.css";
 
-export function WorkspaceDrawer({ title, description, busy, onClose, children }: {
-  title: string; description: string; busy: boolean; onClose: () => void; children: ReactNode;
+export function WorkspaceDrawer({ title, description, busy, onClose, children, variant }: {
+  variant?: "control"; title: string; description: string; busy: boolean; onClose: () => void; children: ReactNode;
 }) {
   const previous = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -14,7 +14,7 @@ export function WorkspaceDrawer({ title, description, busy, onClose, children }:
   return <Dialog.Root open onOpenChange={open => { if (!open && !busy) onClose(); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="catalog-drawer-backdrop" />
-      <Dialog.Content className="catalog-drawer"
+      <Dialog.Content className="catalog-drawer" data-variant={variant}
         onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
         onCloseAutoFocus={event => { event.preventDefault(); previous.current?.focus(); }}
         onEscapeKeyDown={event => { if (busy) event.preventDefault(); }}
