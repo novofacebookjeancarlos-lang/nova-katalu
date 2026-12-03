@@ -57,6 +57,7 @@ export function UpgradeDetail({db,info,summary,sandbox,stale,authorized,reload}:
   }
   const status=upgradeState(summary);
   const manageable=summary.allowed||!!summary.status;
+  const [showHistory,setShowHistory]=useState(false);
   return <div className="upgrade-detail">
     <header className="upgrade-detail-heading"><UpgradeMark kind={kind}/><div><p>{info.category} · {info.publisher}</p><h1>{info.title}</h1><span>{info.description}</span></div><span className="kd-status" data-tone={status.tone}>{status.label}</span></header>
     {sandbox&&<p className="my-plan-sandbox"><AlertCircle size={17} aria-hidden="true"/> Ambiente de homologação · Nenhuma cobrança real.</p>}
@@ -80,8 +81,9 @@ export function UpgradeDetail({db,info,summary,sandbox,stale,authorized,reload}:
     {pix&&<PixCheckout key={pix.id+pix.expirationDate} payment={pix} planName={info.title} busy={busy||stale} onRefresh={()=>void action("invoice")} onClose={()=>setPix(null)}/>}
     <div className="upgrade-operations">
       {kind==="domain"&&manageable&&<DomainSettings db={db}/>}
-      {kind==="bulk_ai"&&<BulkWorkspace db={db}/>}
-      {kind==="google_feed"&&<GoogleFeedWorkspace db={db}/>}
+      {(kind==="bulk_ai"||kind==="google_feed")&&!manageable&&<button type="button" className="upgrade-secondary upgrade-history-button" onClick={()=>setShowHistory(v=>!v)} aria-expanded={showHistory}>{showHistory?"Ocultar histórico":"Consultar dados e histórico"}</button>}
+      {kind==="bulk_ai"&&(manageable||showHistory)&&<BulkWorkspace db={db}/>}
+      {kind==="google_feed"&&(manageable||showHistory)&&<GoogleFeedWorkspace db={db}/>}
       {kind==="erp_export"&&summary.allowed&&<ErpWorkspace db={db}/>}
     </div>
   </div>;

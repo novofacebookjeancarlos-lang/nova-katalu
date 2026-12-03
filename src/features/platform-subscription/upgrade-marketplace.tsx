@@ -29,9 +29,9 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
  },[authorized]);
  useEffect(()=>{void reload();},[reload]);
  const chosen=selected?upgrades.find(x=>x.kind===selected):undefined;
- const activeCount=data?.upgrades.filter(x=>x.allowed).length??0;
+ const activeCount=data?.upgrades.filter(x=>x.allowed||x.status!==null).length??0;
  const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
- const shown=upgrades.filter(info=>(filter==="all"||data?.upgrades.some(x=>x.kind===info.kind&&x.allowed))&&normalize(info.title+" "+info.category+" "+info.publisher).includes(normalize(query.trim())));
+ const shown=upgrades.filter(info=>(filter==="all"||data?.upgrades.some(x=>x.kind===info.kind&&(x.allowed||x.status!==null)))&&normalize(info.title+" "+info.category+" "+info.publisher).includes(normalize(query.trim())));
  return <div className="upgrade-market">
   {chosen?<><Link className="upgrade-back" to="/painel" search={{secao:"upgrades"}}>← Voltar para todos os upgrades</Link>
    {data&&<UpgradeDetail key={chosen.kind} db={db} info={chosen} summary={data.upgrades.find(row=>row.kind===chosen.kind)!} sandbox={data.sandbox} stale={error||loading} authorized={authorized} reload={reload}/>}</>:<>
@@ -39,7 +39,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
    <section className="upgrade-intro" aria-label="Central de upgrades"><div><span className="upgrade-intro-label">Sua loja, do seu jeito</span><h2>Mais possibilidades para o seu negócio</h2><p>Adicione ferramentas de vendas, produtividade e gestão quando precisar, sem mudar seu plano principal.</p></div><span className="upgrade-intro-art"><PackagePlus size={56} strokeWidth={1.5} aria-hidden="true"/></span></section>
    <div className="upgrade-toolbar"><div className="upgrade-tabs" role="group" aria-label="Filtrar upgrades"><button type="button" aria-pressed={filter==="all"} onClick={()=>setFilter("all")}>Todos <span>{upgrades.length}</span></button><button type="button" aria-pressed={filter==="active"} onClick={()=>setFilter("active")}>Meus upgrades <span>{activeCount}</span></button></div><label className="upgrade-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label="Buscar upgrade" placeholder="Buscar upgrade" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
    {data&&<div className="upgrade-grid" aria-label="Catálogo de upgrades">{shown.map(info=><UpgradeCard key={info.kind} info={info} summary={data.upgrades.find(row=>row.kind===info.kind)!}/>)}</div>}
-   {data&&!shown.length&&<div className="upgrade-surface"><EmptyState title={filter==="active"?"Nenhum upgrade ativo encontrado":"Nenhum upgrade encontrado"} description="Explore os serviços disponíveis na central." action={<button type="button" className="upgrade-secondary" onClick={()=>{setFilter("all");setQuery("");}}>Ver todos</button>}/></div>}
+   {data&&!shown.length&&<div className="upgrade-surface"><EmptyState title={filter==="active"?"Nenhum upgrade contratado ou liberado":"Nenhum upgrade encontrado"} description="Explore os serviços disponíveis na central." action={<button type="button" className="upgrade-secondary" onClick={()=>{setFilter("all");setQuery("");}}>Ver todos</button>}/></div>}
    <footer className="upgrade-footer"><ShieldCheck size={21} aria-hidden="true"/><div><strong>Você escolhe o que adicionar</strong><p>Assinaturas independentes do plano principal. Nenhum valor é cobrado sem sua confirmação.</p></div></footer>
   </>}
   {!data&&loading&&<LoadingState label="Carregando catálogo de upgrades"/>}

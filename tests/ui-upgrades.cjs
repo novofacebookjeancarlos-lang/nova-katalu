@@ -19,7 +19,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
     const key=new URL(route.request().url()).pathname.split("/").at(-1);
     return route.fulfill({json:({stores:[shop],subscriptions:[{store_id:shop.id,status:"active",paid_until:"2099-01-01"}],merchant_paid_access:true})[key]??[]});
    });
-   await page.route("https://parceiro.bling.com.br/**",route=>route.abort());
+   
    await page.route(base+"/api/billing/account?**",async route=>{
     const params=new URL(route.request().url()).searchParams;
     if(params.get("domain")==="1")return route.fulfill({json:{available:true,allowed:true,domain:null}});
@@ -36,13 +36,14 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    const market=page.locator(".upgrade-market");
    await market.getByRole("heading",{name:"Google Shopping",exact:true}).waitFor();
    assert.equal(await market.locator(".upgrade-card").count(),4);
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll(".upgrade-mark img")).every(img=>img.complete&&img.naturalWidth>0));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    const bounds=await market.locator(".upgrade-card").evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
    if(width>=1440){assert.equal(Math.round(bounds[0].y),Math.round(bounds[1].y));assert.ok(bounds[1].x>bounds[0].x);}
    if(width===390)assert.ok(bounds[1].y>bounds[0].y);
    await page.addScriptTag({content:axe.source});assert.deepEqual(await page.evaluate(async()=> (await axe.run(".upgrade-market")).violations.map(x=>({id:x.id,targets:x.nodes.map(n=>n.target)}))),[]);
    const dir=process.env.UPGRADE_SCREENSHOTS;if(dir){await mkdir(dir,{recursive:true});await page.screenshot({path:path.join(dir,"upgrade-market-"+width+".png"),animations:"disabled"});}
-   await market.getByRole("button",{name:/Meus upgrades/}).click();await market.getByText("Nenhum upgrade ativo encontrado").waitFor();
+   await market.getByRole("button",{name:/Meus upgrades/}).click();await market.getByText("Nenhum upgrade contratado ou liberado").waitFor();
    await market.getByRole("button",{name:"Ver todos",exact:true}).click();
    await market.getByRole("searchbox",{name:"Buscar upgrade"}).fill("contador");
    assert.equal(await market.locator(".upgrade-card").count(),1);
