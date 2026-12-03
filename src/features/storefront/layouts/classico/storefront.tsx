@@ -19,6 +19,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onOpenBag, cartCo
   catalog: Catalog; productId?: string; onAdd?: AddProduct; onOpenBag?: () => void; cartCount?: number; preview?: boolean;
 }) {
   const navigate = useNavigate();
+  const [demoNotice, setDemoNotice] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [allProducts, setAllProducts] = useState(false);
@@ -48,13 +49,14 @@ export function ClassicStorefront({ catalog, productId, onAdd, onOpenBag, cartCo
   }
   const grid = (items: Product[]) => <div className="catalog-product-grid">{items.map(product =>
     <ClassicProductCard key={product.id} product={product} slug={slug} preview={preview} open={() => setPreviewProduct(product.id)}
-      onAdd={add} phone={phone} pricing={pricing} />
+      onAdd={add} phone={phone} pricing={pricing}
+      onDemoBuy={catalog.id === "demo" && purchase.showWhatsappButton ? () => setDemoNotice(`Compra demonstrativa: ${product.name}.`) : undefined} />
   )}</div>;
   const brand = <>{theme.logo && <img src={theme.logo} alt="" />}<span>{theme.name}</span></>;
 
   const sections = {
     banner: home && banners.length > 0 && <div className="virtual-home">
-      <div className="virtual-hero"><BannerCarousel urls={banners} title={theme.headline || theme.name} onCampaignClick={() => { if (!order.includes("products")) setAllProducts(true); }} /></div>
+      <div className="virtual-hero"><BannerCarousel urls={banners} title={theme.headline || theme.name} onCampaignClick={() => { if (!order.includes("products")) { setAllProducts(true); requestAnimationFrame(scrollToProducts); } }} /></div>
     </div>,
     categories: home && settings?.showCategories !== false && categories.length > 0 && <div className="virtual-home">
       <nav className="virtual-departments" aria-label="Compre por departamento">
@@ -66,7 +68,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onOpenBag, cartCo
       <h2 className="virtual-product-heading">{curatedHome ? "Compre na loja" : category || "Produtos"}</h2>
       {!home && <button type="button" onClick={() => { chooseCategory(""); setAllProducts(false); }}>Voltar à vitrine</button>}
       {curatedHome ? <div className="atelier-home">
-        {shelves.map(({ category: name, items }) => <section className="atelier-shelf" key={name} aria-label={name}>
+        {shelves.map(({ category: name, items }) => <section className="atelier-shelf" data-shelf-count={items.length} key={name} aria-label={name}>
           <div className="atelier-section-title"><h2>{name}</h2><button type="button" onClick={() => chooseCategory(name)}>Ver coleção <ChevronRight size={16} aria-hidden /></button></div>
           {grid(items)}
         </section>)}
@@ -93,6 +95,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onOpenBag, cartCo
         </button>}
       </div>
     </header>
+    {demoNotice && <p className="virtual-home" role="status">{demoNotice}</p>}
     {current ? <main className="atelier-main">
       <Back slug={slug} preview={preview} goBack={() => setPreviewProduct(undefined)} />
       {selected ? <><SegmentDetail key={selected.id} product={selected} slug={slug} segment="geral" demo={catalog.id === "demo"} settings={pricing}
