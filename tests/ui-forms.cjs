@@ -597,6 +597,8 @@ async function ready() {
           await page.screenshot({path:`${folder}/${slug}-ampliacao-${width}.png`});
           await page.keyboard.press("Escape");
           await zoomDialog.waitFor({state:"hidden"});
+          // Radix restores focus on its close lifecycle, not necessarily on the first hidden frame.
+          await page.waitForFunction(el=>document.activeElement===el,await zoom.elementHandle(),{timeout:5000});
           assert.equal(await zoom.evaluate(e=>document.activeElement===e),true);
           await store.getByRole("button", { name: /^(Adicionar ao carrinho|Comprar)$/ }).click();
           const dialog = page.getByRole("dialog", { name: /Minha sacola/ });

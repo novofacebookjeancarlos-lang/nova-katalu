@@ -43,7 +43,7 @@ export function imageSpec(purpose:Purpose){
  purpose==="category"?{size:"1024x1024",rule:"Imagem quadrada de categoria, assunto central, fundo limpo, sem texto pequeno."}:
  {size:"1024x1024",rule:"Edição quadrada da foto real. Preserve formato, cor, estampa, marca, embalagem e rótulo da referência. Altere somente fundo, iluminação, enquadramento ou o que foi solicitado sem modificar o produto."};
 }
-export async function generateImage(shop:string,request:string,purpose:Purpose,prompt:string,brand:object,products:ReferenceProduct[],attachments:Attachment[]=[],onUsage?:(model:string,usage:object)=>void){
+export async function generateImage(shop:string,request:string,purpose:Purpose,prompt:string,brand:object,products:ReferenceProduct[],attachments:Attachment[]=[],onUsage?:(model:string,usage:object)=>void,bulk=false){
  const storage=mediaStore();if(!storage)throw new Error("AI_STORAGE");
  const model=process.env.KATALU_AI_IMAGE_MODEL||"gpt-image-2.5-sunburst";
  const spec=imageSpec(purpose);
@@ -94,7 +94,7 @@ export async function generateImage(shop:string,request:string,purpose:Purpose,p
  if(!encoded||encoded.length>Math.ceil(maxImageBytes*4/3)+4)throw new Error("AI_OUTPUT");
  const bytes=Buffer.from(encoded,"base64");
  if(bytes.length>maxImageBytes||!matchesImageSignature("image/webp",bytes))throw new Error("AI_OUTPUT");
- const key="vitrina-ai/"+shop+"/"+request+".webp";
+ const key=(bulk?"vitrina-bulk-ai/":"vitrina-ai/")+shop+"/"+request+".webp";
  const saved=await storage(key,{method:"PUT",body:new Uint8Array(bytes),headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store"}});
  if(!saved.ok)throw new Error("AI_STORAGE");
  return {reply:references.length?(attachments.length?"Arte criada usando suas imagens de referência. ":"Arte gerada com fotos de referência do seu catálogo: "+references.map(p=>p.name).join(", ")+". ")+"Confira a fidelidade antes de utilizar.":"Logo criada para a identidade da sua loja. Confira a escrita e a legibilidade antes de usar.",key,model,usage:raw.usage??{}};
