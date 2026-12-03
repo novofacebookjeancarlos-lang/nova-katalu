@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { randomState, stateDigest, seal, unseal, challenge } from "../src/features/commerce/oauth-crypto.server.ts";
-import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens, providerEnvironment, verifiedProviderUserId, melhorEnvioUserAgent, OAuthProviderError } from "../src/features/commerce/oauth-providers.server.ts";
+import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens, providerEnvironment, verifiedProviderUserId, melhorEnvioUserAgent, OAuthProviderError, melhorEnvioAccountId, parseMelhorEnvioAccountId } from "../src/features/commerce/oauth-providers.server.ts";
 
 const shop = "10000000-0000-4000-8000-000000000001";
 const other = "10000000-0000-4000-8000-000000000002";
@@ -148,7 +148,7 @@ test("Melhor Envio: identifica a conta via perfil e não confia no user_id opcio
  try{
   globalThis.fetch=async(url,init)=>{
    assert.equal(String(url),"https://sandbox.melhorenvio.com.br/api/v2/me");
-   assert.equal(init.redirect,"error");return Response.json({id:"account-example"});
+   assert.equal(init.redirect,"manual");assert.equal(init.headers["Content-Type"],"application/json");return Response.json({id:"account-example"});
   };
   const token={access_token:"fixture-access",refresh_token:"fixture-refresh",expires_in:3600};
   assert.equal(await verifiedProviderUserId("melhorenvio",token),"account-example");
@@ -168,4 +168,23 @@ test("Melhor Envio: falha de token preserva status sem expor resposta secreta",a
  try{globalThis.fetch=async()=>Response.json({error:"invalid_client",secret:"fixture-sensitive"},{status:401});
  await assert.rejects(exchangeAuthorizationCode("melhorenvio","code","verifier"),e=>e instanceof OAuthProviderError&&e.stage==="token"&&e.status===401&&!e.message.includes("fixture-sensitive"));
  }finally{globalThis.fetch=previous;for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+});
+
+test("ME perfil: aceita objeto direto ou envelope e rejeita identidade ausente/conflitante",()=>{
+ assert.equal(parseMelhorEnvioAccountId({id:123}),"123");assert.equal(parseMelhorEnvioAccountId({data:{id:"account-example"}}),"account-example");
+ assert.throws(()=>parseMelhorEnvioAccountId({id:{x:1}}),e=>e.detail==="missing_id");
+ assert.throws(()=>parseMelhorEnvioAccountId({id:123,data:{id:456}}),e=>e.detail==="conflicting_id");
+});
+test("ME perfil: permite somente redirecionamento para o recurso oficial de identidade",async()=>{
+ const extra={...env,ME_MODE:"production",ME_PRODUCTION_ENABLED:"true"};
+ const saved=Object.fromEntries(Object.keys(extra).map(key=>[key,process.env[key]]));Object.assign(process.env,extra);
+ const previous=globalThis.fetch;
+ try{
+  const calls=[];globalThis.fetch=async(url,init)=>{calls.push(String(url));assert.equal(init.redirect,"manual");assert.equal(init.headers["Content-Type"],"application/json");return calls.length===1?new Response(null,{status:301,headers:{location:"https://www.melhorenvio.com.br/api/v2/me"}}):Response.json({data:{id:123}});};
+  assert.equal(await melhorEnvioAccountId("fixture-access"),"123");assert.equal(calls.length,2);
+  let n=0;globalThis.fetch=async()=>{n++;return new Response(null,{status:302,headers:{location:"https://untrusted.example/api/v2/me"}});};
+  await assert.rejects(melhorEnvioAccountId("fixture-access"),e=>e.detail==="redirect"&&e.status===302);assert.equal(n,1);
+  globalThis.fetch=async()=>new Response("<html>not JSON</html>",{status:200});await assert.rejects(melhorEnvioAccountId("fixture-access"),e=>e.detail==="json"&&e.status===200);
+  globalThis.fetch=async()=>{throw new TypeError("fetch failed");};await assert.rejects(melhorEnvioAccountId("fixture-access"),e=>e.detail==="network"&&e.status===null);
+ }finally{globalThis.fetch=previous;for(const [key,value] of Object.entries(saved)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

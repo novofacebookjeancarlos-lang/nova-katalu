@@ -77,7 +77,7 @@ export const Route = createFileRoute("/api/integrations/callback")({
       const status=error instanceof OAuthProviderError?error.status:undefined;
       const reason:OAuthFailure=phase==="token"&&(status===401||status===403)?"credentials":phase;
       // Never log callback URL, authorization code, provider response, or credentials.
-      console.warn("commerce_oauth_failed",{provider:attempt.provider,stage:phase,status:status??null});
+      console.warn("commerce_oauth_failed",{provider:attempt.provider,stage:phase,status:status??null,detail:error instanceof OAuthProviderError?error.detail:"unexpected"});
       return back(request,false,reason);
     }
   } } },

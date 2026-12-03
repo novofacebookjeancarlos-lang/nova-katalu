@@ -18,7 +18,7 @@ export function melhorEnvioUserAgent(value=process.env.ME_USER_AGENT):string {
  return /^[^\s()]+@[^\s()]+$/.test(contact)?"Katalu ("+contact+")":contact;
 }
 export class OAuthProviderError extends Error {
- constructor(readonly stage:"token"|"identity",readonly status:number){super("OAuth "+stage+" HTTP "+status);}
+ constructor(readonly stage:"token"|"identity",readonly status:number|null,readonly detail:"http"|"network"|"redirect"|"json"|"missing_id"|"conflicting_id"="http"){super("OAuth "+stage+" "+detail+(status===null?"":" HTTP "+status));}
 }
 
 export function providerConfig(provider: CommerceProvider): Configuration {
@@ -157,13 +157,45 @@ export async function verifiedProviderUserId(provider:CommerceProvider,token:Pro
   if(token.user_id==null||!/^\d{1,24}$/.test(String(token.user_id)))throw new Error("Conta Mercado Pago não identificada.");
   return String(token.user_id);
  }
- const origin=providerEnvironment(provider)==="production"?"https://melhorenvio.com.br":"https://sandbox.melhorenvio.com.br";
- const response=await fetch(origin+"/api/v2/me",{redirect:"error",signal:AbortSignal.timeout(15000),headers:{
-  Authorization:"Bearer "+token.access_token,Accept:"application/json","User-Agent":melhorEnvioUserAgent(),
- }});
- if(!response.ok)throw new OAuthProviderError("identity",response.status);
- const account=await response.json();
- const id=String(account?.id??"");
- if(!/^[a-zA-Z0-9_-]{1,200}$/.test(id))throw new Error("Conta Melhor Envio não identificada.");
+ return melhorEnvioAccountId(token.access_token);
+}
+
+/** Only the provider's authenticated current-user resource establishes identity. */
+export async function melhorEnvioAccountId(accessToken:string):Promise<string>{
+ const live=providerEnvironment("melhorenvio")==="production";
+ const origin=live?"https://melhorenvio.com.br":"https://sandbox.melhorenvio.com.br";
+ const allowed=new Set(live?[origin,"https://www.melhorenvio.com.br"]:[origin]);
+ const headers={Authorization:"Bearer "+accessToken,Accept:"application/json","Content-Type":"application/json","User-Agent":melhorEnvioUserAgent()};
+ const signal=AbortSignal.timeout(15000);
+ let url=new URL(origin+"/api/v2/me");
+ for(let hop=0;hop<3;hop++){
+  let response:Response;
+  try{response=await fetch(url.toString(),{method:"GET",redirect:"manual",signal,headers});}
+  catch{throw new OAuthProviderError("identity",null,"network");}
+  if([301,302,303,307,308].includes(response.status)){
+   const location=response.headers.get("location");
+   let destination:URL;
+   try{if(!location)throw new Error();destination=new URL(location,url);}
+   catch{throw new OAuthProviderError("identity",response.status,"redirect");}
+   if(!allowed.has(destination.origin)||destination.username||destination.password||destination.search||destination.hash||!/^\/api\/v2\/me\/?$/.test(destination.pathname))throw new OAuthProviderError("identity",response.status,"redirect");
+   url=destination;continue;
+  }
+  if(!response.ok)throw new OAuthProviderError("identity",response.status);
+  let profile:unknown;
+  try{profile=await response.json();}catch{throw new OAuthProviderError("identity",response.status,"json");}
+  return parseMelhorEnvioAccountId(profile,response.status);
+ }
+ throw new OAuthProviderError("identity",null,"redirect");
+}
+function profileObject(value:unknown):Record<string,unknown>{
+ return value!==null&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{};
+}
+export function parseMelhorEnvioAccountId(value:unknown,status=200):string{
+ const root=profileObject(value);
+ const canonical=(raw:unknown)=>typeof raw==="number"&&Number.isSafeInteger(raw)&&raw>0?String(raw):typeof raw==="string"&&/^[a-zA-Z0-9_-]{1,200}$/.test(raw)&&raw!=="0"?raw:undefined;
+ const direct=canonical(root.id),nested=canonical(profileObject(root.data).id);
+ if(direct&&nested&&direct!==nested)throw new OAuthProviderError("identity",status,"conflicting_id");
+ const id=direct??nested;
+ if(!id)throw new OAuthProviderError("identity",status,"missing_id");
  return id;
 }
