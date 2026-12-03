@@ -140,3 +140,20 @@ Os testes `tests/readiness-auth.test.mjs`, `tests/readiness-api.test.mjs` e `tes
 - `rg -l -i 'SUPABASE_SERVICE_ROLE_KEY|sk_live_[A-Za-z0-9]{12,}|BEGIN (RSA |EC )?PRIVATE KEY' .output/public`: nenhuma ocorrência.
 - ARQ-01, inventário via `git ls-files src | xargs wc -l`: acima de 300 linhas, `src/components/merchant/workspace.css` (362) e `src/routeTree.gen.ts` (630, gerado). O verificador por diff e esse inventário têm escopos distintos.
 - A chave de configuração de franquia de IA e os fluxos de confirmação de ações passaram em PGlite. O teste de UI usou créditos e recarga fictícios.
+
+## Fase 2 — correções em revisão
+
+As verificações abaixo foram feitas em worktrees locais e com fixtures. A main e a infraestrutura de produção ficaram fora dessa execução.
+
+| Revisão | Evidência local | Pendência de aceite |
+|---|---|---|
+| [#59 Cabeçalhos](https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/59) | TypeScript, build, 63 testes e curl em seis rotas. Proteção de framing ativa na resposta HTML. | Testar no Worker HTTPS e ajustar a CSP completa, hoje em report-only. Revisar armazenamento de JWT e cache. |
+| [#60 Turnstile no Auth](https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/60) | Testes de parâmetros, UI Control em quatro larguras e Chromium com widget simulado, que confirmou bloqueio, envio e renovação do desafio. | Configurar widget e Auth sandbox. Cobrir operações públicas e rate limits restantes. |
+| [#61 HTTP 429](https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/61) | Cinco testes do módulo confirmam o limite de cotação/checkout e a resposta quando a cota é esgotada. | Validar aplicação do 429 em preview Cloudflare com banco sandbox. |
+| [#62 SEO](https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/62) | TypeScript, testes unitários, curl para cabeçalho noindex, robots/sitemap e HTML de produto com Supabase simulado. | Validar canônicos no domínio de preview e ampliar sitemap quando houver inventário público aprovado. |
+| [#63 Templates Auth](https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/63) | Parser HTML validou o destino da ação em quatro modelos. | Configurar SMTP/Auth e validar entrega. E-mails operacionais continuam pendentes. |
+| [#64 Acessibilidade da vitrine](https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/64) | Cinco layouts × quatro larguras, zero violações nas páginas de listagem testadas com axe. O teste da sacola foi atualizado para a mensagem que o app já exibia. | Teste em preview e dispositivos reais. |
+| [#65 Recuperação de senha](https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/65) | Testes simulados confirmam guarda, callback, update e pedido de revogação global. | Validar link expirado/reutilizado e sessões simultâneas no Auth real. Avaliar tokens já emitidos até expiração. |
+| [#66 Dependências](https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/66) | TypeScript, 61 testes, build. O inventário npm audit passou de oito para cinco entradas. | Analisar e homologar as opções de versão para os cinco avisos altos restantes, separados da mudança inicial. |
+
+O Supabase conectado mostrou apenas o projeto usado em produção. O sandbox é dependência para pagamentos, e-mails, MFA, tokens reais, políticas REST, verificação de limites e jornada completa. Os textos comerciais seguem condicionados à revisão de advogado, com dados fiscais e política de cancelamento a confirmar. As páginas legais provisórias continuam registradas como bloqueios. O parecer comercial permanece suspenso.
