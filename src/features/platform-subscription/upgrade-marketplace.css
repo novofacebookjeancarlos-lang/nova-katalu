@@ -52,3 +52,5 @@
 .upgrade-market{container-type:inline-size}
 @container (max-width:680px){.upgrade-grid{grid-template-columns:1fr}.upgrade-card{padding:20px}.upgrade-detail-grid{grid-template-columns:1fr}.upgrade-card-top{flex-wrap:wrap}}
 @container (max-width:410px){.upgrade-card{padding:16px}.upgrade-card-bottom>:is(.upgrade-primary,.upgrade-secondary){width:100%}}
+
+.upgrade-market{width:100%}.merchant-content .upgrade-operations .card{margin:0}.merchant-content .upgrade-operations .card h2{font-size:19px}
