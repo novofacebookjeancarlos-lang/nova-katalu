@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { randomState, stateDigest, seal, unseal, challenge } from "../src/features/commerce/oauth-crypto.server.ts";
-import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens, providerEnvironment } from "../src/features/commerce/oauth-providers.server.ts";
+import { authorizationUrl, exchangeAuthorizationCode, refreshProviderTokens, providerEnvironment, verifiedProviderUserId } from "../src/features/commerce/oauth-providers.server.ts";
 
 const shop = "10000000-0000-4000-8000-000000000001";
 const other = "10000000-0000-4000-8000-000000000002";
@@ -119,7 +119,7 @@ test("OAuth de produção exige opt-in e nunca gera token de teste", async () =>
   const originalFetch=globalThis.fetch;
   try {
     assert.equal(new URL(authorizationUrl("melhorenvio","state","verifier")).hostname,
-      "www.melhorenvio.com.br");
+      "melhorenvio.com.br");
     globalThis.fetch=async(url,init)=>{
       assert.equal(String(url),"https://api.mercadopago.com/oauth/token");
       const data=JSON.parse(init.body);
@@ -129,7 +129,7 @@ test("OAuth de produção exige opt-in e nunca gera token de teste", async () =>
     const token=await exchangeAuthorizationCode("mercadopago","code","verifier");
     assert.equal(token.access_token,"live-access");
     globalThis.fetch=async(url)=>{
-      assert.equal(String(url),"https://www.melhorenvio.com.br/oauth/token");
+      assert.equal(String(url),"https://melhorenvio.com.br/oauth/token");
       return Response.json({access_token:"live-me",refresh_token:"live-me-refresh",expires_in:7200});
     };
     const me=await exchangeAuthorizationCode("melhorenvio","code","verifier");
@@ -140,4 +140,19 @@ test("OAuth de produção exige opt-in e nunca gera token de teste", async () =>
       if(value===undefined)delete process.env[key];else process.env[key]=value;
     }
   }
+});
+
+test("Melhor Envio: identifica a conta via perfil e não confia no user_id opcional do token",async()=>{
+ Object.assign(process.env,env);
+ const previous=globalThis.fetch;
+ try{
+  globalThis.fetch=async(url,init)=>{
+   assert.equal(String(url),"https://sandbox.melhorenvio.com.br/api/v2/me");
+   assert.equal(init.redirect,"error");return Response.json({id:"account-example"});
+  };
+  const token={access_token:"fixture-access",refresh_token:"fixture-refresh",expires_in:3600};
+  assert.equal(await verifiedProviderUserId("melhorenvio",token),"account-example");
+  await assert.rejects(verifiedProviderUserId("mercadopago",token),/identificada/);
+  assert.equal(await verifiedProviderUserId("mercadopago",{...token,user_id:123}),"123");
+ }finally{globalThis.fetch=previous;for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

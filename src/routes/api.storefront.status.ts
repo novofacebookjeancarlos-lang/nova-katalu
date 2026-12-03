@@ -34,7 +34,7 @@ export const Route=createFileRoute("/api/storefront/status")({
         .map(item=>item.provider));
       const settings=store.published.settings ?? {};
       const pickup=settings.allowPickup===true;
-      const shipping=providers.has("melhorenvio") && providerEnvironment("melhorenvio")===mpMode() &&
+      const shipping=process.env.ME_FULFILLMENT_ENABLED==="true" && providers.has("melhorenvio") && providerEnvironment("melhorenvio")===mpMode() &&
         typeof settings.originPostalCode==="string" &&
         /^\d{8}$/.test(settings.originPostalCode);
       return Response.json({

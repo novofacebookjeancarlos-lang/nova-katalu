@@ -19,6 +19,7 @@ export const quoteRequestSchema = z.object({
   slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$/),
   requestKey: z.string().uuid(),
   destinationCep: z.string().regex(/^\d{8}$/),
+  coupon: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/).optional(),
   basket: basketSchema,
 }).strict();
 
@@ -40,6 +41,7 @@ export const checkoutRequestSchema = z.object({
   buyerEmail: z.email().max(254),
   buyerPhone: z.string().regex(/^\d{10,13}$/),
   deliveryAddress: deliveryAddressSchema.optional(),
+  coupon: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/).optional(),
   basket: basketSchema,
 }).strict();
 

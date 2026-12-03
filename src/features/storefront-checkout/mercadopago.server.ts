@@ -1,3 +1,4 @@
+import { discountedLines } from "../../lib/discount-allocation.ts";
 import { getMerchantProviderToken } from "../commerce/provider-token.server.ts";
 import { brlToCents, validMercadoPagoCheckoutUrl } from "./contracts.ts";
 
@@ -8,7 +9,7 @@ export type CheckoutLine = {
 export type PurchaseRecord = {
   id: string; store_id: string; store_slug: string; buyer_email: string;
   maxInstallments?: number;
-  total_cents: number; shipping_cents: number; items: CheckoutLine[];
+  total_cents: number; shipping_cents: number; discount_cents?:number; items: CheckoutLine[];
 };
 
 export type MercadoPagoPayment = {
@@ -58,7 +59,7 @@ export function preferencePayload(order: PurchaseRecord,base: string) {
       !Number.isSafeInteger(order.shipping_cents) || order.shipping_cents<0)
     throw new Error("Pedido incompleto.");
   let subtotal=0;
-  const items=order.items.map(line => {
+  let items=order.items.map(line => {
     if (!Number.isSafeInteger(line.price_cents) || line.price_cents<0 ||
         !Number.isSafeInteger(line.quantity) || line.quantity<1 || line.quantity>999 ||
         typeof line.name!=="string" || !line.name.trim())
@@ -69,8 +70,14 @@ export function preferencePayload(order: PurchaseRecord,base: string) {
       quantity:line.quantity,currency_id:"BRL",unit_price:line.price_cents/100,
     };
   });
-  if (subtotal+order.shipping_cents!==order.total_cents)
+  const discount=order.discount_cents??0;
+  if(!Number.isSafeInteger(discount)||discount<0||discount>=subtotal||subtotal-discount+order.shipping_cents!==order.total_cents)
     throw new Error("Total do pedido divergente.");
+  if(discount){
+    const net=discountedLines(order.items,discount);
+    // Preserve the fiscal item detail when representable in the gateway.
+    items=net.some(line=>line.price_cents===0)?[{id:order.id,title:"Produtos do pedido "+order.id.slice(0,8)+" (com desconto)",quantity:1,currency_id:"BRL",unit_price:(subtotal-discount)/100}]:net.map((line,index)=>({id:line.variant+"-"+index,title:line.label&&line.label!=="Padrão"?line.name+" / "+line.label:line.name,quantity:line.quantity,currency_id:"BRL",unit_price:line.price_cents/100}));
+  }
   return {
     items,
     payer:{email:order.buyer_email},

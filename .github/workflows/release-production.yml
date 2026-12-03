@@ -19,7 +19,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  homologar:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirmacao == 'PUBLICAR-NOVA-KATALU') }}
+    uses: ./.github/workflows/quality.yml
   publicar:
+    needs: homologar
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirmacao == 'PUBLICAR-NOVA-KATALU') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -83,6 +87,18 @@ jobs:
             --data '{}')"
           if [[ "$marker" != '"paid-20261202120007"' ]]; then
             echo "::error::Migração comercial ausente ou incompatível. Não publicar o Worker."
+            exit 1
+          fi
+      - name: Conferir migração de compras, cupons e logística antes de implantar
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 \
+            -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_commerce_release_marker" \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
+            -H 'Content-Type: application/json' --data '{}')"
+          if [[ "$marker" != '"commerce-20261203130001"' ]]; then
+            echo "::error::Migrações de compras, cupons e logística ausentes. Não publicar o Worker."
             exit 1
           fi
       - name: Conferir segredos preexistentes do Worker

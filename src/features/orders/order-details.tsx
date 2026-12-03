@@ -1,3 +1,4 @@
+import {OrderShipment} from "../shipping/index";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, LoaderCircle, Package, ReceiptText, ShoppingBag, UserRound } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
@@ -64,6 +65,7 @@ export function OrderDetails({ db, shop, order, refresh, action, result, error, 
                 <b>{money(item.quantity * item.price_cents)}</b>
               </li>)}</ul>
             </section>
+            {order.channel==="online" && order.status==="paid" && <OrderShipment key={order.id} db={db} shop={shop} orderId={order.id}/>}
             {checkout && <section className="order-detail-block">
               <h3><ReceiptText size={18} aria-hidden="true" /> Pagamento e recebimento</h3>
               <strong>{paymentLabelsCatalog[checkout.payment]} · {checkout.fulfillment === "delivery" ? "Entrega" : "Retirada na loja"}</strong>

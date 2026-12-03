@@ -37,7 +37,7 @@ export function providerEnvironment(
 
 const meScopes = [
   "shipping-calculate", "shipping-generate", "shipping-checkout",
-  "shipping-tracking", "orders-read", "cart-read", "cart-write",
+  "shipping-tracking", "shipping-print", "shipping-cancel", "users-read", "orders-read", "cart-read", "cart-write",
 ].join(" ");
 
 export function authorizationUrl(
@@ -47,7 +47,7 @@ export function authorizationUrl(
   const uri = provider === "mercadopago"
     ? new URL("https://auth.mercadopago.com/authorization")
     : new URL(providerEnvironment("melhorenvio")==="production"
-      ? "https://www.melhorenvio.com.br/oauth/authorize"
+      ? "https://melhorenvio.com.br/oauth/authorize"
       : "https://sandbox.melhorenvio.com.br/oauth/authorize");
   uri.searchParams.set("client_id", config.clientId);
   uri.searchParams.set("redirect_uri", config.redirectUri);
@@ -71,7 +71,7 @@ export async function exchangeAuthorizationCode(
   const endpoint = provider === "mercadopago"
     ? "https://api.mercadopago.com/oauth/token"
     : providerEnvironment("melhorenvio")==="production"
-      ? "https://www.melhorenvio.com.br/oauth/token"
+      ? "https://melhorenvio.com.br/oauth/token"
       : "https://sandbox.melhorenvio.com.br/oauth/token";
   const payload = {
     grant_type: "authorization_code",
@@ -113,7 +113,7 @@ export async function refreshProviderTokens(
   const endpoint = provider === "mercadopago"
     ? "https://api.mercadopago.com/oauth/token"
     : providerEnvironment("melhorenvio")==="production"
-      ? "https://www.melhorenvio.com.br/oauth/token"
+      ? "https://melhorenvio.com.br/oauth/token"
       : "https://sandbox.melhorenvio.com.br/oauth/token";
   const response = await fetch(endpoint, {
     method: "POST",
@@ -139,4 +139,21 @@ export async function refreshProviderTokens(
       !Number.isSafeInteger(token.expires_in) || token.expires_in <= 0)
     throw new Error("Resposta de renovação OAuth inválida.");
   return token;
+}
+
+/** Melhor Envio OAuth may not return a user_id; verify identity with the provider itself. */
+export async function verifiedProviderUserId(provider:CommerceProvider,token:ProviderToken):Promise<string>{
+ if(provider==="mercadopago"){
+  if(token.user_id==null||!/^\d{1,24}$/.test(String(token.user_id)))throw new Error("Conta Mercado Pago não identificada.");
+  return String(token.user_id);
+ }
+ const origin=providerEnvironment(provider)==="production"?"https://melhorenvio.com.br":"https://sandbox.melhorenvio.com.br";
+ const response=await fetch(origin+"/api/v2/me",{redirect:"error",signal:AbortSignal.timeout(15000),headers:{
+  Authorization:"Bearer "+token.access_token,Accept:"application/json","User-Agent":required(process.env.ME_USER_AGENT,"ME_USER_AGENT"),
+ }});
+ if(!response.ok)throw new Error("Conta Melhor Envio não identificada.");
+ const account=await response.json();
+ const id=String(account?.id??"");
+ if(!/^[a-zA-Z0-9_-]{1,200}$/.test(id))throw new Error("Conta Melhor Envio não identificada.");
+ return id;
 }

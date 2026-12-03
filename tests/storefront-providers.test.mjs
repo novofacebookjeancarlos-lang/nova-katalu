@@ -77,3 +77,37 @@ test("Rate-limit: IP jamais gravado em claro e falta de Cloudflare bloqueia",()=
   assert.throws(()=>requestRateDigest(new Request("https://example.test"),
     order.store_id,"quote",secret),/indisponível/);
 });
+
+test("Mercado Pago: desconto e frete correspondem ao total aprovado",()=>{
+  const p=preferencePayload({...order,discount_cents:1000,total_cents:10800},"https://example.test");
+  assert.equal(p.items.reduce((a,b)=>a+b.unit_price*b.quantity,0)+p.shipments.cost,108);
+  assert.throws(()=>preferencePayload({...order,discount_cents:1000,total_cents:11800},"https://example.test"),/divergente/);
+});
+
+test("Melhor Envio: volumes de cotação e dados fiscais estritos",async()=>{
+ const {parseShipmentVolumes}=await import("../src/features/storefront-checkout/melhorenvio.server.ts");
+ const {shipmentRequest,providerShipmentState,confirmedAction,privatePrintUrl}=await import("../src/features/shipping/contracts.ts");
+ assert.deepEqual(parseShipmentVolumes([{dimensions:{height:12,width:18,length:30},weight:"0.3"}]),[{height:12,width:18,length:30,weight:.3}]);
+ assert.deepEqual(parseShipmentVolumes([{dimensions:{height:0,width:18,length:30},weight:"0.3"}]),[]);
+ assert.equal(providerShipmentState({status:"pending"}),"cart");
+ assert.equal(providerShipmentState({status:"released",paid_at:"2026-12-01"}),"paid");
+ assert.equal(providerShipmentState({status:"released",generated_at:"2026-12-01"}),"generated");
+ assert.equal(confirmedAction("buy","cart"),false);assert.equal(confirmedAction("buy","paid"),true);
+ assert.equal(confirmedAction("cancel","generated"),false);assert.equal(confirmedAction("cancel","cancelled"),true);
+ assert.throws(()=>privatePrintUrl("https://other.example.test/label"),/inválido/);
+ assert.equal(privatePrintUrl("https://sandbox.melhorenvio.com.br/label"),"https://sandbox.melhorenvio.com.br/label");
+ const base={shop:order.store_id,orderId:order.id};
+ assert.equal(shipmentRequest.safeParse({...base,action:"buy",expectedPriceCents:1}).success,true);
+ assert.equal(shipmentRequest.safeParse({...base,action:"buy",expectedPriceCents:-1}).success,false);
+ assert.equal(shipmentRequest.safeParse({...base,action:"create",sender:{},recipientDocument:"1",invoiceKey:"1"}).success,false);
+});
+
+test("Rateio de desconto preserva quantidades e total de centavos",async()=>{
+ const {discountedLines}=await import("../src/lib/discount-allocation.ts");
+ const lines=[{variant:"a",quantity:3,price_cents:301},{variant:"b",quantity:2,price_cents:1299}];
+ const net=discountedLines(lines,777);
+ assert.equal(net.reduce((sum,line)=>sum+line.quantity*line.price_cents,0),2724);
+ assert.equal(net.filter(line=>line.variant==="a").reduce((sum,line)=>sum+line.quantity,0),3);
+ assert.equal(net.filter(line=>line.variant==="b").reduce((sum,line)=>sum+line.quantity,0),2);
+ assert.throws(()=>discountedLines(lines,3501),/Desconto inválido/);
+});

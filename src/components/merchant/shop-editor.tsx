@@ -1,3 +1,5 @@
+import { Purchases } from "../../features/purchases/index";
+import { Marketing } from "../../features/marketing/index";
 import { userErrorMessage } from "../../lib/user-errors";
 import { AIWorkspace } from "../../features/merchant-ai/workspace";
 import { getThemeId } from "../../features/storefront/config/defaults";
@@ -19,7 +21,9 @@ import { Inventory } from "./inventory";
 import { Categories } from "./categories";
 import { CatalogImport } from "./catalog-import";
 import type { Category, MerchantProduct } from "./types";
-import { MerchantSettings } from "./settings";
+import { MerchantSettings, SalesSettings } from "./settings";
+import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
+import { MerchantShipping } from "../../features/storefront-checkout/merchant-shipping";
 import { OnboardingFinish } from "./onboarding-finish";
 
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
@@ -44,6 +48,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const [dataReady, setDataReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [status, setStatus] = useState("");
+  const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
     const [p, o, c] = await Promise.all([db.from("products").select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,sku,barcode,variants(id,label,stock,price_cents,photo,attributes,sku)").eq("store_id", store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id)]);
@@ -144,11 +149,20 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     </>}
     {panelOpen && section === "categorias" &&
       <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={setStatus} />}
+    {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
+    {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
+    {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}
+    {panelOpen && section === "loja-config" && <SalesSettings catalog={catalog} mode="storefront" update={updateTheme} publish={publish} saving={savingStep}/>}
+    {panelOpen && section === "loja-integracoes" && (salesMode==="storefront"?<MerchantIntegrations db={db} storeId={store.id}/>:<ModeNotice/>)}
+    {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={updateTheme}/>:<ModeNotice/>)}
+    {panelOpen && section === "contas-pagar" && <CatalogFinance db={db} shop={store.id}/>}
     {panelOpen && section === "importar" && <CatalogImport db={db} shop={store.id} refresh={refresh} />}
     {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
-    {panelOpen && section === "pedidos" &&
-      <Orders db={db} shop={store.id} orders={orders} loading={!dataReady} refresh={refresh} notify={setStatus} />}
+    {panelOpen && (section === "pedidos" || section === "catalogo-pedidos" || section === "loja-pedidos") &&
+      <Orders key={section} db={db} shop={store.id} orders={section==="catalogo-pedidos"?orders.filter(o=>o.channel==="whatsapp"):section==="loja-pedidos"?orders.filter(o=>o.channel==="online"):orders} loading={!dataReady} refresh={refresh} notify={setStatus} />}
   </>;
 }
+
+function ModeNotice(){return <section className="vt-surface" style={{padding:20}}><h2>Recurso da loja virtual</h2><p>Seu plano atual é Catálogo. Para usar checkout online e frete integrado, consulte o suporte sobre a mudança de modalidade. Nenhum dado do catálogo será alterado aqui.</p><a href="/checkout">Consultar meu plano</a></section>;}

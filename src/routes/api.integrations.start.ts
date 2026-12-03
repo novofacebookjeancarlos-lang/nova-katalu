@@ -1,3 +1,5 @@
+import {verifyConnection} from "../features/commerce/connection-check.server";
+import {providerEnvironment} from "../features/commerce/oauth-providers.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { commerceProviders, randomState, seal, stateDigest } from "../features/commerce/oauth-crypto.server";
@@ -24,7 +26,15 @@ export const Route = createFileRoute("/api/integrations/start")({
       .eq("sales_mode", "storefront").is("suspended_at", null).maybeSingle();
     if (error || !store) return reply(403, "Loja virtual indisponível nesta conta.");
 
+    if(body.action!==undefined && body.action!=="check")return reply(400,"Operação inválida.");
     try {
+      if(body.action==="check"){
+        const {data:connection,error:connectionError}=await db.from("commerce_connections").select("provider_user_id,environment").eq("store_id",store.id).eq("provider",provider).maybeSingle();
+        if(connectionError||!connection||!connection.provider_user_id)return reply(409,"Conecte sua conta primeiro.");
+        if(connection.environment!==providerEnvironment(provider))return reply(409,"Conta em outro ambiente. Reconecte o serviço.");
+        const checked=await verifyConnection(store.id,provider,connection.provider_user_id);
+        return Response.json({connected:true,...checked},{headers:{"Cache-Control":"no-store"}});
+      }
       const state = randomState();
       const nonce = randomState();
       const verifier = randomState();
@@ -47,7 +57,7 @@ export const Route = createFileRoute("/api/integrations/start")({
         headers: { "Cache-Control": "no-store", "Set-Cookie": cookie },
       });
     } catch {
-      return reply(503, "Conexão temporariamente indisponível.");
+      return reply(503, body.action==="check"?"Não foi possível confirmar a conexão. Confira a autorização e tente novamente.":"Conexão temporariamente indisponível.");
     }
   } } },
 });
