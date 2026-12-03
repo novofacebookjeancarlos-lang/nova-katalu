@@ -1,0 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+
+const a = "20000000-0000-4000-8000-000000000001";
+const b = "20000000-0000-4000-8000-000000000002";
+const owner = "10000000-0000-4000-8000-000000000001";
+const other = "10000000-0000-4000-8000-000000000002";
+
+async function setup(db) {
+  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+    create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]);
+    create table storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated;
+    create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,created_at timestamptz);
+    create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id));
+    create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+    create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $$;
+    grant usage on schema auth to authenticated; grant execute on function auth.uid(),auth.jwt() to authenticated;
+    insert into auth.users(id,email) values ('${owner}','a@example.invalid'),('${other}','b@example.invalid');`);
+  for (const file of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort())
+    await db.exec(await readFile("supabase/migrations/" + file,"utf8"));
+  await db.query("insert into stores(id,owner_id,slug,onboarding_step) values($1,$2,'loja-a',6),($3,$4,'loja-b',6)",[a,owner,b,other]);
+  await db.query("select ensure_plan_contract($1,500)",[a]);
+  await db.query("select ensure_plan_contract($1,999)",[a]);
+  await db.query("select ensure_plan_contract($1,500)",[b]);
+  await db.query(`update subscriptions set provider_id='sub_plan_a',customer_ref='cus_a',provider_environment='production'
+    where store_id=$1 and kind='plan'`,[a]);
+  await db.query(`update subscriptions set provider_id='sub_plan_b',customer_ref='cus_b',provider_environment='production'
+    where store_id=$1 and kind='plan'`,[b]);
+}
+
+
+
+
+
+
+
+test("checkout único: cortesia, upgrade, vencimento, preço congelado e pagamento no ledger",async()=>{
+ const db=new PGlite();
+ try{
+  await setup(db);
+  await db.exec(await readFile("docs/personalized-unified-operational.proposed.sql","utf8"));
+  const terms={kind:"plan",price_table_version:"personalized-2026-12-03-v2",sales_mode:"catalog",max_products:50,max_photos_per_product:5,base_cents:1490,product_cents:0,photo_cents:0,rounding_cents:0,monthly_cents:1490};
+  const start=(q=terms)=>db.query("select start_personalized_trial($1,$2,$3::jsonb) result",[a,owner,JSON.stringify(q)]);
+  await db.exec("update auth.users set email_confirmed_at=now(),created_at=now();update personalized_trial_campaign set enabled=true,eligible_from=now()-interval '1 day'");
+  await assert.rejects(start(),/Contrato anterior/);
+  await db.query("update subscriptions set provider_id=null,customer_ref=null where store_id=$1",[a]);
+  const tr=(await start()).rows[0].result;
+  assert.equal(Date.parse(tr.endsAt)-Date.parse(tr.startedAt),30*86400000);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,true);
+  assert.equal((await db.query("select count(*)::int n from billing_charges")).rows[0].n,0);
+  const higher={...terms,max_products:150,product_cents:300,monthly_cents:1790};
+  const upgrade=q=>db.query("select upgrade_personalized_trial($1,$2,$3::jsonb) result",[a,owner,JSON.stringify(q)]);
+  assert.equal((await upgrade(higher)).rows[0].result.endsAt,tr.endsAt);
+  await assert.rejects(upgrade(terms),/Somente upgrade/);
+  await db.exec("update personalized_trial_campaign set enabled=false");
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,true);
+  await db.query("update personalized_trials set started_at=now()-interval '721 hours',ends_at=now()-interval '1 hour',first_due_on=((now()-interval '1 hour') at time zone 'America/Sao_Paulo')::date where store_id=$1",[a]);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
+  await assert.rejects(db.query("select prepare_personalized_trial_conversion($1,$2,1490)",[a,owner]),/divergente/);
+  await db.query("select prepare_personalized_trial_conversion($1,$2,1790)",[a,owner]);
+  await db.query("update subscriptions set provider_id='sub_unified',customer_ref='cus_a' where store_id=$1",[a]);
+  const settle=amount=>db.query("select apply_billing_snapshot('evt_unified','sub_unified','pay_unified',$1,(now() at time zone 'America/Sao_Paulo')::date,'paid',now()) ok",[amount]);
+  assert.equal((await settle(1490)).rows[0].ok,false);
+  assert.equal((await settle(1790)).rows[0].ok,true);
+  assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,true);
+  assert.equal((await db.query("select count(*)::int n from billing_charges where personalized_terms_id is not null")).rows[0].n,1);
+  assert.equal((await db.query("select monthly_cents from subscriptions where store_id=$1",[b])).rows[0].monthly_cents,500);
+ }finally{await db.close()}
+});
