@@ -111,7 +111,7 @@ revoke all on function personalized_private.check_catalog_write() from public,an
 
 -- Contador incremental, protegido pelo lock anterior. Rollback de limite reverte o delta.
 create function personalized_private.adjust_product_count() returns trigger
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare shop uuid:=case when tg_op='DELETE' then old.store_id else new.store_id end;
 begin
   if exists(select 1 from personalized_private.enforced_stores e where e.store_id=shop) then
@@ -120,7 +120,7 @@ begin
     if not found then raise exception 'Consumo não conciliado'; end if;
   end if;
   return null;
-end $;
+end $$;
 revoke all on function personalized_private.adjust_product_count() from public,anon,authenticated,service_role;
 create trigger personalized_product_delta after insert or delete on public.products
   for each row execute function personalized_private.adjust_product_count();
