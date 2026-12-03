@@ -1,3 +1,4 @@
+import type { AddVariants } from "../../shared/multi-variant";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Heart, Menu, Search, ShoppingBag } from "lucide-react";
 import { useState, type CSSProperties } from "react";
@@ -12,14 +13,14 @@ import "./segments.css";
 import { FashionCollections } from "./fashion-collections";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import { getBanners } from "../../config/banners";
-type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onOpenBag?:()=>void;cartCount?:number;preview?:boolean};
+type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onAddMany?:AddVariants;onOpenBag?:()=>void;cartCount?:number;preview?:boolean};
 const presets:Record<Segment,{search:string;title:string;categoryTitle:string}> = {
   geral:{search:"O que você está procurando?",title:"Escolhas para você",categoryTitle:"Compre por departamento"},
   colecoes:{search:"Buscar peças e coleções",title:"Descubra a coleção",categoryTitle:"Explore as coleções"},
   sneakers:{search:"Busque seu próximo tênis",title:"Tênis em destaque",categoryTitle:"Encontre seu estilo"},
   rituais:{search:"Qual produto você procura?",title:"Seus próximos favoritos",categoryTitle:"Encontre seu ritual"},
 };
-export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount=0,preview}:Props){
+export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview}:Props){
   const navigate=useNavigate();
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState("");
@@ -88,7 +89,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
     </div></nav>}
     {notice&&<p className="seg-notice" role="status">{notice} <button type="button" onClick={()=>setNotice("")}>Fechar</button></p>}
     {currentId?<div className="seg-content">{segment==="colecoes"&&selected?<nav className="fashion-breadcrumb" aria-label="Localização do produto">{preview?<button type="button" onClick={()=>setPreviewProduct(undefined)}>Início</button>:<Link to="/loja/$slug" params={{slug}}>Início</Link>}{selected.category&&<><span aria-hidden="true">›</span><button type="button" onClick={()=>chooseCategory(selected.category||"")}>{selected.category}</button></>}<span aria-hidden="true">›</span><strong>{selected.name}</strong></nav>:<Back slug={slug} preview={preview} goBack={()=>setPreviewProduct(undefined)}/>}
-      {selected?<SegmentDetail key={selected.id} slug={slug} product={selected} settings={pricing} footer={settings?.footer} segment={segment} demo={demo} onAdd={add} phone={phone} favorite={favorites.includes(selected.id)} toggleFavorite={()=>toggle(selected.id)} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
+      {selected?<SegmentDetail key={selected.id} slug={slug} product={selected} settings={pricing} footer={settings?.footer} segment={segment} demo={demo} onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} favorite={favorites.includes(selected.id)} toggleFavorite={()=>toggle(selected.id)} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
       {selected&&model.showRelated&&model.products.some(p=>p.id!==selected.id&&p.category===selected.category)&&<section className="seg-listing"><div className="seg-list-head"><h2>Você também pode gostar</h2></div><div className="seg-grid">{model.products.filter(p=>p.id!==selected.id&&p.category===selected.category).slice(0,4).map(card)}</div></section>}
     </div>:<>{order.map(id=><div key={id}>{sections[id]}</div>)}{browsing&&!order.includes("products")&&listing}</>}
   </section>;

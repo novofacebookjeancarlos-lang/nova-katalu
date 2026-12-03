@@ -1,3 +1,4 @@
+import type { AddVariants } from "../../shared/multi-variant";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Search, ShoppingBag } from "lucide-react";
 import { useState, type CSSProperties } from "react";
@@ -14,8 +15,8 @@ import { ClassicProductCard } from "./card";
 import { buildStorefrontShelves } from "./merchandising";
 import "./classico.css";
 
-export function ClassicStorefront({ catalog, productId, onAdd, onOpenBag, cartCount = 0, preview }: {
-  catalog: Catalog; productId?: string; onAdd?: AddProduct; onOpenBag?: () => void; cartCount?: number; preview?: boolean;
+export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpenBag, cartCount = 0, preview }: {
+  catalog: Catalog; productId?: string; onAdd?: AddProduct; onAddMany?:AddVariants; onOpenBag?: () => void; cartCount?: number; preview?: boolean;
 }) {
   const navigate = useNavigate();
   const [demoNotice, setDemoNotice] = useState("");
@@ -98,7 +99,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onOpenBag, cartCo
     {current ? <main className="atelier-main">
       <Back slug={slug} preview={preview} goBack={() => setPreviewProduct(undefined)} />
       {selected ? <><SegmentDetail key={selected.id} product={selected} slug={slug} segment="geral" demo={catalog.id === "demo"} settings={pricing}
-        onAdd={add} phone={phone} footer={settings?.footer} />
+        onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} footer={settings?.footer} />
         {model.showRelated && selected.category && grid(products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, model.columns))}
       </> : <h1>Produto indisponível</h1>}
     </main> : <>

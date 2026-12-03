@@ -1,3 +1,5 @@
+import { MultiVariantPicker } from "../../shared/multi-variant-picker";
+import type { AddVariants } from "../../shared/multi-variant";
 import {selectedFeedVariant} from "../../../google-feed/feed-format";
 import { ProductPhotoContent, ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../../../lib/product-photo";
@@ -18,7 +20,7 @@ import { productInquiry } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
 
 export type Segment = "geral" | "colecoes" | "sneakers" | "rituais";
-export type ItemProps = { product: Product; settings?: StorefrontSettings; segment: Segment; demo: boolean; onAdd?: AddProduct; phone?: string; onDemoContact?: () => void };
+export type ItemProps = { product: Product; settings?: StorefrontSettings; segment: Segment; demo: boolean; onAdd?: AddProduct; onAddMany?:AddVariants; phone?: string; onDemoContact?: () => void };
 export const segmentLabels: Record<Segment,string> = {geral:"Opções",colecoes:"Tamanho e cor",sneakers:"Numeração",rituais:"Volume ou tonalidade"};
 const original = (product: Product) => product.sale_price_cents ?? product.price_cents;
 export function getDisplayPrice(product: Product) {
@@ -82,7 +84,7 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
     </div>
   </article>;
 }
-export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoContact,favorite=false,toggleFavorite,footer,slug}:ItemProps & {slug:string;favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
+export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,phone,onDemoContact,favorite=false,toggleFavorite,footer,slug}:ItemProps & {slug:string;favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
   const reduce=useReducedMotion();
   const requested=useRouterState({select:s=>s.location.searchStr});
   const [id,setId]=useState(()=>selectedFeedVariant(requested,product.variants) ?? (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
@@ -136,6 +138,7 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,phone,onDemoC
         {fashion && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
         <RippleButton className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
       {fashion && !onAdd && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
+      <MultiVariantPicker product={product} onAddMany={onAddMany} showPrice={!!settings} phone={phone} slug={slug}/>
       <Contact product={product} phone={phone} slug={slug} variant={variant} quantity={quantity} showPrice={!!settings} onDemoContact={onDemoContact}/>
       <p className="seg-stock" role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
       <ProductInformation product={product} variant={variant} footer={footer}/>

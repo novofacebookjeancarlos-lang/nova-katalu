@@ -665,6 +665,18 @@ async function ready() {
           await dialog.waitFor();
           await page.screenshot({path: `${folder}/${slug}-sacola-${width}.png`});
           await dialog.getByRole("button", { name: "Fechar sacola" }).click();
+          const picker=store.locator(".mv-picker");
+          if(await picker.count()){
+            await picker.getByRole("button",{name:"Selecionar várias variações"}).click();
+            const inputs=picker.locator("input:not(:disabled)");
+            if(await inputs.count()>=2){
+              await inputs.nth(0).fill("1");await inputs.nth(1).fill("2");
+              await picker.getByRole("button",{name:"Adicionar selecionados à sacola"}).click();
+              await dialog.waitFor();
+              assert.ok(await dialog.locator(".vs-bag-items li").count()>=2);
+              await dialog.getByRole("button",{name:"Fechar sacola"}).click();
+            }
+          }
         }
 
       }

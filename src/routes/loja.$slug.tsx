@@ -7,6 +7,7 @@ import { ShoppingBag } from "../features/storefront/shared/bag";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
 import { type Catalog } from "../lib/catalog";
+import { appendVariants,type VariantSelection } from "../features/storefront/shared/multi-variant";
 import { purchaseCapabilities } from "../features/storefront/config/capabilities";
 import { publicDb } from "../lib/supabase";
 
@@ -113,20 +114,17 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     setWhatsapp("");
     setMessage("");
   }
+  function addVariants(selection:VariantSelection){
+    if(busy)return false;
+    const result=appendVariants(catalog.products,cart,selection);
+    if(!result.ok){openBag();setMessage(result.message);return false;}
+    setCart(result.cart);setRequestKey(undefined);setWhatsapp("");
+    openBag();setMessage("Produtos selecionados adicionados à sacola.");return true;
+  }
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={catalog} productId={product}
-    onOpenBag={canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)} onAdd={canOrder ? (id, quantity = 1) => {
-      if (busy) return;
-      const stock = catalog.products.flatMap(item => item.variants).find(variant => variant.id === id)?.stock ?? 0;
-      if ((cart[id] ?? 0) + quantity > stock) {
-        openBag();
-        setMessage(`Limite de estoque: ${stock} unidades.`);
-        return;
-      }
-      changeQuantity(id, (cart[id] ?? 0) + quantity);
-      openBag();
-      setMessage("Produto adicionado à sacola.");
-      setRequestKey(undefined);
-    } : undefined} /><Outlet />
+    onOpenBag={canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
+    onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
+    onAddMany={canOrder?addVariants:undefined} /><Outlet />
     {canOrder && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} />}
   </main>;
 }

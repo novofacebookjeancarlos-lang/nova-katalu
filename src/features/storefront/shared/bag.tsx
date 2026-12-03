@@ -47,11 +47,11 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
           {variant.label !== "Padrão" && <span>{variant.label}</span>}
           {showPrice && <span className="vs-bag-unit">{money(unit)} / unidade</span>}
           <div className="vs-bag-item-controls">
-            <div className="vs-bag-stepper" role="group" aria-label={`Quantidade de ${product.name}`}>
+            <div className="vs-bag-stepper" role="group" aria-label={`Quantidade de ${product.name}${variant.label==="Padrão"?"":" — "+variant.label}`}>
               <button type="button" aria-label={`Diminuir quantidade de ${product.name}`} disabled={busy || quantity <= 1}
                 onClick={() => change(variant.id, quantity - 1)}><Minus size={15} aria-hidden="true" /></button>
               <span aria-live="polite">{quantity}</span>
-              <button type="button" aria-label={`Aumentar quantidade de ${product.name}`} disabled={busy || quantity >= variant.stock}
+              <button type="button" aria-label={`Aumentar quantidade de ${product.name}`} disabled={busy || quantity >= Math.min(999,variant.stock)}
                 onClick={() => change(variant.id, quantity + 1)}><Plus size={15} aria-hidden="true" /></button>
             </div>
             <button type="button" className="vs-bag-remove" disabled={busy}

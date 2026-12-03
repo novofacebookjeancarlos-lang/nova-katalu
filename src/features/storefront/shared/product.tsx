@@ -1,3 +1,5 @@
+import { MultiVariantPicker } from "./multi-variant-picker";
+import type { AddVariants } from "./multi-variant";
 import { ProductPhotoContent, ProductThumbnail } from "../../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../../lib/product-photo";
 import { BrandIcon } from "./store-footer";
@@ -60,8 +62,8 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
   </article>;
 }
 
-export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, compose, fitness }: {
-  product: Product; fitness?: boolean; optionLabel?: string; onAdd?: AddProduct; phone?: string; pricing?: StorefrontSettings;
+export function ProductDetail({ product, onAdd, onAddMany, phone, pricing, optionLabel, compose, fitness }: {
+  product: Product; fitness?: boolean; optionLabel?: string; onAdd?: AddProduct; onAddMany?:AddVariants; phone?: string; pricing?: StorefrontSettings;
   compose: (slots: DetailSlots) => React.ReactNode;
 }) {
   const [choice, setChoice] = useState(() => (product.variants.find(item => item.stock > 0) ?? product.variants[0])?.id ?? "");
@@ -121,6 +123,7 @@ export function ProductDetail({ product, onAdd, phone, pricing, optionLabel, com
         <ShoppingBag size={18} aria-hidden="true" /> {max ? "Adicionar ao carrinho" : "Indisponível"}
       </button>
     </div>}
+    <MultiVariantPicker product={product} onAddMany={onAddMany} showPrice={!!pricing}/>
     {contact && <a className="vs-secondary vs-whatsapp-action" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Falar com a loja</a>}
   </div>;
   return <article className="vs-detail">{compose({ gallery, heading, purchase, description, specs })}</article>;

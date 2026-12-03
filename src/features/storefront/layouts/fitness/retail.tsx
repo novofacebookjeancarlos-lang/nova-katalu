@@ -1,3 +1,5 @@
+import { MultiVariantPicker } from "../../shared/multi-variant-picker";
+import type { AddVariants } from "../../shared/multi-variant";
 import {selectedFeedVariant} from "../../../google-feed/feed-format";
 import { ProductPhotoContent, ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../../../lib/product-photo";
@@ -19,8 +21,8 @@ import "./retail.css";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import { getBanners } from "../../config/banners";
 
-type Props = { catalog: Catalog; productId?: string; onAdd?: AddProduct; onOpenBag?: () => void; cartCount?: number; preview?: boolean };
-type ItemProps = { product: Product; pricing?: StorefrontSettings; demo: boolean; onAdd?: AddProduct; phone?: string };
+type Props = { catalog: Catalog; productId?: string; onAdd?: AddProduct; onAddMany?:AddVariants; onOpenBag?: () => void; cartCount?: number; preview?: boolean };
+type ItemProps = { product: Product; pricing?: StorefrontSettings; demo: boolean; onAdd?: AddProduct; onAddMany?:AddVariants; phone?: string };
 function Photo({ src, alt, eager, children }: { src?: string | null; alt: string; eager?: boolean; children?:ReactNode }) {
   return <span className="fit-image-frame"><ProductPhotoContent src={src} alt={alt} eager={eager} fallbackSize={38} />{children}</span>;
 }
@@ -81,7 +83,7 @@ function RetailCard({ product, pricing, demo, onAdd, phone, slug, preview, open,
   </article>;
 }
 
-function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: ItemProps & {footer?:FooterSettings;slug:string}) {
+function RetailDetail({ product, pricing, demo, onAdd, onAddMany, phone, footer, slug }: ItemProps & {footer?:FooterSettings;slug:string}) {
   const reduce=useReducedMotion();
   const requested=useRouterState({select:s=>s.location.searchStr});
   const [choice, setChoice] = useState(() => selectedFeedVariant(requested,product.variants) ?? (product.variants.find(v => v.stock > 0) ?? product.variants[0])?.id);
@@ -113,6 +115,7 @@ function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: It
         </div>
         <RippleButton type="button" className="fit-buy" onClick={() => variant && onAdd(variant.id,quantity)}>{label} <ShoppingCart size={24}/></RippleButton>
       </>}
+      <MultiVariantPicker product={product} onAddMany={onAddMany} showPrice={!!pricing} phone={phone} slug={slug}/>
       {contact && <a className="fit-contact" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a>}
       <p className="fit-stock" role="status">{stock > 0 ? <><CheckCircle size={20}/><b>EM ESTOQUE.</b></> : <b>ESGOTADO.</b>}</p>
       <ProductInformation product={product} variant={variant} footer={footer}/>
@@ -120,7 +123,7 @@ function RetailDetail({ product, pricing, demo, onAdd, phone, footer, slug }: It
   </article>;
 }
 
-export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpenBag, cartCount = 0 }: Props) {
+export function SupplementStorefront({ catalog, productId, preview, onAdd, onAddMany, onOpenBag, cartCount = 0 }: Props) {
   const [query,setQuery] = useState("");
   const [category,setCategory] = useState("");
   const [previewProduct,setPreviewProduct] = useState<string>();
@@ -163,7 +166,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onOpe
     <div className="fit-content" id="produtos">
       {currentId ? <>
         {preview ? <button type="button" className="fit-back" onClick={() => setPreviewProduct(undefined)}><ArrowLeft size={16}/> Voltar à vitrine</button> : <Link className="fit-back" to="/loja/$slug" params={{slug}}><ArrowLeft size={16}/> Voltar à vitrine</Link>}
-        {selected ? <RetailDetail key={selected.id} slug={slug} product={selected} pricing={pricing} footer={settings?.footer} demo={demo} phone={phone} onAdd={canAdd}/> : <h1>Produto indisponível</h1>}
+        {selected ? <RetailDetail key={selected.id} slug={slug} product={selected} pricing={pricing} footer={settings?.footer} demo={demo} phone={phone} onAdd={canAdd} onAddMany={canAdd?onAddMany:undefined}/> : <h1>Produto indisponível</h1>}
         {selected && model.showRelated && <><div className="fit-section-title"><h2>Você também pode gostar</h2></div><div className="fit-grid">{model.products.filter(p => p.id !== selected.id && p.category === selected.category).slice(0,4).map(card)}</div></>}
       </> : (sectionEnabled("products") || browsing) && <>
         <div className="fit-section-title"><h2>{onlyFavorites ? "Favoritos" : category || "Produtos"}</h2><small role="status">{results.length} produtos</small></div>
