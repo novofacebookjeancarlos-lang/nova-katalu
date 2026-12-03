@@ -13,6 +13,8 @@ function Cookies() {
       <dt>Cookies de conexão de integrações</dt><dd>Ao conectar um serviço compatível, um cookie temporário vincula o retorno à tentativa iniciada no painel.</dd>
       <dt>Preferências e rascunhos</dt><dd>O painel pode lembrar o estado do menu, uma seleção de plano e rascunhos de produto. Rascunhos em armazenamento de sessão normalmente duram enquanto a aba permanece aberta.</dd>
     </dl>
+    <h2>Medição de desempenho</h2>
+    <p>A Cloudflare carrega o Web Analytics para medir o desempenho das páginas. Segundo a documentação do fornecedor, essa medição não usa cookies para rastrear visitantes e não coleta dados pessoais. Consulte a <a href="https://developers.cloudflare.com/web-analytics/about/">documentação do Cloudflare Web Analytics</a>.</p>
     <h2>Controle no navegador</h2>
     <p>Nas páginas da plataforma, o código atual usa essas tecnologias para operação e preferências solicitadas. Você pode remover dados armazenados pelas configurações do navegador. Isso pode encerrar sua sessão ou remover rascunhos e preferências locais.</p>
     <p>Para entender outros tratamentos de dados, consulte a <a href="/privacidade">Política de Privacidade</a>.</p>
