@@ -351,9 +351,12 @@ async function ready() {
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
       const productFilters = page.locator(".vt-filter-strip");
-      const filterBoxes = await Promise.all((await productFilters.locator("input, select").all()).map(field => field.boundingBox()));
+      // Measure all controls in one layout frame: the shell has a 440ms entrance animation.
+      const filterBoxes = await productFilters.locator("input, select").evaluateAll(fields =>
+        fields.map(field => { const {x,y,width,height}=field.getBoundingClientRect(); return {x,y,width,height}; })
+      );
       if (width >= 1024) {
-        assert.ok(filterBoxes.every(box => Math.abs(box.y - filterBoxes[0].y) < 2), "Filtros de produto desalinhados");
+        assert.ok(filterBoxes.every(box => Math.abs(box.y - filterBoxes[0].y) < 2), "Filtros de produto desalinhados em "+width+"px: "+JSON.stringify(filterBoxes));
       } else if (width === 390) {
         assert.ok(filterBoxes.every((box, index) => !index || box.y >= filterBoxes[index - 1].y + filterBoxes[index - 1].height));
       }

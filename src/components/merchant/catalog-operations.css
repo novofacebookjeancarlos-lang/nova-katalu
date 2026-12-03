@@ -18,8 +18,8 @@
 .vt-filter-strip label,.vt-entry-fields label { min-width:0; }
 .vt-filter-strip label { display:grid; gap:6px; margin:0; }
 .vt-entry-fields :is(input:not([type=checkbox]),select,textarea) { margin-top:.35rem; width:100%; }
-.merchant-content .vt-filter-strip :is(input,select) { width:100%; min-height:46px; margin:0; }
-.vt-search { display:block; position:relative; min-width:0; }
+.merchant-content .vt-filter-strip :is(input,select) { display:block; box-sizing:border-box; width:100%; height:46px; min-height:46px; margin:0; }
+.vt-search { display:block; position:relative; min-width:0; height:46px; }
 .vt-search svg { position:absolute; width:17px; top:50%; transform:translateY(-50%); left:.75rem; pointer-events:none; color:var(--vt-catalog-muted); }
 .merchant-content .vt-filter-strip .vt-search input { padding-inline-start:2.25rem; }
 .vt-table-scroll { overflow-x:auto; }
