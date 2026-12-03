@@ -60,8 +60,10 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
       const src=model.products.find(p=>p.category===name&&p.photos.length)?.photos[0];
       return <button key={name} type="button" aria-label={"Ver categoria "+name} onClick={()=>chooseCategory(name)}>{src&&<img src={src} alt="" loading="lazy"/>}<span>{name}<ArrowRight size={16}/></span></button>;
     })}</div></section>);
-  const banner=enabled("banner")&&!browsing&&<section className="seg-banner" data-store-banner>
-    {Array.isArray(theme.banners) && getBanners(theme).length ? <BannerCarousel urls={getBanners(theme)} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><img src={theme.banner} alt={theme.headline||theme.name} fetchPriority="high"/></a>:<div className="seg-banner-fallback"><h1>{theme.headline||theme.name}</h1>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
+  const bannerImages=getBanners(theme);
+  const showBanner=enabled("banner")&&!browsing;
+  const banner=showBanner&&<section className="seg-banner" data-store-banner>
+    {Array.isArray(theme.banners) && bannerImages.length ? <BannerCarousel urls={bannerImages} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><img src={theme.banner} alt={theme.headline||theme.name} fetchPriority="high"/></a>:<div className="seg-banner-fallback"><h1>{theme.headline||theme.name}</h1>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
   </section>;
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
     <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||preset.title}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
@@ -79,13 +81,14 @@ export function SegmentedStorefront({catalog,productId,onAdd,onOpenBag,cartCount
       <div className="seg-header-actions">
         {(!currentId||segment==="colecoes")&&<button type="button" aria-pressed={onlyFavorites} aria-label="Favoritos" onClick={()=>{setOnlyFavorites(v=>!v);setCategory("");setSize("");setQuery("");backToListing();}}><Heart size={23}/><span>Favoritos</span></button>}
         {contact&&<a href={contact} aria-label="Contato da loja" target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/><span>Contato</span></a>}
-        {model.purchase.showBag&&onOpenBag&&<button type="button" aria-label={"Sacola, "+cartCount+" itens"} onClick={onOpenBag}><ShoppingBag size={25}/><span>Sacola</span><b className="seg-count">{cartCount}</b></button>}
+        {model.purchase.showBag&&onOpenBag&&<button type="button" onClick={onOpenBag}><ShoppingBag size={25}/><span className="seg-bag-label">Sacola</span><b className="seg-count" aria-hidden="true">{cartCount}</b><span className="seg-bag-label sr-only">{cartCount===1?"1 item":cartCount+" itens"}</span></button>}
       </div></div>
     </header>
     {(!currentId||segment==="colecoes")&&enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&<nav className="seg-nav" aria-label="Categorias"><div>
       <button type="button" aria-pressed={!category&&!onlyFavorites} onClick={()=>chooseCategory("")}>{segment==="geral"&&<Menu size={20}/>} Todos</button>{links}
     </div></nav>}
     {notice&&<p className="seg-notice" role="status">{notice} <button type="button" onClick={()=>setNotice("")}>Fechar</button></p>}
+    {!preview&&!currentId&&(!showBanner||bannerImages.length>0||theme.banner)&&<h1 className="sr-only">{theme.name}</h1>}
     {currentId?<div className="seg-content">{segment==="colecoes"&&selected?<nav className="fashion-breadcrumb" aria-label="Localização do produto">{preview?<button type="button" onClick={()=>setPreviewProduct(undefined)}>Início</button>:<Link to="/loja/$slug" params={{slug}}>Início</Link>}{selected.category&&<><span aria-hidden="true">›</span><button type="button" onClick={()=>chooseCategory(selected.category||"")}>{selected.category}</button></>}<span aria-hidden="true">›</span><strong>{selected.name}</strong></nav>:<Back slug={slug} preview={preview} goBack={()=>setPreviewProduct(undefined)}/>}
       {selected?<SegmentDetail key={selected.id} slug={slug} product={selected} settings={pricing} footer={settings?.footer} segment={segment} demo={demo} onAdd={add} phone={phone} favorite={favorites.includes(selected.id)} toggleFavorite={()=>toggle(selected.id)} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
       {selected&&model.showRelated&&model.products.some(p=>p.id!==selected.id&&p.category===selected.category)&&<section className="seg-listing"><div className="seg-list-head"><h2>Você também pode gostar</h2></div><div className="seg-grid">{model.products.filter(p=>p.id!==selected.id&&p.category===selected.category).slice(0,4).map(card)}</div></section>}
