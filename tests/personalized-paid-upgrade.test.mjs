@@ -42,7 +42,6 @@ test("upgrade pago reutiliza assinatura, mantém histórico e muda limites só n
  const db=new PGlite();
  try{
   await setup(db);
-  await db.exec(await readFile("docs/personalized-paid-upgrade.proposed.sql","utf8"));
   const quote={kind:"plan",price_table_version:"personalized-2026-12-03-v2",sales_mode:"catalog",max_products:150,max_photos_per_product:5,base_cents:1490,product_cents:300,photo_cents:0,rounding_cents:0,monthly_cents:1790};
   const initial=await db.query("select apply_billing_snapshot('evt_old','sub_plan_a','pay_old',500,(now() at time zone 'America/Sao_Paulo')::date,'paid',now()) ok");
   assert.equal(initial.rows[0].ok,true);

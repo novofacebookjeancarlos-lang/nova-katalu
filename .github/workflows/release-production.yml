@@ -124,7 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_personalized_release_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
-          test "$marker" = '"personalized-unified-v1"'
+          test "$marker" = '"personalized-unified-v2"'
       - name: Conferir segredos preexistentes do Worker
         shell: bash
         run: |
@@ -163,5 +163,6 @@ jobs:
       - name: Testar página pública após deploy
         run: |
           curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 30 "$HEALTHCHECK_URL" -o /dev/null
+          curl --fail --silent --show-error --retry 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/billing/account?plans=1" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; if(JSON.parse(s).personalized!==true) process.exit(1);'
           # Falha se o Worker foi publicado sem a migração ou em modo de cobrança diferente do banco.
           curl --fail --silent --show-error --retry 3 --retry-delay 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/health" -o /dev/null
