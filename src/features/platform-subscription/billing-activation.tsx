@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { subscriptionAllowsAccess } from "./access-status";
+
 
 type AccessState = "checking" | "pending" | "active" | "failed";
 
@@ -20,11 +20,10 @@ export function BillingActivation({ db, slug, enabled }: {
         const { data: shop, error: shopError } = await db.from("stores")
           .select("id,suspended_at").eq("slug", slug).maybeSingle();
         if (shopError || !shop) throw new Error("Catálogo indisponível.");
-        const { data, error } = await db.from("subscriptions")
-          .select("status,paid_until").eq("store_id", shop.id).eq("kind","plan").maybeSingle();
+        const { data, error } = await db.rpc("merchant_paid_access", {shop:shop.id});
         if (error) throw error;
         if (!valid) return;
-        const active = !shop.suspended_at && subscriptionAllowsAccess(data);
+        const active = !shop.suspended_at && data===true;
         setState(active ? "active" : "pending");
         if (active) window.location.replace("/painel");
       } catch {
@@ -46,7 +45,7 @@ export function BillingActivation({ db, slug, enabled }: {
 
   if (!enabled || !slug) return null;
   return <div className="settings-billing-step" role="status" aria-live="polite">
-    {state === "active" ? "Pagamento confirmado. Abrindo seu painel…" :
+    {state === "active" ? "Acesso confirmado. Abrindo seu painel…" :
       state === "failed" ? "Não foi possível consultar a assinatura. Você pode conferir no painel." :
       state === "checking" ? "Consultando a situação do pagamento…" :
       "Aguardando confirmação do pagamento. Esta tela verifica a ativação automaticamente."}

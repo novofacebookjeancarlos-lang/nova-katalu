@@ -83,6 +83,7 @@ test("proposta de vídeo valida duração, vínculo e franquia contratada",async
   const db=new PGlite();
   try{
     await setup(db);
+    await db.exec("drop index if exists public.subscriptions_legacy_store_unique");
     await db.exec(await readFile("docs/personalized-plans-schema.proposed.sql","utf8"));
     const contract=(await db.query(`insert into subscriptions(store_id,kind,monthly_cents,customer_ref,first_due_on,billing_anchor_day,renewal_due_on)
       values($1,'video',1480,'cus_a',current_date,extract(day from current_date)::smallint,current_date) returning id`,[a])).rows[0].id;

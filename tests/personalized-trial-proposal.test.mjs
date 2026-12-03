@@ -40,7 +40,7 @@ test("cortesia limitada a novos clientes, 30 dias imutáveis, sem cobrança ou a
   const db=new PGlite();
   try{
     await setup(db);
-    for(const file of ["schema","invoice","coverage","checkout","trial"]){
+    for(const file of ["schema","invoice","coverage","checkout","usage","trial"]){
       const path=file==="schema"?"docs/personalized-plans-schema.proposed.sql":"docs/personalized-"+file+".proposed.sql";
       await db.exec(await readFile(path,"utf8"));
     }
@@ -61,11 +61,21 @@ test("cortesia limitada a novos clientes, 30 dias imutáveis, sem cobrança ou a
     await assert.rejects(start(a,owner,{...plan,max_products:150}),/outro plano/);
     await assert.rejects(start(b,other),/Vagas/);
     assert.equal(await access(),true);assert.equal(await access(b),false);
+    assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,true);
+    await db.query("insert into products(store_id,name,description,price_cents,photos) values($1,'Produto','',100,array['foto'])",[a]);
+    assert.equal((await db.query("select product_count from personalized_usage_counters where store_id=$1",[a])).rows[0].product_count,1);
+    const bigger={...plan,max_products:150,product_cents:300,monthly_cents:1790};
+    const upgrade=async(terms)=>(await db.query("select upgrade_personalized_trial($1,$2,$3::jsonb) result",[a,owner,JSON.stringify(terms)])).rows[0].result;
+    assert.equal((await upgrade(bigger)).endsAt,tr.endsAt);
+    assert.equal((await upgrade(bigger)).monthlyCents,1790);
+    await assert.rejects(upgrade(plan),/Somente upgrade/);
     assert.equal((await db.query("select count(*)::int n from billing_charges")).rows[0].n,0);
     assert.deepEqual((await db.query("select provider_id,paid_until,status from subscriptions where store_id=$1",[a])).rows[0],{provider_id:null,paid_until:null,status:"pending"});
     await db.exec("update personalized_trials set started_at=now()-interval '721 hours',ends_at=now()-interval '1 hour',first_due_on=((now()-interval '1 hour') at time zone 'America/Sao_Paulo')::date");
     assert.equal(await access(),false);
-    assert.equal((await start()).endsAt,(await db.query("select to_jsonb(ends_at) as t from personalized_trials where store_id=$1",[a])).rows[0].t);
+    assert.equal((await db.query("select store_access_allowed($1) allowed",[a])).rows[0].allowed,false);
+    await assert.rejects(db.query("insert into products(store_id,name,description,price_cents) values($1,'Novo','',100)",[a]),/sem cobertura/);
+    assert.equal((await start(a,owner,bigger)).endsAt,(await db.query("select to_jsonb(ends_at) as t from personalized_trials where store_id=$1",[a])).rows[0].t);
     await db.exec("set role authenticated");
     await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
     assert.equal((await db.query("select count(*)::int n from personalized_trials")).rows[0].n,0);

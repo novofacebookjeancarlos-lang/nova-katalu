@@ -69,6 +69,7 @@ begin
   update public.subscriptions set first_due_on=due,billing_anchor_day=extract(day from due)::smallint,renewal_due_on=due where id=chosen;
   insert into public.personalized_trials(store_id,actor_id,contract_id,terms_id,started_at,ends_at,first_due_on)
     values(shop,actor,chosen,t.id,start_time,end_time,due);
+  perform personalized_private.initialize_catalog_usage(shop,false);
   return jsonb_build_object('startedAt',start_time,'endsAt',end_time,'firstDueOn',due,'monthlyCents',t.monthly_cents);
 end $$;
 revoke all on function public.start_personalized_trial(uuid,uuid,jsonb) from public,anon,authenticated;
@@ -87,4 +88,87 @@ returns boolean language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.personalized_trial_access(uuid) from public,anon,authenticated;
 grant execute on function public.personalized_trial_access(uuid) to service_role;
+-- Mesmo predicado de acesso pago da fundação multi-contrato; acrescenta cortesia explícita.
+create or replace function public.store_access_allowed(shop uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select public.personalized_trial_access(shop) or exists(
+    select 1 from public.stores s
+    join public.subscriptions b on b.store_id=s.id and b.kind='plan'
+    join public.platform_billing_environment cfg on cfg.singleton=true
+    where s.id=shop and s.suspended_at is null
+      and b.status='active' and b.provider_id is not null
+      and b.provider_environment=cfg.environment
+      and b.paid_until >= (now() at time zone 'America/Sao_Paulo')::date
+      and exists(select 1 from public.billing_charges c
+        where c.entitlement_id=b.id and c.store_id=s.id and c.status='paid'
+        and ((c.due_on + interval '1 month')::date - 1)>=(now() at time zone 'America/Sao_Paulo')::date))
+$$;
+revoke all on function public.store_access_allowed(uuid) from public,anon,authenticated;
+grant execute on function public.store_access_allowed(uuid) to service_role;
+create or replace function personalized_private.current_limits(shop uuid)
+returns table(product_limit integer, photo_limit integer)
+language plpgsql volatile security definer set search_path='' as $$
+begin
+  if public.personalized_trial_access(shop) then
+    return query select t.max_products,t.max_photos_per_product from public.personalized_trials tr
+      join public.personalized_contract_terms t on t.id=tr.terms_id where tr.store_id=shop;
+    if found then return; end if;
+  end if;
+  return query
+    select t.max_products,t.max_photos_per_product
+    from public.subscriptions s
+    join public.personalized_contract_state st on st.contract_id=s.id and st.store_id=s.store_id
+    join public.personalized_contract_terms t on t.id=st.active_terms_id and t.contract_id=s.id and t.store_id=s.store_id
+    join public.stores store on store.id=s.store_id and store.suspended_at is null
+    join public.platform_billing_environment cfg on cfg.singleton=true and cfg.environment=s.provider_environment
+    where s.store_id=shop and s.kind='plan' and s.status in ('active','late')
+      and s.provider_id is not null and s.paid_until is not null
+      and (s.paid_until >= (now() at time zone 'America/Sao_Paulo')::date
+           or (s.status='late' and not s.cancel_at_period_end
+             and s.paid_until+5 >= (now() at time zone 'America/Sao_Paulo')::date));
+  if not found then raise exception 'Plano personalizado sem cobertura vigente' using errcode='P0001'; end if;
+end $$;
+
+revoke all on function personalized_private.current_limits(uuid) from public,anon,authenticated,service_role;
+
+create function public.upgrade_personalized_trial(shop uuid,actor uuid,quote jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare tr public.personalized_trials%rowtype; old_terms public.personalized_contract_terms%rowtype;
+  new_terms public.personalized_contract_terms%rowtype; s public.subscriptions%rowtype;
+begin
+  if shop is null or actor is null or jsonb_typeof(quote) is distinct from 'object'
+    or quote->>'kind' is distinct from 'plan' then raise exception 'Upgrade inválido'; end if;
+  perform personalized_private.lock_shop(shop);
+  select * into tr from public.personalized_trials x where x.store_id=shop and x.actor_id=actor for update;
+  if not found or not public.personalized_trial_access(shop) then raise exception 'Cortesia não está vigente'; end if;
+  select * into s from public.subscriptions x where x.id=tr.contract_id and x.store_id=shop for update;
+  if s.provider_environment<>'sandbox' or s.provider_id is not null or s.creating_since is not null
+    or s.customer_ref is not null or s.customer_creating_since is not null
+    or exists(select 1 from public.billing_charges x where x.entitlement_id=s.id)
+    then raise exception 'Alteração financeira requer conciliação'; end if;
+  select * into old_terms from public.personalized_contract_terms x where x.id=tr.terms_id;
+  if to_jsonb(old_terms) @> quote then return jsonb_build_object('endsAt',tr.ends_at,'monthlyCents',old_terms.monthly_cents); end if;
+  if quote->>'sales_mode' is distinct from old_terms.sales_mode
+    or (quote->>'max_products')::int<old_terms.max_products
+    or (quote->>'max_photos_per_product')::int<old_terms.max_photos_per_product
+    or (quote->>'monthly_cents')::int<old_terms.monthly_cents
+    or ((quote->>'max_products')::int=old_terms.max_products and (quote->>'max_photos_per_product')::int=old_terms.max_photos_per_product)
+    then raise exception 'Somente upgrade de limites é permitido'; end if;
+  insert into public.personalized_contract_terms(contract_id,store_id,kind,revision,price_table_version,effective_from,sales_mode,
+    max_products,max_photos_per_product,base_cents,product_cents,photo_cents,rounding_cents,monthly_cents)
+  values(s.id,shop,'plan',old_terms.revision+1,quote->>'price_table_version',(now() at time zone 'America/Sao_Paulo')::date,
+    old_terms.sales_mode,(quote->>'max_products')::int,(quote->>'max_photos_per_product')::int,(quote->>'base_cents')::int,
+    (quote->>'product_cents')::int,(quote->>'photo_cents')::int,(quote->>'rounding_cents')::int,(quote->>'monthly_cents')::int)
+    returning * into new_terms;
+  if not (to_jsonb(new_terms) @> quote) then raise exception 'Termos inválidos'; end if;
+  update public.personalized_contract_state set pending_terms_id=new_terms.id,updated_at=now()
+    where contract_id=s.id and store_id=shop and active_terms_id is null and pending_terms_id=old_terms.id;
+  if not found then raise exception 'Contrato em conciliação'; end if;
+  update public.personalized_trials set terms_id=new_terms.id where store_id=shop;
+  update public.subscriptions set monthly_cents=new_terms.monthly_cents where id=s.id;
+  return jsonb_build_object('endsAt',tr.ends_at,'monthlyCents',new_terms.monthly_cents);
+end $$;
+revoke all on function public.upgrade_personalized_trial(uuid,uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.upgrade_personalized_trial(uuid,uuid,jsonb) to service_role;
+
 commit;

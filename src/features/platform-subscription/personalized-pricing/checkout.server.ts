@@ -90,6 +90,11 @@ export async function personalizedCheckout(request:Request){
     if(error)throw error;
     if(!store||store.suspended_at||store.onboarding_step<6||store.sales_mode!==plan.sales_mode)
       return reply(409,{message:"Conclua a pré-configuração na modalidade selecionada."});
+    if(process.env.ENABLE_PERSONALIZED_TRIAL==="true"){
+      const {data:trial,error:trialError}=await db.from("personalized_trials").select("ends_at").eq("store_id",store.id).maybeSingle();
+      if(trialError)throw trialError;
+      if(trial && Date.parse(trial.ends_at)>Date.now())return reply(409,{message:"Cortesia vigente. Nenhum pagamento necessário."});
+    }
     const baseId=await reserve(db,store.id,auth.user.id,plan);
     await getOrCreateAsaasCustomer(db,store.id,identity);
     const contracts=[await readContract(db,store.id,baseId)];
