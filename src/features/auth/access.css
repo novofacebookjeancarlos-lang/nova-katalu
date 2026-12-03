@@ -35,3 +35,10 @@
 .ka-auth .access-fields label.access-terms{display:flex;align-items:flex-start;gap:9px;font-weight:400;line-height:1.45}
 .ka-auth .access-terms input[type=checkbox]{flex:none;width:1.125rem;height:1.125rem;min-height:0;margin:.15em 0 0;accent-color:var(--vt-blue,#245edb)}
 .ka-auth .access-terms a{text-decoration:underline}
+
+.access-link-page { min-height: 100dvh; display:grid; place-items:center; padding:1rem; background:#f7f8fa; }
+.access-link-page .access-confirmation { position:static; transform:none; width:min(100%, 30rem); }
+.access-link-page .access-confirmation-art { margin-block:1.5rem 1rem; }
+.access-confirmation-actions a.access-submit { display:flex; justify-content:center; align-items:center; text-decoration:none; }
+.access-confirmation-resend { display:grid; gap:.75rem; }
+.access-confirmation-resend input { max-width:100%; }
