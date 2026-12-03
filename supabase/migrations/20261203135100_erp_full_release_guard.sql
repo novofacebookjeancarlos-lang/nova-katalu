@@ -4,6 +4,7 @@ create or replace function public.katalu_erp_release_marker() returns text langu
  and to_regprocedure('public.bling_import_simple(uuid,uuid,uuid,text[])') is not null
  and to_regclass('public.erp_accountant_settings') is not null
  and to_regclass('public.bling_connections') is not null
+ and to_regprocedure('public.claim_upgrade_email(text)') is not null
  then 'erp-20261203135100' else 'incompatible' end
 $$;
 revoke all on function public.katalu_erp_release_marker() from public,anon,authenticated;
