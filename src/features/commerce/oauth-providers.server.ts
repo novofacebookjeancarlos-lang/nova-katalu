@@ -37,7 +37,7 @@ export function providerEnvironment(
 
 const meScopes = [
   "shipping-calculate", "shipping-generate", "shipping-checkout",
-  "shipping-tracking", "orders-read", "cart-read", "cart-write",
+  "shipping-tracking", "shipping-print", "shipping-cancel", "orders-read", "cart-read", "cart-write",
 ].join(" ");
 
 export function authorizationUrl(

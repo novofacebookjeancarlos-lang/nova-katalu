@@ -5,8 +5,21 @@ export type PackageLine = {
   id: string; quantity: number; unit_price_cents: number;
   width_cm: number; height_cm: number; length_cm: number; weight_kg: number;
 };
+export type ShipmentVolume={height:number;width:number;length:number;weight:number};
+export function parseShipmentVolumes(raw:unknown):ShipmentVolume[]{
+  if(!Array.isArray(raw)||!raw.length||raw.length>50)return [];
+  const volumes:ShipmentVolume[]=[];
+  for(const p of raw){
+    if(!p||typeof p!=="object"||!p.dimensions)return [];
+    const v={height:Number(p.dimensions.height),width:Number(p.dimensions.width),length:Number(p.dimensions.length),weight:Number(p.weight)};
+    if(![v.height,v.width,v.length].every(x=>Number.isFinite(x)&&x>=1&&x<=1000)||!Number.isFinite(v.weight)||v.weight<=0||v.weight>1000)return [];
+    volumes.push(v);
+  }
+  return volumes;
+}
+
 export type ShippingRate = {
-  serviceId:string;name:string;priceCents:number;days:number|null;
+  serviceId:string;name:string;priceCents:number;days:number|null;volumes?:ShipmentVolume[];
 };
 export function shippingProduct(line:PackageLine) {
   if (!line.id || !Number.isSafeInteger(line.quantity) || line.quantity<1 ||
@@ -31,7 +44,7 @@ export function meShippingOrigin(env:NodeJS.ProcessEnv=process.env) {
 type MERate = {
   id:string|number;name?:string;price?:string;custom_price?:string|number;
   custom_delivery_time?:number;delivery_time?:number;error?:string|null;
-  company?:{name?:string};
+  company?:{name?:string};packages?:unknown;
 };
 export function parseShippingRates(body:unknown):ShippingRate[] {
   if (!Array.isArray(body)) throw new Error("Cotação do Melhor Envio inválida.");
@@ -47,6 +60,7 @@ export function parseShippingRates(body:unknown):ShippingRate[] {
         name:[rate.company?.name,rate.name].filter(Boolean).join(" - ").slice(0,160),
         priceCents:cents,
         days:Number.isSafeInteger(delivery) && delivery!>=0 ? delivery! : null,
+        volumes:parseShipmentVolumes(rate.packages),
       });
     } catch { /* A resposta de um único serviço não torna os demais inválidos. */ }
   }

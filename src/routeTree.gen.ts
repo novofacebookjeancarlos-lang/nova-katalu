@@ -20,6 +20,7 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bootstrap'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
+import { Route as ApiStorefrontShipmentRouteImport } from './routes/api.storefront.shipment'
 import { Route as ApiStorefrontQuoteRouteImport } from './routes/api.storefront.quote'
 import { Route as ApiStorefrontCheckoutRouteImport } from './routes/api.storefront.checkout'
 import { Route as ApiStorefrontMpWebhookRouteImport } from './routes/api.storefront.mp-webhook'
@@ -90,6 +91,11 @@ const ApiControlBootstrapRoute = ApiControlBootstrapRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStorefrontShipmentRoute = ApiStorefrontShipmentRouteImport.update({
+  id: '/api/storefront/shipment',
+  path: '/api/storefront/shipment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStorefrontQuoteRoute = ApiStorefrontQuoteRouteImport.update({
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
+  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
+  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
@@ -247,6 +255,7 @@ export interface FileRoutesById {
   '/api/storefront/status': typeof ApiStorefrontStatusRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
+  '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/health': typeof ApiHealthRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
+    | '/api/storefront/shipment'
     | '/api/storefront/quote'
     | '/api/health'
     | '/api/control/bootstrap'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
+    | '/api/storefront/shipment'
     | '/api/storefront/quote'
     | '/api/health'
     | '/api/control/bootstrap'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/api/storefront/status'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/checkout'
+    | '/api/storefront/shipment'
     | '/api/storefront/quote'
     | '/api/health'
     | '/api/control/bootstrap'
@@ -363,6 +375,7 @@ export interface RootRouteChildren {
   TermosRoute: typeof TermosRoute
   ApiControlBootstrapRoute: typeof ApiControlBootstrapRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiStorefrontShipmentRoute: typeof ApiStorefrontShipmentRoute
   ApiStorefrontQuoteRoute: typeof ApiStorefrontQuoteRoute
   ApiStorefrontCheckoutRoute: typeof ApiStorefrontCheckoutRoute
   ApiStorefrontMpWebhookRoute: typeof ApiStorefrontMpWebhookRoute
@@ -471,6 +484,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/storefront/shipment': {
+      id: '/api/storefront/shipment'
+      path: '/api/storefront/shipment'
+      fullPath: '/api/storefront/shipment'
+      preLoaderRoute: typeof ApiStorefrontShipmentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/storefront/quote': {
@@ -598,6 +618,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermosRoute: TermosRoute,
   ApiControlBootstrapRoute: ApiControlBootstrapRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiStorefrontShipmentRoute: ApiStorefrontShipmentRoute,
   ApiStorefrontQuoteRoute: ApiStorefrontQuoteRoute,
   ApiStorefrontCheckoutRoute: ApiStorefrontCheckoutRoute,
   ApiStorefrontMpWebhookRoute: ApiStorefrontMpWebhookRoute,

@@ -43,17 +43,18 @@ export const Route=createFileRoute("/api/storefront/quote")({
       if(basket.allowPickup){
         rates.push({kind:"pickup",serviceId:"pickup",name:"Retirar na loja",priceCents:0,days:null});
       }
-      if(providerEnvironment("melhorenvio")===mpMode() && basket.originCep &&
+      if(process.env.ME_FULFILLMENT_ENABLED==="true" && providerEnvironment("melhorenvio")===mpMode() && basket.originCep &&
          basket.lines.every(line=>line.width_cm && line.height_cm &&
          line.length_cm && line.weight_kg)){
         try {
           const quoted=await calculateShipping(basket.storeId,basket.originCep,input.destinationCep,
             basket.lines.map(line=>({
-              id:line.product,quantity:line.quantity,unit_price_cents:line.price_cents,
+              id:line.variant,quantity:line.quantity,unit_price_cents:line.price_cents,
               width_cm:line.width_cm!,height_cm:line.height_cm!,
               length_cm:line.length_cm!,weight_kg:line.weight_kg!,
             })));
-          for(const item of quoted.slice(0,8)){
+          // First release only offers a single validated package. Multi-volume orders require per-package fiscal reconciliation.
+          for(const item of quoted.filter(rate=>rate.volumes?.length===1 && !/azul|latam|buslog/i.test(rate.name)).slice(0,8)){
             rates.push({...item,kind:"melhorenvio"});
           }
         } catch {
@@ -69,7 +70,7 @@ export const Route=createFileRoute("/api/storefront/quote")({
         destination_cep:input.destinationCep,basket:basket.canonical,
         product_total_cents:basket.productTotalCents,coupon_code:input.coupon??"",discount_cents:discount,service_id:item.serviceId,
         service_name:item.name,kind:item.kind,shipping_cents:item.priceCents,
-        expires_at:expiresAt,
+        expires_at:expiresAt,origin_cep:item.kind==="melhorenvio"?basket.originCep:null,package_snapshot:item.volumes??[],
       }));
       const {error:writeError}=await db.from("storefront_shipping_quotes")
         .upsert(payload,{onConflict:"store_id,request_key,service_id",ignoreDuplicates:true});

@@ -1,2 +1,12 @@
 # Exemplo fictício sk-live-abc123... no guia oficial da Cloudflare. Exceção restrita ao achado histórico exato.
 01419c10b9d525dfa93d20bacc26bad2558e6182:.agents/skills/workers-best-practices/references/configuration.md:generic-api-key:82
+
+# Fixtures verificadas nos commits históricos: Auth simulado, e-mails .invalid e token fictício do ensaio HTTP local. Não são credenciais reais. Exceções por fingerprint, sem desativar regras.
+4a01fc584f2f0bb09ac399bb1afc3e0ee547993c:tests/auth-turnstile.test.mjs:generic-api-key:28
+4a01fc584f2f0bb09ac399bb1afc3e0ee547993c:tests/password-reset.test.mjs:generic-api-key:38
+4a01fc584f2f0bb09ac399bb1afc3e0ee547993c:tests/password-reset.test.mjs:generic-api-key:50
+17701b8ca7fa63a1aab97e088b9af8eda78a409a:tests/password-reset.test.mjs:generic-api-key:38
+17701b8ca7fa63a1aab97e088b9af8eda78a409a:tests/password-reset.test.mjs:generic-api-key:50
+50cb8df08c56ee98ed7a0cb3dea228b2c7c4d5bf:tests/auth-turnstile.test.mjs:generic-api-key:28
+4c33820803c9b6844a8b16f43981c7a6c85d2da8:tests/readiness-auth.test.mjs:generic-api-key:38
+4c33820803c9b6844a8b16f43981c7a6c85d2da8:docs/auditoria-prontidao.md:curl-auth-header:17
