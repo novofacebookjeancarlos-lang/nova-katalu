@@ -5,6 +5,7 @@ import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background"
 import { Metric,LoadingState } from "../../ui/vitrina/dashboard";
 import { money } from "../../lib/brand";
 import { publicStoreDomain, storeAddress } from "../../lib/host-routing";
+import { StoreUpgrades } from "./store-upgrades";
 import { Charges, History, Registry } from "./views";
 import type { AuditEvent, Charge } from "./repository";
 
@@ -17,7 +18,7 @@ type Detail = {
   charges: Charge[]; events: AuditEvent[];
 };
 const subscriptions: Record<string,string> = { active: "Ativa", pending: "Pendente", late: "Em atraso", suspended: "Suspensa", canceled: "Cancelada" };
-const panelLabels = { products: "Produtos", charges: "Mensalidades", events: "Auditoria" };
+const panelLabels = { products: "Produtos", charges: "Mensalidades", events: "Auditoria", upgrades:"Upgrades" };
 const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
 export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) {
@@ -75,6 +76,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
         rows={detail.products.map(p => ({id:p.id,sortValues:[p.name,p.sale_price_cents??p.price_cents,p.photos,p.visible?"Visível":"Oculto"],cells:[p.name,money(p.sale_price_cents ?? p.price_cents),p.photos,p.visible ? "Visível" : "Oculto"]}))} />
     </section>}
     {panel === "charges" && <section><h3>Mensalidades recentes</h3><Charges stores={[store]} charges={detail.charges} /></section>}
+    {panel === "upgrades" && <StoreUpgrades db={db} shop={detail.id}/>}
     {panel === "events" && <section><h3>Auditoria recente</h3><History stores={[store]} events={detail.events} /></section>}
   </div>;
 }

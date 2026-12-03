@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
+import { upgradeOverview, upgradeAction } from "../features/platform-subscription/upgrade-api.server";
 import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
@@ -33,9 +34,10 @@ function plans(): PlanOption[] {
 }
 
 export const Route = createFileRoute("/api/billing/account")({
-  server: { handlers: { GET: async ({ request }) => {
+  server: { handlers: { POST: ({ request }) => upgradeAction(request), GET: async ({ request }) => {
     if (new URL(request.url).searchParams.has("personalizedQuote"))
       return personalizedQuoteResponse(request, process.env.ENABLE_PERSONALIZED_PLAN_QUOTE === "true");
+    if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
     if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) return reply(401, { message: "Entre na sua conta." });
@@ -53,8 +55,8 @@ export const Route = createFileRoute("/api/billing/account")({
         store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), sandbox: mode === "sandbox",
       } satisfies BillingOverview);
       const { data: subscription, error: subError } = await db.from("subscriptions")
-        .select("status,paid_until,monthly_cents,provider_id,canceled_at,provider_environment")
-        .eq("store_id", store.id).maybeSingle();
+        .select("id,status,paid_until,monthly_cents,provider_id,canceled_at,provider_environment")
+        .eq("store_id", store.id).eq("kind","plan").maybeSingle();
       if (subError) throw subError;
       if (subscription && subscription.provider_environment !== mode &&
           (subscription.provider_id || subscription.paid_until || subscription.status !== "pending"))
@@ -63,18 +65,19 @@ export const Route = createFileRoute("/api/billing/account")({
       const paymentId = params.get("payment");
       if (paymentId !== null) {
         if (!/^pay_[a-zA-Z0-9_]+$/.test(paymentId)) return reply(400, { message: "Cobrança inválida." });
+        if (!subscription) return reply(200, { status: "pending" });
         const { data, error } = await db.from("billing_charges").select("status")
-          .eq("store_id", store.id).eq("provider_payment_id", paymentId).maybeSingle();
+          .eq("store_id", store.id).eq("entitlement_id", subscription.id).eq("provider_payment_id", paymentId).maybeSingle();
         if (error) throw error;
         return reply(200, { status: data?.status ?? "pending" });
       }
-      const [history, unpaid] = await Promise.all([
+      const [history, unpaid] = subscription ? await Promise.all([
         db.from("billing_charges").select("due_on,status,amount_cents")
-          .eq("store_id", store.id).order("due_on", { ascending: false }).limit(12),
+          .eq("store_id", store.id).eq("entitlement_id", subscription.id).order("due_on", { ascending: false }).limit(12),
         db.from("billing_charges").select("due_on,status,amount_cents")
-          .eq("store_id", store.id).in("status", ["pending","late"])
+          .eq("store_id", store.id).eq("entitlement_id", subscription.id).in("status", ["pending","late"])
           .order("due_on", { ascending: true }).limit(1),
-      ]);
+      ]) : [{ data: [], error: null }, { data: [], error: null }];
       if (history.error) throw history.error;
       if (unpaid.error) throw unpaid.error;
       const summary: BillingOverview = {

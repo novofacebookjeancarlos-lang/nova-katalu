@@ -25,7 +25,7 @@ export async function resolveStorefrontBasket(
     throw new Error("Loja virtual indisponível.");
 
   const [sub,mode,runtime]=await Promise.all([
-    db.from("subscriptions").select("status,paid_until,provider_environment").eq("store_id",store.id).maybeSingle(),
+    db.from("subscriptions").select("status,paid_until,provider_environment").eq("store_id",store.id).eq("kind","plan").maybeSingle(),
     db.from("platform_billing_environment").select("environment").eq("singleton",true).single(),
     db.from("storefront_checkout_runtime").select("enabled,environment").eq("singleton",true).single(),
   ]);

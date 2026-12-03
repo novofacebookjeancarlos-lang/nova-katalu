@@ -1,0 +1,7 @@
+# Fase 5 — candidato de enforcement de catálogo
+DDL em docs, não aplicado. Depende do #75. DAD-03/06, SEG-07. Skills: katalu-migracoes, katalu-isolamento-lojas, katalu-testes, supabase e supabase-postgres-best-practices.
+- Inicialização explícita por loja, sem alterar os planos anteriores. Lock transacional por loja compartilhado com backfill. Checagem diferida do estado final de produtos e variantes (inclusive importação e edição direta). Deduplica fotos por URL. Excedente rejeita a transação inteira, não apaga dados.
+- Contadores de produtos e fotos são atualizados no mesmo commit. Loja suspensa não pode inserir/editar; exclusão permite liberar espaço. Vitalício ainda não integrado. Upload R2, contagem de vídeo, bloqueio de compra pública, e-mails e UI não fazem parte deste lote.
+- Carência proposta de cinco dias somente para contrato personalizado em status late; integração do status e datas com webhook pendente.
+- Antes da aprovação: medir importação em lote e lock concorrente em PostgreSQL real com duas conexões; PGlite testa transações e rollback, não concorrência. Revisar conflito entre lock por produto existente e lock por loja, custo de contagem repetida e atualização de identidade legada. Otimizar com contadores incrementais se necessário. Toda alteração de contrato ativo deve usar o mesmo lock, validar consumo e registrar revisão. Sem isso não habilitar.
+- Teste: node --experimental-strip-types --test tests/personalized-usage-proposal.test.mjs. CI pendente. Nenhum DDL hospedado, merge ou cobrança.
