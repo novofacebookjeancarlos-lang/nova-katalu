@@ -605,6 +605,8 @@ async function ready() {
         await bag.waitFor({ timeout: 500 }).catch(() => {});
       }
       await bag.getByText("Caneca Índigo").waitFor({ timeout: 5000 });
+      await bag.getByRole("radio", { name: "Pix", exact: true }).check();
+      await bag.getByRole("radio", { name: "Retirada na loja", exact: true }).check();
       await bag.getByRole("button", { name: "Simular pedido" }).click();
       await bag.getByRole("status").filter({ hasText: "Esta é uma loja de demonstração. Nenhum pedido foi enviado." }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/sacola-${width}.png`, fullPage: true});
