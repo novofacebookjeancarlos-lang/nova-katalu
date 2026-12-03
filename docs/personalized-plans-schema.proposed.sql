@@ -8,13 +8,7 @@ alter table public.subscriptions
   add constraint subscriptions_kind_check
     check(kind in ('plan','domain','bulk_ai','google_feed','erp_export','video')),
   add constraint subscriptions_contract_kind_unique unique(id,store_id,kind);
-alter table public.addon_catalog
-  drop constraint addon_catalog_kind_check,
-  add constraint addon_catalog_kind_check
-    check(kind in ('domain','bulk_ai','google_feed','erp_export','video'));
--- Preço variável vem de snapshot, não de preço fixo. Mantém checkout antigo desabilitado.
-insert into public.addon_catalog(kind,name,monthly_cents,feature_enabled,public_sale_enabled)
-values('video','Vídeos curtos',null,false,false);
+-- O catálogo de upgrades fixos não recebe video neste lote: o fluxo de\n-- preço variável será específico, protegido por flag e validado no servidor.
 
 -- Snapshot imutável por revisão. Valores inteiros e conferidos pelo servidor.
 create table public.personalized_contract_terms (
@@ -42,6 +36,7 @@ create table public.personalized_contract_terms (
   unique(id,contract_id,store_id),
   unique(id,contract_id,store_id,kind),
   unique(id,contract_id,store_id,monthly_cents),
+  unique(id,contract_id,store_id,kind,max_views_per_cycle),
   foreign key(contract_id,store_id,kind) references public.subscriptions(id,store_id,kind),
   check(monthly_cents=base_cents+product_cents+photo_cents+rounding_cents+video_hosting_cents+video_views_cents),
   check(
@@ -148,8 +143,8 @@ create table public.personalized_video_cycles (
   official_synced_at timestamptz,
   unique(store_id,id),
   unique(contract_id,period_start),
-  foreign key(terms_id,contract_id,store_id,kind)
-    references public.personalized_contract_terms(id,contract_id,store_id,kind),
+  foreign key(terms_id,contract_id,store_id,kind,max_views)
+    references public.personalized_contract_terms(id,contract_id,store_id,kind,max_views_per_cycle),
   check(period_end>=period_start)
 );
 create index personalized_video_cycles_store_idx on public.personalized_video_cycles(store_id,period_start desc);
@@ -178,8 +173,11 @@ begin
     'personalized_videos','personalized_video_cycles','personalized_video_usage'] loop
     execute format('alter table public.%I enable row level security',name);
     execute format('revoke all on public.%I from public,anon,authenticated,service_role',name);
-    execute format('grant select on public.%I to authenticated,service_role',name);
-    execute format('create policy owner_read on public.%I for select to authenticated using (public.has_store_role(store_id,array[''owner'']::text[]))',name);
+    execute format('grant select on public.%I to service_role',name);
+    if name not in ('legacy_lifetime_grants','personalized_videos') then
+      execute format('grant select on public.%I to authenticated',name);
+      execute format('create policy owner_read on public.%I for select to authenticated using (public.has_store_role(store_id,array[''owner'']::text[]))',name);
+    end if;
     execute format('grant insert on public.%I to service_role',name);
     if name not in ('personalized_contract_terms','legacy_lifetime_grants') then
       execute format('grant update on public.%I to service_role',name);

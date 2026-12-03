@@ -8,7 +8,7 @@
 - A consulta foi apenas de metadados. Nenhum identificador de cliente ou chave foi lido.
 
 ## Decisões propostas
-- Manter o ledger existente e tipo video para os dois componentes do add-on. Preço de vídeo é variável, catálogo comercial mantém flags falsas e preço nulo até novo checkout. Uma assinatura do plano e uma do vídeo; total consolidado na UI, cobranças separadas. Outras funcionalidades continuam independentes. Sem pró-rata até desenho explícito de ajustes.
+- Manter o ledger existente e tipo video para os dois componentes do add-on. Preço de vídeo é variável, vídeo ainda não entra no catálogo de upgrades fixos; checkout específico terá flag desligada. Uma assinatura do plano e uma do vídeo; total consolidado na UI, cobranças separadas. Outras funcionalidades continuam independentes. Sem pró-rata até desenho explícito de ajustes.
 - Não usar valor atual de subscriptions.monthly_cents para validar faturas antigas de plano alterado. O webhook precisará resolver os termos da fatura pelo identificador oficial/contrato e data de ciclo, validar valor em centavos e persistir a FK de snapshot. A função existente aplica valor atual e precisa adaptação antes de habilitar.
 - Termos imutáveis, revisões e referência por cobrança. Sem backfill de termos personalizados em assinaturas antigas: ficam com preço, status, datas e limites atuais.
 - is_legacy_lifetime é representado por concessão explícita na tabela legacy_lifetime_grants, não assinatura fictícia de R$0. Nenhuma migração automática dos cerca de 100 clientes antigos. Registro só após comprovar contrato, modalidade, limites e autorização administrativa. A concessão ainda não libera acesso; será integrada ao backend após revisão de suspensão, publicação e add-ons.
@@ -18,7 +18,7 @@
 - RLS por has_store_role com leitura titular e grants explícitos; nenhum insert/update/delete por authenticated/anon. Serviço escreve somente o necessário; termos sem update/delete. Não há função privilegiada nova no DDL candidato.
 
 ## SQL candidato
-[personalized-plans-schema.proposed.sql](personalized-plans-schema.proposed.sql). É mantido em docs, não na pasta de migrations, para impedir aplicação acidental. Depende do cutover do PR #70. Ainda não executado em PGlite nem Supabase; não considerar migration aprovada.
+[personalized-plans-schema.proposed.sql](personalized-plans-schema.proposed.sql). É mantido em docs, não na pasta de migrations, para impedir aplicação acidental. Depende do cutover do PR #70. Testes PGlite adicionados e CI pendente. Não executado no Supabase hospedado; não considerar migration aprovada.
 
 ## Gate antes de converter em migration
 1. Resolver diferenças de contrato e confirmar SQL; rebater no SHA aprovado do #70. Usar CLI local para gerar migration versionada e executar em banco descartável.
@@ -27,3 +27,7 @@
 4. Adaptar billing_snapshot e reconciliação para histórico de revisões e cobranças antigas; confirmar ciclos de alteração, rollback e cancelamento, sem duplicar Asaas. Snapshot/fatura gravados atomicamente. Prorrogação só após evento confirmado; upgrade antecipado exige política explícita.
 5. Adaptar uso público e autorização de vídeo; endpoint de upload autoriza titular/direito, reserva antes de gerar URL; token assinado e franquia, job idempotente de analytics; sem despesas reais durante homologação.
 6. Revisão de segurança, advisors, teste de isolamento e aprovação do SQL antes de qualquer aplicação hospedada. Rollback enquanto não aplicado = descartar PR. Após uso real, somente migration reversa não destrutiva revisada, sem perder snapshots/faturas.
+
+## Revisão de segurança e testes
+- FK da franquia agora exige o valor do snapshot contratado, não apenas o ID. IDs internos de vídeo e evidência de vitalício são somente servidor; futuros endpoints retornam projeção mínima. O catálogo genérico de upgrades não recebe vídeo neste lote, evitando que preço variável seja tratado como fixo.
+- Testes: preservação de contratos/faturas, RLS de duas lojas, integridade de termos/fatura, imutabilidade por serviço, duração máxima, franquia divergente e vínculos cruzados. Comando: node --experimental-strip-types --test tests/personalized-schema-proposal.test.mjs. CI ainda deve validar; não aplica SQL hospedado. Sem teste de backfill/concorrência até a implementação dos contadores.
