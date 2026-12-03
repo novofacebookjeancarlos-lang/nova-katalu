@@ -25,7 +25,7 @@ export function decodeSelection(raw: unknown): PlanSelection | undefined {
 
 export function previewHref(path: string, selection: PlanSelection): string {
   const separator = path.includes("?") ? "&" : "?";
-  return path + separator + "simulacao=" + encodeURIComponent(encodeSelection(selection));
+  return path + separator + "plano=" + (selection.tipo==="loja"?"storefront":"catalog") + "&simulacao=" + encodeURIComponent(encodeSelection(selection));
 }
 
 export function nextSelection(current: PlanSelection, kind: "products" | "photos"): PlanSelection | undefined {

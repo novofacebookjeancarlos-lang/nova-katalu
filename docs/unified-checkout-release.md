@@ -1,0 +1,2 @@
+# Checkout único
+Usa `/checkout`, `/api/billing/start`, `/api/billing/account`, Pix existente e webhook existente. Sem rota paralela. Migração operacional candidata em docs até CI específico. Trial em produção depende de campanha ativada após validação. Mensalidades antigas preservadas. Upgrade da cortesia, conversão pelo preço congelado, limites e histórico vinculados. Upgrade pago e vídeos não liberados neste lote. A seleção prévia usa navegador e URL; usuário confirma antes de ativar.
