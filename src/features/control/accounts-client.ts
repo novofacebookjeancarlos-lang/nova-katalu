@@ -1,6 +1,7 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import type {AccountOperation} from "./accounts-contracts";
-export async function runAccountOperation(db:SupabaseClient,op:AccountOperation){
+import type {AdvancedOperation} from "./operations-contracts";
+export async function runAccountOperation(db:SupabaseClient,op:AccountOperation|AdvancedOperation){
  const {data}=await db.auth.getSession();
  if(!data.session)throw Error("Entre novamente no Control.");
  const response=await fetch("/api/control/accounts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session.access_token},body:JSON.stringify(op),cache:"no-store"});
