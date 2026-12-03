@@ -28,6 +28,7 @@ import { MerchantSettings, SalesSettings } from "./settings";
 import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
 import { MerchantShipping } from "../../features/storefront-checkout/merchant-shipping";
 import { OnboardingFinish } from "./onboarding-finish";
+import { BasicStoreSetup } from "../../features/store-setup";
 
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
 
@@ -80,13 +81,13 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     }
   }
 
-  async function saveTheme(next: number) {
+  async function saveTheme(next: number, nextTheme: Theme = theme) {
     setSavingStep(true);
     setStatus("");
     try {
-      const { error } = await db.from("stores").update({ draft: theme, onboarding_step: next }).eq("id", store.id);
+      const { error } = await db.from("stores").update({ draft: nextTheme, onboarding_step: next }).eq("id", store.id);
       if (error) setStatus(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
-      else { onSaved(theme, next); setStatus("Configuração salva."); return true; }
+      else { setTheme(nextTheme); onSaved(nextTheme, next); setStatus("Configuração salva."); return true; }
     } catch {
       setStatus("Não foi possível salvar a etapa. Tente novamente.");
     } finally {
@@ -112,13 +113,14 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
 
   return <>
     <p className="merchant-feedback" role="status">{status}</p>
-    {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "ia" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {!panelOpen && <h1 className="merchant-page-title">Configure sua loja</h1>}
     {panelOpen && section !== "ia" && !dataReady && <LoadingState label="Carregando dados da loja"/>}
     {panelOpen && section !== "ia" && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {panelOpen && section === "visao-geral" && dataReady && !loadFailed &&
       <Overview categories={categories} slug={store.slug} products={products} orders={orders} published={step === 7} />}
+    {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(step,next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
       publish={publish} saving={savingStep} update={values => setTheme(current => ({ ...current, ...values }))} />}
     {step < 6 && <OnboardingSteps theme={theme} saving={savingStep}

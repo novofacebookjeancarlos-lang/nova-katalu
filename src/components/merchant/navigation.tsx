@@ -4,14 +4,14 @@ import {Link} from "@tanstack/react-router";
 import {BrandLink} from "../brand-link";
 import {AdminShell} from "../../ui/vitrina/admin-shell";
 import type {SalesMode} from "../../lib/catalog";
-import {sections,groups,groupFor,type Section} from "./navigation-model";
+import {sections,groups,groupFor,sectionLabel,type Section} from "./navigation-model";
 import "./navigation-shell.css";
 export {sections,type Section} from "./navigation-model";
 
-function SectionLink({id,section,previewHref,onClick}:{id:Section;section:Section;previewHref:string;onClick?:()=>void}){
- const item=sections.find(x=>x.id===id)!;const Icon=item.icon;
- if(id==="previa")return <a href={previewHref} target="_blank" rel="noopener noreferrer" title={item.label} aria-label={item.label} onClick={onClick}><Icon aria-hidden="true"/><span className="ka-text">{item.label}</span></a>;
- return <Link to="/painel" search={id==="visao-geral"?{}:{secao:id}} activeOptions={{exact:true}} aria-current={section===id?"page":undefined} activeProps={{"aria-current":section===id?"page":undefined}} title={item.label} aria-label={item.label} onClick={onClick}><Icon aria-hidden="true"/><span className="ka-text">{item.label}</span></Link>;
+function SectionLink({id,section,previewHref,onClick,label}:{id:Section;section:Section;previewHref:string;onClick?:()=>void;label?:string}){
+ const item=sections.find(x=>x.id===id)!;const Icon=item.icon;const caption=label??item.label;
+ if(id==="previa")return <a href={previewHref} target="_blank" rel="noopener noreferrer" title={caption} aria-label={caption} onClick={onClick}><Icon aria-hidden="true"/><span className="ka-text">{caption}</span></a>;
+ return <Link to="/painel" search={id==="visao-geral"?{}:{secao:id}} activeOptions={{exact:true}} aria-current={section===id?"page":undefined} activeProps={{"aria-current":section===id?"page":undefined}} title={caption} aria-label={caption} onClick={onClick}><Icon aria-hidden="true"/><span className="ka-text">{caption}</span></Link>;
 }
 function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Section;ready?:boolean;previewHref:string;mode:SalesMode;onClick?:()=>void}){
  const prefix=useId();
@@ -24,7 +24,7 @@ function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Se
  },[section,selected]);
  const toggle=(id:string)=>setOpen(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
  return <nav aria-label="Operação da loja" className="merchant-topic-nav">
- <div className="ka-group merchant-nav-group"><span className="ka-label merchant-nav-label">Início</span><SectionLink id="visao-geral" section={section} previewHref={previewHref} onClick={onClick}/>{ready&&<SectionLink id="ia" section={section} previewHref={previewHref} onClick={onClick}/>}</div>
+ <div className="ka-group merchant-nav-group"><span className="ka-label merchant-nav-label">Início</span><SectionLink id="visao-geral" section={section} previewHref={previewHref} onClick={onClick}/>{ready&&<><SectionLink id="configurar-loja" label={sectionLabel("configurar-loja",mode)} section={section} previewHref={previewHref} onClick={onClick}/><SectionLink id="ia" section={section} previewHref={previewHref} onClick={onClick}/></>}</div>
  {ready&&groups.map(group=>{
   const Icon=group.icon,expanded=open.includes(group.id);
   const activeMode="mode" in group&&group.mode===mode;
@@ -41,7 +41,7 @@ export function Workspace({section,ready,storefrontHref,onboardingStep,signOut,c
  const [expanded,setExpanded]=useState(false);
  const main=useRef<HTMLElement>(null);
  function closeMenu(){if(expanded)main.current?.focus();setExpanded(false);}
- if(onboardingStep===undefined)return <AdminShell kind="merchant" immersive={ready&&section==="ia"} title={sections.find(item=>item.id===section)?.label??"Visão geral"}
+ if(onboardingStep===undefined)return <AdminShell kind="merchant" immersive={ready&&section==="ia"} title={sectionLabel(section,mode)}
  navigation={<MerchantNavigation section={section} ready={ready} mode={mode} previewHref={previewHref}/>}
  account={<nav aria-label="Conta"><a href="/checkout" aria-label="Meu plano" title="Meu plano"><CreditCard aria-hidden="true"/><span className="ka-text">Meu plano</span></a><a href="/conta" aria-label="Minha conta" title="Minha conta"><UserRound aria-hidden="true"/><span className="ka-text">Minha conta</span></a>{signOut&&<button type="button" aria-label="Sair da conta" title="Sair da conta" onClick={signOut}><LogOut aria-hidden="true"/><span className="ka-text">Sair da conta</span></button>}</nav>}><div className="merchant-content">{children}</div></AdminShell>;
  return <div className="merchant-workspace" data-onboarding={onboardingStep<7}>

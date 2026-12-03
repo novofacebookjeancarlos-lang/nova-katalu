@@ -1,6 +1,7 @@
-import {ChartNoAxesColumn,UsersRound,Eye,LayoutDashboard,Package,Settings,ShoppingBag,Store,Tags,Upload,Warehouse,Sparkles,BookOpen,Truck,PlugZap,Ticket,ReceiptText,SlidersHorizontal,Puzzle} from "lucide-react";
+import {ChartNoAxesColumn,UsersRound,Eye,LayoutDashboard,Package,Settings,ShoppingBag,Store,Tags,Upload,Warehouse,Sparkles,BookOpen,Truck,PlugZap,Ticket,ReceiptText,SlidersHorizontal,Puzzle,ClipboardList} from "lucide-react";
 export const sections=[
  {id:"visao-geral",label:"Visão geral",icon:LayoutDashboard},
+ {id:"configurar-loja",label:"Configurar catálogo/loja",icon:ClipboardList},
  {id:"ia",label:"Katálu IA",icon:Sparkles},
  {id:"produtos",label:"Produtos",icon:Package},
  {id:"categorias",label:"Categorias",icon:Tags},
@@ -30,3 +31,5 @@ export const groups=[
  {id:"geral",label:"Configurações gerais",icon:Settings,items:["configuracao","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:"catalog"|"storefront";items:readonly Section[]}[];
 export function groupFor(section:Section){return groups.find(group=>group.items.some(id=>id===section))?.id;}
+
+export function sectionLabel(section:Section,mode:"catalog"|"storefront"){return section==="configurar-loja"?(mode==="catalog"?"Configurar catálogo":"Configurar loja"):sections.find(item=>item.id===section)?.label??"Visão geral";}

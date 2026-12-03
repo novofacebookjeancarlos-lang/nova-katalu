@@ -3,7 +3,7 @@ import { CreditCard, Truck, Share2, MessageCircle, FileText } from "lucide-react
 import { MotionSwitch } from "../../ui/vitrina/motion/switch";
 import { brandAsset, cardPaymentNames, paymentLabels, paymentNames, socialLabels, socialNames, type FooterSettings } from "../../features/storefront/config/footer";
 
-export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,catalogMode=false,scope="all"}:{scope?:"all"|"general"|"sales";catalogMode?:boolean;value?:FooterSettings;onChange:(value:FooterSettings)=>void;whatsapp?:string;onWhatsappChange:(value:string)=>void}){
+export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,catalogMode=false,scope="all",salesSection="all"}:{scope?:"all"|"general"|"sales";salesSection?:"all"|"payment"|"delivery";catalogMode?:boolean;value?:FooterSettings;onChange:(value:FooterSettings)=>void;whatsapp?:string;onWhatsappChange:(value:string)=>void}){
   const reduce=useReducedMotion();
   const current=value??{};
   const patch=(fields:Partial<FooterSettings>)=>onChange({...current,...fields});
@@ -15,7 +15,7 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
   const texts=[["about","Quem somos"],["privacy","Política de privacidade"],["returns","Trocas e devoluções"],["shipping","Frete e entregas"],["measures","Medidas / guia de tamanhos"],["faq","Perguntas frequentes"]] as const;
   const contacts=[["email","E-mail"],["phone","Telefone"],["address","Endereço comercial"],["hours","Horário de atendimento"],["document","CNPJ / identificação da empresa"]] as const;
   return <div className="store-settings-sections">
-    {scope!=="general"&&<section className="appearance-card">
+    {scope!=="general"&&salesSection!=="delivery"&&<section className="appearance-card">
       <h2><CreditCard aria-hidden="true"/> Meios de pagamento</h2>
       <p>Selecione os meios que sua loja aceita. As logos são exibidas automaticamente no rodapé após salvar.</p>
       <MotionSwitch checked={pix} onChange={enabled=>togglePix(enabled)}>
@@ -30,7 +30,7 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
       {catalogMode&&<MotionSwitch checked={current.cashPayment===true} onChange={enabled=>patch({cashPayment:enabled})}><span><strong>Dinheiro</strong><small>Permitir pagamento em espécie e solicitação de troco</small></span></MotionSwitch>}
       <p className="store-config-note">{catalogMode?"As opções selecionadas aparecem na sacola e no rodapé. O pagamento é combinado com a loja pelo WhatsApp.":"Esta seleção informa os meios aceitos na vitrine. Na loja virtual, os pagamentos disponíveis no checkout dependem da sua integração."}</p>
     </section>}
-    {scope!=="general"&&catalogMode&&<section className="appearance-card"><h2><Truck aria-hidden="true"/> Entrega e retirada</h2><p>Escolha como os clientes poderão receber os pedidos.</p>
+    {scope!=="general"&&catalogMode&&salesSection!=="payment"&&<section className="appearance-card"><h2><Truck aria-hidden="true"/> Entrega e retirada</h2><p>Escolha como os clientes poderão receber os pedidos.</p>
       <MotionSwitch checked={current.delivery!==false} onChange={enabled=>patch({delivery:enabled})}><span><strong>Entrega</strong><small>Solicitar endereço completo do comprador</small></span></MotionSwitch>
       <MotionSwitch checked={current.pickup!==false} onChange={enabled=>patch({pickup:enabled})}><span><strong>Retirada na loja</strong><small>Não solicitar endereço do comprador</small></span></MotionSwitch>
       {current.pickup!==false&&<label>Endereço de retirada<input maxLength={500} value={current.pickupAddress??""} placeholder={current.address||"Endereço da loja"} onChange={e=>patch({pickupAddress:e.target.value})}/></label>}

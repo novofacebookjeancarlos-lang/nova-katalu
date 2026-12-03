@@ -15,8 +15,8 @@ const providers: { id: CommerceProvider; label: string }[] = [
   { id: "melhorenvio", label: "Melhor Envio" },
 ];
 
-export function MerchantIntegrations({ db, storeId }: {
-  db: SupabaseClient; storeId: string;
+export function MerchantIntegrations({ db, storeId, provider }: {
+  db: SupabaseClient; storeId: string; provider?:CommerceProvider;
 }) {
   const reduce=useReducedMotion();
   const [loading,setLoading]=useState(true);
@@ -102,7 +102,7 @@ export function MerchantIntegrations({ db, storeId }: {
       </div>
     </header>
     <div className="merchant-connections-list">
-      {loading?<div className="products-skeleton" role="status" aria-label="Carregando integrações"><span/><span/></div>:loadError?<div className="products-empty"><p>Não foi possível consultar os serviços.</p><button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:providers.map(item => {
+      {loading?<div className="products-skeleton" role="status" aria-label="Carregando integrações"><span/><span/></div>:loadError?<div className="products-empty"><p>Não foi possível consultar os serviços.</p><button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:providers.filter(item=>!provider||item.id===provider).map(item => {
         const connected = connections.find(connection => connection.provider === item.id);
         return <motion.div className="merchant-connection" key={item.id} initial={reduce?false:{opacity:0,y:8}} animate={{opacity:1,y:0}}>
           <div className="merchant-connection-main">

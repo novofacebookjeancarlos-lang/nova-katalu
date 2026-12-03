@@ -363,6 +363,36 @@ async function ready() {
       }
 
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
+      // Configuração essencial do catálogo é independente da aparência e persiste por etapa.
+      await page.goto(base + "/painel?secao=configurar-loja");
+      const setup=page.locator(".basic-setup");
+      await setup.getByRole("heading",{name:"Configurar catálogo",exact:true}).waitFor();
+      await setup.getByLabel("Nome da loja",{exact:true}).fill("Loja configurada");
+      await setup.getByLabel(/WhatsApp \(obrigatório\)/).fill("(62) 99999-9999");
+      await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.getByRole("heading",{name:"Pagamento",exact:true}).waitFor();
+      assert.equal(fixtures.stores[0].draft.whatsapp,"5562999999999");
+      assert.equal(fixtures.stores[0].draft.name,"Loja configurada");
+      assert.equal(await setup.getByRole("heading",{name:"Contas conectadas"}).count(),0);
+      await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.getByRole("heading",{name:"Entrega e retirada",exact:true}).first().waitFor();
+      await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.getByRole("heading",{name:"Revisão",exact:true}).waitFor();
+      assert.equal(await setup.getByText("Combinado pelo WhatsApp",{exact:true}).count(),1);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      fixtures.stores[0].sales_mode="storefront";
+      await page.goto(base + "/painel?secao=configurar-loja");
+      await setup.getByRole("heading",{name:"Configurar loja",exact:true}).waitFor();
+      await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.getByRole("heading",{name:"Mercado Pago",exact:true}).waitFor();
+      assert.equal(await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).count(),0);
+      await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).waitFor();
+      await setup.getByLabel("CEP de origem",{exact:true}).fill("74000000");
+      await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.getByRole("heading",{name:"Revisão",exact:true}).waitFor();
+      assert.equal(fixtures.stores[0].draft.settings.originPostalCode,"74000000");
+      fixtures.stores[0].sales_mode="catalog";
       await page.goto(base + "/painel?secao=faturamento");
       await page.getByRole("heading",{name:"Financeiro do catálogo",exact:true}).waitFor();
       await page.getByRole("rowheader",{name:"Embalagens",exact:true}).waitFor();
