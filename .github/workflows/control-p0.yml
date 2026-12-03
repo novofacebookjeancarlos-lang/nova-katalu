@@ -1,10 +1,15 @@
-name: Control P0 — verificações
+name: Control — verificações administrativas
 on:
   pull_request:
     branches: [main]
     paths:
       - 'src/features/control/**'
       - 'supabase/migrations/**control_p0*'
+      - 'supabase/migrations/**control_p1*'
+      - 'tests/database.test.mjs'
+      - 'tests/ui-control.cjs'
+      - 'tests/control-*.test.mjs'
+      - 'src/lib/r2.server.ts'
       - 'tests/control-accounts.test.mjs'
       - '.github/workflows/control-p0.yml'
 permissions:
@@ -25,7 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: node scripts/check-architecture.mjs
-      - run: node --experimental-strip-types --test tests/database.test.mjs tests/control-accounts.test.mjs tests/control-operations.test.mjs tests/personalized-paid-upgrade.test.mjs tests/personalized-unified-operational.test.mjs
+      - run: node --experimental-strip-types --test tests/database.test.mjs tests/control-accounts.test.mjs tests/control-operations.test.mjs tests/control-platform-operations.test.mjs tests/personalized-paid-upgrade.test.mjs tests/personalized-unified-operational.test.mjs
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npx playwright install --with-deps chromium

@@ -3,10 +3,12 @@ import {adminDb,asaas,asaasEnvironment,settle,type Charge} from "../../lib/asaas
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
 import {schedulePaidUpgrade} from "../platform-subscription/personalized-pricing/paid-upgrade.server";
 import {bootstrapOwnerMatches} from "./bootstrap-auth.server";
+import {platformOperation} from "./platform-operations.server";
 import {fullPixRefundEligible} from "./refund-policy";
 import type {AdvancedOperation,DeletePreview} from "./operations-contracts";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 export async function advancedControl(scoped:SupabaseClient,user:User,input:AdvancedOperation){
+ if(input.op==="platform_status"||input.op==="storage_inventory")return platformOperation(scoped,input.op);
  const owner=bootstrapOwnerMatches(process.env.PLATFORM_BOOTSTRAP_EMAIL,user.email,!!user.email_confirmed_at);
  const refundsEnabled=process.env.KATALU_CONTROL_REFUNDS_ENABLED==="true";
  if(input.op==="owner_status")return reply({owner,refundsEnabled:owner&&refundsEnabled});

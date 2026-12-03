@@ -268,6 +268,16 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal((await db.query("select control_account_allowed() as allowed")).rows[0].allowed,true);
   await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[other]);
   assert.equal((await db.query("select control_account_history(\'\',1) as history")).rows[0].history.total,4);
+  const support=(await db.query("select control_support_store($1) as detail",[shop])).rows[0].detail;
+  assert.equal(support.id,shop);assert.equal(support.products,2);assert.equal(Array.isArray(support.notes),true);
+  await db.query("select control_support_note($1,\'Nota de suporte teste\')",[shop]);
+  assert.equal((await db.query("select control_support_store($1) as detail",[shop])).rows[0].detail.notes[0].reason,"Nota de suporte teste");
+  const refs=(await db.query("select * from control_r2_reference_counts(array[$1::uuid])",[shop])).rows;
+  assert.equal(refs[0].store_id,shop);
+  await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[owner]);
+  await assert.rejects(db.query("select control_support_store($1)",[shop]),/privilege/i);
+  await assert.rejects(db.query("select control_operations_overview()"),/privilege/i);
+  await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[other]);
   const protectedPreview=(await db.query("select control_delete_preview($1) as preview",[owner])).rows[0].preview;
   assert.equal(protectedPreview.allowed,false);assert.ok(protectedPreview.blockers.some(b=>b.relation==="public.products"));
   assert.equal((await db.query("select control_delete_preview($1) as preview",[noStore])).rows[0].preview.allowed,true);
