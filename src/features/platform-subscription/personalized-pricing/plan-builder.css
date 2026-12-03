@@ -38,3 +38,7 @@
 @media(max-width:1050px){.pb-tiers{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.pb-layout{grid-template-columns:minmax(0,1fr)}.pb-summary{position:static}.pb-tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.pb-types .pb-option{min-height:90px}}
 @media(prefers-reduced-motion:reduce){.pb-card .pb-option{transition:none}}
+
+/* Keep the native radio keyboard-accessible without intercepting its visible label. */
+.pb-card .pb-option input[type=radio]{position:absolute;inset:0 auto auto 0;width:1px;height:1px;min-width:0;min-height:0;max-width:1px;max-height:1px;pointer-events:none}
+.pb-card .pb-option{scroll-margin-top:100px}
