@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
+import {accountantAccount,accountantDownload,accountantJob} from "../features/erp-export/accountant.server";
 import {erpExport} from "../features/erp-export/export-api.server";
 import {googleFeedAccount,googleFeedJob} from "../features/google-feed/feed-api.server";
 import { domainAccount } from "../features/custom-domain/domain-api.server";
@@ -37,7 +38,9 @@ function plans(): PlanOption[] {
 }
 
 export const Route = createFileRoute("/api/billing/account")({
-  server: { handlers: { POST: ({ request }) => {const p=new URL(request.url).searchParams;return p.get("erp_export")==="1"?erpExport(request):p.get("google_feed_job")==="1"?googleFeedJob(request):p.get("google_feed")==="1"?googleFeedAccount(request):p.get("domain")==="1"?domainAccount(request):upgradeAction(request);}, GET: async ({ request }) => {
+  server: { handlers: { POST: ({ request }) => {const p=new URL(request.url).searchParams;return p.get("accountant_job")==="1"?accountantJob(request):p.get("accountant")==="1"?accountantAccount(request):p.get("erp_export")==="1"?erpExport(request):p.get("google_feed_job")==="1"?googleFeedJob(request):p.get("google_feed")==="1"?googleFeedAccount(request):p.get("domain")==="1"?domainAccount(request):upgradeAction(request);}, GET: async ({ request }) => {
+    if (new URL(request.url).searchParams.has("accountant_report")) return accountantDownload(request);
+    if (new URL(request.url).searchParams.get("accountant")==="1") return accountantAccount(request);
     if (new URL(request.url).searchParams.get("google_feed")==="1") return googleFeedAccount(request);
     if (new URL(request.url).searchParams.get("domain") === "1") return domainAccount(request);
     if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
