@@ -169,3 +169,5 @@ Após corrigir o vínculo do título Radix no PR #64, a suíte integrada de inte
 - Integração local atualizada: TypeScript, 69 testes, build, análise de segredos no bundle e teste da Katálu IA em quatro larguras passaram. A suíte geral aprovou 1920 e 1440 px e apontou desalinhamento nos filtros de produto em 1024 px. O resultado geral permanece em investigação.
 
 O cenário de 1024 px foi corrigido no rascunho #68. O seletor de categoria media 63,75 px por quebra de linha, enquanto os demais controles tinham 46 px. Após o ajuste de largura e altura, os três controles ficaram alinhados e a reexecução de 1024 px passou. O [CI integrado atualizado](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47093410561) foi iniciado para a versão com essa correção.
+
+Reexecução local após a correção dos filtros: 768 e 390 px aprovados na suíte geral de interface. Os jobs de segredos do PR #67 e do rascunho atualizado #68 passaram. A homologação de serviços reais continua bloqueada até a separação do banco e dos provedores de teste.
