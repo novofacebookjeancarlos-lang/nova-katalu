@@ -508,17 +508,17 @@ create trigger personalized_activate_paid_plan after insert or update on public.
 for each row execute function personalized_private.activate_paid_plan();
 -- Não alterar a modalidade de contrato personalizado nem sobrescrever preço pelo checkout fixo.
 
-create function personalized_private.initialize_paid_limits() returns trigger language plpgsql security definer set search_path='' as $
+create function personalized_private.initialize_paid_limits() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if new.kind='plan' and new.status='active' and exists(select 1 from public.personalized_contract_state st where st.contract_id=new.id and st.active_terms_id is not null)
    and not exists(select 1 from personalized_private.enforced_stores e where e.store_id=new.store_id) then
    perform personalized_private.initialize_catalog_usage(new.store_id,true);
  end if;
  return null;
-end $;
+end $$;
 revoke all on function personalized_private.initialize_paid_limits() from public,anon,authenticated,service_role;
 create trigger personalized_initialize_paid_limits after update of status on public.subscriptions for each row execute function personalized_private.initialize_paid_limits();
-create function public.katalu_personalized_release_marker() returns text language sql stable set search_path='' as $ select 'personalized-unified-v1'::text $;
+create function public.katalu_personalized_release_marker() returns text language sql stable set search_path='' as $$ select 'personalized-unified-v1'::text $$;
 revoke all on function public.katalu_personalized_release_marker() from public;
 grant execute on function public.katalu_personalized_release_marker() to anon,authenticated,service_role;
 commit;
