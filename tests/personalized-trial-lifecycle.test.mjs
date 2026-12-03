@@ -99,3 +99,33 @@ test("teste grátis exige recorrência confirmada, 3/7 dias e reativação manua
   await assert.rejects(db.query("select confirm_trial_billing($1,$2,'sub_trial',1490,current_date)",[a,owner]),/permission denied/);
  }finally{await db.close()}
 });
+
+test("Control deletes published unpaid trial with product only after provider cancellation; other tenant survives",async()=>{
+ const db=new PGlite();
+ try{
+  await setup(db);
+  await db.exec("update auth.users set email_confirmed_at=now(),created_at=now();update personalized_trial_campaign set enabled=true,eligible_from=now()-interval '1 day'");
+  await db.query("update subscriptions set provider_id=null,customer_ref=null where store_id=$1",[a]);
+  const terms={kind:"plan",price_table_version:"personalized-2026-12-03-v2",sales_mode:"catalog",max_products:50,max_photos_per_product:5,base_cents:1490,product_cents:0,photo_cents:0,rounding_cents:0,monthly_cents:1490};
+  await db.query("select start_personalized_trial($1,$2,$3::jsonb)",[a,owner,JSON.stringify(terms)]);
+  await db.query("update subscriptions set provider_id='sub_trial',customer_ref='cus_trial' where store_id=$1",[a]);
+  await db.query("select confirm_trial_billing($1,$2,'sub_trial',1490,(select first_due_on from subscriptions where store_id=$1))",[a,owner]);
+  await db.query("insert into products(store_id,name,description,price_cents,photos) values($1,'Produto','',100,array['foto'])",[a]);
+  await db.query("update stores set published='{}'::jsonb where id=$1",[a]);
+  await db.query("insert into platform_admins(user_id) values($1)",[other]);
+  const prepare=()=>db.query("select control_prepare_store_deletion($1,$2,$3,'Exclusão de teste') contracts",[other,owner,a]);
+  const finish=ids=>db.query("select control_finish_store_deletion($1,$2,$3,$4::text[])",[other,owner,a,ids]);
+  await db.exec("set role authenticated");
+  await assert.rejects(prepare(),/permission denied/);
+  await db.exec("reset role");
+  const prepared=await prepare();
+  assert.equal(prepared.rows[0].contracts[0].provider_id,"sub_trial");
+  await assert.rejects(finish([]),/Cancelamento não confirmado/);
+  await assert.rejects(db.query("update subscriptions set provider_id='sub_other' where store_id=$1",[a]),/Loja em exclusão/);
+  await finish(["sub_trial"]);
+  assert.equal((await db.query("select count(*)::int n from stores where id=$1",[a])).rows[0].n,0);
+  assert.equal((await db.query("select count(*)::int n from products where store_id=$1",[a])).rows[0].n,0);
+  assert.equal((await db.query("select count(*)::int n from stores where id=$1",[b])).rows[0].n,1);
+  assert.equal((await db.query("select provider_id from subscriptions where store_id=$1",[b])).rows[0].provider_id,"sub_plan_b");
+ }finally{await db.close()}
+});
