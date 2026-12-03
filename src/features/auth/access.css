@@ -36,9 +36,30 @@
 .ka-auth .access-terms input[type=checkbox]{flex:none;width:1.125rem;height:1.125rem;min-height:0;margin:.15em 0 0;accent-color:var(--vt-blue,#245edb)}
 .ka-auth .access-terms a{text-decoration:underline}
 
-.access-link-page { min-height: 100dvh; display:grid; place-items:center; padding:1rem; background:#f7f8fa; }
-.access-link-page .access-confirmation { position:static; transform:none; width:min(100%, 30rem); }
-.access-link-page .access-confirmation-art { margin-block:1.5rem 1rem; }
-.access-confirmation-actions a.access-submit { display:flex; justify-content:center; align-items:center; text-decoration:none; }
+.access-link-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--vt-canvas, #f7f8fa);
+}
+.access-link-page .access-confirmation {
+  position: static;
+  width: min(100%, 30rem);
+  max-height: none;
+  padding: clamp(1.5rem, 5vw, 2.25rem);
+  border-radius: 20px;
+  animation: none;
+  transform: none;
+  overflow: visible;
+}
+.access-link-page .katalu-brand { display: flex; justify-content: center; width: fit-content; margin-inline: auto; }
+.access-link-page .access-confirmation-art { margin-block: 1.5rem 1rem; }
+.access-link-page h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 1.875rem); line-height: 1.2; letter-spacing: -.035em; }
+.access-link-page .access-confirmation-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 1rem; }
+.access-link-page .access-confirmation-actions:empty { display: none; }
+.access-link-page .access-confirmation-actions .access-submit { width: 100%; text-align: center; text-decoration: none; }
+.access-link-page .access-confirmation-actions a:not(.access-submit) { color: var(--vt-blue-hover); }
+.access-link-page a:focus-visible { outline: 2px solid var(--vt-focus); outline-offset: 3px; }
 .access-confirmation-resend { display:grid; gap:.75rem; }
 .access-confirmation-resend input { max-width:100%; }
