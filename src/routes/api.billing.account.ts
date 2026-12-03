@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { upgradeOverview, upgradeAction } from "../features/platform-subscription/upgrade-api.server";
 import { adminDb, asaas, asaasEnvironment } from "../lib/asaas.server";
 import { amountForSalesMode } from "../features/platform-subscription/pricing.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
@@ -32,7 +33,8 @@ function plans(): PlanOption[] {
 }
 
 export const Route = createFileRoute("/api/billing/account")({
-  server: { handlers: { GET: async ({ request }) => {
+  server: { handlers: { POST: ({ request }) => upgradeAction(request), GET: async ({ request }) => {
+    if (new URL(request.url).searchParams.get("upgrades") === "1") return upgradeOverview(request);
     if (new URL(request.url).searchParams.get("plans") === "1") return reply(200, { plans: plans() });
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) return reply(401, { message: "Entre na sua conta." });
