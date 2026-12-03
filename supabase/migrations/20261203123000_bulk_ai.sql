@@ -8,6 +8,9 @@ create table public.ai_bulk_batches (
  pricing_version text not null, created_at timestamptz not null default now(),
  unique(store_id,id)
 );
+alter table public.ai_turns add column bulk_batch_id uuid;
+alter table public.ai_turns add constraint ai_turns_bulk_batch_fk foreign key(store_id,bulk_batch_id) references public.ai_bulk_batches(store_id,id);
+create index ai_turns_bulk_batch_idx on public.ai_turns(bulk_batch_id) where bulk_batch_id is not null;
 create table public.ai_bulk_items (
  id uuid primary key, store_id uuid not null, batch_id uuid not null,
  product_id uuid not null, original jsonb not null, state text not null default 'queued'
@@ -103,9 +106,9 @@ begin
    if balance<0 or (paid_part>0 and not cfg.paid_enabled) then raise exception 'AI_CREDITS'; end if;
    declare turn_id uuid:=gen_random_uuid();
    begin
-    insert into public.ai_turns(id,store_id,actor_id,conversation_id,mode,purpose,prompt,reserved_credits,reserved_free_credits,reserved_paid_credits,pricing_fx_milli,pricing_markup_milli,pricing_rates,pricing_version)
+    insert into public.ai_turns(id,store_id,actor_id,conversation_id,mode,purpose,prompt,reserved_credits,reserved_free_credits,reserved_paid_credits,pricing_fx_milli,pricing_markup_milli,pricing_rates,pricing_version,bulk_batch_id)
      values(turn_id,shop,actor,batch,case when operation='photo' then 'studio' else 'assistant' end,
-       case when operation='photo' then 'product' else 'chat' end,trim(content),cap,free_part,paid_part,cfg.fx_milli,cfg.markup_milli,cfg.rates,expected_version);
+       case when operation='photo' then 'product' else 'chat' end,trim(content),cap,free_part,paid_part,cfg.fx_milli,cfg.markup_milli,cfg.rates,expected_version,batch);
     insert into public.ai_bulk_items(id,store_id,batch_id,product_id,original)
      values(turn_id,shop,batch,item,jsonb_build_object('name',p.name,'description',p.description,'photos',p.photos,'category_id',p.category_id,'price_cents',p.price_cents,'visible',p.visible));
    end;
