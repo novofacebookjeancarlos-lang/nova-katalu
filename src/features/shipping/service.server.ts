@@ -1,3 +1,4 @@
+import {discountedLines} from "../../lib/discount-allocation";
 import { adminDb } from "../../lib/asaas.server";
 import { publicDb } from "../../lib/supabase";
 import { getMerchantProviderToken } from "../commerce/provider-token.server";
@@ -56,14 +57,15 @@ export async function shipmentHandler(request:Request){
    if(!Array.isArray(quote.package_snapshot)||quote.package_snapshot.length!==1||!quote.origin_cep||input.sender.postal_code!==quote.origin_cep||!/^\d{1,8}$/.test(quote.service_id))return reply(422,"A cotação não possui um volume válido ou o CEP de origem mudou.");
    const address=order.shipping_address;
    if(!address||address.postalCode!==quote.destination_cep||!order.buyer_email||!order.buyer_phone||!Array.isArray(order.items)||!order.items.length)return reply(422,"Endereço ou itens do pedido incompletos.");
-   // First phase: commercial NF-e only. Never manufacture fiscal data.
-   // A discounted fiscal item allocation requires a dedicated NF-e integration.
-   if(Number(order.discount_cents)>0)return reply(422,"Envio com cupom precisa de conferência fiscal no Melhor Envio.");
-   const products=order.items.map((item:{name:string;quantity:number;price_cents:number})=>({name:item.name,quantity:item.quantity,unitary_value:item.price_cents/100}));
+   // Merchant confirms the real NF-e matches the stored order and the allocated discount.
+   const net=discountedLines(order.items as {name:string;quantity:number;price_cents:number}[],Number(order.discount_cents));
+   const products=net.map(item=>({name:item.name,quantity:item.quantity,unitary_value:item.price_cents/100}));
+   const insured=net.reduce((sum,item)=>sum+item.quantity*item.price_cents,0);
+   if(insured!==Number(quote.product_total_cents)-Number(order.discount_cents))return reply(422,"Valor fiscal divergente do pedido.");
    const body={service:Number(quote.service_id),from:input.sender,to:{name:order.buyer,email:order.buyer_email,phone:order.buyer_phone,
       ...(input.recipientDocument.length===11?{document:input.recipientDocument}:{company_document:input.recipientDocument}),
       address:address.street,number:address.number,district:address.district,city:address.city,postal_code:address.postalCode,state_abbr:address.state,complement:address.complement??"",country_id:"BR"},
-     products,volumes:quote.package_snapshot,options:{invoice:{key:input.invoiceKey},insurance_value:Number(quote.product_total_cents)/100,receipt:false,own_hand:false,reverse:false,platform:"Katálu",tags:[{tag:order.id,url:null}]}};
+     products,volumes:quote.package_snapshot,options:{invoice:{key:input.invoiceKey},insurance_value:insured/100,receipt:false,own_hand:false,reverse:false,platform:"Katálu",tags:[{tag:order.id,url:null}]}};
    const {data:claimed,error:claimError}=await db.from("storefront_shipments").upsert({order_id:order.id,store_id:input.shop,environment:connection.environment,provider_account_id:connection.provider_user_id,status:"creating",pending_action:"create"},{onConflict:"order_id",ignoreDuplicates:true}).select("order_id").maybeSingle();
    if(claimError)throw claimError;
    if(!claimed)return reply(409,"O envio já foi iniciado. Consulte a situação.");

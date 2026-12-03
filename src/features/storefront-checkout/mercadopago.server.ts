@@ -1,3 +1,4 @@
+import { discountedLines } from "../../lib/discount-allocation.ts";
 import { getMerchantProviderToken } from "../commerce/provider-token.server.ts";
 import { brlToCents, validMercadoPagoCheckoutUrl } from "./contracts.ts";
 
@@ -73,8 +74,9 @@ export function preferencePayload(order: PurchaseRecord,base: string) {
   if(!Number.isSafeInteger(discount)||discount<0||discount>=subtotal||subtotal-discount+order.shipping_cents!==order.total_cents)
     throw new Error("Total do pedido divergente.");
   if(discount){
-    // Provider receives the exact discounted total. Item/quantity detail remains in the immutable order snapshot.
-    items=[{id:order.id,title:"Produtos do pedido "+order.id.slice(0,8)+" (com desconto)",quantity:1,currency_id:"BRL",unit_price:(subtotal-discount)/100}];
+    const net=discountedLines(order.items,discount);
+    // Preserve the fiscal item detail when representable in the gateway.
+    items=net.some(line=>line.price_cents===0)?[{id:order.id,title:"Produtos do pedido "+order.id.slice(0,8)+" (com desconto)",quantity:1,currency_id:"BRL",unit_price:(subtotal-discount)/100}]:net.map((line,index)=>({id:line.variant+"-"+index,title:line.label&&line.label!=="Padrão"?line.name+" / "+line.label:line.name,quantity:line.quantity,currency_id:"BRL",unit_price:line.price_cents/100}));
   }
   return {
     items,

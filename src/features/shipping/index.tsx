@@ -31,10 +31,10 @@ export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;o
   {data?.kind==="pickup"&&<p>Retirada na loja. Não precisa de etiqueta.</p>}
   {data?.kind==="melhorenvio"&&<p>Frete informado no pedido: {money(data.quotedPriceCents??0)}</p>}
   {data?.eligible&&!row&&<details><summary>Preparar etiqueta com nota fiscal</summary><form onSubmit={create} className="ops-form">
-   <p>Informe o remetente e os dados fiscais reais. O envio será adicionado ao carrinho do Melhor Envio, sem comprar automaticamente.</p>
+   <p>Informe o remetente e os dados fiscais reais. Os valores declarados consideram o desconto do pedido. O envio será adicionado ao carrinho do Melhor Envio, sem comprar automaticamente.</p>
    {fields.map(([key,label,max])=><label key={key}>{label}<input name={key} required={key!=="complement"} maxLength={max} type={key==="email"?"email":"text"} pattern={key==="company_document"?"[0-9]{14}":key==="postal_code"?"[0-9]{8}":key==="state_abbr"?"[A-Z]{2}":undefined} disabled={busy}/></label>)}
    <label>CPF ou CNPJ do destinatário<input name="recipientDocument" required pattern="[0-9]{11}|[0-9]{14}" maxLength={14} disabled={busy}/></label><label>Chave da NF-e (44 números)<input name="invoiceKey" required pattern="[0-9]{44}" maxLength={44} disabled={busy}/></label>
-   <button type="submit" disabled={busy}>Adicionar frete ao carrinho</button>
+   <label><input type="checkbox" required/> Conferi os produtos, os valores líquidos e a chave da nota fiscal.</label><button type="submit" disabled={busy}>Adicionar frete ao carrinho</button>
   </form></details>}
   {row&&<><p><strong>{labels[row.status]??"Em conferência"}</strong>{row.pendingAction&&" · Operação em confirmação"}</p>{row.priceCents!==null&&<p>Valor da etiqueta: {money(row.priceCents)}</p>}{row.tracking&&<p>Rastreio: {row.tracking}</p>}
    <div className="vt-actions"><button type="button" className="order-secondary" disabled={busy} onClick={()=>void act("sync")}>Atualizar situação</button>

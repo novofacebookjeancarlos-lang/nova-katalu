@@ -101,3 +101,13 @@ test("Melhor Envio: volumes de cotação e dados fiscais estritos",async()=>{
  assert.equal(shipmentRequest.safeParse({...base,action:"buy",expectedPriceCents:-1}).success,false);
  assert.equal(shipmentRequest.safeParse({...base,action:"create",sender:{},recipientDocument:"1",invoiceKey:"1"}).success,false);
 });
+
+test("Rateio de desconto preserva quantidades e total de centavos",async()=>{
+ const {discountedLines}=await import("../src/lib/discount-allocation.ts");
+ const lines=[{variant:"a",quantity:3,price_cents:301},{variant:"b",quantity:2,price_cents:1299}];
+ const net=discountedLines(lines,777);
+ assert.equal(net.reduce((sum,line)=>sum+line.quantity*line.price_cents,0),2724);
+ assert.equal(net.filter(line=>line.variant==="a").reduce((sum,line)=>sum+line.quantity,0),3);
+ assert.equal(net.filter(line=>line.variant==="b").reduce((sum,line)=>sum+line.quantity,0),2);
+ assert.throws(()=>discountedLines(lines,3501),/Desconto inválido/);
+});
