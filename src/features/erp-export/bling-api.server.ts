@@ -9,14 +9,11 @@ const id=z.string().uuid();
 const input=z.discriminatedUnion("op",[z.object({op:z.literal("connect"),confirm:z.literal(true)}),z.object({op:z.literal("disconnect"),confirm:z.literal(true)}),z.object({op:z.literal("preview"),page:z.number().int().min(1).max(1000)}),z.object({op:z.literal("import"),preview:id,products:z.array(z.string().regex(/^\d{1,16}$/)).min(1).max(20)})]);
 const config=()=>({id:process.env.BLING_CLIENT_ID??"",secret:process.env.BLING_CLIENT_SECRET??""});
 async function rpc(db:Db,name:string,args:object){const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data;}
-async function saveTokens(db:Db,shop:string,tokens:Awaited<ReturnType<typeof blingToken>>,generation?:string){
+async function saveTokens(db:Db,shop:string,tokens:Awaited<ReturnType<typeof blingToken>>,generation:string,mode:"connect"|"refresh"){
  const payload={encrypted_access:seal(tokens.access_token,shop,"bling"),encrypted_refresh:seal(tokens.refresh_token,shop,"bling"),expires_at:new Date(Date.now()+tokens.expires_in*1000).toISOString(),state:"connected",refresh_started_at:null,updated_at:new Date().toISOString()};
- if(generation){
-  const {data,error}=await db.from("bling_connections").update(payload).eq("store_id",shop).eq("generation",generation).not("refresh_started_at","is",null).select("store_id").maybeSingle();
-  if(error||!data)throw Error("BLING_RECONNECT");
- }else{
-  const {error}=await db.from("bling_connections").upsert({store_id:shop,generation:crypto.randomUUID(),...payload},{onConflict:"store_id"});if(error)throw error;
- }
+ let update=db.from("bling_connections").update(payload).eq("store_id",shop).eq("generation",generation);
+ if(mode==="connect")update=update.eq("state","connecting");else update=update.eq("state","connected").not("refresh_started_at","is",null);
+ const {data,error}=await update.select("store_id").maybeSingle();if(error||!data)throw Error("BLING_RECONNECT");
 }
 export async function blingCallback(request:Request){
  const redirect=(result:string)=>new Response(null,{status:303,headers:{Location:"https://app.kataluu.com.br/?bling="+result,"Set-Cookie":cookie("",0),"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
@@ -30,7 +27,7 @@ export async function blingCallback(request:Request){
   const db=adminDb(),ctx=await rpc(db,"bling_consume_state",{state_digest:stored}),cfg=config();
   const tokens=await blingToken("authorization_code",code,cfg.id,cfg.secret);
   if(!await rpc(db,"bling_access",{shop:ctx.shop,actor:ctx.actor}))return redirect("error");
-  await saveTokens(db,ctx.shop,tokens);
+  await saveTokens(db,ctx.shop,tokens,ctx.generation,"connect");
   return redirect("connected");
  }catch{return redirect("error");}
 }
@@ -46,7 +43,7 @@ async function accessToken(db:Db,shop:string){
  if(reservation.error||!reservation.data)throw Error("BLING_RECONNECT");
  try{
   const cfg=config(),tokens=await blingToken("refresh_token",unseal(conn.encrypted_refresh,shop,"bling"),cfg.id,cfg.secret);
-  await saveTokens(db,shop,tokens,conn.generation);return {access:tokens.access_token,generation:conn.generation};
+  await saveTokens(db,shop,tokens,conn.generation,"refresh");return {access:tokens.access_token,generation:conn.generation};
  }catch{
   await db.from("bling_connections").update({state:"reconnect"}).eq("store_id",shop).eq("generation",conn.generation);
   throw Error("BLING_RECONNECT");
@@ -77,9 +74,10 @@ export async function blingAccount(request:Request){
    const {data:existing,error:existingError}=await db.from("bling_connections").select("state").eq("store_id",shop).maybeSingle();
    if(existingError)throw existingError;
    if(existing?.state==="connected")return reply(409,{message:"Desconecte a conta antes de conectar outra."});
-   const nonce=randomState(),digest=stateDigest(nonce);
+   const nonce=randomState(),digest=stateDigest(nonce),generation=crypto.randomUUID();
+   const {error:claimError}=await db.from("bling_connections").upsert({store_id:shop,generation,state:"connecting",encrypted_access:null,encrypted_refresh:null,expires_at:null,refresh_started_at:null,request_until:null},{onConflict:"store_id"});if(claimError)throw claimError;
    await db.from("bling_oauth_states").delete().eq("store_id",shop);
-   const {error}=await db.from("bling_oauth_states").insert({digest,store_id:shop,actor_id:actor,expires_at:new Date(Date.now()+10*60000).toISOString()});
+   const {error}=await db.from("bling_oauth_states").insert({digest,store_id:shop,actor_id:actor,generation,expires_at:new Date(Date.now()+10*60000).toISOString()});
    if(error)throw error;return reply(200,{url:blingAuthorize(config().id,nonce)},{"Set-Cookie":cookie(digest,600)});
   }
   if(v.op==="preview"){

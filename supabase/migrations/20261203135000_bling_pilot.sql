@@ -1,7 +1,7 @@
 -- Separate Bling tokens and import mappings: no changes to Mercado Pago or Melhor Envio.
 create table public.bling_oauth_states(
  digest text primary key, store_id uuid not null references public.stores(id) on delete cascade,
- actor_id uuid not null references auth.users(id), expires_at timestamptz not null,
+ actor_id uuid not null references auth.users(id), generation uuid not null, expires_at timestamptz not null,
  used_at timestamptz
 );
 create index bling_state_store_idx on public.bling_oauth_states(store_id,expires_at);
@@ -9,7 +9,7 @@ create table public.bling_connections(
  store_id uuid primary key references public.stores(id) on delete cascade,
  generation uuid not null default gen_random_uuid(),
  encrypted_access text, encrypted_refresh text, expires_at timestamptz,
- state text not null default 'connected' check(state in ('connected','reconnect','disconnected')),
+ state text not null default 'connected' check(state in ('connecting','connected','reconnect','disconnected')),
  request_until timestamptz, refresh_started_at timestamptz,
  updated_at timestamptz not null default now()
 );
@@ -47,8 +47,8 @@ declare found_state public.bling_oauth_states%rowtype;
 begin
  update public.bling_oauth_states set used_at=now() where digest=state_digest
  and used_at is null and expires_at>now() returning * into found_state;
- if not found or not public.bling_access(found_state.store_id,found_state.actor_id) then raise exception 'BLING_STATE'; end if;
- return jsonb_build_object('shop',found_state.store_id,'actor',found_state.actor_id);
+ if not found or not exists(select 1 from public.bling_connections c where c.store_id=found_state.store_id and c.generation=found_state.generation and c.state='connecting') or not public.bling_access(found_state.store_id,found_state.actor_id) then raise exception 'BLING_STATE'; end if;
+ return jsonb_build_object('shop',found_state.store_id,'actor',found_state.actor_id,'generation',found_state.generation);
 end $$;
 
 -- Initial import deliberately supports simple physical products only. No guessed stock or variants.

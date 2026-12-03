@@ -19,19 +19,19 @@ grant select,insert,update on public.upgrade_email_outbox to service_role;
 
 create function public.queue_upgrade_contract_email()
 returns trigger language plpgsql security definer set search_path='' as $$
-declare event_kind text; event_key text;
+declare event_kind text; notice_key text;
 begin
  if new.kind='plan' or new.provider_id is null then return new; end if;
  if old.provider_id is null and new.provider_id is not null then
-  event_kind:='contracted'; event_key:=new.id::text||':contracted';
+  event_kind:='contracted'; notice_key:=new.id::text||':contracted';
  elsif new.status='suspended' and old.status is distinct from new.status then
-  event_kind:='suspended'; event_key:=new.id::text||':suspended:'||coalesce(new.renewal_due_on::text,new.first_due_on::text,'unknown');
+  event_kind:='suspended'; notice_key:=new.id::text||':suspended:'||coalesce(new.renewal_due_on::text,new.first_due_on::text,'unknown');
  elsif new.status='active' and old.status in ('suspended','late') and new.paid_until is not null then
-  event_kind:='reactivated'; event_key:=new.id::text||':reactivated:'||new.paid_until::text;
+  event_kind:='reactivated'; notice_key:=new.id::text||':reactivated:'||new.paid_until::text;
  end if;
  if event_kind is not null then
   insert into public.upgrade_email_outbox(event_key,store_id,entitlement_id,environment,kind,due_on,amount_cents)
-   values(event_key,new.store_id,new.id,new.provider_environment,event_kind,new.renewal_due_on,new.monthly_cents)
+   values(notice_key,new.store_id,new.id,new.provider_environment,event_kind,new.renewal_due_on,new.monthly_cents)
    on conflict(event_key) do nothing;
  end if;
  return new;
@@ -59,7 +59,7 @@ create trigger upgrade_charge_email after insert or update of status on public.b
  for each row execute function public.queue_upgrade_charge_email();
 
 create function public.claim_upgrade_email(requested_environment text)
-returns jsonb language plpgsql security invoker set search_path='' as $$
+returns jsonb language plpgsql security definer set search_path='' as $$
 declare selected public.upgrade_email_outbox%rowtype; email_address text; label text; contract public.subscriptions%rowtype;
 begin
  if not exists(select 1 from public.platform_billing_environment where singleton and environment=requested_environment) then raise exception 'BILLING_ENVIRONMENT'; end if;

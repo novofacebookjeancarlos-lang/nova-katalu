@@ -25,7 +25,7 @@ export function BlingWorkspace({db}:{db:SupabaseClient}){
  return <section className="card"><h3>Bling</h3><p>Conecte uma conta autorizada e consulte produtos. Neste piloto, somente produtos simples ativos com SKU são importados, como rascunhos sem estoque. A Katálu não envia vendas nem altera estoque do Bling até a homologação da escrita. A importação e o envio automático exigirão uma conta de teste.</p>
  {message&&<p role="status">{message}</p>}
  {!state?.allowed?<p>Conector ainda indisponível neste ambiente.</p>:<>
- <p>Conexão: {state.connection==="connected"?"Ativa":state.connection==="reconnect"?"Precisa reconectar":"Não conectada"}</p>
+ <p>Conexão: {state.connection==="connected"?"Ativa":state.connection==="reconnect"?"Precisa reconectar":state.connection==="connecting"?"Autorização em andamento":"Não conectada"}</p>
  {state.connection!=="connected"&&<button className="button" type="button" disabled={busy} onClick={()=>void action("connect")}>Autorizar conta Bling</button>}
  {state.connection!=="disconnected"&&<button className="kat-outline" type="button" disabled={busy} onClick={()=>void action("disconnect")}>Desconectar</button>}
  {state.connection==="connected"&&<button className="button" type="button" disabled={busy} onClick={()=>void action("preview")}>Consultar produtos</button>}

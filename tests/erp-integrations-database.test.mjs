@@ -80,10 +80,11 @@ test("Bling: state único, preview tenant, importação idempotente e SKU existe
  await settle(db,"evt-bling-b","sub_plan_b","pay-bling-b",500,"paid");
  await db.exec("update addon_catalog set feature_enabled=true where kind='erp_export'");
  await db.query("insert into store_addon_pilots(store_id,kind,expires_at,granted_by,reason) values($1,'erp_export',now()+interval '1 day',$2,'Teste')",[a,other]);
- await db.query("insert into bling_oauth_states(digest,store_id,actor_id,expires_at) values('fixture-state',$1,$2,now()+interval '1 minute')",[a,owner]);
+ const generation=(await db.query("insert into bling_connections(store_id,state) values($1,'connecting') returning generation",[a])).rows[0].generation;
+ await db.query("insert into bling_oauth_states(digest,store_id,actor_id,generation,expires_at) values('fixture-state',$1,$2,$3,now()+interval '1 minute')",[a,owner,generation]);
  assert.equal((await db.query("select bling_consume_state('fixture-state') r")).rows[0].r.shop,a);
  await assert.rejects(db.query("select bling_consume_state('fixture-state')"),/BLING_STATE/);
- const generation=(await db.query("insert into bling_connections(store_id) values($1) returning generation",[a])).rows[0].generation;
+ await db.query("update bling_connections set state='connected' where store_id=$1",[a]);
  const preview=(await db.query("insert into bling_import_previews(store_id,generation,items) values($1,$2,$3::jsonb) returning id",[a,generation,JSON.stringify([{id:"123",name:"Produto",sku:"sku-a",priceCents:1234,eligible:true},{id:"124",name:"Produto duplicado",sku:"sku-a",priceCents:500,eligible:true}])])).rows[0].id;
  const run=async(ids,shop=a,actor=owner)=>(await db.query("select bling_import_simple($1,$2,$3,$4) r",[shop,actor,preview,ids])).rows[0].r;
  assert.equal((await run(["123"]))[0].status,"imported_draft");

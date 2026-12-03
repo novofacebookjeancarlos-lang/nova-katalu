@@ -18,6 +18,7 @@ export async function runBulkItem(db:SupabaseClient,batch:Batch){
  const item=await rpc(db,"ai_bulk_claim",{shop:batch.store_id,actor:batch.actor_id,batch:batch.id}) as Item|null;
  if(!item)return;
  let model:string|null=null,usage:object={},answer:string|null=null,key:string|null=null;
+ let providerAttempted=false;
  const report=(m:string,u:object)=>{model=m;usage=u;};
  const finish=(ok:boolean)=>rpc(db,"ai_bulk_finish",{shop:batch.store_id,item_id:item.id,ok,answer,object_key:key,model_name:model,model_usage:usage});
  try{
@@ -33,6 +34,7 @@ export async function runBulkItem(db:SupabaseClient,batch:Batch){
    const imageModel=process.env.KATALU_AI_IMAGE_MODEL||"gpt-image-2.5-sunburst";
    if(!["gpt-image-2.5-sunburst","gpt-image-2.6-sunburst"].includes(imageModel))throw Error("AI_MODEL");
    if(!original.photos.some(p=>catalogPhotoKey(p,batch.store_id)))throw Error("AI_REFERENCE_REQUIRED");
+   providerAttempted=true;
    const result=await generateImage(batch.store_id,item.id,"product",batch.prompt,brand,[{id:item.product_id,name:original.name,category:"",photos:original.photos.slice(0,3)}],[],report,true);
    key=result.key;answer=result.reply;model=result.model;usage=result.usage;
   }else{
@@ -40,6 +42,7 @@ export async function runBulkItem(db:SupabaseClient,batch:Batch){
    const input={prompt:"Proponha exclusivamente a alteração da descrição deste produto (update_product, target_id fornecido). Deixe todos os demais campos nulos. Não invente características, benefícios, estoque ou preços. Pedido do lojista: "+batch.prompt,
     context:{brand,products:[{id:item.product_id,name:original.name,description:original.description.slice(0,3000)}],actions:{products:[{id:item.product_id,name:original.name}]}},history:[]};
    if(assistantBudget(input,0).input_budget>16000)throw Error("AI_LIMIT");
+   providerAttempted=true;
    const result=await askAssistant(input,[],report);model=result.model;usage=result.usage;
    const p=result.proposal;
    if(p?.action!=="update_product"||p.target_id!==item.product_id||!p.description||p.description.length>3000||p.name!==null||p.price_cents!==null||p.visible!==null)throw Error("AI_OUTPUT");
@@ -47,7 +50,7 @@ export async function runBulkItem(db:SupabaseClient,batch:Batch){
   }
  }catch{
   // Unknown provider response is not retried or silently settled as a known zero-cost failure.
-  if(model&&!Object.keys(usage).length){
+  if(providerAttempted&&!Object.keys(usage).length){
    const {error}=await db.from("ai_bulk_items").update({state:"uncertain"}).eq("store_id",batch.store_id).eq("id",item.id).eq("state","running");
    if(error)throw error;return;
   }
