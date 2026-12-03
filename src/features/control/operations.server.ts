@@ -1,3 +1,4 @@
+import {upgradeErrorMessage} from "../platform-subscription/personalized-pricing/upgrade-errors";
 import type {SupabaseClient,User} from "@supabase/supabase-js";
 import {adminDb,asaas,asaasEnvironment,settle,type Charge} from "../../lib/asaas.server";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
@@ -49,9 +50,9 @@ export async function advancedControl(scoped:SupabaseClient,user:User,input:Adva
    const result=await schedulePaidUpgrade(db,store.id,store.owner_id,{...input,confirmed:true});
    const log=await scoped.rpc("control_account_log",{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"completed"});
    return log.error?reply({message:"Upgrade agendado; auditoria final não confirmada. Consulte o contrato antes de repetir."},503):reply({...result,message:"Upgrade agendado para a próxima cobrança confirmada."});
-  }catch{
+  }catch(cause){
    await scoped.rpc("control_account_log",{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"failed"});
-   return reply({message:"Upgrade não permitido ou em conciliação. Confira vigência, limites, cobranças pendentes e o valor no Asaas."},409);
+   return reply({message:upgradeErrorMessage(cause)},409);
   }
  }
  // Refunds never update a local charge until the official provider returns REFUNDED.

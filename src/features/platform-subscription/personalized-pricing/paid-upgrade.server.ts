@@ -1,3 +1,5 @@
+import {planUsage} from "./usage.server.ts";
+import {planUsageIssue} from "./usage.ts";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {asaas,asaasEnvironment,type Charge} from "../../../lib/asaas.server.ts";
 import {decodeSelection} from "./selection.ts";
@@ -28,6 +30,8 @@ export async function schedulePaidUpgrade(db:SupabaseClient,shop:string,actor:st
     .eq("store_id",shop).eq("kind","plan").single();
   if(error||!data?.provider_id||!/^sub_[a-zA-Z0-9_]+$/.test(data.provider_id)||!data.customer_ref||data.provider_environment!==asaasEnvironment()||data.status!=="active")throw Error("Assinatura indisponível.");
   const local=data as Local;
+  const issue=planUsageIssue(await planUsage(db,shop),selection);
+  if(issue)throw Error(issue);
   const {data:pending,error:pendingError}=await db.from("personalized_paid_upgrade_requests").select("id,effective_on,status")
     .eq("contract_id",local.id).eq("store_id",shop).neq("status","applied").maybeSingle();
   if(pendingError)throw pendingError;
@@ -38,6 +42,7 @@ export async function schedulePaidUpgrade(db:SupabaseClient,shop:string,actor:st
   const due=pending?.effective_on??remote.nextDueDate;
   if(!pending&&await openInvoices(local.provider_id))throw Error("Regularize a mensalidade antes do upgrade.");
   const {data:reservation,error:reservationError}=await db.rpc("reserve_paid_plan_upgrade",{shop,actor,quote:plan,provider:local.provider_id,first_due:due,previous_cents:local.monthly_cents});
+  if(reservationError?.message==="Limites inferiores ao consumo"){const issue=planUsageIssue(await planUsage(db,shop),selection);throw Error(issue??"PLAN_USAGE_CHANGED");}
   if(reservationError||typeof reservation!=="string")throw Error("Upgrade não permitido ou em conciliação.");
   if(before!==plan.monthly_cents){
     // Recheck after reservation. A timeout leaves the same request recoverable by GET.

@@ -1,3 +1,4 @@
+import {upgradeErrorMessage} from "../features/platform-subscription/personalized-pricing/upgrade-errors";
 import {schedulePaidUpgrade,expectedPixCents} from "../features/platform-subscription/personalized-pricing/paid-upgrade.server";
 import { confirmTrial } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
 import {publicDb} from "../lib/supabase";
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/api/billing/start")({
       if (shop.suspended_at) return respond(409,"Loja suspensa.");
       if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
       if(body.action==="upgradePaid"){
-        try{return Response.json(await schedulePaidUpgrade(db,shop.id,session.user.id,body),{headers:{"Cache-Control":"no-store"}});}catch{return respond(409,"Não foi possível confirmar o upgrade. Consulte sua assinatura e tente novamente.");}
+        try{return Response.json(await schedulePaidUpgrade(db,shop.id,session.user.id,body),{headers:{"Cache-Control":"no-store"}});}catch(cause){return respond(409,upgradeErrorMessage(cause));}
       }
       if(body.action==="upgradeTrial"||body.action==="selectPlan"){
         try{const trial=await confirmTrial(db,shop.id,session.user.id,body);return trial?Response.json({trial},{headers:{"Cache-Control":"no-store"}}):respond(400,"Seleção ou valor inválido.");}catch{return respond(409,"Cortesia indisponível ou alteração não permitida.");}
