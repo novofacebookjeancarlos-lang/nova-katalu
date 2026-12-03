@@ -120,7 +120,7 @@ export function UpgradeScreen({db,kind}:{db:SupabaseClient;kind:UpgradeKind}) {
       </section>
       {pix&&<PixCheckout key={pix.id+pix.expirationDate} payment={pix} planName={info.title} busy={busy} onRefresh={()=>void action("invoice")} onClose={()=>setPix(null)}/>}
       {kind==="domain"&&(summary.allowed||summary.status)&&<DomainSettings db={db}/>}
-      {kind==="bulk_ai"&&summary.allowed&&<BulkWorkspace db={db}/>}
+      {kind==="bulk_ai"&&<BulkWorkspace db={db}/>}
       {kind!=="domain"&&kind!=="bulk_ai"&&summary.allowed&&<section className="card"><h2>Acesso autorizado</h2><p>O direito foi confirmado pelo servidor. A área operacional deste upgrade ainda está em implementação.</p></section>}
     </>}
   </div>;
