@@ -122,7 +122,7 @@ begin
   delete from auth.sessions where user_id=target;
  end if;
  perform public.control_account_log(target,operation,reason,'completed');
-end $;
+end $$;
 create or replace function public.control_account_history(search_text text default '',page_number integer default 1) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare result jsonb;
