@@ -1,10 +1,10 @@
 -- CANDIDATO: instalar somente em banco de homologação após personalized-checkout.
--- Cortesia distinta de pagamento. Campanha desligada e zero vagas por padrão.
+-- Cortesia distinta de pagamento. Campanha sem limite de adesões; ativação explícita após homologação.
 begin;
 create table public.personalized_trial_campaign (
   singleton boolean primary key default true check(singleton),
   enabled boolean not null default false,
-  max_grants integer not null default 0 check(max_grants between 0 and 100000),
+
   eligible_from timestamptz not null default now()
 );
 insert into public.personalized_trial_campaign(singleton) values(true);
@@ -38,7 +38,7 @@ begin
   if shop is null or actor is null or jsonb_typeof(quote) is distinct from 'object' or quote->>'kind' is distinct from 'plan'
     or not exists(select 1 from public.platform_billing_environment where singleton=true and environment='sandbox')
     then raise exception 'Cortesia indisponível'; end if;
-  -- Serialização global apenas na admissão; impede exceder a quantidade de vagas.
+  -- Lock da campanha coordena novas adesões com o encerramento administrativo.
   select * into cfg from public.personalized_trial_campaign where singleton=true for update;
   if not found then raise exception 'Campanha indisponível'; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(shop::text,52713));
@@ -51,10 +51,10 @@ begin
     if not (to_jsonb(t) @> quote) then raise exception 'Cortesia já iniciada com outro plano'; end if;
     return jsonb_build_object('startedAt',trial.started_at,'endsAt',trial.ends_at,'firstDueOn',trial.first_due_on,'monthlyCents',t.monthly_cents);
   end if;
-  if not cfg.enabled or (select count(*) from public.personalized_trials)>=cfg.max_grants
+  if not cfg.enabled
     or not exists(select 1 from auth.users u where u.id=actor and u.created_at>=cfg.eligible_from)
     or exists(select 1 from public.personalized_trials x where x.actor_id=actor)
-    then raise exception 'Vagas de cortesia indisponíveis'; end if;
+    then raise exception 'Campanha de cortesia indisponível'; end if;
   -- Não converter pagantes, clientes anteriores ou cobranças iniciadas em teste grátis.
   if exists(select 1 from public.subscriptions x where x.store_id=shop and (x.provider_id is not null
     or x.customer_ref is not null or x.paid_until is not null or x.creating_since is not null
@@ -215,7 +215,7 @@ create trigger personalized_protect_mode before update of sales_mode on public.s
 -- Configuração global auditável, protegida pelo mesmo controle administrativo da plataforma.
 create table public.personalized_trial_campaign_audit (
   id uuid primary key default gen_random_uuid(),actor_id uuid not null references auth.users(id),
-  enabled boolean not null,max_grants integer not null,reason text not null,created_at timestamptz not null default now()
+  enabled boolean not null,reason text not null,created_at timestamptz not null default now()
 );
 alter table public.personalized_trial_campaign_audit enable row level security;
 revoke all on public.personalized_trial_campaign_audit from public,anon,authenticated,service_role;
@@ -223,32 +223,30 @@ create function public.control_personalized_trial_campaign()
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
   if not public.is_platform_admin() then raise insufficient_privilege; end if;
-  return (select jsonb_build_object('enabled',c.enabled,'maxGrants',c.max_grants,'eligibleFrom',c.eligible_from,
+  return (select jsonb_build_object('enabled',c.enabled,'eligibleFrom',c.eligible_from,
     'granted',(select count(*) from public.personalized_trials),
     'active',(select count(*) from public.personalized_trials t where public.personalized_trial_access(t.store_id)))
     from public.personalized_trial_campaign c where singleton=true);
 end $$;
 revoke all on function public.control_personalized_trial_campaign() from public,anon,authenticated;
 grant execute on function public.control_personalized_trial_campaign() to authenticated;
-create function public.control_set_personalized_trial_campaign(enable_campaign boolean,grant_limit integer,reason text)
+create function public.control_set_personalized_trial_campaign(enable_campaign boolean,reason text)
 returns void language plpgsql security definer set search_path='' as $$
-declare actor uuid:=auth.uid(); cfg public.personalized_trial_campaign%rowtype; used bigint;
+declare actor uuid:=auth.uid(); cfg public.personalized_trial_campaign%rowtype;
 begin
   if actor is null or not public.is_platform_admin() then raise insufficient_privilege; end if;
   if not exists(select 1 from public.platform_billing_environment where singleton=true and environment='sandbox')
     then raise exception 'Campanha disponível somente em homologação'; end if;
-  if enable_campaign is null or grant_limit is null or grant_limit not between 0 and 100000
+  if enable_campaign is null
     or reason is null or length(trim(reason)) not between 3 and 500 then raise exception 'Configuração inválida'; end if;
   select * into cfg from public.personalized_trial_campaign where singleton=true for update;
-  select count(*) into used from public.personalized_trials;
-  if grant_limit<used or (enable_campaign and grant_limit=0) then raise exception 'Limite inferior às vagas já concedidas'; end if;
-  update public.personalized_trial_campaign set enabled=enable_campaign,max_grants=grant_limit,
-    eligible_from=case when not cfg.enabled and enable_campaign and used=0 then now() else cfg.eligible_from end
+  update public.personalized_trial_campaign set enabled=enable_campaign,
+    eligible_from=case when not cfg.enabled and enable_campaign and not exists(select 1 from public.personalized_trials) then now() else cfg.eligible_from end
     where singleton=true;
-  insert into public.personalized_trial_campaign_audit(actor_id,enabled,max_grants,reason)
-    values(actor,enable_campaign,grant_limit,trim(reason));
+  insert into public.personalized_trial_campaign_audit(actor_id,enabled,reason)
+    values(actor,enable_campaign,trim(reason));
 end $$;
-revoke all on function public.control_set_personalized_trial_campaign(boolean,integer,text) from public,anon,authenticated;
-grant execute on function public.control_set_personalized_trial_campaign(boolean,integer,text) to authenticated;
+revoke all on function public.control_set_personalized_trial_campaign(boolean,text) from public,anon,authenticated;
+grant execute on function public.control_set_personalized_trial_campaign(boolean,text) to authenticated;
 
 commit;
