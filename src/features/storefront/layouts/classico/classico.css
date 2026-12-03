@@ -281,3 +281,16 @@
   --seg-radius: 8px;
   --seg-line: #e5e7eb;
 }
+
+/* Preview buttons match the product links on the public storefront. */
+.classico-store button.virtual-product-name {
+  display: block;
+  align-content: start;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  min-height: 3em;
+  max-width: 100%;
+}
