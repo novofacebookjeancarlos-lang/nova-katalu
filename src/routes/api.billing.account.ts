@@ -1,3 +1,4 @@
+import { unifiedPlanSummary } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
 import {blingAccount,blingCallback} from "../features/erp-export/bling-api.server";
@@ -90,7 +91,9 @@ export const Route = createFileRoute("/api/billing/account")({
       ]) : [{ data: [], error: null }, { data: [], error: null }];
       if (history.error) throw history.error;
       if (unpaid.error) throw unpaid.error;
+      const personalized=await unifiedPlanSummary(db,store.id,auth.user.created_at,store.onboarding_step>=6&&(!subscription||(subscription.status==="pending"&&!subscription.provider_id&&!subscription.paid_until)));
       const summary: BillingOverview = {
+        personalized,
         store: { id: store.id, slug: store.slug, mode: store.sales_mode === "storefront" ? "storefront" : "catalog", onboardingStep: store.onboarding_step },
         subscription: subscription ? {
           status: subscription.status === "active" && !subscription.provider_id ? "suspended" : subscription.status,
