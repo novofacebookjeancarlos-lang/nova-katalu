@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/billing/start")({
       } catch (cause) {
         return respond(409, cause instanceof Error ? cause.message : "Plano indisponível.");
       }
-      const { error: upsertError } = await db.from("subscriptions").upsert({ store_id: shop.id, monthly_cents: cents }, { onConflict: "store_id", ignoreDuplicates: true });
+      const { error: upsertError } = await db.rpc("ensure_plan_contract", { shop: shop.id, amount: cents });
       if (upsertError) throw upsertError;
       const { data: local, error: readError } = await db.from("subscriptions").select("*").eq("store_id", shop.id).eq("kind","plan").single();
       if (readError) throw readError;
