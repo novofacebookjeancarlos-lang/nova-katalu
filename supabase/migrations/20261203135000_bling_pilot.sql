@@ -24,8 +24,8 @@ create table public.bling_product_links(
  external_id text not null check(external_id ~ '^[0-9]{1,16}$'), product_id uuid not null, variant_id uuid not null,
  created_at timestamptz not null default now(),
  primary key(store_id,generation,external_id),unique(store_id,generation,variant_id),
- foreign key(store_id,product_id) references public.products(store_id,id) on delete restrict,
- foreign key(store_id,variant_id) references public.variants(store_id,id) on delete restrict
+ foreign key(store_id,product_id) references public.products(store_id,id) on delete cascade,
+ foreign key(store_id,variant_id) references public.variants(store_id,id) on delete cascade
 );
 alter table public.bling_oauth_states enable row level security;
 alter table public.bling_connections enable row level security;
@@ -76,6 +76,7 @@ begin
    continue;
   end if;
   current_sku:=nullif(trim(item->>'sku'),'');
+  if current_sku is null then raise exception 'BLING_PRODUCT'; end if;
   if current_sku is not null then
    select count(*) into matches from public.variants v join public.products prod on prod.id=v.product_id and prod.store_id=v.store_id
     where v.store_id=shop and coalesce(nullif(trim(v.sku),''),nullif(trim(prod.sku),''))=current_sku;

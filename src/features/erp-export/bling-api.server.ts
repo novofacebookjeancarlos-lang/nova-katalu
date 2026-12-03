@@ -39,7 +39,7 @@ async function accessToken(db:Db,shop:string){
  if(error||!conn||!conn.encrypted_access||!conn.encrypted_refresh||conn.refresh_started_at)throw Error("BLING_RECONNECT");
  // Conservative per-store serialization; shared provider-wide account identity is not assumed.
  const now=new Date().toISOString();
- const claim=await db.from("bling_connections").update({request_until:new Date(Date.now()+2000).toISOString()}).eq("store_id",shop).eq("generation",conn.generation).eq("state","connected").or("request_until.is.null,request_until.lt."+now).select("store_id").maybeSingle();
+ const claim=await db.from("bling_connections").update({request_until:new Date(Date.now()+30000).toISOString()}).eq("store_id",shop).eq("generation",conn.generation).eq("state","connected").or("request_until.is.null,request_until.lt."+now).select("store_id").maybeSingle();
  if(claim.error||!claim.data)throw Error("BLING_LIMIT");
  if(Date.parse(conn.expires_at??"")>Date.now()+60000)return {access:unseal(conn.encrypted_access,shop,"bling"),generation:conn.generation};
  const reservation=await db.from("bling_connections").update({refresh_started_at:now}).eq("store_id",shop).eq("generation",conn.generation).eq("state","connected").is("refresh_started_at",null).select("store_id").maybeSingle();
@@ -74,7 +74,8 @@ export async function blingAccount(request:Request){
   }
   if(!allowed)return reply(403,{message:"Bling ainda indisponível."});
   if(v.op==="connect"){
-   const {data:existing}=await db.from("bling_connections").select("state").eq("store_id",shop).maybeSingle();
+   const {data:existing,error:existingError}=await db.from("bling_connections").select("state").eq("store_id",shop).maybeSingle();
+   if(existingError)throw existingError;
    if(existing?.state==="connected")return reply(409,{message:"Desconecte a conta antes de conectar outra."});
    const nonce=randomState(),digest=stateDigest(nonce);
    await db.from("bling_oauth_states").delete().eq("store_id",shop);

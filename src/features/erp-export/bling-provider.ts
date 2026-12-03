@@ -21,7 +21,7 @@ export function previewProduct(value:unknown){
  const parsed=rowSchema.safeParse(value);if(!parsed.success)throw Error("BLING_PRODUCT");
  const p=parsed.data,price=Math.round(p.preco*100),name=p.nome.trim(),sku=(p.codigo??"").trim();
  return {id:String(p.id),name:name.slice(0,120),sku:sku.slice(0,120),priceCents:price,
-  eligible:p.tipo==="P"&&p.situacao==="A"&&p.formato==="S"&&name.length>0&&name.length<=120&&sku.length<=120&&Number.isSafeInteger(price)&&price>=0&&price<=2147483647};
+  eligible:p.tipo==="P"&&p.situacao==="A"&&p.formato==="S"&&name.length>0&&name.length<=120&&sku.length>0&&sku.length<=120&&Number.isSafeInteger(price)&&price>=0&&price<=2147483647};
 }
 export async function blingProducts(access:string,page:number,request:typeof fetch=fetch){
  if(!Number.isInteger(page)||page<1||page>1000)throw Error("BLING_INPUT");

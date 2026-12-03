@@ -22,7 +22,7 @@ export function BlingWorkspace({db}:{db:SupabaseClient}){
     setMessage(count+" produtos criados como rascunho. "+(r.results.length-count)+" já vinculados ou com SKU a revisar.");setSelected([]);}
   }catch(e){setMessage(e instanceof Error?e.message:"Operação indisponível.");}finally{setBusy(false);}
  }
- return <section className="card"><h3>Bling</h3><p>Conecte uma conta autorizada e consulte produtos. Neste piloto, somente produtos simples ativos são importados, como rascunhos sem estoque. A Katálu não envia vendas nem altera estoque do Bling até a homologação da escrita.</p>
+ return <section className="card"><h3>Bling</h3><p>Conecte uma conta autorizada e consulte produtos. Neste piloto, somente produtos simples ativos com SKU são importados, como rascunhos sem estoque. A Katálu não envia vendas nem altera estoque do Bling até a homologação da escrita. A importação e o envio automático exigirão uma conta de teste.</p>
  {message&&<p role="status">{message}</p>}
  {!state?.allowed?<p>Conector ainda indisponível neste ambiente.</p>:<>
  <p>Conexão: {state.connection==="connected"?"Ativa":state.connection==="reconnect"?"Precisa reconectar":"Não conectada"}</p>
