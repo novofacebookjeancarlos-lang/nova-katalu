@@ -115,6 +115,14 @@ Implementados OAuth com state de uso único e cookie de origem, JWT, tokens AES-
 
 - Segurança adicional: importação inicial exige SKU; após reconexão evita recriar produto com SKU já presente. Não bloqueia exclusão normal de produto/vários vínculos. Testes PGlite de contador (consentimento, mês, idempotência, link expirado, minimização) e Bling (state, tenant, importação, SKU, reconexão) incluídos. Release ERP exige schema de contador e Bling. O código ainda não habilita sincronização externa de vendas/estoque nem substitui a homologação dos provedores.
 
+### Homologação e próximos fluxos do Bling
+
+- F3 / SEG-06. O retorno OAuth abre **Upgrades → ERP e Contador → Bling**. A interface só confirma sucesso se o servidor também retornar conexão ativa. O endereço cadastrado como callback e os controles de acesso do piloto continuam em uso.
+- Piloto de leitura. Registrar app público no Bling, configurar secrets e liberar uma loja piloto no Control. Validar autorização, recusa, refresh, revogação, prévia, reimportação, conflito de SKU e isolamento entre duas lojas. Fazer a revisão de uso da API e a revisão técnica do aplicativo antes de abrir a integração.
+- Produtos e estoque. Adicionar vínculo explícito por ID de conta e de variante, revisão de SKU ambíguo, importação de variantes e escolha de depósito. Definir o Bling como fonte do estoque após confirmação do lojista e conciliar os webhooks com os saldos do depósito.
+- Pedidos. Enfileirar a venda após pagamento confirmado na Loja Virtual ou venda realizada no Catálogo. Usar referência estável e conciliar antes de repetir um envio incerto. Validar descontos, frete, totais, cancelamento e modo de lançamento de estoque em conta dedicada.
+- Fiscal e logística. Espelhar status da nota, número e rastreio associados à venda. A emissão fiscal no Bling depende da configuração do lojista. Homologar os cenários de erro e o reprocessamento manual.
+
 ## E-mails de cobrança e execução agendada
 Outbox transacional de upgrades separado da mensalidade base, eventos de contratação, cobrança, atraso, suspensão e reativação; deduplicação por direito/cobrança, Resend com idempotência e tentativa limitada a 23h. Mensagens pt-BR sem links Pix externos. Sandbox exige destinatário de teste. Envio no cron existente, sem travar webhook. O plugin Nitro existente de 15min agora aciona também IA em lote, Google feed e contador quando as respectivas flags e tokens estiverem configurados. Mantém jobs independentes e host interno oficial. O cron real, capacidade/latência e entrega de e-mail precisam de homologação. Não foi alterada configuração do Worker hospedado.
 

@@ -1,6 +1,7 @@
 import {useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {BlingWorkspace} from "./bling-workspace";
+import {readBlingReturn} from "./bling-return";
 import {AccountantSettings} from "./accountant-settings";
 import {Download,FileSpreadsheet,Mail,PlugZap} from "lucide-react";
 import "./erp-workspace.css";
@@ -15,7 +16,8 @@ const reports:{value:ExportKind;label:string;description:string}[]=[
  {value:"finance",label:"Financeiro",description:"Vendas confirmadas, estornos online observados e despesas pagas."}
 ];
 export function ErpWorkspace({db}:{db:SupabaseClient}){
- const [tab,setTab]=useState<"reports"|"accountant"|"bling">("reports");
+ const [blingReturn]=useState(()=>typeof window==="undefined"?undefined:readBlingReturn(window.location.search));
+ const [tab,setTab]=useState<"reports"|"accountant"|"bling">(blingReturn?"bling":"reports");
  const [kind,setKind]=useState<ExportKind>("orders"),[format,setFormat]=useState<"csv"|"xlsx">("csv"),[from,setFrom]=useState(()=>today().slice(0,7)+"-01"),[to,setTo]=useState(today),[people,setPeople]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false);
  async function download(){if(busy||!from||!to||from>to||kind==="customers"&&!people)return;setBusy(true);setMessage("");setError(false);
   try{
@@ -46,6 +48,6 @@ export function ErpWorkspace({db}:{db:SupabaseClient}){
   </form>
  </section>}
  {tab==="accountant"&&<AccountantSettings db={db}/>}
- {tab==="bling"&&<BlingWorkspace db={db}/>}
+ {tab==="bling"&&<BlingWorkspace db={db} callbackResult={blingReturn}/>}
  </section>;
 }
