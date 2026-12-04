@@ -1,6 +1,6 @@
 -- Uses the already paid and verified journey store, not artificial financial rights.
 BEGIN;
-DO $
+DO $$
 DECLARE shop uuid:='94000000-0000-4000-8000-000000000001'; actor uuid; sid uuid:='60000000-0000-4000-8000-000000000099';
 BEGIN
  SELECT owner_id INTO STRICT actor FROM public.stores WHERE id=shop;
