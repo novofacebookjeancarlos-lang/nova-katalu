@@ -49,6 +49,26 @@ jobs:
           set -e
           echo "TypeScript=$check_result Regression=$test_result Build=$build_result"
           test "$check_result" -eq 0 && test "$test_result" -eq 0 && test "$build_result" -eq 0
+      - name: Eva structural gate — full report and Felipe domain classification
+        if: always()
+        working-directory: integrated
+        run: |
+          mkdir -p artifacts/commerce
+          set +e
+          node scripts/fundacao/structural-audit.mjs artifacts/commerce/structural-audit.json
+          audit_result=$?
+          set -e
+          node scripts/fundacao/structural-classification.mjs artifacts/commerce/structural-audit.json artifacts/commerce/structural-classification.json
+          echo "Eva structural gate exit=$audit_result (full repository findings are not waived)"
+          exit "$audit_result"
+      - name: Upload Eva structural evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: felipe-integrated-structural-${{ github.sha }}
+          path: integrated/artifacts/commerce/structural-*.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Real integrated merchant focus and keyboard journeys in four viewports
         if: always()
         run: |
