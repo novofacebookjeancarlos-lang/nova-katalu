@@ -42,7 +42,7 @@ import fs from "node:fs";
 import {execFileSync} from "node:child_process";
 const root=process.env.ROOT;
 const rows=JSON.parse(fs.readFileSync(root+"/scripts/fundacao/sql-candidates.json"));
-if(rows.length!==17||rows.filter(x=>x.owner==="felipe").length!==6)throw Error("proposal manifest must contain 17 complete candidates");
+if(rows.length!==18||rows.filter(x=>x.owner==="felipe").length!==6||rows.filter(x=>x.owner==="adao").length!==4)throw Error("proposal manifest must contain 18 complete owner-verified candidates");
 const ids=new Set();
 for(const x of rows){
  if(!/^docs\/fundacao\/(eva|roberto|adao|felipe)\/[A-Za-z0-9_.-]+\.sql$/.test(x.path)
@@ -57,7 +57,7 @@ while IFS= read -r proposal; do
   db --single-transaction --file=- < "$root/$proposal" > "$work/install.log" 2>&1 ||
     { echo "INTEGRATED_DDL_FAIL $proposal";tail -12 "$work/install.log";exit 1; }
 done < "$work/proposals"
-echo "All 17 integrated candidate SQL files compiled in PG17"
+echo "All 18 integrated candidate SQL files compiled in PG17"
 # Verify direct API permissions: the alternative Adão entry must not reserve twice.
 db < "$root/tests/felipe-sql/canonical-admission.sql"
 echo 'Canonical merchant writer and closed commercial API permissions: PASS'
