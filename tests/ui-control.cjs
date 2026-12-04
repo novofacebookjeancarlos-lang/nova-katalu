@@ -70,7 +70,7 @@ async function ready() {
       });
 
       await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,cursor:null,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1,candidateObjects:0,candidateBytes:0}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
-      async function navigate(name){if(width<=760)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
+      async function navigate(name){if(width<=900)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
       await page.getByText(/50,00/).first().waitFor();
@@ -191,6 +191,7 @@ async function ready() {
       await page.keyboard.press("Escape");
       await paymentDrawer.waitFor({state:"hidden"});
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-cobrancas-${width}.png`,fullPage:true});
+      if(await page.getByRole("button",{name:/Filtros de cobranças/}).getAttribute("aria-expanded")==="false")await page.getByRole("button",{name:/Filtros de cobranças/}).click();
       await page.getByLabel("Vencimento inicial").fill("2026-12-31");
       await page.getByLabel("Vencimento final").fill("2026-12-01");
       await page.getByRole("button",{name:"Aplicar filtros"}).click();
