@@ -62,8 +62,8 @@ export function paymentMatchesAttempt(
 ):boolean{
   if(!attempt||!/^\d{1,24}$/.test(paymentId))return false;
   if(attempt.payment_mode==="pro")
-    return !!attempt.preference_id &&
-      attempt.preference_id===providerProof?.preferenceId &&
+    return !!attempt.preference_id && !!providerProof &&
+      attempt.preference_id===providerProof.preferenceId &&
       providerProof.merchantOrderPaymentIds.includes(paymentId);
   if(!attempt.creation_started_at)return false;
   if(attempt.payment_mode==="pix")
