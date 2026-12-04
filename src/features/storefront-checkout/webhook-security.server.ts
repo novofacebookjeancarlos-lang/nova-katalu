@@ -20,14 +20,57 @@ export function validateMercadoPagoWebhook(
   return received.length === expected.length && timingSafeEqual(expected,received);
 }
 
-export type MPStatus = "paid" | "pending" | "failed" | "refunded" | "disputed";
-export function mapMercadoPagoPaymentStatus(status: unknown): MPStatus {
+export type MPStatus = "paid" | "pending" | "failed" | "refunded" | "partially_refunded" | "disputed";
+export function mapMercadoPagoPaymentStatus(status: unknown,detail?:unknown): MPStatus {
   switch (status) {
-    case "approved": return "paid";
+    case "approved": return detail==="partially_refunded"?"partially_refunded":"paid";
     case "refunded": return "refunded";
+    case "partially_refunded": return "partially_refunded";
     case "charged_back": return "disputed";
     case "rejected":
     case "cancelled": return "failed";
     default: return "pending";
   }
+}
+
+/**
+ * Disable new checkouts independently from the reception of already-created
+ * payments. An environment mismatch is still fatal: we must never reconcile
+ * a sandbox payment into a production ledger (or vice versa).
+ */
+export function canProcessExistingPayment(
+  runtime: { environment: string } | null, expectedEnvironment: string,
+): boolean {
+  return runtime?.environment === expectedEnvironment;
+}
+
+type PaymentAttempt = {
+  payment_mode: string | null;
+  preference_id: string | null;
+  creation_started_at: string | null;
+  pix_payment_id: string | null;
+  card_payment_id: string | null;
+};
+type PaymentMethod = { payment_method_id?: string; payment_type_id?: string };
+/**
+ * Legacy fast-path is strict. Never turn an attempt timestamp into evidence
+ * that an external payment belongs to that order. For uncertain creation
+ * use verifyPaymentProof() with live provider search/merchant-order evidence.
+ */
+export function paymentMatchesAttempt(
+  attempt: PaymentAttempt | null,paymentId:string,payment:PaymentMethod,
+  providerProof?:{preferenceId:string;merchantOrderPaymentIds:string[]},
+):boolean{
+  if(!attempt||!/^\d{1,24}$/.test(paymentId))return false;
+  if(attempt.payment_mode==="pro")
+    return !!attempt.preference_id && !!providerProof &&
+      attempt.preference_id===providerProof.preferenceId &&
+      providerProof.merchantOrderPaymentIds.includes(paymentId);
+  if(!attempt.creation_started_at)return false;
+  if(attempt.payment_mode==="pix")
+    return attempt.pix_payment_id===paymentId&&payment.payment_method_id==="pix";
+  if(attempt.payment_mode==="card")
+    return attempt.card_payment_id===paymentId&&
+      ["credit_card","debit_card","prepaid_card"].includes(payment.payment_type_id??"");
+  return false;
 }

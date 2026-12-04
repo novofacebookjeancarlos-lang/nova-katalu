@@ -27,3 +27,22 @@ test("missing delivery keeps bag available but cannot start payment; shipping re
 
 import {selectableStorefrontIds,selectableThemeId,getThemeId} from "../src/features/storefront/config/defaults.ts";
 test("only Moda and Catálogo clássico are selectable; old layouts remain renderable",()=>{assert.deepEqual(selectableStorefrontIds,["colecoes","classico"]);assert.equal(selectableThemeId("fitness"),"classico");assert.equal(selectableThemeId("colecoes"),"colecoes");assert.equal(getThemeId("fitness"),"fitness");});
+
+test("owner-only readiness explains checkout and shipping blockers without changing public status",async()=>{
+ const {checkoutDiagnostic}=await import("../src/features/storefront-checkout/availability.server.ts");
+ const checked=await checkoutDiagnostic(db(),store,env);
+ assert.equal(checked.enabled,true);
+ assert.equal(checked.deliveryReady,true);
+ assert.equal(checked.shipping,false);
+ assert.ok(checked.notices.some(x=>x.includes("CEP")));
+ const missing=await checkoutDiagnostic(db(),{...store,published:{settings:{}}},env);
+ assert.equal(missing.enabled,true);
+ assert.equal(missing.deliveryReady,false);
+ assert.ok(missing.blockers.some(x=>x.includes("retirada")));
+ const disabled=await checkoutDiagnostic(db(),store,{...env,STOREFRONT_CHECKOUT_ENABLED:"false"});
+ assert.equal(disabled.enabled,false);
+ assert.ok(disabled.blockers.some(x=>x.includes("conciliação")));
+ const mismatch=await checkoutDiagnostic(db({runtime:{enabled:true,environment:"sandbox"}}),store,env);
+ assert.equal(mismatch.enabled,false);
+ assert.ok(mismatch.blockers.some(x=>x.includes("ambiente")));
+});

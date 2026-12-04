@@ -43,3 +43,10 @@
 .pb-card .pb-option,.pb-card .pb-option>span{scroll-margin-top:100px}
 
 .pb-card .pb-option input[type=radio]{min-width:0;max-width:1px;max-height:1px}
+
+/* M09: the merchant shell reduces the usable width at tablet sizes. Grid columns must fit the actual card, not the viewport. */
+.pb-tiers{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+.pb-tiers .pb-option{overflow-wrap:anywhere}
+.pb-tiers .pb-option span{white-space:normal;overflow-wrap:anywhere;text-align:center}
+.pb-card{container-type:inline-size}
+@container (max-width:700px){.pb-layout{grid-template-columns:minmax(0,1fr)}.pb-summary{position:static}}

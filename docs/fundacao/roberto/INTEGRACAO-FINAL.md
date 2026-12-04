@@ -1,0 +1,17 @@
+# Handoff — correções de integração Roberto
+Base congelada: 66d8075e405dfdd4027d36c62502cfcac8db2be3.
+Referência obrigatória: docs/fundacao/eva/integration-final-conflicts.md (blob adad0d11c7c6c6c077e009b5a4aa62e82d249fac).
+Adão de referência: 9462c2b7e3f550588fc497ef53afb02b009727ba.
+## Contrato integrado
+- Aplicar na origem os dois patches de integration/ (revisão de Adão, sem executar SQL de substituição para esconder colisão). O único escritor é o trigger dentro do RPC financeiro com fencing. A função pública commercial_project_verified_charge apenas verifica projeção existente. Não executar a versão concorrente do arquivo 11.
+- source_job_id identifica a origem; provider_revision recebe observation_sequence. Vincular conta/ambiente/loja/contrato a partir de leitura aplicada e fatura comprovada; não preencher identidade histórica por inferência.
+- Executar propostas Roberto 2–6, Adão 07/09/11 corrigido, billing-commercial-integration.proposed.sql e por último billing-quote-gateway.proposed.sql; atualizar hashes e dependências no manifest de Eva. Preservar demais dependências da matriz. Marcador integrado exigido: roberto-adao-atomic-v3.
+- Gateway usa reservas existentes para plano base sem termos personalizados, adicionais existentes e ai.topup. Não habilitar gateway no ambiente real. Termos personalizados e serviços não homologados falham fechados; não descartar condições comerciais para forçar aceite. A porta de Adão deve consumir createPersistedRobertoFinancePort; status somente recoverIntent.
+- Cancelamento permanece condicionado a sandbox, política SQL desligada e flag explícita. Observação de disputa verificada pode permitir cessar renovação, sem declarar pagamento, remover cobertura paga ou ignorar adjudicação.
+## Felipe
+Preservar ai_apply_creation(shop,actor,req), a autorização e a idempotência por request. Integrar criação de produto IA à autoridade única de estoque e quota no mesmo commit transacional que cria produto/variantes; não chamar outro endpoint de criação e não repetir reserva/consumo/finish da carteira. A geração e o metering continuam separados; não alterar ai_reserve_metered_v2, ai_finish_metered ou saldos nesta integração. Revalidar rollback de criação e tentativas concorrentes com Felipe.
+## Evidência e bloqueios
+- Node local 22.16.0: 29 testes unitários passaram; 13 blobs de módulos/testes conferidos por git hash-object com o HEAD. Inclui cancelamento, upgrade, fatos financeiros, webhook e fencing em unidades puras; não é CI completo nem prova PG17.
+- Eva deve rodar Node 24: npm ci, check, test, build; gates estrutural, Semgrep e dependências. Reexecutar PG17 concorrente com os candidatos atualizados, incluindo os testes de cobrança, recarga, estorno, leases e aceite simultâneo; executar tests/roberto-commercial-integration.pg17.sql depois de pg-finance-effects-04.sql. Esse teste adicional ainda não executado. Medir capacidade real, não reaproveitar benchmark em memória. Validar rollback, isolamento e ausência de efeitos externos reais.
+- Checkout.tsx: ajuste sintático no href, sem alteração do destino ou visual. Conferir fluxo de contratação no browser isolado e capturar screenshots reais conforme diretriz premium; não há evidência visual nesta entrega.
+- Nenhuma migração oficial, deploy, pagamento real ou acesso ao banco oficial. Não homologado para produção. Não substituir SHA do CI de Eva por conta própria.

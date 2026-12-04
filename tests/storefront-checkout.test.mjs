@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import {readFile} from "node:fs/promises";
+import {historicalMigrationFiles} from "./fixtures/historical-migrations.mjs";
 import { PGlite } from "@electric-sql/pglite";
 
 const owner = "10000000-0000-4000-8000-000000000011";
@@ -28,7 +29,7 @@ async function preparedDatabase() {
     "grant select,insert,delete on storage.objects to authenticated;",
   ].join("\n"));
   await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'owner@example.test',now())",[owner]);
-  for(const migration of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort())
+  for(const migration of await historicalMigrationFiles())
     await db.exec(await readFile("supabase/migrations/"+migration,"utf8"));
   await db.query("insert into stores(id,owner_id,slug,draft,published,onboarding_step,sales_mode) values($1,$2,'virtual-real','{}','{\"name\":\"Virtual Real\"}',7,'storefront')",[shop,owner]);
   await db.query("insert into subscriptions(store_id,provider_id,provider_environment,status,paid_until) values($1,'sub_demo','production','active',(now() at time zone 'America/Sao_Paulo')::date+30)",[shop]);
@@ -238,5 +239,29 @@ test("cartão: tentativa não aceita Pix ou Checkout Pro e reserva somente uma v
   assert.equal((await claim("card")).rows[0].claimed,false);
   await assert.rejects(db.query("update storefront_payment_attempts set pix_payment_id='123',pix_display='{}' where order_id=$1",[id]),/storefront_attempt_mode_check/);
   await db.query("update storefront_payment_attempts set card_payment_id='456' where order_id=$1",[id]);
+ }finally{await db.close();}
+});
+
+
+test("pagamento após reserva expirada e estoque consumido fica pago, porém bloqueado para expedição",async()=>{
+ const db=await preparedDatabase();
+ try{
+  const id=(await db.query(
+    "select start_storefront_checkout_delivery($1,$2,'Pessoa Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb) as id",
+    [shop,requestKey,basket,quote])).rows[0].id;
+  await db.query("update storefront_stock_reservations set held_until=now()-interval '1 minute' where order_id=$1",[id]);
+  // O estoque foi consumido em outro canal antes da confirmação tardia do MP.
+  await db.query("update variants set stock=0 where id=$1",[variant]);
+  const paid=await db.query(
+    "select record_storefront_payment($1,$2,'mp_payment_late',11200,'paid','mp_event_late_paid') as state",
+    [shop,id]);
+  assert.equal(paid.rows[0].state,"paid_needs_review");
+  const state=(await db.query(
+    "select payment_status,fulfillment_status,stock_debited_at from orders where id=$1",[id])).rows[0];
+  assert.equal(state.payment_status,"paid");
+  assert.equal(state.fulfillment_status,"blocked");
+  assert.equal(state.stock_debited_at,null);
+  assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,0);
+  assert.equal((await db.query("select record_storefront_payment($1,$2,'mp_payment_late',11200,'paid','mp_event_late_paid') as state",[shop,id])).rows[0].state,"paid");
  }finally{await db.close();}
 });

@@ -1,0 +1,197 @@
+name: EVA - ensaio de integracao efemero
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [fundacao/eva-security-infrastructure]
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact materialized candidate without modifying the tree
+        id: merge
+        run: bash scripts/fundacao/integration-preview.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Install without scripts
+        id: install
+        if: steps.merge.outcome == 'success'
+        run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
+      - name: Offline lifecycle
+        id: lifecycle
+        if: steps.install.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Whole tree structural gate
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . node scripts/fundacao/structural-audit.mjs eva-structure.json
+      - name: Classify every structural finding
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: node scripts/fundacao/structural-classification.mjs eva-structure.json eva-classification.json
+      - name: Structural evidence
+        if: always() && steps.lifecycle.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-structure-${{ github.sha }}
+          path: |
+            eva-structure.json
+            eva-classification.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Typecheck
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm run check
+      - name: Regression
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm test
+      - name: Build
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm run build
+      - name: Migration integrity
+        if: always() && steps.merge.outcome == 'success'
+        run: node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json
+      - name: PostgreSQL 17 proposals, TOTP and independent transactions
+        if: always() && steps.merge.outcome == 'success'
+        run: bash scripts/fundacao/pg-integrated.sh
+      - name: Dependency audit integrated
+        if: always() && steps.merge.outcome == 'success'
+        run: npm audit --audit-level=high
+      - name: Gitleaks integrated
+        if: always() && steps.merge.outcome == 'success'
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Install Semgrep
+        if: always() && steps.merge.outcome == 'success'
+        id: semgrep
+        run: pipx install semgrep==1.188.0
+      - name: Semgrep integrated (raw evidence; reviewed gate follows)
+        continue-on-error: true
+        if: always() && steps.semgrep.outcome == 'success'
+        env:
+          EVA_SEMGREP_EVIDENCE_DIR: eva-semgrep
+        run: bash scripts/fundacao/semgrep.sh .
+      - name: Semgrep classification and evidence
+        if: always() && steps.semgrep.outcome == 'success'
+        run: node scripts/fundacao/semgrep-review.mjs eva-semgrep --enforce
+      - name: Upload Semgrep review
+        if: always() && steps.semgrep.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-semgrep-${{ github.sha }}
+          path: eva-semgrep/
+          if-no-files-found: error
+      - name: Diagnose parser without weakening original scanner
+        if: always() && steps.semgrep.outcome == 'success'
+        run: bash scripts/fundacao/semgrep-parser-probe.sh
+
+      - name: GoTrue on the same integrated tree
+        if: always() && steps.merge.outcome == 'success'
+        run: bash scripts/fundacao/auth-local.sh
+      - name: Independent object recovery on the same integrated tree
+        if: always() && steps.merge.outcome == 'success'
+        run: node scripts/fundacao/object-restore.mjs
+      - name: Capture rendered application with synthetic fixtures and reinjected axe
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: |
+          version="$(node -p 'require("./node_modules/playwright/package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          image="mcr.microsoft.com/playwright:v$version-noble"
+          docker pull "$image"
+          mkdir -p eva-visual
+          result=0
+          for EVA_MATRIX_WIDTH in 390 768 1440 1920; do
+          mkdir -p "eva-visual/$EVA_MATRIX_WIDTH"
+          for suite in scripts/fundacao/visual-merchant-04.mjs tests/ui-forms.cjs tests/ui-control.cjs tests/ui-unified-checkout.cjs tests/ui-storefront-transparent.cjs tests/ui-eva-private-preview.cjs; do
+            echo "SUITE $suite"
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 5g \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e EVA_VIEWPORTS="$EVA_MATRIX_WIDTH" \
+              -e EVA_VISUAL_DIR=/work/eva-visual/$EVA_MATRIX_WIDTH -e UI_SCREENSHOTS=/work/eva-visual/$EVA_MATRIX_WIDTH -e CONTROL_SCREENSHOTS=/work/eva-visual/$EVA_MATRIX_WIDTH \
+              -v "$PWD:/work:rw" -w /work "$image" node "$suite" || result=1
+          done
+          done
+          exit "$result"
+      - name: Verify immutable tree after all gates
+        if: always() && steps.merge.outcome == 'success'
+        run: |
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/eva-candidate-proof.json"); const actual=require("node:child_process").execFileSync("git",["rev-parse","HEAD^{tree}"],{encoding:"utf8"}).trim();if(p.tree!==actual)throw Error("tree drift");'
+          git diff --exit-code HEAD --
+          git diff --cached --exit-code
+      - name: Upload candidate identity and synthetic visual evidence
+        if: always() && steps.merge.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-m09-proof-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/eva-candidate-proof.json
+            ${{ runner.temp }}/eva-m09-schema.tsv
+            ${{ runner.temp }}/eva-m09-privileged.tsv
+            eva-visual/
+          if-no-files-found: error
+          retention-days: 7
+
+# Final frozen snapshots, complete SQL manifest; no deployment.
+
+# Test harness conflict resolved by exact blob, no business merge resolution.
+
+# Run the updated V3 financial and quote tests and visual matrix on this same tree.
+
+# Freeze the revised formal Felipe delivery 662fee2adab1ecda358d9274eac2485e80e50441.
+
+# Wait for the final PG17 listener before testing; same frozen candidate manifest.
+
+# Coordinator-approved Felipe 5c3e3fd; other two frozen deliveries unchanged.
+
+# Coordinated corrections: session-bound Control, backup MFA, finance UX, architecture evidence.
+
+# Correction batch: frozen agent SHAs and session proof, 17 proposals.
+
+# Formal Roberto handoff: cancellation revision and provenance assertions.
+
+# Felipe M06 formal visual handoff: no previous SHA approval reused.
+
+# New formal source-job and stock handoffs; mandatory candidate restore and product journey.
+
+# M07 formal finance and stock freeze; exact Control adapter patch; corrected claim and visual tests.
+
+# M08: canonical freeze; verify source trees and every proposed SQL blob before and after merge.
+
+# M09: 18 proposals and exact approved order fixture; HTTP + unified media service.
+
+# M09: execute exact staged migration package with Control payment-kind correction.
+
+# M09: authenticated previews, verified media overlays and pre-existing synthetic data upgrade gate.
+
+# M09: preserve all independent PG gate outcomes; public media parity on verified paid fixture.
+
+# M09: browser gate verifies authenticated draft image and anonymous storefront behavior.
+
+# M09: corrected current UI fixtures, phase2 before HTTP harness, legacy R2 compatibility.
+
+# M09: exact UI design assertions, independently executed PG recovery and reviewed privileges.
+
+# M09: fix tablet grid overflow confirmed in 768px checkout evidence; retain pointer click.
+
+# M09: verify current Moda breadcrumb and exact structural decisions in the same candidate.
+
+# M09: enforce exact effective privileges of the individually reviewed billing boundaries.
+
+# M09: test actual revision-CAS fixture and current onboarding plan selection.
+
+# M09: private media requires the existing live owner-session authority.
+
+# M09: assert real zero-stock defaults and preserve both existing owner/session guards; verify deleted session in PG17.
+
+# M09: verify exact cancellation and merchant privilege reviews against effective installed ACLs.
+
+# M09: correct dollar-quoted isolated session test fixture.
+
+# M09: verify both delimiters in isolated SQL fixture.
+
+# M09: simulate the existing shipping CAS contract, preserving revision and published theme isolation.

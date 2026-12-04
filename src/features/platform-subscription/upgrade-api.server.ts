@@ -1,9 +1,10 @@
-import { adminDb, asaas, asaasEnvironment, type Charge } from "../../lib/asaas.server.ts";
+import { adminDb, asaas, asaasEnvironment } from "../../lib/asaas.server.ts";
 import { assertBillingEnvironment } from "./billing-environment.server.ts";
 import { ensureUpgradeProvider, type UpgradeContract } from "./upgrade-provider.server.ts";
 import { upgradeKinds, type UpgradeKind } from "./upgrade-policy.ts";
 import { findRenewalInvoice } from "./plan-account.ts";
-import { processUpgradeCancellation } from "./upgrade-cancellation.server.ts";
+import { requestUpgradeCancellation, processUpgradeCancellation } from "./upgrade-cancellation.server.ts";
+import { listSubscriptionInvoices } from "./subscription-invoices.server.ts";
 import { loadPixPayment } from "./pix-payment.server.ts";
 
 const reply = (status: number, data: object) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -100,20 +101,9 @@ async function ensureProvider(ctx: Context, contract: StoredContract) {
     },
   });
 }
-async function invoice(provider: string, cents: number) {
-  const all: Charge[] = [];
-  for(let offset=0;offset<500;offset+=100){
-    const page=await asaas<{data:Charge[];hasMore:boolean}>(`/subscriptions/${encodeURIComponent(provider)}/payments?limit=100&offset=${offset}`);
-    if(!Array.isArray(page.data) || typeof page.hasMore!=="boolean" ||
-       (page.hasMore && page.data.length===0) || page.data.some(p=>p.subscription!==provider))
-      throw new Error("Faturas inconclusivas.");
-    all.push(...page.data);
-    if(!page.hasMore){
-      const pending=findRenewalInvoice(all);
-      return pending ? loadPixPayment(pending.id,provider,cents) : null;
-    }
-  }
-  throw new Error("Faturas em conciliação.");
+async function invoice(contract: StoredContract, provider: string) {
+  const pending=findRenewalInvoice(await listSubscriptionInvoices(provider,contract.customer_ref));
+  return pending ? loadPixPayment(pending.id,provider,contract.monthly_cents) : null;
 }
 export async function upgradeAction(request: Request) {
   if(new URL(request.url).searchParams.get("upgrades")!=="1") return reply(404,{message:"Operação indisponível."});
@@ -129,8 +119,7 @@ export async function upgradeAction(request: Request) {
     let contract=await openContract(ctx,kind);
     if(body.action==="cancel"){
       if(body.confirmCancellation!==true || !contract?.provider_id || contract.provider_environment!==ctx.mode) return reply(409,{message:"Confirme o cancelamento."});
-      const {error}=await ctx.db.rpc("request_upgrade_cancellation",{shop:ctx.store.id,contract:contract.id});
-      if(error)throw error;
+      await requestUpgradeCancellation(ctx.db,{...contract,provider_id:contract.provider_id});
       await processUpgradeCancellation(ctx.db,{...contract,provider_id:contract.provider_id});
       return reply(200,{message:"Recorrência encerrada. O período já pago permanece disponível."});
     }
@@ -151,7 +140,7 @@ export async function upgradeAction(request: Request) {
        (body.action==="invoice" && !contract.provider_id))
       return reply(409,{message:"Contrato indisponível ou em conciliação."});
     const provider=await ensureProvider(ctx,contract);
-    const pix=await invoice(provider,contract.monthly_cents);
+    const pix=await invoice(contract,provider);
     return reply(200,{pix,message:pix?"":"Nenhuma mensalidade em aberto. Consulte o estado do upgrade."});
   } catch { return reply(503,{message:"Não foi possível confirmar a operação. Consulte o contrato antes de tentar novamente."}); }
 }

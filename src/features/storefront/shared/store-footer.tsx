@@ -1,3 +1,4 @@
+import { PreviewImage } from "../../../features/security-foundation/private-preview";
 import { Link } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
@@ -42,22 +43,22 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
   return <footer className={"store-footer-v2"+(dark?" footer-dark":"")}>
     <div className="store-footer-grid">
       <div className="store-footer-brand">
-        {theme.logo?<img src={theme.logo} alt={theme.name}/>:<strong>{theme.name}</strong>}
+        {theme.logo?<PreviewImage src={theme.logo} alt={theme.name}/>:<strong>{theme.name}</strong>}
         {theme.segment&&<p>{theme.segment}</p>}
         {(socials.length>0||contact)&&<div className="store-footer-social">{socials.map(({name,href})=><a key={name} href={href} aria-label={socialLabels[name]} target="_blank" rel="noopener noreferrer"><BrandIcon name={name}/></a>)}{contact&&<a href={contact} aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/></a>}</div>}
       </div>
       <div className="store-footer-column"><h2>Institucional</h2>{!preview&&<Link to="/loja/$slug" params={{slug}}>Início</Link>}{!preview&&<Link to="/loja/$slug" params={{slug}} hash="produtos">Produtos</Link>}{policyButton("Quem somos",settings.about)}{policyButton("Política de privacidade",settings.privacy)}</div>
       <div className="store-footer-column"><h2>Suporte</h2>{policyButton("Trocas e devoluções",settings.returns)}{policyButton("Frete e entregas",settings.shipping)}{policyButton("Perguntas frequentes",settings.faq)}{contact&&<a href={contact} target="_blank" rel="noopener noreferrer">Fale conosco</a>}</div>
       <div className="store-footer-column"><h2>Contato</h2>{contact&&<a href={contact} target="_blank" rel="noopener noreferrer" className="store-footer-contact"><BrandIcon name="whatsapp"/>{theme.whatsapp}</a>}{email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&<a href={"mailto:"+email}>{email}</a>}{tel&&<a href={"tel:"+tel}>{settings.phone}</a>}{settings.address&&<span>{settings.address}</span>}{settings.hours&&<span>{settings.hours}</span>}</div>
-      <div className="store-footer-column">{(payments.length>0|| (catalog.sales_mode!=="storefront"&&settings.cashPayment))&&<><h2>Formas de pagamento</h2><div className="store-payment-marks">{paymentNames.filter(name=>payments.some(item=>item===name)).map(name=><img src={brandAsset(name)} key={name} alt={paymentLabels[name]} title={paymentLabels[name]} loading="lazy"/>)}{catalog.sales_mode!=="storefront"&&settings.cashPayment&&<span style={{fontSize:12,fontWeight:600}}>Dinheiro</span>}</div></>}
+      <div className="store-footer-column">{(payments.length>0|| (catalog.sales_mode!=="storefront"&&settings.cashPayment))&&<><h2>Formas de pagamento</h2><div className="store-payment-marks">{paymentNames.filter(name=>payments.some(item=>item===name)).map(name=><PreviewImage src={brandAsset(name)} key={name} alt={paymentLabels[name]} title={paymentLabels[name]} loading="lazy"/>)}{catalog.sales_mode!=="storefront"&&settings.cashPayment&&<span style={{fontSize:12,fontWeight:600}}>Dinheiro</span>}</div></>}
         <h2>Segurança</h2><div className="store-security-art">
-          <img src="/storefront-brands/security-ssl-safe-browsing.webp" alt="Selos SSL e Google Safe Browsing" width={280} height={72} loading="lazy"/>
-          <img src="/storefront-brands/security-quality-google-ssl.webp" alt="Selos de qualidade, Google e SSL" width={340} height={84} loading="lazy"/>
+          <PreviewImage src="/storefront-brands/security-ssl-safe-browsing.webp" alt="Selos SSL e Google Safe Browsing" width={280} height={72} loading="lazy"/>
+          <PreviewImage src="/storefront-brands/security-quality-google-ssl.webp" alt="Selos de qualidade, Google e SSL" width={340} height={84} loading="lazy"/>
           {security.url&&!preview&&<a className="store-security-verify" href={security.url} target="_blank" rel="noopener noreferrer">Consultar segurança do domínio</a>}
         </div>
       </div>
     </div>
-    <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><img src={dark?brand.logoOnDark:brand.logo} alt="Katálu"/></a></div>
+    <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><PreviewImage src={dark?brand.logoOnDark:brand.logo} alt="Katálu"/></a></div>
     {contact&&settings.floatingWhatsapp!==false&&!preview&&<a className="store-whatsapp-float" href={contact} target="_blank" rel="noopener noreferrer" aria-label="Falar com a loja pelo WhatsApp"><BrandIcon name="whatsapp"/></a>}
     {policyDialog}
   </footer>;

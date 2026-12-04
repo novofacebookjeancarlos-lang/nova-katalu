@@ -14,7 +14,7 @@ import { validMercadoPagoCheckoutUrl } from "./contracts";
 type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string;discountCents?:number};
 type BasketLine={variant_id:string;quantity:number};
 type ApiProblem={message?:string};
-type QuotesResponse=ApiProblem & {quotes?:Quote[];productTotalCents?:number;maxInstallments?:number};
+type QuotesResponse=ApiProblem & {quotes?:Quote[];productTotalCents?:number;maxInstallments?:number;shippingNotice?:string};
 type CheckoutResponse=ApiProblem & PixState & {checkoutUrl?:string;code?:string;providerStatus?:number};
 
 function basketItems(cart:Record<string,number>):BasketLine[]{
@@ -31,7 +31,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
   const [cepError,setCepError]=useState("");
   const [operation,setOperation]=useState<"quote"|"pay">();
   const [name,setName]=useState("");
-  const [method,setMethod]=useState<"pix"|"pro"|"card">("pix");
+  const [method,setMethod]=useState<"pix"|"pro"|"card">(pixEnabled?"pix":"pro");
   const [document,setDocument]=useState("");
   const [documentType,setDocumentType]=useState<"CPF"|"CNPJ">("CPF");
   const usePix=pixEnabled&&method==="pix"&&!!onPixSession;
@@ -90,14 +90,14 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
       });
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
-        { setError(true); setMessage(payload.message==="Cupom indisponível. Confira o código e o valor mínimo."?payload.message:onlineCheckoutError("quote", response.status)); return; }
+        { setError(true); setMessage(payload.message??onlineCheckoutError("quote", response.status)); return; }
       setOfficialTotal(Number.isSafeInteger(payload.productTotalCents)?payload.productTotalCents:undefined);
       setMaxInstallments(payload.maxInstallments??1);
       setRequestKey(key);
       setQuotes(payload.quotes);
       setSelected(payload.quotes[0].id);
       if(payload.quotes.some(rate=>rate.kind==="melhorenvio"))notify("success","Opções de entrega atualizadas. Escolha como deseja receber seu pedido.");
-      else notify("info","Entrega por transportadora indisponível neste momento. A retirada na loja continua disponível.");
+      else notify("info",payload.shippingNotice??"Entrega por transportadora indisponível neste momento. A retirada na loja continua disponível.");
     }catch{
       setError(true);
       setMessage(onlineCheckoutError("quote"));

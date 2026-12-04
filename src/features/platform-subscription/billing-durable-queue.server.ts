@@ -1,0 +1,120 @@
+import { billingTrace, providerFailureOutcome, reportBillingStep, type BillingTrace } from "./billing-diagnostics.ts";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment } from "../../lib/asaas.server.ts";
+import { assertBillingEnvironment, assertDurableBillingSchema, assertDurableInboxSchema } from "./billing-environment.server.ts";
+import { processAsaasEvent } from "./asaas-event-processing.server.ts";
+import type { AsaasEvent } from "./asaas-webhook-contract.ts";
+import { billingControls, classifyJobFailure, validateBillingJob, type BillingJobKind, type BillingJob } from "./billing-durable-policy.ts";
+import { normalizePayment, requiredAccount } from "./asaas-verified-payment.ts";
+import { boundedInteger, runBoundedWorkers } from "../../lib/durable-events.ts";
+import { syncDomainRoute } from "../custom-domain/domain-routing.server.ts";
+import { syncGoogleFeed, feedEnabled } from "../google-feed/feed-storage.server.ts";
+
+export async function accountContext(db:SupabaseClient, environment:AsaasEnvironment, verifyRemote:boolean){
+  let account: string, wallet: string;
+  try {
+    account=requiredAccount(process.env.ASAAS_PLATFORM_ACCOUNT_ID);
+    wallet=requiredAccount(process.env.ASAAS_PLATFORM_WALLET_ID);
+  } catch {
+    throw Error("BILLING_ACCOUNT_CONFIGURATION");
+  }
+  await assertBillingEnvironment(db,environment);
+  if(verifyRemote)await assertDurableBillingSchema(db);else await assertDurableInboxSchema(db);
+  const {data,error}=await db.rpc("billing_account_matches",{p_environment:environment,p_account:account,p_wallet:wallet});
+  if(error||data!==true)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+  if(verifyRemote){
+    const remote=await asaas<{walletId?:unknown}>("/wallets/");
+    if(requiredAccount(remote.walletId)!==wallet)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+  }
+  return account;
+}
+
+export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
+  const controls=billingControls();
+  // Once an account is bound, closing admission MUST NOT bypass fencing via legacy settlement.
+  if (!controls.admit&&!controls.configurationPresent) return processAsaasEvent(event);
+  const db=adminDb(), environment=asaasEnvironment();
+  const account=await accountContext(db,environment,false);
+  if(event.accountId!==account)throw Error("BILLING_WEBHOOK_ACCOUNT_MISMATCH");
+  // Maintenance pauses sales or workers, never durable receipt. No HTTP 503 solely due to a flag.
+  const {data,error}=await db.rpc("billing_enqueue_asaas",{
+    p_environment:environment,p_account:account,p_event_key:event.id,p_event_type:event.event,p_payment_id:event.paymentId,
+  });
+  if(error?.message==="BILLING_EVENT_COLLISION")throw Error("BILLING_EVENT_COLLISION");
+  if(error||data!==true)throw Error("BILLING_INBOX_UNAVAILABLE");
+}
+
+async function finish(db:SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob,
+ result:"done"|"retry"|"quarantine",code:string|null){
+ const {data,error}=await db.rpc("billing_finish_job",{p_environment:environment,p_account:account,p_job:job.id,p_lease:job.leaseId,p_result:result,p_code:code});
+ if(error||data!==true)throw Error("BILLING_LEASE_LOST");
+}
+
+async function applyPaymentJob(db: SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob):Promise<"done"|"failed"> {
+     const observedAt=new Date().toISOString();
+     const raw=await asaas<unknown>("/payments/"+encodeURIComponent(job.paymentId!));
+     const snapshot=normalizePayment(raw,job.paymentId!,observedAt);
+     // The DB checks the current lease, writes through original RPCs and marks terminal in ONE transaction.
+     const {data,error}=await db.rpc("billing_apply_fenced_payment",{
+       p_environment:environment,p_account:account,p_job:job.id,p_lease:job.leaseId,p_snapshot:snapshot,
+     });
+     if(error)throw Error("BILLING_APPLY_UNCERTAIN");
+     if(data==="applied"||data==="observed")return "done";
+     if(data==="review"||data==="lease_lost")return "failed";
+     throw Error("BILLING_APPLY_UNCERTAIN");
+}
+
+async function applyProjectionJob(db:SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob):Promise<"done"|"failed"> {
+ const kind=job.kind;
+   // Only enabled projections are claimed. A switch during execution defers, never acknowledges.
+   if(!billingControls().effects||
+      (kind==="domain"&&(process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true"||process.env.BILLING_DOMAIN_PROJECTION_APPROVED!=="true"))||
+      (kind==="google_feed"&&(!feedEnabled()||process.env.BILLING_GOOGLE_PROJECTION_APPROVED!=="true"))){
+     await finish(db,environment,account,job,"retry","EFFECT_DISABLED");return "failed";
+   }
+   if(kind==="domain")await syncDomainRoute(db,job.storeId!);
+   else await syncGoogleFeed(db,job.storeId!);
+   await finish(db,environment,account,job,"done",null);
+   return "done";
+}
+
+async function step(db:SupabaseClient,environment:AsaasEnvironment,account:string,kind:BillingJobKind,trace:BillingTrace):Promise<"done"|"failed"|"empty">{
+ const {data,error}=await db.rpc("billing_claim_job",{p_environment:environment,p_account:account,p_kind:kind});
+ if(error)throw Error("BILLING_QUEUE_UNAVAILABLE");
+ if(data===null)return "empty";
+ const job=validateBillingJob(data,kind);
+ if(job.accountId!==account)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+ const started=Date.now();
+ try{
+   return kind==="payment"?await applyPaymentJob(db,environment,account,job):await applyProjectionJob(db,environment,account,job);
+ }catch(error){
+   if(error instanceof AsaasHttpError)
+     reportBillingStep(trace,"durable_provider_read",started,providerFailureOutcome(error.status));
+   if(error instanceof AsaasHttpError&&error.status===429){
+     await db.rpc("billing_pause_provider",{p_environment:environment,p_account:account,p_seconds:error.retryAfterSeconds}).then(()=>{},()=>{});
+   }
+   const failure=classifyJobFailure(kind,error);
+   // If apply committed but response was lost, finishing the old lease fails harmlessly.
+   await finish(db,environment,account,job,failure.result,failure.code).catch(()=>{});
+   return "failed";
+ }
+}
+
+export async function drainBillingQueue(db:SupabaseClient,environment:AsaasEnvironment,trace=billingTrace("billing")){
+ const controls=billingControls();
+ if(!controls.configured){
+   if(controls.admit||controls.configurationPresent)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+   return 0;
+ }
+ if(!controls.drain)throw Error("BILLING_DRAIN_PAUSED");
+ const account=await accountContext(db,environment,true);
+ const concurrency=boundedInteger(process.env.BILLING_DRAIN_CONCURRENCY,4,1,8);
+ const maxJobs=boundedInteger(process.env.BILLING_DRAIN_BATCH,40,1,100);
+ const financial=await runBoundedWorkers({concurrency,maxJobs,budgetMs:45000},()=>step(db,environment,account,"payment",trace));
+ if(!controls.effects)return financial.failed;
+ const kinds:BillingJobKind[]=[];
+ if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true"&&process.env.BILLING_DOMAIN_PROJECTION_APPROVED==="true")kinds.push("domain");
+ if(feedEnabled()&&process.env.BILLING_GOOGLE_PROJECTION_APPROVED==="true")kinds.push("google_feed");
+ const effects=await Promise.all(kinds.map(kind=>runBoundedWorkers({concurrency:1,maxJobs:5,budgetMs:20000},()=>step(db,environment,account,kind,trace))));
+ return financial.failed+effects.reduce((n,r)=>n+r.failed,0);
+}

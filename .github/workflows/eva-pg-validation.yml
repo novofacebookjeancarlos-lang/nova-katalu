@@ -1,0 +1,60 @@
+name: EVA - PostgreSQL recovery validation
+on:
+  push:
+    branches: [fundacao/eva-security-infrastructure]
+    paths: ['.github/workflows/eva-pg-validation.yml', '.github/workflows/eva-integration-preview.yml', 'scripts/fundacao/pg-totp-negative.sql', 'scripts/fundacao/pg-m09-privileged.sql', 'scripts/fundacao/pg-integrated.sh']
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Exact candidate tree
+        run: bash scripts/fundacao/integration-preview.sh
+      - name: Reconstruction, ACL, recovery and MFA phase 2 gates
+        run: bash scripts/fundacao/pg-isolated.sh .
+      - name: Independent synthetic object recovery
+        if: always()
+        run: node scripts/fundacao/object-restore.mjs
+
+# Mission 04: preserve raw comparison; require explicit conjunction equivalence proof.
+
+  m09-integrated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Exact M09 candidate
+        run: bash scripts/fundacao/integration-preview.sh
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Install, upgrade, economic and HTTP journeys and recovery
+        run: |
+          set -o pipefail
+          bash scripts/fundacao/pg-integrated.sh 2>&1 | tee "$RUNNER_TEMP/m09-pg-synthetic.log"
+      - name: Upload synthetic proof only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-m09-pg-proof-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/eva-candidate-proof.json
+            ${{ runner.temp }}/m09-pg-synthetic.log
+            ${{ runner.temp }}/eva-m09-schema.tsv
+            ${{ runner.temp }}/eva-m09-privileged.tsv
+          retention-days: 7
+          if-no-files-found: error

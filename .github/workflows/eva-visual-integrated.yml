@@ -1,0 +1,53 @@
+name: EVA - visual integrado quatro resolucoes
+on:
+  push:
+    branches: [fundacao/eva-security-infrastructure]
+    paths: ['.github/workflows/eva-visual-integrated.yml', '.github/workflows/eva-integration-preview.yml']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 768, 1440, 1920]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/fundacao/integration-preview.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Capture rendered application with synthetic fixtures and reinjected axe
+        env:
+          EVA_MATRIX_WIDTH: ${{ matrix.width }}
+        run: |
+          [[ "$EVA_MATRIX_WIDTH" =~ ^(390|768|1440|1920)$ ]]
+          version="$(node -p 'require("./node_modules/playwright/package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          image="mcr.microsoft.com/playwright:v$version-noble"
+          docker pull "$image"
+          mkdir -p eva-visual
+          result=0
+          for suite in scripts/fundacao/visual-merchant-04.mjs tests/ui-forms.cjs tests/ui-control.cjs tests/ui-unified-checkout.cjs tests/ui-storefront-transparent.cjs tests/ui-eva-private-preview.cjs; do
+            echo "SUITE $suite"
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 5g \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e EVA_VIEWPORTS="$EVA_MATRIX_WIDTH" \
+              -e EVA_VISUAL_DIR=/work/eva-visual -e UI_SCREENSHOTS=/work/eva-visual -e CONTROL_SCREENSHOTS=/work/eva-visual \
+              -v "$PWD:/work:rw" -w /work "$image" node "$suite" || result=1
+          done
+          exit "$result"
+      - name: Upload synthetic screenshots and reports even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-integrated-visual-${{ matrix.width }}-${{ github.sha }}
+          path: eva-visual/
+          retention-days: 7
+          if-no-files-found: error

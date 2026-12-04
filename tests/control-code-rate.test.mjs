@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { historicalMigrationFiles } from "./fixtures/historical-migrations.mjs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
@@ -21,7 +22,7 @@ test("Control checks membership, locks repeated failures, and scopes access to t
     create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('aal','aal1','session_id',current_setting('request.jwt.claim.session_id',true))$$;
     grant usage on schema auth to authenticated;grant execute on function auth.uid(),auth.jwt() to authenticated;`);
-  for(const file of (await readdir("supabase/migrations")).filter(name=>name.endsWith(".sql")).sort()){
+  for(const file of await historicalMigrationFiles()){
    await db.exec(await readFile("supabase/migrations/"+file,"utf8"));
   }
   await db.query("insert into auth.users(id,email_confirmed_at) values($1,now()),($2,now())",[administrator,merchant]);

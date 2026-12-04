@@ -1,3 +1,5 @@
+import { centsFromAsaas } from "./asaas-snapshot.ts";
+import { billingControls } from "./billing-durable-policy.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas,settle,type Charge } from "../../lib/asaas.server.ts";
 import {getOrCreateAsaasCustomer} from "./asaas-customer.server.ts";
@@ -17,9 +19,7 @@ function verify(remote:RemotePlan,provider:string,shop:string,customer:string){
      remote.cycle!=="MONTHLY"||remote.billingType!=="PIX"||remote.status!=="ACTIVE")
     throw Error("Recorrência em conciliação.");
 }
-export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:LocalPlan,identity:BillingIdentity,due:string,trial?:TrialConfirmation,deps:ProviderDependencies=liveDependencies){
-  const customer=await deps.getCustomer(db,shop,identity);
-  if(local.customer_ref&&local.customer_ref!==customer)throw Error("Pagador inconsistente; conciliação necessária.");
+async function resolveProvider(db:SupabaseClient,shop:string,local:LocalPlan,customer:string,due:string,deps:ProviderDependencies) {
   let provider=local.provider_id;
   if(!provider){
     const reference="vitrina-"+shop;
@@ -28,6 +28,7 @@ export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:Loc
     if(found.hasMore!==false||matching.length>1||matching.length!==found.data.length)throw Error("Busca incompleta ou assinaturas duplicadas no Asaas. Conciliação necessária.");
     provider=matching[0]?.id??null;
     if(!provider){
+      if(!billingControls().newContracts)throw Error("Novas contratações temporariamente indisponíveis.");
       const {data:claim,error}=await db.from("subscriptions").update({creating_since:new Date().toISOString(),customer_ref:customer})
         .eq("id",local.id).eq("store_id",shop).eq("kind","plan").is("provider_id",null).is("creating_since",null)
         .eq("monthly_cents",local.monthly_cents).select("id").maybeSingle();
@@ -47,29 +48,39 @@ export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:Loc
     if(!provider||!/^sub_[a-zA-Z0-9_]+$/.test(provider))throw Error("Assinatura inválida.");
     const remote=await deps.asaas<RemotePlan>("/subscriptions/"+provider);
     verify(remote,provider,shop,customer);
-    if(Math.round(remote.value*100)!==local.monthly_cents)throw Error("Valor da recorrência divergente.");
+    if(centsFromAsaas(remote.value)!==local.monthly_cents)throw Error("Valor da recorrência divergente.");
     const {error}=await db.from("subscriptions").update({provider_id:provider,customer_ref:customer,creating_since:null})
       .eq("id",local.id).eq("store_id",shop).eq("kind","plan").is("provider_id",null);
     if(error)throw error;
     const {data:linked,error:readError}=await db.from("subscriptions").select("provider_id,customer_ref").eq("id",local.id).eq("store_id",shop).single();
     if(readError||linked?.provider_id!==provider||linked.customer_ref!==customer)throw Error("Vínculo em conciliação.");
   }
-  if(!/^sub_[a-zA-Z0-9_]+$/.test(provider))throw Error("Assinatura inválida.");
-  const remote=await deps.asaas<RemotePlan>("/subscriptions/"+provider);
-  verify(remote,provider,shop,customer);
-  const {data:payments,hasMore}=await deps.asaas<{data:Charge[];hasMore?:boolean}>(`/subscriptions/${provider}/payments?limit=100`);
-  if(!Array.isArray(payments)||payments.some(x=>x.subscription!==provider))throw Error("Cobrança de outra assinatura.");
-  if(trial){
+  if(!provider)throw Error("Assinatura inválida.");
+  return provider;
+}
+
+async function verifyTrialBilling(db:SupabaseClient,shop:string,trial:TrialConfirmation,provider:string,remote:RemotePlan,payments:Charge[],hasMore:boolean|undefined,deps:ProviderDependencies) {
     const first=payments.filter(x=>x.dueDate===trial.due&&x.status!=="DELETED");
     if(hasMore||first.length>1||payments.some(x=>x.dueDate<trial.due&&x.status!=="DELETED")||
-       Math.round(remote.value*100)!==trial.amount||
+       centsFromAsaas(remote.value)!==trial.amount||
        (remote.nextDueDate!==trial.due&&first.length!==1)||
-       first.some(x=>x.billingType!=="PIX"||Math.round(x.value*100)!==trial.amount))
+       first.some(x=>x.billingType!=="PIX"||centsFromAsaas(x.value)!==trial.amount))
       throw Error("Primeiro vencimento em conciliação.");
     // Se o Asaas já emitiu a cobrança, registre seu ID real; se ainda não, o cron/webhook fará isso.
     for(const charge of first)await deps.settle("trial:"+charge.id+":"+charge.status,charge,new Date().toISOString());
     const {data,error}=await db.rpc("confirm_trial_billing",{shop,actor:trial.actor,provider,amount:trial.amount,due:trial.due});
     if(error||data!==true)throw Error("Ativação em conciliação.");
-  }
-  return {provider,payments};
+}
+
+export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:LocalPlan,identity:BillingIdentity,due:string,trial?:TrialConfirmation,deps:ProviderDependencies=liveDependencies){
+  const customer=await deps.getCustomer(db,shop,identity);
+  if(local.customer_ref&&local.customer_ref!==customer)throw Error("Pagador inconsistente; conciliação necessária.");
+  const provider=await resolveProvider(db,shop,local,customer,due,deps);
+  if(!/^sub_[a-zA-Z0-9_]+$/.test(provider))throw Error("Assinatura inválida.");
+  const remote=await deps.asaas<RemotePlan>("/subscriptions/"+provider);
+  verify(remote,provider,shop,customer);
+  const {data:payments,hasMore}=await deps.asaas<{data:Charge[];hasMore?:boolean}>(`/subscriptions/${provider}/payments?limit=100`);
+  if(!Array.isArray(payments)||payments.some(x=>x.subscription!==provider))throw Error("Cobrança de outra assinatura.");
+  if(trial)await verifyTrialBilling(db,shop,trial,provider,remote,payments,hasMore,deps);
+  return {provider,payments,hasMore};
 }

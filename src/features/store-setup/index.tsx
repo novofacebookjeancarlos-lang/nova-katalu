@@ -40,7 +40,23 @@ export function BasicStoreSetup({db,catalog,published,saving,save,publish}:{
         setFinished(true);return;
       }
       const normalized=normalizeBasicTheme(draft);
-      if(!await save(normalized)){setMessage("Não foi possível salvar esta etapa. Confira os dados e tente novamente.");return;}
+      if(!await save(normalized)){
+        setMessage("Não foi possível salvar esta etapa. Confira se outra aba alterou a loja.");return;
+      }
+      if(step.id==="delivery"&&storefront){
+        const origin=String(normalized.settings?.originPostalCode??"").replace(/\D/g,"");
+        const pickup=normalized.settings?.allowPickup===true;
+        const {data:shipping,error:shippingError}=await db.rpc("save_store_shipping_settings_cas",{
+          shop:catalog.id,origin_postal_code:origin,allow_pickup:pickup,
+          p_expected_origin:catalog.theme.settings?.originPostalCode??"",
+          p_expected_pickup:catalog.theme.settings?.allowPickup===true,
+        });
+        const persisted=shipping as {originPostalCode?:string;allowPickup?:boolean}|null;
+        if(shippingError||persisted?.originPostalCode!==origin||persisted?.allowPickup!==pickup){
+          setMessage("As informações gerais foram salvas, mas não foi possível confirmar a entrega. Confira os dados e tente novamente.");
+          return;
+        }
+      }
       setDraft(normalized);go(index+1);
     }catch{setMessage("Não foi possível concluir esta etapa. Tente novamente.");}
     finally{inFlight.current=false;setBusy(false);}

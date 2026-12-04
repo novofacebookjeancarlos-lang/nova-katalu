@@ -21,7 +21,7 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1920, 1440, 1024, 768, 390]) {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [1920, 1440, 1024, 768, 390])) {
       const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
@@ -76,6 +76,7 @@ async function ready() {
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if(key==="control_account_allowed")return route.fulfill({json:true});
+        if(key==="merchant_plan_limits")return route.fulfill({json:{maxProducts:150,maxPhotos:5,productCount:fixtures.products.length}});
         if (key === "stores" && route.request().method() === "POST") {
           const payload = route.request().postDataJSON();
           fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
@@ -86,11 +87,60 @@ async function ready() {
           return route.fulfill({ json: paid });
         }
         if (key === "commerce_connection_status") {
+          assert.equal(route.request().postDataJSON().shop,fixtures.stores[0].id);
           return route.fulfill({ json: fixtures.commerce_connection_status??[] });
         }
         if (key === "choose_store_sales_mode") {
           fixtures.stores[0].sales_mode = route.request().postDataJSON().mode;
           return route.fulfill({ json: null });
+        }
+        if (key === "save_store_theme_patch") {
+          const {p_store,p_expected,p_patch,p_onboarding}=route.request().postDataJSON();
+          const store=fixtures.stores.find(item=>item.id===p_store);
+          assert.ok(store,"theme RPC must target existing fixture tenant");
+          assert.ok(p_onboarding>=1&&p_onboarding<=7);
+          const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+          const draft=structuredClone(store.draft);
+          for(const [key,value] of Object.entries(p_patch)){
+            if(key==="settings"){
+              draft.settings??={};
+              for(const [setting,next] of Object.entries(value)){
+                assert.ok(!["originPostalCode","allowPickup"].includes(setting),"shipping uses its own RPC");
+                if(!same(draft.settings[setting],p_expected.settings?.[setting]))return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+                draft.settings[setting]=next;
+              }
+            }else{
+              if(!same(draft[key],p_expected[key]))return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+              draft[key]=value;
+            }
+          }
+          Object.assign(store,{draft,onboarding_step:p_onboarding,draft_revision:(store.draft_revision??0)+1});
+          return route.fulfill({json:{draft,revision:store.draft_revision}});
+        }
+        if (key === "save_store_shipping_settings_cas") {
+          const {shop,origin_postal_code,allow_pickup,p_expected_origin,p_expected_pickup}=route.request().postDataJSON();
+          const store=fixtures.stores.find(item=>item.id===shop);
+          assert.ok(store&&store.sales_mode==="storefront","shipping RPC must target its fixture storefront");
+          const current=store.draft.settings??{};
+          if((current.originPostalCode??"")!==(p_expected_origin??"")||(current.allowPickup??false)!==(p_expected_pickup??false))
+            return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+          assert.ok(typeof origin_postal_code==="string"&&typeof allow_pickup==="boolean");
+          assert.ok(/^\d{8}$/.test(origin_postal_code)||(origin_postal_code===""&&allow_pickup));
+          const settings={originPostalCode:origin_postal_code,allowPickup:allow_pickup};
+          store.draft.settings={...current,...settings};
+          store.draft_revision=(store.draft_revision??0)+1;
+          const active=!!store.published&&store.onboarding_step>=7;
+          if(active)store.published.settings={...store.published.settings,...settings};
+          return route.fulfill({json:{...settings,active}});
+        }
+        if (key === "publish_store_if_revision") {
+          const {p_store,p_expected_revision}=route.request().postDataJSON();
+          const store=fixtures.stores.find(item=>item.id===p_store);
+          assert.ok(store,"publish RPC must target existing fixture tenant");
+          if(store.draft_revision!==p_expected_revision)return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+          if(!fixtures.subscriptions.some(item=>item.store_id===p_store&&item.status==="active"))return route.fulfill({status:403,json:{code:"42501",message:"permission denied"}});
+          Object.assign(store,{published:structuredClone(store.draft),onboarding_step:7});
+          return route.fulfill({json:true});
         }
         if (key === "stores" && route.request().method() === "PATCH") {
           Object.assign(fixtures.stores[0], route.request().postDataJSON());
@@ -151,10 +201,13 @@ async function ready() {
         await studio.click();
         assert.equal(await studio.getAttribute("aria-expanded"), "true");
         await page.getByRole("img", { name: "Tela de produtos do painel da Katálu" }).waitFor();
-        const gallery = page.getByRole("button", { name: "Tênis", exact: true });
-        await gallery.click();
-        await page.getByRole("heading", { name: "Ritmo", exact: true }).waitFor();
-        assert.equal(await page.getByRole("link", { name: "Abrir loja de tênis" }).getAttribute("href"), "/loja/~sneakers");
+        for (const [label, heading, slug] of [["Moda","Trama Solar","colecoes"],["Catálogo clássico","Catálogo clássico","classico"]]) {
+          const gallery = page.getByRole("button", { name: label, exact: true });
+          await gallery.click();
+          assert.equal(await gallery.getAttribute("aria-pressed"),"true");
+          await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+          assert.equal(await page.getByRole("link", { name: "Abrir loja de "+label.toLowerCase(), exact: true }).getAttribute("href"), "/loja/~"+slug);
+        }
         await page.getByRole("button", { name: "Ver comparativo completo" }).click();
         await page.getByRole("rowheader", { name: "Fotos e variações" }).waitFor();
         await page.getByRole("button", { name: "Qual opção escolher?" }).click();
@@ -231,16 +284,16 @@ async function ready() {
         const railColor = await page.locator(".merchant-sidebar").evaluate(element => getComputedStyle(element).backgroundColor);
         assert.equal(railColor, "rgb(23, 60, 152)", "barra lateral precisa manter o azul da referência");
       }
-      assert.equal(await page.getByRole("link", { name: /^Ver demo de / }).count(), 5);
-      await page.getByRole("radio", { name: "Tênis", exact: true }).check();
+      assert.equal(await page.getByRole("link", { name: /^Ver demo de / }).count(), 2);
+      await page.getByRole("radio", { name: "Moda", exact: true }).check();
       await page.getByRole("button", { name: "Ver prévia na minha vitrine" }).click();
-      const onboardingPreview = page.getByRole("region", { name: "Prévia do layout Tênis" });
+      const onboardingPreview = page.getByRole("region", { name: "Prévia do layout Moda" });
       const previewTitle = onboardingPreview.getByRole("heading", { name: "Ateliê Exemplo", exact: true });
       await previewTitle.waitFor();
-      assert.equal(await previewTitle.evaluate(node => getComputedStyle(node).color), "rgb(255, 255, 255)");
+      assert.equal(await previewTitle.evaluate(node => getComputedStyle(node).color), "rgb(37, 34, 30)", "Moda preserva a tipografia escura da identidade aprovada");
       const firstTitle = onboardingPreview.locator(".vs-tile-title, .seg-title-button").first();
       assert.equal(await firstTitle.evaluate(node => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
-      assert.equal(await page.getByRole("radio", { name: "Tênis", exact: true }).evaluate(node => node.getBoundingClientRect().width), 16);
+      assert.equal(await page.getByRole("radio", { name: "Moda", exact: true }).evaluate(node => node.getBoundingClientRect().width), 16);
       assert.equal(await onboardingPreview.evaluate(node => node.scrollWidth), await onboardingPreview.evaluate(node => node.clientWidth));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       if (process.env.UI_SCREENSHOTS) {
@@ -252,23 +305,26 @@ async function ready() {
         assert.equal(await onboardingPreview.getAttribute("data-view"), "desktop");
       }
       await firstTitle.click();
-      await onboardingPreview.getByRole("button", { name: "Voltar à vitrine" }).waitFor();
+      const previewBack = onboardingPreview.getByRole("navigation", { name: "Localização do produto" }).getByRole("button", { name: "Início", exact: true });
+      await previewBack.waitFor();
+      await previewBack.click();
+      await firstTitle.waitFor();
       await page.getByRole("button", { name: "Fechar prévia" }).click();
       assert.equal(await onboardingPreview.count(), 0);
-      await page.getByRole("radio", {name: /fitness/i}).check();
+      await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).check();
       await page.getByRole("button", {name: "Continuar para assinatura"}).click();
       await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
       await page.goto(base + "/painel");
-      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
-      assert.equal(fixtures.stores[0].draft.layoutId, "fitness");
-      assert.match(await page.locator(".onboarding-finish-copy").innerText(), /5,00/);
+      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
+      assert.equal(fixtures.stores[0].draft.layoutId, "classico");
+      assert.match(await page.locator(".onboarding-finish-copy").innerText(), /escolha os limites na página Meu plano/);
       assert.equal(await page.getByRole("button", {name: "Novo produto"}).count(), 0);
       // Na etapa final sem pagamento, não pode editar/publicar produtos,
       // mas deve existir um caminho explícito para contratar a assinatura.
       fixtures.stores[0].onboarding_step = 6;
       await page.reload();
-      await page.getByRole("heading", { name: "Ative seu catálogo" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Ativar assinatura" }).getAttribute("href"), "/checkout");
+      await page.getByRole("heading", { name: "Escolha seu plano" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Escolher meu plano" }).getAttribute("href"), "/checkout");
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
       assert.equal(await page.getByRole("button", { name: /Conectar/ }).count(), 0);
       assert.equal(await page.getByText("Mercado Pago").count(), 0);
@@ -280,16 +336,16 @@ async function ready() {
       fixtures.stores[0].onboarding_step = 6;
       fixtures.stores[0].sales_mode = "storefront";
       await page.reload();
-      await page.getByRole("heading", { name: "Ative seu catálogo" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Ativar assinatura" }).count(), 0);
+      await page.getByRole("heading", { name: "Escolha seu plano" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Escolher meu plano" }).getAttribute("href"), "/checkout");
       assert.equal(await page.getByText("Mercado Pago").count(), 0);
       assert.equal(await page.getByText("Melhor Envio").count(), 0);
-      assert.equal(await page.getByText(/A contratação da loja virtual ainda está indisponível/).count(), 1);
+      assert.equal(await page.getByRole("button", {name:"Usar catálogo por WhatsApp"}).count(), 1);
       fixtures.subscriptions = [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}];
       await page.goto(base + "/painel?secao=produtos");
       await page.getByRole("heading", {name: "Produtos", exact: true}).waitFor();
       await page.getByRole("button", {name: "Publicar minha vitrine"}).and(page.locator(":enabled")).waitFor();
-      assert.equal(await page.getByRole("heading", {name: "Ative seu catálogo"}).count(), 0);
+      assert.equal(await page.getByRole("heading", {name: "Escolha seu plano"}).count(), 0);
       fixtures.stores[0].sales_mode = "catalog";
       fixtures.stores[0].onboarding_step = oldStep;
       fixtures.subscriptions = existingSubscriptions;
@@ -326,18 +382,18 @@ async function ready() {
       await page.getByRole("button", { name: "Gerar combinações" }).click();
       await page.getByRole("heading", { name: /Combinações \(4\)/ }).waitFor();
       const variantStocks = page.getByRole("spinbutton", { name: /^Estoque de / });
-      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["", "", "", ""]);
+      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["0", "0", "0", "0"]);
       await page.getByRole("spinbutton", { name: "Estoque por variação" }).fill("12");
       await page.getByRole("button", { name: "Aplicar estoque a todas" }).click();
       assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["12", "12", "12", "12"]);
-      await variantStocks.first().fill("");
-      assert.equal(await variantStocks.first().inputValue(), "");
+      await variantStocks.first().fill("0");
+      assert.equal(await variantStocks.first().inputValue(), "0");
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
       await page.locator('input[name="price"]').fill("24.90");
       await page.getByRole("button", { name: "Próximo", exact: true }).click();
       await page.reload();
       await page.getByRole("heading", { name: "Novo produto" }).waitFor();
-      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["", "12", "12", "12"]);
+      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["0", "12", "12", "12"]);
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
       assert.equal(await page.locator('input[name="price"]').inputValue(), "24.90");
 
@@ -419,21 +475,36 @@ async function ready() {
       const shopGroup=nav.getByRole("button",{name:"Loja virtual",exact:true});
       if(await shopGroup.getAttribute("aria-expanded")==="false")await shopGroup.click();
       await nav.getByRole("link",{name:"Mercado Pago e Melhor Envio",exact:true}).click();
-      await page.getByRole("heading", { name: "Contas conectadas" }).waitFor();
+      await page.waitForURL(url=>url.searchParams.get("secao")==="loja-integracoes");
+      const connections=page.getByRole("region",{name:"Integrações",exact:true});
+      await connections.waitFor();
+      await connections.getByText("Status atualizado",{exact:true}).waitFor();
+      assert.equal(await connections.getByRole("heading",{name:"Mercado Pago",exact:true}).count(),1);
+      assert.equal(await connections.getByRole("heading",{name:"Melhor Envio",exact:true}).count(),1);
+      assert.equal(await connections.getByText("Não conectada",{exact:true}).count(),2);
       await page.getByRole("button",{name:"Conectar",exact:true}).first().waitFor();
       assert.equal(await page.getByRole("button", { name: "Conectar", exact: true }).count(), 2);
       assert.equal(await page.getByRole("heading", { name: "Aparência", exact: true }).isVisible(), false);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/integracoes-${width}.png`, fullPage: true});
       fixtures.commerce_connection_status=[{provider:"mercadopago",connected_at:"2026-12-02T12:00:00Z",expires_at:"2099-01-01T12:00:00Z"}];
       await page.route("**/api/integrations/start",route=>{
+        assert.equal(route.request().method(),"POST");
+        assert.equal(route.request().headers().authorization,"Bearer test-token");
         assert.deepEqual(route.request().postDataJSON(),{provider:"mercadopago",storeId:"demo-shop",action:"check"});
         return route.fulfill({json:{connected:true,environment:"sandbox",checkedAt:"2026-12-03T12:00:00Z"}});
       });
       await page.reload();
-      await page.getByRole("button",{name:"Testar conexão",exact:true}).click();
-      await page.getByText("Conexão verificada · Teste",{exact:true}).waitFor();
+      const mp=connections.locator("article").filter({has:page.getByRole("heading",{name:"Mercado Pago",exact:true})});
+      await connections.getByText("Status atualizado",{exact:true}).waitFor();
+      await mp.getByText("Conta conectada",{exact:true}).waitFor();
+      await mp.getByRole("button",{name:"Testar conexão",exact:true}).click();
+      await mp.getByText("Acesso verificado · Ambiente de teste",{exact:true}).waitFor();
+      assert.equal(await connections.getByText("Não conectada",{exact:true}).count(),1);
       await page.unroute("**/api/integrations/start");
       fixtures.commerce_connection_status=[];
+      await page.reload();
+      await connections.getByText("Status atualizado",{exact:true}).waitFor();
+      assert.equal(await connections.getByRole("button",{name:"Conectar",exact:true}).count(),2);
       await page.goto(base+"/painel?secao=marketing");
       await page.getByRole("heading",{name:"Campanhas e cupons",exact:true}).waitFor();
       await page.getByRole("button",{name:"Novo cupom",exact:true}).click();
@@ -454,17 +525,17 @@ async function ready() {
         await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
       }
       const layout = page.getByRole("group", { name: "Layout da vitrine" });
-      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Geral", "Moda", "Fitness", "Tênis", "Beleza"]);
-      await layout.getByRole("radio", { name: "Tênis", exact: true }).check();
-      assert.equal(await layout.getByRole("link", { name: "Ver demo de Tênis" }).getAttribute("href"), "/loja/~sneakers");
+      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Catálogo clássico"]);
+      await layout.getByRole("radio", { name: "Moda", exact: true }).check();
+      assert.equal(await layout.getByRole("link", { name: "Ver demo de Moda" }).getAttribute("href"), "/loja/~colecoes");
       await preview.getByRole("button", { name: "Desktop" }).click();
-      const sneakerPreview=preview.locator('[data-storefront="sneakers"]');
-      await sneakerPreview.waitFor();
+      const fashionPreview=preview.locator('[data-storefront="colecoes"]');
+      await fashionPreview.waitFor();
       assert.equal(await preview.locator(".appearance-preview-window").getAttribute("data-view"),"desktop");
-      await sneakerPreview.getByText("Vaso",{exact:true}).waitFor();
-      assert.equal(await sneakerPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
+      await fashionPreview.getByText("Vaso",{exact:true}).waitFor();
+      assert.equal(await fashionPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
-      await sneakerPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
+      await fashionPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))), []);
       for (const [path, label] of [
@@ -598,16 +669,16 @@ async function ready() {
       await page.goto(base + "/painel");
       await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-${width}.png`,fullPage:true});
-      await page.getByRole("radio", {name: /fitness/i}).check();
+      await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).check();
       await page.getByRole("button", {name: "Continuar para assinatura"}).click();
       await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
       await page.goto(base + "/painel");
-      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
+      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
       await page.reload();
-      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
+      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
       await page.getByRole("button", {name: "Trocar layout"}).click();
       await page.getByRole("heading", {name: "Escolha um layout"}).waitFor();
-      assert.equal(await page.getByRole("radio", {name: /fitness/i}).isChecked(), true);
+      assert.equal(await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).isChecked(), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       for (const [slug, category] of [
         ["~geral", "Casa e mesa"], ["~colecoes", "Blusas"], ["~fitness", "Creatina"],

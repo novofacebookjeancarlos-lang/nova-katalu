@@ -1,0 +1,20 @@
+# CI compartilhado — como usar agora
+Workflow central: .github/workflows/eva-team-validation.yml; executa apenas em push da branch EVA, sem default-branch merge. Solicitações centrais: scripts/fundacao/team-requests.json (array de até 3 pares {branch,sha}; SHA completo e pertencente ao histórico da branch). Coordenador/EVA atualiza exclusivamente esse arquivo; cada job usa um checkout separado e SHA fixo. Para reexecutar exatamente o mesmo snapshot use Re-run jobs no run existente; não confundir com SHA atual. A fila agora vazia disparou nova rodada somente EVA para validar lock atualizado. Para novos SHAs, repor pedidos. Não editar branches alheias.
+Alternativa independente (recomendada depois de revisão): cada agente copia o launcher team-launcher.example.yml para .github/workflows/foundation-check.yml na própria branch e troca apenas o filtro push. Ele chama o reusable workflow fixado em SHA; não passa secrets. Cada push dispara validação do próprio github.sha. O reusable bloqueia branch fora da lista, SHA inválido, caller de branch diferente (exceto central EVA) e valida ancestry. Não precisa existir na main, não usa pull_request_target. Se permissões de Actions impedirem reusable em branch, usar a fila central já exercitada. Não copiar release-production.yml.
+Isolamento: checkout controller e target separados, persist-credentials=false, token contents:read. npm ci --ignore-scripts online no registry público; scripts de lifecycle/typecheck/test/build/browser em container sem rede, sem Docker socket, sem variáveis reais, non-root, cap-drop ALL. PostgreSQL 17 criado com rede none, sem porta, sem conexão externa; somente docker exec, auth/storage simulados. Ações por SHA; tags de imagens ainda precisam pin por digest/atualização coordenada. SAST registry e npm audit consultam serviços públicos para regras/metadados, não usam segredo de produção. Relatórios Semgrep só regra/path/linha/severidade/tipo de erro; não publicar dumps nem valores. Testes dos agentes devem usar mocks e não imprimir dados reais; nenhum segredo foi passado.
+## Primeira execução (controller 2c8ee48173a2137df54992a324e0a707cd7ae9d8)
+https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47377832282
+| Agente / SHA | Typecheck | npm test | PGlite segurança | Build | Gitleaks |
+|---|---|---|---|---|---|
+| Roberto 9f75595e7869772defeaeba53aafcb6a3bd77ca2 | PASS | 189/189 | 5/5 | PASS | PASS |
+| Felipe f086155ad2fad45c5db36dd43a161e9325c7d5d8 | FAIL | 181/182 | 5/5 | PASS | PASS |
+| Adão f0a3af48bfb1d3683a0e2373044c21d9a1ede91b | PASS | 250/250 | 5/5 | PASS | PASS |
+| EVA 2c8ee48173a2137df54992a324e0a707cd7ae9d8 | PASS | 178/178 | 5/5 | PASS | PASS |
+Arquitetura e scanner client em todas: PASS. Todas: migration gate vermelho (2 versões históricas duplicadas), npm audit vermelho (lock antigo), PG17 falhou ao executar LOCK TABLE sem transação (executor corrigido, não alterou SQL); Semgrep falhou por findings + parser error; Playwright adesão e checkout mock passaram 390/1440, ui-forms e ui-control tiveram timeouts. Felipe: mp-reconcile.server.ts erros de narrowing/order/proof/payment/amount, rotas mp-process/readiness ausentes no route tree; teste Mercado Pago payment must belong to a durable mode-specific attempt falhou. Não corrigir código de Felipe pela EVA. 
+Jobs diretos:
+- Roberto https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47377832282/job/145197612089
+- Felipe https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47377832282/job/145197611566
+- Adão https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47377832282/job/145197611448
+- EVA https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47377832282/job/145197611737
+## Segunda execução EVA
+https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47379486756 — controller/target 0d6d797de18f2b698813107dbb23a344cffe6d45 (reusable, novo lock, transação PG e diagnósticos Semgrep). Resultados separados no run.

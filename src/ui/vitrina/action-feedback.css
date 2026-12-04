@@ -5,4 +5,4 @@
 .kt-notice button{display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;margin:-4px -4px 0 0;background:#fff;color:#475569;border:0;border-radius:6px;box-shadow:none;cursor:pointer}.kt-notice button:hover{background:#f1f5f9}.kt-notice button:focus-visible{outline:2px solid #245edb;outline-offset:2px}
 .kt-field-error{display:block;color:#b91c1c!important;font-size:13px;line-height:1.5;margin:4px 0 0;font-weight:500}
 input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true],input:user-invalid,textarea:user-invalid,select:user-invalid{border-color:#b91c1c!important;outline-color:#b91c1c}
-@media(max-width:560px){.kt-notice-stack{top:calc(10px + env(safe-area-inset-top,0px));right:10px;width:calc(100vw - 20px)}}
+@media(max-width:560px){.kt-notice-stack{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));right:10px;width:calc(100vw - 20px);max-height:min(36dvh,300px);overflow-y:auto;overscroll-behavior:contain}}

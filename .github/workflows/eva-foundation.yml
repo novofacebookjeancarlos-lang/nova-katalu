@@ -1,0 +1,13 @@
+name: EVA - validacao isolada (compatibilidade)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security-foundation:
+    if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
+    uses: ./.github/workflows/eva-validate-reusable.yml
+    with:
+      branch: fundacao/eva-security-infrastructure
+      sha: ${{ github.sha }}
+      controller_sha: ${{ github.sha }}

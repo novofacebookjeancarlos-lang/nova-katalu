@@ -3,17 +3,16 @@ import {z} from "zod";
 import {adminDb} from "../../lib/asaas.server.ts";
 import {reportTable,reportCsv} from "./export-format.ts";
 import {accountantSignature,validAccountantLink,monthlySummary} from "./accountant-policy.ts";
+import {merchantErpSession} from "./merchant-session.server";
 const reply=(status:number,data:object)=>Response.json(data,{status,headers:{"Cache-Control":"private,no-store","Referrer-Policy":"no-referrer"}});
 const enabled=()=>process.env.KATALU_ERP_EXPORT_ENABLED==="true"&&process.env.KATALU_ACCOUNTANT_EMAIL_ENABLED==="true";
 const schema=z.discriminatedUnion("op",[z.object({op:z.literal("save"),email:z.string().email().max(254),includePeople:z.boolean(),consent:z.literal(true)}),z.object({op:z.literal("revoke"),confirm:z.literal(true)})]);
 export async function accountantAccount(request:Request){
  try{
-  const bearer=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];if(!bearer)return reply(401,{message:"Entre na conta."});
-  const db=adminDb();const {data:auth,error}=await db.auth.getUser(bearer);
-  if(error||!auth.user?.email_confirmed_at)return reply(401,{message:"Entre na conta."});
-  const {data:shop,error:shopError}=await db.from("stores").select("id").eq("owner_id",auth.user.id).maybeSingle();
-  if(shopError||!shop)return reply(403,{message:"Loja indisponível."});
-  const {data:allowed,error:accessError}=await db.rpc("upgrade_entitlement_allowed",{shop:shop.id,requested_kind:"erp_export"});
+  const session=await merchantErpSession(request);
+  if(!session.ok)return reply(session.status,{message:session.message});
+  const {db,shop,actor}=session;
+  const {data:allowed,error:accessError}=await db.rpc("upgrade_entitlement_allowed",{shop:shop,requested_kind:"erp_export"});
   if(accessError)throw accessError;
   const available=allowed===true&&enabled();
   if(request.method==="POST"){
@@ -21,12 +20,12 @@ export async function accountantAccount(request:Request){
    let size=0;const chunks:Uint8Array[]=[];for(;;){const p=await reader.read();if(p.done)break;size+=p.value.length;if(size>2048){await reader.cancel();return reply(413,{message:"Solicitação inválida."});}chunks.push(p.value);}
    const result=schema.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));if(!result.success)return reply(400,{message:"Informe consentimento e endereço válidos."});
    const v=result.data;if(v.op==="save"&&!available)return reply(403,{message:"Envio mensal indisponível."});
-   const {error}=await db.rpc("erp_accountant_consent",{shop:shop.id,actor:auth.user.id,email:v.op==="save"?v.email:"",people:v.op==="save"?v.includePeople:false,enabled_now:v.op==="save"});
+   const {error}=await db.rpc("erp_accountant_consent",{shop:shop,actor:actor,email:v.op==="save"?v.email:"",people:v.op==="save"?v.includePeople:false,enabled_now:v.op==="save"});
    if(error)throw error;
   }
-  const {data:settings,error:settingsError}=await db.from("erp_accountant_settings").select("recipient,include_people,enabled,consent_at").eq("store_id",shop.id).maybeSingle();
+  const {data:settings,error:settingsError}=await db.from("erp_accountant_settings").select("recipient,include_people,enabled,consent_at").eq("store_id",shop).maybeSingle();
   if(settingsError)throw settingsError;
-  const {data:reports,error:reportsError}=await db.from("erp_monthly_reports").select("period,sent_at,expires_at,attempts").eq("store_id",shop.id).order("period",{ascending:false}).limit(6);
+  const {data:reports,error:reportsError}=await db.from("erp_monthly_reports").select("period,sent_at,expires_at,attempts").eq("store_id",shop).order("period",{ascending:false}).limit(6);
   if(reportsError)throw reportsError;
   return reply(200,{available,settings,reports});
  }catch{return reply(503,{message:"Não foi possível consultar o envio mensal."});}

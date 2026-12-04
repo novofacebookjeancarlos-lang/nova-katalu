@@ -1,0 +1,53 @@
+name: EVA - CI compartilhado por SHA
+on:
+  push:
+    branches: [fundacao/eva-security-infrastructure]
+    paths:
+      - '.github/workflows/eva-team-validation.yml'
+      - '.github/workflows/eva-validate-reusable.yml'
+      - 'src/features/security-foundation/**'
+      - 'src/routes/api.health.ts'
+      - 'scripts/fundacao/**'
+      - 'tests/security-foundation/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'docs/fundacao/eva/canonical-ledger.json'
+      - 'docs/fundacao/eva/official-schema-fingerprint.json'
+permissions:
+  contents: read
+jobs:
+  requests:
+    if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: matrix
+        env:
+          EVA_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re
+          allowed={'fundacao/roberto-billing','fundacao/felipe-commerce','fundacao/adao-commercial-core'}
+          rows=json.load(open('scripts/fundacao/team-requests.json'))
+          assert isinstance(rows,list) and len(rows)<=3
+          assert len({r['branch'] for r in rows})==len(rows)
+          assert all(set(r)=={'branch','sha'} and r['branch'] in allowed and re.fullmatch('[0-9a-f]{40}',r['sha']) for r in rows)
+          rows.append({'branch':'fundacao/eva-security-infrastructure','sha':os.environ['EVA_SHA']})
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('matrix='+json.dumps({'include':rows},separators=(',',':'))+'\n')
+          PY
+  validate:
+    needs: requests
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.requests.outputs.matrix) }}
+    name: ${{ matrix.branch }} @ ${{ matrix.sha }}
+    uses: ./.github/workflows/eva-validate-reusable.yml
+    with:
+      branch: ${{ matrix.branch }}
+      sha: ${{ matrix.sha }}
+      controller_sha: ${{ github.sha }}

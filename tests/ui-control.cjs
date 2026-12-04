@@ -21,7 +21,7 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1440, 1920, 768, 390]) {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [1440, 1920, 768, 390])) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await page.addInitScript(() => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -44,8 +44,11 @@ async function ready() {
         if(key==="control_store_courtesy")return route.fulfill({json:{eligible:false,products:150,photos:5,monthly_cents:1790,mode:"catalog",valid_until:null,active:false,reason:null,paid_until:"2099-01-01"}});
         if(key==="control_accounts")return route.fulfill({json:{total:1,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[{id:"10000000-0000-4000-8000-000000000005",email:"sem-loja@example.test",name:"Conta sem loja",created_at:"2026-12-01T12:00:00Z",last_sign_in_at:null,confirmed:true,administrator:false,blocked:false,block_reason:null,store_id:null,slug:null,sales_mode:null,suspended_at:null,subscription:null,paid_until:null,monthly_cents:null,provider_environment:null,store_status:"without_store",sessions:0}]}});
         if(key==="control_account_history")return route.fulfill({json:{total:events.length,rows:events.map(e=>({...e,target_id:e.store_id,actor_email:"admin@example.test",outcome:"completed",area:"loja"}))}});
-        if(key==="unlock_control_code"){unlockAttempts++;return route.fulfill({json:false});}
-        if (key === "is_platform_admin") return route.fulfill({ json: admin&&!locked });
+        if(key==="unlock_control_code"){throw Error("Shared code must not be called");}
+        if(key==="user")return route.fulfill({json:{id:"demo-admin",aud:"authenticated",email:"admin@example.test",email_confirmed_at:"2026-12-01T12:00:00Z",factors:[{id:"80000000-0000-4000-8000-000000000003",factor_type:"totp",friendly_name:"Authenticator test",status:"verified",created_at:"2026-12-01T12:00:00Z",updated_at:"2026-12-01T12:00:00Z"}]}});
+        if(key==="challenge")return route.fulfill({json:{id:"challenge-test",type:"totp",expires_at:Math.floor(Date.now()/1000)+300}});
+        if(key==="verify"){unlockAttempts++;return route.fulfill({status:400,json:{error_code:"mfa_verification_failed",msg:"Invalid code"}});}
+        if (key === "is_platform_admin" || key==="control_verified_admin_session") return route.fulfill({ json: admin&&!locked });
         if (key === "control_stores") { registryReads++; return route.fulfill({ json: [store] }); }
         if (key === "control_metrics") { metricsReads++; return route.fulfill({ json: [{
           stores_total: 1, subscriptions_active: store.suspended_at ? 0 : 1,
@@ -69,8 +72,8 @@ async function ready() {
         return route.fulfill({ json: false });
       });
 
-      await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
-      async function navigate(name){if(width<=760)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
+      await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,cursor:null,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1,candidateObjects:0,candidateBytes:0}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
+      async function navigate(name){if(width<=900)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
       await page.getByText(/50,00/).first().waitFor();
@@ -87,6 +90,20 @@ async function ready() {
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
+      // Independent evidence of finance before long support/registry journey.
+      if(process.env.CONTROL_SCREENSHOTS){
+        await navigate("Financeiro");
+        await page.getByRole("cell",{name:"Paga",exact:true}).waitFor();
+        assert.match(await page.locator(".ctrl-finance-metrics .kd-metric").first().innerText(),/50,00/);
+        const columns=await page.locator(".ctrl-finance-metrics").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+        assert.equal(columns,width<=1150?2:4,"finance metric responsive grid");
+        await page.screenshot({path:process.env.CONTROL_SCREENSHOTS+"/control-financeiro-"+width+".png",fullPage:true});
+        await page.evaluate(()=>document.fonts.ready);
+        await page.addScriptTag({ content: axe.source });
+        const financeAxe=await page.evaluate(async()=> (await axe.run()).violations.map(x=>x.id));
+        assert.deepEqual(financeAxe,[]);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      }
       await navigate("Lojas e proprietários");
       await page.getByRole("rowheader", { name: store.slug }).waitFor();
       const search = page.getByRole("searchbox",{name:"Buscar por loja ou e-mail"});
@@ -167,7 +184,7 @@ async function ready() {
       await page.getByRole("heading",{name:"Integrações e configuração"}).waitFor();
       await page.getByRole("button",{name:"Armazenamento",exact:true}).click();
       await page.getByRole("button",{name:"Consultar R2"}).click();
-      await page.getByText(/Todas as páginas desse prefixo/).waitFor();
+      await page.getByText(/Inventário concluído\./).waitFor();
       await page.getByRole("button",{name:"Backup e exportação",exact:true}).click();
       await page.getByRole("button",{name:"Exportar diagnóstico JSON"}).waitFor();
       await navigate("Financeiro");
@@ -180,6 +197,7 @@ async function ready() {
       await page.keyboard.press("Escape");
       await paymentDrawer.waitFor({state:"hidden"});
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/control-cobrancas-${width}.png`,fullPage:true});
+      if(await page.getByRole("button",{name:/Filtros de cobranças/}).getAttribute("aria-expanded")==="false")await page.getByRole("button",{name:/Filtros de cobranças/}).click();
       await page.getByLabel("Vencimento inicial").fill("2026-12-31");
       await page.getByLabel("Vencimento final").fill("2026-12-01");
       await page.getByRole("button",{name:"Aplicar filtros"}).click();
@@ -204,14 +222,14 @@ async function ready() {
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/design-system-${width}.png`,fullPage:true});
       locked=true;
       await page.goto(base+"/control");
-      await page.getByRole("heading",{name:"Código de acesso ao Control"}).waitFor();
-      await page.getByLabel("Código de acesso",{exact:true}).fill("codigo-de-teste-invalido");
-      await page.getByRole("button",{name:"Mostrar código de acesso"}).click();
-      assert.equal(await page.getByLabel("Código de acesso",{exact:true}).getAttribute("type"),"text");
-      await page.getByRole("button",{name:"Entrar no Control",exact:true}).click();
+      await page.getByRole("heading",{name:"Proteja o acesso ao Control"}).waitFor();
+      const beforeMfaReads=registryReads;
+      await page.getByLabel("Código de seis números do aplicativo").fill("000000");
+      await page.getByRole("button",{name:"Verificar e entrar no Control"}).click();
       await page.getByRole("alert").filter({hasText:"Código inválido"}).waitFor();
       assert.equal(unlockAttempts,1);
-      if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-codigo-${width}.png`});
+      assert.equal(registryReads,beforeMfaReads,"MFA failed must not load admin data");
+      if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-mfa-${width}.png`,fullPage:true});
       locked=false;
       admin = false;
       const readsBeforeDenial = registryReads;

@@ -2,8 +2,12 @@ import {createStart,createMiddleware,createCsrfMiddleware} from "@tanstack/react
 import {publicGoogleFeed} from "./features/google-feed/feed-storage.server";
 import {resolveCustomDomainRequest} from "./features/custom-domain/domain-routing.server";
 import {canonicalPageUrl,publicStoreDomain} from "./lib/host-routing";
+import {legacyMediaResponse} from "./features/security-foundation/legacy-media-route";
+import {getMedia} from "./features/commerce/media-service.server";
 
 const canonicalHosts = createMiddleware().server(async ({request,next}) => {
+  const media=await legacyMediaResponse(request,getMedia);
+  if(media)return media;
   const base = import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain;
   const feed = await publicGoogleFeed(request,base);
   if(feed)return feed;

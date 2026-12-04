@@ -5,7 +5,7 @@ import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { MotionSwitch } from "../../ui/vitrina/motion/switch";
 import "../../ui/vitrina/workspace-list.css";
 import "./merchant-shipping.css";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Catalog, Theme } from "../../lib/catalog";
 
@@ -29,8 +29,16 @@ export function MerchantShipping({db,catalog,update}:{
   const [loadError,setLoadError]=useState(false);
   const [origin,setOrigin]=useState(catalog.theme.settings?.originPostalCode ?? "");
   const [pickup,setPickup]=useState(catalog.theme.settings?.allowPickup===true);
+  const savedShipping=useRef({originPostalCode:catalog.theme.settings?.originPostalCode??"",
+    allowPickup:catalog.theme.settings?.allowPickup===true});
   const [dimensions,setDimensions]=useState<Record<string,Dimensions>>({});
   const [busy,setBusy]=useState(false);
+  const [checking,setChecking]=useState(false);
+  const [readiness,setReadiness]=useState<{
+    enabled:boolean;deliveryReady:boolean;readyToSell:boolean;blockers:string[];notices:string[];
+    providerChecks:Array<{provider:"mercadopago"|"melhorenvio";state:string;message:string}>;
+  }|null>(null);
+  const [readinessError,setReadinessError]=useState("");
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -51,32 +59,74 @@ export function MerchantShipping({db,catalog,update}:{
     return ()=>{mounted=false;};
   },[db,catalog.id]);
 
+  async function checkReadiness(){
+    if(checking||busy)return;
+    setChecking(true);setReadinessError("");setReadiness(null);
+    try{
+      const {data:{session},error}=await db.auth.getSession();
+      if(error||!session)throw new Error("Entre novamente na sua conta.");
+      const response=await fetch("/api/storefront/readiness?storeId="+encodeURIComponent(catalog.id),{
+        headers:{Authorization:"Bearer "+session.access_token},
+        cache:"no-store",
+      });
+      const payload=await response.json() as {
+        enabled?:boolean;deliveryReady?:boolean;readyToSell?:boolean;
+        providerChecks?:Array<{provider:"mercadopago"|"melhorenvio";state:string;message:string}>;
+        blockers?:string[];notices?:string[];
+        message?:string;
+      };
+      if(!response.ok||typeof payload.enabled!=="boolean"||
+          !Array.isArray(payload.blockers)||!Array.isArray(payload.notices))
+        throw new Error(payload.message??"Não foi possível verificar sua loja.");
+      setReadiness({
+        enabled:payload.enabled,deliveryReady:payload.deliveryReady===true,
+        readyToSell:payload.readyToSell===true,
+        providerChecks:payload.providerChecks??[],
+        blockers:payload.blockers,notices:payload.notices,
+      });
+    }catch(error){
+      setReadinessError(error instanceof Error?error.message:"Não foi possível conferir o checkout.");
+    }finally{setChecking(false);}
+  }
+
   async function saveSettings(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(busy)return;
     const normalized=origin.replace(/\D/g,"");
     const validation=postalCodeError(normalized,!pickup);
     setOriginError(validation);
     if(validation){notify("error",validation);return;}
-    setBusy(true);setMessage("");setFailed(false);
+    setBusy(true);setReadiness(null);
     try{
-      const theme:Theme={...catalog.theme,settings:{
-        ...catalog.theme.settings,originPostalCode:normalized,allowPickup:pickup,
-      }};
-      const {error:saveError}=await db.from("stores")
-        .update({draft:theme}).eq("id",catalog.id).select("id").single();
-      if(saveError)throw saveError;
-      const {error:publishError}=await db.rpc("publish_store",{shop:catalog.id});
-      if(publishError)throw publishError;
-      const {data:confirmed,error:confirmError}=await db.from("stores").select("published").eq("id",catalog.id).single();
-      const saved=confirmed?.published?.settings;
-      if(confirmError||!saved||String(saved.originPostalCode??"")!==normalized||saved.allowPickup!==pickup)throw new Error("Não foi possível confirmar a publicação das opções de entrega.");
-      update({settings:theme.settings});
-      if(normalized)notify("success","CEP de origem e opções de entrega salvos. Recalcule o frete na vitrine.");
-      else notify("info","Retirada salva. Informe o CEP de origem para habilitar o cálculo de frete.");
-    }catch{
-      notify("error","Não foi possível salvar as opções de entrega. Confira se o plano permite publicar e tente novamente.");
+      // Atomic RPC touches only originPostalCode/allowPickup under a store-row lock.
+      // It updates published.settings only for a shop that is already published;
+      // unrelated draft banners/themes are NEVER published by this operation.
+      const {data,error}=await db.rpc("save_store_shipping_settings_cas",{
+        shop:catalog.id,origin_postal_code:normalized,allow_pickup:pickup,
+        p_expected_origin:savedShipping.current.originPostalCode,
+        p_expected_pickup:savedShipping.current.allowPickup,
+      });
+      if(error)throw error;
+      const saved=data as {originPostalCode?:unknown;allowPickup?:unknown;active?:unknown}|null;
+      if(error||!saved||saved.originPostalCode!==normalized||saved.allowPickup!==pickup
+         ||typeof saved.active!=="boolean")
+        throw new Error("Não foi possível confirmar a configuração salva.");
+      savedShipping.current={originPostalCode:normalized,allowPickup:pickup};
+      if(saved.active){
+        // No full draft publish: local preview only receives updated operational keys.
+        update({settings:{...catalog.theme.settings,
+          originPostalCode:normalized,allowPickup:pickup}});
+        notify("success","Entrega e retirada salvas e ativadas na loja.");
+      }else{
+        notify("success","Entrega e retirada salvas. A loja ainda precisa ser publicada.");
+      }
+    }catch(error){
+      const conflict=error instanceof Error&&error.message.includes("STORE_CONCURRENT_EDIT");
+      notify("error",conflict?
+        "Outra aba alterou o frete. Suas informações continuam na tela; confira e atualize antes de salvar novamente.":
+        "Não foi possível confirmar o salvamento. Verifique a sessão e tente novamente.");
     }finally{setBusy(false);}
   }
+
   function updateDimension(productId:string,field:keyof Omit<Dimensions,"product_id">,value:string){
     setDimensions(current=>({
       ...current,[productId]:{
@@ -96,24 +146,52 @@ export function MerchantShipping({db,catalog,update}:{
       setDimensionErrors({width_cm:width_cm===null?"Informe uma largura de 1 a 1000 cm.":undefined,height_cm:height_cm===null?"Informe uma altura de 1 a 1000 cm.":undefined,length_cm:length_cm===null?"Informe um comprimento de 1 a 1000 cm.":undefined,weight_kg:weight_kg===null?"Informe um peso de 0,001 a 1000 kg.":undefined});notify("error","Corrija as medidas destacadas antes de salvar.");return;
     }
     setBusy(true);setMessage("");setFailed(false);
-    try { const {error}=await db.from("storefront_shipping_products").upsert({
-      store_id:catalog.id,product_id:productId,width_cm,height_cm,length_cm,weight_kg,
-    },{onConflict:"store_id,product_id"});
-    if(error){notify("error","Não foi possível salvar as medidas. Tente novamente.");}
-    else {notify("success","Medidas do produto salvas para cálculo de frete.");setSelected(undefined);}
-    }catch{notify("error","Não foi possível salvar as medidas. Tente novamente.");}finally{setBusy(false);}
+    try {
+      const {data:saved,error}=await db.from("storefront_shipping_products").upsert({
+        store_id:catalog.id,product_id:productId,width_cm,height_cm,length_cm,weight_kg,
+      },{onConflict:"store_id,product_id"})
+      .select("width_cm,height_cm,length_cm,weight_kg").single();
+      if(error||!saved||Number(saved.width_cm)!==width_cm||
+         Number(saved.height_cm)!==height_cm||
+         Number(saved.length_cm)!==length_cm||
+         Number(saved.weight_kg)!==weight_kg)throw new Error("Confirmação de medidas divergente.");
+      notify("success","Medidas confirmadas e salvas para cálculo de frete.");
+      setSelected(undefined);
+    }catch{notify("error","Não foi possível confirmar o salvamento das medidas. Tente novamente.");}
+    finally{setBusy(false);}
   }
   const products=catalog.products.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const product=catalog.products.find(p=>p.id===selected);
   const spec=product?dimensions[product.id]:undefined;
   return <div className="merchant-shipping" aria-labelledby="merchant-shipping-title">
     <header className="shipping-heading"><span><Truck size={23}/></span><div><h2 id="merchant-shipping-title">Frete e retirada</h2><p>Configure a origem e as medidas utilizadas na cotação do Melhor Envio.</p></div></header>
+    <section className="shipping-surface" aria-label="Verificar checkout">
+      <h3>Disponibilidade do checkout</h3>
+      <p>Confira o que falta para receber pedidos. A verificação é apenas de leitura e não cria cobranças.</p>
+      <button type="button" className="vt-secondary" disabled={busy||checking} onClick={()=>void checkReadiness()}>
+        {checking?"Verificando…":"Verificar minha loja"}
+      </button>
+      {readinessError&&<p role="alert" className="shipping-feedback" data-error="true">{readinessError}</p>}
+      {readiness&&<div role="status" className="shipping-readiness">
+        <strong>{readiness.readyToSell?"Conexões verificadas e checkout habilitado. Valide uma compra simulada antes de vender.":"Configurações pendentes ou provedor não verificado."}</strong>
+        {readiness.providerChecks.map(check=><p key={check.provider}>
+          {check.provider==="mercadopago"?"Mercado Pago":"Melhor Envio"}: {check.message}
+        </p>)}
+        {readiness.blockers.map((item,index)=><p key={"blocker-"+index}>{item}</p>)}
+        {readiness.notices.map((item,index)=><p key={"notice-"+index}>{item}</p>)}
+      </div>}
+    </section>
     <form className="shipping-surface shipping-origin" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
       <h3><MapPin size={17}/> Origem dos pedidos</h3>
       <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
       {!origin&&<p className="shipping-feedback" role="status">Sem CEP de origem, o Melhor Envio não calcula frete. Informe os 8 números do CEP de onde os pedidos realmente serão enviados.</p>}
       <MotionSwitch checked={pickup} disabled={busy} onChange={value=>{setPickup(value);setOriginError("");}}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
-      <footer><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton></footer>
+      <p className="shipping-feedback" role="status">
+        Em uma loja já publicada, as opções de entrega entram em vigor ao salvar, sem publicar temas ou banners pendentes.
+      </p>
+      <footer>
+        <RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton>
+      </footer>
     </form>
     <section className="shipping-surface">
       <div className="shipping-list-head"><div><h3><Ruler size={17}/> Dimensões dos produtos publicados</h3><p>Edite as medidas de cada produto para calcular o frete corretamente.</p></div><span>{catalog.products.length} produtos</span></div>

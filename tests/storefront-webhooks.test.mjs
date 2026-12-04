@@ -51,3 +51,31 @@ test("carrinho de checkout exige IDs e quantidades únicos", () => {
   assert.equal(quoteRequestSchema.safeParse({...valid,destinationCep:"74000-000"}).success,false);
   assert.deepEqual(canonicalBasket(valid.basket),valid.basket);
 });
+
+test("webhook processes existing payment even when new sales are stopped, but not across environments", async () => {
+  const { canProcessExistingPayment }=await import("../src/features/storefront-checkout/webhook-security.server.ts");
+  assert.equal(canProcessExistingPayment({ environment:"production",enabled:false },"production"),true);
+  assert.equal(canProcessExistingPayment({ environment:"sandbox",enabled:false },"production"),false);
+  assert.equal(canProcessExistingPayment(null,"production"),false);
+});
+test("Mercado Pago payment must belong to a durable mode-specific attempt",async()=>{
+  const {paymentMatchesAttempt}=await import("../src/features/storefront-checkout/webhook-security.server.ts");
+  const paymentId="12345678";
+  const base={payment_mode:"pix",preference_id:null,creation_started_at:"2026-12-04T12:00:00Z",pix_payment_id:null,card_payment_id:null};
+  assert.equal(paymentMatchesAttempt(null,paymentId,{payment_method_id:"pix"}),false);
+  assert.equal(paymentMatchesAttempt(base,paymentId,{payment_method_id:"pix"}),false);
+  assert.equal(paymentMatchesAttempt({...base,pix_payment_id:paymentId},paymentId,{payment_method_id:"pix"}),true);
+  assert.equal(paymentMatchesAttempt({...base,pix_payment_id:"999"},paymentId,{payment_method_id:"pix"}),false);
+  assert.equal(paymentMatchesAttempt(base,paymentId,{payment_method_id:"visa",payment_type_id:"credit_card"}),false);
+  assert.equal(paymentMatchesAttempt({...base,creation_started_at:null},paymentId,{payment_method_id:"pix"}),false);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"card"},paymentId,{payment_type_id:"credit_card"}),false);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"card",card_payment_id:paymentId},paymentId,{payment_type_id:"credit_card"}),true);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"card",card_payment_id:"999"},paymentId,{payment_type_id:"credit_card"}),false);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro"},paymentId,{}),false);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro",creation_started_at:null},paymentId,{}),false);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro",preference_id:"pref123"},paymentId,{}),false);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro",preference_id:"pref123"},paymentId,{}, {preferenceId:"pref123",merchantOrderPaymentIds:[paymentId]}),true);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro",preference_id:"pref123"},paymentId,{}, {preferenceId:"other",merchantOrderPaymentIds:[paymentId]}),false);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"other"},paymentId,{}),false);
+  assert.equal(paymentMatchesAttempt(base,"fake",{}),false);
+});

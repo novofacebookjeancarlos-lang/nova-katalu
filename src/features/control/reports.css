@@ -19,3 +19,54 @@
   gap: 4px;
   align-content: start;
 }
+
+/* Finance: keep the active query visible even when filters are collapsed. */
+.ctrl-finance-filter-panel {
+  background: var(--vt-surface);
+  border: 1px solid var(--vt-line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.ctrl-finance-filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--vt-ink);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 650;
+}
+.ctrl-finance-filter-toggle > span { flex: 1; min-width: 0; }
+.ctrl-finance-filter-toggle small {
+  display: block;
+  color: var(--vt-muted);
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.ctrl-finance-filter-toggle svg { flex: none; }
+.ctrl-finance-filter-toggle[aria-expanded="true"] .ctrl-finance-filter-chevron { transform: rotate(180deg); }
+.ctrl-finance-filter-panel .control-filters { border: 0; border-top: 1px solid var(--vt-line); border-radius: 0; }
+.ctrl-finance-filter-panel .control-filters[hidden] { display: none; }
+.ctrl-finance-filter-panel .ctrl-report-error { margin: 8px 12px 12px; }
+.control-finance .kd-metrics[data-columns="4"] { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.control-finance .kd-metric { gap: 8px; }
+.control-finance .kd-metric > strong { font-size: clamp(18px, 2vw, 28px); }
+@media (max-width: 1150px) {
+  .control-finance .kd-metrics[data-columns="4"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 580px) {
+  .control-finance { gap: 12px; }
+  .control-finance .ctrl-finance-metrics { gap: 8px; }
+  .control-finance .kd-metric { padding: 12px; gap: 6px; }
+  .control-finance .kd-metric-icon { width: 25px; height: 25px; }
+  .control-finance .kd-metric-icon svg { width: 14px; height: 14px; }
+  .control-finance .kd-metric > strong { font-size: 19px; }
+  .ctrl-finance-filter-panel .control-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 12px; }
+  .ctrl-finance-filter-panel .control-filter-actions { grid-column: 1 / -1; }
+}

@@ -10,7 +10,7 @@ export type PlatformMetrics = {
 export type ControlData = { stores: Store[]; events: AuditEvent[]; metrics: PlatformMetrics };
 
 export async function loadControlData(db: SupabaseClient): Promise<ControlData | null> {
-  const role = await db.rpc("is_platform_admin");
+  const role = await db.rpc("control_verified_admin_session");
   if (role.error) throw role.error;
   if (role.data !== true) return null;
 

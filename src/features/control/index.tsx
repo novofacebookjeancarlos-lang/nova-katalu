@@ -11,7 +11,7 @@ import { DesignSystem } from "./design-system";
 import { ControlLogin } from "./login";
 import {ControlAccessShell} from "./access-shell";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
-import { ControlCode } from "./access-code";
+import { ControlMfa } from "./mfa";
 import { PlatformInsights } from "./insights";
 import { Finance } from "./finance";
 import { AIControl } from "../merchant-ai/control";
@@ -54,17 +54,18 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
   const [data, setData] = useState<ControlData | null>();
   const [notice, setNotice] = useState("");
   const [failed, setFailed] = useState(false);
-  const [codeRequired, setCodeRequired] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [authorizationLost,setAuthorizationLost]=useState(false);
   useEffect(() => {
     let current = true;
     void (async () => {
       const { data: isMember, error: membershipError } = await db.rpc("has_platform_admin_membership");
       if (membershipError) throw membershipError;
       if (isMember) {
-        const { data: unlocked, error: unlockError } = await db.rpc("is_platform_admin");
+        const { data: unlocked, error: unlockError } = await db.rpc("control_verified_admin_session");
         if (unlockError) throw unlockError;
         if (!unlocked) {
-          if (current) setCodeRequired(true);
+          if (current) setMfaRequired(true);
           return;
         }
       }
@@ -73,6 +74,23 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
     })().catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
   }, [db]);
+
+  // The database protects every request. Also discard already loaded administrative
+  // data when this tab's authorization is lost, including when returning to the tab.
+  useEffect(()=>{
+    if(!data||authorizationLost)return;
+    let active=true;
+    const verify=async()=>{
+      try{
+        const role=await db.rpc("control_verified_admin_session");
+        if(active&&(role.error||role.data!==true)){setData(undefined);setAuthorizationLost(true);}
+      }catch{if(active){setData(undefined);setAuthorizationLost(true);}}
+    };
+    const timer=window.setInterval(()=>void verify(),30000);
+    const visible=()=>{if(document.visibilityState==="visible")void verify();};
+    document.addEventListener("visibilitychange",visible);
+    return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",visible);};
+  },[db,data,authorizationLost]);
 
   async function changeStatus(store: Store, reason: string) {
     await setSuspension(db, store, reason);
@@ -84,7 +102,8 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
     }
   }
 
-  if (codeRequired) return <ControlCode db={db} />;
+  if(authorizationLost)return <ControlAccessShell title="Sessão administrativa encerrada" description="Por segurança, os dados administrativos foram ocultados. Entre novamente para continuar." step="restricted"><button className="ca-submit" type="button" onClick={()=>void db.auth.signOut({scope:"local"}).then(()=>window.location.replace("/control"))}>Entrar novamente</button></ControlAccessShell>;
+  if (mfaRequired) return <ControlMfa db={db} />;
   if (failed) return <main className="control-gate"><BrandLink /><h1>Control indisponível</h1>
     <p role="alert">{notice ? `${notice} Não foi possível recarregar os dados.` : "Não foi possível carregar os dados administrativos."}</p>
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>

@@ -1,3 +1,4 @@
+import { PreviewImage } from "../../../features/security-foundation/private-preview";
 import { MultiVariantPicker } from "./multi-variant-picker";
 import type { AddVariants } from "./multi-variant";
 import { ProductPhotoContent, ProductThumbnail } from "../../../ui/vitrina/product-thumbnail";
@@ -81,7 +82,7 @@ export function ProductDetail({ product, onAdd, onAddMany, phone, pricing, optio
     <ProductImage src={image} alt={product.name} eager />
     {photos.length > 1 && <div className="vs-thumbs" role="group" aria-label="Fotos do produto">
       {photos.map((url, index) => <button key={url} type="button" aria-pressed={url === image}
-        aria-label={`Ver foto ${index + 1}`} onClick={() => setPhoto(url)}><img src={url} alt="" /></button>)}
+        aria-label={`Ver foto ${index + 1}`} onClick={() => setPhoto(url)}><PreviewImage src={url} alt="" /></button>)}
     </div>}
   </div>;
   const heading = <header className="vs-product-heading">

@@ -73,7 +73,7 @@ export async function approveBulkItem(db:SupabaseClient,shop:string,actor:string
   const chunks:Uint8Array[]=[];let total=0;for(;;){const part=await reader.read();if(part.done)break;total+=part.value.length;if(total>maxImageBytes){await reader.cancel();throw Error("AI_STORAGE");}chunks.push(part.value);}
   const bytes=new Uint8Array(Buffer.concat(chunks));
   if(!matchesImageSignature("image/webp",bytes))throw Error("AI_STORAGE");
-  const result=await storage(publicKey(shop,id),{method:"PUT",body:bytes,headers:{"Content-Type":"image/webp","Cache-Control":"public, max-age=31536000, immutable"}});
+  const result=await storage(publicKey(shop,id),{method:"PUT",body:bytes,headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store"}});
   if(!result.ok)throw Error("AI_STORAGE");
  }
  // SQL rechecks the full snapshot and applies once. A failed approval leaves original untouched.

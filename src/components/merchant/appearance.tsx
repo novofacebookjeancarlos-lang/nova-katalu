@@ -1,3 +1,4 @@
+import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { LayoutOptions } from "./layout-options";
 import { StorefrontTypePicker } from "./storefront-type-picker";
 import { StorefrontPreview } from "./storefront-preview";
@@ -48,7 +49,7 @@ export function Appearance({ db, catalog, update, publish, saving=false }: {
           <h2><Image aria-hidden="true" /> Logo e banners</h2>
           <p>Imagens exibidas no topo da vitrine.</p>
           <div className="appearance-upload" data-area="logo">
-            <div className="appearance-image">{theme.logo ? <img src={theme.logo} alt="Logo atual" /> : <Image size={24} aria-hidden="true" />}</div>
+            <div className="appearance-image">{theme.logo ? <PreviewImage src={theme.logo} alt="Logo atual" /> : <Image size={24} aria-hidden="true" />}</div>
             <MediaField db={db} shop={catalog.id} area="logo"
               label={<><Upload size={16} aria-hidden="true" /> Enviar logo</>}
               onUploadChange={busy => updateUpload("logo", busy)}

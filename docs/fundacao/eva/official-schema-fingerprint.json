@@ -1,0 +1,211 @@
+{
+  "project": "kzimrbknxnmczssirguu",
+  "captured": "2026-12-04",
+  "scope": "application schemas only; metadata fingerprints; role grants effective",
+  "rows": [
+    {
+      "kind": "column",
+      "schema": "control_private",
+      "count": 49,
+      "fingerprint": "146f1c59200e0fa31a4e35f04b644921"
+    },
+    {
+      "kind": "column",
+      "schema": "legal_private",
+      "count": 3,
+      "fingerprint": "df8966dc68323ce1fd565accac8a35de"
+    },
+    {
+      "kind": "column",
+      "schema": "personalized_private",
+      "count": 2,
+      "fingerprint": "7b1d8230ae1043993776de36521740d2"
+    },
+    {
+      "kind": "column",
+      "schema": "public",
+      "count": 593,
+      "fingerprint": "7b0be1d0612b2f896b89bd3a2e821caf"
+    },
+    {
+      "kind": "column_acl",
+      "schema": "control_private",
+      "count": 588,
+      "fingerprint": "2fe060ba5ff3d6e1c71d063c0f2e28de"
+    },
+    {
+      "kind": "column_acl",
+      "schema": "legal_private",
+      "count": 36,
+      "fingerprint": "c4eae785aa7846e5d0993a03cfa7d9aa"
+    },
+    {
+      "kind": "column_acl",
+      "schema": "personalized_private",
+      "count": 24,
+      "fingerprint": "fc929f16df85a47d9e3f216440e18b8a"
+    },
+    {
+      "kind": "column_acl",
+      "schema": "public",
+      "count": 7116,
+      "fingerprint": "59c2416035daf45ed079a79aa832ee08"
+    },
+    {
+      "kind": "constraint",
+      "schema": "control_private",
+      "count": 29,
+      "fingerprint": "24b02fe110534f6f62507d5f82085481"
+    },
+    {
+      "kind": "constraint",
+      "schema": "legal_private",
+      "count": 3,
+      "fingerprint": "14819b00c1530fcc342696ed295b1af8"
+    },
+    {
+      "kind": "constraint",
+      "schema": "personalized_private",
+      "count": 2,
+      "fingerprint": "5ac0ddf0d3eef3f56a04614f52d2bd23"
+    },
+    {
+      "kind": "constraint",
+      "schema": "public",
+      "count": 415,
+      "fingerprint": "52619f470c50bbbdc68c479e4e91b611"
+    },
+    {
+      "kind": "function",
+      "schema": "control_private",
+      "count": 3,
+      "fingerprint": "fc2665ccc99cbac45a534a6e5baf4467"
+    },
+    {
+      "kind": "function",
+      "schema": "legal_private",
+      "count": 1,
+      "fingerprint": "8f063603d34093fe00d28af81c1a32e2"
+    },
+    {
+      "kind": "function",
+      "schema": "personalized_private",
+      "count": 18,
+      "fingerprint": "6336664607ea56336c33edcabca87c55"
+    },
+    {
+      "kind": "function",
+      "schema": "public",
+      "count": 164,
+      "fingerprint": "91604bd2a816763d18a8bf3027085a8b"
+    },
+    {
+      "kind": "index",
+      "schema": "control_private",
+      "count": 13,
+      "fingerprint": "26a5e328139369e84b71925f634fc223"
+    },
+    {
+      "kind": "index",
+      "schema": "legal_private",
+      "count": 1,
+      "fingerprint": "98116ec5e913531c3a75362ae20466ca"
+    },
+    {
+      "kind": "index",
+      "schema": "personalized_private",
+      "count": 1,
+      "fingerprint": "519665f4c68492159c3a0f01ad773811"
+    },
+    {
+      "kind": "index",
+      "schema": "public",
+      "count": 189,
+      "fingerprint": "7b85c09e3c44040481c73c55d5187c5f"
+    },
+    {
+      "kind": "policy",
+      "schema": "public",
+      "count": 100,
+      "fingerprint": "c7d78b6a3a245ed3e2607ab832d3ba8f"
+    },
+    {
+      "kind": "schema",
+      "schema": "control_private",
+      "count": 1,
+      "fingerprint": "741f425bd1fb16783e38a9ec99992ffc"
+    },
+    {
+      "kind": "schema",
+      "schema": "legal_private",
+      "count": 1,
+      "fingerprint": "e719ff203383798aa847d3cb2d627668"
+    },
+    {
+      "kind": "schema",
+      "schema": "personalized_private",
+      "count": 1,
+      "fingerprint": "b4ed44ad54f29d43c52e2f3f86ac89e8"
+    },
+    {
+      "kind": "schema",
+      "schema": "public",
+      "count": 1,
+      "fingerprint": "58d59dfd2c0cafa307f043fcaa231032"
+    },
+    {
+      "kind": "table",
+      "schema": "control_private",
+      "count": 11,
+      "fingerprint": "b460023c1fcc71e835d404ed128f995b"
+    },
+    {
+      "kind": "table",
+      "schema": "legal_private",
+      "count": 1,
+      "fingerprint": "26b1077db63328df396e9afed6127b4f"
+    },
+    {
+      "kind": "table",
+      "schema": "personalized_private",
+      "count": 1,
+      "fingerprint": "ee359c1c2f5c57cb3f7e4b4ca58869fe"
+    },
+    {
+      "kind": "table",
+      "schema": "public",
+      "count": 70,
+      "fingerprint": "3390faa6570a26d1e664c4a746999e86"
+    },
+    {
+      "kind": "table_acl",
+      "schema": "control_private",
+      "count": 231,
+      "fingerprint": "0a66644c6c29ad03306c96be123171b3"
+    },
+    {
+      "kind": "table_acl",
+      "schema": "legal_private",
+      "count": 21,
+      "fingerprint": "99edf63f2fddf0dd0301e6cbd6e2dd80"
+    },
+    {
+      "kind": "table_acl",
+      "schema": "personalized_private",
+      "count": 21,
+      "fingerprint": "b814ffe8d61bad9339b747d450a7179a"
+    },
+    {
+      "kind": "table_acl",
+      "schema": "public",
+      "count": 1470,
+      "fingerprint": "0f497f8215e1edc7ce40e7f630c0b5ae"
+    },
+    {
+      "kind": "trigger",
+      "schema": "public",
+      "count": 24,
+      "fingerprint": "3ab676dae1cb62d67b1952cddce4256b"
+    }
+  ]
+}

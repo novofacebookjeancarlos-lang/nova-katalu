@@ -1,3 +1,5 @@
+import { centsFromAsaas } from "./asaas-snapshot.ts";
+import { billingControls } from "./billing-durable-policy.ts";
 import type { UpgradeKind } from "./upgrade-policy.ts";
 
 export type UpgradeContract = {
@@ -25,7 +27,7 @@ function verifyRemote(remote: Remote, contract: UpgradeContract): string {
   if (!/^sub_[a-zA-Z0-9_]+$/.test(remote.id) ||
       remote.customer !== contract.customer_ref ||
       remote.externalReference !== upgradeReference(contract.id) ||
-      Math.round(remote.value * 100) !== contract.monthly_cents ||
+      centsFromAsaas(remote.value) !== contract.monthly_cents ||
       remote.cycle !== "MONTHLY" || remote.billingType !== "PIX" ||
       remote.deleted === true || remote.status === "EXPIRED" ||
       (contract.provider_id && remote.id !== contract.provider_id))
@@ -56,7 +58,7 @@ export async function ensureUpgradeProvider(contract: UpgradeContract, deps: Dep
     await deps.bind(id);
     return id;
   }
-  if (contract.creating_since || contract.status !== "pending" || !(await deps.claim()))
+  if (!billingControls().newContracts || contract.creating_since || contract.status !== "pending" || !(await deps.claim()))
     throw new Error("Criação em conciliação. Consulte novamente mais tarde.");
   // Never release the claim on a timeout, 5xx, or unknown response.
   const remote = await deps.request<Remote>("/subscriptions", {

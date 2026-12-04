@@ -1,3 +1,4 @@
+import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import "./banner-manager.css";
@@ -19,7 +20,7 @@ export function BannerManager({db, shop, theme, update, onUploadChange}: {
     <p>Use imagens horizontais de mesma proporção, como 1600 × 600 px. Até 5 MB por imagem. A ordem define a sequência da vitrine.</p>
     <ol className="banner-manager-list">
       <AnimatePresence initial={false}>{urls.map((url, index) => <motion.li layout={!reduce} initial={reduce?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={reduce?{opacity:0}:{opacity:0,scale:.96}} transition={{duration:reduce?0:.24}} key={url}>
-        <img src={url} alt={`Banner ${index+1}`} />
+        <PreviewImage src={url} alt={`Banner ${index+1}`} />
         <div className="banner-manager-actions">
           <strong>Banner {index+1}{index === 0 && " · Principal"}</strong>
           <button type="button" className="appearance-quiet" disabled={busy || index===0} aria-label={`Mover banner ${index+1} para cima`} onClick={() => save(moveBanner(urls,index,index-1))}><ArrowUp size={18}/></button>

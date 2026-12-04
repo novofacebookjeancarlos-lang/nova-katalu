@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "decision": "owner-2026-12-04: objective foundation closure",
+  "scope": "M09 candidate only; not permission to publish",
+  "metricDisposition": "maintenance_recommendation",
+  "evidence": {
+    "baselineSha": "8ff2a310ab92ea7f541dbceb36cfd0a476ba479e",
+    "baselineTree": "272deb59ac87d32402ead98a8d1ea4e52c5e18c7",
+    "structuralArtifact": 15893823587,
+    "securityArtifact": 15895948081,
+    "integratedRun": 47437752055,
+    "observed": "Typecheck, regression, build, PostgreSQL 17, dependencies, Gitleaks, GoTrue, synthetic recovery passed; no runtime import cycles. Structural size/CC are metrics, not proof of defects. Actual findings require domain evidence."
+  },
+  "ticket": "#138",
+  "reviewBy": "2027-01-04",
+  "criticalDefects": []
+}

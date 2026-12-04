@@ -50,3 +50,13 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
 }
+
+/* Control needs the full tablet canvas; preserve merchant breakpoint contract. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .katalu-admin[data-kind="control"],
+  .katalu-admin[data-kind="control"][data-collapsed=true] { display: block; }
+  .katalu-admin[data-kind="control"] .ka-mobile { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 16px; background: var(--vt-surface); border-bottom: 1px solid var(--vt-line); }
+  .katalu-admin[data-kind="control"] .ka-mobile button { width: auto; padding: 0 10px; }
+  .katalu-admin[data-kind="control"] .ka-rail { display: none; }
+  .katalu-admin[data-kind="control"] .ka-breadcrumb { min-height: 44px; }
+}
