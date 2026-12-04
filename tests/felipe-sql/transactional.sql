@@ -11,6 +11,28 @@ BEGIN
  THEN RAISE EXCEPTION 'Dynamic channel missing'; END IF;
 END $assert$;
 
+-- Structural guarantees of all three formerly direct stock writers.
+DO $stock_writers$
+DECLARE product_fn text;erp_fn text;ai_fn text;
+BEGIN
+  product_fn:=pg_get_functiondef(
+     'public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb)'::regprocedure);
+  erp_fn:=pg_get_functiondef(
+     'public.bling_apply_product_snapshot(uuid,uuid,text,text,integer,boolean,integer,integer,timestamptz)'::regprocedure);
+  ai_fn:=pg_get_functiondef('public.ai_apply_creation(uuid,uuid,uuid)'::regprocedure);
+  IF product_fn !~ 'commerce_apply_stock_operation'
+     OR product_fn !~ 'commercial_commit_product_usage'
+     OR product_fn ~* 'stock[[:space:]]*=[[:space:]]*excluded[.]stock'
+     OR erp_fn !~ 'commerce_apply_stock_operation'
+     OR erp_fn ~* 'update[[:space:]]+public[.]variants[[:space:]]+v[[:space:]]+set[[:space:]]+stock'
+     OR ai_fn !~ 'commerce_apply_stock_operation'
+     OR ai_fn ~* 'update[[:space:]]+public[.]variants[[:space:]]+set[[:space:]]+stock'
+  THEN RAISE EXCEPTION 'Uncentralized legacy stock writer remains'; END IF;
+  IF has_function_privilege('authenticated',
+    'public.commerce_reserve_product_creation(uuid,uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Usage reservation must not be directly exposed to merchant'; END IF;
+END $stock_writers$;
+
 INSERT INTO public.variants(id,store_id,product_id,label,stock)
 VALUES('40000000-0000-4000-8000-000000000002',
  '20000000-0000-4000-8000-000000000001',
