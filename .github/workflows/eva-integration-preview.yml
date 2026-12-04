@@ -71,14 +71,15 @@ jobs:
         if: always() && steps.merge.outcome == 'success'
         id: semgrep
         run: pipx install semgrep==1.188.0
-      - name: Semgrep integrated
+      - name: Semgrep integrated (raw evidence; reviewed gate follows)
+        continue-on-error: true
         if: always() && steps.semgrep.outcome == 'success'
         env:
           EVA_SEMGREP_EVIDENCE_DIR: eva-semgrep
         run: bash scripts/fundacao/semgrep.sh .
       - name: Semgrep classification and evidence
         if: always() && steps.semgrep.outcome == 'success'
-        run: node scripts/fundacao/semgrep-review.mjs eva-semgrep
+        run: node scripts/fundacao/semgrep-review.mjs eva-semgrep --enforce
       - name: Upload Semgrep review
         if: always() && steps.semgrep.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

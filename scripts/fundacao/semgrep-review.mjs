@@ -4,9 +4,12 @@ import {execFileSync} from 'node:child_process';
 const dir=process.argv[2]||'eva-semgrep';
 const reports=fs.readdirSync(dir).filter(x=>/^(local|owasp|javascript|typescript|nodejs|secrets)\.json$/.test(x));
 if(reports.length!==6)throw Error('incomplete scanner evidence');
-const rows=[],errors=[];
+const rows=[],errors=[],scanFailures=[];
+const reviewed=JSON.parse(fs.readFileSync('docs/fundacao/eva/semgrep-reviewed-m09.json','utf8'));
+const enforce=process.argv.includes('--enforce');
 for(const file of reports){
  const r=JSON.parse(fs.readFileSync(dir+'/'+file,'utf8')),ruleset=file.replace('.json','');
+ if(enforce&&(![0,1].includes(r.scanExit)||(r.scanExit===1&&!r.findings.length)||(r.scanExit===0&&r.findings.length)))scanFailures.push({ruleset,exit:r.scanExit});
  for(const f of r.findings){
   const source=fs.readFileSync(f.path,'utf8'),lines=source.split('\n'),line=lines[f.line-1]||'';
   const before=lines.slice(0,f.line).join('\n');
@@ -28,10 +31,16 @@ for(const file of reports){
   }else if(f.rule==='eva.file-execution'&&f.path.startsWith('scripts/fundacao/')){
    status='local artifact tooling; review required';reason='Inspect argv, output path and sandbox; not a production execution sink by file name alone.';
   }else if(f.path.startsWith('.github/workflows/felipe'))owner='Felipe';
-  rows.push({...f,ruleset,status,reason,owner,contentSha256:crypto.createHash('sha256').update(source).digest('hex')});
+  const blob=crypto.createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');
+  const exact=reviewed.find(x=>x.path===f.path&&x.line===f.line&&x.rule===f.rule&&x.blob===blob&&x.disposition==='false_positive'&&x.reviewer&&x.reason&&x.evidence);
+  if(exact){status='individual false positive reviewed';reason=exact.reason+' '+exact.evidence;owner=exact.reviewer;}
+  rows.push({...f,ruleset,status,reason,owner,blob,contentSha256:crypto.createHash('sha256').update(source).digest('hex')});
  }
  for(const e of r.errors)errors.push({...e,ruleset});
 }
+const unresolved=rows.filter(r=>r.status!=='individual false positive reviewed');
 const tree=execFileSync('git',['rev-parse','HEAD^{tree}'],{encoding:'utf8'}).trim();
-fs.writeFileSync(dir+'/review.json',JSON.stringify({tree,rows,errors,gate:'No automatic exceptions; original scan exit retained'},null,2));
+fs.writeFileSync(dir+'/review.json',JSON.stringify({tree,rows,errors,scanFailures,unresolved:unresolved.length,gate:'Exact source-blob and occurrence review only; unknown findings and scanner errors block'},null,2));
 console.log(JSON.stringify({tree,findings:rows.length,errors:errors.length,counts:rows.reduce((a,x)=>(a[x.status]=(a[x.status]||0)+1,a),{})}));
+
+if(enforce&&(unresolved.length||errors.length||scanFailures.length))process.exitCode=1;

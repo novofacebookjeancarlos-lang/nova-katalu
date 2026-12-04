@@ -1,0 +1,152 @@
+[
+  {
+    "path": "scripts/fundacao/audit.mjs",
+    "blob": "256a6ae49257917e5988dfe7c68ddc781abb786c",
+    "line": 9,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec sobre nome de migração; sem execução de shell.",
+    "evidence": "inspectMigrations: expressão literal de 14 dígitos e extensão SQL; retorno apenas lista de versões."
+  },
+  {
+    "path": "scripts/fundacao/audit.mjs",
+    "blob": "256a6ae49257917e5988dfe7c68ddc781abb786c",
+    "line": 20,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec sobre cada linha de .env.example, não child_process.exec.",
+    "evidence": "variableNames retorna somente identificadores capturados, sem valores."
+  },
+  {
+    "path": "scripts/fundacao/auth-local.test.mjs",
+    "blob": "bc303151df5e21fb1fbc813242f9a1038738939e",
+    "line": 35,
+    "rule": "eva.sensitive-logging",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Mensagem literal de resultado do teste de login/assinatura; nenhuma variável de senha ou JWT.",
+    "evidence": "Harness GoTrue sintético; inspecionada expressão console.log completa."
+  },
+  {
+    "path": "scripts/fundacao/auth-local.test.mjs",
+    "blob": "bc303151df5e21fb1fbc813242f9a1038738939e",
+    "line": 45,
+    "rule": "eva.sensitive-logging",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Concatena somente postLogout.status (código HTTP), não token nem corpo da resposta.",
+    "evidence": "Harness GoTrue sintético; inspecionada expressão console.log completa."
+  },
+  {
+    "path": "scripts/fundacao/auth-local.test.mjs",
+    "blob": "bc303151df5e21fb1fbc813242f9a1038738939e",
+    "line": 56,
+    "rule": "eva.sensitive-logging",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Mensagem literal de resultado de rotação de senha; nenhum valor interpolado.",
+    "evidence": "Harness GoTrue sintético; inspecionada expressão console.log completa."
+  },
+  {
+    "path": "src/features/control/r2-inventory.ts",
+    "blob": "ad843f5037a4072a9594ed7a4b76241e3473a087",
+    "line": 39,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec extrai UUID para agrupar inventário; não executa comandos.",
+    "evidence": "aggregateR2: captura prefixo fixo, fallback unknown; soma tamanhos."
+  },
+  {
+    "path": "src/features/erp-export/bling-api.server.ts",
+    "blob": "ffa9e6f39d92802c74a30c3bb469d1edae1bc5c3",
+    "line": 70,
+    "rule": "eva.sensitive-logging",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Aviso literal, não registra a credencial nem o erro de decriptação.",
+    "evidence": "catch contém console.warn com texto fixo e lança código BLING_TOKEN_STORAGE."
+  },
+  {
+    "path": "src/features/google-feed/feed-storage.server.ts",
+    "blob": "7cb5edc88194d2908dc206386875368e8fa5e409",
+    "line": 103,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec valida pathname do feed, não processo.",
+    "evidence": "Expressão literal exige 64 caracteres hex e extensão xml/tsv; verifica hostname/método antes de ler."
+  },
+  {
+    "path": "src/features/google-feed/site-verification.ts",
+    "blob": "4641c853d4983c9ed2792e7558bfda130a21488a",
+    "line": 7,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "htmlTag é RegExp ancorada, não processo.",
+    "evidence": "Somente token alfanumérico/underscore/hífen de até 255 caracteres é extraído; nunca executa HTML."
+  },
+  {
+    "path": "src/lib/asaas.server.ts",
+    "blob": "09642812f9139a139d726f00485e3854cc24fbbb",
+    "line": 68,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec de referência externa do provedor; não execução de código.",
+    "evidence": "Padrão literal ancorado extrai UUID; busca contrato vinculado a cliente e ambiente."
+  },
+  {
+    "path": "src/lib/asaas.server.ts",
+    "blob": "09642812f9139a139d726f00485e3854cc24fbbb",
+    "line": 80,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec de referência externa do provedor; não execução de código.",
+    "evidence": "Padrão literal ancorado extrai UUID; busca contrato vinculado a cliente e ambiente."
+  },
+  {
+    "path": "src/lib/host-routing.ts",
+    "blob": "b0b2cf4574f30a631967bf5dd0e064af50739d74",
+    "line": 75,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "categoryPage é RegExp de URL; não execução de shell.",
+    "evidence": "Captura segmento de categoria, decodeURIComponent protegido por try/catch, destino rota interna."
+  },
+  {
+    "path": "scripts/fundacao/object-restore.mjs",
+    "blob": "7cecb8928a50ef4f81ce33edaf15f438ee65bada",
+    "line": 11,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Escrita de bytes sintéticos em diretório mkdtemp privado, chave constante.",
+    "evidence": "key fixture literal; cp/restore compara hash; finally remove a árvore temporária."
+  },
+  {
+    "path": "scripts/fundacao/object-restore.mjs",
+    "blob": "7cecb8928a50ef4f81ce33edaf15f438ee65bada",
+    "line": 14,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Manifesto de fixture com caminho constante dentro do diretório temporário.",
+    "evidence": "Somente key, size, sha256 e tipo sintéticos; sem credenciais, dados reais ou input externo."
+  },
+  {
+    "path": "scripts/fundacao/build-manifest.mjs",
+    "blob": "a8c038c861392c9d9fe4916cdad8d656fd7b99df",
+    "line": 19,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Escreve metadados de build no arquivo GITHUB_ENV do runner, não executa comando.",
+    "evidence": "SHA e release ID validados por regex, timestamp ISO e hash de schema gerados localmente; sem valores controlados por requisição."
+  }
+]

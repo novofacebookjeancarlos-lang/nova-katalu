@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "file": "tests/commercial-core.test.mjs",
+    "sha256": "6edfcfd04248f58120659a1900b4c9fa98aa746e1afe53e7968301cec0aec99e",
+    "kind": "size",
+    "reviewer": "EVA",
+    "reason": "401 linhas de suíte unitária, não módulo de execução: casos Node independentes agrupados por oferta/cobertura/quota/contrato e reutilizando fixtures imutáveis. Separar somente por tamanho duplicaria os mesmos contratos de teste. A exceção não cobre qualquer função complexa.",
+    "ticket": "#138",
+    "evidence": "Git blob 7182985ad96dbe9f8e52f4401ef5240f85488020; CI 47412237195 regressão 364/364 e lista estrutural por SHA256; confirmar no próximo run.",
+    "expiresOn": "2027-01-04"
+  }
+]
