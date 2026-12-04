@@ -147,13 +147,13 @@ export function MerchantIntegrations({ db, storeId, provider }: {
           <div className="merchant-connection-actions">
             {connected ? <>
               <RippleButton type="button" className="merchant-connection-secondary"
-                disabled={loading || !!busy} onClick={()=>void check(item.id)}>
+                aria-disabled={loading || !!busy} onClick={()=>{ if (!loading && !busy) void check(item.id); }}>
                 {busy===item.id?"Verificando…":"Testar conexão"}
               </RippleButton>
               <button type="button" className="merchant-connection-link" disabled={loading || !!busy}
                 onClick={()=>setDisconnecting(item.id)}>Desconectar</button>
             </> : <RippleButton type="button" className="merchant-connection-primary"
-              disabled={loading || loadError || !!busy} onClick={()=>void act(item.id,false)}>
+              aria-disabled={loading || loadError || !!busy} onClick={()=>{ if (!loading && !loadError && !busy) void act(item.id,false); }}>
               {busy===item.id?"Conectando…":"Conectar"} <ArrowUpRight size={16} aria-hidden="true" />
             </RippleButton>}
           </div>
