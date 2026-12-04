@@ -1,0 +1,13 @@
+name: Fundacao Adao - verificacao isolada
+on:
+  push:
+    branches: [fundacao/adao-commercial-core]
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: novofacebookjeancarlos-lang/nova-katalu/.github/workflows/eva-validate-reusable.yml@9cbaf799df688ca84480054c0adf3592339a5f4a
+    with:
+      branch: fundacao/adao-commercial-core
+      sha: ${{ github.sha }}
+      controller_sha: 9cbaf799df688ca84480054c0adf3592339a5f4a
