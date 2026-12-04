@@ -1,80 +1,106 @@
-import type {AccessDecision, AccessGrant, ContractSnapshot, CoveragePeriod, PendingCommercialOperation, ResourceUsage} from "./contracts.ts";
-import {assertDay, assertServiceCode} from "./offers.ts";
+import type {AccessDecision,AccessGrant,CommercialAction,ContractSnapshot,CoveragePeriod,PendingCommercialOperation,ProviderScope,ResourceQuota,ResourceUsage} from './contracts.ts';
+import {assertDay,assertProviderScope,assertServiceCode,sameProvider} from './offers.ts';
+import {activeVerifiedPeriods,dayAfter,validateCoverage} from './coverage.ts';
 
-function nextDay(iso: string): string {
-  assertDay(iso);
-  const d = new Date(`${iso}T00:00:00.000Z`);
-  d.setUTCDate(d.getUTCDate()+1);
-  return d.toISOString().slice(0,10);
-}
-export type AccessRequest = Readonly<{
-  storeId: string; serviceCode: string; today: string; featureEnabled: boolean;
-  baseAccessAllowed: boolean; needsBasePlan: boolean; resource?: string;
-  contracts: readonly ContractSnapshot[]; coverage: readonly CoveragePeriod[];
-  grants: readonly AccessGrant[]; usage: readonly ResourceUsage[];
-  pending?: PendingCommercialOperation;
-  /** Temporary and intentionally explicit: caller must confirm legacy access via existing SQL RPC. */
-  legacyPaidUntilVerified?: boolean;
+export type AccessRequest=Readonly<{
+  storeId:string;serviceCode:string;today:string;provider:ProviderScope;
+  featureEnabled:boolean;baseAccessAllowed:boolean;needsBasePlan:boolean;
+  action:CommercialAction;resource?:string;requestedQuantity?:number;
+  contracts:readonly ContractSnapshot[];coverage:readonly CoveragePeriod[];
+  grants:readonly AccessGrant[];usage:readonly ResourceUsage[];
+  pending?:PendingCommercialOperation;
+  /** Legacy fallback is allowed ONLY when current SQL RPC verified same tenant and provider. */
+  legacyPaidUntilVerified?:boolean;
 }>;
-function readUsage(rows: readonly ResourceUsage[], resource?: string): number {
-  if (!resource) return 0;
-  const selected=rows.filter(r=>r.resource===resource);
-  if (selected.length>1) throw Error("USAGE_DUPLICATE");
-  const used=selected[0]?.used??0;
-  if (!Number.isSafeInteger(used) || used<0) throw Error("USAGE_INVALID");
+function denial(req:AccessRequest,reason:AccessDecision['reason'],pending:PendingCommercialOperation,used:number|null=null):AccessDecision {
+  return {allowed:false,source:'none',reason,untilExclusive:null,limit:null,used,remaining:null,
+    requestedQuantity:req.requestedQuantity??(req.action==='read'||req.action==='delete'?0:1),pending,contractId:null,grantId:null};
+}
+function candidate(c:ContractSnapshot,req:AccessRequest):boolean {
+  return c.storeId===req.storeId&&c.serviceCode===req.serviceCode&&sameProvider(c.provider,req.provider);
+}
+function validatedUsage(req:AccessRequest,resource:string):number|null {
+  const rows=req.usage.filter(row=>row.storeId===req.storeId&&row.resource===resource&&sameProvider(row.provider,req.provider));
+  if(rows.length>1)throw Error('DUPLICATE_METER');
+  if(!rows.length)return null;
+  const meter=rows[0]!;const used=meter.used;
+  if(!Number.isSafeInteger(used)||used<0||!meter.version)throw Error('USAGE_INVALID');
   return used;
 }
-function output(status: Omit<AccessDecision,"remaining">): AccessDecision {
-  return {...status, remaining:status.limit===null?null:Math.max(0,status.limit-status.used)};
+function stateForContract(c:ContractSnapshot,req:AccessRequest):{untilExclusive:string;grace:boolean}|null {
+  if(c.administrativeSuspended||c.status==='pending'||c.status==='suspended'||
+    ['refunded','reversed','chargeback','disputed'].includes(c.financialState))return null;
+  const history=req.coverage.filter(p=>p.contractId===c.id && p.storeId===req.storeId && sameProvider(p.provider,req.provider));
+  const active=activeVerifiedPeriods(history,req.storeId,req.provider,req.today);
+  if(active.length){return {untilExclusive:active.map(x=>x.endExclusive).sort().at(-1)!,grace:false};}
+  // An effective cancellation prevents *future* renewal, never rewrites previously paid coverage.
+  if(!history.length&&req.legacyPaidUntilVerified&&c.providerId&&c.paidUntil&&
+    (c.status==='active'||c.status==='late'||c.status==='canceled')){
+    assertDay(c.paidUntil);
+    if(req.today<=c.paidUntil)return {untilExclusive:dayAfter(c.paidUntil),grace:false};
+  }
+  if(c.status!=='late'||!c.delinquent||!c.providerId||c.renewalDisabledAt||
+     !c.graceThrough||!c.renewalDueOn||!history.length)return null;
+  assertDay(c.graceThrough);assertDay(c.renewalDueOn);
+  for(const p of history)validateCoverage(p,req.storeId,req.provider);
+  const settled=history.filter(p=>p.disposition==='retain'&&p.evidenceVerified&&
+    ['confirmed','partially_refunded'].includes(p.financialState));
+  const latest=settled.sort((a,b)=>b.endExclusive.localeCompare(a.endExclusive))[0];
+  if(latest&&latest.endExclusive===c.renewalDueOn&&req.today>=c.renewalDueOn&&req.today<=c.graceThrough){
+    // A later refund/dispute of the latest period forbids implicit grace.
+    if(history.some(x=>x.chargeId===latest.chargeId&&x.disposition!=='retain'))return null;
+    return {untilExclusive:dayAfter(c.graceThrough),grace:true};
+  }
+  return null;
 }
-/** No coverage inference from the MAX due date: each date must be inside a verified, non-reversed period. */
-export function evaluateAccess(req: AccessRequest): AccessDecision {
-  assertServiceCode(req.serviceCode); assertDay(req.today);
-  if (req.resource) assertServiceCode(req.resource);
-  const used=readUsage(req.usage,req.resource);
-  const pending=req.pending??"none";
-  const denied=(reason:AccessDecision["reason"]) => output({allowed:false,source:"none",reason,until:null,
-    limit:null,used,pending,contractId:null});
-  if (!req.featureEnabled) return denied("feature_off");
-  if (req.needsBasePlan && !req.baseAccessAllowed) return denied("base_required");
-  const eligible=req.contracts.filter(c=>c.storeId===req.storeId && c.serviceCode===req.serviceCode);
-  if (eligible.length>1) throw Error("CONTRACT_DUPLICATE_RECONCILE");
-  const c=eligible[0];
-  if (c && (c.status==="suspended" || c.status==="canceled")) return denied("suspended");
-  let source:AccessDecision["source"]="none", until:string|null=null,contractId:string|null=null;
-  let limits:Readonly<Record<string,number>>={}; let reason:AccessDecision["reason"]="active";
-  if (c && (c.status==="active" || c.status==="late") && c.providerId) {
-    const scoped=req.coverage.filter(period=>period.contractId===c.id);
-    for (const period of scoped) {assertDay(period.startOn);assertDay(period.endOn);
-      if (period.startOn>period.endOn) throw Error("COVERAGE_INVALID");}
-    const active=scoped.filter(p=>p.state==="settled" && p.startOn<=req.today && p.endOn>=req.today);
-    // The processor must materialize reversals against the same charge/period; do not treat reversed charge as settled.
-    const valid=active.filter(p=>!scoped.some(r=>r.chargeId===p.chargeId && r.state==="reversed"));
-    if (valid.length) {
-      source="paid"; until=valid.reduce((max,p)=>p.endOn>max?p.endOn:max,valid[0].endOn);
-      contractId=c.id; limits=c.limits;
-    } else if (!scoped.length && req.legacyPaidUntilVerified && c.paidUntil && c.paidUntil>=req.today) {
-      assertDay(c.paidUntil);source="paid";until=c.paidUntil;contractId=c.id;limits=c.limits;
-    } else if (c.status==="late" && !c.cancelAtPeriodEnd && c.graceThrough && c.renewalDueOn) {
-      assertDay(c.graceThrough); assertDay(c.renewalDueOn);
-      const validSettled=scoped.filter(p=>p.state==="settled" && !scoped.some(r=>r.chargeId===p.chargeId && r.state==="reversed"));
-      const latest=validSettled.reduce<CoveragePeriod|null>((max,p)=>max===null||p.endOn>max.endOn?p:max,null);
-      // Grace must start the day following the latest verified covered period, not a future invoice or old gap.
-      if (latest && nextDay(latest.endOn)===c.renewalDueOn && req.today>=c.renewalDueOn && req.today<=c.graceThrough) {
-        source="paid";until=c.graceThrough;contractId=c.id;limits=c.limits;reason="grace";
-      }
-    }
+/** Read/delete never consume quotas. Create/consume/update require quota + observed meter. */
+export function evaluateAccess(req:AccessRequest):AccessDecision {
+  assertProviderScope(req.provider);assertDay(req.today);assertServiceCode(req.serviceCode);
+  if(!req.storeId)throw Error('STORE_REQUIRED');
+  if(req.resource)assertServiceCode(req.resource);
+  if(!['read','delete','create','consume','update'].includes(req.action))throw Error('ACTION_INVALID');
+  const writing=req.action==='create'||req.action==='consume'||req.action==='update';
+  const quantity=req.requestedQuantity??(writing?1:0);
+  if(!Number.isSafeInteger(quantity)||(writing?quantity<1:quantity!==0))throw Error('REQUEST_QUANTITY_INVALID');
+  const pending=req.pending??'none';
+  if(!req.featureEnabled)return denial(req,'feature_off',pending);
+  if(req.needsBasePlan&&!req.baseAccessAllowed)return denial(req,'base_required',pending);
+  // Never use sandbox contracts, coverage or meters in production (or across Asaas accounts).
+  const contracts=req.contracts.filter(c=>candidate(c,req));
+  if(contracts.some(c=>c.administrativeSuspended))return denial(req,'suspended',pending);
+  const effective=contracts.map(c=>({c,period:stateForContract(c,req)})).filter(x=>x.period!==null);
+  if(effective.length>1)throw Error('OVERLAPPING_CONTRACTS_RECONCILE');
+  const selected=effective[0];
+  let source:AccessDecision['source']='none';
+  let untilExclusive:string|null=null;let limits:Readonly<Record<string,ResourceQuota>>={};
+  let contractId:string|null=null;let grantId:string|null=null;let reason:AccessDecision['reason']='active';
+  if(selected&&selected.period){source='paid';untilExclusive=selected.period.untilExclusive;
+    reason=selected.period.grace?'grace':'active';limits=selected.c.limits;contractId=selected.c.id;}
+  if(source==='none'){
+    const grants=req.grants.filter(g=>g.storeId===req.storeId&&g.serviceCode===req.serviceCode&&
+      sameProvider(g.provider,req.provider)&&g.audited&&!g.revoked&&g.startsOn<=req.today&&
+      (g.endExclusive===null||req.today<g.endExclusive));
+    if(grants.length>1)throw Error('OVERLAPPING_GRANTS_RECONCILE');
+    if(grants[0]){const g=grants[0];assertDay(g.startsOn);if(g.endExclusive)assertDay(g.endExclusive);
+      source=g.kind;untilExclusive=g.endExclusive;limits=g.limits;grantId=g.id;}
   }
-  if (source==="none") {
-    const grants=req.grants.filter(g=>g.storeId===req.storeId && g.serviceCode===req.serviceCode &&
-      g.audited && !g.revoked && g.startsOn<=req.today && (g.endsOn===null||g.endsOn>=req.today));
-    if (grants.length>1) throw Error("OVERLAPPING_GRANTS_RECONCILE");
-    const g=grants[0];if(g){assertDay(g.startsOn);if(g.endsOn)assertDay(g.endsOn);
-      source=g.kind;until=g.endsOn;limits=g.limits;}
+  if(source==='none'){
+    const admin=contracts.some(c=>c.administrativeSuspended);
+    const review=contracts.some(c=>c.financialState==='disputed'||c.financialState==='chargeback');
+    return denial(req,admin?'suspended':review?'under_review':pending==='payment_pending'?'pending_payment':
+      pending==='reconciling'?'in_reconciliation':contracts.length?'expired':'not_contracted',pending);
   }
-  if (source==="none")return denied(pending==="payment_pending"?"pending_payment":pending==="reconciling"?"in_reconciliation":c?"expired":"not_contracted");
-  const limit=req.resource?limits[req.resource]??null:null;
-  if (limit!==null && (!Number.isSafeInteger(limit)||limit<0)) throw Error("LIMIT_INVALID");
-  const exhausted=limit!==null && used>=limit;
-  return output({allowed:!exhausted,source,reason:exhausted?"limit_reached":reason,until,limit,used,pending,contractId});
+  const quota=req.resource?limits[req.resource]:undefined;
+  const measured=req.resource?validatedUsage(req,req.resource):null;
+  if(!writing)return {allowed:true,source,reason,untilExclusive,limit:quota??null,used:measured,
+    remaining:typeof quota==='number'&&measured!==null?Math.max(0,quota-measured):quota==='unlimited'?'unlimited':null,
+    requestedQuantity:0,pending,contractId,grantId};
+  if(!req.resource||quota===undefined)return {allowed:false,source,reason:'quota_missing',untilExclusive,limit:null,used:measured,
+    remaining:null,requestedQuantity:quantity,pending,contractId,grantId};
+  if(quota!=='unlimited'&&(!Number.isSafeInteger(quota)||quota<0))throw Error('QUOTA_INVALID');
+  if(measured===null)return {allowed:false,source,reason:'meter_missing',untilExclusive,limit:quota,used:null,
+    remaining:null,requestedQuantity:quantity,pending,contractId,grantId};
+  const enough=quota==='unlimited'||measured+quantity<=quota;
+  return {allowed:enough,source,reason:enough?reason:'limit_reached',untilExclusive,limit:quota,used:measured,
+    remaining:quota==='unlimited'?'unlimited':Math.max(0,quota-measured),requestedQuantity:quantity,pending,contractId,grantId};
 }

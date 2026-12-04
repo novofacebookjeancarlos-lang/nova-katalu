@@ -1,0 +1,62 @@
+import type {AcceptedOperation,CommercialFinancePort,CommercialIntent,CommercialReadPort,CommercialWritePort,
+ QuoteAcceptance,TrustedCommercialContext,AccessDecision,CommercialAction,ProviderScope,CommercialUsagePort,UsageReservation} from './contracts.ts';
+import {acceptQuote,acceptanceFingerprint,assertTrustedContext,assertUuid,makeContractIntent,sameProvider} from './offers.ts';
+import {evaluateAccess} from './entitlements.ts';
+import type {AccessRequest} from './entitlements.ts';
+
+export type CommercialAdapters=Readonly<{read:CommercialReadPort;write:CommercialWritePort;finance:CommercialFinancePort}>;
+export type AcceptResult=Readonly<{operationId:string;state:'pending'|'reconciling'|'confirmed';intent:CommercialIntent;reused:boolean}>;
+/** Browser never passes quotes/contracts/provider scope: all come from authorized adapters. */
+export async function acceptCommercialQuote(context:TrustedCommercialContext,input:QuoteAcceptance,
+ today:string,adapters:CommercialAdapters):Promise<AcceptResult>{
+  assertTrustedContext(context);assertUuid(input.operationId);
+  const fingerprint=acceptanceFingerprint(context,input);
+  // Recovery FIRST: a previously accepted immutable price survives subsequent offer revisions.
+  const old=await adapters.write.findAcceptedByIdempotency(context,input.operationId);
+  if(old){
+    if(old.requestFingerprint!==fingerprint||old.storeId!==context.storeId||old.actorId!==context.actorId||
+      !sameProvider(old.provider,context.provider))throw Error('IDEMPOTENCY_CONFLICT');
+    const status=await adapters.finance.prepareIntent(old.intent);
+    return {operationId:old.operationId,state:status.state,intent:old.intent,reused:true};
+  }
+  const stored=await adapters.read.loadQuoteById(context,input.quoteId);
+  if(!stored||stored.integrityVerified!==true)throw Error('QUOTE_NOT_FOUND_OR_UNVERIFIED');
+  const offer=await adapters.read.loadOfferById(stored.quote.offerId);
+  if(!offer)throw Error('OFFER_NOT_FOUND');
+  const quote=acceptQuote(stored.quote,offer,input,context,today);
+  const contracts=await adapters.read.loadContracts(context.storeId,context.provider);
+  const intent=makeContractIntent(quote,input.operationId,contracts);
+  // DB must make contract selection and reservation atomic; snapshot is only preflight.
+  const persisted=await adapters.write.reserveAcceptedOperation(context,intent,fingerprint);
+  if(persisted.requestFingerprint!==fingerprint||persisted.operationId!==intent.operationId||
+     !sameProvider(persisted.provider,context.provider))throw Error('RESERVATION_CORRUPTED');
+  const response=await adapters.finance.prepareIntent(persisted.intent);
+  return {operationId:persisted.operationId,state:response.state,intent:persisted.intent,
+    reused:persisted.state!=='reserved'};
+}
+
+/** Assemble an access decision only from server-owned, scope-validated snapshots. */
+export async function readCommercialAccess(context:TrustedCommercialContext,serviceCode:string,action:CommercialAction,
+ options:{today:string;featureEnabled:boolean;baseAccessAllowed:boolean;needsBasePlan:boolean;resource?:string;
+ requestedQuantity?:number;pending?:AccessRequest['pending'];legacyPaidUntilVerified?:boolean},
+ read:CommercialReadPort):Promise<AccessDecision>{
+  assertTrustedContext(context);
+  const [contracts,coverage,grants,usage]=await Promise.all([
+    read.loadContracts(context.storeId,context.provider),read.loadCoverage(context.storeId,context.provider),
+    read.loadGrants(context.storeId,context.provider),read.loadUsage(context.storeId,context.provider)]);
+  return evaluateAccess({...options,storeId:context.storeId,provider:context.provider,serviceCode,
+    action,contracts,coverage,grants,usage});
+}
+
+/** Atomicity is required at adapter/storage boundary; no in-memory read+update guarantee. */
+export async function reserveCommercialUsage(context:TrustedCommercialContext,decision:AccessDecision,
+  input:{operationId:string;resource:string;requestedQuantity:number},port:CommercialUsagePort){
+  assertTrustedContext(context);assertUuid(input.operationId);
+  if(!decision.allowed||(!decision.contractId&&!decision.grantId))throw Error('USAGE_ACCESS_REQUIRED');
+  if(input.requestedQuantity!==decision.requestedQuantity||!Number.isSafeInteger(input.requestedQuantity)||
+     input.requestedQuantity<1||decision.limit===null)throw Error('USAGE_RESERVATION_INVALID');
+  const reservation:UsageReservation={operationId:input.operationId,storeId:context.storeId,
+    provider:context.provider,contractId:decision.contractId,grantId:decision.grantId,resource:input.resource,
+    requestedQuantity:input.requestedQuantity,limit:decision.limit};
+  return port.reserveAtomic(reservation);
+}
