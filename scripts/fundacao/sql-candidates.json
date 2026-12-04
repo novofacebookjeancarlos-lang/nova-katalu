@@ -99,7 +99,7 @@
     "requires": [
       1
     ],
-    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+    "sourceSha": "662fee2adab1ecda358d9274eac2485e80e50441"
   },
   {
     "id": 11,
@@ -109,7 +109,7 @@
     "requires": [
       10
     ],
-    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+    "sourceSha": "662fee2adab1ecda358d9274eac2485e80e50441"
   },
   {
     "id": 12,
@@ -119,7 +119,7 @@
     "requires": [
       11
     ],
-    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+    "sourceSha": "662fee2adab1ecda358d9274eac2485e80e50441"
   },
   {
     "id": 13,
@@ -129,17 +129,17 @@
     "requires": [
       12
     ],
-    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+    "sourceSha": "662fee2adab1ecda358d9274eac2485e80e50441"
   },
   {
     "id": 14,
     "owner": "felipe",
     "path": "docs/fundacao/felipe/2026-12-04_atomic_shipping_settings.proposed.sql",
-    "blob": "2f3218a526e8c9d7b0c91f73537ac9afc8b0538d",
+    "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351",
     "requires": [
       13
     ],
-    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+    "sourceSha": "662fee2adab1ecda358d9274eac2485e80e50441"
   },
   {
     "id": 15,
