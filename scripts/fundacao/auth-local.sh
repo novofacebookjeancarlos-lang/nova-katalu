@@ -9,7 +9,12 @@ cleanup(){ docker rm -f "$auth" "$db" >/dev/null 2>&1 || true; docker network rm
 trap cleanup EXIT
 docker network create --internal "$network" >/dev/null
 docker run --rm -d --network "$network" --network-alias eva-db --name "$db" -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=eva_auth postgres:17-bookworm >/dev/null
-for i in $(seq 1 60); do docker exec "$db" pg_isready -U postgres -d eva_auth >/dev/null 2>&1 && break; sleep 1; done
+ready=0
+for i in $(seq 1 60); do
+ if docker exec -e PGPASSWORD=fixture-only "$db" psql -h 127.0.0.1 -U postgres -d eva_auth -Atqc 'SELECT 1' 2>/dev/null | grep -qx 1; then ready=1; break; fi
+ sleep 1
+done
+[ "$ready" = 1 ]
 docker exec -i "$db" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d eva_auth <<'SQL'
 CREATE ROLE supabase_auth_admin LOGIN PASSWORD 'fixture-auth-only';
 CREATE SCHEMA auth AUTHORIZATION supabase_auth_admin;
@@ -41,5 +46,6 @@ if ! docker run --rm --network "$network" --cap-drop ALL --security-opt no-new-p
   exit 1
 fi
 # Count only; do not print real or synthetic user IDs or tokens.
-docker exec "$db" psql -X -qAt -U postgres -d eva_auth -c 'select count(*) from auth.sessions' | grep -qx 0
-echo 'GoTrue database session removal after global logout: PASS'
+docker exec "$db" psql -X -qAt -U postgres -d eva_auth -c 'select count(*) from auth.sessions' | grep -qx 1
+docker exec "$db" psql -X -qAt -U postgres -d eva_auth -c "select count(*) from auth.sessions s join auth.mfa_factors f on f.id=s.factor_id and f.user_id=s.user_id where s.aal::text='aal2' and f.factor_type::text='totp' and f.status::text='verified'" | grep -qx 1
+echo 'GoTrue real session-factor linkage and global logout of previous sessions: PASS'
