@@ -160,3 +160,5 @@ jobs:
 # M08: canonical freeze; verify source trees and every proposed SQL blob before and after merge.
 
 # M09: 18 proposals and exact approved order fixture; HTTP + unified media service.
+
+# M09: execute exact staged migration package with Control payment-kind correction.

@@ -28,7 +28,7 @@ done < "$work/history"
 echo 'BASELINE PASS'
 db -At -F '|' < scripts/fundacao/schema-fingerprint.sql > "$work/baseline"
 node scripts/fundacao/compare-schema.mjs "$work/baseline" docs/fundacao/eva/official-schema-fingerprint.json
-node --input-type=module -e 'import fs from "node:fs";import crypto from "node:crypto";let m=JSON.parse(fs.readFileSync("scripts/fundacao/sql-candidates.json"));let ids=new Set();for(let x of m){if(!/^docs\/fundacao\/(eva|roberto|adao|felipe)\/[a-zA-Z0-9_.-]+\.sql$/.test(x.path)||ids.has(x.id)||!x.requires.every(i=>ids.has(i)))throw Error("invalid manifest");let b=fs.readFileSync(x.path);let hash=crypto.createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");if(hash!==x.blob)throw Error("proposal changed "+x.path);ids.add(x.id);console.log(x.path+" "+x.blob);}' > "$work/proposals"
+node scripts/fundacao/verify-m09-migration-package.mjs install-order > "$work/proposals"
 proposal_fail=0
 installed=0
 while read -r file blob; do
@@ -64,9 +64,10 @@ if node tests/roberto-http-pg17.mjs "$name"; then echo "Roberto HTTP PASS"; else
 journey_fail=0
 if bash scripts/fundacao/pg-commercial-journey.sh "$name" "$work"; then echo "Commercial journey PASS"; else journey_fail=1; echo "Commercial journey FAIL"; fi
 db < scripts/fundacao/pg-totp-fixture.sql
-test "$(git hash-object docs/fundacao/eva/proposed-control-totp-phase2.sql)" = b674a192f30cb0ba083e72f5f824dc0a980168be
-echo "INSTALL phase2 b674a192f30cb0ba083e72f5f824dc0a980168be"
-db --single-transaction --file=- < docs/fundacao/eva/proposed-control-totp-phase2.sql
+phase2="$(node scripts/fundacao/verify-m09-migration-package.mjs phase2)"
+test "$(git hash-object "$phase2")" = b674a192f30cb0ba083e72f5f824dc0a980168be
+echo "INSTALL phase2 $phase2"
+db --single-transaction --file=- < "$phase2"
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
 recovery_fail=0

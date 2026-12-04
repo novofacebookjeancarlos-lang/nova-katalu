@@ -11,8 +11,8 @@
     {
       "owner": "roberto",
       "branch": "fundacao/roberto-billing",
-      "sha": "9b729b588d9b23cbb7bc58760c725e50a2a34db8",
-      "tree": "bd548ff5290e2731c1a6985078dd208dd02b2b93"
+      "sha": "f5e7adbfb63819dfd7ab458569e4032a96698548",
+      "tree": "bf2e88ff02a4538dad188dcd0cf14bc7cbc06166"
     },
     {
       "owner": "adao",
@@ -45,7 +45,7 @@
       "requires": [
         1
       ],
-      "sourceSha": "9b729b588d9b23cbb7bc58760c725e50a2a34db8"
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548"
     },
     {
       "id": 3,
@@ -55,7 +55,7 @@
       "requires": [
         2
       ],
-      "sourceSha": "9b729b588d9b23cbb7bc58760c725e50a2a34db8"
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548"
     },
     {
       "id": 4,
@@ -65,18 +65,18 @@
       "requires": [
         2
       ],
-      "sourceSha": "9b729b588d9b23cbb7bc58760c725e50a2a34db8"
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548"
     },
     {
       "id": 5,
       "owner": "roberto",
       "path": "docs/fundacao/roberto/billing-control.proposed.sql",
-      "blob": "3a7323bdb7144a686624ae1f28150329969ab547",
+      "blob": "2dd7199724207f636280775d2ea6bb207fe71e28",
       "requires": [
         2,
         4
       ],
-      "sourceSha": "9b729b588d9b23cbb7bc58760c725e50a2a34db8"
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548"
     },
     {
       "id": 6,
@@ -87,7 +87,7 @@
         2,
         4
       ],
-      "sourceSha": "9b729b588d9b23cbb7bc58760c725e50a2a34db8"
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548"
     },
     {
       "id": 7,
@@ -186,7 +186,7 @@
         8,
         9
       ],
-      "sourceSha": "9b729b588d9b23cbb7bc58760c725e50a2a34db8"
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548"
     },
     {
       "id": 16,
@@ -196,7 +196,7 @@
       "requires": [
         15
       ],
-      "sourceSha": "9b729b588d9b23cbb7bc58760c725e50a2a34db8"
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548"
     },
     {
       "id": 17,
@@ -235,7 +235,7 @@
   },
   "policy": "NO_GO_UNTIL_SAME_TREE_GATES_AND_COORDINATOR_APPROVAL",
   "pending": [
-    "Roberto: formal Control fixture correction",
+    "Roberto: verify new Control correction in same-tree CI",
     "Media: browser draft preview compatibility and isolation verification",
     "Full structural and Semgrep review",
     "Same-tree CI and coordinator approval"

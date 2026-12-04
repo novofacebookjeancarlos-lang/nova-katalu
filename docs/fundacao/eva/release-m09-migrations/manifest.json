@@ -1,0 +1,229 @@
+{
+  "status": "CANDIDATE_ONLY_NOT_AUTHORIZED_FOR_PRODUCTION",
+  "historicalVersionsPreserved": 104,
+  "entries": [
+    {
+      "id": 1,
+      "version": "20261204200000",
+      "file": "20261204200000_m09_eva_01.sql",
+      "source": "docs/fundacao/eva/proposed-control-session-media.sql",
+      "sourceSha": "bbd4f53fc7dd5296717faa776a69bb22a52c0b22",
+      "blob": "7e282fb1795be542571d9fdc7a313686ee208c13",
+      "requires": []
+    },
+    {
+      "id": 2,
+      "version": "20261204200001",
+      "file": "20261204200001_m09_roberto_02.sql",
+      "source": "docs/fundacao/roberto/billing-durable.proposed.sql",
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548",
+      "blob": "3236339307233fccc5c98c81c8755cf742a0cbcc",
+      "requires": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "version": "20261204200002",
+      "file": "20261204200002_m09_roberto_03.sql",
+      "source": "docs/fundacao/roberto/billing-ai-adjustments.proposed.sql",
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548",
+      "blob": "e85c0ac484cf1110fc90eff68c36d69c5c80f3c7",
+      "requires": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "version": "20261204200003",
+      "file": "20261204200003_m09_roberto_04.sql",
+      "source": "docs/fundacao/roberto/billing-reconciliation.proposed.sql",
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548",
+      "blob": "1e2c7d3b32506cb85f387898000c7202bbe313bc",
+      "requires": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "version": "20261204200004",
+      "file": "20261204200004_m09_roberto_05.sql",
+      "source": "docs/fundacao/roberto/billing-control.proposed.sql",
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548",
+      "blob": "2dd7199724207f636280775d2ea6bb207fe71e28",
+      "requires": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": 6,
+      "version": "20261204200005",
+      "file": "20261204200005_m09_roberto_06.sql",
+      "source": "docs/fundacao/roberto/billing-cancellation.proposed.sql",
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548",
+      "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a",
+      "requires": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": 7,
+      "version": "20261204200006",
+      "file": "20261204200006_m09_adao_07.sql",
+      "source": "docs/fundacao/adao/07-commercial-core.pg17.candidate.sql",
+      "sourceSha": "4bc1db746e295f1a273b80f3e87b521f1fb9a3c2",
+      "blob": "8c6a0c4a1f67604398b36834f3eb981e1b40e11b",
+      "requires": [
+        2
+      ]
+    },
+    {
+      "id": 8,
+      "version": "20261204200007",
+      "file": "20261204200007_m09_adao_08.sql",
+      "source": "docs/fundacao/adao/09-subscriptions-index-replacement.candidate.sql",
+      "sourceSha": "4bc1db746e295f1a273b80f3e87b521f1fb9a3c2",
+      "blob": "2194cf5ee46c4df076eee9152c0828b954f23d80",
+      "requires": [
+        7
+      ]
+    },
+    {
+      "id": 9,
+      "version": "20261204200008",
+      "file": "20261204200008_m09_adao_09.sql",
+      "source": "docs/fundacao/adao/11-commercial-finalization.candidate.sql",
+      "sourceSha": "4bc1db746e295f1a273b80f3e87b521f1fb9a3c2",
+      "blob": "884a4452939dba55881df2cd83611007880dbed0",
+      "requires": [
+        2,
+        7,
+        8
+      ]
+    },
+    {
+      "id": 10,
+      "version": "20261204200009",
+      "file": "20261204200009_m09_felipe_10.sql",
+      "source": "docs/fundacao/felipe/2026-12-04_orders_returns_channels.proposed.sql",
+      "sourceSha": "1a03e7196ef4e5cc2cb5c67eaa44fa4a3ce53655",
+      "blob": "febb8a86446454e8dfb53b5a057728059bde3326",
+      "requires": [
+        1
+      ]
+    },
+    {
+      "id": 11,
+      "version": "20261204200010",
+      "file": "20261204200010_m09_felipe_11.sql",
+      "source": "docs/fundacao/felipe/2026-12-04_stock_authority.proposed.sql",
+      "sourceSha": "1a03e7196ef4e5cc2cb5c67eaa44fa4a3ce53655",
+      "blob": "086d89f067fc50df7ac4759bb9439489d5376de4",
+      "requires": [
+        10
+      ]
+    },
+    {
+      "id": 12,
+      "version": "20261204200011",
+      "file": "20261204200011_m09_felipe_12.sql",
+      "source": "docs/fundacao/felipe/2026-12-04_payment_webhook_closed_checkout.proposed.sql",
+      "sourceSha": "1a03e7196ef4e5cc2cb5c67eaa44fa4a3ce53655",
+      "blob": "84f57ab4765334625d996dc8668517304b5f7572",
+      "requires": [
+        11
+      ]
+    },
+    {
+      "id": 13,
+      "version": "20261204200012",
+      "file": "20261204200012_m09_felipe_13.sql",
+      "source": "docs/fundacao/felipe/2026-12-04_mp_inbox_and_binding.proposed.sql",
+      "sourceSha": "1a03e7196ef4e5cc2cb5c67eaa44fa4a3ce53655",
+      "blob": "07f4023075947e496dfe03b0d8ade06f7178e859",
+      "requires": [
+        12
+      ]
+    },
+    {
+      "id": 14,
+      "version": "20261204200013",
+      "file": "20261204200013_m09_felipe_14.sql",
+      "source": "docs/fundacao/felipe/2026-12-04_atomic_shipping_settings.proposed.sql",
+      "sourceSha": "1a03e7196ef4e5cc2cb5c67eaa44fa4a3ce53655",
+      "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351",
+      "requires": [
+        13
+      ]
+    },
+    {
+      "id": 15,
+      "version": "20261204200014",
+      "file": "20261204200014_m09_roberto_15.sql",
+      "source": "docs/fundacao/roberto/billing-commercial-integration.proposed.sql",
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548",
+      "blob": "c4d9d32ebc4122fc819c2c14c1d5c00e9a6805c2",
+      "requires": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "id": 16,
+      "version": "20261204200015",
+      "file": "20261204200015_m09_roberto_16.sql",
+      "source": "docs/fundacao/roberto/billing-quote-gateway.proposed.sql",
+      "sourceSha": "f5e7adbfb63819dfd7ab458569e4032a96698548",
+      "blob": "b56af9ce2670f670c568807d9db4e210e40a1a07",
+      "requires": [
+        15
+      ]
+    },
+    {
+      "id": 17,
+      "version": "20261204200016",
+      "file": "20261204200016_m09_felipe_17.sql",
+      "source": "docs/fundacao/felipe/2026-12-04_stock-writers.proposed.sql",
+      "sourceSha": "1a03e7196ef4e5cc2cb5c67eaa44fa4a3ce53655",
+      "blob": "5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f",
+      "requires": [
+        9,
+        11,
+        14,
+        16
+      ]
+    },
+    {
+      "id": 18,
+      "version": "20261204200017",
+      "file": "20261204200017_m09_adao_18.sql",
+      "source": "docs/fundacao/adao/15-commercial-paid-access-first-cycle.candidate.sql",
+      "sourceSha": "4bc1db746e295f1a273b80f3e87b521f1fb9a3c2",
+      "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+      "requires": [
+        9,
+        16,
+        17
+      ]
+    },
+    {
+      "id": 19,
+      "version": "20261204200018",
+      "file": "20261204200018_m09_eva_19.sql",
+      "source": "docs/fundacao/eva/proposed-control-totp-phase2.sql",
+      "sourceSha": "bbd4f53fc7dd5296717faa776a69bb22a52c0b22",
+      "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+      "requires": [
+        18
+      ]
+    }
+  ]
+}
