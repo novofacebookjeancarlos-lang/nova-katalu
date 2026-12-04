@@ -22,11 +22,25 @@ echo 'BASELINE PASS'
 db -At -F '|' < scripts/fundacao/schema-fingerprint.sql > "$work/baseline"
 node scripts/fundacao/compare-schema.mjs "$work/baseline" docs/fundacao/eva/official-schema-fingerprint.json
 node --input-type=module -e 'import fs from "node:fs";import crypto from "node:crypto";let m=JSON.parse(fs.readFileSync("scripts/fundacao/sql-candidates.json"));let ids=new Set();for(let x of m){if(!/^docs\/fundacao\/(eva|roberto|adao|felipe)\/[a-zA-Z0-9_.-]+\.sql$/.test(x.path)||ids.has(x.id)||!x.requires.every(i=>ids.has(i)))throw Error("invalid manifest");let b=fs.readFileSync(x.path);let hash=crypto.createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");if(hash!==x.blob)throw Error("proposal changed "+x.path);ids.add(x.id);console.log(x.path+" "+x.blob);}' > "$work/proposals"
+proposal_fail=0
+installed=0
 while read -r file blob; do
  echo "INSTALL $file $blob"
- db --single-transaction --file=- < "$file" > "$work/log" 2>&1 || { echo "PROPOSAL_FAIL $file $blob"; grep -E 'ERROR:|psql:.*:[0-9]+:' "$work/log" | cut -c1-240; exit 1; }
+ # Last candidate is the combined finance projection. Reproduce its failure,
+ # then diagnose independent modules on the rolled-back transaction only.
+ if db --single-transaction --file=- < "$file" > "$work/log" 2>&1; then
+   installed=$((installed+1))
+ else
+   echo "PROPOSAL_FAIL $file $blob"
+   grep -E 'ERROR:|psql:.*:[0-9]+:' "$work/log" | cut -c1-240
+   proposal_fail=1
+   [[ "$file" = docs/fundacao/roberto/billing-commercial-integration.proposed.sql ]] || exit 1
+   echo 'DIAGNOSTIC ONLY: projection installation rolled back; no joint flow approval'
+   db -At -c "SELECT count(*) FROM pg_trigger WHERE tgname='roberto_project_commercial_observation' AND NOT tgisinternal" | grep -qx 0
+ fi
 done < "$work/proposals"
-echo 'ALL PROPOSALS INSTALLED'
+echo "INSTALLED $installed / $(wc -l < "$work/proposals")"
+if [ "$proposal_fail" = 0 ]; then echo 'ALL PROPOSALS INSTALLED'; fi
 db -At -c "select n.nspname,count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','billing_private','commercial_private','control_private','legal_private','personalized_private') group by n.nspname order by 1"
 db -At -c "select n.nspname||'.'||c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('billing_private','commercial_private','public') and not c.relrowsecurity"
 db -At -c "select count(*) from pg_constraint where not convalidated and connamespace in (select oid from pg_namespace where nspname in ('public','billing_private','commercial_private'))"
@@ -46,4 +60,4 @@ echo "INSTALL phase2 7ab51daf7b86c22b167bb6c915124a613df339eb"
 db --single-transaction --file=- < docs/fundacao/eva/proposed-control-totp-phase2.sql
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
-[ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ]
+[ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ]
