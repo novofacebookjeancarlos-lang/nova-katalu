@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import type {SupabaseClient} from "@supabase/supabase-js";
+import {boundedInteger,runBoundedWorkers,type Lease} from "../../lib/durable-events.ts";
 import {mpRequest,readMerchantPayment,confirmMerchantPayment,recoverStorefrontPix,
   recoverStorefrontPreference,MercadoPagoHttpError,MercadoPagoPreparationError,
   type MercadoPagoPayment,type PurchaseRecord}
@@ -226,53 +227,52 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
 export async function reconcileMerchantPaymentNotifications(
   db:SupabaseClient,limit=10,
 ):Promise<{claimed:number;done:number;retry:number;quarantined:number;waitingAuthorization:number;leaseLost:number;failed:number}>{
-  const maxJobs=Math.max(1,Math.min(20,Math.floor(limit)));
+  const maxJobs=boundedInteger(limit,10,1,20);
   const result={claimed:0,done:0,retry:0,quarantined:0,waitingAuthorization:0,leaseLost:0,failed:0};
-  const deadline=Date.now()+45_000;
-  let tickets=0;
-  const worker=async()=>{
-    while(tickets<maxJobs&&Date.now()<deadline){
-      tickets++;
-      let rows:InboxRow[];
-      try{
-        const {data,error}=await db.rpc("storefront_mp_claim",{p_limit:1});
-        if(error||!Array.isArray(data))throw new Error("MP_CLAIM_UNAVAILABLE");
-        if(!data.length)return;
-        rows=data as InboxRow[];
-      }catch{result.failed++;return;}
-      const row=rows[0];
-      if(!row||typeof row.lease_token!=="string"||
-         !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(row.lease_token)||
-         !/^[1-9][0-9]*$/.test(String(row.id))){
-        result.failed++;return;
-      }
-      result.claimed++;
-      let state:"retry"|"quarantined"|"waiting_authorization"="retry";
-      let reason="unexpected_error";
-      try{
-        const outcome=await processOne(db,row);
-        if(outcome==="pending")result.retry++; // fenced SQL requeued it
-        else result.done++;                    // fenced SQL settled AND completed it
-        continue;
-      }catch(error){
-        if(error instanceof CommerceReconcileIssue){
-          state=error.disposition;reason=error.reason;
-        }
-      }
-      try{
-        const {data:saved,error}=await db.rpc("storefront_mp_finish",{
-          p_id:row.id,p_token:row.lease_token,p_state:state,p_reason:reason,
-        });
-        if(error||saved!==true){
-          result.leaseLost++; // expired/changed lease: never fabricate completion
-          continue;
-        }
-        if(state==="waiting_authorization")result.waitingAuthorization++;
-        else if(state==="quarantined")result.quarantined++;
-        else result.retry++;
-      }catch{result.failed++;} // continue independent jobs
+  // Reuse Roberto's generic execution mechanics; all financial decisions remain
+  // within the Mercado Pago bounded consumer and its dedicated fenced SQL.
+  const step=async():Promise<"done"|"failed"|"empty">=>{
+    let rows:InboxRow[];
+    try{
+      const {data,error}=await db.rpc("storefront_mp_claim",{p_limit:1});
+      if(error||!Array.isArray(data))throw Error("MP_CLAIM_UNAVAILABLE");
+      if(!data.length)return "empty";
+      rows=data as InboxRow[];
+    }catch{result.failed++;return "failed";}
+    const row=rows[0];
+    if(!row||typeof row.lease_token!=="string"||
+       !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(row.lease_token)||
+       !/^[1-9][0-9]*$/.test(String(row.id))){
+      result.failed++;return "failed";
     }
+    const lease:Lease={jobId:String(row.id),token:row.lease_token,attempt:row.attempts};
+    result.claimed++;
+    let state:"retry"|"quarantined"|"waiting_authorization"="retry";
+    let reason="unexpected_error";
+    try{
+      const outcome=await processOne(db,row);
+      if(outcome==="pending")result.retry++;
+      else result.done++;
+      return "done";  // fenced SQL already requeued or settled/closed atomically
+    }catch(error){
+      if(error instanceof CommerceReconcileIssue){
+        state=error.disposition;reason=error.reason;
+      }
+    }
+    try{
+      const {data:saved,error}=await db.rpc("storefront_mp_finish",{
+        p_id:lease.jobId,p_token:lease.token,p_state:state,p_reason:reason,
+      });
+      if(error||saved!==true){
+        result.leaseLost++;
+        return "failed";
+      }
+      if(state==="waiting_authorization")result.waitingAuthorization++;
+      else if(state==="quarantined")result.quarantined++;
+      else result.retry++;
+    }catch{result.failed++;return "failed";}
+    return "done";
   };
-  await Promise.all([worker(),worker()]);
+  await runBoundedWorkers({concurrency:2,maxJobs,budgetMs:45_000},step);
   return result;
 }
