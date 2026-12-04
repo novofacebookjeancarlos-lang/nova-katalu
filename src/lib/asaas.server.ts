@@ -1,15 +1,12 @@
 import {syncGoogleFeed,feedEnabled} from "../features/google-feed/feed-storage.server.ts";
 import {syncDomainRoute} from "../features/custom-domain/domain-routing.server.ts";
-import { createClient } from "@supabase/supabase-js";
+import { adminDb } from "./admin-db.server.ts";
 import { assertBillingEnvironment, assertDurableBillingSchema } from "../features/platform-subscription/billing-environment.server.ts";
 import { mapAsaasStatus, subscriptionSnapshot } from "../features/platform-subscription/asaas-snapshot.ts";
 import { billingControls } from "../features/platform-subscription/billing-durable-policy.ts";
 
 export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string; customer?: string; externalReference?: string; currency?: string; deleted?: boolean };
-export function adminDb() {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Banco da Katálu indisponível.");
-  return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-}
+export { adminDb } from './admin-db.server.ts';
 
 export type AsaasEnvironment = "sandbox" | "production";
 export function asaasEnvironment(env: NodeJS.ProcessEnv = process.env): AsaasEnvironment {

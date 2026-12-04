@@ -5,7 +5,7 @@ export function parseAsaasEvent(input: unknown): AsaasEvent | null {
   if (!input || typeof input !== "object") throw Error("INVALID_EVENT");
   const body = input as { id?: unknown; event?: unknown; payment?: { id?: unknown }; account?: { id?: unknown } };
   if (typeof body.id !== "string" || !/^[\x21-\x7e]{1,150}$/.test(body.id) ||
-      /^(reconcile|trial|cancel-snapshot):/.test(body.id) ||
+      /^(reconcile|trial|cancel-snapshot|scan-v2|replay-v2|asaas):/.test(body.id) ||
       typeof body.event !== "string" || !/^[A-Z][A-Z_0-9]{0,99}$/.test(body.event))
     throw Error("INVALID_EVENT");
   if (!body.event.startsWith("PAYMENT_")) return null;

@@ -9,7 +9,7 @@ import { boundedInteger, runBoundedWorkers } from "../../lib/durable-events.ts";
 import { syncDomainRoute } from "../custom-domain/domain-routing.server.ts";
 import { syncGoogleFeed, feedEnabled } from "../google-feed/feed-storage.server.ts";
 
-async function accountContext(db:SupabaseClient, environment:AsaasEnvironment, verifyRemote:boolean){
+export async function accountContext(db:SupabaseClient, environment:AsaasEnvironment, verifyRemote:boolean){
   const account=requiredAccount(process.env.ASAAS_PLATFORM_ACCOUNT_ID);
   const wallet=requiredAccount(process.env.ASAAS_PLATFORM_WALLET_ID);
   await assertBillingEnvironment(db,environment);

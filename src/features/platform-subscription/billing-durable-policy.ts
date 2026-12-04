@@ -64,6 +64,7 @@ export function billingControls(env: Record<string,string|undefined> = process.e
     reconcile: env.BILLING_RECONCILE_ENABLED !== "false",
     effects: env.BILLING_EXTERNAL_EFFECTS_ENABLED === "true",
     maintenance: env.BILLING_MAINTENANCE_ENABLED !== "false",
+    newContracts: env.BILLING_NEW_CONTRACTS_ENABLED !== "false",
     configured,
   };
 }

@@ -18,6 +18,8 @@ async function observe(db:SupabaseClient,row:Topup,charge:PixCharge){
  if(!["PENDING","OVERDUE","AWAITING_RISK_ANALYSIS","CONFIRMED","RECEIVED","DELETED","REFUNDED","REFUND_REQUESTED","REFUND_IN_PROGRESS","PARTIALLY_REFUNDED","CHARGEBACK_REQUESTED","CHARGEBACK_DISPUTE","AWAITING_CHARGEBACK_REVERSAL"].includes(status))throw Error("AI_TOPUP_STATUS_REVIEW");
  const {data,error}=await db.rpc("ai_observe_topup",{topup:row.id,payment:charge.id,customer:charge.customer,cents:row.amount_cents,environment:env,provider_status:charge.deleted===true?"DELETED":charge.status});
  if(error)throw error;
+ if(!["pending","received","canceled","review"].includes(String(data)))throw Error("AI_TOPUP_STATUS_REVIEW");
+ if(status==="RECEIVED"&&data!=="received"&&data!=="review")throw Error("AI_TOPUP_STATUS_REVIEW");
  return String(data);
 }
 async function findExisting(row:Topup):Promise<PixCharge|null>{
@@ -68,7 +70,8 @@ export async function handleAITopup(charge:PixCharge){
  const db=adminDb();await assertBillingEnvironment(db,asaasEnvironment());
  const {data,error}=await db.from("ai_topups").select("*").eq("id",parsed.data).maybeSingle();
  if(error||!data)throw Error("AI_TOPUP_NOT_FOUND");
- await observe(db,data as Topup,charge);
+ const state=await observe(db,data as Topup,charge);
+ if(state==="review")throw Error("AI_TOPUP_STATUS_REVIEW");
  return true;
 }
 
@@ -76,7 +79,7 @@ export async function handleAITopup(charge:PixCharge){
 export async function reconcileAITopups(db:SupabaseClient,environment:"sandbox"|"production"){
  await assertBillingEnvironment(db,environment);
  const {data,error}=await db.from("ai_topups").select("id,store_id,amount_cents,customer_ref,provider_environment,provider_id,attempted_at,state,updated_at")
-  .eq("provider_environment",environment).in("state",["creating","pending","received"])
+  .eq("provider_environment",environment).in("state",["creating","pending","received","review","canceled"])
   .or("attempted_at.not.is.null,provider_id.not.is.null").order("updated_at").order("id").limit(10);
  if(error)throw error;
  const results=await Promise.allSettled((data??[]).map(async raw=>{
@@ -84,7 +87,8 @@ export async function reconcileAITopups(db:SupabaseClient,environment:"sandbox"|
   try{
    const charge=await findExisting(row);
    if(!charge)throw Error("AI_RECONCILE");
-   await observe(db,row,charge);
+   const state=await observe(db,row,charge);
+   if(state==="review")throw Error("AI_TOPUP_STATUS_REVIEW");
   }finally{
    // Rotate even a failed item; never overwrite a concurrent observation or financial state.
    const {error:touchError}=await db.from("ai_topups").update({updated_at:new Date().toISOString()})

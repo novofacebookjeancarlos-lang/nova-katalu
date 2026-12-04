@@ -5,6 +5,7 @@ import {sendUpgradeEmails} from "../features/platform-subscription/upgrade-email
 import {refreshDomainRoutes} from "../features/custom-domain/domain-routing.server";
 import { reconcileUpgradeCancellations } from "../features/platform-subscription/upgrade-cancellation.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
+import { reconcileIncrementally } from "../features/platform-subscription/billing-incremental-reconcile.server.ts";
 import { reconcileAITopups } from "../features/merchant-ai/topups.server.ts";
 import { drainBillingQueue } from "../features/platform-subscription/billing-durable-queue.server.ts";
 import { billingControls, canReconcileUpgradeCancellations } from "../features/platform-subscription/billing-durable-policy.ts";
@@ -36,6 +37,12 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     if(holds.error)failures++;
     if (canReconcileUpgradeCancellations(environment))
       failures+=await reconcileUpgradeCancellations(db,environment).catch(()=>1);
+    if(controls.configured){
+      const scan=await reconcileIncrementally(db,environment).catch(()=>({done:0,failed:1}));
+      failures+=scan.failed;checked+=scan.done;
+      if(controls.maintenance){const maintenance=await sendUpgradeEmails(db,environment).catch(()=>1);failures+=maintenance;}
+      return Response.json({checked,failures},{status:failures?503:200,headers:{"Cache-Control":"no-store"}});
+    }
     failures+=await reconcileAITopups(db,environment).catch(()=>1);
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
       const { data, error } = await db.from("subscriptions").select("provider_id")
