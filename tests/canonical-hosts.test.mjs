@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {canonicalPageUrl,internalPageUrl,publicStoreDomain} from "../src/lib/host-routing.ts";
+import {canonicalPageUrl,internalPageUrl,publicStoreDomain,categoryFromSearch} from "../src/lib/host-routing.ts";
 const domain=publicStoreDomain;
 const url=(host,path)=>new URL("https://"+host+path);
 const canonical=(host,path,on=true)=>canonicalPageUrl(url(host,path),domain,on)?.href;
@@ -31,11 +31,36 @@ test("legacy stores and demos retain product links",()=>{
  assert.equal(internal("mareva."+domain,"/produto/123").pathname,"/loja/mareva/produto/123");
  assert.equal(canonical(domain,"/loja/control"),undefined);
 });
-test("preview and API endpoints remain untouched; legacy migration is opt-in",()=>{
+test("private aliases use their subdomains, public legal paths and callbacks are preserved",()=>{
  assert.equal(canonical(domain,"/painel",false),undefined);
+ assert.equal(canonical(domain,"/acesso?modo=cadastro"),"https://app."+domain+"/?modo=cadastro&area=acesso");
+ assert.equal(canonical(domain,"/recuperar-senha"),"https://app."+domain+"/?area=recuperar-senha");
  assert.equal(canonical("app."+domain,"/painel",false),"https://app."+domain+"/");
  assert.equal(canonical(domain,"/api/billing/webhook"),undefined);
  assert.equal(canonical("app."+domain,"/api/integrations/callback?code=test"),undefined);
  assert.equal(canonical("preview.example.com","/painel"),undefined);
- assert.equal(canonical(domain,"/termos"),"https://"+domain+"/?pagina=termos");
+ assert.equal(canonical(domain,"/termos"),undefined);
+ assert.equal(canonical(domain,"/?pagina=termos"),"https://"+domain+"/termos");
+});
+
+test("custom storefront keeps its origin for root, categories and products",()=>{
+ const host="www.floribela.example",custom={host,slug:"teste-pagamento"};
+ const input=(path)=>internalPageUrl(url(host,path),domain,custom);
+ const output=(path)=>canonicalPageUrl(url(host,path),domain,false,custom)?.href;
+ assert.equal(input("/").pathname,"/loja/teste-pagamento");
+ assert.equal(output("/loja/teste-pagamento"),"https://"+host+"/");
+ assert.equal(input("/produto/abc?variant=xyz").pathname,"/loja/teste-pagamento/produto/abc");
+ assert.equal(output("/loja/teste-pagamento/produto/abc?variant=xyz"),"https://"+host+"/produto/abc?variant=xyz");
+ const category=input("/categoria/Biqu%C3%ADnis%20%2F%20Praia");
+ assert.equal(categoryFromSearch(category.searchParams.get("categoria")),"Biquínis / Praia");
+ assert.equal(output(category.pathname+category.search),"https://"+host+"/categoria/Biqu%C3%ADnis%20%2F%20Praia");
+ for (const path of ["/control","/painel","/loja/outra","/api/billing/account","/categoria/%FF"]) {
+  assert.equal(input(path),undefined);
+ }
+ assert.equal(internalPageUrl(url("www.outra.example","/"),domain,custom),undefined);
+ assert.equal(output("/loja/outra"),undefined);
+ for(const name of [".","..","~.","~.."]){
+  const clean = new URL(output("/loja/teste-pagamento?categoria="+encodeURIComponent("c:"+name)));
+  assert.equal(categoryFromSearch(input(clean.pathname).searchParams.get("categoria")),name);
+ }
 });

@@ -1,3 +1,4 @@
+import { signup } from "./auth-links";
 import { money } from "../../lib/brand";
 import { catalogMonthlyCents } from "../platform-subscription/catalog-price";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -7,7 +8,6 @@ import { isIsolatedPlanPreview } from "../platform-subscription/personalized-pri
 import { PlanBuilderCard, personalizedPreviewEnabled } from "../platform-subscription/personalized-pricing";
 import { ArrowRight, Check, ChevronDown, Plus, X } from "lucide-react";
 
-const signup = "/acesso?modo=cadastro";
 const rows = [
   ["Vitrine personalizada", "Incluída", "Incluída"],
   ["Produtos e categorias", "Incluídos", "Incluídos"],

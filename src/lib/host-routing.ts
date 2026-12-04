@@ -36,7 +36,7 @@ export function storeAddress(slug: string, base: string) {
 
 
 /** Browser URL is separate from the internal route tree. Auth stays on the app or Control origin. */
-const appAreas = new Set(["acesso","conta","checkout","onboarding"]);
+const appAreas = new Set(["acesso","conta","checkout","onboarding","confirmar-email","recuperar-senha"]);
 const legalAreas = new Set(["termos","privacidade"]);
 function atHost(url: URL, host: string, base: string) {
   const result = new URL(url.href);
@@ -50,12 +50,53 @@ function storefrontHost(slug: string) {
   return validStoreSlug(slug) ? slug : [...demoHosts.entries()].find(([,value]) => value === slug)?.[0];
 }
 
-/** Resolve the canonical public URL, without touching assets, API routes, or preview hosts.
- * The marketing cutover is opt-in until DNS and auth callback URLs have been verified.
- */
-export function canonicalPageUrl(url: URL, base: string, cutover = false): URL | undefined {
+export type StorefrontHost = { host: string; slug: string };
+
+export function categoryFromSearch(value: unknown) {
+  return typeof value === "string" && value.startsWith("c:") ? value.slice(2) : "";
+}
+
+function storefrontContext(url: URL, base: string, custom?: StorefrontHost) {
+  if (custom?.host === url.hostname) return custom;
   const host = resolveHost(url.hostname, base);
-  if (host.kind === "preview" || host.kind === "invalid") return;
+  if (host.kind === "store") return { host: url.hostname, slug: host.slug };
+}
+
+const productPage = /^\/produto\/[A-Za-z0-9_-]+$/;
+const categoryPage = /^\/categoria\/([^/]+)$/;
+
+export function storefrontPageUrl(url: URL, slug: string): URL | undefined {
+  const result = new URL(url.href);
+  const path = result.pathname.replace(/\/$/, "") || "/";
+  if (path === "/" || productPage.test(path)) {
+    result.pathname = "/loja/" + slug + (path === "/" ? "" : path);
+    return result;
+  }
+  const category = categoryPage.exec(path);
+  if (category) {
+    try {
+      const name = /^~\.{1,2}$/.test(category[1]) ? category[1].slice(1) : decodeURIComponent(category[1]);
+      result.searchParams.set("categoria", "c:" + name);
+    } catch { return; }
+    result.pathname = "/loja/" + slug;
+    return result;
+  }
+}
+
+function cleanStorefrontUrl(url: URL, suffix: string): URL {
+  const result = new URL(url.href);
+  const category = categoryFromSearch(result.searchParams.get("categoria"));
+  const segment = /^\.{1,2}$/.test(category) ? "~" + category : encodeURIComponent(category).replace(/^~/, "%7E");
+  result.pathname = suffix || (segment ? "/categoria/" + segment : "/");
+  if (!suffix) result.searchParams.delete("categoria");
+  return result;
+}
+
+/** Keep legacy page addresses working while separating public and private hosts. */
+export function canonicalPageUrl(url: URL, base: string, cutover = false, custom?: StorefrontHost): URL | undefined {
+  const host = resolveHost(url.hostname, base);
+  const storefront = storefrontContext(url, base, custom);
+  if (!storefront && (host.kind === "preview" || host.kind === "invalid")) return;
   const path = url.pathname.replace(/\/$/, "") || "/";
   const area = path.slice(1);
   let result: URL | undefined;
@@ -71,34 +112,32 @@ export function canonicalPageUrl(url: URL, base: string, cutover = false): URL |
     result = atHost(url, "app", base);
     result.searchParams.delete("area");
     if (path !== "/painel") result.searchParams.set("area",area);
-  } else if (legalAreas.has(area)) {
-    if (!cutover) return;
-    result = atHost(url, "", base);
-    result.searchParams.set("pagina",area);
+  } else if (host.kind === "marketing" && path === "/" && legalAreas.has(url.searchParams.get("pagina") ?? "")) {
+    result = new URL(url.href);
+    result.pathname = "/" + result.searchParams.get("pagina");
+    result.searchParams.delete("pagina");
   } else {
-    const storeMatch = path.match(/^\/(?:loja|l)\/([^/]+)(\/produto\/[^/]+)?$/);
+    const storeMatch = path.match(/^\/(?:loja|l)\/([^/]+)(\/produto\/[A-Za-z0-9_-]+)?$/);
     if (storeMatch) {
       let slug: string;
       try { slug = decodeURIComponent(storeMatch[1]); } catch { return; }
-      const sub = storefrontHost(slug);
-      if (!sub || (host.kind !== "store" && !cutover)) return;
-      result = atHost(url,sub,base);
-      result.pathname = storeMatch[2] || "/";
+      if (storefront?.slug === slug) {
+        result = cleanStorefrontUrl(url, storeMatch[2] ?? "");
+      } else if (!custom && (host.kind === "store" || cutover)) {
+        const sub = storefrontHost(slug);
+        if (sub) result = cleanStorefrontUrl(atHost(url, sub, base), storeMatch[2] ?? "");
+      }
     }
   }
   if (result && result.href !== url.href) return result;
 }
 
 /** Map root addresses back onto the existing TanStack routes. No business logic is moved. */
-export function internalPageUrl(url: URL, base: string): URL | undefined {
+export function internalPageUrl(url: URL, base: string, custom?: StorefrontHost): URL | undefined {
+  const storefront = storefrontContext(url, base, custom);
+  if (storefront) return storefrontPageUrl(url, storefront.slug);
   const host = resolveHost(url.hostname,base);
   const result = new URL(url.href);
-  if (host.kind === "store") {
-    if (url.pathname === "/" || url.pathname.startsWith("/produto/")) {
-      result.pathname = "/loja/" + host.slug + (url.pathname === "/" ? "" : url.pathname);
-      return result;
-    }
-  }
   if (url.pathname !== "/") return;
   if (host.kind === "app") {
     const area = url.searchParams.get("area") || "";

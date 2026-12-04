@@ -36,7 +36,7 @@ export async function checkCustomDns(host:string,target:string,request:typeof fe
  const result=(ready:boolean,code:string,message:string):DnsResult=>({ready,code,message,nameservers,observed:[...aliases,...ips]});
  if(exact(ownNs.Answer,host,2).length)return result(false,"apex","Este nome é uma zona DNS. Use um subdomínio sem delegação própria.");
  if(!nameservers.length)return result(false,"ns","Não foi possível localizar os servidores DNS do domínio informado.");
- if(aliases.length===1&&aliases[0]===name(target)&&!ips.length)return result(true,"ready","CNAME correto. Falta confirmar propriedade e certificado na Cloudflare.");
+ if(aliases.length===1&&aliases[0]===name(target)&&!ips.length)return result(true,"ready","CNAME correto.");
  if(aliases.length)return result(false,"wrong_target","O CNAME aponta para outro endereço. Corrija o destino indicado.");
  if(ips.length)return result(false,"address_conflict","Existe um registro A ou AAAA no mesmo nome, ou o proxy oculta o CNAME. Remova o conflito ou use DNS somente.");
  return result(false,"missing","CNAME não encontrado. Adicione o registro e aguarde a propagação.");

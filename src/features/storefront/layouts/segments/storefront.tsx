@@ -1,3 +1,4 @@
+import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -24,13 +25,13 @@ const presets:Record<Segment,{search:string;title:string;categoryTitle:string}> 
 export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview}:Props){
   const navigate=useNavigate();
   const [query,setQuery]=useState("");
-  const [category,setCategory]=useState("");
   const [size,setSize]=useState("");
   const [favorites,setFavorites]=useState<string[]>([]);
   const [onlyFavorites,setOnlyFavorites]=useState(false);
   const [previewProduct,setPreviewProduct]=useState<string>();
   const [notice,setNotice]=useState("");
   const {theme,slug}=catalog;
+  const [category, setCategory] = useStorefrontCategory(slug, preview);
   const paletteStyle = storefrontPaletteStyle(theme.palette);
   const model=resolveStorefront(catalog,query,category);
   const segment=(model.layoutId==="fitness"?"geral":model.layoutId) as Segment;
@@ -50,7 +51,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const browsing=!!query||!!category||!!size||onlyFavorites;
   const enabled=(id:"banner"|"categories"|"products")=>!model.sectionOrder||model.sectionOrder.includes(id);
   function backToListing(){if(preview)setPreviewProduct(undefined);else if(currentId)void navigate({to:"/loja/$slug",params:{slug}});}
-  function chooseCategory(name:string){setCategory(name);setOnlyFavorites(false);setSize("");backToListing();}
+  function chooseCategory(name:string){setCategory(name);setOnlyFavorites(false);setSize("");setPreviewProduct(undefined);}
   function toggle(id:string){setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
   const card=(product:Product)=><SegmentCard key={product.id} product={product} settings={pricing} segment={segment} demo={demo} onAdd={add} phone={phone} slug={slug} preview={preview}
     onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+product.name+"."):undefined}
@@ -81,7 +82,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
       {preview?<h2 className="seg-logo">{logo}</h2>:<Link className="seg-logo" to="/loja/$slug" params={{slug}}>{logo}</Link>}
       {search}
       <div className="seg-header-actions">
-        {(!currentId||segment==="colecoes")&&<button type="button" aria-pressed={onlyFavorites} aria-label="Favoritos" onClick={()=>{setOnlyFavorites(v=>!v);setCategory("");setSize("");setQuery("");backToListing();}}><Heart size={23}/><span>Favoritos</span></button>}
+        {(!currentId||segment==="colecoes")&&<button type="button" aria-pressed={onlyFavorites} aria-label="Favoritos" onClick={()=>{setOnlyFavorites(v=>!v);setCategory("");setSize("");setQuery("");setPreviewProduct(undefined);}}><Heart size={23}/><span>Favoritos</span></button>}
         {contact&&<a href={contact} aria-label="Contato da loja" target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/><span>Contato</span></a>}
         {model.purchase.showBag&&onOpenBag&&<button type="button" aria-label={"Sacola, "+cartCount+" itens"} onClick={onOpenBag}><ShoppingBag size={25}/><span>Sacola</span>{" "}<b className="seg-count" aria-hidden="true">{cartCount}</b></button>}
       </div></div>

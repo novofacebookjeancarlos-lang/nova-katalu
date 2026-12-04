@@ -1,3 +1,4 @@
+import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import { quantityDraft,quantityValue } from "../../../../lib/numeric-input";
 import { MultiVariantPicker } from "../../shared/multi-variant-picker";
@@ -128,11 +129,11 @@ function RetailDetail({ product, pricing, demo, onAdd, onAddMany, phone, footer,
 
 export function SupplementStorefront({ catalog, productId, preview, onAdd, onAddMany, onOpenBag, cartCount = 0 }: Props) {
   const [query,setQuery] = useState("");
-  const [category,setCategory] = useState("");
   const [previewProduct,setPreviewProduct] = useState<string>();
   const [favorites,setFavorites] = useState<string[]>([]);
   const [onlyFavorites,setOnlyFavorites] = useState(false);
   const { theme,slug } = catalog;
+  const [category, setCategory] = useStorefrontCategory(slug, preview);
   const paletteStyle = storefrontPaletteStyle(theme.palette);
   const model = resolveStorefront(catalog,query,category);
   const { settings } = model;

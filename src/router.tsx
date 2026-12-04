@@ -1,3 +1,4 @@
+import { storefrontHostContext } from "./features/storefront/shared/host-context";
 import { createRouter } from "@tanstack/react-router";
 import { publicStoreDomain, internalPageUrl, canonicalPageUrl } from "./lib/host-routing";
 import { routeTree } from "./routeTree.gen";
@@ -5,12 +6,13 @@ import { routeTree } from "./routeTree.gen";
 export function getRouter() {
   const domain = import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain;
   const cutover = import.meta.env.VITE_KATALU_CANONICAL_HOSTS === "true";
+  const custom = storefrontHostContext();
   return createRouter({
     routeTree,
     scrollRestoration: true,
     rewrite: {
-      input: ({ url }) => internalPageUrl(url,domain),
-      output: ({ url }) => canonicalPageUrl(url,domain,cutover),
+      input: ({ url }) => internalPageUrl(url,domain,custom),
+      output: ({ url }) => canonicalPageUrl(url,domain,cutover,custom),
     },
   });
 }

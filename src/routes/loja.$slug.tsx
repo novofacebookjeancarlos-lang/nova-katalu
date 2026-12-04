@@ -13,6 +13,8 @@ import { publicDb } from "../lib/supabase";
 
 export const Route = createFileRoute("/loja/$slug")({
   staleTime: 0,
+  validateSearch: (search: Record<string, unknown>): { categoria?: string } =>
+    typeof search.categoria === "string" ? { categoria: search.categoria } : {},
   loader: async ({ params }): Promise<Catalog | null> => {
     const demo = getStoreDemo(params.slug);
     if (demo && demo.slug !== params.slug) throw redirect({ to: "/loja/$slug", params: { slug: demo.slug } });
