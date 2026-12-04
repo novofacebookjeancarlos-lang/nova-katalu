@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {billingControls} from "../platform-subscription/billing-durable-policy.ts";
 import {trackAsaasRetry} from "../platform-subscription/reconciliation-tracking.server";
 import {adminDb,asaas,asaasEnvironment,mapStatus,settle,type Charge} from "../../lib/asaas.server";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
@@ -14,7 +15,13 @@ export async function controlPayment(scoped:SupabaseClient,op:Extract<AccountOpe
    const observedAt=new Date().toISOString();
    const payment=await asaas<Charge>(`/payments/${encodeURIComponent(op.payment)}`);
    if(payment.id!==local.provider_payment_id||payment.subscription!==contract.provider_id)return reply({message:"Vínculo da cobrança divergente."},409);
+   let reconciliation:"queued"|"applied"|undefined;
    if(op.op==="reconcile_payment"){
+    if(billingControls().configurationPresent||billingControls().admit){
+     const requested=await scoped.rpc("billing_control_request_observation",{p_payment:payment.id,p_reason:op.reason});
+     if(requested.error||typeof requested.data!=="string")return reply({message:"Não foi possível registrar a conciliação. Confira o acesso administrativo e tente novamente."},409);
+     reconciliation="queued";
+    }else{
     if(!mapStatus(payment.status))return reply({message:"O status no Asaas precisa de revisão antes de conciliar."},409);
     const audit=await scoped.rpc("control_account_log",{target:local.store_id,operation:op.op,reason:op.reason,outcome:"requested"});
     if(audit.error)return reply({message:"Não foi possível registrar a operação."},503);
@@ -23,9 +30,11 @@ export async function controlPayment(scoped:SupabaseClient,op:Extract<AccountOpe
     await trackAsaasRetry(payment.id,observedAt,true);
     const done=await scoped.rpc("control_account_log",{target:local.store_id,operation:op.op,reason:op.reason,outcome:"completed"});
     if(done.error)return reply({message:"Consulta aplicada; registro final da auditoria não confirmado."},503);
+    reconciliation="applied";
+    }
    }
    let invoiceUrl:string|undefined;
    try{const url=new URL(payment.invoiceUrl??"");if(url.protocol==="https:"&&(url.hostname==="asaas.com"||url.hostname.endsWith(".asaas.com")))invoiceUrl=url.href;}catch{}
-   return reply({payment:{status:payment.status,value:payment.value,dueDate:payment.dueDate,billingType:payment.billingType,invoiceUrl}});
+   return reply({payment:{status:payment.status,value:payment.value,dueDate:payment.dueDate,billingType:payment.billingType,invoiceUrl},reconciliation},reconciliation==="queued"?202:200);
 
 }
