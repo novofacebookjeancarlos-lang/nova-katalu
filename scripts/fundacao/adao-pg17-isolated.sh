@@ -31,6 +31,9 @@ db --single-transaction --file=- < "$target/docs/fundacao/adao/07-commercial-cor
 db --single-transaction --file=- < "$target/docs/fundacao/adao/11-commercial-finalization.candidate.sql" >/dev/null
 db --single-transaction --file=- < "$roberto/docs/fundacao/roberto/billing-commercial-integration.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$roberto/docs/fundacao/roberto/billing-quote-gateway.proposed.sql" >/dev/null
+# The historical first-cycle bug is corrected ONLY by a new review-only candidate.
+db --single-transaction --file=- < "$target/docs/fundacao/adao/15-commercial-paid-access-first-cycle.candidate.sql" >/dev/null
+echo 'Adão first-payment authorization patch compiled on PG17: PASS'
 # SQLSTATE 428C9 regression: source_job_id is explicit, mandatory FK, never GENERATED.
 db -At -c "SELECT attnotnull AND attgenerated='' FROM pg_attribute WHERE attrelid='commercial_private.financial_observations'::regclass AND attname='source_job_id'" | grep -qx t
 db -At -c "SELECT count(*) FROM pg_constraint WHERE conrelid='commercial_private.financial_observations'::regclass AND conname IN ('commercial_projection_source_job_fk','commercial_projection_source_job_unique')" | grep -qx 2
@@ -129,3 +132,5 @@ echo 'Structural index replacement and synthetic multi-subscriptions: PASS'
 db -At -c "SELECT count(*) FROM commercial_private.financial_observations" | grep -qx 0
 db < "$target/tests/commercial-pg17-product-negative.sql"
 echo 'PG17 product quota reservation without financial right fails closed: PASS'
+db < "$target/tests/commercial-pg17-first-payment-rights.sql"
+echo 'PG17 unpaid plan, trial, courtesy, lifetime, refund and tenant scope: PASS'
