@@ -41,9 +41,7 @@ while read -r file blob; do
    echo "PROPOSAL_FAIL $file $blob"
    grep -E 'ERROR:|psql:.*:[0-9]+:' "$work/log" | cut -c1-240
    proposal_fail=1
-   [[ "$file" = docs/fundacao/roberto/billing-commercial-integration.proposed.sql ]] || exit 1
-   echo 'DIAGNOSTIC ONLY: projection installation rolled back; no joint flow approval'
-   db -At -c "SELECT count(*) FROM pg_trigger WHERE tgname='roberto_project_commercial_observation' AND NOT tgisinternal" | grep -qx 0
+   echo 'BLOCKED: dependent proposals not installed'; exit 1
  fi
 done < "$work/proposals"
 echo "INSTALLED $installed / $(wc -l < "$work/proposals")"
@@ -62,8 +60,8 @@ echo 'INTEGRATED NEGATIVE TESTS PASS'
 functional_fail=0
 (source scripts/fundacao/pg-functional-04.sh) || functional_fail=1
 db < scripts/fundacao/pg-totp-fixture.sql
-test "$(git hash-object docs/fundacao/eva/proposed-control-totp-phase2.sql)" = fec25471f24e9100bbe81aeee397c88de7d1f60e
-echo "INSTALL phase2 fec25471f24e9100bbe81aeee397c88de7d1f60e"
+test "$(git hash-object docs/fundacao/eva/proposed-control-totp-phase2.sql)" = cc614c4828b29f949e776ed987466a1cc5ec7569
+echo "INSTALL phase2 cc614c4828b29f949e776ed987466a1cc5ec7569"
 db --single-transaction --file=- < docs/fundacao/eva/proposed-control-totp-phase2.sql
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
