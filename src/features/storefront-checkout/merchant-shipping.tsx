@@ -59,20 +59,37 @@ export function MerchantShipping({db,catalog,update}:{
     if(validation){notify("error",validation);return;}
     setBusy(true);setMessage("");setFailed(false);
     try{
-      const theme:Theme={...catalog.theme,settings:{
-        ...catalog.theme.settings,originPostalCode:normalized,allowPickup:pickup,
+      // Read the current draft first: sending a stale catalog.theme would overwrite
+      // unrelated changes (including other onboarding settings) made after page load.
+      // A future atomic JSONB RPC is proposed in docs/fundacao/felipe/.
+      const {data:current,error:readError}=await db.from("stores")
+        .select("draft").eq("id",catalog.id).single();
+      if(readError||!current?.draft||typeof current.draft!=="object")
+        throw new Error("Não foi possível consultar a configuração atual.");
+      const fresh=current.draft as Theme;
+      const theme:Theme={...fresh,settings:{
+        ...fresh.settings,originPostalCode:normalized,allowPickup:pickup,
       }};
-      const {error:saveError}=await db.from("stores")
-        .update({draft:theme}).eq("id",catalog.id).select("id").single();
-      if(saveError)throw saveError;
+      const {data:updated,error:saveError}=await db.from("stores")
+        .update({draft:theme}).eq("id",catalog.id).select("draft").single();
+      if(saveError||!updated?.draft)throw new Error("Não foi possível salvar as opções de entrega.");
+      const draftSettings=(updated.draft as Theme).settings;
+      if(draftSettings?.originPostalCode!==normalized||draftSettings?.allowPickup!==pickup)
+        throw new Error("Não foi possível confirmar o rascunho salvo.");
       const {error:publishError}=await db.rpc("publish_store",{shop:catalog.id});
-      if(publishError)throw publishError;
+      if(publishError){
+        // The draft is persisted, but never tell the merchant the live shop changed.
+        update({settings:theme.settings});
+        notify("info","Opções salvas como rascunho. Para ativar na loja, conclua a publicação e confira o plano.");
+        return;
+      }
       const {data:confirmed,error:confirmError}=await db.from("stores").select("published").eq("id",catalog.id).single();
       const saved=confirmed?.published?.settings;
-      if(confirmError||!saved||String(saved.originPostalCode??"")!==normalized||saved.allowPickup!==pickup)throw new Error("Não foi possível confirmar a publicação das opções de entrega.");
+      if(confirmError||!saved||String(saved.originPostalCode??"")!==normalized||saved.allowPickup!==pickup)
+        throw new Error("Não foi possível confirmar a publicação das opções de entrega.");
       update({settings:theme.settings});
-      if(normalized)notify("success","CEP de origem e opções de entrega salvos. Recalcule o frete na vitrine.");
-      else notify("info","Retirada salva. Informe o CEP de origem para habilitar o cálculo de frete.");
+      if(normalized)notify("success","CEP de origem e opções de entrega publicados. Recalcule o frete na vitrine.");
+      else notify("info","Retirada publicada. Informe o CEP de origem para habilitar o cálculo de frete.");
     }catch{
       notify("error","Não foi possível salvar as opções de entrega. Confira se o plano permite publicar e tente novamente.");
     }finally{setBusy(false);}
@@ -96,12 +113,19 @@ export function MerchantShipping({db,catalog,update}:{
       setDimensionErrors({width_cm:width_cm===null?"Informe uma largura de 1 a 1000 cm.":undefined,height_cm:height_cm===null?"Informe uma altura de 1 a 1000 cm.":undefined,length_cm:length_cm===null?"Informe um comprimento de 1 a 1000 cm.":undefined,weight_kg:weight_kg===null?"Informe um peso de 0,001 a 1000 kg.":undefined});notify("error","Corrija as medidas destacadas antes de salvar.");return;
     }
     setBusy(true);setMessage("");setFailed(false);
-    try { const {error}=await db.from("storefront_shipping_products").upsert({
-      store_id:catalog.id,product_id:productId,width_cm,height_cm,length_cm,weight_kg,
-    },{onConflict:"store_id,product_id"});
-    if(error){notify("error","Não foi possível salvar as medidas. Tente novamente.");}
-    else {notify("success","Medidas do produto salvas para cálculo de frete.");setSelected(undefined);}
-    }catch{notify("error","Não foi possível salvar as medidas. Tente novamente.");}finally{setBusy(false);}
+    try {
+      const {data:saved,error}=await db.from("storefront_shipping_products").upsert({
+        store_id:catalog.id,product_id:productId,width_cm,height_cm,length_cm,weight_kg,
+      },{onConflict:"store_id,product_id"})
+      .select("width_cm,height_cm,length_cm,weight_kg").single();
+      if(error||!saved||Number(saved.width_cm)!==width_cm||
+         Number(saved.height_cm)!==height_cm||
+         Number(saved.length_cm)!==length_cm||
+         Number(saved.weight_kg)!==weight_kg)throw new Error("Confirmação de medidas divergente.");
+      notify("success","Medidas confirmadas e salvas para cálculo de frete.");
+      setSelected(undefined);
+    }catch{notify("error","Não foi possível confirmar o salvamento das medidas. Tente novamente.");}
+    finally{setBusy(false);}
   }
   const products=catalog.products.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const product=catalog.products.find(p=>p.id===selected);
