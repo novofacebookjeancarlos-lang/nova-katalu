@@ -63,5 +63,15 @@
     "path": "src/features/storefront/shared/store-footer.tsx",
     "expected": "ede4ac5ea68558fbf17fe8a2336fb85421877788",
     "staged": "docs/fundacao/eva/m09-overlays/src__features__storefront__shared__store-footer.tsx.txt"
+  },
+  {
+    "path": "src/features/bulk-ai/bulk-worker.server.ts",
+    "expected": "f86c21fb2467e7ebb001184b78521753e864231f",
+    "staged": "docs/fundacao/eva/m09-overlays/src__features__bulk-ai__bulk-worker.server.ts.txt"
+  },
+  {
+    "path": "src/features/merchant-ai/apply-image.server.ts",
+    "expected": "e8f3857b1f656dd00bde68d4f3f4c60ecd44739d",
+    "staged": "docs/fundacao/eva/m09-overlays/src__features__merchant-ai__apply-image.server.ts.txt"
   }
 ]

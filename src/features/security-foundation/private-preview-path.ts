@@ -1,4 +1,4 @@
-import {parseMediaReference} from "./media-read-policy";
+import {parseMediaReference} from "./media-read-policy.ts";
 export function privatePreviewPath(src:string,shop:string):string|null{
  try{
   const url=new URL(src,"https://preview.invalid");

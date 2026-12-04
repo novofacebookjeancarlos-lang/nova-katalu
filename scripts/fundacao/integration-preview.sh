@@ -46,6 +46,7 @@ test "$(git hash-object src/features/commerce/media-service.server.ts)" = ffa249
 cp docs/fundacao/eva/m09-media-service.reviewed.ts.txt src/features/commerce/media-service.server.ts
 git rm docs/fundacao/eva/m09-media-service.reviewed.ts.txt
 git add src/features/commerce/media-service.server.ts
+node scripts/fundacao/apply-m09-media-overlays.mjs
 git -c core.hooksPath=/dev/null commit -m 'Integrate reviewed M09 media service; exact source blob'
 test ! -e src/features/security-foundation/media-handler.server.ts
 

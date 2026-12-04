@@ -14,7 +14,7 @@ function matchesUrl(value:unknown,key:string):boolean {
  return url.pathname==="/api/media"&&url.searchParams.getAll("key").length===1&&url.searchParams.get("key")===key;
  }catch{return false;}
 }
-function containsMedia(value:unknown,key:string):boolean {
+export function containsMedia(value:unknown,key:string):boolean {
  if(matchesUrl(value,key))return true;
  if(Array.isArray(value))return value.some(item=>containsMedia(item,key));
  if(value&&typeof value==="object")return Object.values(value).some(item=>containsMedia(item,key));
@@ -25,7 +25,7 @@ export function catalogReferencesMedia(catalog:unknown,reference:MediaReference)
  const row=catalog as {id?:unknown;theme?:unknown;products?:unknown};
  return row.id===reference.shop&&(containsMedia(row.theme,reference.key)||containsMedia(row.products,reference.key));
 }
-export async function canReadMedia(reference:MediaReference,anonymous:SupabaseClient|null,owner:SupabaseClient|null,token:string|undefined,lookupStore:(id:string)=>Promise<{slug:string;suspended_at:string|null}|null>):Promise<boolean>{
+export async function canReadMedia(reference:MediaReference,anonymous:SupabaseClient|null,owner:SupabaseClient|null,token:string|undefined,lookupStore:(id:string)=>Promise<{slug:string;suspended_at:string|null}|null>,publishedReference?:(reference:MediaReference)=>Promise<boolean|null>):Promise<boolean>{
  // Private previews require a verified bearer and ownership, not merely a guessed key.
  if(owner&&token){
   const {data:{user},error}=await owner.auth.getUser(token);
@@ -34,6 +34,7 @@ export async function canReadMedia(reference:MediaReference,anonymous:SupabaseCl
  if(!anonymous)return false;
  const store=await lookupStore(reference.shop);
  if(!store||store.suspended_at!==null)return false;
+ if(publishedReference){const matched=await publishedReference(reference);if(matched!==null)return matched;}
  const {data,error}=await anonymous.rpc("public_catalog",{shop_slug:store.slug});
  return !error&&catalogReferencesMedia(data,reference);
 }

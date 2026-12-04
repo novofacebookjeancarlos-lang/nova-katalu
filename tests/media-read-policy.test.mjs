@@ -24,3 +24,12 @@ test("unpublished references require verified same-tenant ownership",async()=>{
  assert.equal(await canReadMedia(ref,anon(null),owner(false),"fixture",lookup),false);
  assert.equal(await canReadMedia(ref,anon(null),owner(true),"fixture",async()=>null),false);
 });
+
+test("exact published reference fast path avoids loading entire catalog; explicit denial never falls back",async()=>{
+ let calls=0;const db={rpc:async()=>{calls++;return {data:catalog,error:null};}};
+ assert.equal(await canReadMedia(ref,db,null,undefined,lookup,async()=>true),true);
+ assert.equal(await canReadMedia(ref,db,null,undefined,lookup,async()=>false),false);
+ assert.equal(calls,0);
+ assert.equal(await canReadMedia(ref,db,null,undefined,lookup,async()=>null),true);
+ assert.equal(calls,1);
+});
