@@ -1,1 +1,1 @@
-M09 after integrated ERP/Bling owner auth consolidation, media/readiness/catalog order/quote handlers and corrected CSS inventory; prove real provider-evidence journey with last Adão/Roberto SHAs and structural gate.
+M09 final: verified-dead legacy CSS removed (158+ selectors), canonical Adão product writer and Roberto finance, three provider checkout routes delegated, shared ERP tenant auth, structurals and Eva integrated PG17 with source-linked finance only.
