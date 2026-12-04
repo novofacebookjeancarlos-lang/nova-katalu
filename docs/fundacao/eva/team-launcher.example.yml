@@ -1,0 +1,16 @@
+# Copy as .github/workflows/foundation-check.yml on YOUR own branch only.
+# Replace the branch below with one of the four approved branch names.
+name: Foundation - isolated
+on:
+  push:
+    branches: [fundacao/roberto-billing]
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: novofacebookjeancarlos-lang/nova-katalu/.github/workflows/eva-validate-reusable.yml@0d6d797de18f2b698813107dbb23a344cffe6d45
+    with:
+      branch: ${{ github.ref_name }}
+      sha: ${{ github.sha }}
+      controller_sha: 0d6d797de18f2b698813107dbb23a344cffe6d45
+    # No secrets: inherit. No environment: production.
