@@ -6,6 +6,7 @@ import type {MerchantProduct} from "../../src/components/merchant/types";
 import {ActionFeedbackProvider} from "../../src/ui/vitrina/action-feedback";
 import {MerchantShipping} from "../../src/features/storefront-checkout/merchant-shipping";
 import {Inventory} from "../../src/components/merchant/inventory";
+import {MerchantIntegrations} from "../../src/features/commerce/merchant-integrations";
 import "../../src/styles.css";
 import "../../src/styles/remote-workspace.css";
 import "../../src/styles/remote-merchant-components.css";
@@ -49,6 +50,10 @@ const db={
   },
   async rpc(name:string,args:Record<string,unknown>){
     if(failNext){failNext=false;return {data:null,error:{message:"Simulação de erro de rede"}};}
+    if(name==="commerce_connection_status"){
+      await new Promise(resolve=>setTimeout(resolve,150));
+      return {data:[],error:null};
+    }
     if(name==="save_store_shipping_settings_cas"){
       if(args.p_expected_origin!==shipping.originPostalCode||
         args.p_expected_pickup!==shipping.allowPickup)
@@ -74,7 +79,7 @@ const db={
   },
 } as unknown as SupabaseClient;
 function Harness(){
-  const [tab,setTab]=useState<"frete"|"estoque">("frete");
+  const [tab,setTab]=useState<"frete"|"estoque"|"integracoes">("frete");
   const [catalog,setCatalog]=useState<Catalog>(initialCatalog);
   const [merchantProducts,setMerchantProducts]=useState(products);
   const refreshInventory=async()=>{
@@ -92,10 +97,13 @@ function Harness(){
              onClick={()=>setTab("frete")}>Frete e retirada</button>
           <button type="button" className="vt-secondary" aria-pressed={tab==="estoque"}
              onClick={()=>setTab("estoque")}>Estoque</button>
+          <button type="button" className="vt-secondary" aria-pressed={tab==="integracoes"}
+             onClick={()=>setTab("integracoes")}>Integrações</button>
         </div>
       </header>
       {tab==="frete"?
         <MerchantShipping db={db} catalog={catalog} update={values=>setCatalog(c=>({...c,theme:{...c.theme,...values}}))}/>:
+        tab==="integracoes"?<MerchantIntegrations db={db} storeId={shop}/>:
         <Inventory db={db} shop={shop} products={merchantProducts} refresh={refreshInventory}
           notify={()=>{}}/>}
     </div>
