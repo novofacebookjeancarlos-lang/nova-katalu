@@ -53,7 +53,7 @@ jobs:
           bash controller/scripts/fundacao/offline-node.sh target node -e 'process.env.UI_SCREENSHOTS="artifacts/commerce";require("./tests/ui-commerce-merchant.cjs")'
       - name: Upload real browser captures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: felipe-commerce-screenshots-${{ github.sha }}
           path: target/artifacts/commerce/*.png
