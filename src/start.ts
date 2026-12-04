@@ -3,6 +3,13 @@ import {publicGoogleFeed} from "./features/google-feed/feed-storage.server";
 import {customDomainResponse} from "./features/custom-domain/domain-routing.server";
 import {canonicalPageUrl,publicStoreDomain} from "./lib/host-routing";
 
+import {withBrowserHeaders} from "./lib/browser-headers";
+
+const browserHeaders = createMiddleware().server(async ({request,next}) => {
+  const result = await next();
+  return {...result,response:withBrowserHeaders(request,result.response,import.meta.env.VITE_SUPABASE_URL)};
+});
+
 const canonicalHosts = createMiddleware().server(async ({request,next}) => {
   const base = import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain;
   const feed = await publicGoogleFeed(request,base);
@@ -16,5 +23,5 @@ const canonicalHosts = createMiddleware().server(async ({request,next}) => {
   return next();
 });
 export const startInstance = createStart(() => ({
-  requestMiddleware:[createCsrfMiddleware({filter:ctx=>ctx.handlerType==="serverFn"}),canonicalHosts],
+  requestMiddleware:[browserHeaders,createCsrfMiddleware({filter:ctx=>ctx.handlerType==="serverFn"}),canonicalHosts],
 }));
