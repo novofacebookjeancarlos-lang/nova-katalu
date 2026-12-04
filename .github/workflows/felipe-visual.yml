@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/felipe-visual.yml'
       - 'docs/fundacao/felipe/RELATORIO_04.md'
+      - 'tests/felipe-ui/trigger-run.txt'
 permissions:
   contents: read
 jobs:
