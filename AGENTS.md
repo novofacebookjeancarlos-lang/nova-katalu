@@ -71,3 +71,6 @@ Todo campo numérico editável deve aceitar apagar todos os caracteres e permane
 
 ## Regra permanente — feedback de operações e formulários
 No Control, painel do lojista, autenticação e vitrine pública, toda ação assíncrona deve informar sucesso somente após confirmação do servidor, ou erro acionável sem expor detalhes internos. Use `useActionNotification` ou `ActionFeedback` de `src/ui/vitrina/action-feedback.tsx` para notificações globais fixas no topo; não dependa de avisos no fim da página. Validações de formulário devem destacar o campo, exibir mensagem junto dele com `aria-invalid` e `aria-describedby`, informar como corrigir, preservar dados preenchidos e remover o erro quando corrigido. Não inventar dígitos do CEP. Botões ocupados devem indicar progresso e evitar envio duplicado. Auditar fluxos existentes página por página; a presença do provider global não comprova a migração de cada ação.
+
+## Diretriz permanente do fundador — UI/UX
+Todas as missões que alterem interfaces devem cumprir [a diretriz e gates de qualidade visual](docs/fundacao/eva/ui-ux-foundation.md). Testes automatizados não substituem screenshots reais em 390/768/1440 e revisão humana; preservar escopo dos agentes.
