@@ -59,6 +59,7 @@ felipe_stock(){
 run_case 'Roberto setup' finance_setup
 run_case 'Roberto SQLSTATE and no replay mutation' finance_denial
 run_case 'Roberto duplicate, independent connections, expired lease, fencing, payment, dispute, refund and AI' finance_race
+run_case 'Roberto authoritative projection and rights provenance' db -f - < tests/roberto-commercial-integration.pg17.sql
 run_case 'Adao concurrent accept same quote' adao_quote
 run_case 'Felipe last unit, two channels, idempotent retry' felipe_stock
 # Not an end-to-end purchase: do not call the test full commercial homologation.
