@@ -42,6 +42,9 @@ jobs:
         run: |
           mkdir -p target/artifacts/commerce
           bash controller/scripts/fundacao/offline-node.sh target node -e 'process.env.UI_SCREENSHOTS="artifacts/commerce";require("./tests/ui-storefront-transparent.cjs")'
+      - name: Merchant shipping and inventory WCAG, save operations and screenshots
+        run: |
+          bash controller/scripts/fundacao/offline-node.sh target node -e 'process.env.UI_SCREENSHOTS="artifacts/commerce";require("./tests/ui-commerce-merchant.cjs")'
       - name: Upload real browser captures
         if: always()
         uses: actions/upload-artifact@v4
