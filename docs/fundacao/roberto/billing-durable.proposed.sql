@@ -228,7 +228,12 @@ create trigger roberto_billing_contract_outbox after update of status,paid_until
   on public.subscriptions for each row execute function billing_private.contract_projection_trigger();
 create function public.billing_durable_release_marker()
 returns text language sql stable security invoker set search_path='' as $$
-  select 'roberto-billing-durable-v2'::text
+  select case when to_regprocedure('public.billing_seed_scan(text,uuid,text)') is not null
+    and to_regprocedure('public.billing_claim_scan(text,uuid)') is not null
+    and to_regprocedure('public.billing_finish_scan(text,uuid,bigint,uuid,text[],integer,text)') is not null
+    and to_regprocedure('public.billing_request_replay(bigint,uuid,text)') is not null
+    and to_regprocedure('public.billing_queue_health()') is not null
+    then 'roberto-billing-durable-v2'::text else 'roberto-billing-durable-v2-incomplete'::text end
 $$;
 revoke all on function public.billing_durable_release_marker() from public,anon,authenticated;
 grant execute on function public.billing_durable_release_marker() to service_role;
