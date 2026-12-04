@@ -1,1 +1,1 @@
-M08 verified immutable SQL provenance and canonical entry grants; disposable quota and three-writer PG17.
+M08 quota PG17 verified owner SHA and only actual atomic alternative; obsolete cost wrapper removed.
