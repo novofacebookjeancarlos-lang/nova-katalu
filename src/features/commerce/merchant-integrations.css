@@ -223,7 +223,8 @@
   border-radius: 10px;
   background: var(--vt-canvas, #f3f5f9);
 }
-@media (max-width: 700px) {
+/* The merchant sidebar reduces available card width at tablet sizes. */
+@media (max-width: 900px) {
   .merchant-connections { gap: 14px; }
   .merchant-connections-heading { gap: 11px; padding-bottom: 13px; }
   .merchant-connections-heading-copy { flex-basis: 100%; }
