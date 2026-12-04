@@ -42,7 +42,7 @@ async function audit(page,width,stage){
  try{
   for(const width of [390,768,1440,1920]){
    const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:"reduce"});
-   await page.route(base+"/__merchant_commerce_test",route=>route.fulfill({
+   await page.route(url=>url.pathname==="/__merchant_commerce_test",route=>route.fulfill({
     contentType:"text/html",
     body:`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -64,6 +64,14 @@ async function audit(page,width,stage){
    await page.getByRole("button",{name:"Salvar opções de entrega"}).click();
    await page.getByText("Entrega e retirada salvas e ativadas na loja.").waitFor();
    assert.equal(await page.evaluate(()=>window.__commerceHarness.savedCount),before+1);
+   if(width<=560){
+     const notice=page.locator(".kt-notice").last();
+     const nav=page.locator(".commerce-harness-nav");
+     const [noticeRect,navRect]=await Promise.all([notice.boundingBox(),nav.boundingBox()]);
+     assert.ok(noticeRect&&navRect&&noticeRect.y>=navRect.y+navRect.height,
+       "Mobile notification must not cover navigation");
+   }
+   await page.getByRole("button",{name:"Fechar notificação"}).click();
    await page.getByRole("button",{name:"Estoque",exact:true}).click();
    await page.getByRole("heading",{name:"Saldos por variação"}).waitFor();
    if(width<=610){
@@ -96,18 +104,38 @@ async function audit(page,width,stage){
    }
    await audit(page,width,"estoque-movimentado");
    await page.getByRole("button",{name:"Integrações"}).click();
-   await page.getByRole("heading",{name:"Contas conectadas"}).waitFor();
+   await page.getByRole("heading",{name:"Integrações"}).waitFor();
+   assert.equal(await page.locator(".commerce-harness-nav button[aria-current=page]").innerText(),"Integrações");
    const refreshConnection=page.getByRole("button",{name:"Atualizar status"});
-   await page.locator(".merchant-connections-toolbar").getByText("Conexões atualizadas.").waitFor();
+   await page.locator(".merchant-connections-toolbar").getByText("Status atualizado").waitFor();
    await refreshConnection.focus();
    await refreshConnection.press("Enter");
-   await page.locator(".merchant-connections-toolbar").getByText("Conexões atualizadas.").waitFor();
+   await page.locator(".merchant-connections-toolbar").getByText("Status atualizado").waitFor();
    assert.equal(await refreshConnection.evaluate(node=>node===document.activeElement),true,
      "Integration refresh must preserve keyboard focus while loading and after completion");
    await page.keyboard.press("Tab");
    assert.equal(await page.getByRole("button",{name:"Conectar",exact:true}).first().evaluate(node=>node===document.activeElement),true,
      "Keyboard navigation must reach integration action after refresh");
+   const logosReady=await page.locator(".merchant-provider-brand img").evaluateAll(
+     images=>images.length===2&&images.every(img=>img.complete&&img.naturalWidth>0));
+   assert.equal(logosReady,true,"Brand assets must load locally and without network requests");
    await audit(page,width,"integracoes");
+
+   // Connected fixture validates the alternate state and simulated access check.
+   await page.route("**/api/integrations/start",route=>route.fulfill({
+     status:200,json:{connected:true,environment:"sandbox",checkedAt:new Date().toISOString()}
+   }));
+   await page.goto(base+"/__merchant_commerce_test?integrations=connected");
+   await page.getByRole("button",{name:"Integrações"}).click();
+   await page.locator(".merchant-connections-toolbar").getByText("Status atualizado").waitFor();
+   await page.getByText("Conta conectada").waitFor();
+   const connectedCard=page.locator(".merchant-connection").filter({hasText:"Mercado Pago"});
+   await connectedCard.getByRole("button",{name:"Testar conexão"}).click();
+   await page.getByText("Mercado Pago: acesso verificado sem gerar pagamentos ou fretes.").waitFor();
+   await connectedCard.getByText("Acesso verificado").waitFor();
+   assert.equal(await page.locator(".merchant-provider-brand img").evaluateAll(
+     images=>images.length===2&&images.every(img=>img.complete&&img.naturalWidth>0)),true);
+   await audit(page,width,"integracoes-conectada");
    await page.close();
    console.log(width+"px: frete, estoque e integrações com foco de teclado — WCAG simulados.");
   }
