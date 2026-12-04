@@ -401,9 +401,8 @@ begin
  if coalesce(refunded,0)<max_refunded then
    st:='INCONSISTENT_REFUND_HISTORY';adjudication:=st;
  end if;
- needs_confirmation:=last_evidence.provider_status in ('CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL',
-   'REFUND_REQUESTED','REFUND_IN_PROGRESS') or
-   (last_evidence.result='observed' and last_evidence.provider_status in ('CONFIRMED','RECEIVED'));
+ needs_confirmation:=last_evidence.result in ('review','observed') or last_evidence.provider_status in
+   ('CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL','REFUND_REQUESTED','REFUND_IN_PROGRESS');
  -- Event identity scoped by provider/account/environment; hash avoids delimiter collisions.
  evt:='asaas:v2:'||encode(sha256(convert_to(jsonb_build_array(p_environment,p_account,j.job_key)::text,'UTF8')),'hex');
  if p_snapshot->>'subscription' is not null then
@@ -435,7 +434,10 @@ begin
    if outcome='paid' and (coalesce(refunded,0)>0 or pending_refund) then outcome:=null; end if;
    -- A first positive read after dispute only records evidence; require a subsequent
    -- distinct fenced GET. The local sequence is evidence order, not provider version.
-   if outcome='paid' and needs_confirmation and last_evidence.provider_status not in ('CONFIRMED','RECEIVED') then
+   if outcome='paid' and needs_confirmation and not (last_evidence.result='observed'
+     and last_evidence.provider_status in ('CONFIRMED','RECEIVED') and last_evidence.adjudication_code is null
+     and coalesce(last_evidence.refund_done_cents,0)=0
+     and not exists(select 1 from jsonb_array_elements(last_evidence.refund_items) item where item->>'status'='PENDING')) then
       outcome:=null;result:='observed';
    end if;
    if st in ('REFUND_REQUESTED','REFUND_IN_PROGRESS','CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL')

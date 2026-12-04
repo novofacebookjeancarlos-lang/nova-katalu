@@ -1,5 +1,5 @@
--- CANDIDATO conjunto. Instalar depois das 3 propostas Roberto e 07-commercial-core.pg17.candidate.sql
--- de Adão c4a82cb249ef5952620492e1db076af78df52fae. Não executar em produção.
+-- CANDIDATO conjunto: instalar depois das propostas Roberto e Adão 07 + 11,
+-- com 11 reconciliado na origem conforme integration/adao-11-financial-contract.patch.
 begin;
 set local lock_timeout='5s';
 -- Projection is transactionally downstream of the single original payment RPC.
@@ -16,7 +16,16 @@ begin
  select * into strict s from public.subscriptions where id=new.contract_id and provider_environment=j.environment;
  select * into c from public.billing_charges where provider_payment_id=new.payment_id and entitlement_id=s.id
    and store_id=s.store_id and due_on=new.due_on and amount_cents=new.amount_cents;
- if not found then return new; end if; -- unknown/orphan stays in financial review, no manufactured invoice
+ if not found then return new; end if; -- no manufactured invoice
+ if new.result='applied' then
+   perform commercial_private.bind_verified_contract(s.id,new.job_id);
+ end if;
+ if not exists(select 1 from commercial_private.contract_bindings b where b.contract_id=s.id
+   and b.store_id=s.store_id and b.environment=j.environment and b.account_id=j.account_id) then
+   if exists(select 1 from commercial_private.contract_bindings b where b.contract_id=s.id)
+   then raise exception 'COMMERCIAL_ACCOUNT_IDENTITY_CONFLICT'; end if;
+   return new;
+ end if;
  select * into coverage from commercial_private.coverage where contract_id=s.id and charge_id=new.payment_id;
  -- Only an authoritative paid charge creates an interval. Never fill a gap via paid_until.
  if coverage.id is null then
@@ -34,7 +43,7 @@ begin
    or coverage.start_on<>c.due_on then raise exception 'COMMERCIAL_COVERAGE_SCOPE_DENIED'; end if;
  select * into previous from commercial_private.financial_observations where coverage_id=coverage.id
    order by provider_revision desc limit 1;
- refund:=coalesce(new.refund_done_cents,0);
+ refund:=greatest(coalesce(new.refund_done_cents,0),coalesce(previous.refunded_cents,0));
  state_value:=case
    when new.adjudication_code is not null then 'pending'
    when new.provider_status='REFUNDED' and refund=new.amount_cents and c.status='reversed' then 'refunded'
@@ -51,11 +60,11 @@ begin
  -- A recovered dispute may retain only on a new confirmed provider read and no completed refund.
  -- A completed refund is never recredited by this projection.
  evidence:='roberto-observation:'||new.job_id::text;
- insert into commercial_private.financial_observations(coverage_id,provider_revision,state,disposition,
+ insert into commercial_private.financial_observations(coverage_id,source_job_id,provider_revision,state,disposition,
    gross_cents,refunded_cents,evidence_id,observed_at,compensates_id)
- values(coverage.id,new.observation_sequence,state_value,disposition_value,new.amount_cents,refund,evidence,new.observed_at,
+ values(coverage.id,new.job_id,new.observation_sequence,state_value,disposition_value,new.amount_cents,refund,evidence,new.observed_at,
    case when previous.id is not null and previous.disposition='review' and disposition_value='retain' then previous.id else null end)
- on conflict(coverage_id,evidence_id) do nothing;
+ on conflict(source_job_id) do nothing;
  return new;
 end $$;
 revoke all on function billing_private.project_commercial_observation() from public,anon,authenticated,service_role;
@@ -69,11 +78,11 @@ returns boolean language sql stable security invoker set search_path='' as $$
  select exists(select 1 from billing_private.observations o join billing_private.jobs j on j.id=o.job_id
    join commercial_private.coverage c on c.contract_id=o.contract_id and c.charge_id=o.payment_id
    join commercial_private.financial_observations f on f.coverage_id=c.id
-     and f.evidence_id='roberto-observation:'||o.job_id::text
+     and f.source_job_id=o.job_id and f.provider_revision=o.observation_sequence
   where o.job_id=p_job and j.kind='payment' and c.start_on=p_start and c.end_exclusive=p_end
     and c.store_id=p_store and c.contract_id=p_contract and c.environment=p_environment
     and c.account_id=p_account and j.account_id::text=p_account and j.environment=p_environment
-    and c.charge_id=p_charge and o.result='applied')
+    and c.charge_id=p_charge)
 $$;
 revoke all on function public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text) to service_role;
@@ -81,10 +90,14 @@ create function public.billing_commercial_release_marker() returns text
 language sql stable security invoker set search_path='' as $$
  select case when to_regclass('commercial_private.coverage') is not null
    and to_regclass('commercial_private.financial_observations') is not null
+   and to_regclass('commercial_private.contract_bindings') is not null
+   and to_regprocedure('commercial_private.bind_verified_contract(uuid,bigint)') is not null
+   and to_regprocedure('commercial_private.project_verified_charge(bigint,date,date)') is null
+   and exists(select 1 from pg_attribute where attrelid='commercial_private.financial_observations'::regclass and attname='source_job_id' and attnotnull and not attisdropped)
    and to_regprocedure('public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text)') is not null
    and exists(select 1 from pg_trigger where tgrelid='billing_private.observations'::regclass
       and tgname='roberto_project_commercial_observation' and tgenabled in ('O','A'))
- then 'roberto-adao-atomic-v1' else 'incomplete' end
+ then 'roberto-adao-atomic-v2' else 'incomplete' end
 $$;
 revoke all on function public.billing_commercial_release_marker() from public,anon,authenticated;
 grant execute on function public.billing_commercial_release_marker() to service_role;
