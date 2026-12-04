@@ -61,12 +61,13 @@ BEGIN
  THEN RAISE EXCEPTION 'TENANT_SCOPE_BYPASS';END IF;
 END $check$;
 -- Valid trial is free but not automatically active just because the row exists.
+WITH trial_clock AS (SELECT now()-interval '1 day' AS started_at)
 INSERT INTO public.personalized_trials(
  store_id,actor_id,contract_id,terms_id,started_at,ends_at,first_due_on)
 SELECT t.store_id,'10000000-0000-4000-8000-000000000001',
- t.contract_id,t.id,now()-interval '1 day',now()+interval '719 hours',
- ((now()+interval '719 hours') AT TIME ZONE 'America/Sao_Paulo')::date
-FROM public.personalized_contract_terms t
+ t.contract_id,t.id,clock.started_at,clock.started_at+interval '720 hours',
+ ((clock.started_at+interval '720 hours') AT TIME ZONE 'America/Sao_Paulo')::date
+FROM public.personalized_contract_terms t CROSS JOIN trial_clock clock
 WHERE t.store_id='20000000-0000-4000-8000-000000000001' AND t.kind='plan';
 
 DO $check$
