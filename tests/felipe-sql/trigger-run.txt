@@ -1,0 +1,1 @@
+Mission 04 isolated PostgreSQL 17 validation iteration 1; no external DB credentials.
