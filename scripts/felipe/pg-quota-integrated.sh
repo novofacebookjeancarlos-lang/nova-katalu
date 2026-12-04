@@ -132,3 +132,90 @@ db -Atc "SELECT stock FROM public.variants WHERE id='97000000-0000-4000-8000-000
 db -Atc "SELECT product_count FROM public.personalized_usage_counters WHERE store_id='$shop'" | grep -qx 2
 echo 'Idempotent metadata retry, no double reservation/restock: PASS'
 echo 'FELIPE_PG17_INTEGRATED_QUOTA_PASS (synthetic entitlement, NOT finance verification)'
+
+
+# THREE-WRITER RACE on a real candidate: checkout SALE holds the shop,
+# while Bling ERP attempts an old snapshot and AI attempts a stale adjustment.
+# Both see the post-sale stock only after the same deterministic store lock.
+db -Atc "UPDATE public.addon_catalog SET feature_enabled=true WHERE kind='erp_export'"
+db -Atc "INSERT INTO public.store_addon_pilots(store_id,kind,expires_at,granted_by,reason)
+ VALUES('$shop','erp_export',now()+interval '1 day',
+ '10000000-0000-4000-8000-000000000003','Synthetic ERP gate only')"
+db -Atc "INSERT INTO public.bling_connections(store_id,generation,state)
+ VALUES('$shop','99000000-0000-4000-8000-000000000001','connected')"
+db -Atc "INSERT INTO public.bling_sync_settings(store_id,generation,enabled,enabled_at)
+ VALUES('$shop','99000000-0000-4000-8000-000000000001',true,now()-interval '1 day')"
+db -Atc "INSERT INTO public.bling_product_links(store_id,generation,external_id,product_id,variant_id)
+ VALUES('$shop','99000000-0000-4000-8000-000000000001','12345',
+ '96000000-0000-4000-8000-000000000001','97000000-0000-4000-8000-000000000001')"
+db -Atc "SELECT public.bling_access('$shop','$actor')" | grep -qx t
+db -Atc "UPDATE public.ai_config SET enabled=true,pilot_only=false WHERE singleton"
+db -Atc "INSERT INTO public.ai_turns(id,store_id,actor_id,conversation_id,mode,purpose,prompt,state,proposal)
+ VALUES('98000000-0000-4000-8000-000000000001','$shop','$actor',
+ '98000000-0000-4000-8000-000000000003','assistant','product',
+ 'Movimentar estoque de teste','complete',
+ '{\"action\":\"adjust_stock\",\"target_id\":\"97000000-0000-4000-8000-000000000001\",\"expected\":{\"stock\":5},\"stock_delta\":2,\"reason\":\"teste de reposicao\"}')"
+db -Atc "INSERT INTO public.orders(id,store_id,channel,status,buyer,total_cents,items,request_id)
+ VALUES('a2000000-0000-4000-8000-000000000001','$shop','online','pending',
+ 'Synthetic buyer',3000,
+ '[{\"variant\":\"97000000-0000-4000-8000-000000000001\",\"quantity\":1}]'::jsonb,
+ 'b2000000-0000-4000-8000-000000000001')"
+cat > "$work/sale-erp-ai.sql" <<SQL
+BEGIN;
+SELECT public.commerce_apply_stock_operation('$shop','online','felipe:three-way-sale','sale',
+ '[{"variant_id":"97000000-0000-4000-8000-000000000001","quantity":1}]'::jsonb,
+ 'a2000000-0000-4000-8000-000000000001');
+SELECT pg_sleep(1);
+COMMIT;
+SQL
+cat > "$work/erp.sql" <<SQL
+SET lock_timeout='8s';
+SELECT public.bling_apply_product_snapshot('$shop','99000000-0000-4000-8000-000000000001',
+ '12345','ERP atrasado',3000,true,8,5,clock_timestamp()-interval '1 hour');
+SQL
+cat > "$work/ai-stale.sql" <<SQL
+BEGIN;
+SET LOCAL lock_timeout='8s';
+SELECT set_config('request.jwt.claim.sub','$actor',true);
+SELECT public.ai_apply_creation('$shop','$actor','98000000-0000-4000-8000-000000000001');
+COMMIT;
+SQL
+db -At --file=- < "$work/sale-erp-ai.sql" > "$work/sale3" 2>&1 & checkout=$!
+sleep .15
+db -At --file=- < "$work/erp.sql" > "$work/erp3" 2>&1 & erp=$!
+db -At --file=- < "$work/ai-stale.sql" > "$work/ai3" 2>&1 & ai=$!
+set +e
+wait "$checkout"; checkout_code=$?
+wait "$erp"; erp_code=$?
+wait "$ai"; ai_code=$?
+set -e
+if [[ "$checkout_code" -ne 0 || "$erp_code" -ne 0 || "$ai_code" -eq 0 ]];then
+ echo "THREE_WAY_RACE_UNEXPECTED checkout=$checkout_code erp=$erp_code ai=$ai_code"
+ tail -20 "$work/sale3";tail -20 "$work/erp3";tail -20 "$work/ai3";exit 1
+fi
+grep -qx applied "$work/sale3" || { echo 'CHECKOUT_SALE_NOT_APPLIED';exit 1; }
+grep -qx t "$work/erp3" || { echo 'ERP_SNAPSHOT_NOT_CHECKED';tail -15 "$work/erp3";exit 1; }
+grep -q AI_STALE "$work/ai3" || { echo 'AI_STALE_SNAPSHOT_ACCEPTED';tail -15 "$work/ai3";exit 1; }
+db -Atc "SELECT stock FROM public.variants WHERE id='97000000-0000-4000-8000-000000000001'" | grep -qx 4
+db -Atc "SELECT applied_at IS NULL FROM public.ai_turns WHERE id='98000000-0000-4000-8000-000000000001'" | grep -qx t
+db -Atc "SELECT count(*) FROM public.commerce_stock_effects WHERE event_key LIKE 'bling:%' AND store_id='$shop'" | grep -qx 0
+echo 'Real PG17 concurrent checkout + stale Bling + stale AI: PASS'
+# Fresh AI snapshot is the only route to a subsequent stock correction.
+db -Atc "INSERT INTO public.ai_turns(id,store_id,actor_id,conversation_id,mode,purpose,prompt,state,proposal)
+ VALUES('98000000-0000-4000-8000-000000000002','$shop','$actor',
+ '98000000-0000-4000-8000-000000000003','assistant','product',
+ 'Reposicao conferida','complete',
+ '{\"action\":\"adjust_stock\",\"target_id\":\"97000000-0000-4000-8000-000000000001\",\"expected\":{\"stock\":4},\"stock_delta\":2,\"reason\":\"entrada real\"}')"
+cat > "$work/ai-retry.sql" <<SQL
+BEGIN;
+SELECT set_config('request.jwt.claim.sub','$actor',true);
+SELECT public.ai_apply_creation('$shop','$actor','98000000-0000-4000-8000-000000000002');
+COMMIT;
+SQL
+db -At --file=- < "$work/ai-retry.sql" > "$work/ai-success" 2>&1 ||
+ { echo 'AI_FRESH_WRITE_FAILED';tail -20 "$work/ai-success";exit 1; }
+db -At --file=- < "$work/ai-retry.sql" > "$work/ai-replay" 2>&1 ||
+ { echo 'AI_REPLAY_FAILED';tail -20 "$work/ai-replay";exit 1; }
+db -Atc "SELECT stock FROM public.variants WHERE id='97000000-0000-4000-8000-000000000001'" | grep -qx 6
+db -Atc "SELECT count(*) FROM public.commerce_stock_effects WHERE event_key='ai:adjust:98000000-0000-4000-8000-000000000002'" | grep -qx 1
+echo 'Fresh AI adjustment and idempotent replay: PASS'
