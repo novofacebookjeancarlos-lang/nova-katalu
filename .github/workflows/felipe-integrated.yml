@@ -64,6 +64,9 @@ jobs:
           path: integrated/artifacts/commerce/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: 'PG17 synthetic quota - last slot, rollback and idempotent stock'
+        working-directory: integrated
+        run: bash scripts/felipe/pg-quota-integrated.sh .
       - name: 'Integrated Eva PG17 - canonical history, finance, quota and stock contracts'
         working-directory: integrated
         run: bash scripts/fundacao/pg-integrated.sh
