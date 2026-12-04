@@ -56,57 +56,111 @@ function stateForContract(c:ContractSnapshot,req:AccessRequest):{untilExclusive:
   }
   return null;
 }
-/** Read/delete never consume quotas. Create/consume/update require quota + observed meter. */
-export function evaluateAccess(req:AccessRequest):AccessDecision {
-  assertProviderScope(req.provider);assertDay(req.today);assertServiceCode(req.serviceCode);
+type RequestedAccess = {writing:boolean;quantity:number;pending:PendingCommercialOperation};
+type SelectedAuthority = {
+  source:AccessDecision['source'];
+  reason:AccessDecision['reason'];
+  untilExclusive:string|null;
+  limits:Readonly<Record<string,ResourceQuota>>;
+  contractId:string|null;
+  grantId:string|null;
+};
+
+/** Structural request validation is independent of grants and invoices. */
+function requestedAccess(req:AccessRequest):RequestedAccess {
+  assertProviderScope(req.provider);
+  assertDay(req.today);
+  assertServiceCode(req.serviceCode);
   if(!req.storeId)throw Error('STORE_REQUIRED');
   if(req.resource)assertServiceCode(req.resource);
   if(!['read','delete','create','consume','update'].includes(req.action))throw Error('ACTION_INVALID');
   const writing=req.action==='create'||req.action==='consume'||req.action==='update';
   const quantity=req.requestedQuantity??(writing?1:0);
   if(!Number.isSafeInteger(quantity)||(writing?quantity<1:quantity!==0))throw Error('REQUEST_QUANTITY_INVALID');
-  const pending=req.pending??'none';
-  if(!req.featureEnabled)return denial(req,'feature_off',pending);
-  if(req.needsBasePlan&&!req.baseAccessAllowed)return denial(req,'base_required',pending);
-  // Never use sandbox contracts, coverage or meters in production (or across Asaas accounts).
-  const contracts=req.contracts.filter(c=>candidate(c,req));
-  if(contracts.some(c=>c.administrativeSuspended && (c.status!=='canceled' ||
-      stateForContract({...c,administrativeSuspended:false},req)!==null)))return denial(req,'suspended',pending);
+  return {writing,quantity,pending:req.pending??'none'};
+}
+
+/** A verified paid contract takes precedence over a separately audited free grant. */
+function selectedAuthority(req:AccessRequest,contracts:readonly ContractSnapshot[]):SelectedAuthority|null {
   const effective=contracts.map(c=>({c,period:stateForContract(c,req)})).filter(x=>x.period!==null);
   if(effective.length>1)throw Error('OVERLAPPING_CONTRACTS_RECONCILE');
   const selected=effective[0];
-  let source:AccessDecision['source']='none';
-  let untilExclusive:string|null=null;let limits:Readonly<Record<string,ResourceQuota>>={};
-  let contractId:string|null=null;let grantId:string|null=null;let reason:AccessDecision['reason']='active';
-  if(selected&&selected.period){source='paid';untilExclusive=selected.period.untilExclusive;
-    reason=selected.period.grace?'grace':'active';limits=selected.c.limits;contractId=selected.c.id;}
-  if(source==='none'){
-    const grants=req.grants.filter(g=>g.storeId===req.storeId&&g.serviceCode===req.serviceCode&&
-      sameProvider(g.provider,req.provider)&&g.audited&&!g.revoked&&g.startsOn<=req.today&&
-      (g.endExclusive===null||req.today<g.endExclusive));
-    if(grants.length>1)throw Error('OVERLAPPING_GRANTS_RECONCILE');
-    if(grants[0]){const g=grants[0];assertDay(g.startsOn);if(g.endExclusive)assertDay(g.endExclusive);
-      source=g.kind;untilExclusive=g.endExclusive;limits=g.limits;grantId=g.id;}
+  if(selected?.period){
+    return {
+      source:'paid',reason:selected.period.grace?'grace':'active',
+      untilExclusive:selected.period.untilExclusive,limits:selected.c.limits,
+      contractId:selected.c.id,grantId:null
+    };
   }
-  if(source==='none'){
-    const admin=contracts.some(c=>c.administrativeSuspended);
-    const newest=effectiveFinancialObservations(req.financialObservations??[],req.storeId,req.provider);
-    const review=contracts.some(c=>c.financialState==='disputed'||c.financialState==='chargeback') ||
-      [...newest.values()].some(o=>contracts.some(c=>c.id===o.contractId)&&o.disposition==='review');
-    return denial(req,admin?'suspended':review?'under_review':pending==='payment_pending'?'pending_payment':
-      pending==='reconciling'?'in_reconciliation':contracts.length?'expired':'not_contracted',pending);
-  }
-  const quota=req.resource?limits[req.resource]:undefined;
+  const grants=req.grants.filter(g=>g.storeId===req.storeId&&g.serviceCode===req.serviceCode&&
+    sameProvider(g.provider,req.provider)&&g.audited&&!g.revoked&&g.startsOn<=req.today&&
+    (g.endExclusive===null||req.today<g.endExclusive));
+  if(grants.length>1)throw Error('OVERLAPPING_GRANTS_RECONCILE');
+  const grant=grants[0];
+  if(!grant)return null;
+  assertDay(grant.startsOn);
+  if(grant.endExclusive)assertDay(grant.endExclusive);
+  return {
+    source:grant.kind,reason:'active',untilExclusive:grant.endExclusive,
+    limits:grant.limits,contractId:null,grantId:grant.id
+  };
+}
+
+/** No stale settled observation can replace a later dispute/refund review. */
+function unavailableDecision(req:AccessRequest,contracts:readonly ContractSnapshot[],
+  pending:PendingCommercialOperation):AccessDecision {
+  const newest=effectiveFinancialObservations(req.financialObservations??[],req.storeId,req.provider);
+  const review=contracts.some(c=>c.financialState==='disputed'||c.financialState==='chargeback') ||
+    [...newest.values()].some(o=>contracts.some(c=>c.id===o.contractId)&&o.disposition==='review');
+  const reason=contracts.some(c=>c.administrativeSuspended)?'suspended':
+    review?'under_review':pending==='payment_pending'?'pending_payment':
+    pending==='reconciling'?'in_reconciliation':contracts.length?'expired':'not_contracted';
+  return denial(req,reason,pending);
+}
+
+/** Quota and meter remain independent of how the right was obtained. */
+function decideQuantity(req:AccessRequest,authority:SelectedAuthority,
+  request:RequestedAccess):AccessDecision {
+  const quota=req.resource?authority.limits[req.resource]:undefined;
   const measured=req.resource?validatedUsage(req,req.resource):null;
-  if(!writing)return {...identity(req),allowed:true,source,reason,untilExclusive,limit:quota??null,used:measured,
-    remaining:typeof quota==='number'&&measured!==null?Math.max(0,quota-measured):quota==='unlimited'?'unlimited':null,
-    requestedQuantity:0,pending,contractId,grantId};
-  if(!req.resource||quota===undefined)return {...identity(req),allowed:false,source,reason:'quota_missing',untilExclusive,limit:null,used:measured,
-    remaining:null,requestedQuantity:quantity,pending,contractId,grantId};
+  const shared={
+    ...identity(req),source:authority.source,
+    untilExclusive:authority.untilExclusive,contractId:authority.contractId,
+    grantId:authority.grantId,pending:request.pending
+  };
+  if(!request.writing){
+    return {...shared,allowed:true,reason:authority.reason,limit:quota??null,used:measured,
+      remaining:typeof quota==='number'&&measured!==null?Math.max(0,quota-measured):
+        quota==='unlimited'?'unlimited':null,requestedQuantity:0};
+  }
+  if(!req.resource||quota===undefined){
+    return {...shared,allowed:false,reason:'quota_missing',limit:null,used:measured,
+      remaining:null,requestedQuantity:request.quantity};
+  }
   if(quota!=='unlimited'&&(!Number.isSafeInteger(quota)||quota<0))throw Error('QUOTA_INVALID');
-  if(measured===null)return {...identity(req),allowed:false,source,reason:'meter_missing',untilExclusive,limit:quota,used:null,
-    remaining:null,requestedQuantity:quantity,pending,contractId,grantId};
-  const enough=quota==='unlimited'||measured+quantity<=quota;
-  return {...identity(req),allowed:enough,source,reason:enough?reason:'limit_reached',untilExclusive,limit:quota,used:measured,
-    remaining:quota==='unlimited'?'unlimited':Math.max(0,quota-measured),requestedQuantity:quantity,pending,contractId,grantId};
+  if(measured===null){
+    return {...shared,allowed:false,reason:'meter_missing',limit:quota,used:null,
+      remaining:null,requestedQuantity:request.quantity};
+  }
+  const enough=quota==='unlimited'||measured+request.quantity<=quota;
+  return {...shared,allowed:enough,reason:enough?authority.reason:'limit_reached',
+    limit:quota,used:measured,remaining:quota==='unlimited'?'unlimited':Math.max(0,quota-measured),
+    requestedQuantity:request.quantity};
+}
+
+/** Pure decision; SQL and financial ledgers remain the actual writers. */
+export function evaluateAccess(req:AccessRequest):AccessDecision {
+  const request=requestedAccess(req);
+  if(!req.featureEnabled)return denial(req,'feature_off',request.pending);
+  if(req.needsBasePlan&&!req.baseAccessAllowed)return denial(req,'base_required',request.pending);
+
+  const contracts=req.contracts.filter(c=>candidate(c,req));
+  // A suspended contract cannot be circumvented by an unrelated courtesy grant.
+  const stillSuspended=contracts.some(c=>c.administrativeSuspended &&
+    (c.status!=='canceled'||stateForContract({...c,administrativeSuspended:false},req)!==null));
+  if(stillSuspended)return denial(req,'suspended',request.pending);
+
+  const authority=selectedAuthority(req,contracts);
+  if(!authority)return unavailableDecision(req,contracts,request.pending);
+  return decideQuantity(req,authority,request);
 }
