@@ -37,7 +37,7 @@
   flex: 0 0 auto;
 }
 .merchant-connections-refresh-state {
-  color: var(--vt-muted, #66758a);
+  color: #43536b;
   font-size: 12px;
   white-space: nowrap;
 }
