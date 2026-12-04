@@ -7,7 +7,14 @@ name="eva-integrated-pg-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 work="$(mktemp -d)"; chmod 700 "$work"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 docker run -d --rm --network none --name "$name" -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=eva_fixture postgres:17-bookworm >/dev/null
-for i in $(seq 1 60); do docker exec "$name" pg_isready -U postgres -d eva_fixture >/dev/null 2>&1 && break; sleep 1; done
+# pg_isready can succeed during image initialization before POSTGRES_DB exists.
+# Wait for the final TCP listener and a real query to the synthetic database.
+ready=0
+for i in $(seq 1 60); do
+ if docker exec -e PGPASSWORD=fixture-only "$name" psql -h 127.0.0.1 -U postgres -d eva_fixture -Atqc 'SELECT 1' 2>/dev/null | grep -qx 1; then ready=1; break; fi
+ sleep 1
+done
+[ "$ready" = 1 ] || { echo 'Disposable database initialization failed'; exit 2; }
 db(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d eva_fixture "$@"; }
 db -At -c 'show server_version'
 db -At -c "select current_setting('server_version_num')::int between 170000 and 179999" | grep -qx t
