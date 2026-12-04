@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowDownLeft, CalendarClock, CircleAlert, RotateCcw, SlidersHorizontal, ChevronDown } from "lucide-react";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
-import { Metric,LoadingState,AnimatedNumber } from "../../ui/vitrina/dashboard";
+import { Metric,LoadingState } from "../../ui/vitrina/dashboard";
 import { money } from "../../lib/brand";
 import { PaymentDetails } from "./payment-details";
 import { Registry } from "./views";
@@ -75,10 +75,10 @@ export function Finance({ db }: { db: SupabaseClient }) {
     {error&&<div className="ctrl-report-error"><p role="alert">{error}</p><button type="button" className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>}
     {loading ? <LoadingState label="Consultando cobranças"/> : data && <>
       <div className="kd-metrics ctrl-finance-metrics" data-columns="4" aria-label="Resumo financeiro do período">
-        <Metric label="Pagas" value={<AnimatedNumber currency value={data.paid}/>} icon={<ArrowDownLeft size={18}/>} />
-        <Metric label="A vencer" value={<AnimatedNumber currency value={data.pending}/>} icon={<CalendarClock size={18}/>} />
-        <Metric label="Vencidas" value={<AnimatedNumber currency value={data.late}/>} icon={<CircleAlert size={18}/>} />
-        <Metric label="Estornadas" value={<AnimatedNumber currency value={data.reversed}/>} icon={<RotateCcw size={18}/>} />
+        <Metric label="Pagas" value={money(data.paid)} icon={<ArrowDownLeft size={18}/>} />
+        <Metric label="A vencer" value={money(data.pending)} icon={<CalendarClock size={18}/>} />
+        <Metric label="Vencidas" value={money(data.late)} icon={<CircleAlert size={18}/>} />
+        <Metric label="Estornadas" value={money(data.reversed)} icon={<RotateCcw size={18}/>} />
       </div>
       <div className="ctrl-result-head"><div><h2>Cobranças do período</h2><p>{localDate.format(new Date(filters.start))} a {localDate.format(new Date(filters.end))} · {data.total} registros</p></div>{data.total>30&&<small>Ordenação restrita à página atual</small>}</div>
       <Registry key={page} pageSize={30} pagination={{page,total:data.total,onPageChange:setPage}} columns={["Vencimento", "Loja", "Situação", "Valor", "Referência"]} empty="Nenhuma cobrança neste período."
