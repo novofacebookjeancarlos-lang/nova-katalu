@@ -14,6 +14,10 @@ for i in $(seq 1 75); do docker exec "$container" pg_isready -U postgres -d feli
 db(){ docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d felipe_fixture "$@"; }
 test "$(db -At -c "show server_version_num")" -ge 170000
 db < "$controller/scripts/fundacao/pg-bootstrap.sql"
+# Eva's pinned synthetic Auth definition predates these hosted Supabase Auth
+# columns. Extend ONLY the disposable fixture to match read-only official schema.
+db -c "ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS deleted_at timestamptz"
+db -c "ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS is_anonymous boolean NOT NULL DEFAULT false"
 db -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role"
 db -At -c "SELECT id FROM eva_isolated.marker" | grep -qx synthetic-only
 node "$controller/scripts/fundacao/ledger.mjs" "$target" "$controller/docs/fundacao/eva/canonical-ledger.json" order > "$work/migrations"
