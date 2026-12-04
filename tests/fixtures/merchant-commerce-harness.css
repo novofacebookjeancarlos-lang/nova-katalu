@@ -1,7 +1,7 @@
 /* Visual test shell: mirrors the merchant workspace without blue CTA-like tabs. */
 .commerce-harness-header {display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 15px}
 .commerce-harness-header h1 {margin:0;color:#18305a;font-size:24px;font-weight:750;letter-spacing:-.035em;line-height:1.22}
-.commerce-harness-header p {margin:6px 0 0;color:#64748b;font-size:13px;line-height:1.5}
+.commerce-harness-header p {margin:6px 0 0;color:#43536b;font-size:13px;line-height:1.5}
 .commerce-harness-nav {
   display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;
   min-height:52px;margin-bottom:26px;
