@@ -1,6 +1,6 @@
 {
   "base": "b976c0f821c559b7ad1d2e4eb842b3004447890c",
-  "status": "candidate; grouping order to be verified against remote statements",
+  "status": "candidate; exact historical group order verified by literal content position; hosted schema equivalence not yet approved",
   "migrations": [
     {
       "file": "20261130185431_202611300001_core.sql",
@@ -300,97 +300,116 @@
     {
       "file": "20261203121000_billing_contract_identity.sql",
       "remote": "20261203140859",
-      "blob": "7e04bbc7138e4ed66fae9c19976979334495f6bf"
+      "blob": "7e04bbc7138e4ed66fae9c19976979334495f6bf",
+      "recordedPosition": 930
     },
     {
       "file": "20261203121100_billing_plan_scope_ai.sql",
       "remote": "20261203140859",
-      "blob": "358d8f8edd19919aa13c9f70740df78fc4bd94e0"
+      "blob": "358d8f8edd19919aa13c9f70740df78fc4bd94e0",
+      "recordedPosition": 8166
     },
     {
       "file": "20261203121200_billing_plan_scope_control.sql",
       "remote": "20261203140859",
-      "blob": "1af494254c33a6471486a3c8f814bbaa6985b263"
+      "blob": "1af494254c33a6471486a3c8f814bbaa6985b263",
+      "recordedPosition": 29822
     },
     {
       "file": "20261203121300_billing_multi_contract.sql",
       "remote": "20261203140859",
-      "blob": "e6cbcd3be80f3ae81c3a397fe2808dec9b7ccfe7"
+      "blob": "e6cbcd3be80f3ae81c3a397fe2808dec9b7ccfe7",
+      "recordedPosition": 40458
     },
     {
       "file": "20261203121350_billing_cancel_columns.sql",
       "remote": "20261203140859",
-      "blob": "f46a18efa8b6d18d8ee6629116b233dfd35e1ad8"
+      "blob": "f46a18efa8b6d18d8ee6629116b233dfd35e1ad8",
+      "recordedPosition": 47871
     },
     {
       "file": "20261203121400_billing_upgrade_coverage.sql",
       "remote": "20261203140859",
-      "blob": "64206aec90491f2af525707809d9955858de0e69"
+      "blob": "64206aec90491f2af525707809d9955858de0e69",
+      "recordedPosition": 48219
     },
     {
       "file": "20261203121500_billing_upgrade_server_access.sql",
       "remote": "20261203140859",
-      "blob": "402ba5d4ad10e7aab7e2496b2461272036a405ea"
+      "blob": "402ba5d4ad10e7aab7e2496b2461272036a405ea",
+      "recordedPosition": 56311
     },
     {
       "file": "20261203121600_billing_cancel_and_pilots.sql",
       "remote": "20261203140859",
-      "blob": "dd9559701e422024feed1f2c5131235b8bc7e2ee"
+      "blob": "dd9559701e422024feed1f2c5131235b8bc7e2ee",
+      "recordedPosition": 56518
     },
     {
       "file": "20261203122000_custom_domains.sql",
       "remote": "20261203140930",
-      "blob": "fe5655ab9dcf3aeb691738839afd74a8e9f8ac4b"
+      "blob": "fe5655ab9dcf3aeb691738839afd74a8e9f8ac4b",
+      "recordedPosition": 1078
     },
     {
       "file": "20261203123000_bulk_ai.sql",
       "remote": "20261203140930",
-      "blob": "1080a0eca2323cb53abb0a2f019f42e6735f924a"
+      "blob": "1080a0eca2323cb53abb0a2f019f42e6735f924a",
+      "recordedPosition": 4792
     },
     {
       "file": "20261203124000_google_feed.sql",
       "remote": "20261203140930",
-      "blob": "2ceab17f09f6293a2db107f0c3b722b63c3bcd79"
+      "blob": "2ceab17f09f6293a2db107f0c3b722b63c3bcd79",
+      "recordedPosition": 20206
     },
     {
       "file": "20261203131000_upgrades_release_guard.sql",
       "remote": "20261203140930",
-      "blob": "5c4002b664c2e90845e637fd6572559f79de1db7"
+      "blob": "5c4002b664c2e90845e637fd6572559f79de1db7",
+      "recordedPosition": 27811
     },
     {
       "file": "20261203132000_erp_exports.sql",
       "remote": "20261203140930",
-      "blob": "675c17aa115aa9aec758476667f295031aa7308d"
+      "blob": "675c17aa115aa9aec758476667f295031aa7308d",
+      "recordedPosition": 28795
     },
     {
       "file": "20261203133000_erp_release_guard.sql",
       "remote": "20261203140930",
-      "blob": "65c769a695346ef4fc41eb94389a383709b419df"
+      "blob": "65c769a695346ef4fc41eb94389a383709b419df",
+      "recordedPosition": 35005
     },
     {
       "file": "20261203134000_accountant_monthly.sql",
       "remote": "20261203140930",
-      "blob": "c4a4628d59a65a6096713fe883fc56021b423995"
+      "blob": "c4a4628d59a65a6096713fe883fc56021b423995",
+      "recordedPosition": 35529
     },
     {
       "file": "20261203135000_bling_pilot.sql",
       "remote": "20261203140930",
-      "blob": "b4a8d3c666fecd5a7c88390b1e6b9cc528fcc82c"
+      "blob": "b4a8d3c666fecd5a7c88390b1e6b9cc528fcc82c",
+      "recordedPosition": 42975
     },
     {
       "file": "20261203135050_upgrade_email_outbox.sql",
       "remote": "20261203140930",
-      "blob": "b14ed33c98d0c2cd1415ed7e8afb3b27fd94bb48"
+      "blob": "b14ed33c98d0c2cd1415ed7e8afb3b27fd94bb48",
+      "recordedPosition": 50296
     },
     {
       "file": "20261203135100_erp_full_release_guard.sql",
       "remote": "20261203140930",
-      "blob": "f60c6efcfc4b4afaaf4ab28fe46d80772cbcd978"
+      "blob": "f60c6efcfc4b4afaaf4ab28fe46d80772cbcd978",
+      "recordedPosition": 56371
     },
     {
       "file": "20261203135200_control_thumbnail_plan_scope.sql",
       "remote": "20261203140930",
-      "blob": "eb42dc0b68b4a514121bc727604f1d6ba915fe86"
+      "blob": "eb42dc0b68b4a514121bc727604f1d6ba915fe86",
+      "recordedPosition": 57267
     },
     {
       "file": "20261203145202_personalized_plans_inactive_foundation.sql",
