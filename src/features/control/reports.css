@@ -54,11 +54,11 @@
 .ctrl-finance-filter-panel .control-filters { border: 0; border-top: 1px solid var(--vt-line); border-radius: 0; }
 .ctrl-finance-filter-panel .control-filters[hidden] { display: none; }
 .ctrl-finance-filter-panel .ctrl-report-error { margin: 8px 12px 12px; }
-.control-finance .ctrl-finance-metrics { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.control-finance .kd-metrics[data-columns="4"] { grid-template-columns: repeat(4, minmax(0,1fr)); }
 .control-finance .kd-metric { gap: 8px; }
 .control-finance .kd-metric > strong { font-size: clamp(18px, 2vw, 28px); }
 @media (max-width: 1150px) {
-  .control-finance .ctrl-finance-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .control-finance .kd-metrics[data-columns="4"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 580px) {
   .control-finance { gap: 12px; }
