@@ -6,6 +6,7 @@ import type {MerchantProduct} from "../../src/components/merchant/types";
 import {ActionFeedbackProvider} from "../../src/ui/vitrina/action-feedback";
 import {MerchantShipping} from "../../src/features/storefront-checkout/merchant-shipping";
 import {Inventory} from "../../src/components/merchant/inventory";
+import "../../src/styles.css";
 import "../../src/styles/remote-workspace.css";
 import "../../src/styles/remote-merchant-components.css";
 
