@@ -38,3 +38,4 @@ jobs:
       - run: node scripts/check-client-secrets.mjs
       - run: npx playwright install --with-deps chromium
       - run: node tests/ui-trial-lifecycle.cjs
+      - run: node tests/ui-storefront-transparent.cjs
