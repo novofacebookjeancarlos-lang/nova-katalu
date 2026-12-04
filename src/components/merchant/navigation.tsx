@@ -4,7 +4,7 @@ import {Link} from "@tanstack/react-router";
 import {BrandLink} from "../brand-link";
 import {AdminShell} from "../../ui/vitrina/admin-shell";
 import type {SalesMode} from "../../lib/catalog";
-import {sections,groups,groupFor,sectionLabel,type Section} from "./navigation-model";
+import {sections,visibleGroups,primaryNavigationSection,groupFor,sectionLabel,type Section} from "./navigation-model";
 import "./navigation-shell.css";
 export {sections,type Section} from "./navigation-model";
 
@@ -15,25 +15,25 @@ function SectionLink({id,section,previewHref,onClick,label}:{id:Section;section:
 }
 function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Section;ready?:boolean;previewHref:string;mode:SalesMode;onClick?:()=>void}){
  const prefix=useId();
- const selected=groupFor(section);
+ const selected=groupFor(section,mode);
+ const current=primaryNavigationSection(section,mode);
  // Start the overview with every group collapsed. A direct section link reveals only its own group.
  const [open,setOpen]=useState<string[]>(()=>selected?[selected]:[]);
  useEffect(()=>{
-   if(section==="visao-geral")setOpen(current=>current.length?[]:current);
-   else if(selected)setOpen(current=>current.includes(selected)?current:[...current,selected]);
+   setOpen(selected ? [selected] : []);
  },[section,selected]);
  const toggle=(id:string)=>setOpen(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
  return <nav aria-label="Operação da loja" className="merchant-topic-nav">
- <div className="ka-group merchant-nav-group"><span className="ka-label merchant-nav-label">Início</span><SectionLink id="visao-geral" section={section} previewHref={previewHref} onClick={onClick}/>{ready&&<><SectionLink id="configurar-loja" label={sectionLabel("configurar-loja",mode)} section={section} previewHref={previewHref} onClick={onClick}/><SectionLink id="ia" section={section} previewHref={previewHref} onClick={onClick}/></>}</div>
- {ready&&groups.map(group=>{
+ <div className="ka-group merchant-nav-group"><span className="ka-label merchant-nav-label">Início</span><SectionLink id="visao-geral" section={current} previewHref={previewHref} onClick={onClick}/>{ready&&<><SectionLink id="configurar-loja" label={sectionLabel("configurar-loja",mode)} section={current} previewHref={previewHref} onClick={onClick}/></>}</div>
+ {ready&&visibleGroups(mode).map(group=>{
   const Icon=group.icon,expanded=open.includes(group.id);
   const activeMode="mode" in group&&group.mode===mode;
   return <div className="ka-group merchant-nav-group merchant-topic" key={group.id}>
    <button className="merchant-topic-toggle" type="button" aria-label={group.label} title={group.label} aria-expanded={expanded} aria-controls={prefix+"-"+group.id} data-active={selected===group.id} onClick={()=>toggle(group.id)}><Icon aria-hidden="true"/><span className="ka-text">{group.label}</span>{activeMode&&<span className="merchant-mode-dot" title="Modalidade atual" aria-label="Modalidade atual"/>}<ChevronDown className="merchant-topic-chevron" aria-hidden="true"/></button>
-   <div className="merchant-topic-items" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} section={section} previewHref={previewHref} onClick={onClick}/>)}</div>
+   <div className="merchant-topic-items" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} section={current} previewHref={previewHref} onClick={onClick}/>)}</div>
   </div>;
  })}
- {ready&&<div className="ka-group merchant-nav-group merchant-upgrade-link"><SectionLink id="upgrades" section={section} previewHref={previewHref} onClick={onClick}/></div>}
+ {ready&&<div className="ka-group merchant-nav-group merchant-upgrade-link"><SectionLink id="upgrades" section={current} previewHref={previewHref} onClick={onClick}/></div>}
  </nav>;
 }
 export function Workspace({section,ready,storefrontHref,onboardingStep,signOut,children,mode="catalog"}:{section:Section;ready?:boolean;storefrontHref?:string;onboardingStep?:number;signOut?:()=>void;children:ReactNode;mode?:SalesMode}){
