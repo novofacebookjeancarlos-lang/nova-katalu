@@ -32,7 +32,7 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE, args: ["--disable-gpu"] });
   try {
-    for (const width of [390, 1440]) {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [390,1440])) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test",
@@ -46,6 +46,7 @@ async function ready() {
           subscriptions: [{store_id:store.id,status:"active",paid_until:"2099-01-01"}],
           control_account_allowed: true,
           merchant_paid_access: true,
+          merchant_plan_limits:{maxProducts:150,maxPhotos:5,productCount:0},
           catalog_finance_summary: {revenue_cents:0,sale_count:0,paid_expenses_cents:0,open_cents:0,overdue_cents:0},
         };
         return route.fulfill({json:fixtures[key] ?? []});
