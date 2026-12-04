@@ -476,8 +476,8 @@ async function ready() {
       assert.equal(await page.getByRole("heading",{name:"Meios de pagamento",exact:true}).count(),0);
       if(width===390)await page.getByRole("button",{name:"Menu",exact:true}).click();
       const nav=page.getByRole("navigation",{name:"Operação da loja"});
-      const shopGroup=nav.getByRole("button",{name:"Loja virtual",exact:true});
-      if(await shopGroup.getAttribute("aria-expanded")==="false")await shopGroup.click();
+      const integrationGroup=nav.getByRole("button",{name:"Integrações",exact:true});
+      if(await integrationGroup.getAttribute("aria-expanded")==="false")await integrationGroup.click();
       await nav.getByRole("link",{name:"Mercado Pago e Melhor Envio",exact:true}).click();
       await page.waitForURL(url=>url.searchParams.get("secao")==="loja-integracoes");
       const connections=page.getByRole("region",{name:"Integrações",exact:true});
