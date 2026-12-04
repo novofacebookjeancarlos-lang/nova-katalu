@@ -112,7 +112,7 @@ function unavailableDecision(req:AccessRequest,contracts:readonly ContractSnapsh
   const newest=effectiveFinancialObservations(req.financialObservations??[],req.storeId,req.provider);
   const review=contracts.some(c=>c.financialState==='disputed'||c.financialState==='chargeback') ||
     [...newest.values()].some(o=>contracts.some(c=>c.id===o.contractId)&&o.disposition==='review');
-  const reason=contracts.some(c=>c.administrativeSuspended)?'suspended':
+  const reason:AccessDecision['reason']=contracts.some(c=>c.administrativeSuspended)?'suspended':
     review?'under_review':pending==='payment_pending'?'pending_payment':
     pending==='reconciling'?'in_reconciliation':contracts.length?'expired':'not_contracted';
   return denial(req,reason,pending);
