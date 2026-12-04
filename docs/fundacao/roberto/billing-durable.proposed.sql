@@ -336,7 +336,8 @@ begin
  perform pg_advisory_xact_lock(hashtextextended(jsonb_build_array(p_environment,p_account,p_payment_id)::text,0));
  if exists(select 1 from billing_private.jobs where environment=p_environment and account_id=p_account
    and kind='payment' and payment_id=p_payment_id and
-   (state in ('queued','processing') or received_at>clock_timestamp()-interval '30 seconds')) then return true; end if;
+   (state in ('queued','processing') or (state='done' and received_at>clock_timestamp()-interval '30 seconds'
+     and exists(select 1 from billing_private.observations o where o.job_id=billing_private.jobs.id and o.result='applied')))) then return true; end if;
  k:='poll-v3:'||gen_random_uuid()::text;
  insert into billing_private.jobs(environment,account_id,kind,job_key,event_type,payment_id)
  values(p_environment,p_account,'payment',k,'PAYMENT_RECONCILE',p_payment_id);
