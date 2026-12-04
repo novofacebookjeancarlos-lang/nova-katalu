@@ -1,22 +1,16 @@
-import { adminDb } from "../../lib/asaas.server";
+import { adminDb } from "../../lib/admin-db.server";
 import { mediaStore } from "../../lib/r2.server";
 import { publicDb } from "../../lib/supabase";
 import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/image-types";
 
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
 import { parseMediaReference, canReadMedia, containsMedia } from "../security-foundation/media-read-policy";
-import { verifiedTokenSessionId } from "../storefront-checkout/session-identity.server";
+import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
 
 async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
  const db=adminDb();
- const {data,error}=await db.auth.getUser(token);
- if(error||!data.user)return false;
- const sessionId=verifiedTokenSessionId(token,data.user.id);
- if(!sessionId)return false;
- const merchantDb=publicDb(token);
- if(!merchantDb)return false;
- const [checked,ownership]=await Promise.all([db.rpc("storefront_verify_owner_session",{p_store:shop,p_user:data.user.id,p_session:sessionId}),merchantDb.rpc("owns_store",{store:shop})]);
- return !checked.error&&checked.data===true&&!ownership.error&&ownership.data===true;
+ const identity=await verifyMerchantIdentity(db,token);
+ return !!identity&&await verifyMerchantOwner(db,publicDb(token),shop,identity);
 }
 
 
