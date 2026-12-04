@@ -4,9 +4,10 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 const cssFile="src/components/merchant/workspace.css";
 const css=readFileSync(cssFile,"utf8");
-const classes=[...new Set([...css.matchAll(/\\.([a-z][a-z0-9-]+)(?=[\\s.{:#\\[])/g)].map(m=>m[1]))].sort();
+const classes=[...new Set([...css.matchAll(/\.([a-z][a-z0-9-]+)(?=[\s.{:#\[])/g)].map(m=>m[1]))].sort();
 const sourceFiles=execFileSync("git",["ls-files","src"],{encoding:"utf8"}).trim().split("\n")
-  .filter(x=>/\\.[cm]?[jt]sx?$/.test(x)&&x!=="src/routeTree.gen.ts");
+  .filter(x=>/\.[cm]?[jt]sx?$/.test(x)&&x!=="src/routeTree.gen.ts");
+if(!sourceFiles.length || !classes.length)throw new Error("CSS inventory parser found no source files or classes");
 const referenced=sourceFiles.map(file=>[file,readFileSync(file,"utf8")]);
 const rows=classes.map(name=>({name,sourceFiles:referenced.filter(([,text])=>text.includes(name)).map(([file])=>file)}));
 const report={cssFile,checkedSourceFiles:sourceFiles.length,rows,unreferencedCandidates:rows.filter(x=>!x.sourceFiles.length).map(x=>x.name),
