@@ -94,6 +94,9 @@ async function ready() {
       if(process.env.CONTROL_SCREENSHOTS){
         await navigate("Financeiro");
         await page.getByRole("cell",{name:"Paga",exact:true}).waitFor();
+        assert.match(await page.locator(".ctrl-finance-metrics .kd-metric").first().innerText(),/50,00/);
+        const columns=await page.locator(".ctrl-finance-metrics").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+        assert.equal(columns,width<=1150?2:4,"finance metric responsive grid");
         await page.screenshot({path:process.env.CONTROL_SCREENSHOTS+"/control-financeiro-"+width+".png",fullPage:true});
         await page.evaluate(()=>document.fonts.ready);
         await page.addScriptTag({ content: axe.source });
