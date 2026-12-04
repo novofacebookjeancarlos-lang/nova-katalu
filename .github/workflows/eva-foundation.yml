@@ -1,29 +1,13 @@
-name: EVA - validacao isolada
+name: EVA - validacao isolada (compatibilidade)
 on:
-  push:
-    branches: [fundacao/eva-security-infrastructure]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   security-foundation:
     if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-          cache: npm
-      - name: Install Semgrep CE
-        run: pipx install semgrep==1.188.0
-      - name: Audit and isolated tests (no deploy)
-        run: bash scripts/fundacao/ci.sh
-      - name: Secret history check
-        if: always()
-        run: |
-          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+    uses: ./.github/workflows/eva-validate-reusable.yml
+    with:
+      branch: fundacao/eva-security-infrastructure
+      sha: ${{ github.sha }}
+      controller_sha: ${{ github.sha }}
