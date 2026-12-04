@@ -1,1 +1,1 @@
-M08 quota PG17 verified owner SHA and only actual atomic alternative; obsolete cost wrapper removed.
+M08 PostgreSQL 17: replace obsolete test reference with real commercial_save_catalog_product_atomic ACL; rerun merged quota, stock and rollback.
