@@ -1,3 +1,5 @@
 Felipe M05: reconstruct 104 historical migrations in disposable PG17; load six candidate SQL files; assert three legacy writers delegate to central inventory authority. Not production.
 
 Rerun after PL/pgSQL delimiter correction; six candidates with synthetic PostgreSQL 17 only.
+
+Regression: after sale, submit stale stock=10 through save_catalog_product and verify balance stays 8, PostgreSQL 17 disposable fixture.
