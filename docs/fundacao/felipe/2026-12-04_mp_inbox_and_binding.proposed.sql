@@ -14,6 +14,7 @@ CREATE TABLE public.storefront_mp_accounts (
 );
 ALTER TABLE public.storefront_mp_accounts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.storefront_mp_accounts FROM PUBLIC, anon, authenticated;
+GRANT SELECT,INSERT,UPDATE ON public.storefront_mp_accounts TO service_role;
 
 CREATE TABLE public.storefront_mp_inbox (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -24,18 +25,24 @@ CREATE TABLE public.storefront_mp_inbox (
  delivery_hash text NOT NULL CHECK (delivery_hash ~ '^[0-9a-f]{64}$'),
  state text NOT NULL DEFAULT 'queued'
    CHECK (state IN ('queued','processing','retry','waiting_authorization','quarantined','done')),
- attempts integer NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 1000),
+ attempts integer NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 12),
  received_at timestamptz NOT NULL DEFAULT now(),
  next_attempt_at timestamptz NOT NULL DEFAULT now(),
  lease_until timestamptz,
  lease_token uuid,
  last_reason text,
+ finished_at timestamptz,
  UNIQUE(environment, merchant_id, delivery_hash)
 );
 CREATE INDEX storefront_mp_inbox_due ON public.storefront_mp_inbox
 (next_attempt_at,id) WHERE state IN ('queued','retry','processing','waiting_authorization');
+CREATE UNIQUE INDEX storefront_mp_one_active_payment
+ ON public.storefront_mp_inbox(environment,merchant_id,payment_id)
+ WHERE state='processing';
 ALTER TABLE public.storefront_mp_inbox ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.storefront_mp_inbox FROM PUBLIC, anon, authenticated;
+GRANT SELECT,INSERT,UPDATE ON public.storefront_mp_inbox TO service_role;
+GRANT USAGE,SELECT ON SEQUENCE public.storefront_mp_inbox_id_seq TO service_role;
 
 CREATE TABLE public.storefront_mp_payments (
  environment text NOT NULL CHECK (environment IN ('sandbox','production')),
@@ -46,7 +53,8 @@ CREATE TABLE public.storefront_mp_payments (
  amount_cents integer NOT NULL CHECK(amount_cents>0),
  provider_status text NOT NULL,
  disposition text NOT NULL CHECK(disposition IN ('applied','extra_payment','extra_refunded','review')),
- last_seen_at timestamptz NOT NULL DEFAULT now(),
+ last_seen_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ provider_updated_at timestamptz,
  PRIMARY KEY(environment,merchant_id,payment_id),
  FOREIGN KEY (store_id,order_id) REFERENCES public.orders(store_id,id)
 );
@@ -67,6 +75,53 @@ REVOKE ALL ON public.storefront_mp_verified_links FROM PUBLIC,anon,authenticated
 GRANT SELECT,INSERT ON public.storefront_mp_verified_links TO service_role;
 ALTER TABLE public.storefront_mp_payments ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.storefront_mp_payments FROM PUBLIC, anon, authenticated;
+GRANT SELECT,INSERT,UPDATE ON public.storefront_mp_payments TO service_role;
+
+-- Only sanitized financial facts, no PAN, CVV, tokens, raw payload or buyer PII.
+CREATE TABLE public.storefront_mp_observations (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ job_id bigint NOT NULL REFERENCES public.storefront_mp_inbox(id),
+ environment text NOT NULL CHECK(environment IN ('sandbox','production')),
+ merchant_id text NOT NULL CHECK(merchant_id ~ '^[0-9]{1,24}$'),
+ payment_id text NOT NULL CHECK(payment_id ~ '^[0-9]{1,24}$'),
+ order_id uuid NOT NULL,
+ provider_updated_at timestamptz NOT NULL,
+ observed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ outcome text NOT NULL CHECK(outcome IN ('pending','paid','failed','refunded','disputed')),
+ amount_cents integer NOT NULL CHECK(amount_cents>0),
+ event_key text NOT NULL CHECK(length(event_key) BETWEEN 8 AND 150),
+ UNIQUE (environment,merchant_id,payment_id,provider_updated_at,outcome)
+);
+CREATE INDEX storefront_mp_observations_payment ON public.storefront_mp_observations(environment,merchant_id,payment_id,provider_updated_at DESC);
+ALTER TABLE public.storefront_mp_observations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.storefront_mp_observations FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT ON public.storefront_mp_observations TO service_role;
+GRANT USAGE,SELECT ON SEQUENCE public.storefront_mp_observations_id_seq TO service_role;
+
+-- Real remote money without sufficient order-operation proof remains visible for manual reconciliation.
+CREATE TABLE public.storefront_mp_unmatched (
+ environment text NOT NULL CHECK(environment IN ('sandbox','production')),
+ merchant_id text NOT NULL CHECK(merchant_id ~ '^[0-9]{1,24}$'),
+ payment_id text NOT NULL CHECK(payment_id ~ '^[0-9]{1,24}$'),
+ store_id uuid NOT NULL,order_id uuid NOT NULL,
+ amount_cents integer NOT NULL CHECK(amount_cents>0),
+ provider_status text NOT NULL CHECK(length(provider_status) BETWEEN 1 AND 64),
+ reason text NOT NULL CHECK(reason IN ('unbound_payment','payment_not_in_order')),
+ first_seen_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(environment,merchant_id,payment_id),
+ FOREIGN KEY(store_id,order_id) REFERENCES public.orders(store_id,id)
+);
+ALTER TABLE public.storefront_mp_unmatched ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.storefront_mp_unmatched FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT ON public.storefront_mp_unmatched TO service_role;
+
+-- Release marker is installed in the same transaction as the schema.
+CREATE OR REPLACE FUNCTION public.storefront_mp_schema_marker()
+RETURNS text LANGUAGE sql STABLE SECURITY INVOKER SET search_path TO '' AS $$
+ SELECT 'felipe-mp-durable-v3'::text
+$$;
+REVOKE ALL ON FUNCTION public.storefront_mp_schema_marker() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_schema_marker() TO service_role;
 
 -- Immutable account snapshot in an attempted payment. Historical attempts
 -- that cannot be conclusively backfilled must be quarantined, not guessed.
@@ -156,38 +211,68 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.storefront_mp_claim(p_limit integer)
 RETURNS SETOF public.storefront_mp_inbox
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
+DECLARE chosen bigint; t timestamptz:=clock_timestamp();
 BEGIN
- IF p_limit IS NULL OR p_limit<1 OR p_limit>25 THEN RAISE EXCEPTION 'Lote inválido'; END IF;
- RETURN QUERY WITH selected AS (
+ IF p_limit IS DISTINCT FROM 1 THEN RAISE EXCEPTION 'Claim individual obrigatório'; END IF;
+ -- Expired leased work is never reclaimed without fencing the old token.
+ WITH expired AS (
    SELECT id FROM public.storefront_mp_inbox
-   WHERE (state IN ('queued','retry','waiting_authorization') AND next_attempt_at<=now())
-      OR (state='processing' AND lease_until<now())
-   ORDER BY next_attempt_at,id
-   FOR UPDATE SKIP LOCKED LIMIT p_limit
- ) UPDATE public.storefront_mp_inbox n
- SET state='processing',attempts=n.attempts+1,lease_until=now()+interval '90 seconds',
-     lease_token=gen_random_uuid(),
-     last_reason=NULL
- FROM selected WHERE n.id=selected.id RETURNING n.*;
+   WHERE state='processing' AND lease_until<=t
+   ORDER BY lease_until,id LIMIT 32 FOR UPDATE SKIP LOCKED
+ )
+ UPDATE public.storefront_mp_inbox q
+ SET state=CASE WHEN q.attempts>=12 THEN 'quarantined' ELSE 'retry' END,
+     lease_token=NULL,lease_until=NULL,
+     next_attempt_at=t,
+     finished_at=CASE WHEN q.attempts>=12 THEN t ELSE NULL END,
+     last_reason=CASE WHEN q.attempts>=12 THEN 'LEASE_EXHAUSTED' ELSE 'LEASE_EXPIRED' END
+ FROM expired WHERE q.id=expired.id;
+
+ -- An exhausted queued/retry job must NEVER exceed the attempts CHECK constraint.
+ UPDATE public.storefront_mp_inbox SET state='quarantined',finished_at=t,
+    last_reason='ATTEMPTS_EXHAUSTED',lease_token=NULL,lease_until=NULL
+ WHERE state IN ('queued','retry','waiting_authorization') AND attempts>=12;
+
+ SELECT q.id INTO chosen FROM public.storefront_mp_inbox q
+ WHERE q.state IN ('queued','retry','waiting_authorization')
+   AND q.attempts<12 AND q.next_attempt_at<=t
+   AND NOT EXISTS (
+     SELECT 1 FROM public.storefront_mp_inbox active
+     WHERE active.environment=q.environment AND active.merchant_id=q.merchant_id
+       AND active.payment_id=q.payment_id AND active.state='processing'
+   )
+ ORDER BY q.next_attempt_at,q.id LIMIT 1 FOR UPDATE OF q SKIP LOCKED;
+ IF NOT FOUND THEN RETURN; END IF;
+ BEGIN
+   RETURN QUERY UPDATE public.storefront_mp_inbox q SET
+     state='processing',attempts=q.attempts+1,lease_token=gen_random_uuid(),
+     lease_until=clock_timestamp()+interval '180 seconds',last_reason=NULL
+   WHERE q.id=chosen RETURNING q.*;
+ EXCEPTION WHEN unique_violation THEN
+   RETURN; -- Another worker owns the same payment.
+ END;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.storefront_mp_finish(
  p_id bigint,p_token uuid,p_state text,p_reason text DEFAULT NULL
-) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
-DECLARE changed bigint;
+) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
+DECLARE changed integer; t timestamptz:=clock_timestamp();
 BEGIN
- IF p_state NOT IN ('done','retry','quarantined','waiting_authorization') THEN
-   RAISE EXCEPTION 'Estado inválido';
- END IF;
- UPDATE public.storefront_mp_inbox SET state=p_state,
-    lease_until=NULL,lease_token=NULL,
-    next_attempt_at=CASE WHEN p_state='retry'
-      THEN now()+(LEAST(3600,CAST(POWER(2,LEAST(attempts,10)) AS integer))||' seconds')::interval
-      WHEN p_state='waiting_authorization' THEN now()+interval '6 hours'
-      ELSE next_attempt_at END,
-    last_reason=left(coalesce(p_reason,''),120)
- WHERE id=p_id AND state='processing' AND lease_token=p_token;
+ -- A financial 'done' is never allowed here; only fenced economic apply can ACK it.
+ IF p_state IS NULL OR p_state NOT IN ('retry','quarantined','waiting_authorization')
+ THEN RAISE EXCEPTION 'Estado de conclusão inválido'; END IF;
+ UPDATE public.storefront_mp_inbox q SET
+   state=CASE WHEN q.attempts>=12 THEN 'quarantined' ELSE p_state END,
+   lease_token=NULL,lease_until=NULL,
+   finished_at=CASE WHEN q.attempts>=12 OR p_state='quarantined' THEN t ELSE NULL END,
+   next_attempt_at=CASE
+     WHEN p_state='waiting_authorization' THEN t+interval '6 hours'
+     WHEN p_state='retry' THEN t+make_interval(secs=>LEAST(3600,15*POWER(2,LEAST(q.attempts-1,8)))::integer)
+     ELSE q.next_attempt_at END,
+   last_reason=left(coalesce(p_reason,'RETRY'),120)
+ WHERE q.id=p_id AND q.state='processing' AND q.lease_token=p_token
+   AND q.lease_until>clock_timestamp();
  GET DIAGNOSTICS changed=ROW_COUNT;
  RETURN changed=1;
 END $$;
@@ -196,101 +281,185 @@ END $$;
 -- a second REAL paid payment is recorded as extra_payment rather than lost.
 -- Must be called only AFTER remote proof (merchant order / unique MP recovery).
 CREATE OR REPLACE FUNCTION public.storefront_mp_apply_verified(
- p_environment text,p_merchant_id text,p_payment_id text,
- p_store_id uuid,p_order_id uuid,p_amount integer,p_outcome text,p_event_key text
-) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
-DECLARE o public.orders%rowtype; a public.storefront_payment_attempts%rowtype;
- existing public.storefront_mp_payments%rowtype;
- recorded text; is_extra boolean;
+ p_job bigint,p_lease uuid,p_environment text,p_merchant_id text,p_payment_id text,
+ p_store_id uuid,p_order_id uuid,p_amount integer,p_provider_updated_at timestamptz,
+ p_outcome text,p_event_key text
+) RETURNS text LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
+DECLARE j public.storefront_mp_inbox%rowtype;
+ o public.orders%rowtype; a public.storefront_payment_attempts%rowtype;
+ previous public.storefront_mp_payments%rowtype;
+ is_extra boolean; result text; t timestamptz:=clock_timestamp();
 BEGIN
- SELECT * INTO o FROM public.orders WHERE id=p_order_id AND store_id=p_store_id
- AND channel='online' FOR UPDATE;
- IF NOT FOUND OR o.total_cents<>p_amount THEN RAISE EXCEPTION 'Pedido divergente'; END IF;
+ SELECT * INTO j FROM public.storefront_mp_inbox
+ WHERE id=p_job AND state='processing' AND lease_token=p_lease
+   AND lease_until>clock_timestamp() FOR UPDATE;
+ IF NOT FOUND THEN RETURN 'lease_lost'; END IF;
+ IF j.lease_until<=clock_timestamp() THEN RETURN 'lease_lost'; END IF;
+ IF (j.environment,j.merchant_id,j.payment_id) IS DISTINCT FROM
+    (p_environment,p_merchant_id,p_payment_id) THEN
+   RAISE EXCEPTION 'MP_JOB_IDENTITY_MISMATCH'; END IF;
+ IF p_outcome NOT IN ('pending','paid','failed','refunded','disputed')
+   OR p_provider_updated_at IS NULL OR p_provider_updated_at>t+interval '5 minutes'
+   OR p_event_key IS NULL OR length(p_event_key) NOT BETWEEN 8 AND 150
+   OR p_amount IS NULL OR p_amount<=0 THEN
+   RAISE EXCEPTION 'MP_PROVIDER_SNAPSHOT_INVALID'; END IF;
+
+ SELECT * INTO o FROM public.orders WHERE store_id=p_store_id AND id=p_order_id
+   AND channel='online' FOR UPDATE;
+ IF NOT FOUND OR o.total_cents<>p_amount THEN RAISE EXCEPTION 'MP_ORDER_MISMATCH'; END IF;
  SELECT * INTO a FROM public.storefront_payment_attempts
- WHERE order_id=p_order_id AND store_id=p_store_id FOR UPDATE;
- IF NOT FOUND OR a.merchant_user_id IS DISTINCT FROM p_merchant_id OR
-   a.provider_environment IS DISTINCT FROM p_environment
- THEN RAISE EXCEPTION 'Conta recebedora histórica divergente'; END IF;
- IF p_payment_id !~ '^[0-9]{1,24}$' OR p_outcome NOT IN
-   ('pending','paid','failed','refunded','disputed') THEN RAISE EXCEPTION 'Pagamento inválido'; END IF;
- IF a.payment_mode='pro' AND a.preference_id IS NULL THEN
-   RAISE EXCEPTION 'Preferência ainda não comprovada'; END IF;
+ WHERE store_id=p_store_id AND order_id=p_order_id FOR UPDATE;
+ IF NOT FOUND OR a.merchant_user_id IS DISTINCT FROM p_merchant_id
+    OR a.provider_environment IS DISTINCT FROM p_environment THEN
+   RAISE EXCEPTION 'MP_HISTORICAL_SELLER_MISMATCH'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.storefront_mp_verified_links l
-     WHERE l.environment=p_environment AND l.merchant_id=p_merchant_id
-       AND l.payment_id=p_payment_id AND l.store_id=p_store_id
-       AND l.order_id=p_order_id AND l.mode=a.payment_mode) THEN
-   RAISE EXCEPTION 'Vínculo externo não comprovado'; END IF;
- SELECT * INTO existing FROM public.storefront_mp_payments
+   WHERE l.environment=p_environment AND l.merchant_id=p_merchant_id
+     AND l.payment_id=p_payment_id AND l.store_id=p_store_id
+     AND l.order_id=p_order_id AND l.mode=a.payment_mode)
+ THEN RAISE EXCEPTION 'MP_PAYMENT_NOT_VERIFIED'; END IF;
+
+ -- Provider GET is the only source. Date here is remote provider revision,
+ -- never webhook arrival time. Older observations cannot regress effective state.
+ SELECT * INTO previous FROM public.storefront_mp_payments
  WHERE environment=p_environment AND merchant_id=p_merchant_id
- AND payment_id=p_payment_id FOR UPDATE;
- IF FOUND AND (existing.store_id<>p_store_id OR existing.order_id<>p_order_id) THEN
-   RAISE EXCEPTION 'Pagamento pertence a outro pedido'; END IF;
- is_extra:=(existing.disposition IN ('extra_payment','extra_refunded')) OR
+   AND payment_id=p_payment_id FOR UPDATE;
+ IF FOUND AND (previous.store_id,previous.order_id) IS DISTINCT FROM (p_store_id,p_order_id)
+ THEN RAISE EXCEPTION 'MP_PAYMENT_ALREADY_BOUND_OTHER_ORDER'; END IF;
+ IF FOUND AND previous.provider_updated_at>p_provider_updated_at THEN
+   UPDATE public.storefront_mp_inbox SET state='done',lease_token=NULL,
+     lease_until=NULL,finished_at=t WHERE id=p_job;
+   RETURN 'stale_provider_observation';
+ END IF;
+ IF FOUND AND previous.provider_updated_at=p_provider_updated_at
+    AND previous.provider_status<>p_outcome THEN
+   RAISE EXCEPTION 'MP_SAME_REVISION_CONFLICT'; END IF;
+
+ INSERT INTO public.storefront_mp_observations(job_id,environment,merchant_id,payment_id,
+   order_id,provider_updated_at,outcome,amount_cents,event_key)
+ VALUES(p_job,p_environment,p_merchant_id,p_payment_id,p_order_id,
+   p_provider_updated_at,p_outcome,p_amount,p_event_key)
+ ON CONFLICT(environment,merchant_id,payment_id,provider_updated_at,outcome) DO NOTHING;
+
+ is_extra:=(previous.disposition IN ('extra_payment','extra_refunded')) OR
    (p_outcome IN ('paid','refunded','disputed') AND
-     o.payment_status IN ('paid','refunded','disputed') AND
-     o.payment_reference IS DISTINCT FROM p_payment_id);
- INSERT INTO public.storefront_mp_payments(environment,merchant_id,payment_id,
-     store_id,order_id,amount_cents,provider_status,disposition)
- VALUES(p_environment,p_merchant_id,p_payment_id,p_store_id,p_order_id,
-     p_amount,p_outcome,CASE WHEN is_extra AND p_outcome='refunded' THEN 'extra_refunded'
-       WHEN is_extra THEN 'extra_payment' ELSE 'applied' END)
+      o.payment_reference IS NOT NULL AND o.payment_reference<>p_payment_id);
+ INSERT INTO public.storefront_mp_payments(environment,merchant_id,payment_id,store_id,
+   order_id,amount_cents,provider_status,disposition,provider_updated_at)
+ VALUES(p_environment,p_merchant_id,p_payment_id,p_store_id,p_order_id,p_amount,p_outcome,
+   CASE WHEN is_extra AND p_outcome='refunded' THEN 'extra_refunded'
+        WHEN is_extra THEN 'extra_payment' ELSE 'applied' END,
+   p_provider_updated_at)
  ON CONFLICT(environment,merchant_id,payment_id) DO UPDATE
  SET provider_status=EXCLUDED.provider_status,
-     last_seen_at=now(),
+     provider_updated_at=EXCLUDED.provider_updated_at,
+     last_seen_at=t,
      disposition=CASE WHEN public.storefront_mp_payments.disposition='extra_refunded'
-       THEN 'extra_refunded'
-       WHEN public.storefront_mp_payments.disposition='extra_payment' AND p_outcome<>'refunded'
-       THEN 'extra_payment'
-       ELSE EXCLUDED.disposition END;
+        THEN 'extra_refunded' ELSE EXCLUDED.disposition END;
+
  IF is_extra THEN
-   IF p_outcome='refunded' THEN RETURN 'extra_payment_refunded'; END IF;
-   RETURN 'extra_payment_needs_refund';
- END IF;
- recorded:=public.record_storefront_payment(p_store_id,p_order_id,p_payment_id,
+   result:=CASE WHEN p_outcome='refunded' THEN 'extra_payment_refunded'
+     ELSE 'extra_payment_needs_review' END;
+ ELSIF p_outcome='paid' AND o.payment_status='disputed' THEN
+   -- A provider-fresh favorable dispute resolution is a deliberate
+   -- financial recovery, but never re-dispatch or silently re-debit stock.
+   UPDATE public.orders SET payment_status='paid',
+     fulfillment_status=CASE WHEN stock_debited_at IS NULL THEN 'blocked'
+       WHEN fulfillment_status IN ('shipped','delivered') THEN fulfillment_status
+       ELSE 'ready' END WHERE id=p_order_id AND store_id=p_store_id;
+   result:='dispute_resolved_review_shipping';
+ ELSE
+   result:=public.record_storefront_payment(p_store_id,p_order_id,p_payment_id,
      p_amount,p_outcome,p_event_key);
- RETURN recorded;
+ END IF;
+ IF result='paid_needs_review' THEN
+   -- Financial receipt always remains recorded; stock shortage only blocks dispatch.
+   UPDATE public.orders SET fulfillment_status='blocked'
+    WHERE id=p_order_id AND store_id=p_store_id;
+ END IF;
+ IF p_outcome='pending' THEN
+   UPDATE public.storefront_mp_inbox SET state='retry',lease_token=NULL,
+     lease_until=NULL,next_attempt_at=t+interval '5 minutes',last_reason='PAYMENT_PENDING'
+   WHERE id=p_job;
+ ELSE
+   UPDATE public.storefront_mp_inbox SET state='done',lease_token=NULL,
+     lease_until=NULL,finished_at=t,last_reason=NULL WHERE id=p_job;
+ END IF;
+ RETURN result;
 END $$;
 
--- These functions and tables are private even if the public schema is exposed.
+-- RPC contracts are private; service_role performs every economic operation.
 REVOKE ALL ON FUNCTION public.storefront_mp_enqueue(text,text,text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.storefront_mp_claim(integer) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.storefront_mp_finish(bigint,uuid,text,text) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.storefront_mp_apply_verified(text,text,text,uuid,uuid,integer,text,text) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.storefront_mp_apply_verified(bigint,uuid,text,text,text,uuid,uuid,integer,timestamptz,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_enqueue(text,text,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_claim(integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_finish(bigint,uuid,text,text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.storefront_mp_apply_verified(text,text,text,uuid,uuid,integer,text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_apply_verified(bigint,uuid,text,text,text,uuid,uuid,integer,timestamptz,text,text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.storefront_mp_record_unmatched(
+ p_environment text,p_merchant_id text,p_payment_id text,
+ p_store_id uuid,p_order_id uuid,p_amount integer,
+ p_status text,p_reason text
+) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
+BEGIN
+ IF p_reason NOT IN ('unbound_payment','payment_not_in_order') OR
+    p_amount IS NULL OR p_amount<=0 OR
+    p_payment_id !~ '^[0-9]{1,24}$' OR
+    NOT EXISTS (SELECT 1 FROM public.orders
+       WHERE id=p_order_id AND store_id=p_store_id AND channel='online')
+ THEN RAISE EXCEPTION 'MP_UNMATCHED_INVALID'; END IF;
+ INSERT INTO public.storefront_mp_unmatched(environment,merchant_id,payment_id,
+   store_id,order_id,amount_cents,provider_status,reason)
+ VALUES(p_environment,p_merchant_id,p_payment_id,p_store_id,p_order_id,
+   p_amount,p_status,p_reason)
+ ON CONFLICT(environment,merchant_id,payment_id) DO NOTHING;
+ IF NOT EXISTS(SELECT 1 FROM public.storefront_mp_unmatched
+   WHERE environment=p_environment AND merchant_id=p_merchant_id
+     AND payment_id=p_payment_id AND store_id=p_store_id AND order_id=p_order_id)
+ THEN RAISE EXCEPTION 'MP_UNMATCHED_COLLISION'; END IF;
+ RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION public.storefront_mp_record_unmatched(text,text,text,uuid,uuid,integer,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_record_unmatched(text,text,text,uuid,uuid,integer,text,text) TO service_role;
 
 -- Must atomically bind provider-verified payment to ONE order, even if its
 -- Pix display is unavailable after approval. Do not fake QR data.
 CREATE OR REPLACE FUNCTION public.storefront_mp_bind_payment(
- p_store_id uuid,p_order_id uuid,p_payment_id text,p_mode text
-) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+ p_job bigint,p_lease uuid,p_store_id uuid,p_order_id uuid,p_payment_id text,p_mode text
+) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
 DECLARE a public.storefront_payment_attempts%rowtype;
- existing public.storefront_mp_verified_links%rowtype;
+ j public.storefront_mp_inbox%rowtype;
+ linked public.storefront_mp_verified_links%rowtype;
 BEGIN
+ SELECT * INTO j FROM public.storefront_mp_inbox
+ WHERE id=p_job AND state='processing' AND lease_token=p_lease
+   AND lease_until>clock_timestamp() FOR UPDATE;
+ IF NOT FOUND THEN RETURN false; END IF;
+ IF j.lease_until<=clock_timestamp() OR j.payment_id<>p_payment_id THEN RETURN false; END IF;
  SELECT * INTO a FROM public.storefront_payment_attempts
  WHERE order_id=p_order_id AND store_id=p_store_id FOR UPDATE;
  IF NOT FOUND OR p_payment_id !~ '^[0-9]{1,24}$' OR
-    p_mode NOT IN ('pix','card','pro') OR a.payment_mode<>p_mode OR
-    a.merchant_user_id IS NULL OR a.provider_environment IS NULL THEN RETURN false; END IF;
+    p_mode NOT IN ('pix','card','pro') OR a.payment_mode<>p_mode
+    OR a.merchant_user_id IS DISTINCT FROM j.merchant_id
+    OR a.provider_environment IS DISTINCT FROM j.environment THEN RETURN false; END IF;
  IF p_mode='pro' AND a.preference_id IS NULL THEN RETURN false; END IF;
  IF p_mode IN ('pix','card') AND a.creation_started_at IS NULL THEN RETURN false; END IF;
  IF (p_mode='pix' AND a.pix_payment_id IS NOT NULL AND a.pix_payment_id<>p_payment_id)
     OR (p_mode='card' AND a.card_payment_id IS NOT NULL AND a.card_payment_id<>p_payment_id)
  THEN RETURN false; END IF;
  INSERT INTO public.storefront_mp_verified_links(
-   environment,merchant_id,payment_id,store_id,order_id,mode
- ) VALUES(a.provider_environment,a.merchant_user_id,p_payment_id,p_store_id,p_order_id,p_mode)
+   environment,merchant_id,payment_id,store_id,order_id,mode)
+ VALUES(j.environment,j.merchant_id,p_payment_id,p_store_id,p_order_id,p_mode)
  ON CONFLICT DO NOTHING;
- SELECT * INTO existing FROM public.storefront_mp_verified_links
- WHERE environment=a.provider_environment AND merchant_id=a.merchant_user_id
+ SELECT * INTO linked FROM public.storefront_mp_verified_links
+ WHERE environment=j.environment AND merchant_id=j.merchant_id
    AND payment_id=p_payment_id;
- RETURN found AND existing.store_id=p_store_id AND existing.order_id=p_order_id
-   AND existing.mode=p_mode;
+ RETURN found AND linked.store_id=p_store_id AND linked.order_id=p_order_id
+   AND linked.mode=p_mode;
 END $$;
-REVOKE ALL ON FUNCTION public.storefront_mp_bind_payment(uuid,uuid,text,text) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.storefront_mp_bind_payment(uuid,uuid,text,text) TO service_role;
+REVOKE ALL ON FUNCTION public.storefront_mp_bind_payment(bigint,uuid,uuid,uuid,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_bind_payment(bigint,uuid,uuid,uuid,text,text) TO service_role;
 
 -- Before approval: reconcile existing rows without account snapshot manually.
 -- Do not automatically backfill historic attempts from a newer OAuth connection.
