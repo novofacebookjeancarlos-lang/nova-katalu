@@ -174,7 +174,7 @@ async function ready() {
       await page.getByRole("heading",{name:"Integrações e configuração"}).waitFor();
       await page.getByRole("button",{name:"Armazenamento",exact:true}).click();
       await page.getByRole("button",{name:"Consultar R2"}).click();
-      await page.getByText(/Todas as páginas desse prefixo/).waitFor();
+      await page.getByText(/Inventário concluído\./).waitFor();
       await page.getByRole("button",{name:"Backup e exportação",exact:true}).click();
       await page.getByRole("button",{name:"Exportar diagnóstico JSON"}).waitFor();
       await navigate("Financeiro");
