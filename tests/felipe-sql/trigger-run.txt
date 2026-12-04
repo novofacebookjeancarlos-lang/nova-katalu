@@ -1,1 +1,3 @@
 Felipe M05: reconstruct 104 historical migrations in disposable PG17; load six candidate SQL files; assert three legacy writers delegate to central inventory authority. Not production.
+
+Rerun after PL/pgSQL delimiter correction; six candidates with synthetic PostgreSQL 17 only.
