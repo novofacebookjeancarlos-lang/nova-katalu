@@ -250,14 +250,19 @@ begin
   return result_id;
 end $$;
 
--- The already published Adão commercial_save_catalog_product_cost wrapper acquires
--- an *external* reservation before it calls the legacy writer. The legacy writer
--- now reserves + commits exactly once inside the same PostgreSQL transaction.
--- Disable the obsolete second entry point until Adão replaces it with a single-
--- reservation delegate: no service-role caller may reserve twice for one product.
--- Edits and creates continue via save_catalog_product_cost -> save_catalog_product.
+-- Exactly ONE public product creation entry point: merchant editor calls
+-- save_catalog_product_cost -> save_catalog_product. That canonical writer
+-- reserves, creates, receives inventory and commits use in one transaction.
+-- Adão's competing commercial_save_catalog_product_atomic reserves BEFORE
+-- calling the same writer; leave it unreachable by API roles until Adão
+-- delegates without a second reservation. Do not weaken private usage gates.
 DO $guard$
 BEGIN
+ IF to_regprocedure('public.commercial_save_catalog_product_atomic(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,boolean)') IS NULL
+ THEN RAISE EXCEPTION 'COMMERCIAL_ATOMIC_ALTERNATIVE_MISSING'; END IF;
+ REVOKE ALL ON FUNCTION public.commercial_save_catalog_product_atomic(
+   uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,boolean)
+   FROM PUBLIC,anon,authenticated,service_role;
  IF to_regprocedure('public.commercial_save_catalog_product_cost(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)') IS NOT NULL THEN
    REVOKE ALL ON FUNCTION public.commercial_save_catalog_product_cost(
      uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)
