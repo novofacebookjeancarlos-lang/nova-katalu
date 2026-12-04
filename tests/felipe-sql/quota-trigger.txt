@@ -1,2 +1,1 @@
-PG17 synthetic quota entitlement fixture correction: paid billing charge in networkless unit database, no live account or financial settlement.
-Three-session PG17 race: checkout sale, ERP Bling old CAS, AI stale adjustment; AI fresh correction and replay.
+M08 PG17: current candidate ACL exclusion, last product slot, rollback, inventory writer races.
