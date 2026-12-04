@@ -1,6 +1,7 @@
+import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search, ShoppingBag } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import type { Catalog, Product } from "../../../../lib/catalog";
@@ -19,13 +20,12 @@ import "./classico.css";
 export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpenBag, cartCount = 0, preview }: {
   catalog: Catalog; productId?: string; onAdd?: AddProduct; onAddMany?:AddVariants; onOpenBag?: () => void; cartCount?: number; preview?: boolean;
 }) {
-  const navigate = useNavigate();
   const [demoNotice, setDemoNotice] = useState("");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
   const [allProducts, setAllProducts] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<string>();
   const { slug, theme } = catalog;
+  const [category, setCategory] = useStorefrontCategory(slug, preview);
   const paletteStyle = storefrontPaletteStyle(theme.palette);
   const model = resolveStorefront(catalog, query, category);
   const { settings, purchase, results, products, categories } = model;
@@ -43,11 +43,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     setCategory(name);
     setQuery("");
     setPreviewProduct(undefined);
-    if (productId && !preview) {
-      void navigate({ to: "/loja/$slug", params: { slug }, hash: "produtos" });
-    } else {
-      requestAnimationFrame(scrollToProducts);
-    }
+    if (preview) requestAnimationFrame(scrollToProducts);
   }
   const grid = (items: Product[]) => <div className="catalog-product-grid">{items.map(product =>
     <ClassicProductCard key={product.id} product={product} slug={slug} preview={preview} open={() => setPreviewProduct(product.id)}

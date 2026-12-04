@@ -1,3 +1,4 @@
+import { login, signup } from "./auth-links";
 import {motion,useReducedMotion} from "motion/react";
 import { ArrowUpRight, ClipboardList } from "lucide-react";
 import { ScrollProgress } from "../../ui/vitrina/motion/progress";
@@ -14,7 +15,6 @@ import "./landing.css";
 import "./experience.css";
 import "./motion.css";
 
-const signup = "/acesso?modo=cadastro";
 const navigation = [
   { id: "recursos", label: "Plataforma" }, { id: "demos", label: "Lojas demo" },
   { id: "como-funciona", label: "Como funciona" }, { id: "planos", label: "Planos" },
@@ -33,7 +33,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
         {navigation.map(item => <a key={item.id} href={`#${item.id}`} onClick={() => setOpen(false)}>{item.label}</a>)}
       </nav>
       <div className="kl-nav-actions">
-        <a className="kl-login" href="/acesso">Entrar</a>
+        <a className="kl-login" href={login}>Entrar</a>
         <a className="kl-button kl-button-dark" href={signup}>Criar conta <ArrowRight size={16} aria-hidden="true" /></a>
         <button ref={toggle} className="kl-menu" type="button" aria-label="Menu" aria-controls="landing-navigation"
           aria-expanded={open} onClick={() => setOpen(!open)}><Menu aria-hidden="true" size={22} /></button>
@@ -118,7 +118,7 @@ export function Landing() {
       <BrandLink className="kl-brand" />
       <nav aria-label="Informações">
         <a href="#recursos">Plataforma</a><a href="#demos">Lojas demo</a><a href="#perguntas">Dúvidas</a>
-        <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/acesso">Entrar</a>
+        <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href={login}>Entrar</a>
       </nav>
       <small>{brand.description}</small>
     </footer>

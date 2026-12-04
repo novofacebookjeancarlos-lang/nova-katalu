@@ -2,7 +2,8 @@
 - https://kataluu.com.br/ — site comercial.
 - https://app.kataluu.com.br/ — painel. Áreas internas usam ?secao=...; acesso, conta, onboarding e assinatura usam ?area=acesso, conta, onboarding e checkout no mesmo host.
 - https://control.kataluu.com.br/ — super admin; autenticação exclusiva nesse host, ?area=acesso.
-- https://<slug>.kataluu.com.br/ — vitrine, /produto/<id> permitido. Demos preservadas.
+- https://<slug>.kataluu.com.br/ e o hostname próprio verificado usam a raiz para a home, `/categoria/<categoria>` e `/produto/<id>`. URLs antigas da própria vitrine redirecionam para o endereço curto. Demos preservadas.
+- Páginas legais seguem disponíveis em `/termos`, `/privacidade` e `/cookies`.
 - APIs, mídia e webhooks mantêm os caminhos técnicos. Não compartilhar cookies/tokens entre subdomínios de lojistas. O domínio anual não participa.
 ## Ativação segura
 Raízes app e control e suas reescritas funcionam independentemente do flag. Rotas antigas do domínio comercial permanecem disponíveis até a variável GitHub Actions KATALU_CANONICAL_HOSTS=true (build VITE_KATALU_CANONICAL_HOSTS). Após ativação, redirecionamentos 302 no servidor e reescritas do router. O rollout usa 302 sem cache para reversão.

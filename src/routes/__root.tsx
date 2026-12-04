@@ -9,10 +9,12 @@ import settings from "../styles/remote-reference-settings.css?url";
 import identity from "../styles/brand.css?url";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { BrandLink } from "../components/brand-link";
+import { storefrontHostContext } from "../features/storefront/shared/host-context";
 import { brand } from "../lib/brand";
 
 export const Route = createRootRoute({
   head: () => ({ meta: [
+    { name: "katalu-storefront", content: storefrontHostContext()?.slug },
     { charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" },
     { title: brand.name }, { name: "description", content: brand.description },
     { name: "application-name", content: brand.name },

@@ -1,6 +1,6 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import { mediaStore } from "../../lib/r2.server.ts";
-import { resolveHost, storeAddress } from "../../lib/host-routing.ts";
+import { canonicalPageUrl, resolveHost, storeAddress, storefrontPageUrl } from "../../lib/host-routing.ts";
 import {domainConfig,cloudflareDomains,verificationDetails} from "./cloudflare-domain.server.ts";
 import {checkCustomDns,routeRecord,domainPathAllowed, type DomainRoute } from "./domain-dns.ts";
 const key=(host:string)=>"vitrina-domain-route/"+host+".json";
@@ -50,7 +50,7 @@ async function validBody(request:Request,record:DomainRoute){
  }catch{return false;}
 }
 /** No Supabase access on hostname resolution. R2 is the materialized routing cache. */
-export async function customDomainResponse(request:Request,base:string){
+export async function resolveCustomDomainRequest(request:Request,base:string){
  if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true")return;
  const url=new URL(request.url),host=url.hostname.toLowerCase();
  if(resolveHost(host,base).kind!=="preview")return;
@@ -64,11 +64,18 @@ export async function customDomainResponse(request:Request,base:string){
     if(request.method!=="GET"&&request.method!=="HEAD")return deny(403);
     return redirect(storeAddress(record.slug,base));
   }
-  if(url.pathname==="/"&&(request.method==="GET"||request.method==="HEAD"))
-    return redirect("https://"+host+"/loja/"+record.slug);
-  if(request.headers.has("authorization")||!domainPathAllowed(url,record,request.method))return deny(403);
+  const storefront = { host, slug: record.slug };
+  if (request.headers.has("authorization")) return deny(403);
+  if (request.method === "GET" || request.method === "HEAD") {
+    const page = storefrontPageUrl(url, record.slug);
+    if (page) return storefront;
+    if (domainPathAllowed(url, record, request.method) && url.pathname.startsWith("/loja/")) {
+      const target = canonicalPageUrl(url, base, false, storefront);
+      if (target) return redirect(target.href);
+    }
+  }
+  if (!domainPathAllowed(url, record, request.method)) return deny(403);
   if(request.method==="POST"&&!(await validBody(request,record)))return deny(403);
-  // Only public storefront routes are delegated; no admin, auth, webhook or billing endpoints.
   return undefined;
  }catch{return deny(503);}
 }
