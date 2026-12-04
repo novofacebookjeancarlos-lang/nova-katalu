@@ -45,6 +45,6 @@ jobs:
           npm run check
           npm test
           npm run build
-      - name: Integrated Eva PG17: canonical history, finance, quota and stock contracts
+      - name: 'Integrated Eva PG17 - canonical history, finance, quota and stock contracts'
         working-directory: integrated
         run: bash scripts/fundacao/pg-integrated.sh
