@@ -1,6 +1,6 @@
 import { adminDb } from "../../lib/asaas.server.ts";
 import { seal, unseal, type CommerceProvider } from "./oauth-crypto.server.ts";
-import { refreshProviderTokens, providerEnvironment } from "./oauth-providers.server.ts";
+import { refreshProviderTokens, providerEnvironment, validMerchantPublicKey } from "./oauth-providers.server.ts";
 
 /**
  * Server-only credential broker. Never expose an access token to the browser.
@@ -43,6 +43,7 @@ export async function getMerchantProviderToken(
       encrypted_refresh: seal(tokens.refresh_token, storeId, provider),
       expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
       refresh_started_at: null,
+      ...(provider==="mercadopago"&&validMerchantPublicKey(tokens.public_key)?{provider_public_key:validMerchantPublicKey(tokens.public_key)}:{}),
     }).eq("store_id", storeId).eq("provider", provider)
       .eq("encrypted_refresh", current.encrypted_refresh)
       .not("refresh_started_at", "is", null)
