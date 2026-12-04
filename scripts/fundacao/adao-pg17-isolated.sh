@@ -35,6 +35,75 @@ db --single-transaction --file=- < "$roberto/docs/fundacao/roberto/billing-quote
 db -At -c "SELECT attnotnull AND attgenerated='' FROM pg_attribute WHERE attrelid='commercial_private.financial_observations'::regclass AND attname='source_job_id'" | grep -qx t
 db -At -c "SELECT count(*) FROM pg_constraint WHERE conrelid='commercial_private.financial_observations'::regclass AND conname IN ('commercial_projection_source_job_fk','commercial_projection_source_job_unique')" | grep -qx 2
 db -At -c "SELECT public.billing_commercial_release_marker()" | grep -qx 'roberto-adao-atomic-v3'
+# PostgreSQL 17 catalog checks: column type, nullability, valid constraints, source
+# guard, sole writer, financial identity, and eight-argument transition contract.
+db <<'SQL'
+DO $verify$
+DECLARE source_att smallint; referenced_att smallint; source_type oid;
+ source_notnull boolean; source_generated text; source_identity text; source_default boolean;
+ guard_body text;
+BEGIN
+ SELECT attnum,atttypid,attnotnull,attgenerated,attidentity,atthasdef
+ INTO source_att,source_type,source_notnull,source_generated,source_identity,source_default
+ FROM pg_attribute WHERE attrelid='commercial_private.financial_observations'::regclass
+   AND attname='source_job_id' AND NOT attisdropped;
+ IF source_att IS NULL OR source_type<>'pg_catalog.int8'::regtype OR NOT source_notnull
+    OR source_generated<>'' OR source_identity<>'' OR source_default
+ THEN RAISE EXCEPTION 'SOURCE_JOB_COLUMN_INVALID';END IF;
+ SELECT attnum INTO referenced_att FROM pg_attribute
+ WHERE attrelid='billing_private.observations'::regclass AND attname='job_id' AND NOT attisdropped;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint c
+   WHERE c.conrelid='commercial_private.financial_observations'::regclass
+    AND c.conname='commercial_projection_source_job_fk' AND c.contype='f' AND c.convalidated
+    AND c.confrelid='billing_private.observations'::regclass
+    AND c.conkey=ARRAY[source_att]::smallint[] AND c.confkey=ARRAY[referenced_att]::smallint[])
+ THEN RAISE EXCEPTION 'SOURCE_JOB_FK_INVALID';END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint c JOIN pg_index i ON i.indexrelid=c.conindid
+   WHERE c.conrelid='commercial_private.financial_observations'::regclass
+    AND c.conname='commercial_projection_source_job_unique' AND c.contype='u' AND c.convalidated
+    AND c.conkey=ARRAY[source_att]::smallint[] AND i.indisunique AND i.indisvalid AND i.indisready)
+ THEN RAISE EXCEPTION 'SOURCE_JOB_UNIQUENESS_INVALID';END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_trigger t
+   WHERE t.tgrelid='commercial_private.financial_observations'::regclass
+    AND t.tgname='commercial_projection_source_guard' AND t.tgenabled IN ('O','A')
+    AND t.tgfoid='commercial_private.check_projection_source()'::regprocedure)
+ THEN RAISE EXCEPTION 'SOURCE_PROVENANCE_GUARD_MISSING';END IF;
+ guard_body:=pg_get_functiondef('commercial_private.check_projection_source()'::regprocedure);
+ IF position('f.job_id=NEW.source_job_id' IN guard_body)=0
+    OR position('f.observation_sequence=NEW.provider_revision' IN guard_body)=0
+    OR position('j.account_id::text=c.account_id' IN guard_body)=0
+    OR position('f.payment_id=c.charge_id' IN guard_body)=0
+    OR position('ch.entitlement_id=s.id' IN guard_body)=0
+    OR position('COMMERCIAL_PROJECTION_SOURCE_INVALID' IN guard_body)=0
+ THEN RAISE EXCEPTION 'SOURCE_FINANCIAL_IDENTITY_GUARD_INVALID';END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_trigger t
+   WHERE t.tgrelid='billing_private.observations'::regclass
+    AND t.tgname='roberto_project_commercial_observation' AND t.tgenabled IN ('O','A')
+    AND t.tgfoid='billing_private.project_commercial_observation()'::regprocedure)
+ THEN RAISE EXCEPTION 'ROBERTO_SOURCE_TRIGGER_MISSING';END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='billing_private' AND p.proname='project_commercial_observation'
+    AND pg_get_functiondef(p.oid) ~* 'INSERT[[:space:]]+INTO[[:space:]]+commercial_private[.]financial_observations')
+ OR EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE p.prokind='f'
+    AND pg_get_functiondef(p.oid) ~* 'INSERT[[:space:]]+INTO[[:space:]]+commercial_private[.]financial_observations'
+    AND NOT (n.nspname='billing_private' AND p.proname='project_commercial_observation'))
+ THEN RAISE EXCEPTION 'COMPETING_FINANCIAL_PROJECTION_WRITER';END IF;
+ IF has_table_privilege('service_role','commercial_private.financial_observations','INSERT')
+    OR has_table_privilege('service_role','commercial_private.financial_observations','UPDATE')
+    OR has_table_privilege('service_role','commercial_private.financial_observations','DELETE')
+    OR has_table_privilege('authenticated','commercial_private.financial_observations','INSERT')
+    OR has_table_privilege('anon','commercial_private.financial_observations','INSERT')
+ THEN RAISE EXCEPTION 'UNAUTHORIZED_FINANCIAL_WRITER';END IF;
+ IF to_regprocedure('public.commercial_transition_operation(uuid,uuid,text,text,uuid,text,text,text)') IS NULL
+    OR has_function_privilege('service_role',
+      'public.commercial_transition_operation(uuid,uuid,text,text,uuid,text,text,text)','EXECUTE')
+ THEN RAISE EXCEPTION 'COMMERCIAL_TRANSITION_AUTHORITY_INVALID';END IF;
+ IF to_regprocedure('public.commercial_save_catalog_product_atomic(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,boolean)') IS NOT NULL
+ THEN RAISE EXCEPTION 'DUPLICATE_PRODUCT_ORCHESTRATOR';END IF;
+END $verify$;
+SQL
+echo 'PostgreSQL 17 catalog provenance, single finance writer and sole product ingress: PASS'
 echo 'Adão and latest Roberto SQL source provenance compilation: PASS'
 # Create synthetic owned stores and owner; invoices remain unpaid by design.
 db < "$controller/scripts/fundacao/pg-fixture.sql"
