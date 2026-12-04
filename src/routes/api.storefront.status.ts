@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
+import { transparentPixEnabled } from "../features/storefront-checkout/mercadopago.server";
 import { checkoutAvailability } from "../features/storefront-checkout/availability.server";
 export const Route=createFileRoute("/api/storefront/status")({
  server:{handlers:{GET:async({request})=>{
@@ -12,7 +13,7 @@ export const Route=createFileRoute("/api/storefront/status")({
    const {data:store,error}=await db.from("stores").select("id,published,sales_mode,suspended_at").eq("slug",slug).maybeSingle();
    if(error||!store)return off();
    const {enabled,deliveryReady}=await checkoutAvailability(db,store);
-   return Response.json({enabled,deliveryReady},{headers});
+   return Response.json({enabled,deliveryReady,pixEnabled:enabled&&transparentPixEnabled()},{headers});
   }catch{return off();}
  }}},
 });
