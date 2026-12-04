@@ -15,6 +15,11 @@ for i in $(seq 1 60); do docker exec "$container" pg_isready -U postgres -d eva_
 db(){ docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d "$1" "${@:2}"; }
 db eva_fixture -c 'SELECT current_setting('"'server_version_num'"')::int BETWEEN 170000 AND 179999' -At | grep -qx t
 db eva_fixture < "$harness/pg-bootstrap.sql"
+# Reproduce only the hosted postgres role's observed default ACL for public TABLES,
+# in this disposable DB. No production grant changes.
+db eva_fixture -c 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role'
+db eva_fixture -c "select pg_get_userbyid(defaclrole),defaclacl::text from pg_default_acl where defaclnamespace='public'::regnamespace and defaclobjtype='r'"
+
 db eva_fixture -At -c 'SELECT id FROM eva_isolated.marker' | grep -qx synthetic-only
 node "$harness/ledger.mjs" "$target" "$harness/../../docs/fundacao/eva/canonical-ledger.json" order > "$work/order"
 while IFS= read -r f; do
@@ -29,6 +34,9 @@ diff -u "$harness/../../docs/fundacao/eva/official-schema-objects-02.tsv" "$work
 echo 'Official versus reconstructed object fingerprints (first 80 changed rows):'
 sed -n '/^[+-][a-z]/p' "$work/official.diff" | sed -n '1,80p'
 db eva_fixture < "$harness/pg-fixture.sql"
+db eva_fixture -At -F '|' -c "select table_name,grantee,privilege_type,count(*) from information_schema.column_privileges where table_schema='public' and table_name in ('addon_catalog','ai_config','billing_charges','orders','products','store_members') and grantee in ('anon','authenticated','service_role') group by 1,2,3 order by 1,2,3" > "$work/acl"
+node --input-type=module -e 'import fs from "node:fs";let o=JSON.parse(fs.readFileSync(process.argv[1])).rows.map(x=>[x.table_name,x.grantee,x.privilege_type,x.count].join("|")).sort();let a=fs.readFileSync(process.argv[2],"utf8").trim().split("\n").sort();let e=new Set(o),n=new Set(a);console.log(JSON.stringify({missing:o.filter(x=>!n.has(x)),additional:a.filter(x=>!e.has(x))}));if(o.join("\n")!==a.join("\n"))process.exitCode=1' "$harness/../../docs/fundacao/eva/official-acl-03.json" "$work/acl" || acl_diff=1
+
 db eva_fixture -At < "$harness/pg-negative.sql" > "$work/negative"
 grep 'revoked_session_admin_allowed=' "$work/negative"
 grep -q 'revoked_session_admin_allowed=false' "$work/negative" || revocation_risk=1
@@ -50,6 +58,15 @@ sha256sum "$work/fixture.dump" > "$work/checksum"
 sha256sum -c "$work/checksum" >/dev/null
 docker exec "$container" createdb -U postgres eva_restore
 docker exec -i "$container" pg_restore -U postgres --exit-on-error -d eva_restore < "$work/fixture.dump"
+for database in eva_fixture eva_restore; do
+  db "$database" -At -F '|' -c "select pg_get_constraintdef(oid),pg_get_expr(conbin,conrelid),convalidated from pg_constraint where conname='store_custom_domains_hostname_check' and connamespace='public'::regnamespace"
+  db "$database" -At -F '|' -c "select a.atttypid::regtype,coll.collname,coll.collprovider from pg_attribute a join pg_collation coll on coll.oid=a.attcollation where a.attrelid='public.store_custom_domains'::regclass and a.attname='hostname'"
+  db "$database" -At -F '|' -c "select pg_describe_object(d.refclassid,d.refobjid,d.refobjsubid),d.deptype from pg_depend d join pg_constraint c on c.oid=d.objid where d.classid='pg_constraint'::regclass and c.conname='store_custom_domains_hostname_check' order by 1,2"
+  db "$database" -At -F '|' -c "select pg_get_expr(conbin,conrelid) from pg_constraint where conname='store_custom_domains_hostname_check'" > "$work/$database.expr"
+  expr="$(cat "$work/$database.expr")"
+  db "$database" -At -F '|' -c "select hostname,($expr) from (values ('www.example.com'),('loja.example.com'),('www.a-b.com.br'),('www.Example.com'),('example.com'),('www.-example.com'),('www.example.com.'),('www.a'),('www.a..b'),('www.'||repeat('a',250))) t(hostname) order by hostname" > "$work/$database.hostcases"
+done
+if cmp -s "$work/eva_fixture.hostcases" "$work/eva_restore.hostcases"; then echo 'Hostname CHECK tested cases identical'; else echo 'Hostname CHECK semantic test FAIL'; restore_schema=1; fi
 db eva_restore -At -F '|' < "$harness/schema-fingerprint.sql" > "$work/schema.after"
 db eva_restore -At -F '|' < "$harness/schema-object-fingerprint.sql" > "$work/objects.after"
 if cmp -s "$work/schema.predump" "$work/schema.after" && cmp -s "$work/objects.predump" "$work/objects.after"; then
@@ -67,6 +84,10 @@ if cmp -s "$work/eva_fixture.data" "$work/eva_restore.data"; then echo 'Syntheti
 node "$harness/object-restore.mjs" || restore_objects=1
 if db eva_restore --single-transaction --file=- < "$harness/../../docs/fundacao/eva/proposed-control-session-media.sql" && db eva_restore < "$harness/pg-proposed-security.sql"; then
   echo 'Candidate session and Storage negative tests: PASS'
+  db eva_restore < "$harness/pg-totp-fixture.sql"
+  db eva_restore --single-transaction --file=- < "$harness/../../docs/fundacao/eva/proposed-control-totp-phase2.sql"
+  db eva_restore < "$harness/pg-totp-negative.sql"
+  echo "TOTP phase 2 negative tests: PASS"
 else
   echo 'Candidate session and Storage negative tests: FAIL'; candidate_failed=1
 fi
