@@ -1,0 +1,58 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { asaas, settle, type AsaasEnvironment, type Charge } from "../../lib/asaas.server";
+import { sendUpgradeEmails } from "./upgrade-email.server";
+import { refreshDomainRoutes } from "../custom-domain/domain-routing.server";
+import { reconcileAITopups } from "../merchant-ai/topups.server.ts";
+
+const PAGE = 200;
+const MAX_SUBSCRIPTIONS = 10000;
+const MAX_PAYMENTS_PER_SUBSCRIPTION = 10000;
+
+async function reconcileContract(provider: string) {
+  let offset=0, more=true, failures=0;
+  while(more && offset<MAX_PAYMENTS_PER_SUBSCRIPTION) {
+    const observedAt=new Date().toISOString();
+    const page=await asaas<{data:Charge[];hasMore:boolean}>(`/subscriptions/${encodeURIComponent(provider)}/payments?limit=100&offset=${offset}`);
+    if(!Array.isArray(page.data)||page.data.length>100||typeof page.hasMore!=="boolean"||(page.hasMore&&!page.data.length))
+      throw Error("Paginação inconsistente no Asaas.");
+    for(const charge of page.data) {
+      try {
+        if(charge.subscription!==provider) throw Error("Assinatura divergente.");
+        await settle(`reconcile:${charge.id}:${charge.deleted===true?"DELETED":charge.status}`,charge,observedAt);
+      } catch { failures++; }
+    }
+    offset+=page.data.length;
+    more=page.hasMore;
+  }
+  return failures+(more?1:0);
+}
+
+/** Compatibility only, before durable account binding. Never selected after cutover. */
+export async function reconcileLegacyBilling(db: SupabaseClient, environment: AsaasEnvironment, failures: number, maintenance: boolean) {
+  let checked=0;
+    failures+=await reconcileAITopups(db,environment).catch(()=>1);
+    for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
+      const { data, error } = await db.from("subscriptions").select("provider_id")
+        .eq("provider_environment",environment).is("cancellation_confirmed_at",null).not("provider_id", "is", null).order("id").range(from, from + PAGE - 1);
+      if (error || !data) return Response.json({
+        checked, failures: failures + 1, error: "Leitura de assinaturas incompleta.",
+      }, { status: 503, headers: { "Cache-Control": "no-store" } });
+      for (const row of data) {
+        checked++;
+        failures+=await reconcileContract(row.provider_id).catch(()=>1);
+      }
+      if (data.length < PAGE) {
+        // Periodic repair of projections and email must not precede the financial reconciliation.
+        const results=maintenance?await Promise.allSettled([refreshDomainRoutes(db),sendUpgradeEmails(db,environment)]):[];
+        failures+=results.reduce((sum,result)=>sum+(result.status==="fulfilled"?result.value:1),0);
+        return Response.json({ checked, failures }, {
+          status: failures ? 503 : 200, headers: { "Cache-Control": "no-store" },
+        });
+      }
+    }
+    // Nunca afirmar sucesso enquanto existir a possibilidade de páginas omitidas.
+    return Response.json({ checked, failures: failures + 1, error: "Limite operacional atingido." }, {
+      status: 503, headers: { "Cache-Control": "no-store" },
+    });
+
+}

@@ -1,3 +1,4 @@
+import { billingControls } from "./billing-durable-policy.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas } from "../../lib/asaas.server.ts";
 import { normalizeDocument, validBillingIdentity, type BillingIdentity } from "./billing-document.ts";
@@ -21,13 +22,15 @@ async function saveCustomer(db: SupabaseClient, storeId: string, customerId: str
     .update({ customer_ref: customerId, customer_creating_since: null })
     .eq("store_id", storeId).eq("kind","plan").is("customer_ref", null)
     .select("store_id").maybeSingle();
-  if (error || !data) throw new Error("Não foi possível vincular o pagador.");
+  if (error) throw new Error("Não foi possível vincular o pagador.");
+  if (!data) {
+    const current=await db.from("subscriptions").select("customer_ref").eq("store_id",storeId).eq("kind","plan").single();
+    if(current.error||current.data?.customer_ref!==customerId)throw Error("Não foi possível vincular o pagador.");
+  }
 }
 
-export async function getOrCreateAsaasCustomer(
-  db: SupabaseClient, storeId: string, identity: BillingIdentity,
-): Promise<string> {
-  if (!validBillingIdentity(identity)) throw new Error("Dados de faturamento inválidos.");
+/** Recovery never reserves a new POST. An incomplete page is not proof of absence. */
+export async function recoverAsaasCustomer(db:SupabaseClient,storeId:string):Promise<string|null> {
   const { data: subscription, error } = await db.from("subscriptions")
     .select("customer_ref").eq("store_id", storeId).eq("kind","plan").single();
   if (error) throw error;
@@ -43,8 +46,9 @@ export async function getOrCreateAsaasCustomer(
   const existing = await asaas<CustomerList>(
     `/customers?externalReference=${encodeURIComponent(storeId)}&limit=100`,
   );
+  if(!Array.isArray(existing.data)||existing.hasMore!==false)throw Error("Busca de pagador inconclusiva.");
   const matching = existing.data.filter(item => item.externalReference === storeId);
-  if (matching.length > 1 || existing.hasMore) {
+  if (matching.length > 1 || matching.length!==existing.data.length) {
     throw new Error("Pagadores duplicados ou paginação inconclusiva: conciliação necessária.");
   }
   if (matching.length === 1) {
@@ -52,7 +56,14 @@ export async function getOrCreateAsaasCustomer(
     await saveCustomer(db, storeId, customerId);
     return customerId;
   }
+  return null;
+}
 
+export async function getOrCreateAsaasCustomer(db:SupabaseClient,storeId:string,identity:BillingIdentity):Promise<string>{
+  if (!validBillingIdentity(identity)) throw new Error("Dados de faturamento inválidos.");
+  const recovered=await recoverAsaasCustomer(db,storeId);
+  if(recovered)return recovered;
+  if(!billingControls().newContracts)throw Error("Novas contratações temporariamente indisponíveis.");
   const { data: claim, error: claimError } = await db.from("subscriptions")
     .update({ customer_creating_since: new Date().toISOString() })
     .eq("store_id", storeId).eq("kind","plan").is("customer_ref", null)

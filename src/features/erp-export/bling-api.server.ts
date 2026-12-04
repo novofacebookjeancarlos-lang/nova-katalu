@@ -3,6 +3,7 @@ import {blingReturnUrl,type BlingReturn} from "./bling-return";
 import {adminDb} from "../../lib/asaas.server";
 import {seal,unsealBling,randomState,stateDigest} from "../commerce/oauth-crypto.server";
 import {blingEnabled,callbackUrl,blingAuthorize,blingToken,blingProducts,BlingTokenError} from "./bling-provider";
+import {merchantErpSession} from "./merchant-session.server";
 type Db=ReturnType<typeof adminDb>;
 const reply=(status:number,data:object,headers:Record<string,string>={})=>Response.json(data,{status,headers:{"Cache-Control":"private,no-store","Referrer-Policy":"no-referrer",...headers}});
 const cookie=(value:string,age:number)=>"__Host-katalu-bling="+value+"; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age="+age;
@@ -90,12 +91,10 @@ export async function accessToken(db:Db,shop:string){
 export async function blingAccount(request:Request){
  try{
   const url=new URL(request.url);if(url.hostname!=="app.kataluu.com.br")return reply(403,{message:"Abra o painel oficial."});
-  const bearer=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];if(!bearer)return reply(401,{message:"Entre na conta."});
-  const db=adminDb();const {data:auth,error}=await db.auth.getUser(bearer);
-  if(error||!auth.user?.email_confirmed_at)return reply(401,{message:"Entre na conta."});
-  const {data:store,error:shopError}=await db.from("stores").select("id").eq("owner_id",auth.user.id).maybeSingle();
-  if(shopError||!store)return reply(403,{message:"Loja indisponível."});
-  const shop=store.id,actor=auth.user.id,allowed=blingEnabled()&&await rpc(db,"bling_access",{shop,actor})===true;
+  const session=await merchantErpSession(request);
+  if(!session.ok)return reply(session.status,{message:session.message});
+  const {db,shop,actor}=session;
+  const allowed=blingEnabled()&&await rpc(db,"bling_access",{shop,actor})===true;
   const state=async()=>{const {data,error}=await db.from("bling_connections").select("state,updated_at,refresh_started_at").eq("store_id",shop).maybeSingle();if(error)throw error;return reply(200,{allowed,retryAt:allowed?await oauthBackoff(db):undefined,connection:data?.refresh_started_at?"reconnect":data?.state??"disconnected"});};
 
   const syncAvailable=process.env.KATALU_BLING_SYNC_ENABLED==="true";

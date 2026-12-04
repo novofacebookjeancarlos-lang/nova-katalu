@@ -1,3 +1,4 @@
+import { PreviewImage } from "../../../../features/security-foundation/private-preview";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import { quantityDraft,quantityValue } from "../../../../lib/numeric-input";
@@ -102,7 +103,7 @@ function RetailDetail({ product, pricing, demo, onAdd, onAddMany, phone, footer,
   return <article className="fit-detail">
     <div className={"fit-gallery" + (photos.length < 2 ? " single" : "")}>
       <Photo src={active} alt={product.name} eager>{active&&<ProductPhotoZoom photos={photos} active={active} name={product.name} onSelect={setPhoto}/>}</Photo>
-      {photos.length > 1 && <div className="fit-thumbs" aria-label="Fotos do produto">{photos.map((url, index) => <motion.button whileTap={reduce?undefined:{scale:.94}} type="button" key={url} onClick={() => setPhoto(url)} aria-label={"Foto " + (index + 1)} aria-pressed={active === url}><img src={url} alt="" /></motion.button>)}</div>}
+      {photos.length > 1 && <div className="fit-thumbs" aria-label="Fotos do produto">{photos.map((url, index) => <motion.button whileTap={reduce?undefined:{scale:.94}} type="button" key={url} onClick={() => setPhoto(url)} aria-label={"Foto " + (index + 1)} aria-pressed={active === url}><PreviewImage src={url} alt="" /></motion.button>)}</div>}
     </div>
     <div className="fit-purchase">
       <h1>{product.name}</h1>
@@ -150,7 +151,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onAdd
   function toggleFavorite(id: string) { setFavorites(old => old.includes(id) ? old.filter(x => x !== id) : [...old,id]); }
   const card = (product: Product) => <RetailCard key={product.id} product={product} pricing={pricing} demo={demo} phone={phone} onAdd={canAdd}
     slug={slug} preview={preview} open={() => setPreviewProduct(product.id)} favorite={favorites.includes(product.id)} toggleFavorite={() => toggleFavorite(product.id)} />;
-  const logo = <>{theme.logo ? <img src={theme.logo} alt={theme.name}/> : <><span className="fit-logo-name">{theme.name}</span>{demo && <small>SUPLEMENTOS</small>}</>}</>;
+  const logo = <>{theme.logo ? <PreviewImage src={theme.logo} alt={theme.name}/> : <><span className="fit-logo-name">{theme.name}</span>{demo && <small>SUPLEMENTOS</small>}</>}</>;
   return <section className="fit-store" data-storefront-palette={paletteStyle ? "" : undefined} style={{...paletteStyle,"--fit-columns":model.columns} as CSSProperties}>
     {!preview && !currentId && <h1 className="sr-only">{theme.name}</h1>}
     {settings?.announcement && <p className="fit-announcement">{settings.announcement}</p>}
@@ -167,7 +168,7 @@ export function SupplementStorefront({ catalog, productId, preview, onAdd, onAdd
       <button type="button" className="fit-all" aria-pressed={!category && !onlyFavorites} onClick={() => {setCategory("");setOnlyFavorites(false);}}><Menu size={23}/> CATEGORIAS</button>
       {model.categories.map(name => <button type="button" key={name} aria-pressed={category===name} onClick={() => {setCategory(name);setOnlyFavorites(false);}}>{name}</button>)}
     </div></nav>}
-    {!currentId && !browsing && sectionEnabled("banner") && (Array.isArray(theme.banners) && getBanners(theme).length > 0 ? <BannerCarousel urls={getBanners(theme)} title={theme.headline || theme.name} /> : theme.banner ? <div className="fit-banner"><img src={theme.banner} alt={theme.headline || theme.name} fetchPriority="high"/></div> : <div className="fit-banner-fallback"><h2>{theme.headline || theme.name}</h2></div>)}
+    {!currentId && !browsing && sectionEnabled("banner") && (Array.isArray(theme.banners) && getBanners(theme).length > 0 ? <BannerCarousel urls={getBanners(theme)} title={theme.headline || theme.name} /> : theme.banner ? <div className="fit-banner"><PreviewImage src={theme.banner} alt={theme.headline || theme.name} fetchPriority="high"/></div> : <div className="fit-banner-fallback"><h2>{theme.headline || theme.name}</h2></div>)}
     <div className="fit-content" id="produtos">
       {currentId ? <>
         {preview ? <button type="button" className="fit-back" onClick={() => setPreviewProduct(undefined)}><ArrowLeft size={16}/> Voltar à vitrine</button> : <Link className="fit-back" to="/loja/$slug" params={{slug}}><ArrowLeft size={16}/> Voltar à vitrine</Link>}

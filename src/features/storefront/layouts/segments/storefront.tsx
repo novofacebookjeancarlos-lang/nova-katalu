@@ -1,12 +1,11 @@
-import { useStorefrontCategory } from "../../shared/category-navigation";
+import { PreviewImage } from "../../../../features/security-foundation/private-preview";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, Heart, Menu, Search, ShoppingBag } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { readableAccent, type Catalog, type Product } from "../../../../lib/catalog";
 import { typePair } from "../../config/identity";
-import { resolveStorefront } from "../../config/resolve";
 import { BrandIcon } from "../../shared/store-footer";
 import { whatsappContact } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
@@ -15,6 +14,7 @@ import "./segments.css";
 import { FashionCollections } from "./fashion-collections";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import { getBanners } from "../../config/banners";
+import { useSegmentNavigation } from "./use-segment-navigation";
 type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onAddMany?:AddVariants;onOpenBag?:()=>void;cartCount?:number;preview?:boolean};
 const presets:Record<Segment,{search:string;title:string;categoryTitle:string}> = {
   geral:{search:"O que você está procurando?",title:"Escolhas para você",categoryTitle:"Compre por departamento"},
@@ -23,18 +23,12 @@ const presets:Record<Segment,{search:string;title:string;categoryTitle:string}> 
   rituais:{search:"Qual produto você procura?",title:"Seus próximos favoritos",categoryTitle:"Encontre seu ritual"},
 };
 export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview}:Props){
-  const navigate=useNavigate();
-  const [query,setQuery]=useState("");
-  const [size,setSize]=useState("");
-  const [favorites,setFavorites]=useState<string[]>([]);
-  const [onlyFavorites,setOnlyFavorites]=useState(false);
-  const [previewProduct,setPreviewProduct]=useState<string>();
-  const [notice,setNotice]=useState("");
   const {theme,slug}=catalog;
-  const [category, setCategory] = useStorefrontCategory(slug, preview);
-  const paletteStyle = storefrontPaletteStyle(theme.palette);
-  const model=resolveStorefront(catalog,query,category);
-  const segment=(model.layoutId==="fitness"?"geral":model.layoutId) as Segment;
+  const {model,segment,currentId,query,setQuery,size,setSize,favorites,onlyFavorites,
+    setOnlyFavorites,previewProduct,setPreviewProduct,notice,setNotice,category,
+    setCategory,sizes,results,browsing,enabled,backToListing,chooseCategory,toggle}=
+    useSegmentNavigation(catalog,productId,preview);
+  const paletteStyle=storefrontPaletteStyle(theme.palette);
   const preset=presets[segment];
   const {settings}=model;
   const demo=catalog.id==="demo";
@@ -44,28 +38,20 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const phone=model.purchase.showWhatsappButton&&!preview?theme.whatsapp:undefined;
   const contact=!preview?whatsappContact(theme.whatsapp):undefined;
   const add=model.purchase.showAddButton?onAdd:undefined;
-  const currentId=preview?previewProduct:productId;
   const selected=model.products.find(p=>p.id===currentId);
-  const sizes=segment==="sneakers"?[...new Set(model.products.flatMap(p=>p.variants.filter(v=>v.stock>0).map(v=>v.label)))].filter(s=>/^\d{2}$/.test(s)).sort():[];
-  const results=model.results.filter(p=>(!onlyFavorites||favorites.includes(p.id))&&(!size||p.variants.some(v=>v.label===size&&v.stock>0)));
-  const browsing=!!query||!!category||!!size||onlyFavorites;
-  const enabled=(id:"banner"|"categories"|"products")=>!model.sectionOrder||model.sectionOrder.includes(id);
-  function backToListing(){if(preview)setPreviewProduct(undefined);else if(currentId)void navigate({to:"/loja/$slug",params:{slug}});}
-  function chooseCategory(name:string){setCategory(name);setOnlyFavorites(false);setSize("");setPreviewProduct(undefined);}
-  function toggle(id:string){setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
   const card=(product:Product)=><SegmentCard key={product.id} product={product} settings={pricing} segment={segment} demo={demo} onAdd={add} phone={phone} slug={slug} preview={preview}
     onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+product.name+"."):undefined}
     open={()=>setPreviewProduct(product.id)} favorite={favorites.includes(product.id)} toggleFavorite={()=>toggle(product.id)}/>;
-  const logo=theme.logo?<img src={theme.logo} alt={theme.name}/>:<strong>{theme.name}</strong>;
+  const logo=theme.logo?<PreviewImage src={theme.logo} alt={theme.name}/>:<strong>{theme.name}</strong>;
   const links=<>{model.categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>chooseCategory(name)}>{name}</button>)}</>;
   const search=settings?.showSearch!==false&&(!currentId||segment==="colecoes")&&<form className="seg-search" onSubmit={event=>{event.preventDefault();backToListing();}}><Search size={20}/><input type="search" aria-label="Buscar produtos" placeholder={preset.search} value={query} onChange={e=>setQuery(e.target.value)}/></form>;
   const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&(segment==="colecoes"?<FashionCollections categories={model.categories} products={model.products} onSelect={chooseCategory}/>:<section className="seg-categories" aria-label={preset.categoryTitle}>
     <h2>{preset.categoryTitle}</h2><div className="seg-category-grid">{model.categories.map(name=>{
       const src=model.products.find(p=>p.category===name&&p.photos.length)?.photos[0];
-      return <button key={name} type="button" aria-label={"Ver categoria "+name} onClick={()=>chooseCategory(name)}>{src&&<img src={src} alt="" loading="lazy"/>}<span>{name}<ArrowRight size={16}/></span></button>;
+      return <button key={name} type="button" aria-label={"Ver categoria "+name} onClick={()=>chooseCategory(name)}>{src&&<PreviewImage src={src} alt="" loading="lazy"/>}<span>{name}<ArrowRight size={16}/></span></button>;
     })}</div></section>);
   const banner=enabled("banner")&&!browsing&&<section className="seg-banner" data-store-banner>
-    {Array.isArray(theme.banners) && getBanners(theme).length ? <BannerCarousel urls={getBanners(theme)} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><img src={theme.banner} alt={theme.headline||theme.name} fetchPriority="high"/></a>:<div className="seg-banner-fallback"><h2>{theme.headline||theme.name}</h2>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
+    {Array.isArray(theme.banners) && getBanners(theme).length ? <BannerCarousel urls={getBanners(theme)} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><PreviewImage src={theme.banner} alt={theme.headline||theme.name} fetchPriority="high"/></a>:<div className="seg-banner-fallback"><h2>{theme.headline||theme.name}</h2>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
   </section>;
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
     <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||preset.title}</h2><span role="status" data-store-count>{results.length} produtos</span></div>

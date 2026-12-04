@@ -1,3 +1,4 @@
+import { PreviewImage } from "../../../../features/security-foundation/private-preview";
 import { quantityDraft,quantityValue } from "../../../../lib/numeric-input";
 import { MultiVariantPicker } from "../../shared/multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
@@ -120,7 +121,7 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
     <div className="seg-gallery">
       <Photo src={active} alt={product.name} eager>{active&&<ProductPhotoZoom photos={photos} active={active} name={product.name} onSelect={setPhoto}/>}</Photo>
       {photos.length>1 && <div className="seg-thumbs" aria-label="Fotos do produto">
-        {photos.map((src,i)=><motion.button whileTap={reduce?undefined:{scale:.94}} key={src} type="button" aria-label={"Ver foto "+(i+1)} aria-pressed={src===active} onClick={()=>setPhoto(src)}><img src={src} alt=""/></motion.button>)}
+        {photos.map((src,i)=><motion.button whileTap={reduce?undefined:{scale:.94}} key={src} type="button" aria-label={"Ver foto "+(i+1)} aria-pressed={src===active} onClick={()=>setPhoto(src)}><PreviewImage src={src} alt=""/></motion.button>)}
       </div>}
     </div>
     <section className="seg-purchase">

@@ -1,0 +1,30 @@
+/* Visual test shell: mirrors the merchant workspace without blue CTA-like tabs. */
+.commerce-harness-header {display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 15px}
+.commerce-harness-header h1 {margin:0;color:#18305a;font-size:24px;font-weight:750;letter-spacing:-.035em;line-height:1.22}
+.commerce-harness-header p {margin:6px 0 0;color:#43536b;font-size:13px;line-height:1.5}
+.commerce-harness-nav {
+  display:flex;align-items:stretch;gap:4px;flex-wrap:wrap;
+  min-height:52px;margin-bottom:26px;
+  border-bottom:1px solid #d9e1eb;
+}
+.commerce-harness-nav button {
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;min-height:48px;padding:0 17px;
+  border:0;border-radius:8px 8px 0 0;background:transparent;
+  color:#607087;font:inherit;font-size:13px;font-weight:630;
+  cursor:pointer;white-space:nowrap;
+}
+.commerce-harness-nav button:hover{background:#e9eef8;color:#264a83}
+.commerce-harness-nav button[aria-current=page]{
+  color:#17449d;background:#e7efff;font-weight:750;
+}
+.commerce-harness-nav button[aria-current=page]:after{
+  content:"";height:3px;position:absolute;bottom:-1px;left:11px;right:11px;
+  border-radius:3px 3px 0 0;background:#2e61ed;
+}
+.commerce-harness-nav button:focus-visible{outline:3px solid #2e61ed;outline-offset:2px;z-index:1}
+@media(max-width:550px){
+ .commerce-harness-header h1{font-size:22px}
+ .commerce-harness-nav{flex-wrap:nowrap;gap:0;margin-bottom:22px}
+ .commerce-harness-nav button{flex:1 1 auto;min-width:0;padding:0 8px;font-size:12px}
+}

@@ -67,23 +67,26 @@ export async function embeddedPixStatus(db:SupabaseClient,request:Request) {
     if(!payment)return json({...result,status:"preparing"});
     if(method==="card"&&!["credit_card","debit_card","prepaid_card"].includes(payment.payment_type_id??""))throw Error("Pagamento incompatível.");
     if(method==="pix"&&payment.payment_method_id!=="pix")throw Error("Pagamento incompatível.");
-    const cents=confirmMerchantPayment(payment,purchase,merchantId,mpMode());
+    confirmMerchantPayment(payment,purchase,merchantId,mpMode());
     const outcome=mapMercadoPagoPaymentStatus(payment.status);
     const id=String(payment.id);
     if(method==="card"&&!paymentId){
       const {error:saveError}=await db.from("storefront_payment_attempts").update({card_payment_id:id}).eq("order_id",order.id).eq("store_id",store.id).eq("payment_mode","card").is("card_payment_id",null);
       if(saveError)throw saveError;
     }
-    if(outcome!=="pending"){
-      const eventKey="mp:"+createHash("sha256").update([id,payment.status,payment.date_last_updated??"",String(payment.transaction_amount)].join("|")).digest("hex");
-      const {data:recorded,error:recordError}=await db.rpc("record_storefront_payment",{
-        shop:store.id,order_ref:order.id,payment_key:id,amount:cents,outcome,event_key:eventKey,
+    if(outcome!=="pending"||payment.status==="partially_refunded"){
+      // Browser polling must not bypass the durable merchant/payment proof path.
+      // The provider was read on the server; enqueue a reconciliation hint
+      // instead of settling stock or receipts directly from a public GET.
+      const deliveryHash=createHash("sha256").update([
+        "poll",store.id,merchantId,id,payment.status,payment.date_last_updated??""
+      ].join("|")).digest("hex");
+      const {error:enqueueError}=await db.rpc("storefront_mp_enqueue",{
+        p_environment:mpMode(),p_merchant_id:merchantId,p_payment_id:id,
+        p_delivery_hash:deliveryHash,
       });
-      if(recordError||typeof recorded!=="string")throw new Error("Conciliação indisponível.");
-      const {data:current,error:currentError}=await db.from("orders").select("payment_status,fulfillment_status")
-        .eq("store_id",store.id).eq("id",order.id).single();
-      if(currentError||!current)throw new Error("Estado indisponível.");
-      return json({...result,status:current.payment_status,needsReview:current.fulfillment_status==="blocked"});
+      if(enqueueError)throw new Error("Conciliação indisponível.");
+      return json({...result,status:"pending",needsReview:false});
     }
     if(method==="card"){
       const card=await cardMerchant(db,store.id);

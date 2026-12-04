@@ -20,7 +20,7 @@ export async function publishGeneratedImage(db:SupabaseClient,shop:string,actor:
   if(bytes.length>maxImageBytes||!matchesImageSignature("image/webp",bytes))throw Error("AI_STORAGE");
   // Public copy is distinct from private history. Never expose the private key.
   const publicKey="vitrina-media/"+shop+"/product/"+id+".webp";
-  const saved=await storage(publicKey,{method:"PUT",body:bytes,headers:{"Content-Type":"image/webp","Cache-Control":"public, max-age=31536000, immutable"}});
+  const saved=await storage(publicKey,{method:"PUT",body:bytes,headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store"}});
   if(!saved.ok)throw Error("AI_STORAGE");
  }
  const {error:applyError}=await db.rpc("ai_apply_image",{shop,actor,req:id,target});

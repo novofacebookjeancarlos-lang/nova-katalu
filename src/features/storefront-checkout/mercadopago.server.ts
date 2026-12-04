@@ -1,4 +1,7 @@
 import { mercadoPagoFetch } from "../commerce/mercadopago-http.server.ts";
+import {mpMode,type MpMode} from "./mp-mode.ts";
+export {mpMode};
+export type {MpMode};
 import { discountedLines } from "../../lib/discount-allocation.ts";
 import { getMerchantProviderToken } from "../commerce/provider-token.server.ts";
 import { brlToCents, validMercadoPagoCheckoutUrl } from "./contracts.ts";
@@ -17,16 +20,9 @@ export type PurchaseRecord = {
 export type MercadoPagoPayment = {
   id: string | number; external_reference: string | null;
   status: string; transaction_amount: number; collector_id: number | string;
-  currency_id?: string; live_mode?: boolean; date_last_updated?: string; payment_method_id?: string; payment_type_id?: string; status_detail?:string; three_ds_info?:{external_resource_url?:string;creq?:string};
+  currency_id?: string; live_mode?: boolean; date_last_updated?: string; payment_method_id?: string; payment_type_id?: string; status_detail?:string; refunds?:Array<{id:string|number;amount:number;status:string}>; order?:{id?:string|number;type?:string}; three_ds_info?:{external_resource_url?:string;creq?:string};
 };
 
-export type MpMode = "sandbox" | "production";
-export function mpMode(env: NodeJS.ProcessEnv = process.env): MpMode {
-  if (env.MP_MODE === undefined || env.MP_MODE === "sandbox") return "sandbox";
-  if (env.MP_MODE === "production" && env.MP_PRODUCTION_ENABLED === "true")
-    return "production";
-  throw new Error("Operação Mercado Pago não homologada.");
-}
 export function appBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const candidate=env.PUBLIC_APP_URL;
   if (!candidate) throw new Error("Configure PUBLIC_APP_URL no servidor.");

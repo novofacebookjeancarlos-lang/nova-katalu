@@ -240,3 +240,27 @@ test("cartão: tentativa não aceita Pix ou Checkout Pro e reserva somente uma v
   await db.query("update storefront_payment_attempts set card_payment_id='456' where order_id=$1",[id]);
  }finally{await db.close();}
 });
+
+
+test("pagamento após reserva expirada e estoque consumido fica pago, porém bloqueado para expedição",async()=>{
+ const db=await preparedDatabase();
+ try{
+  const id=(await db.query(
+    "select start_storefront_checkout_delivery($1,$2,'Pessoa Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb) as id",
+    [shop,requestKey,basket,quote])).rows[0].id;
+  await db.query("update storefront_stock_reservations set held_until=now()-interval '1 minute' where order_id=$1",[id]);
+  // O estoque foi consumido em outro canal antes da confirmação tardia do MP.
+  await db.query("update variants set stock=0 where id=$1",[variant]);
+  const paid=await db.query(
+    "select record_storefront_payment($1,$2,'mp_payment_late',11200,'paid','mp_event_late_paid') as state",
+    [shop,id]);
+  assert.equal(paid.rows[0].state,"paid_needs_review");
+  const state=(await db.query(
+    "select payment_status,fulfillment_status,stock_debited_at from orders where id=$1",[id])).rows[0];
+  assert.equal(state.payment_status,"paid");
+  assert.equal(state.fulfillment_status,"blocked");
+  assert.equal(state.stock_debited_at,null);
+  assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,0);
+  assert.equal((await db.query("select record_storefront_payment($1,$2,'mp_payment_late',11200,'paid','mp_event_late_paid') as state",[shop,id])).rows[0].state,"paid");
+ }finally{await db.close();}
+});

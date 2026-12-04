@@ -217,7 +217,7 @@ function MerchantPlan() {
                 <a href="/painel?secao=produtos" className="my-plan-primary">
                   Continuar para produtos <ArrowRight size={17} aria-hidden="true" />
                 </a>
-                <a href="/painel?secao=produtos&novo=true" className="my-plan-secondary">
+                <a href={"/painel?secao=produtos&novo=true"} className="my-plan-secondary">
                   <Plus size={17} aria-hidden="true" /> Criar produto
                 </a>
               </div>

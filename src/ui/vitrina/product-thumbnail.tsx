@@ -1,3 +1,4 @@
+import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { useState, type ReactNode } from "react";
 import { Package } from "lucide-react";
 import "./product-thumbnail.css";
@@ -5,7 +6,7 @@ type ImageProps = { src?: string | null; alt?: string; eager?: boolean; fallback
 export function ProductPhotoContent({ src, alt = "", eager, fallbackSize = 18 }: ImageProps) {
   const [failed, setFailed] = useState<string>();
   return src && failed !== src
-    ? <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(src)} />
+    ? <PreviewImage src={src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(src)} />
     : <Package size={fallbackSize} aria-hidden="true" />;
 }
 export function ProductThumbnail({ src, alt = "", size = 40 }: ImageProps & { size?: number }) {
