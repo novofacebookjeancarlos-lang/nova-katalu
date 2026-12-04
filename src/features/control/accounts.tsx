@@ -47,10 +47,13 @@ export function Accounts({db,mode="users"}:{db:SupabaseClient;mode?:Mode}){
     setTerm(search.trim());
     setPage(1);
   }}>
-   <label className="ctrl-search">
-    <Search size={17} aria-hidden="true"/>
-    <input type="search" aria-label="Buscar usuários" placeholder="Nome, e-mail ou loja"
-      maxLength={254} value={search} onChange={event=>setSearch(event.target.value)}/>
+   <label className="account-search-field">
+    Buscar usuários
+    <span className="ctrl-search">
+     <Search size={17} aria-hidden="true"/>
+     <input type="search" placeholder="Nome, e-mail ou loja" maxLength={254}
+       value={search} onChange={event=>setSearch(event.target.value)}/>
+    </span>
    </label>
    <label className="account-filter-status">
     Situação
