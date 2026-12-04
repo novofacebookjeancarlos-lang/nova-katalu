@@ -29,6 +29,17 @@ jobs:
         id: lifecycle
         if: steps.install.outcome == 'success'
         run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Whole tree structural gate
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . node scripts/fundacao/structural-audit.mjs eva-structure.json
+      - name: Structural evidence
+        if: always() && steps.lifecycle.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-structure-${{ github.sha }}
+          path: eva-structure.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Typecheck
         if: always() && steps.lifecycle.outcome == 'success'
         run: bash scripts/fundacao/offline-node.sh . npm run check
