@@ -16,10 +16,10 @@ Instalação *somente* no clone PG17: esquema canônico Eva → propostas Robert
 
 ## Felipe: um único cadastro/consumo
 
-A RPC candidata `public.commercial_save_catalog_product_atomic` recebe a identidade autenticada, ID idempotente e os campos atuais do produto. Na mesma transação, bloqueia loja e produto, verifica limite contratado, reserva um slot, chama `save_catalog_product_cost` existente e confirma a reserva. Edição é separada por `p_create=false` e não consome um slot. Repetição idêntica reutiliza resultado; mesma operação com produto ou conteúdo diferente falha. O estoque físico continua sob Felipe.
+O ingressso canônico comprovado por Felipe é `save_catalog_product_cost → save_catalog_product`. Seu `save_catalog_product` é SECURITY DEFINER e realiza reserva Adão, gravação e confirmação na **mesma transação**, mantendo o estoque inicial sob `commerce_apply_stock_operation`. A edição não cria nova reserva. O ID de operação do editor é o próprio UUID estável do produto; a IA utiliza seu UUID de requisição.
 
-O `CommercialAtomicProductAdapter` chama esta única RPC. A interface do Felipe **ainda precisa trocar a chamada antiga em integração coordenada**; não habilitar dois caminhos concorrentes. A instalação de 11 revoga do service_role as duas RPCs antigas de reserva e commit.
+A RPC concorrente `commercial_save_catalog_product_atomic`, seus campos/índice exclusivos e o `CommercialAtomicProductAdapter` foram removidos do candidato Adão: nenhum adaptador deve reservar antes de chamar a escrita de Felipe. Os mecanismos `commercial_private.reserve_product_creation` e `commercial_private.commit_product_usage` permanecem. As revogações a `service_role` protegem a API de chamadas separadas; os escritores SECURITY DEFINER de Felipe invocam os mecanismos internos sob seu proprietário PostgreSQL, preservando atomicidade. A proposta de Felipe **deve** ser instalada após 07/11; sem ela, o cadastro legado não fica homologado.
 
 ## Estado e pendências
 
-Sem migração oficial, pagamento real, alteração de checkout/loja, deploy ou merge. A validação PG17 real depende de GitHub Actions e deve confirmar SQL, corrida de cotações, índices e negação de cadastro sem confirmação financeira. A homologação completa de cobrança+produto continua pendente de merge e testes coordenados.
+Sem migração oficial, pagamento real, alteração de checkout/loja, deploy ou merge. A validação PG17 real exige CI GitHub Actions, com teste estrutural de provenance no catálogo, corrida de cotações, índices e negação de reserva sem confirmação financeira. A transação efetiva de produto e estoque pertence ao CI integrado de Felipe/Eva. A homologação completa de cobrança+produto continua pendente de merge e testes coordenados.
