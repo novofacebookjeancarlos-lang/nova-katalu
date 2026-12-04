@@ -12,12 +12,15 @@ db(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d eva_fi
 db -At -c 'show server_version'
 db -At -c "select current_setting('server_version_num')::int between 170000 and 179999" | grep -qx t
 db < scripts/fundacao/pg-bootstrap.sql
+db -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role"
 db -At -c 'select id from eva_isolated.marker' | grep -qx synthetic-only
 node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json order > "$work/history"
 while IFS= read -r file; do
  db --single-transaction --file=- < "supabase/migrations/$file" > "$work/log" 2>&1 || { echo "BASELINE_FAIL $file"; grep -E 'ERROR:|psql:.*:[0-9]+:' "$work/log" | cut -c1-240; exit 1; }
 done < "$work/history"
 echo 'BASELINE PASS'
+db -At -F '|' < scripts/fundacao/schema-fingerprint.sql > "$work/baseline"
+node scripts/fundacao/compare-schema.mjs "$work/baseline" docs/fundacao/eva/official-schema-fingerprint.json
 node --input-type=module -e 'import fs from "node:fs";import crypto from "node:crypto";let m=JSON.parse(fs.readFileSync("scripts/fundacao/sql-candidates.json"));let ids=new Set();for(let x of m){if(!/^docs\/fundacao\/(eva|roberto|adao|felipe)\/[a-zA-Z0-9_.-]+\.sql$/.test(x.path)||ids.has(x.id)||!x.requires.every(i=>ids.has(i)))throw Error("invalid manifest");let b=fs.readFileSync(x.path);let hash=crypto.createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");if(hash!==x.blob)throw Error("proposal changed "+x.path);ids.add(x.id);console.log(x.path+" "+x.blob);}' > "$work/proposals"
 while read -r file blob; do
  echo "INSTALL $file $blob"
@@ -36,3 +39,7 @@ db -At < scripts/fundacao/pg-negative.sql > "$work/negative"
 grep -qx 'revoked_session_admin_allowed=false' "$work/negative"
 db < scripts/fundacao/pg-proposed-security.sql
 echo 'INTEGRATED NEGATIVE TESTS PASS'
+db < scripts/fundacao/pg-totp-fixture.sql
+db --single-transaction --file=- < docs/fundacao/eva/proposed-control-totp-phase2.sql
+db < scripts/fundacao/pg-totp-negative.sql
+echo 'INTEGRATED TOTP PHASE 2 PASS'
