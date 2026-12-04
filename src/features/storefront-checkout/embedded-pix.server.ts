@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 import { createStorefrontPix, recoverStorefrontPix, readMerchantPayment, confirmMerchantPayment, mpMode, type PurchaseRecord } from "./mercadopago.server";
+import { cardChallenge } from "./card-contract";
+import { cardMerchant } from "./embedded-card.server";
 import { pendingPixDisplay, type PixDocument } from "./pix-contract";
 import { mapMercadoPagoPaymentStatus } from "./webhook-security.server";
 import { requirePublicRateLimit, PublicRateLimitExceeded } from "./rate.server";
@@ -46,24 +48,32 @@ export async function embeddedPixStatus(db:SupabaseClient,request:Request) {
       .eq("store_id",store.id).eq("request_id",key).eq("channel","online").maybeSingle();
     if(error||!order)return json({message:"Pedido indisponível."},404);
     const {data:attempt,error:attemptError}=await db.from("storefront_payment_attempts")
-      .select("payment_mode,pix_payment_id,pix_display,creation_started_at")
+      .select("payment_mode,pix_payment_id,pix_display,card_payment_id,creation_started_at")
       .eq("store_id",store.id).eq("order_id",order.id).maybeSingle();
-    if(attemptError||!attempt||attempt.payment_mode!=="pix")return json({message:"Pedido indisponível."},404);
-    const result={orderId:order.id,totalCents:Number(order.total_cents)};
+    if(attemptError||!attempt||!["pix","card"].includes(attempt.payment_mode))return json({message:"Pedido indisponível."},404);
+    const method=attempt.payment_mode==="card"?"card":"pix";
+    const result={orderId:order.id,totalCents:Number(order.total_cents),method};
     const state=()=>json({...result,status:order.payment_status,needsReview:order.fulfillment_status==="blocked"});
     if(order.payment_status!=="pending")return state();
     if(!attempt.creation_started_at)return json({...result,status:"preparing"});
     // Read-only reconciliation supplements the signed webhook. No second POST.
     const merchantId=await merchant(db,store.id);
     const purchase={...order,total_cents:Number(order.total_cents)};
-    const payment=attempt.pix_payment_id
-      ? await readMerchantPayment(store.id,attempt.pix_payment_id)
+    const paymentId=method==="card"?attempt.card_payment_id:attempt.pix_payment_id;
+    const payment=paymentId
+      ? await readMerchantPayment(store.id,paymentId)
       : Date.now()-Date.parse(attempt.creation_started_at)>30_000
-        ? await recoverStorefrontPix(purchase,merchantId) : null;
+        ? await recoverStorefrontPix(purchase,merchantId,method) : null;
     if(!payment)return json({...result,status:"preparing"});
+    if(method==="card"&&!["credit_card","debit_card","prepaid_card"].includes(payment.payment_type_id??""))throw Error("Pagamento incompatível.");
+    if(method==="pix"&&payment.payment_method_id!=="pix")throw Error("Pagamento incompatível.");
     const cents=confirmMerchantPayment(payment,purchase,merchantId,mpMode());
     const outcome=mapMercadoPagoPaymentStatus(payment.status);
     const id=String(payment.id);
+    if(method==="card"&&!paymentId){
+      const {error:saveError}=await db.from("storefront_payment_attempts").update({card_payment_id:id}).eq("order_id",order.id).eq("store_id",store.id).eq("payment_mode","card").is("card_payment_id",null);
+      if(saveError)throw saveError;
+    }
     if(outcome!=="pending"){
       const eventKey="mp:"+createHash("sha256").update([id,payment.status,payment.date_last_updated??"",String(payment.transaction_amount)].join("|")).digest("hex");
       const {data:recorded,error:recordError}=await db.rpc("record_storefront_payment",{
@@ -74,6 +84,10 @@ export async function embeddedPixStatus(db:SupabaseClient,request:Request) {
         .eq("store_id",store.id).eq("id",order.id).single();
       if(currentError||!current)throw new Error("Estado indisponível.");
       return json({...result,status:current.payment_status,needsReview:current.fulfillment_status==="blocked"});
+    }
+    if(method==="card"){
+      const card=await cardMerchant(db,store.id);
+      return json({...result,status:"pending",challenge:cardChallenge(payment),publicKey:card?.publicKey});
     }
     let pix=attempt.pix_display;
     if(!pix){
