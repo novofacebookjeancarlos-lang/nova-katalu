@@ -15,7 +15,10 @@ export async function receiveMercadoPagoWebhook(db:SupabaseClient,request:Reques
   try {body=(await readBoundedJson(request)??{}) as MpNotification;}
   catch(error){return response(error instanceof RequestBodyTooLarge?413:400);}
   const url=new URL(request.url);
-  const paymentId=String(url.searchParams.get("data.id")??body?.data?.id??"");
+  const pathPaymentId=url.searchParams.get("data.id");
+  if(pathPaymentId!=null&&body?.data?.id!=null&&pathPaymentId!==String(body.data.id))
+    return response(400);
+  const paymentId=String(pathPaymentId??body?.data?.id??"");
   const topic=String(url.searchParams.get("type")??body?.type??"");
   if(!validateMercadoPagoWebhook(signature,requestId,paymentId,process.env.MP_WEBHOOK_SECRET))
     return response(401);
