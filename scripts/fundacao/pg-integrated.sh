@@ -65,4 +65,6 @@ echo "INSTALL phase2 b674a192f30cb0ba083e72f5f824dc0a980168be"
 db --single-transaction --file=- < docs/fundacao/eva/proposed-control-totp-phase2.sql
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
-[ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ]
+recovery_fail=0
+if (source scripts/fundacao/pg-integrated-recovery.sh); then echo 'Full candidate recovery PASS'; else recovery_fail=1; echo 'Full candidate recovery FAIL'; fi
+[ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ]
