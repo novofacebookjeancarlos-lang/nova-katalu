@@ -32,13 +32,13 @@ for(const file of reports){
    status='local artifact tooling; review required';reason='Inspect argv, output path and sandbox; not a production execution sink by file name alone.';
   }else if(f.path.startsWith('.github/workflows/felipe'))owner='Felipe';
   const blob=crypto.createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');
-  const exact=reviewed.find(x=>x.path===f.path&&x.line===f.line&&x.rule===f.rule&&x.blob===blob&&x.disposition==='false_positive'&&x.reviewer&&x.reason&&x.evidence);
-  if(exact){status='individual false positive reviewed';reason=exact.reason+' '+exact.evidence;owner=exact.reviewer;}
+  const exact=reviewed.find(x=>x.path===f.path&&x.line===f.line&&x.rule===f.rule&&x.blob===blob&&(x.disposition==='false_positive'||(x.disposition==='legitimate_privileged'&&f.rule==='eva.sql-security-definer-review'))&&x.reviewer&&x.reason&&x.evidence);
+  if(exact){status=exact.disposition==='legitimate_privileged'?'individual privileged boundary reviewed':'individual false positive reviewed';reason=exact.reason+' '+exact.evidence;owner=exact.reviewer;}
   rows.push({...f,ruleset,status,reason,owner,blob,contentSha256:crypto.createHash('sha256').update(source).digest('hex')});
  }
  for(const e of r.errors)errors.push({...e,ruleset});
 }
-const unresolved=rows.filter(r=>r.status!=='individual false positive reviewed');
+const unresolved=rows.filter(r=>!['individual false positive reviewed','individual privileged boundary reviewed'].includes(r.status));
 const tree=execFileSync('git',['rev-parse','HEAD^{tree}'],{encoding:'utf8'}).trim();
 fs.writeFileSync(dir+'/review.json',JSON.stringify({tree,rows,errors,scanFailures,unresolved:unresolved.length,gate:'Exact source-blob and occurrence review only; unknown findings and scanner errors block'},null,2));
 console.log(JSON.stringify({tree,findings:rows.length,errors:errors.length,counts:rows.reduce((a,x)=>(a[x.status]=(a[x.status]||0)+1,a),{})}));

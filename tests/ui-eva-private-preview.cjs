@@ -8,7 +8,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
  const browser=await chromium.launch();
  try{
   const page=await browser.newPage();
-  const requests=[];let external=0;
+  const requests=[];const renderTimes=[];let external=0;
   await page.route("https://external.invalid/**",route=>{external++;return route.abort();});
   await page.route(base+"/api/media?*",async route=>{
    const token=await route.request().headerValue("authorization");requests.push(token);
@@ -19,17 +19,20 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
  window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;window.__vite_plugin_react_preamble_installed__=true;
  await import("/tests/fixtures/eva-private-preview.tsx");
  </script></body></html>`}));
+  const started=performance.now();
   await page.goto(base+"/__eva_media_test");
   const privateImage=page.getByAltText("Imagem privada");
   await page.waitForFunction(()=>document.querySelector('img[alt="Imagem privada"]')?.getAttribute("src")?.startsWith("blob:"));
+  await privateImage.evaluate(async image=>{await image.decode();if(!image.naturalWidth)throw Error("private preview did not decode");});
+  renderTimes.push(performance.now()-started);
   const blob=await privateImage.getAttribute("src");
   assert.deepEqual(requests,["Bearer synthetic-preview-token"]);assert.equal(external,0);
   await page.getByRole("button",{name:"Sair"}).click();
   await page.waitForFunction(()=>!document.querySelector('img[alt="Imagem privada"]')?.getAttribute("src"));
   assert.equal(await page.evaluate(async url=>fetch(url).then(()=>true,()=>false),blob),false,"logout must revoke previous blob");
   await page.getByRole("button",{name:"Vitrine pública"}).click();
-  await page.waitForFunction(()=>document.querySelector('img[alt="Imagem pública"]')?.complete);
+  await page.getByAltText("Imagem pública").evaluate(async image=>{await image.decode();if(!image.naturalWidth)throw Error("public image did not decode");});
   assert.equal(requests.at(-1),null);assert.equal(external,0);
-  console.log("M09 media browser PASS: same-origin bearer, logout revokes blob, anonymous public img");
+  console.log("M09 media browser PASS: same-origin bearer, logout revokes blob, anonymous public img",JSON.stringify({fixtureRenderMs:Math.round(renderTimes[0]),requests:requests.length,external}));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.kill());

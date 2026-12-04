@@ -16,6 +16,6 @@ function Harness(){
  <button onClick={()=>setPrivateMode(false)}>Vitrine pública</button>
  {privateMode?<PrivatePreviewProvider db={fixtureDb} shop={shop}>
  <PreviewImage alt="Imagem privada" src={"https://external.invalid"+raw}/>
- </PrivatePreviewProvider>:<PreviewImage alt="Imagem pública" src={raw}/>}</>;
+ </PrivatePreviewProvider>:<PreviewImage alt="Imagem pública" src={"https://img.kataluu.com.br/"+key}/>}</>;
 }
 createRoot(document.getElementById("root")!).render(<Harness/>);

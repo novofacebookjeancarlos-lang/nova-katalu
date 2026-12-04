@@ -171,3 +171,5 @@ jobs:
 # M09: browser gate verifies authenticated draft image and anonymous storefront behavior.
 
 # M09: corrected current UI fixtures, phase2 before HTTP harness, legacy R2 compatibility.
+
+# M09: exact UI design assertions, independently executed PG recovery and reviewed privileges.

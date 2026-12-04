@@ -241,7 +241,7 @@ async function ready() {
       const onboardingPreview = page.getByRole("region", { name: "Prévia do layout Moda" });
       const previewTitle = onboardingPreview.getByRole("heading", { name: "Ateliê Exemplo", exact: true });
       await previewTitle.waitFor();
-      assert.equal(await previewTitle.evaluate(node => getComputedStyle(node).color), "rgb(255, 255, 255)");
+      assert.equal(await previewTitle.evaluate(node => getComputedStyle(node).color), "rgb(37, 34, 30)", "Moda preserva a tipografia escura da identidade aprovada");
       const firstTitle = onboardingPreview.locator(".vs-tile-title, .seg-title-button").first();
       assert.equal(await firstTitle.evaluate(node => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
       assert.equal(await page.getByRole("radio", { name: "Moda", exact: true }).evaluate(node => node.getBoundingClientRect().width), 16);

@@ -148,5 +148,195 @@
     "reviewer": "EVA",
     "reason": "Escreve metadados de build no arquivo GITHUB_ENV do runner, não executa comando.",
     "evidence": "SHA e release ID validados por regex, timestamp ISO e hash de schema gerados localmente; sem valores controlados por requisição."
+  },
+  {
+    "path": "scripts/fundacao/auth-local.test.mjs",
+    "blob": "bc303151df5e21fb1fbc813242f9a1038738939e",
+    "line": 22,
+    "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "HTTP health probe uses fixed host eva-auth:9999 inside private Docker network.",
+    "evidence": "auth-local.sh creates --internal network and starts GoTrue with fresh synthetic secret; no published port or hosted credentials."
+  },
+  {
+    "path": "scripts/fundacao/visual-gate.mjs",
+    "blob": "9f7978e90078483cd5e34a3db8f86de77e7f8f27",
+    "line": 11,
+    "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Readiness probe uses loopback Vite fixture.",
+    "evidence": "Fixed http://127.0.0.1:4197, browser intercepts external requests; VITE keys synthetic."
+  },
+  {
+    "path": "scripts/fundacao/visual-merchant-04.mjs",
+    "blob": "96fcd18363f75001579932bc31ed0fee279b44ea",
+    "line": 13,
+    "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Readiness probe uses loopback Vite fixture.",
+    "evidence": "Fixed http://127.0.0.1:4197, synthetic tenant and mock API, container --network none."
+  },
+  {
+    "path": "scripts/fundacao/semgrep-review.mjs",
+    "blob": "932a4eab5b484605100267691ff7391533a58749",
+    "line": 43,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Writes scanner JSON into CLI-selected evidence directory, not shell execution.",
+    "evidence": "Workflow invokes with fixed eva-semgrep; data generated from repository sources."
+  },
+  {
+    "path": "scripts/fundacao/structural-audit.mjs",
+    "blob": "244cf6adb64b2da18c0385c6b6eb2f8d449b9c65",
+    "line": 87,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Writes static architecture report to CLI path.",
+    "evidence": "Workflow fixed eva-structure.json, tracked repository files only; no request input."
+  },
+  {
+    "path": "scripts/fundacao/structural-classification.mjs",
+    "blob": "e5dc6100c60e64e563ef17bafbc2b9aadefda6fa",
+    "line": 23,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Writes classification JSON to CLI output.",
+    "evidence": "Workflow fixed eva-classification.json; no shell execution or application access."
+  },
+  {
+    "path": "scripts/fundacao/verify-release-candidate.mjs",
+    "blob": "925449849e5392910b9b002be9b3d617aecdb86a",
+    "line": 37,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Writes verified Git evidence to RUNNER_TEMP.",
+    "evidence": "Runner-owned directory, hard-coded eva-candidate-proof.json, SHA/tree/blob values only."
+  },
+  {
+    "path": "scripts/fundacao/visual-gate.mjs",
+    "blob": "9f7978e90078483cd5e34a3db8f86de77e7f8f27",
+    "line": 34,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Writes browser test report in fixed eva-visual folder.",
+    "evidence": "finally closes browser/server; report only fixture names, width, axe and errors."
+  },
+  {
+    "path": "scripts/fundacao/visual-merchant-04.mjs",
+    "blob": "96fcd18363f75001579932bc31ed0fee279b44ea",
+    "line": 74,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Writes browser fixture report to runner-selected directory with validated width.",
+    "evidence": "EVA_VISUAL_DIR fixed by CI; width allowlist 390/768/1440/1920; synthetic data."
+  },
+  {
+    "path": "src/features/security-foundation/media-read-policy.ts",
+    "blob": "ae5718e9ae16169597fdf88d8b1b5c3e72d267e0",
+    "line": 7,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec validates a strict tenant/object key, never invokes a process.",
+    "evidence": "keyPattern literal UUID/area/extension allowlist; getMedia denies malformed key before R2 access."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200000_m09_eva_01.sql",
+    "blob": "7e282fb1795be542571d9fdc7a313686ee208c13",
+    "line": 4,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Transitional is_platform_admin checks membership and current session ownership; final phase replaces shared-code branch.",
+    "evidence": "Phase 1 pg-proposed-security.sql denies revoked session, phase 2 installed before release; fixed empty search_path."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200000_m09_eva_01.sql",
+    "blob": "7e282fb1795be542571d9fdc7a313686ee208c13",
+    "line": 18,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "owns_media_path reads private store ownership and account permission for first path segment, does not expose records.",
+    "evidence": "pg-proposed-security.sql tests owner, cross-tenant and blocked user; empty search_path."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200018_m09_eva_19.sql",
+    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "line": 4,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "verified_admin_session is private, validates actor, session, expiration, AAL2 factor, admin membership, account blocks/revocation and user state.",
+    "evidence": "REVOKE ALL from public/anon/authenticated/service_role; pg-m09-privileged.sql and pg-totp-negative.sql."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200018_m09_eva_19.sql",
+    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "line": 20,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "is_platform_admin derives actor from auth.uid and validates AAL2, bounded expiry and UUID before invoking private session predicate.",
+    "evidence": "Phase2 negative tests check malformed claims, deleted/banned/expired/revoked session, factor and membership; fixed search_path."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200018_m09_eva_19.sql",
+    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "line": 35,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "control_change_admin_verified checks live session inside same transaction then invokes original role writer.",
+    "evidence": "Service-only grant; original signature revoked; pg-totp-negative checks expired proof and browser direct invocation."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200018_m09_eva_19.sql",
+    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "line": 41,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "control_refund_reserve_verified checks live session before reservation delegation.",
+    "evidence": "Service-only grant, original signature revoked; negative test unrelated session, financial HTTP tests on synthetic PG."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200018_m09_eva_19.sql",
+    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "line": 47,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "control_refund_update_verified checks live session before status delegation.",
+    "evidence": "Service-only grant, original signature revoked; negative tests cross-actor and revoked session."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200018_m09_eva_19.sql",
+    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "line": 64,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "control_bootstrap_verified checks confirmed configured email, actor/session, absence of shop membership, blocks/revocation, then advisory-lock serializes first admin.",
+    "evidence": "Service-only grant, bootstrap handler verifies GoTrue and configured environment; pg-totp-negative checks stale session and second admin."
+  },
+  {
+    "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
+    "blob": "154373065ca34c86fe878a2eba774c96d0f6c3b1",
+    "line": 50,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "reserve_media_upload is service-only private rate/quota reservation, validates byte bounds and locks one tenant row; upload handler authenticates owner.",
+    "evidence": "Fixed empty search_path, table inaccessible to client roles; pg-m09-privileged verifies service grant and client denial."
   }
 ]
