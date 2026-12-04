@@ -1,1 +1,1 @@
-M08 PG17: current candidate ACL exclusion, last product slot, rollback, inventory writer races.
+M08 verified immutable SQL provenance and canonical entry grants; disposable quota and three-writer PG17.
