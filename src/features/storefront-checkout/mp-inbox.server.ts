@@ -24,7 +24,9 @@ export async function receiveMercadoPagoWebhook(db:SupabaseClient,request:Reques
   const topic=String(url.searchParams.get("type")??body?.type??"");
   if(!validateMercadoPagoWebhook(signature,requestId,paymentId,process.env.MP_WEBHOOK_SECRET))
     return response(401);
-  if(topic&&topic!=="payment")return response(200);
+  // Topic is not covered by Mercado Pago's HMAC. A signed numeric payment ID
+  // MUST be enqueued and verified with a provider GET, regardless of this hint.
+  void topic;
   const merchantId=String(body?.user_id??"");
   if(!/^\d{1,24}$/.test(paymentId)||!/^\d{1,24}$/.test(merchantId))
     return response(400);
