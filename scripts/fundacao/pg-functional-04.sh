@@ -24,7 +24,10 @@ finance_race(){
 }
 adao_quote(){
  db < scripts/fundacao/pg-quote-fixture-04.sql || return 1
- local common="SET ROLE service_role; SELECT public.commercial_accept_quote('$merchant','$actor','sandbox','$account','92000000-0000-4000-8000-000000000002',"
+ local quote
+ quote="$(db -At -c "SET ROLE service_role; SELECT public.commercial_create_quote('$merchant','$actor','sandbox','$account','92000000-0000-4000-8000-000000000001',1,(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date+1)->>'quoteId'")" || return 1
+ [[ "$quote" =~ ^[0-9a-f-]{36}$ ]] || return 1
+ local common="SET ROLE service_role; SELECT public.commercial_accept_quote('$merchant','$actor','sandbox','$account','$quote',"
  local a_sql="$common'92000000-0000-4000-8000-000000000003','eva-v1',499,clock_timestamp());"
  local b_sql="$common'92000000-0000-4000-8000-000000000004','eva-v1',499,clock_timestamp());"
  db -At -v VERBOSITY=verbose -c "BEGIN; $a_sql SELECT pg_sleep(1); COMMIT;" > "$work/quote.a" 2>&1 & local a=$!
@@ -32,7 +35,7 @@ adao_quote(){
  local rc=0; wait "$a" || rc=1; wait "$b" || rc=1
  cat "$work/quote.a" "$work/quote.b"
  [[ "$rc" = 0 ]] || return 1
- [[ "$(db -At -c "SELECT count(*) FROM commercial_private.operations WHERE quote_id='92000000-0000-4000-8000-000000000002'")" = 1 ]] || return 1
+ [[ "$(db -At -c "SELECT count(*) FROM commercial_private.operations WHERE quote_id='$quote'")" = 1 ]] || return 1
  grep -q '"reused": true' "$work/quote.a" "$work/quote.b"
 }
 felipe_stock(){
