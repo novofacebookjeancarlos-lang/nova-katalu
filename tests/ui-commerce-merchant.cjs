@@ -8,7 +8,7 @@ const base="http://127.0.0.1:4199";
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev",
   "--host","127.0.0.1","--port","4199","--strictPort"],{
   env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",
-    VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"ignore",
+    VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"inherit",
 });
 async function start(){
  for(let i=0;i<100;i++){
