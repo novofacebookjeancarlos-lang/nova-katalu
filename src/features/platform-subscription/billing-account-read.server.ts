@@ -81,6 +81,16 @@ export async function readBillingAccount(request: Request) {
         if (error) throw error;
         return reply(200, { status: data?.status ?? "pending" });
       }
+      if(params.get("invoice")==="1") {
+      if (subscription?.status === "canceled")
+        return reply(409, { message: "Assinatura cancelada. Consulte suporte para reativação." });
+      if (!subscription?.provider_id) return reply(200, {
+        pix: null, message: "Ainda não existe cobrança recorrente vinculada a esta loja.",
+      });
+      const payment = findRenewalInvoice(await listSubscriptionInvoices(subscription.provider_id, subscription.customer_ref));
+      if (!payment) return reply(200, { pix: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas." });
+      return reply(200, { pix: await loadPixPayment(payment.id, subscription.provider_id, await expectedPixCents(db,store.id,subscription.id,payment.id,payment.dueDate)) });
+      }
       const [history, unpaid] = subscription ? await Promise.all([
         db.from("billing_charges").select("due_on,status,amount_cents")
           .eq("store_id", store.id).eq("entitlement_id", subscription.id).order("due_on", { ascending: false }).limit(12),
@@ -110,15 +120,7 @@ export async function readBillingAccount(request: Request) {
         })),
         plans: plans(), sandbox: mode === "sandbox",
       };
-      if (params.get("invoice") !== "1") return reply(200, summary);
-      if (subscription?.status === "canceled")
-        return reply(409, { message: "Assinatura cancelada. Consulte suporte para reativação." });
-      if (!subscription?.provider_id) return reply(200, {
-        pix: null, message: "Ainda não existe cobrança recorrente vinculada a esta loja.",
-      });
-      const payment = findRenewalInvoice(await listSubscriptionInvoices(subscription.provider_id, subscription.customer_ref));
-      if (!payment) return reply(200, { pix: null, message: "Nenhuma mensalidade em aberto. A próxima cobrança será gerada pelo Asaas." });
-      return reply(200, { pix: await loadPixPayment(payment.id, subscription.provider_id, await expectedPixCents(db,store.id,subscription.id,payment.id,payment.dueDate)) });
+      return reply(200, summary);
     } catch {
       return reply(503, { message: "Não foi possível consultar sua assinatura agora." });
     }

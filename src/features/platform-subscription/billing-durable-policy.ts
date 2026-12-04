@@ -21,15 +21,15 @@ export function classifyJobFailure(kind: BillingJobKind, error: unknown): { resu
   return { result: "retry", code: "PAYMENT_RECONCILE" };
 }
 
+function validJobIdentity(job: BillingJob, expectedKind: BillingJobKind) {
+  return typeof job.id==="string" && /^[1-9][0-9]{0,18}$/.test(job.id) && job.kind===expectedKind && typeof job.eventKey==="string" && job.eventKey.length>0 && job.eventKey.length<=150;
+}
+function uuid(v: unknown) { return typeof v==="string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v); }
+
 export function validateBillingJob(raw: unknown, expectedKind: BillingJobKind): BillingJob {
   if (!raw || typeof raw !== "object") throw Error("INVALID_JOB");
   const job = raw as BillingJob;
-  const uuid = (v: unknown) => typeof v === "string" &&
-    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
-  if (typeof job.id !== "string" || !/^[1-9][0-9]{0,18}$/.test(job.id) ||
-      !uuid(job.leaseId) || job.kind !== expectedKind ||
-      typeof job.eventKey !== "string" || job.eventKey.length === 0 || job.eventKey.length > 150)
-    throw Error("INVALID_JOB");
+  if(!validJobIdentity(job,expectedKind)||!uuid(job.leaseId))throw Error("INVALID_JOB");
   if (job.kind === "payment") {
     if (typeof job.paymentId !== "string" || !/^pay_[a-zA-Z0-9_]{1,145}$/.test(job.paymentId) ||
         typeof job.eventType !== "string" || !/^PAYMENT_[A-Z_0-9]+$/.test(job.eventType) ||

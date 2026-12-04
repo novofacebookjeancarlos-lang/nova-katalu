@@ -43,14 +43,7 @@ async function finish(db:SupabaseClient,environment:AsaasEnvironment,account:str
  if(error||data!==true)throw Error("BILLING_LEASE_LOST");
 }
 
-async function step(db:SupabaseClient,environment:AsaasEnvironment,account:string,kind:BillingJobKind):Promise<"done"|"failed"|"empty">{
- const {data,error}=await db.rpc("billing_claim_job",{p_environment:environment,p_account:account,p_kind:kind});
- if(error)throw Error("BILLING_QUEUE_UNAVAILABLE");
- if(data===null)return "empty";
- const job=validateBillingJob(data,kind);
- if(job.accountId!==account)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
- try{
-   if(kind==="payment"){
+async function applyPaymentJob(db: SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob):Promise<"done"|"failed"> {
      const observedAt=new Date().toISOString();
      const raw=await asaas<unknown>("/payments/"+encodeURIComponent(job.paymentId!));
      const snapshot=normalizePayment(raw,job.paymentId!,observedAt);
@@ -62,7 +55,10 @@ async function step(db:SupabaseClient,environment:AsaasEnvironment,account:strin
      if(data==="applied"||data==="observed")return "done";
      if(data==="review"||data==="lease_lost")return "failed";
      throw Error("BILLING_APPLY_UNCERTAIN");
-   }
+}
+
+async function applyProjectionJob(db:SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob):Promise<"done"|"failed"> {
+ const kind=job.kind;
    // Only enabled projections are claimed. A switch during execution defers, never acknowledges.
    if(!billingControls().effects||
       (kind==="domain"&&(process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true"||process.env.BILLING_DOMAIN_PROJECTION_APPROVED!=="true"))||
@@ -73,6 +69,16 @@ async function step(db:SupabaseClient,environment:AsaasEnvironment,account:strin
    else await syncGoogleFeed(db,job.storeId!);
    await finish(db,environment,account,job,"done",null);
    return "done";
+}
+
+async function step(db:SupabaseClient,environment:AsaasEnvironment,account:string,kind:BillingJobKind):Promise<"done"|"failed"|"empty">{
+ const {data,error}=await db.rpc("billing_claim_job",{p_environment:environment,p_account:account,p_kind:kind});
+ if(error)throw Error("BILLING_QUEUE_UNAVAILABLE");
+ if(data===null)return "empty";
+ const job=validateBillingJob(data,kind);
+ if(job.accountId!==account)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+ try{
+   return kind==="payment"?await applyPaymentJob(db,environment,account,job):await applyProjectionJob(db,environment,account,job);
  }catch(error){
    if(error instanceof AsaasHttpError&&error.status===429){
      await db.rpc("billing_pause_provider",{p_environment:environment,p_account:account,p_seconds:error.retryAfterSeconds}).then(()=>{},()=>{});

@@ -14,8 +14,7 @@ import {studioMessages} from "./studio-rules";
 import {attachmentManifest,attachmentKey,parseAttachments,saveAttachments,MAX_MULTIPART_BYTES,type Attachment,type AttachmentType} from "./attachments.server";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Saldo insuficiente. Use seus créditos de degustação disponíveis ou faça uma recarga.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente.",AI_STALE:"Os dados mudaram desde a proposta. Solicite uma nova ação antes de confirmar.",AI_TARGET:"O destino da operação não foi encontrado."};
-export async function aiPost(request:Request){
- try{
+async function readAiPost(request:Request) {
   const type=request.headers.get("content-type")??"";
   const multipart=type.startsWith("multipart/form-data;");
   if(!request.body||!multipart&&!type.startsWith("application/json"))return response({message:"Solicitação inválida."},400);
@@ -46,31 +45,13 @@ export async function aiPost(request:Request){
    }else body=JSON.parse(Buffer.from(bytes).toString("utf8"));
   }catch{return response({message:multipart?"Envie até 4 imagens JPG, PNG ou WEBP de até 5 MB cada.":"Solicitação inválida."},400);}
 
-  if(body&&typeof body==="object"&&"op" in body&&typeof body.op==="string"&&body.op.startsWith("control_"))return await aiControl(request,body);
-  const parsed=requestSchema.safeParse(body);
-  if(!parsed.success)return response({message:"Solicitação inválida."},400);
-  const input=parsed.data;const scope=uploadScope??await access(request,input.shop);
-  if(!scope)return response({message:errors.AI_ACCESS},403);
+  return {body,uploadScope,attachments};
+}
+
+type SendInput=Extract<ReturnType<typeof requestSchema.parse>,{op:"send"}>;
+/** Reserve, execute and finish one metered turn; never rerun after an uncertain commit. */
+async function executeMeteredSend(scope:Access,input:SendInput,attachments:Attachment[]) {
   const {admin,store,actor}=scope;
-  // Safe rollout: preview works before the optional migration and provider credentials.
-  if(input.op==="state"){
-   try{return response(await state(scope));}catch(e){if(!aiAvailable())return response({enabled:false,balance_cents:0,images_left:0,text_left:0,turns:[]});throw e;}
-  }
-  if(input.op==="history")return response(await historyPage(scope,input.before));
-  if(input.op==="statement")return response(await statementPage(scope,input.offset));
-  if(input.op!=="topup_status"&&!aiAvailable())return response({message:errors.AI_DISABLED},503);
-  if(input.op==="topup_start"||input.op==="topup_status"){
-   try{return response(input.op==="topup_start"?await topupStart(admin,store.id,actor,input.cents):await topupStatus(admin,store.id,input.id));}
-   catch(e){const message=typeof e==="object"&&e&&"message" in e?String(e.message):"";return response({message:errors[message]??"Recarga indisponível ou em conciliação. Atualize o saldo."},409);}
-  }
-  if(input.op==="apply_image"){
-   try{await publishGeneratedImage(admin,store.id,actor,input.id,input.target);return response(await state(scope));}catch(e){return response({message:e instanceof Error?errors[e.message]??"Não foi possível aplicar a imagem.": "Não foi possível aplicar a imagem."},409);}
-  }
-  if(input.op==="confirm"){
-   const {error}=await admin.rpc("ai_apply_creation",{shop:store.id,actor,req:input.id});
-   if(error)return response({message:errors[error.message]??"Não foi possível cadastrar. Confira os dados ou se o nome já existe."},409);
-   return response(await state(scope));
-  }
   const config=await admin.from("ai_config").select("metered_enabled").eq("singleton",true).single();if(config.error)throw Error("AI_DB");
   const metered=config.data.metered_enabled===true;
   if(!metered)return response({message:studioMessages.metering},409);
@@ -143,6 +124,39 @@ export async function aiPost(request:Request){
   const finalState=await state(scope);
   if(finalState.turns.find(t=>t.id===input.id)?.state==="failed")return response({message:"Consumo sem medição confirmada. Créditos liberados; solicitação em revisão."},502);
   return response(finalState);
+}
+
+export async function aiPost(request:Request){
+ try{
+  const decoded=await readAiPost(request);
+  if(decoded instanceof Response)return decoded;
+  const {body,uploadScope,attachments}=decoded;
+  if(body&&typeof body==="object"&&"op" in body&&typeof body.op==="string"&&body.op.startsWith("control_"))return await aiControl(request,body);
+  const parsed=requestSchema.safeParse(body);
+  if(!parsed.success)return response({message:"Solicitação inválida."},400);
+  const input=parsed.data;const scope=uploadScope??await access(request,input.shop);
+  if(!scope)return response({message:errors.AI_ACCESS},403);
+  const {admin,store,actor}=scope;
+  // Safe rollout: preview works before the optional migration and provider credentials.
+  if(input.op==="state"){
+   try{return response(await state(scope));}catch(e){if(!aiAvailable())return response({enabled:false,balance_cents:0,images_left:0,text_left:0,turns:[]});throw e;}
+  }
+  if(input.op==="history")return response(await historyPage(scope,input.before));
+  if(input.op==="statement")return response(await statementPage(scope,input.offset));
+  if(input.op!=="topup_status"&&!aiAvailable())return response({message:errors.AI_DISABLED},503);
+  if(input.op==="topup_start"||input.op==="topup_status"){
+   try{return response(input.op==="topup_start"?await topupStart(admin,store.id,actor,input.cents):await topupStatus(admin,store.id,input.id));}
+   catch(e){const message=typeof e==="object"&&e&&"message" in e?String(e.message):"";return response({message:errors[message]??"Recarga indisponível ou em conciliação. Atualize o saldo."},409);}
+  }
+  if(input.op==="apply_image"){
+   try{await publishGeneratedImage(admin,store.id,actor,input.id,input.target);return response(await state(scope));}catch(e){return response({message:e instanceof Error?errors[e.message]??"Não foi possível aplicar a imagem.": "Não foi possível aplicar a imagem."},409);}
+  }
+  if(input.op==="confirm"){
+   const {error}=await admin.rpc("ai_apply_creation",{shop:store.id,actor,req:input.id});
+   if(error)return response({message:errors[error.message]??"Não foi possível cadastrar. Confira os dados ou se o nome já existe."},409);
+   return response(await state(scope));
+  }
+  return await executeMeteredSend(scope,input,attachments);
  }catch{return response({message:"Katálu IA temporariamente indisponível."},503);}
 }
 export async function aiGet(request:Request){

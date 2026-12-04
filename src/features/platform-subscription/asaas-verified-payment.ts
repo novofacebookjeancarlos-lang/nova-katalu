@@ -12,6 +12,20 @@ export function requiredAccount(value: unknown): string {
   if(typeof value!=="string"||!uuid.test(value))throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
   return value.toLowerCase();
 }
+function normalizeRefunds(rawRefunds: unknown, amountCents: number) {
+  const refundItems:RefundItem[]=[];
+  if(rawRefunds!=null){
+    if(!Array.isArray(rawRefunds)||rawRefunds.length>100)throw Error("BILLING_STATUS_REVIEW");
+    for(const raw of rawRefunds){
+      if(!raw||!["DONE","PENDING","CANCELLED"].includes(raw.status))throw Error("BILLING_STATUS_REVIEW");
+      refundItems.push({status:raw.status,cents:centsFromAsaas(raw.value)});
+    }
+  }
+  const done=refundItems.reduce((sum,r)=>sum+(r.status==="DONE"?r.cents:0),0);
+  if(done>amountCents)throw Error("BILLING_STATUS_REVIEW");
+  return {refundItems,refundDoneCents:rawRefunds==null?null:done};
+}
+
 export function normalizePayment(raw: unknown, paymentId: string, observedAt: string): VerifiedPayment {
   if (!raw || typeof raw!=="object") throw Error("BILLING_IDENTITY_MISMATCH");
   const c=raw as Record<string,unknown>;
@@ -26,20 +40,11 @@ export function normalizePayment(raw: unknown, paymentId: string, observedAt: st
   if(typeof c.status!=="string"||!(/^[A-Z_0-9]{1,64}$/).test(c.status))throw Error("BILLING_STATUS_REVIEW");
   const status=c.deleted===true&&["PENDING","OVERDUE","DELETED"].includes(c.status)?"DELETED":c.status;
   if(c.deleted===true&&status!=="DELETED")throw Error("BILLING_STATUS_REVIEW");
-  const refundItems:RefundItem[]=[];
-  if(c.refunds!=null){
-    if(!Array.isArray(c.refunds)||c.refunds.length>100)throw Error("BILLING_STATUS_REVIEW");
-    for(const raw of c.refunds){
-      if(!raw||!["DONE","PENDING","CANCELLED"].includes(raw.status))throw Error("BILLING_STATUS_REVIEW");
-      refundItems.push({status:raw.status,cents:centsFromAsaas(raw.value)});
-    }
-  }
-  const done=refundItems.reduce((sum,r)=>sum+(r.status==="DONE"?r.cents:0),0);
-  if(done>amountCents)throw Error("BILLING_STATUS_REVIEW");
+  const {refundItems,refundDoneCents}=normalizeRefunds(c.refunds,amountCents);
   return {paymentId,customer:c.customer,subscription:typeof c.subscription==="string"?c.subscription:null,
     externalReference:typeof c.externalReference==="string"&&/^katalu-ai-[0-9a-f-]{36}$/i.test(c.externalReference)?c.externalReference:null,
     currency:"BRL",method:"PIX",amountCents,originalAmountCents,dueDate:c.dueDate,observedAt,status,
-    refundDoneCents:c.refunds==null?null:done,refundItems};
+    refundDoneCents,refundItems};
 }
 
 /** Quote recovery must not mistake a partial or ambiguous invoice list for complete evidence. */
