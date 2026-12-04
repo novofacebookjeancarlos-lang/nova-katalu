@@ -221,4 +221,32 @@ BEGIN
  THEN RAISE EXCEPTION 'Revoked session still accepted'; END IF;
 END $assert$;
 
+-- Real owner edit after two units were already sold: the old snapshot must not
+-- restore them. This invokes the actual legacy RPC that product form wrappers use.
+DO $stale_metadata$
+DECLARE p public.products%rowtype; old_balance integer; after_balance integer; options jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+  SELECT * INTO p FROM public.products
+    WHERE store_id='20000000-0000-4000-8000-000000000001'
+      AND id='30000000-0000-4000-8000-000000000001';
+  SELECT stock INTO old_balance FROM public.variants
+    WHERE id='40000000-0000-4000-8000-000000000002';
+  IF old_balance<>8 THEN RAISE EXCEPTION 'Sale setup stock changed: %',old_balance; END IF;
+  SELECT jsonb_agg(jsonb_build_object(
+    'id',v.id,'label',v.label,'stock',
+       case when v.id='40000000-0000-4000-8000-000000000002' then 10 else v.stock end,
+    'price_cents',v.price_cents,'photo',v.photo,'attributes',v.attributes
+  )) INTO options FROM public.variants v WHERE v.product_id=p.id AND v.store_id=p.store_id;
+  PERFORM public.save_catalog_product(p.store_id,p.id,p.category_id,
+    'Nome atualizado sem restaurar vendas',p.description,p.price_cents,p.photos,options);
+  SELECT stock INTO after_balance FROM public.variants
+    WHERE id='40000000-0000-4000-8000-000000000002';
+  IF after_balance<>old_balance THEN
+    RAISE EXCEPTION 'Editing metadata restored sold stock: % -> %',old_balance,after_balance;
+  END IF;
+  IF (SELECT name FROM public.products WHERE id=p.id)<>'Nome atualizado sem restaurar vendas'
+  THEN RAISE EXCEPTION 'Metadata update failed'; END IF;
+END $stale_metadata$;
+
 SELECT 'FELIPE_PG17_ASSERTIONS_PASS';
