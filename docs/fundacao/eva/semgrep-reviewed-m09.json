@@ -2228,5 +2228,125 @@
     "reviewer": "EVA",
     "reason": "Definição base efetiva, com patches indicados. Marcador público verifica somente catálogo de regprocedure/regclass, duas strings fixas, sem dados comerciais ou mutação. Consumidor release-production.yml.",
     "evidence": "public.katalu_erp_release_marker(); fonte base 20261203135100_erp_full_release_guard.sql:1 blob f60c6efcfc4b4afaaf4ab28fe46d80772cbcd978;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/t, SHA256 pg_get_functiondef=26597ebbaa722a35be14cc1f8e36a7aca7ddde61ade6ac2f4cf4d29477b30ba6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203121300_billing_multi_contract.sql",
+    "line": 71,
+    "blob": "e6cbcd3be80f3ae81c3a397fe2808dec9b7ccfe7",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Histórico substituído por 20261204125002:6; verifica acesso base, kind, flag, piloto por loja ou contrato no ambiente correto e pagamento vinculado; consumidores custom_domain_route_snapshot e google_feed_access. Prévia de domínio limitada ao piloto explícito.",
+    "evidence": "upgrade_entitlement_allowed(uuid,text); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef 6b9ad68dfaddd7c8bf30242907358967cff45d5bd4c33826f75d8ae1e053b406; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261204125002_store_scoped_custom_domain_preview.sql",
+    "line": 6,
+    "blob": "b4c86b2433eec05f146ba33d4d90bc4317e67d9e",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição efetiva: condição de piloto é específica da loja e kind; exceção da flag só para domain e allow_domain_preview. Cobertura paga exige cobrança da mesma loja, ambiente, datas e não cancelamento. Consumidores snapshots de domínio/feed e serviços de upgrades.",
+    "evidence": "upgrade_entitlement_allowed(uuid,text); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef 6b9ad68dfaddd7c8bf30242907358967cff45d5bd4c33826f75d8ae1e053b406; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203121300_billing_multi_contract.sql",
+    "line": 105,
+    "blob": "e6cbcd3be80f3ae81c3a397fe2808dec9b7ccfe7",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Reserva service-only: plano sob lock, customer_ref, catálogo e flags; preço vem do catálogo; insert pending e unicidade por loja/kind, não concede direito nem cria no provedor. Consumidor contratação de upgrade.",
+    "evidence": "reserve_upgrade_contract(uuid,text); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef 126bb2600d57ca3335f1fb39e903ac0e7f0dd8df388d36888c30ffb369fa4877; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203121400_billing_upgrade_coverage.sql",
+    "line": 124,
+    "blob": "64206aec90491f2af525707809d9955858de0e69",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Worker de expiração: valida ambiente singleton e lote 1–1000, limita a upgrades ativos/late vencidos; SKIP LOCKED, transição determinística e nenhuma concessão de acesso. Consumidor reconciliação agendada.",
+    "evidence": "expire_due_upgrades(text,integer); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef 78abdaf0493cbf6d11418b0fd21ca737090c5c386cd001a93ac628bcdeabf1e3; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203122000_custom_domains.sql",
+    "line": 25,
+    "blob": "fe5655ab9dcf3aeb691738839afd74a8e9f8ac4b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Reserva service-only exige entitlement domain, hostname e store_id únicos no schema, confirma reserva exata após conflito; não publica DNS. Consumidor serviço de configuração de domínio.",
+    "evidence": "reserve_custom_domain(uuid,text); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef a13083797cb3d64109d8d6c98aa4730f4fee1bc02282e0ffa6b86a23f538a772; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203122000_custom_domains.sql",
+    "line": 40,
+    "blob": "fe5655ab9dcf3aeb691738839afd74a8e9f8ac4b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Snapshot por store_id service-only, ativo somente com DNS/TLS/Cloudflare vigentes, publicação e entitlement; validade limitada a 20 minutos e cobertura. Consumidores materialização de rotas e google_feed_access.",
+    "evidence": "custom_domain_route_snapshot(uuid); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef 3d2631387361e4835d29c3ef3edf934e7d541deb7488db4451d21730153b22e8; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203124000_google_feed.sql",
+    "line": 36,
+    "blob": "2ceab17f09f6293a2db107f0c3b722b63c3bcd79",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Trigger fechado a RPC: extrai loja de NEW/OLD da tabela vinculada e incrementa somente a revisão dessa loja. Consumidores triggers em products/variants/categories/meta/stores/domain.",
+    "evidence": "google_feed_dirty(); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/f; SHA256 pg_get_functiondef 8ffaf65ac3e0702fa293d611045674c12f0bec57a383cf18107152f7d976f308; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203124000_google_feed.sql",
+    "line": 55,
+    "blob": "2ceab17f09f6293a2db107f0c3b722b63c3bcd79",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Leitura service-only de configuração/token por loja; allowed exige enabled, publicação, storefront, entitlement, conexão MP e ambiente; validade limitada. Consumidor google_feed_source e materializador. Token não concedido a anon/authenticated.",
+    "evidence": "google_feed_access(uuid); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef c5d7a9a58e34be017186c2c9565bd7d3391c50fe8f164d7f8d87b18b0155c40e; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203124000_google_feed.sql",
+    "line": 80,
+    "blob": "2ceab17f09f6293a2db107f0c3b722b63c3bcd79",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Snapshot de feed exige allowed e host verificado; limites 500 produtos/5000 variantes; produtos visíveis e joins por loja; exclui dados de pedidos/clientes/custos. Consumidor geração de feed.",
+    "evidence": "google_feed_source(uuid); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef cc3955693f31b904292043df87b6225f3d8bc5a9ea2c77a44ec3294c78e83e8d; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203135050_upgrade_email_outbox.sql",
+    "line": 21,
+    "blob": "b14ed33c98d0c2cd1415ed7e8afb3b27fd94bb48",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Trigger após UPDATE subscriptions: não plan, provider presente, mudança efetiva de estado; outbox vinculada ao NEW.store_id/entitlement_id/ambiente, chave idempotente. Não envia email ou altera cobertura.",
+    "evidence": "queue_upgrade_contract_email(); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/f; SHA256 pg_get_functiondef 44ccd7993c8ea04659c56d6741957e46e5c03651e03b1be3cf5a63140e5e9650; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203135050_upgrade_email_outbox.sql",
+    "line": 44,
+    "blob": "b14ed33c98d0c2cd1415ed7e8afb3b27fd94bb48",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Trigger billing_charges: aceita pendente/late e alteração efetiva; busca contrato por entitlement_id e store_id, kind não-plan, provider presente; chave idempotente. Não altera pagamento.",
+    "evidence": "queue_upgrade_charge_email(); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/f; SHA256 pg_get_functiondef 5f747c0358be13418a0aaed01a282dc822685e42dbe5e10b15329f3e6dccac0b; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203135050_upgrade_email_outbox.sql",
+    "line": 62,
+    "blob": "b14ed33c98d0c2cd1415ed7e8afb3b27fd94bb48",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Claim service-only valida ambiente, janela, tentativas, SKIP LOCKED; destinatário vem do dono confirmado da loja e contrato vinculado, descarta aviso obsoleto; retorna dados mínimos ao remetente. Consumidor worker de email.",
+    "evidence": "claim_upgrade_email(text); inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role f/f/t; SHA256 pg_get_functiondef 0b763959f1ebb782b1e52a5a79d112d3b43c9a2f1097ab2f3c26ba70fd529000; ocorrência exata artifact 15893831269, migrações inalteradas no CI 47432118165."
   }
 ]
