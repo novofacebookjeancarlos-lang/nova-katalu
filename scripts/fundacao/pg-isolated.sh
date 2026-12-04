@@ -19,7 +19,7 @@ db eva_fixture -At -c 'SELECT id FROM eva_isolated.marker' | grep -qx synthetic-
 node "$harness/ledger.mjs" "$target" "$harness/../../docs/fundacao/eva/canonical-ledger.json" order > "$work/order"
 while IFS= read -r f; do
   echo "Apply candidate $f"
-  db eva_fixture < "$target/supabase/migrations/$f" > "$work/last" 2>&1 || { echo "DDL failure: $f"; sed -n '/^ERROR:/p' "$work/last" | cut -c1-200; exit 1; }
+  db eva_fixture --single-transaction --file=- < "$target/supabase/migrations/$f" > "$work/last" 2>&1 || { echo "DDL failure: $f"; sed -n '/^ERROR:/p' "$work/last" | cut -c1-200; exit 1; }
 done < "$work/order"
 echo 'DDL reconstruction: PASS'
 db eva_fixture -At -F '|' < "$harness/schema-fingerprint.sql" > "$work/schema.before"
@@ -51,4 +51,7 @@ done
 cmp "$work/eva_fixture.data" "$work/eva_restore.data"
 echo 'Synthetic pg_dump/pg_restore schema and fixture data: PASS'
 node "$harness/object-restore.mjs"
+db eva_restore --single-transaction --file=- < "$harness/../../docs/fundacao/eva/proposed-control-session-media.sql"
+db eva_restore < "$harness/pg-proposed-security.sql"
+echo 'Candidate session and Storage negative tests: PASS'
 [ "${schema_drift:-0}" = 0 ] && [ "${revocation_risk:-0}" = 0 ]
