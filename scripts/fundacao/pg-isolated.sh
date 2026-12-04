@@ -60,8 +60,12 @@ docker exec "$container" createdb -U postgres eva_restore
 docker exec -i "$container" pg_restore -U postgres --exit-on-error -d eva_restore < "$work/fixture.dump"
 for database in eva_fixture eva_restore; do
   db "$database" -At -F '|' -c "select pg_get_constraintdef(oid),pg_get_expr(conbin,conrelid),convalidated from pg_constraint where conname='store_custom_domains_hostname_check' and connamespace='public'::regnamespace"
-  db "$database" -At -F '|' -c "select a.atttypid::regtype,coll.collname,coll.collprovider from pg_attribute a join pg_collation coll on coll.oid=a.attcollation where a.attrelid='public.store_custom_domains'::regclass and a.attname='hostname'"
-  db "$database" -At -F '|' -c "select pg_describe_object(d.refclassid,d.refobjid,d.refobjsubid),d.deptype from pg_depend d join pg_constraint c on c.oid=d.objid where d.classid='pg_constraint'::regclass and c.conname='store_custom_domains_hostname_check' order by 1,2"
+  {
+    db "$database" -At -F '|' -c "select convalidated,condeferrable,condeferred,contype,connoinherit,conkey from pg_constraint where conname='store_custom_domains_hostname_check' and connamespace='public'::regnamespace"
+    db "$database" -At -F '|' -c "select a.atttypid::regtype,coll.collname,coll.collprovider,coll.collcollate,coll.collctype,coll.collversion from pg_attribute a join pg_collation coll on coll.oid=a.attcollation where a.attrelid='public.store_custom_domains'::regclass and a.attname='hostname'"
+    db "$database" -At -F '|' -c "select pg_describe_object(d.refclassid,d.refobjid,d.refobjsubid),d.deptype from pg_depend d join pg_constraint c on c.oid=d.objid where d.classid='pg_constraint'::regclass and c.conname='store_custom_domains_hostname_check' order by 1,2"
+    db "$database" -At -F '|' -c "select datcollate,datctype,datlocprovider from pg_database where datname=current_database()"
+  } > "$work/$database.constraint-meta"
   db "$database" -At -F '|' -c "select pg_get_expr(conbin,conrelid) from pg_constraint where conname='store_custom_domains_hostname_check'" > "$work/$database.expr"
   expr="$(cat "$work/$database.expr")"
   db "$database" -At -F '|' -c "select hostname,($expr) from (values ('www.example.com'),('loja.example.com'),('www.a-b.com.br'),('www.Example.com'),('example.com'),('www.-example.com'),('www.example.com.'),('www.a'),('www.a..b'),('www.'||repeat('a',250))) t(hostname) order by hostname" > "$work/$database.hostcases"
@@ -75,7 +79,9 @@ else
   echo 'Synthetic restore schema: FAIL'
   diff -u "$work/objects.predump" "$work/objects.after" > "$work/restore.diff" || true
   sed -n '/^[+-][a-z]/p' "$work/restore.diff" | sed -n '1,80p'
-  restore_schema=1
+  if node "$harness/restore-equivalence.mjs" "$work"; then
+    echo 'Synthetic restore semantic schema: PASS; raw representation differs, proof recorded'
+  else restore_schema=1; fi
 fi
 for database in eva_fixture eva_restore; do
   db "$database" -At < "$harness/fixture-fingerprint.sql" > "$work/$database.data"
@@ -91,4 +97,4 @@ if db eva_restore --single-transaction --file=- < "$harness/../../docs/fundacao/
 else
   echo 'Candidate session and Storage negative tests: FAIL'; candidate_failed=1
 fi
-[ "${schema_drift:-0}" = 0 ] && [ "${revocation_risk:-0}" = 0 ] && [ "${restore_schema:-0}" = 0 ] && [ "${restore_data:-0}" = 0 ] && [ "${restore_objects:-0}" = 0 ] && [ "${candidate_failed:-0}" = 0 ]
+[ "${schema_drift:-0}" = 0 ] && [ "${acl_diff:-0}" = 0 ] && [ "${revocation_risk:-0}" = 0 ] && [ "${restore_schema:-0}" = 0 ] && [ "${restore_data:-0}" = 0 ] && [ "${restore_objects:-0}" = 0 ] && [ "${candidate_failed:-0}" = 0 ]
