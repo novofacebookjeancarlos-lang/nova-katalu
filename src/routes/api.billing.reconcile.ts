@@ -7,7 +7,7 @@ import { reconcileUpgradeCancellations } from "../features/platform-subscription
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 import { reconcileAITopups } from "../features/merchant-ai/topups.server.ts";
 import { drainBillingQueue } from "../features/platform-subscription/billing-durable-queue.server.ts";
-import { canReconcileUpgradeCancellations } from "../features/platform-subscription/billing-durable-policy.ts";
+import { billingControls, canReconcileUpgradeCancellations } from "../features/platform-subscription/billing-durable-policy.ts";
 
 const PAGE = 200;
 const MAX_SUBSCRIPTIONS = 10000;
@@ -28,6 +28,8 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     // A autorização por data é independente da execução desta rotina.
     let checked = 0;
     let failures = await drainBillingQueue(db,environment).catch(()=>1);
+    const controls=billingControls();
+    if(!controls.reconcile)return Response.json({checked,failures},{status:failures?503:200,headers:{"Cache-Control":"no-store"}});
     const expiry = await db.rpc("expire_due_upgrades", { environment, batch_size: 200 });
     if (expiry.error) failures++;
     const holds=await db.rpc("expire_personalized_plans",{batch_size:200});
@@ -69,7 +71,7 @@ export const Route = createFileRoute("/api/billing/reconcile")({
       }
       if (data.length < PAGE) {
         // Periodic repair of projections and email must not precede the financial reconciliation.
-        const maintenance=await Promise.allSettled([refreshDomainRoutes(db),sendUpgradeEmails(db,environment)]);
+        const maintenance=controls.maintenance?await Promise.allSettled([refreshDomainRoutes(db),sendUpgradeEmails(db,environment)]):[];
         failures+=maintenance.reduce((sum,result)=>sum+(result.status==="fulfilled"?result.value:1),0);
         return Response.json({ checked, failures }, {
           status: failures ? 503 : 200, headers: { "Cache-Control": "no-store" },

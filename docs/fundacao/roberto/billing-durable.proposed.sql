@@ -55,10 +55,10 @@ create index billing_jobs_leases on billing_private.jobs(environment,kind,lease_
   where state='processing';
 
 create function public.billing_account_matches(p_environment text,p_account uuid,p_wallet uuid)
-returns boolean language sql stable security invoker set search_path='' as $
+returns boolean language sql stable security invoker set search_path='' as $$
  select exists(select 1 from billing_private.accounts where environment=p_environment
  and account_id=p_account and wallet_id=p_wallet)
-$;
+$$;
 revoke all on function public.billing_account_matches(text,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.billing_account_matches(text,uuid,uuid) to service_role;
 
@@ -140,6 +140,7 @@ begin
   select * into j from billing_private.jobs where id=p_job and environment=p_environment and account_id=p_account
     and state='processing' and lease_id=p_lease and lease_until>now_at for update;
   if not found then return false; end if;
+  if j.lease_until<=clock_timestamp() then return false; end if;
   -- Payment success must use the atomic apply RPC, not generic completion.
   if j.kind='payment' and p_result='done' then raise exception 'BILLING_FENCED_APPLY_REQUIRED'; end if;
   final_state:=case when p_result='done' then 'done'
@@ -198,9 +199,9 @@ grant execute on function billing_private.contract_projection_trigger() to servi
 create trigger roberto_billing_contract_outbox after update of status,paid_until,canceled_at,cancel_at_period_end,grace_until,cancellation_confirmed_at
   on public.subscriptions for each row execute function billing_private.contract_projection_trigger();
 create function public.billing_durable_release_marker()
-returns text language sql stable security invoker set search_path='' as $
+returns text language sql stable security invoker set search_path='' as $$
   select 'roberto-billing-durable-v2'::text
-$;
+$$;
 revoke all on function public.billing_durable_release_marker() from public,anon,authenticated;
 grant execute on function public.billing_durable_release_marker() to service_role;
 -- Append-only verified observations, not a second charge/wallet authority.
@@ -224,7 +225,7 @@ grant select,insert on billing_private.observations to service_role;
 -- No HTTP inside this transaction. Lock the lease row, verify identities again,
 -- write through the existing economic RPC, persist evidence and complete atomically.
 create function public.billing_apply_fenced_payment(p_environment text,p_account uuid,p_job bigint,p_lease uuid,p_snapshot jsonb)
-returns text language plpgsql security invoker set search_path='' as $
+returns text language plpgsql security invoker set search_path='' as $$
 declare j billing_private.jobs%rowtype; sub public.subscriptions%rowtype; topup public.ai_topups%rowtype;
  st text; outcome text; result text:='review'; topup_result text; amount integer; refunded integer;
  observed timestamptz; evt text; contract uuid; topup_key uuid; refund_items jsonb;
@@ -235,7 +236,7 @@ begin
  if j.lease_until<=clock_timestamp() then return 'lease_lost'; end if;
  if not exists(select 1 from public.platform_billing_environment where singleton and environment=p_environment)
    or p_snapshot->>'paymentId' is distinct from j.payment_id
-   or p_snapshot->>'customer' is null or p_snapshot->>'customer' !~ '^cus_[a-zA-Z0-9_]+
+   or p_snapshot->>'customer' is null or p_snapshot->>'customer' !~ '^cus_[a-zA-Z0-9_]+$'
    or p_snapshot->>'currency' is distinct from 'BRL'
    or p_snapshot->>'method' is distinct from 'PIX'
    then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
@@ -243,7 +244,7 @@ begin
  observed:=(p_snapshot->>'observedAt')::timestamptz; st:=p_snapshot->>'status';
  refund_items:=p_snapshot->'refundItems';
  if amount is null or amount<=0 or observed is null or observed<j.last_attempt_at-interval '5 seconds'
-   or observed>clock_timestamp()+interval '5 seconds' or st is null or st !~ '^[A-Z_0-9]{1,64}
+   or observed>clock_timestamp()+interval '5 seconds' or st is null or st !~ '^[A-Z_0-9]{1,64}$'
    or refund_items is null or jsonb_typeof(refund_items)<>'array'
    or jsonb_array_length(refund_items)>100 or (refunded is not null and (refunded<0 or refunded>amount))
    then raise exception 'BILLING_INVALID_SNAPSHOT'; end if;
@@ -260,7 +261,7 @@ begin
    outcome:=case st when 'PENDING' then 'pending' when 'AWAITING_RISK_ANALYSIS' then 'pending'
       when 'OVERDUE' then 'late' when 'CONFIRMED' then 'paid' when 'RECEIVED' then 'paid'
       when 'REFUNDED' then 'reversed' when 'DELETED' then 'canceled' else null end;
-   if outcome='paid' and coalesce(refunded,0)>0 then outcome:=null; end if;
+   if outcome='paid' and (coalesce(refunded,0)>0 or p_snapshot->>'originalAmountCents' is distinct from amount::text) then outcome:=null; end if;
    if outcome='reversed' and refunded is distinct from amount then outcome:=null; end if;
    if outcome is not null then
      if not public.apply_billing_snapshot(evt,sub.provider_id,j.payment_id,amount,
@@ -271,7 +272,7 @@ begin
      elsif exists(select 1 from public.billing_charges c where c.provider_payment_id=j.payment_id
        and c.entitlement_id=contract and c.observed_at>observed) then result:='applied'; end if;
    end if;
- elsif p_snapshot->>'externalReference' ~ '^katalu-ai-[0-9a-fA-F-]{36} then
+ elsif p_snapshot->>'externalReference' ~ '^katalu-ai-[0-9a-fA-F-]{36}$' then
    select * into topup from public.ai_topups where id=substring(p_snapshot->>'externalReference' from 11)::uuid for update;
    if not found then raise exception 'BILLING_UNLINKED_PAYMENT'; end if;
    if topup.provider_environment<>p_environment or topup.customer_ref is distinct from p_snapshot->>'customer'
@@ -281,9 +282,11 @@ begin
    if st in ('PENDING','OVERDUE','CONFIRMED','RECEIVED','AWAITING_RISK_ANALYSIS','DELETED','REFUNDED',
      'REFUND_REQUESTED','REFUND_IN_PROGRESS','PARTIALLY_REFUNDED','CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL') then
      if st in ('RECEIVED','CONFIRMED') and coalesce(refunded,0)>0 then st:='PARTIALLY_REFUNDED'; end if;
+     if st in ('RECEIVED','CONFIRMED') and p_snapshot->>'originalAmountCents' is distinct from amount::text then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
      topup_result:=public.ai_observe_topup(topup.id,j.payment_id,topup.customer_ref,amount,p_environment,st);
      -- Review remains frozen; never credit twice or unfreeze a wallet automatically.
-     if topup_result in ('pending','received','canceled') then result:='applied'; end if;
+     if (st='RECEIVED' and topup_result='received') or (st='DELETED' and topup_result='canceled') or
+       (st in ('PENDING','OVERDUE','CONFIRMED','AWAITING_RISK_ANALYSIS') and topup_result in ('pending','received')) then result:='applied'; end if;
    end if;
  end if;
  insert into billing_private.observations(job_id,observed_at,payment_id,contract_id,topup_id,provider_status,
@@ -293,7 +296,7 @@ begin
    finished_at=clock_timestamp(),lease_id=null,lease_until=null,
    last_error_code=case when result='applied' then null else 'LEGACY_REVIEW' end where id=j.id;
  return result;
-end $;
+end $$;
 revoke all on function public.billing_apply_fenced_payment(text,uuid,bigint,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.billing_apply_fenced_payment(text,uuid,bigint,uuid,jsonb) to service_role;
 commit;

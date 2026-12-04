@@ -7,10 +7,11 @@ export type BillingJob = {
   eventType: string | null; paymentId: string | null; storeId: string | null; accountId?: string; attempts?: number;
 };
 export type JobResult = "done" | "retry" | "quarantine";
-export type JobCode = "PAYMENT_RECONCILE" | "EFFECT_RETRY" | "IDENTITY_MISMATCH" | "INVALID_AMOUNT" | "INVALID_DUE_DATE" | "STATUS_REVIEW";
+export type JobCode = "PAYMENT_RECONCILE" | "EFFECT_RETRY" | "IDENTITY_MISMATCH" | "INVALID_AMOUNT" | "INVALID_DUE_DATE" | "STATUS_REVIEW" | "RATE_LIMIT";
 export function classifyJobFailure(kind: BillingJobKind, error: unknown): { result: JobResult; code: JobCode } {
   if (kind !== "payment") return { result: "retry", code: "EFFECT_RETRY" };
   const message = error instanceof Error ? error.message : "";
+  if (message === "Asaas respondeu HTTP 429.") return {result:"retry",code:"RATE_LIMIT"};
   if (message === "BILLING_IDENTITY_MISMATCH" || message === "AI_TOPUP_MISMATCH")
     return { result: "quarantine", code: "IDENTITY_MISMATCH" };
   if (message === "INVALID_AMOUNT" || message === "INVALID_DUE_DATE")

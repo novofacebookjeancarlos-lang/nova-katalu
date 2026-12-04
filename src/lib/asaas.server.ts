@@ -3,7 +3,7 @@ import {syncDomainRoute} from "../features/custom-domain/domain-routing.server.t
 import { createClient } from "@supabase/supabase-js";
 import { assertBillingEnvironment, assertDurableBillingSchema } from "../features/platform-subscription/billing-environment.server.ts";
 import { mapAsaasStatus, subscriptionSnapshot } from "../features/platform-subscription/asaas-snapshot.ts";
-import { durableBillingEnabled } from "../features/platform-subscription/billing-durable-policy.ts";
+import { billingControls } from "../features/platform-subscription/billing-durable-policy.ts";
 
 export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string; customer?: string; externalReference?: string; currency?: string; deleted?: boolean };
 export function adminDb() {
@@ -96,7 +96,7 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
     .eq("provider_environment",environment).maybeSingle();
   if (linkError || !linked || linked.provider_environment !== environment)
     throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
-  const durable = durableBillingEnabled();
+  const durable = billingControls().configured;
   if (durable) await assertDurableBillingSchema(db);
   const { amount, outcome } = subscriptionSnapshot(charge, linked, environment);
   const { data, error } = await db.rpc("apply_billing_snapshot", {
