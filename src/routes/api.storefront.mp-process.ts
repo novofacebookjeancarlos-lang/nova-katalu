@@ -17,8 +17,14 @@ function authorized(request:Request){
 export const Route=createFileRoute("/api/storefront/mp-process")({
  server:{handlers:{POST:async({request})=>{
    if(!authorized(request))return reply(401,"Operação não autorizada.");
+   if(process.env.MP_DURABLE_DRAIN_ENABLED!=="true")
+     return reply(503,"Conciliação durável desativada.");
    try{
-     const result=await reconcileMerchantPaymentNotifications(adminDb(),10);
+     const db=adminDb();
+     const {data:marker,error}=await db.rpc("storefront_mp_schema_marker");
+     if(error||marker!=="felipe-mp-durable-v3")
+       return reply(503,"Esquema de conciliação ainda não ativado.");
+     const result=await reconcileMerchantPaymentNotifications(db,10);
      return Response.json(result,{headers:{"Cache-Control":"private, no-store"}});
    }catch{
      return reply(503,"Conciliação temporariamente indisponível.");
