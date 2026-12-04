@@ -76,6 +76,12 @@ const db={
 function Harness(){
   const [tab,setTab]=useState<"frete"|"estoque">("frete");
   const [catalog,setCatalog]=useState<Catalog>(initialCatalog);
+  const [merchantProducts,setMerchantProducts]=useState(products);
+  const refreshInventory=async()=>{
+    setMerchantProducts(previous=>previous.map(product=>({
+      ...product,variants:product.variants.map(variant=>({...variant,stock:available})),
+    })));
+  };
   return <ActionFeedbackProvider>
     <div className="merchant-content" style={{margin:"auto",maxWidth:1080,padding:"clamp(14px,3vw,32px)",minHeight:"100dvh",background:"#f3f5f9"}}>
       <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:24}}>
@@ -90,7 +96,7 @@ function Harness(){
       </header>
       {tab==="frete"?
         <MerchantShipping db={db} catalog={catalog} update={values=>setCatalog(c=>({...c,theme:{...c.theme,...values}}))}/>:
-        <Inventory db={db} shop={shop} products={products} refresh={async()=>{}}
+        <Inventory db={db} shop={shop} products={merchantProducts} refresh={refreshInventory}
           notify={()=>{}}/>}
     </div>
   </ActionFeedbackProvider>;
