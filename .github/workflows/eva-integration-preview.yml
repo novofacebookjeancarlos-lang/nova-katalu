@@ -41,7 +41,7 @@ jobs:
       - name: Migration integrity
         if: always() && steps.merge.outcome == 'success'
         run: node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json
-      - name: Full PostgreSQL candidate proposals
+      - name: PostgreSQL 17 integrated proposals and TOTP
         if: always() && steps.merge.outcome == 'success'
         run: bash scripts/fundacao/pg-integrated.sh
       - name: Dependency audit integrated
