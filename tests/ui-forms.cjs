@@ -401,11 +401,15 @@ async function ready() {
       const active = page.getByRole("navigation", { name: "Operação da loja" }).locator('[aria-current="page"]');
       assert.equal(await active.count(),1);
       assert.equal((await active.innerText()).trim(),"Produtos");
-      await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Pedidos",exact:true}).click();
+      const navigationForOrders=page.getByRole("navigation",{name:"Operação da loja"});
+      await navigationForOrders.getByRole("button",{name:"Pedidos e clientes",exact:true}).click();
+      await navigationForOrders.getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.getByText("Nenhum pedido recebido.").waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/pedidos-${width}.png`, fullPage: true});
       if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
-      await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
+      const navigationForProducts=page.getByRole("navigation",{name:"Operação da loja"});
+      await navigationForProducts.getByRole("button",{name:"Produtos",exact:true}).click();
+      await navigationForProducts.getByRole("link",{name:"Produtos",exact:true}).click();
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
       const productFilters = page.locator(".vt-filter-strip");
       // Measure all controls in one layout frame: the shell has a 440ms entrance animation.
