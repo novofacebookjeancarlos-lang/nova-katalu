@@ -71,12 +71,14 @@ async function evidenceForPayment(db:SupabaseClient,row:InboxRow,
   }else if(attempt.payment_mode==="pix"||attempt.payment_mode==="card"){
     const bound=attempt.payment_mode==="pix"?attempt.pix_payment_id:attempt.card_payment_id;
     if(bound!==String(payment.id)){
-      if(bound!==null)issue("quarantined","different_payment_already_bound");
+      // A different paid ID is potentially a REAL extra charge, not proof of
+      // the primary payment. Let strict proof fail and persist unmatched money.
+      if(bound!==null)return {merchantOrder,uniqueRecovery};
       const recovered=await recoverStorefrontPix(
         {id:order.id,store_id:order.store_id,total_cents:order.total_cents},
         row.merchant_id,attempt.payment_mode);
       if(!recovered||String(recovered.id)!==String(payment.id))
-        issue("retry","provider_unique_recovery_unavailable");
+        return {merchantOrder,uniqueRecovery}; // retains money for audited review
       uniqueRecovery={
         confirmedSingleResult:true,paymentId:String(payment.id),
         orderId:order.id,merchantId:row.merchant_id,mode:attempt.payment_mode,
@@ -111,7 +113,8 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
   if(!uuid.test(orderId))issue("quarantined","order_reference_invalid");
   const {data:order,error:orderError}=await db.from("orders")
     .select("id,store_id,buyer_email,items,total_cents,shipping_cents,discount_cents")
-    .eq("id",orderId).eq("channel","online").maybeSingle();
+    .eq("id",orderId).eq("store_id",connection.store_id)
+    .eq("channel","online").maybeSingle();
   if(orderError)issue("retry","order_read");
   if(!order||!Array.isArray(order.items))issue("quarantined","order_not_found");
   await accountHistoryValid(db,order.store_id,row);
