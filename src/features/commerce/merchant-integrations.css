@@ -176,13 +176,13 @@
   color: #fff;
   box-shadow: 0 2px 4px rgba(39, 86, 185, .11);
 }
-.merchant-content .merchant-connection-primary:hover:not(:disabled) { background: var(--vt-blue-hover, #184ac6); }
+.merchant-content .merchant-connection-primary:hover:not(:disabled):not([aria-disabled=true]) { background: var(--vt-blue-hover, #184ac6); }
 .merchant-content .merchant-connection-secondary {
   border: 1px solid var(--vt-line-strong, #cbd5e1);
   background: var(--vt-surface, #fff);
   color: var(--vt-ink, #18305a);
 }
-.merchant-content .merchant-connection-secondary:hover:not(:disabled) { background: var(--vt-canvas, #f3f5f9); }
+.merchant-content .merchant-connection-secondary:hover:not(:disabled):not([aria-disabled=true]) { background: var(--vt-canvas, #f3f5f9); }
 .merchant-content .merchant-connection-link {
   min-width: 0;
   padding: 0 10px;
@@ -191,7 +191,7 @@
   color: #a02b32;
   font-weight: 600;
 }
-.merchant-content .merchant-connection-link:hover:not(:disabled) { background: #fff3f3; }
+.merchant-content .merchant-connection-link:hover:not(:disabled):not([aria-disabled=true]) { background: #fff3f3; }
 .merchant-content .merchant-connection-primary:focus-visible,
 .merchant-content .merchant-connection-secondary:focus-visible,
 .merchant-content .merchant-connection-link:focus-visible,
@@ -253,4 +253,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .merchant-connections .merchant-connection { transition: none; }
+}
+
+.merchant-content .merchant-connection-primary[aria-disabled=true],
+.merchant-content .merchant-connection-secondary[aria-disabled=true] {
+  cursor: progress;
+  opacity: .72;
 }
