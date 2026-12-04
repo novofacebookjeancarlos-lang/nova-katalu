@@ -288,6 +288,11 @@ BEGIN
  IF FOUND THEN
   IF previous.quantity<>1 OR previous.state='released' THEN
    RAISE EXCEPTION 'COMMERCIAL_USAGE_CONFLICT'; END IF;
+  -- A retry cannot bypass a revocation, cancellation, or payment reversal.
+  IF personalized_private.billing_state(p_store) NOT IN
+    ('current','grace_public','trial','courtesy','lifetime')
+    OR NOT public.store_access_allowed(p_store)
+  THEN RAISE EXCEPTION 'COMMERCIAL_ENTITLEMENT_DENIED'; END IF;
   RETURN jsonb_build_object('reservationId',previous.id,'reused',true,'usedAfter',NULL);
  END IF;
  access_state:=personalized_private.billing_state(p_store);
