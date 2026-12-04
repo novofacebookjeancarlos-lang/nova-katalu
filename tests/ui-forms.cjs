@@ -395,7 +395,7 @@ async function ready() {
       await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).waitFor();
       await setup.getByLabel("CEP de origem",{exact:true}).fill("7400000");
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
-      await setup.locator("#setup-cep-error").getByText(/Falta 1 número/).waitFor();
+      await setup.locator("#setup-cep-error").waitFor();assert.match(await setup.locator("#setup-cep-error").textContent(),/Falta 1 número/);
       await setup.locator('input[autocomplete="postal-code"]').fill("74000000");
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
       await setup.getByRole("heading",{name:"Revisão",exact:true}).waitFor();
