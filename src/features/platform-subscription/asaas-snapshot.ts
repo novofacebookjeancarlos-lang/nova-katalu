@@ -4,9 +4,8 @@ export function mapAsaasStatus(status: string): BillingOutcome | undefined {
   switch (status) {
     case "PENDING": case "AWAITING_RISK_ANALYSIS": return "pending";
     case "OVERDUE": return "late";
-    case "CONFIRMED": case "RECEIVED": case "RECEIVED_IN_CASH": return "paid";
-    case "REFUNDED": case "CHARGEBACK_REQUESTED": case "CHARGEBACK_DISPUTE":
-    case "AWAITING_CHARGEBACK_REVERSAL": return "reversed";
+    case "CONFIRMED": case "RECEIVED": return "paid";
+    case "REFUNDED": return "reversed";
     case "DELETED": return "canceled";
     default: return undefined;
   }
@@ -32,8 +31,7 @@ export function subscriptionSnapshot(charge: BillingChargeIdentity, linked: {
       !linked.customer_ref || !/^cus_[a-zA-Z0-9_]+$/.test(linked.customer_ref) ||
       charge.customer !== linked.customer_ref || linked.provider_environment !== environment ||
       (charge.currency !== undefined && charge.currency !== "BRL") ||
-      (charge.billingType !== "PIX" &&
-       !(charge.status === "RECEIVED_IN_CASH" && charge.billingType === "RECEIVED_IN_CASH")))
+      charge.billingType !== "PIX")
     throw Error("BILLING_IDENTITY_MISMATCH");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(charge.dueDate) ||
       !Number.isFinite(Date.parse(charge.dueDate)) ||

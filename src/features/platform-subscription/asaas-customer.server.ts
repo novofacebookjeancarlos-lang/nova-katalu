@@ -1,3 +1,4 @@
+import { billingControls } from "./billing-durable-policy.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas } from "../../lib/asaas.server.ts";
 import { normalizeDocument, validBillingIdentity, type BillingIdentity } from "./billing-document.ts";
@@ -53,6 +54,7 @@ export async function getOrCreateAsaasCustomer(
     return customerId;
   }
 
+  if(!billingControls().newContracts)throw Error("Novas contratações temporariamente indisponíveis.");
   const { data: claim, error: claimError } = await db.from("subscriptions")
     .update({ customer_creating_since: new Date().toISOString() })
     .eq("store_id", storeId).eq("kind","plan").is("customer_ref", null)

@@ -1,3 +1,4 @@
+import { billingControls } from "./billing-durable-policy.ts";
 import type { UpgradeKind } from "./upgrade-policy.ts";
 
 export type UpgradeContract = {
@@ -56,7 +57,7 @@ export async function ensureUpgradeProvider(contract: UpgradeContract, deps: Dep
     await deps.bind(id);
     return id;
   }
-  if (contract.creating_since || contract.status !== "pending" || !(await deps.claim()))
+  if (!billingControls().newContracts || contract.creating_since || contract.status !== "pending" || !(await deps.claim()))
     throw new Error("Criação em conciliação. Consulte novamente mais tarde.");
   // Never release the claim on a timeout, 5xx, or unknown response.
   const remote = await deps.request<Remote>("/subscriptions", {

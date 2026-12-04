@@ -1,3 +1,4 @@
+import { billingControls } from "../platform-subscription/billing-durable-policy.ts";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {adminDb,asaas,asaasEnvironment,type Charge} from "../../lib/asaas.server";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
@@ -31,6 +32,7 @@ async function findExisting(row:Topup):Promise<PixCharge|null>{
 async function findOrCreate(db:SupabaseClient,row:Topup){
  const existing=await findExisting(row);
  if(existing)return existing;
+ if(!billingControls().newContracts)throw Error("AI_TOPUP_UNAVAILABLE");
  const {data:claim,error}=await db.from("ai_topups").update({attempted_at:new Date().toISOString()}).eq("id",row.id).eq("store_id",row.store_id).is("attempted_at",null).is("provider_id",null).eq("state","creating").select("id").maybeSingle();
  if(error||!claim)throw Error("AI_RECONCILE");
  // Ambiguous POST stays claimed. Subsequent calls search by reference only.

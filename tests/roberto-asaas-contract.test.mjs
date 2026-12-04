@@ -28,14 +28,14 @@ const linked={customer_ref:"cus_test",provider_environment:"production"};
 const charge={id:"pay_test",subscription:"sub_test",customer:"cus_test",billingType:"PIX",currency:"BRL",value:22.9,dueDate:"2026-12-04",status:"RECEIVED"};
 const snap=(patch={},environment="production")=>subscriptionSnapshot({...charge,...patch},linked,environment);
 test("snapshot confirmado, recebido, pendente, vencido, cancelado e estornado",()=>{
- for(const [status,outcome] of Object.entries({CONFIRMED:"paid",RECEIVED:"paid",PENDING:"pending",OVERDUE:"late",DELETED:"canceled",REFUNDED:"reversed",CHARGEBACK_REQUESTED:"reversed",CHARGEBACK_DISPUTE:"reversed",AWAITING_CHARGEBACK_REVERSAL:"reversed"}))
+ for(const [status,outcome] of Object.entries({CONFIRMED:"paid",RECEIVED:"paid",PENDING:"pending",OVERDUE:"late",DELETED:"canceled",REFUNDED:"reversed"}))
    assert.deepEqual(snap({status}),{amount:2290,outcome});
  assert.equal(snap({status:"PENDING",deleted:true}).outcome,"canceled");
  assert.throws(()=>snap({status:"RECEIVED",deleted:true}));
  assert.equal(mapAsaasStatus("toString"),undefined);
 });
 test("rejeita cliente, ambiente, moeda, método, data, centavos e estado não modelado",()=>{
- for(const patch of [{customer:"cus_other"},{currency:"USD"},{billingType:"CREDIT_CARD"},{dueDate:"2026-02-30"},{value:1.001},{value:"22.90"},{status:"PARTIALLY_REFUNDED"},{status:"REFUND_IN_PROGRESS"}])
+ for(const patch of [{customer:"cus_other"},{currency:"USD"},{billingType:"CREDIT_CARD"},{dueDate:"2026-02-30"},{value:1.001},{value:"22.90"},{status:"PARTIALLY_REFUNDED"},{status:"REFUND_IN_PROGRESS"},{status:"CHARGEBACK_DISPUTE"},{status:"CHARGEBACK_REQUESTED"},{status:"AWAITING_CHARGEBACK_REVERSAL"},{status:"RECEIVED_IN_CASH"}])
    assert.throws(()=>snap(patch));
  assert.throws(()=>snap({},"sandbox"));
  for(const value of [NaN,Infinity,-1,0,21474836.48])assert.throws(()=>centsFromAsaas(value));

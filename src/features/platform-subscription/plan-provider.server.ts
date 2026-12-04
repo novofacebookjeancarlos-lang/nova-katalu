@@ -1,3 +1,4 @@
+import { billingControls } from "./billing-durable-policy.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas,settle,type Charge } from "../../lib/asaas.server.ts";
 import {getOrCreateAsaasCustomer} from "./asaas-customer.server.ts";
@@ -28,6 +29,7 @@ export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:Loc
     if(found.hasMore!==false||matching.length>1||matching.length!==found.data.length)throw Error("Busca incompleta ou assinaturas duplicadas no Asaas. Conciliação necessária.");
     provider=matching[0]?.id??null;
     if(!provider){
+      if(!billingControls().newContracts)throw Error("Novas contratações temporariamente indisponíveis.");
       const {data:claim,error}=await db.from("subscriptions").update({creating_since:new Date().toISOString(),customer_ref:customer})
         .eq("id",local.id).eq("store_id",shop).eq("kind","plan").is("provider_id",null).is("creating_since",null)
         .eq("monthly_cents",local.monthly_cents).select("id").maybeSingle();

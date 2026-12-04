@@ -75,6 +75,9 @@ declare r billing_private.scan_targets%rowtype;
 begin
  if not exists(select 1 from public.platform_billing_environment where singleton and environment=p_environment)
  then raise exception 'SCAN_INVALID'; end if;
+ -- Backpressure: stop producing reconciliation jobs if the payment inbox is already busy.
+ if (select count(*) from (select 1 from billing_private.jobs where environment=p_environment
+    and account_id=p_account and kind='payment' and state in ('queued','processing') limit 200) pending)>=200 then return null; end if;
  if exists(select 1 from billing_private.provider_cooldown where environment=p_environment and account_id=p_account and retry_at>clock_timestamp()) then return null; end if;
  select * into r from billing_private.scan_targets where environment=p_environment and account_id=p_account
    and next_check_at<=clock_timestamp() and (lease_until is null or lease_until<=clock_timestamp())
