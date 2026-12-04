@@ -1,10 +1,11 @@
 import { definePlugin } from "nitro";
+import { runScheduledJob, type ScheduledJob } from "./billing-diagnostics.ts";
 
 export default definePlugin((app) => {
   app.hooks.hook("cloudflare:scheduled", async ({ controller, env }) => {
     if (controller.cron !== "*/15 * * * *") return;
     const bindings=env as Record<string,string|undefined>;
-    const jobs=[
+    const jobs: ScheduledJob[]=[
       {name:"billing",path:"/api/billing/reconcile",header:"x-billing-job-token",token:bindings.BILLING_JOB_TOKEN,enabled:true},
       {name:"bulk-ai",path:"/api/ai?bulk_job=1",header:"x-bulk-ai-job-token",token:bindings.BULK_AI_JOB_TOKEN,enabled:bindings.KATALU_BULK_AI_ENABLED==="true"},
       {name:"google-feed",path:"/api/billing/account?google_feed_job=1",header:"x-google-feed-job-token",token:bindings.GOOGLE_FEED_JOB_TOKEN,enabled:bindings.KATALU_GOOGLE_FEED_ENABLED==="true"},
@@ -13,12 +14,9 @@ export default definePlugin((app) => {
     ];
     // Use internal app.fetch, no DNS roundtrip. The official host is not a custom-domain tenant.
     // A failure of one optional integration cannot skip the other scheduled jobs.
-    const results=await Promise.allSettled(jobs.filter(job=>job.enabled).map(async job=>{
-      if(!job.token||job.token.length<24)throw Error(job.name+": configuração ausente.");
-      const response=await app.fetch(new Request("https://kataluu.com.br"+job.path,{method:"POST",headers:{[job.header]:job.token}}));
-      if(!response.ok)throw Error(job.name+": HTTP "+response.status);
-      console.info(job.name+": job concluído.");
-    }));
+    const correlationId=crypto.randomUUID();
+    const results=await Promise.allSettled(jobs.filter(job=>job.enabled).map(job=>
+      runScheduledJob(job,correlationId,request=>app.fetch(request))));
     if(results.some(r=>r.status==="rejected"))throw Error("Uma ou mais rotinas agendadas incompletas.");
   });
 });
