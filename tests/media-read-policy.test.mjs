@@ -33,3 +33,8 @@ test("exact published reference fast path avoids loading entire catalog; explici
  assert.equal(await canReadMedia(ref,db,null,undefined,lookup,async()=>null),true);
  assert.equal(calls,1);
 });
+
+test("legacy R2 references preserve publication ownership",()=>{
+ assert.equal(catalogReferencesMedia({id:shop,products:[{photos:["https://img.kataluu.com.br/"+key]}]},ref),true);
+ assert.equal(catalogReferencesMedia({id:other,products:[{photos:["https://img.kataluu.com.br/"+key]}]},ref),false);
+});

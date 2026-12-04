@@ -152,10 +152,13 @@ async function ready() {
         await studio.click();
         assert.equal(await studio.getAttribute("aria-expanded"), "true");
         await page.getByRole("img", { name: "Tela de produtos do painel da Katálu" }).waitFor();
-        const gallery = page.getByRole("button", { name: "Tênis", exact: true });
-        await gallery.click();
-        await page.getByRole("heading", { name: "Ritmo", exact: true }).waitFor();
-        assert.equal(await page.getByRole("link", { name: "Abrir loja de tênis" }).getAttribute("href"), "/loja/~sneakers");
+        for (const [label, heading, slug] of [["Moda","Trama Solar","colecoes"],["Catálogo clássico","Catálogo clássico","classico"]]) {
+          const gallery = page.getByRole("button", { name: label, exact: true });
+          await gallery.click();
+          assert.equal(await gallery.getAttribute("aria-pressed"),"true");
+          await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+          assert.equal(await page.getByRole("link", { name: "Abrir loja de "+label.toLowerCase(), exact: true }).getAttribute("href"), "/loja/~"+slug);
+        }
         await page.getByRole("button", { name: "Ver comparativo completo" }).click();
         await page.getByRole("rowheader", { name: "Fotos e variações" }).waitFor();
         await page.getByRole("button", { name: "Qual opção escolher?" }).click();
@@ -232,16 +235,16 @@ async function ready() {
         const railColor = await page.locator(".merchant-sidebar").evaluate(element => getComputedStyle(element).backgroundColor);
         assert.equal(railColor, "rgb(23, 60, 152)", "barra lateral precisa manter o azul da referência");
       }
-      assert.equal(await page.getByRole("link", { name: /^Ver demo de / }).count(), 5);
-      await page.getByRole("radio", { name: "Tênis", exact: true }).check();
+      assert.equal(await page.getByRole("link", { name: /^Ver demo de / }).count(), 2);
+      await page.getByRole("radio", { name: "Moda", exact: true }).check();
       await page.getByRole("button", { name: "Ver prévia na minha vitrine" }).click();
-      const onboardingPreview = page.getByRole("region", { name: "Prévia do layout Tênis" });
+      const onboardingPreview = page.getByRole("region", { name: "Prévia do layout Moda" });
       const previewTitle = onboardingPreview.getByRole("heading", { name: "Ateliê Exemplo", exact: true });
       await previewTitle.waitFor();
       assert.equal(await previewTitle.evaluate(node => getComputedStyle(node).color), "rgb(255, 255, 255)");
       const firstTitle = onboardingPreview.locator(".vs-tile-title, .seg-title-button").first();
       assert.equal(await firstTitle.evaluate(node => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
-      assert.equal(await page.getByRole("radio", { name: "Tênis", exact: true }).evaluate(node => node.getBoundingClientRect().width), 16);
+      assert.equal(await page.getByRole("radio", { name: "Moda", exact: true }).evaluate(node => node.getBoundingClientRect().width), 16);
       assert.equal(await onboardingPreview.evaluate(node => node.scrollWidth), await onboardingPreview.evaluate(node => node.clientWidth));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       if (process.env.UI_SCREENSHOTS) {
@@ -256,12 +259,12 @@ async function ready() {
       await onboardingPreview.getByRole("button", { name: "Voltar à vitrine" }).waitFor();
       await page.getByRole("button", { name: "Fechar prévia" }).click();
       assert.equal(await onboardingPreview.count(), 0);
-      await page.getByRole("radio", {name: /fitness/i}).check();
+      await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).check();
       await page.getByRole("button", {name: "Continuar para assinatura"}).click();
       await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
       await page.goto(base + "/painel");
       await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
-      assert.equal(fixtures.stores[0].draft.layoutId, "fitness");
+      assert.equal(fixtures.stores[0].draft.layoutId, "classico");
       assert.match(await page.locator(".onboarding-finish-copy").innerText(), /5,00/);
       assert.equal(await page.getByRole("button", {name: "Novo produto"}).count(), 0);
       // Na etapa final sem pagamento, não pode editar/publicar produtos,
@@ -455,17 +458,17 @@ async function ready() {
         await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
       }
       const layout = page.getByRole("group", { name: "Layout da vitrine" });
-      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Geral", "Moda", "Fitness", "Tênis", "Beleza"]);
-      await layout.getByRole("radio", { name: "Tênis", exact: true }).check();
-      assert.equal(await layout.getByRole("link", { name: "Ver demo de Tênis" }).getAttribute("href"), "/loja/~sneakers");
+      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Catálogo clássico"]);
+      await layout.getByRole("radio", { name: "Moda", exact: true }).check();
+      assert.equal(await layout.getByRole("link", { name: "Ver demo de Moda" }).getAttribute("href"), "/loja/~colecoes");
       await preview.getByRole("button", { name: "Desktop" }).click();
-      const sneakerPreview=preview.locator('[data-storefront="sneakers"]');
-      await sneakerPreview.waitFor();
+      const fashionPreview=preview.locator('[data-storefront="colecoes"]');
+      await fashionPreview.waitFor();
       assert.equal(await preview.locator(".appearance-preview-window").getAttribute("data-view"),"desktop");
-      await sneakerPreview.getByText("Vaso",{exact:true}).waitFor();
-      assert.equal(await sneakerPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
+      await fashionPreview.getByText("Vaso",{exact:true}).waitFor();
+      assert.equal(await fashionPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
-      await sneakerPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
+      await fashionPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
       await page.addScriptTag({ content: axe.source });
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))), []);
       for (const [path, label] of [
@@ -599,7 +602,7 @@ async function ready() {
       await page.goto(base + "/painel");
       await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-${width}.png`,fullPage:true});
-      await page.getByRole("radio", {name: /fitness/i}).check();
+      await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).check();
       await page.getByRole("button", {name: "Continuar para assinatura"}).click();
       await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
       await page.goto(base + "/painel");
@@ -608,7 +611,7 @@ async function ready() {
       await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
       await page.getByRole("button", {name: "Trocar layout"}).click();
       await page.getByRole("heading", {name: "Escolha um layout"}).waitFor();
-      assert.equal(await page.getByRole("radio", {name: /fitness/i}).isChecked(), true);
+      assert.equal(await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).isChecked(), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       for (const [slug, category] of [
         ["~geral", "Casa e mesa"], ["~colecoes", "Blusas"], ["~fitness", "Creatina"],

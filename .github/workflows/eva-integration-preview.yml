@@ -169,3 +169,5 @@ jobs:
 # M09: preserve all independent PG gate outcomes; public media parity on verified paid fixture.
 
 # M09: browser gate verifies authenticated draft image and anonymous storefront behavior.
+
+# M09: corrected current UI fixtures, phase2 before HTTP harness, legacy R2 compatibility.

@@ -22,9 +22,9 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await page.route("**/api/billing/start",route=>{
      const body=route.request().postDataJSON();requests.push(body);assert.equal(body.slug,"demo-shop");
      if(body.action==="startTrial"){
-       assert.equal(body.selection,"catalogo.150.5.0.0");assert.equal(body.expectedTotalCents,1790);
-       overview.subscription={status:"pending",paidUntil:null,monthlyCents:1790,hasProvider:false};
-       overview.personalized={terms:{mode:"catalog",products:150,photos:5,monthlyCents:1790},scheduled:null,trial:{endsAt:new Date(Date.now()+30*86400000).toISOString(),firstDueOn:"2099-01-01",active:true,revoked:false},trialAvailable:false,canSelect:false,usage:{products:1,photos:1}};
+       assert.equal(body.selection,"catalogo.150.5.0.0");assert.equal(body.expectedTotalCents,1790);assert.equal(body.billingName,"Teste Loja");assert.equal(body.cpfCnpj,"52998224725");assert.equal(body.confirmed,true);
+       overview.subscription={status:"pending",paidUntil:null,monthlyCents:1790,hasProvider:true};
+       overview.personalized={terms:{mode:"catalog",products:150,photos:5,monthlyCents:1790},scheduled:null,trial:{endsAt:new Date(Date.now()+30*86400000).toISOString(),firstDueOn:"2099-01-01",active:true,revoked:false,billingReady:true},trialAvailable:false,canSelect:false,usage:{products:1,photos:1}};
        return route.fulfill({json:{trial:{}}});
      }
      if(body.action==="upgradeTrial"){
@@ -46,25 +46,25 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    if(process.env.EVA_VISUAL_DIR)await page.screenshot({path:process.env.EVA_VISUAL_DIR+"/contratacao-"+width+".png",fullPage:true});
    await card.getByText("51–150",{exact:true}).click();
    await card.getByRole("button",{name:"Confirmar seleção"}).click();
-   await page.getByRole("button",{name:"Ativar cortesia",exact:true}).click();
+   await page.getByRole("heading",{name:"Confirme seus 30 dias grátis"}).waitFor();
+   await page.getByLabel("Nome para faturamento").fill("Teste Loja");
+   await page.getByLabel("CPF ou CNPJ fictício de teste").fill("52998224725");
+   assert.equal(requests.length,0,"identificação não deve iniciar cobrança");
+   await Promise.all([page.waitForURL("**/painel"),page.getByRole("button",{name:"Testar por 30 dias",exact:true}).click()]);
+   await page.goto(base+"/checkout");
    await page.locator(".my-plan-state").getByText("Em cortesia").waitFor();
    assert.equal(await page.getByRole("button",{name:"Continuar para pagamento"}).count(),0);
-   await page.getByRole("button",{name:"Fazer upgrade"}).click();
-   await page.locator('[data-plan-builder][data-ready="true"]').waitFor();
-   assert.equal(await card.getByLabel("Até 50",{exact:true}).isDisabled(),true);
-   await card.getByText("151–500",{exact:true}).click();
-   await card.getByRole("button",{name:"Confirmar seleção"}).click();
-   await page.getByRole("button",{name:"Confirmar upgrade",exact:true}).click();
-   await page.getByText("Upgrade confirmado.",{exact:true}).waitFor();
+   await page.getByRole("heading",{name:"Seu plano de teste"}).waitFor();
+   assert.equal(await page.getByRole("button",{name:"Fazer upgrade"}).count(),0,"cortesia com mensalidade programada não permite upgrade antes do pagamento");
    overview.personalized.trial.active=false;overview.personalized.trial.endsAt=new Date(Date.now()-1000).toISOString();overview.store.onboardingStep=7;
+   overview.pendingCharge={dueOn:"2099-01-01",status:"pending",amountCents:1790};
    await page.reload();
-   await page.getByRole("button",{name:"Continuar para pagamento"}).click();
-   await page.getByLabel("Nome para faturamento").fill("Teste Loja");
-   await page.getByLabel("CPF ou CNPJ fictício de teste").fill("12345678901");
+   await page.locator(".my-plan-state").getByText("Aguardando pagamento").waitFor();
+   assert.equal(await page.getByRole("button",{name:"Continuar para pagamento"}).count(),0,"não duplicar cobrança programada");
+   await page.getByRole("button",{name:"Ver mensalidade"}).waitFor();
    if(process.env.EVA_VISUAL_DIR)await page.screenshot({path:process.env.EVA_VISUAL_DIR+"/pagamento-"+width+".png",fullPage:true});
-   await page.getByRole("button",{name:"Gerar mensalidade de teste"}).click();
-   await page.waitForFunction(()=>document.querySelector(".my-plan-feedback")?.textContent?.length>0);
-   overview.subscription={status:"active",paidUntil:"2099-01-31",monthlyCents:2090,hasProvider:true};
+   overview.subscription={status:"active",paidUntil:"2099-01-31",monthlyCents:1790,hasProvider:true};
+   overview.pendingCharge=null;
    await page.reload();
    await page.getByRole("button",{name:"Fazer upgrade"}).click();
    await page.locator('[data-plan-builder][data-ready="true"]').waitFor();
@@ -72,10 +72,10 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await card.getByRole("button",{name:"Confirmar seleção"}).click();
    await page.getByRole("button",{name:"Confirmar upgrade",exact:true}).click();
    await page.getByRole("heading",{name:"Upgrade programado"}).waitFor();
-   assert.equal(requests.length,4);assert.equal(new URL(page.url()).pathname,"/checkout");
+   assert.equal(requests.length,2);assert.equal(new URL(page.url()).pathname,"/checkout");
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    if(process.env.EVA_VISUAL_DIR)await page.screenshot({path:process.env.EVA_VISUAL_DIR+"/plano-ativo-"+width+".png",fullPage:true});
-   console.log(width+"px: cortesia, upgrade, vencimento, Pix existente e upgrade pago aprovados (mock).");
+   console.log(width+"px: cortesia identificada, redirecionamento, cobrança programada, bloqueio de upgrade prematuro e upgrade pago aprovados (mock).");
    await page.close();
   }
  }finally{await browser.close();}

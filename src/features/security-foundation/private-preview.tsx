@@ -1,6 +1,6 @@
 import {createContext,useContext,useEffect,useState,type ReactNode,type ImgHTMLAttributes} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {privatePreviewPath} from "./private-preview-path";
+import {privatePreviewPath,publicMediaPath} from "./private-preview-path";
 const PreviewContext=createContext<{shop:string;token:string|null}|null>(null);
 export function PrivatePreviewProvider({db,shop,children}:{db:SupabaseClient;shop:string;children:ReactNode}){
  const [session,setSession]=useState<{db:SupabaseClient;token:string|null}>();
@@ -33,7 +33,7 @@ export function usePrivatePreviewSrc(src:string|undefined|null):string|undefined
   }).catch(()=>{/* Never fall back to an unauthenticated private URL. */});
   return ()=>{controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);};
  },[token,shop,path]);
- if(!path)return src??undefined;
+ if(!path)return src?publicMediaPath(src):undefined;
  return resolved&&resolved.shop===shop&&resolved.path===path&&resolved.token===token?resolved.url:undefined;
 }
 export function PreviewImage({src,...props}:ImgHTMLAttributes<HTMLImageElement>){

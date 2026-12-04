@@ -8,8 +8,17 @@ export function parseMediaReference(key:string):MediaReference|null {
  if(!match)return null;
  return {shop:match[1]!.toLowerCase(),key,area:match[2]!.toLowerCase() as MediaReference["area"]};
 }
+export function legacyMediaKey(value:string):string|null{
+ try{
+  const url=new URL(value);
+  if(url.protocol!=="https:"||url.hostname!=="img.kataluu.com.br"||url.port||url.username||url.password||url.search||url.hash)return null;
+  const key=decodeURIComponent(url.pathname.slice(1));
+  return parseMediaReference(key)?key:null;
+ }catch{return null;}
+}
 function matchesUrl(value:unknown,key:string):boolean {
  if(typeof value!=="string")return false;
+ if(legacyMediaKey(value)===key)return true;
  try {const url=new URL(value,"https://media.invalid");
  return url.pathname==="/api/media"&&url.searchParams.getAll("key").length===1&&url.searchParams.get("key")===key;
  }catch{return false;}

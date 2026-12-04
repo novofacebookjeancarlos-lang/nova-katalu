@@ -62,7 +62,6 @@ echo 'INTEGRATED NEGATIVE TESTS PASS'
 functional_fail=0
 (source scripts/fundacao/pg-functional-04.sh) || functional_fail=1
 if bash tests/roberto-queue-volume.pg17.sh "$name" "$work"; then echo "Roberto volume PASS"; else functional_fail=1; echo "Roberto volume FAIL"; fi
-if node tests/roberto-http-pg17.mjs "$name"; then echo "Roberto HTTP PASS"; else functional_fail=1; echo "Roberto HTTP FAIL"; fi
 journey_fail=0
 if bash scripts/fundacao/pg-commercial-journey.sh "$name" "$work"; then echo "Commercial journey PASS"; else journey_fail=1; echo "Commercial journey FAIL"; fi
 db < scripts/fundacao/pg-totp-fixture.sql
@@ -70,6 +69,7 @@ phase2="$(node scripts/fundacao/verify-m09-migration-package.mjs phase2)"
 test "$(git hash-object "$phase2")" = b674a192f30cb0ba083e72f5f824dc0a980168be
 echo "INSTALL phase2 $phase2"
 db --single-transaction --file=- < "$phase2"
+if node tests/roberto-http-pg17.mjs "$name"; then echo "Roberto HTTP PASS"; else functional_fail=1; echo "Roberto HTTP FAIL"; fi
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
 privileged_fail=0
