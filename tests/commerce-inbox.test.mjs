@@ -62,3 +62,9 @@ test("other signed topics are acknowledged without creating a payment settlement
  assert.equal((await receiveMercadoPagoWebhook(db,incoming({topic:"other"}))).status,200);
  assert.equal(db.events.length,0);
 });
+
+test("PostgreSQL bigint ID returned by PostgREST as a decimal string is acknowledged",async()=>{
+ process.env.MP_WEBHOOK_SECRET=secret;
+ const db={rpc:async()=>({data:"922337203685477580",error:null})};
+ assert.equal((await receiveMercadoPagoWebhook(db,incoming())).status,200);
+});
