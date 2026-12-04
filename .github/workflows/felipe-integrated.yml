@@ -42,16 +42,22 @@ jobs:
         working-directory: integrated
         run: |
           npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
-          npm run check
-          npm test
-          npm run build
+          set +e
+          npm run check; check_result=$?
+          npm test; test_result=$?
+          npm run build; build_result=$?
+          set -e
+          echo "TypeScript=$check_result Regression=$test_result Build=$build_result"
+          test "$check_result" -eq 0 && test "$test_result" -eq 0 && test "$build_result" -eq 0
       - name: Real integrated merchant focus and keyboard journeys in four viewports
+        if: always()
         run: |
           version="$(node -p 'require("./integrated/node_modules/playwright/package.json").version')"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "EVA_NODE_IMAGE=mcr.microsoft.com/playwright:v$version-noble" >> "$GITHUB_ENV"
           docker pull "mcr.microsoft.com/playwright:v$version-noble"
       - name: Integrated offline browser (390/768/1440/1920), axe and focus
+        if: always()
         run: |
           bash integrated/scripts/fundacao/offline-node.sh integrated npm rebuild --offline
           mkdir -p integrated/artifacts/commerce
@@ -65,8 +71,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: 'PG17 synthetic quota - last slot, rollback and idempotent stock'
+        if: always()
         working-directory: integrated
         run: bash scripts/felipe/pg-quota-integrated.sh .
       - name: 'Integrated Eva PG17 - canonical history, finance, quota and stock contracts'
+        if: always()
         working-directory: integrated
         run: bash scripts/fundacao/pg-integrated.sh
