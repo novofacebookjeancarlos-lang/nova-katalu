@@ -75,3 +75,33 @@ cat "$work/first" "$work/second" | grep -cx 'applied' | grep -qx 1
 cat "$work/first" "$work/second" | grep -cx 'insufficient' | grep -qx 1
 db -At -c "SELECT stock FROM public.variants WHERE id='40000000-0000-4000-8000-000000000001'" | grep -qx 0
 echo "Two independent PG17 connections, one last SKU: PASS"
+
+# Actual simultaneous legacy product edit (with deliberately stale stock snapshot)
+# and checkout economic sale. Both paths must acquire stores before variants.
+# No financial or live-provider calls are involved.
+db -At -c "UPDATE public.variants SET stock=11 WHERE id='40000000-0000-4000-8000-000000000002'"
+metadata_edit="BEGIN; SET LOCAL lock_timeout='8s';
+ SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+ SELECT public.save_catalog_product('20000000-0000-4000-8000-000000000001',
+ '30000000-0000-4000-8000-000000000001',
+ (SELECT category_id FROM public.products WHERE id='30000000-0000-4000-8000-000000000001'),
+ 'Edição simultânea à venda',
+ (SELECT description FROM public.products WHERE id='30000000-0000-4000-8000-000000000001'),
+ (SELECT price_cents FROM public.products WHERE id='30000000-0000-4000-8000-000000000001'),
+ (SELECT photos FROM public.products WHERE id='30000000-0000-4000-8000-000000000001'),
+ (SELECT jsonb_agg(jsonb_build_object('id',v.id,'label',v.label,'stock',v.stock+10,
+ 'price_cents',v.price_cents,'photo',v.photo,'attributes',v.attributes)) FROM public.variants v
+ WHERE v.store_id='20000000-0000-4000-8000-000000000001' AND v.product_id='30000000-0000-4000-8000-000000000001'));
+ SELECT pg_sleep(1); COMMIT;"
+checkout_sale="SET lock_timeout='8s'; SELECT public.commerce_apply_stock_operation(
+ '20000000-0000-4000-8000-000000000001','amazon','felipe:edit-vs-checkout','sale',
+ '[{\"variant_id\":\"40000000-0000-4000-8000-000000000002\",\"quantity\":1}]'::jsonb,
+ 'a0000000-0000-4000-8000-000000000004');"
+db -At -c "$metadata_edit" > "$work/metadata-race" & editor=$!
+sleep .15
+db -At -c "$checkout_sale" > "$work/sale-race" & seller=$!
+wait "$editor"; wait "$seller"
+grep -qx applied "$work/sale-race"
+db -At -c "SELECT stock FROM public.variants WHERE id='40000000-0000-4000-8000-000000000002'" | grep -qx 10
+db -At -c "SELECT name FROM public.products WHERE id='30000000-0000-4000-8000-000000000001'" | grep -qx 'Edição simultânea à venda'
+echo "Independent PostgreSQL 17 checkout + stale catalog edit: PASS"
