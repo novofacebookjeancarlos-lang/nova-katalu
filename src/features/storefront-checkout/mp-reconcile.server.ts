@@ -159,7 +159,7 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
     // Confirmed provider money with a second payment ID is never discarded.
     // Record for supervised reconciliation without changing inventory or orders.
     if(["unbound_payment","payment_not_in_order"].includes(proof.reason) &&
-       ["approved","refunded","charged_back"].includes(payment.status)){
+       ["approved","partially_refunded","refunded","charged_back"].includes(payment.status)){
       const {error:unmatchedError}=await db.rpc("storefront_mp_record_unmatched",{
         p_environment:row.environment,p_merchant_id:row.merchant_id,
         p_payment_id:row.payment_id,p_store_id:order.store_id,
@@ -180,8 +180,19 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
   }
   let refundFacts;
   try{
-    refundFacts=verifiedRefundFacts(payment.refunds,amount,payment.status,payment.status_detail);
+    // Payment snapshots can omit the refund array. Read provider refund ledger
+    // with the verified historical seller token, never infer partial from labels.
+    let providerRefunds=payment.refunds;
+    if(providerRefunds==null&&
+      (payment.status==="refunded"||payment.status==="partially_refunded"||
+       payment.status_detail==="partially_refunded")){
+      providerRefunds=await mpRequest<MercadoPagoPayment["refunds"]>(
+        order.store_id,"/v1/payments/"+encodeURIComponent(String(payment.id))+"/refunds");
+    }
+    refundFacts=verifiedRefundFacts(providerRefunds,amount,payment.status,payment.status_detail);
   }catch(error){
+    if(error instanceof MercadoPagoHttpError||error instanceof MercadoPagoPreparationError)
+      issue("retry","provider_refund_evidence_unavailable");
     issue("quarantined",error instanceof RefundEvidenceError?error.message:"refund_evidence_unavailable");
   }
   const outcome=mapMercadoPagoPaymentStatus(payment.status,payment.status_detail);
