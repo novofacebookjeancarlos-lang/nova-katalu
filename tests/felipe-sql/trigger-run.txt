@@ -1,1 +1,1 @@
-M08 isolated PG17 compatibility: commerce stock authority and six Felipe candidates.
+M09 isolated PG17 verify canonical product stock authority after Adão removes alternative product-writer and Felipe deletes obsolete SQL adapter.
