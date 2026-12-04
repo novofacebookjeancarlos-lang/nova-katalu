@@ -5,6 +5,7 @@ import {readBlingReturn} from "./bling-return";
 import {AccountantSettings} from "./accountant-settings";
 import {Download,FileSpreadsheet,Mail,PlugZap} from "lucide-react";
 import "./erp-workspace.css";
+import "../platform-subscription/integration-workspace.css";
 import {aiToken} from "../merchant-ai/client";
 import type {ExportKind} from "./export-format";
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -28,7 +29,7 @@ export function ErpWorkspace({db}:{db:SupabaseClient}){
   }catch(e){setError(true);setMessage(e instanceof Error?e.message:"Não foi possível exportar.");}finally{setBusy(false);}
  }
  return <section className="erp-workspace" aria-label="Ferramentas de ERP e contador">
- <div className="erp-workspace-tabs" role="group" aria-label="Ferramentas ERP">
+ <div className="erp-workspace-tabs integration-erp-nav" role="group" aria-label="Ferramentas ERP">
   <button type="button" aria-pressed={tab==="reports"} onClick={()=>setTab("reports")}><FileSpreadsheet size={17} aria-hidden="true"/> Relatórios</button>
   <button type="button" aria-pressed={tab==="accountant"} onClick={()=>setTab("accountant")}><Mail size={17} aria-hidden="true"/> Contador</button>
   <button type="button" aria-pressed={tab==="bling"} onClick={()=>setTab("bling")}><PlugZap size={17} aria-hidden="true"/> Bling</button>

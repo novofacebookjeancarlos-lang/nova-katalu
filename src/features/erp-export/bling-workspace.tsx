@@ -1,3 +1,6 @@
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Check, Link2, Link2Off, RefreshCw, Settings2 } from "lucide-react";
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
+import "../platform-subscription/integration-workspace.css";
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import type {BlingReturn} from "./bling-return";
@@ -17,6 +20,8 @@ type ConnectionState={
 type Preview={preview:string;items:Item[];page:number;hasMore:boolean};
 export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackResult?:BlingReturn}){
  const [state,setState]=useState<ConnectionState|null>(null),[preview,setPreview]=useState<Preview|null>(null),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const [failed,setFailed]=useState(false),[confirmDisconnect,setConfirmDisconnect]=useState(false);
+ const [showCallback,setShowCallback]=useState(true);
  const callbackError=callbackResult&&callbackResult in callbackErrors?callbackErrors[callbackResult as keyof typeof callbackErrors]:null;
  const call=useCallback(async<T,>(body?:object)=>{
   const response=await fetch("/api/billing/account?bling=1",{method:body?"POST":"GET",headers:{Authorization:"Bearer "+await aiToken(db),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
@@ -24,13 +29,13 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
  },[db]);
  const [loading,setLoading]=useState(true);
  const [contact,setContact]=useState<string|null>(null);
- const reload=useCallback(async()=>{try{setState(await call<ConnectionState>());}catch(e){setMessage(e instanceof Error?e.message:"Consulta indisponível.");}finally{setLoading(false);}},[call]);
+ const reload=useCallback(async()=>{try{setState(await call<ConnectionState>());return true;}catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Consulta indisponível.");return false;}finally{setLoading(false);}},[call]);
  useEffect(()=>{void reload();},[reload]);
  async function action(op:"connect"|"disconnect"|"preview"|"import"|"link",page=1){
-  if(busy)return;setBusy(true);setMessage("");
+  if(busy)return;setBusy(true);setFailed(false);setShowCallback(false);setMessage("");
   try{
    if(op==="connect"){const r=await call<{url:string}>({op,confirm:true});window.location.assign(r.url);return;}
-   if(op==="disconnect"){await call({op,confirm:true});setPreview(null);setSelected([]);await reload();setMessage("Credenciais locais removidas. Revogue também o aplicativo na Central de Extensões do Bling.");}
+   if(op==="disconnect"){await call({op,confirm:true});setPreview(null);setSelected([]);setConfirmDisconnect(false);if(await reload())setMessage("Conta desconectada da Katálu. Para retirar a autorização, remova a Katálu na Central de Extensões do Bling.");}
    if(op==="preview"){setPreview(await call<Preview>({op,page}));setSelected([]);}
    if(op==="link"&&preview){
     const r=await call<{linked:number}>({op,preview:preview.preview,products:selected});
@@ -39,39 +44,86 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
    if(op==="import"&&preview){const r=await call<{results:{status:string}[]}>({op,preview:preview.preview,products:selected});
     const count=r.results.filter(x=>x.status==="imported_draft").length;
     setMessage(count+" produtos criados como rascunho. "+(r.results.length-count)+" já vinculados ou com SKU a revisar.");setSelected([]);}
-  }catch(e){setMessage(e instanceof Error?e.message:"Operação indisponível.");}finally{setBusy(false);}
+  }catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Operação indisponível.");}finally{setBusy(false);}
  }
  async function saveSync(enabled:boolean){
-  if(busy)return;setBusy(true);setMessage("");
+  if(busy)return;setBusy(true);setFailed(false);setShowCallback(false);setMessage("");
   try {
    await call({op:"sync-settings",enabled,contact:(contact??state?.sync?.contact??"").trim()||null});
-   setContact(null);await reload();setMessage(enabled?"Sincronização ativada.":"Sincronização pausada.");
-  }catch(e){setMessage(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}
+   setContact(null);if(await reload())setMessage(enabled?"Sincronização ativada.":"Sincronização pausada.");
+  }catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}
  }
- return <section className="card"><h3>Bling</h3><p>Importe produtos simples ativos com SKU como rascunhos.</p>
- {message&&<p role="status">{message}</p>}
- {!message&&callbackResult==="connected"&&state?.allowed&&state.connection==="connected"&&<p role="status">Conta Bling conectada. Consulte os produtos para iniciar a importação.</p>}
- {!message&&callbackError&&state?.connection!=="connected"&&<p role="alert">{callbackError}</p>}
- {!message&&callbackResult==="unavailable"&&<p role="status">A integração estava indisponível ao voltar do Bling.</p>}
- {loading?<p role="status">Consultando a conexão com o Bling…</p>:!state?<button type="button" className="kat-outline" onClick={()=>{setLoading(true);setMessage("");void reload();}}>Consultar novamente</button>:!state.allowed?<p>Conector ainda indisponível neste ambiente.</p>:<>
- <p>Conexão: {state.connection==="connected"?"Ativa":state.connection==="reconnect"?"Precisa reconectar":state.connection==="connecting"?"Autorização em andamento":"Não conectada"}</p>
- {state.connection!=="connected"&&<button className="button" type="button" disabled={busy} onClick={()=>void action("connect")}>Autorizar conta Bling</button>}
- {state.connection!=="disconnected"&&<button className="kat-outline" type="button" disabled={busy} onClick={()=>void action("disconnect")}>Desconectar</button>}
- {state.connection==="connected"&&<button className="button" type="button" disabled={busy} onClick={()=>void action("preview")}>Consultar produtos</button>}
- {state.connection==="connected"&&state.syncAvailable&&<form onSubmit={e=>{e.preventDefault();void saveSync(true);}}>
- <h4>Sincronização automática</h4>
- <p>{state.sync?.enabled?"Ativa":"Pausada"}. A Katálu consulta preço, situação e estoque dos produtos vinculados em lotes.</p>
- {state.sync?.lastSuccess&&<p>Última consulta concluída em {new Date(state.sync.lastSuccess).toLocaleString("pt-BR")}.</p>}
- {state.sync?.lastError&&<p role="status">A última consulta falhou. Confira a permissão de Estoque no Bling.</p>}
- {!!state.ordersToReview&&<p role="status">{state.ordersToReview} pedido(s) precisam de conferência no Bling pelo ID da Katálu.</p>}
- <label>ID do contato no Bling para receber os pedidos <input type="text" inputMode="numeric" pattern="[1-9][0-9]{0,14}" maxLength={15} value={contact??state.sync?.contact??""} onChange={e=>setContact(e.target.value)} /></label>
- <p>Deixe o contato vazio para sincronizar apenas produtos. Vendas ainda não baixadas no Bling bloqueiam aumentos automáticos de estoque nos itens afetados. Para enviar pedidos, use um contato dedicado. A Katálu lança o estoque do pedido no depósito padrão do Bling. Confira se o Bling não está configurado para lançar a mesma baixa automaticamente.</p>
- <button className="button" type="submit" disabled={busy}>{state.sync?.enabled?"Salvar configuração":"Ativar sincronização"}</button>
- {state.sync?.enabled&&<button className="kat-outline" type="button" disabled={busy} onClick={()=>void saveSync(false)}>Pausar</button>}
- </form>}
- {preview&&<><p>Selecione até 20 produtos para vincular ao Bling.</p>
- {preview.items.map(p=><label key={p.id} style={{display:"flex",alignItems:"center",gap:8}}><input style={{width:16}} type="checkbox" checked={selected.includes(p.id)} disabled={busy||!p.eligible||!selected.includes(p.id)&&selected.length>=20} onChange={e=>setSelected(old=>e.target.checked?[...old,p.id]:old.filter(x=>x!==p.id))}/>{p.name} · {p.sku||"Sem SKU"} · {(p.priceCents/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}{!p.eligible?" · Não elegível":""}</label>)}
- <div className="row"><button className="kat-outline" type="button" disabled={busy||preview.page===1} onClick={()=>void action("preview",preview.page-1)}>Anterior</button><button className="kat-outline" type="button" disabled={busy||!preview.hasMore} onClick={()=>void action("preview",preview.page+1)}>Próxima</button><button className="button" type="button" disabled={busy||!selected.length} onClick={()=>void action("import")}>Importar selecionados</button>{state.syncAvailable&&<button className="kat-outline" type="button" disabled={busy||!selected.length} onClick={()=>void action("link")}>Vincular ao SKU existente</button>}</div></>}
- </>}
+ const connected = state?.allowed && state.connection === "connected";
+ const connectionLabel = loading ? "Consultando conexão" : !state ? "Consulta indisponível" : !state.allowed ? "Acesso indisponível"
+   : connected ? "Conta conectada" : state.connection === "reconnect" ? "Precisa reconectar"
+   : state.connection === "connecting" ? "Aguardando autorização" : "Conta não conectada";
+ const returnedConnected = showCallback && callbackResult === "connected" && connected;
+ const feedback = message || (showCallback && !connected ? callbackError : null)
+   || (returnedConnected ? "Conta Bling conectada. Você já pode consultar os produtos." : "")
+   || (showCallback && callbackResult === "unavailable" ? "A conexão não pôde ser consultada ao voltar do Bling." : "");
+
+ return <section className="integration-workspace" aria-label="Integração Bling">
+   <header className="upgrade-surface integration-panel integration-hero">
+     <div className="integration-heading">
+       <span className="integration-icon"><Link2 size={22} aria-hidden="true"/></span>
+       <div><h2>Conectar ao Bling</h2><p>Traga os produtos do seu Bling para a vitrine e mantenha produtos já vinculados em dia.</p></div>
+       <span className="integration-status" data-active={!!connected} role="status">{connectionLabel}</span>
+     </div>
+     {!loading && !state && <div className="integration-actions"><button type="button" className="upgrade-secondary" onClick={() => { setLoading(true); setFailed(false); setShowCallback(false); setMessage(""); void reload(); }}><RefreshCw size={16} aria-hidden="true"/>Consultar novamente</button></div>}
+     {state?.allowed && !connected && <div className="integration-actions">
+       <button className="upgrade-primary" type="button" disabled={busy} onClick={() => void action("connect")}>{busy ? "Aguarde…" : state.connection === "reconnect" ? "Reconectar Bling" : "Autorizar no Bling"}<ArrowRight size={16} aria-hidden="true"/></button>
+       <p>Você vai entrar no Bling, autorizar a Katálu e voltar para esta tela.</p>
+     </div>}
+     {state && !state.allowed && <p>O Bling ainda está indisponível para esta loja.</p>}
+   </header>
+   <ActionFeedback kind={failed || !!(showCallback && !connected && callbackError) ? "error" : returnedConnected ? "success" : "info"} message={feedback}/>
+   {connected && <>
+     <section className="upgrade-surface integration-panel">
+       <div className="integration-heading"><span className="integration-icon"><ArrowDownToLine size={20} aria-hidden="true"/></span><div>
+         <h3>Produtos do Bling</h3>
+         <p>Consulte produtos ativos com SKU. Você pode criar rascunhos para revisar antes de publicar{state.syncAvailable ? " ou vincular itens que já têm o mesmo SKU na Katálu" : ""}.</p>
+       </div></div>
+       {!preview && <div className="integration-actions"><button className="upgrade-primary" type="button" disabled={busy} onClick={() => void action("preview")}><ArrowDownToLine size={17} aria-hidden="true"/>{busy ? "Aguarde…" : "Consultar produtos"}</button></div>}
+       {preview && <>
+         <div className="integration-product-footer"><strong>{selected.length} de 20 selecionados</strong><span>Página {preview.page}</span></div>
+         {preview.items.length ? <div className="integration-product-list" role="group" aria-label="Produtos disponíveis no Bling">
+           {preview.items.map(item => <label className="integration-product" key={item.id}>
+             <input type="checkbox" checked={selected.includes(item.id)} disabled={busy || !item.eligible || !selected.includes(item.id) && selected.length >= 20} onChange={event => setSelected(old => event.target.checked ? [...old, item.id] : old.filter(id => id !== item.id))}/>
+             <span><strong>{item.name}</strong><small>{item.sku ? "SKU " + item.sku : "Sem SKU"}{!item.eligible && " · Indisponível para importação"}</small></span>
+             <strong className="integration-product-price">{(item.priceCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong>
+           </label>)}
+         </div> : <p role="status">Nenhum produto encontrado nesta página.</p>}
+         <div className="integration-product-footer">
+           <div className="integration-actions"><button className="upgrade-secondary" type="button" disabled={busy || preview.page === 1} onClick={() => void action("preview", preview.page - 1)}><ArrowLeft size={16} aria-hidden="true"/>Anterior</button><button className="upgrade-secondary" type="button" disabled={busy || !preview.hasMore} onClick={() => void action("preview", preview.page + 1)}>Próxima<ArrowRight size={16} aria-hidden="true"/></button></div>
+           <div className="integration-actions"><button className="upgrade-primary" type="button" disabled={busy || !selected.length} onClick={() => void action("import")}>{busy ? "Aguarde…" : "Importar como rascunho"}</button>{state.syncAvailable && <button className="upgrade-secondary" type="button" disabled={busy || !selected.length} onClick={() => void action("link")}>Vincular pelo SKU</button>}</div>
+         </div>
+       </>}
+     </section>
+     {state.syncAvailable && <section className="upgrade-surface integration-panel">
+       <div className="integration-heading">
+         <span className="integration-icon"><Settings2 size={20} aria-hidden="true"/></span>
+         <div><h3>Sincronização automática</h3><p>A Katálu atualiza preço, situação e estoque dos produtos vinculados ao Bling.</p></div>
+         <span className="integration-status" data-active={!!state.sync?.enabled} data-neutral={!state.sync?.enabled}>{state.sync?.enabled ? "Ativa" : "Pausada"}</span>
+       </div>
+       {state.sync?.lastSuccess && <p>Última atualização concluída em {new Date(state.sync.lastSuccess).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}.</p>}
+       {state.sync?.lastError && <div className="integration-note"><p>A última atualização falhou. Confira a permissão de Estoque no Bling.</p></div>}
+       {!!state.ordersToReview && <div className="integration-note"><p>{state.ordersToReview} pedido(s) precisam de conferência no Bling pelo ID da Katálu.</p></div>}
+       <form onSubmit={event => { event.preventDefault(); void saveSync(true); }}>
+         <label className="integration-form-field">ID do contato para enviar pedidos ao Bling (opcional)
+           <input type="text" inputMode="numeric" pattern="[1-9][0-9]{0,14}" maxLength={15} value={contact ?? state.sync?.contact ?? ""} onChange={event => setContact(event.target.value)} aria-describedby="bling-contact-help"/>
+           <small id="bling-contact-help">Deixe em branco para sincronizar só produtos. Para enviar pedidos, use um contato dedicado no Bling.</small>
+         </label>
+         <div className="integration-note"><strong>Se você enviar pedidos</strong><p>A Katálu baixa o estoque no depósito padrão do Bling. Confira se o Bling está configurado para fazer essa mesma baixa, para evitar lançamentos em duplicidade. Vendas ainda sem baixa impedem aumentos automáticos de estoque nos itens afetados.</p></div>
+         <div className="integration-actions"><button className="upgrade-primary" type="submit" disabled={busy}><Check size={16} aria-hidden="true"/>{busy ? "Aguarde…" : state.sync?.enabled ? "Salvar configuração" : "Ativar sincronização"}</button>
+         {state.sync?.enabled && <button className="upgrade-secondary" type="button" disabled={busy} onClick={() => void saveSync(false)}>Pausar sincronização</button>}</div>
+       </form>
+     </section>}
+   </>}
+   {state?.allowed && state.connection !== "disconnected" && <section className="upgrade-surface integration-panel">
+     <h3>Gerenciar conexão</h3>
+     <div className="integration-actions">
+       {confirmDisconnect ? <><p role="status">A Katálu deixará de consultar produtos e sincronizar dados desta conta do Bling.</p><button className="upgrade-secondary" type="button" disabled={busy} onClick={() => void action("disconnect")}>Confirmar desconexão</button><button className="upgrade-secondary" type="button" disabled={busy} onClick={() => setConfirmDisconnect(false)}>Voltar</button></> : <button className="upgrade-secondary" type="button" disabled={busy} onClick={() => setConfirmDisconnect(true)}><Link2Off size={16} aria-hidden="true"/>Desconectar Bling</button>}
+     </div>
+   </section>}
  </section>;
 }
