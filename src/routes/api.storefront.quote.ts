@@ -2,13 +2,13 @@ import { observeOperation, recordOperationOutcome } from "../features/control/op
 import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
-import { basketSchema, canonicalBasket, quoteRequestSchema } from "../features/storefront-checkout/contracts";
+import { sameCanonicalBasket, quoteRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
 import { PublicRateLimitExceeded, requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
 import { calculateShipping, type ShippingRate } from "../features/storefront-checkout/melhorenvio.server";
 import { storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
-const sameBasket=(actual:unknown,expected:unknown)=>{const parsed=basketSchema.safeParse(actual); return parsed.success && JSON.stringify(canonicalBasket(parsed.data))===JSON.stringify(expected);};
+
 
 const unavailable=() => Response.json({ message:"Frete ainda não disponível nesta loja." },
   {status:503,headers:{"Cache-Control":"no-store"}});
@@ -34,7 +34,7 @@ export const Route=createFileRoute("/api/storefront/quote")({
         .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
       if(readError) throw readError;
       if(previous?.length){
-        const same=previous.every(quote=>sameBasket(quote.basket,basket.canonical) && quote.destination_cep===input.destinationCep && Number(quote.product_total_cents)===basket.productTotalCents && quote.coupon_code===(input.coupon??""));
+        const same=previous.every(quote=>sameCanonicalBasket(quote.basket,basket.canonical) && quote.destination_cep===input.destinationCep && Number(quote.product_total_cents)===basket.productTotalCents && quote.coupon_code===(input.coupon??""));
         if(!same) return Response.json({message:"Carrinho alterado. Refaça a solicitação de frete."},{status:409});
         const valid=previous.filter(quote=>Date.parse(quote.expires_at)>Date.now());
         if(!valid.length) return Response.json({message:"A cotação venceu. Atualize sua sacola."},{status:409});
@@ -96,7 +96,7 @@ export const Route=createFileRoute("/api/storefront/quote")({
         .select("id,basket,service_name,shipping_cents,kind,expires_at,destination_cep,product_total_cents,coupon_code,discount_cents")
         .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
       if(confirmError || !confirmed?.length) throw confirmError ?? new Error("Cotação indisponível.");
-      if(confirmed.some(q=>!sameBasket(q.basket,basket.canonical)||q.destination_cep!==input.destinationCep||Number(q.product_total_cents)!==basket.productTotalCents||q.coupon_code!==(input.coupon??"")))
+      if(confirmed.some(q=>!sameCanonicalBasket(q.basket,basket.canonical)||q.destination_cep!==input.destinationCep||Number(q.product_total_cents)!==basket.productTotalCents||q.coupon_code!==(input.coupon??"")))
         return Response.json({message:"Cotação modificada. Refaça o carrinho."},{status:409});
       return Response.json({productTotalCents:basket.productTotalCents,maxInstallments:basket.maxInstallments??1,shippingNotice,quotes:confirmed.map(q=>({
         id:q.id,service:q.service_name,priceCents:q.shipping_cents,kind:q.kind,
