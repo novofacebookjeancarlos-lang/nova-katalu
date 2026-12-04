@@ -134,12 +134,31 @@ BEGIN
   '90000000-0000-4000-8000-000000000001',
   'b0000000-0000-4000-8000-000000000096',1)->>'reused')<>'true'
  THEN RAISE EXCEPTION 'LIFETIME_RESERVATION_REPLAY';END IF;
- IF NOT commercial_private.release_usage((r->>'reservationId')::uuid,
-  'b0000000-0000-4000-8000-000000000096',actor)
- THEN RAISE EXCEPTION 'LIFETIME_RESERVATION_RELEASE';END IF;
+
 END $check$;
 UPDATE public.legacy_lifetime_grants SET revoked_at=now()
 WHERE store_id='20000000-0000-4000-8000-000000000001';
+-- Previously reserved operation cannot be replayed after the grant is revoked.
+DO $check$
+DECLARE shop uuid:='20000000-0000-4000-8000-000000000001';
+ actor uuid:='10000000-0000-4000-8000-000000000001';
+ p_env text; reservation_id uuid;
+BEGIN
+ SELECT environment INTO p_env FROM public.platform_billing_environment WHERE singleton;
+ BEGIN
+  PERFORM commercial_private.reserve_product_creation(shop,actor,p_env,
+   '90000000-0000-4000-8000-000000000001',
+   'b0000000-0000-4000-8000-000000000096',1);
+  RAISE EXCEPTION 'REVOKED_GRANT_REPLAY_AUTHORIZED';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM<>'COMMERCIAL_ENTITLEMENT_DENIED' THEN RAISE; END IF;
+ END;
+ SELECT id INTO reservation_id FROM commercial_private.usage_reservations
+ WHERE operation_id='b0000000-0000-4000-8000-000000000096' AND store_id=shop;
+ IF NOT commercial_private.release_usage(reservation_id,
+  'b0000000-0000-4000-8000-000000000096',actor)
+ THEN RAISE EXCEPTION 'LIFETIME_RESERVATION_RELEASE'; END IF;
+END $check$;
 
 -- Synthetic settled payment evidence tests predicate only; never call this
 -- a successful Asaas integration or a manually granted commercial coverage.
