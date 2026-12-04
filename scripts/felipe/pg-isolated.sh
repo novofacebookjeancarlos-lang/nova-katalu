@@ -40,6 +40,7 @@ proposals=(
  "2026-12-04_payment_webhook_closed_checkout.proposed.sql"
  "2026-12-04_atomic_shipping_settings.proposed.sql"
  "2026-12-04_mp_inbox_and_binding.proposed.sql"
+ "2026-12-04_stock-writers.proposed.sql"
 )
 for file in "${proposals[@]}"; do
   echo "Felipe PG17 proposal: $file"
@@ -54,7 +55,7 @@ for file in "${proposals[@]}"; do
   fi
 done
 db -At -c "SELECT public.storefront_mp_schema_marker()" | grep -qx "felipe-mp-durable-v3"
-echo "Five commerce SQL proposals installed on reconstructed PG17: PASS"
+echo "Six commerce SQL proposals installed on reconstructed PG17: PASS (Adão quota activation requires separate integration)"
 db -At < "$target/tests/felipe-sql/transactional.sql" > "$work/assertions.log" 2>&1 || {
   echo "COMMERCE_SQL_ASSERTIONS_FAILED"
   sed -n '1,100p' "$work/assertions.log" | cut -c1-250;exit 1;
