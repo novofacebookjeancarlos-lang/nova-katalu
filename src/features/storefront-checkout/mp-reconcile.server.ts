@@ -190,6 +190,7 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"done"|"retry"
     p_environment:row.environment,p_merchant_id:row.merchant_id,p_payment_id:proof.paymentId,
     p_store_id:order.store_id,p_order_id:order.id,p_amount:amount,
     p_provider_updated_at:payment.date_last_updated??null,
+    p_refunds:refundFacts.facts,
     p_outcome:outcome,p_event_key:eventKey,
   });
   if(applyError||typeof applied!=="string")issue("retry","economic_effect_retry");
