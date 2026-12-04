@@ -18,7 +18,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]);
     create table storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated;
-    create schema auth; create table auth.users(id uuid primary key,email text);
+    create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
       create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id));
     create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true),'session_id',current_setting('request.jwt.claim.session_id',true)) $$;
@@ -280,10 +280,17 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[other]);
   const protectedPreview=(await db.query("select control_delete_preview($1) as preview",[owner])).rows[0].preview;
   assert.equal(protectedPreview.allowed,false);assert.ok(protectedPreview.blockers.some(b=>b.relation==="public.products"));
+  const trialPreview=(await db.query("select control_delete_preview($1) as preview",[noStore])).rows[0].preview;
+  assert.equal(trialPreview.allowed,false);
+  assert.deepEqual(trialPreview.blockers,[{relation:"public.ai_trial_grants",count:1}]);
+  // Model an account with no commercial dependencies for the empty-store deletion below.
+  await db.exec("reset role");
+  await db.query("delete from ai_trial_grants where owner_id=$1",[noStore]);
+  await db.exec("set role authenticated");
   assert.equal((await db.query("select control_delete_preview($1) as preview",[noStore])).rows[0].preview.allowed,true);
   await assert.rejects(db.query("select control_change_admin($1,$2,true,\'Teste permissão\')",[other,noStore]),/permission denied/);
   await assert.rejects(db.query("select control_delete_empty_store($1,$2,\'Teste exclusão\')",[owner,shop]),/Vínculos protegidos/);
-  await db.exec("reset role; alter table auth.users add column if not exists email_confirmed_at timestamptz; update auth.users set email_confirmed_at=now()");
+  await db.exec("reset role; update auth.users set email_confirmed_at=now()");
   await db.query("select control_change_admin($1,$2,true,\'Concessão de teste\')",[other,noStore]);
   assert.equal((await db.query("select count(*)::int n from platform_admins where user_id=$1",[noStore])).rows[0].n,1);
   await db.query("select control_change_admin($1,$2,false,\'Revogação de teste\')",[other,noStore]);

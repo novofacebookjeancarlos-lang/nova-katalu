@@ -1,4 +1,4 @@
-import { melhorEnvioUserAgent } from "../commerce/oauth-providers.server";
+import { melhorEnvioUserAgent } from "../commerce/oauth-providers.server.ts";
 import { getMerchantProviderToken } from "../commerce/provider-token.server.ts";
 import { brlToCents } from "./contracts.ts";
 
