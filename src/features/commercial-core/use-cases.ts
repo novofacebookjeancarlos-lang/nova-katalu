@@ -11,6 +11,17 @@ export async function acceptCommercialQuote(context:TrustedCommercialContext,inp
  today:string,adapters:CommercialAdapters):Promise<AcceptResult>{
   assertTrustedContext(context);assertUuid(input.operationId);
   const fingerprint=acceptanceFingerprint(context,input);
+  // Persistent adapter owns quote-level uniqueness and recovers ANY prior operation key.
+  // Do not run the in-memory fingerprint recovery before the atomic database RPC.
+  if(adapters.write.acceptQuoteAtomic){
+    const accepted=await adapters.write.acceptQuoteAtomic(context,input,`${today}T12:00:00Z`);
+    if(accepted.storeId!==context.storeId||accepted.actorId!==context.actorId||
+      !sameProvider(accepted.provider,context.provider)||accepted.intent.quoteId!==input.quoteId)
+      throw Error('RESERVATION_SCOPE_MISMATCH');
+    const result=await adapters.finance.prepareIntent(accepted.intent);
+    return {operationId:accepted.operationId,state:result.state,intent:accepted.intent,
+      reused:accepted.operationId!==input.operationId||accepted.state!=='reserved'};
+  }
   // Recovery FIRST: a previously accepted immutable price survives subsequent offer revisions.
   const old=await adapters.write.findAcceptedByIdempotency(context,input.operationId);
   if(old){
@@ -25,7 +36,7 @@ export async function acceptCommercialQuote(context:TrustedCommercialContext,inp
   if(!offer)throw Error('OFFER_NOT_FOUND');
   const quote=acceptQuote(stored.quote,offer,input,context,today);
   const contracts=await adapters.read.loadContracts(context.storeId,context.provider);
-  const intent=makeContractIntent(quote,input.operationId,contracts);
+  const intent=makeContractIntent(quote,input.operationId,contracts,today);
   // DB must make contract selection and reservation atomic; snapshot is only preflight.
   const persisted=await adapters.write.reserveAcceptedOperation(context,intent,fingerprint);
   if(persisted.requestFingerprint!==fingerprint||persisted.operationId!==intent.operationId||
@@ -44,8 +55,11 @@ export async function readCommercialAccess(context:TrustedCommercialContext,serv
   const [contracts,coverage,grants,usage]=await Promise.all([
     read.loadContracts(context.storeId,context.provider),read.loadCoverage(context.storeId,context.provider),
     read.loadGrants(context.storeId,context.provider),read.loadUsage(context.storeId,context.provider)]);
+  const observations=read.loadFinancialObservations?await read.loadFinancialObservations(context.storeId,context.provider):[];
+  const verifiedLegacyContracts: string[]=[];
+  if(read.verifyLegacyPaidUntil){for(const c of contracts){if(await read.verifyLegacyPaidUntil(context.storeId,c.id,context.provider))verifiedLegacyContracts.push(c.id);}}
   return evaluateAccess({...options,storeId:context.storeId,provider:context.provider,serviceCode,
-    action,contracts,coverage,grants,usage});
+    action,contracts,coverage,grants,usage,financialObservations:observations,verifiedLegacyContracts});
 }
 
 /** Atomicity is required at adapter/storage boundary; no in-memory read+update guarantee. */

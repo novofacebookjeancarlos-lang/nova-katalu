@@ -76,24 +76,24 @@ test('quote detects immutable snapshot tampering and unpublished offer',()=>{
 test('cannot accept without trusted authorization context',()=>throws(()=>makeQuote(baseOffer,{...args,context:{...context,authorized:false}}),'AUTHORIZATION_REQUIRED'));
 
 test('recurring addon and base plan have separate subscription operation',()=>{
- const intent=makeContractIntent(quote(),ID.operation,[]);
+ const intent=makeContractIntent(quote(),ID.operation,[],'2026-12-04');
  assert.equal(intent.separateSubscription,true);assert.equal(intent.kind,'recurring');assert.equal(intent.amountCents,499);
  assert.match(intent.externalReference,/commercial/);
 });
 test('same environment existing active/pending prevents duplicate; sandbox does not',()=>{
- throws(()=>makeContractIntent(quote(),ID.operation,[contract]),'CONTRACT_EXISTS_RECONCILE');
- throws(()=>makeContractIntent(quote(),ID.operation,[{...contract,status:'pending'}]),'CONTRACT_EXISTS_RECONCILE');
- assert.equal(makeContractIntent(quote(),ID.operation,[{...contract,provider:sandbox}]).kind,'recurring');
+ throws(()=>makeContractIntent(quote(),ID.operation,[contract],'2026-12-04'),'CONTRACT_EXISTS_RECONCILE');
+ throws(()=>makeContractIntent(quote(),ID.operation,[{...contract,status:'pending'}],'2026-12-04'),'CONTRACT_EXISTS_RECONCILE');
+ assert.equal(makeContractIntent(quote(),ID.operation,[{...contract,provider:sandbox}],'2026-12-04').kind,'recurring');
 });
 test('historical canceled contract does not block a new one in same environment',()=>{
- assert.equal(makeContractIntent(quote(),ID.operation,[{...contract,status:'canceled',paidUntil:'2026-11-30',cancellationEffectiveOn:'2026-11-30'}]).kind,'recurring');
+ assert.equal(makeContractIntent(quote(),ID.operation,[{...contract,status:'canceled',paidUntil:'2026-11-30',cancellationEffectiveOn:'2026-11-30'}],'2026-12-04').kind,'recurring');
 });
 test('canceled but still paid contract blocks premature duplicate purchase',()=>{
- throws(()=>makeContractIntent(quote(),ID.operation,[{...contract,status:'canceled',cancellationEffectiveOn:'2026-11-30'}]),'CONTRACT_EXISTS_RECONCILE');
+ throws(()=>makeContractIntent(quote(),ID.operation,[{...contract,status:'canceled',cancellationEffectiveOn:'2026-11-30'}],'2026-12-04'),'CONTRACT_EXISTS_RECONCILE');
 });
 test('one time service has no subscription',()=>{
  const one={...baseOffer,serviceCode:'ai.topup',cycle:'ONE_TIME',unitCents:100,maxQuantity:10};
- const q=makeQuote(one,{...args,quantity:3});const intent=makeContractIntent(q,ID.operation,[]);
+ const q=makeQuote(one,{...args,quantity:3});const intent=makeContractIntent(q,ID.operation,[],'2026-12-04');
  assert.equal(intent.amountCents,300);assert.equal(intent.separateSubscription,false);
 });
 
@@ -151,8 +151,8 @@ test('grace only explicit, immediately after settled period and no disabled rene
  assert.equal(evaluateAccess({...req,contracts:[{...c,renewalDueOn:'2027-01-08'}],today:'2027-01-05'}).allowed,false);
 });
 test('legacy paid_until fallback only with explicit verified compatibility',()=>{
- assert.equal(evaluateAccess({...req,coverage:[],legacyPaidUntilVerified:false}).allowed,false);
- assert.equal(evaluateAccess({...req,coverage:[],legacyPaidUntilVerified:true}).allowed,true);
+ assert.equal(evaluateAccess({...req,coverage:[],verifiedLegacyContracts:[]}).allowed,false);
+ assert.equal(evaluateAccess({...req,coverage:[],verifiedLegacyContracts:[ID.contract]}).allowed,true);
 });
 test('historical canceled and new active contracts coexist without false duplicate',()=>{
  const historical={...contract,status:'canceled',paidUntil:'2026-11-30',cancellationEffectiveOn:'2026-12-01'};
@@ -335,7 +335,7 @@ for(const [i,serviceCode] of codes.entries()){
     sellable:true,featureEnabled:true,limits:{units:3}};
   const q=makeQuote(fixture,{...args,quantity:1});
   const accepted=acceptQuote(q,fixture,{...acceptance,expectedTotalCents:q.totalCents,expectedPriceVersion:q.priceVersion},context,'2026-12-05');
-  const intent=makeContractIntent(accepted,ID.operation,[]);
+  const intent=makeContractIntent(accepted,ID.operation,[],'2026-12-04');
   assert.equal(intent.kind,oneTime?'one_time':'recurring');
   const resourceContract={...contract,serviceCode,limits:{units:3}};
   const decision=evaluateAccess({...req,serviceCode,resource:'units',contracts:[resourceContract],usage:[{...meter,resource:'units'}]});
@@ -377,7 +377,7 @@ test('acceptanceFingerprint is tenant-, actor- and provider-account-scoped',()=>
 
 test('raw quote object from browser cannot be passed directly to intent creation',()=>{
  const fromBrowser=JSON.parse(JSON.stringify(quote()));
- throws(()=>makeContractIntent(fromBrowser,ID.operation,[]),'QUOTE_NOT_TRUSTED');
+ throws(()=>makeContractIntent(fromBrowser,ID.operation,[],'2026-12-04'),'QUOTE_NOT_TRUSTED');
 });
 test('reservation cannot cross resource, store or provider context with reused access decision',async()=>{
  const decision=evaluateAccess(req);

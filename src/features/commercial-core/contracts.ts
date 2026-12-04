@@ -108,6 +108,8 @@ export interface CommercialReadPort {
   loadGrants(storeId: string, provider: ProviderScope): Promise<readonly AccessGrant[]>;
   loadUsage(storeId: string, provider: ProviderScope): Promise<readonly ResourceUsage[]>;
   loadCoverage(storeId: string, provider: ProviderScope): Promise<readonly CoveragePeriod[]>;
+  loadFinancialObservations?(storeId: string, provider: ProviderScope): Promise<readonly import('./coverage.ts').FinancialObservation[]>;
+  verifyLegacyPaidUntil?(storeId: string, contractId: string, provider: ProviderScope): Promise<boolean>;
 }
 /** Transactions, uniqueness, lock and recovery belong to persistent adapters. */
 export interface CommercialWritePort {
@@ -116,6 +118,9 @@ export interface CommercialWritePort {
    * plus one live recurring contract per (environment, account, store, service).
    * Return existing for equal fingerprint; throw IDEMPOTENCY_CONFLICT otherwise. */
   reserveAcceptedOperation(context: TrustedCommercialContext, intent: CommercialIntent, fingerprint: string): Promise<AcceptedOperation>;
+  /** Serializes by quote regardless of operation key. Revalidates auth, quote, published offer,
+   * clock/expiry, environment/account and existing contract WITHIN the same SQL transaction. */
+  acceptQuoteAtomic(context: TrustedCommercialContext, input: QuoteAcceptance, at: string): Promise<AcceptedOperation>;
 }
 /** Roberto's boundary: this module never calls Asaas or writes financial evidence. */
 export interface CommercialFinancePort {
@@ -129,6 +134,8 @@ export type UsageReservation = Readonly<{
 export interface CommercialUsagePort {
   /** One PostgreSQL transaction locks the meter/contract, enforces capacity and idempotency,
    * and persists the reservation. Never read-then-write without a lock. */
+  /** Re-read entitlement, coverage, grants, suspension, meter and outstanding reservations
+   * under an advisory/row lock. The limit in input is a hint, never authoritative. */
   reserveAtomic(input: UsageReservation): Promise<{reservationId: string; usedAfter: number; reused: boolean}>;
   commitAtomic(reservationId: string, operationId: string): Promise<void>;
   releaseAtomic(reservationId: string, operationId: string): Promise<void>;

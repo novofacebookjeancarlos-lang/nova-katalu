@@ -5,3 +5,5 @@ export * from './entitlements.ts';
 export * from './changes.ts';
 export * from './accounting.ts';
 export * from './use-cases.ts';
+export * from './persistence.server.ts';
+export * from './compatibility-shadow.ts';

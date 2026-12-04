@@ -104,11 +104,11 @@ export function acceptQuote(quote:CommercialQuote,offer:CommercialOffer,input:Qu
   trustedQuotes.add(quote);return quote;
 }
 /** An identity key alone cannot prevent concurrent writes: adapter MUST enforce UNIQUE+transaction. */
-export function makeContractIntent(quote:CommercialQuote,operationId:string,current:readonly ContractSnapshot[]):CommercialIntent {
-  validateQuote(quote);assertUuid(operationId);
+export function makeContractIntent(quote:CommercialQuote,operationId:string,current:readonly ContractSnapshot[],today:string):CommercialIntent {
+  validateQuote(quote);assertUuid(operationId);assertDay(today);
   if(!trustedQuotes.has(quote))throw Error('QUOTE_NOT_TRUSTED');
   if(quote.cycle==='MONTHLY'&&current.some(c=>c.storeId===quote.storeId&&sameProvider(c.provider,quote.provider)&&
-     c.serviceCode===quote.serviceCode&&(c.status!=='canceled'||(!!c.paidUntil&&c.paidUntil>=quote.issuedOn))))throw Error('CONTRACT_EXISTS_RECONCILE');
+     c.serviceCode===quote.serviceCode&&(c.status!=='canceled'||(!!c.paidUntil&&c.paidUntil>=today))))throw Error('CONTRACT_EXISTS_RECONCILE');
   return Object.freeze({id:operationId,operationId,idempotencyKey:operationId,quoteId:quote.id,offerId:quote.offerId,
     storeId:quote.storeId,actorId:quote.actorId,provider:quote.provider,serviceCode:quote.serviceCode,
     kind:quote.cycle==='MONTHLY'?'recurring':'one_time',currency:'BRL',amountCents:quote.totalCents,

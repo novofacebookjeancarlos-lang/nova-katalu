@@ -1,16 +1,17 @@
 import type {AccessDecision,AccessGrant,CommercialAction,ContractSnapshot,CoveragePeriod,PendingCommercialOperation,ProviderScope,ResourceQuota,ResourceUsage} from './contracts.ts';
 import {assertDay,assertProviderScope,assertServiceCode,sameProvider} from './offers.ts';
-import {activeVerifiedPeriods,dayAfter,validateCoverage} from './coverage.ts';
+import {activeVerifiedPeriods,dayAfter,validateCoverage,type FinancialObservation} from './coverage.ts';
 
 export type AccessRequest=Readonly<{
   storeId:string;serviceCode:string;today:string;provider:ProviderScope;
   featureEnabled:boolean;baseAccessAllowed:boolean;needsBasePlan:boolean;
   action:CommercialAction;resource?:string;requestedQuantity?:number;
   contracts:readonly ContractSnapshot[];coverage:readonly CoveragePeriod[];
-  grants:readonly AccessGrant[];usage:readonly ResourceUsage[];
+  grants:readonly AccessGrant[];usage:readonly ResourceUsage[];financialObservations?:readonly FinancialObservation[];
   pending?:PendingCommercialOperation;
   /** Legacy fallback is allowed ONLY when current SQL RPC verified same tenant and provider. */
-  legacyPaidUntilVerified?:boolean;
+  /** MUST originate from a per-contract financial RPC, never a global access bool. */
+  verifiedLegacyContracts?:readonly string[];
 }>;
 function identity(req:AccessRequest) {return {storeId:req.storeId,provider:req.provider,serviceCode:req.serviceCode,action:req.action,resource:req.resource??null};}
 function denial(req:AccessRequest,reason:AccessDecision['reason'],pending:PendingCommercialOperation,used:number|null=null):AccessDecision {
@@ -32,10 +33,10 @@ function stateForContract(c:ContractSnapshot,req:AccessRequest):{untilExclusive:
   if(c.administrativeSuspended||c.status==='pending'||c.status==='suspended'||
     ['refunded','reversed','chargeback','disputed'].includes(c.financialState))return null;
   const history=req.coverage.filter(p=>p.contractId===c.id && p.storeId===req.storeId && sameProvider(p.provider,req.provider));
-  const active=activeVerifiedPeriods(history,req.storeId,req.provider,req.today);
+  const active=activeVerifiedPeriods(history,req.storeId,req.provider,req.today,req.financialObservations??[]);
   if(active.length){return {untilExclusive:active.map(x=>x.endExclusive).sort().at(-1)!,grace:false};}
   // An effective cancellation prevents *future* renewal, never rewrites previously paid coverage.
-  if(!history.length&&req.legacyPaidUntilVerified&&c.providerId&&c.paidUntil&&
+  if(!history.length&&req.verifiedLegacyContracts?.includes(c.id)&&c.providerId&&c.paidUntil&&
     (c.status==='active'||c.status==='late'||c.status==='canceled')){
     assertDay(c.paidUntil);
     if(req.today<=c.paidUntil)return {untilExclusive:dayAfter(c.paidUntil),grace:false};
@@ -45,11 +46,12 @@ function stateForContract(c:ContractSnapshot,req:AccessRequest):{untilExclusive:
   assertDay(c.graceThrough);assertDay(c.renewalDueOn);
   for(const p of history)validateCoverage(p,req.storeId,req.provider);
   const settled=history.filter(p=>p.disposition==='retain'&&p.evidenceVerified&&
-    ['confirmed','partially_refunded'].includes(p.financialState));
+    ['confirmed','partially_refunded'].includes(p.financialState)&&
+    activeVerifiedPeriods([p],req.storeId,req.provider,p.startOn,req.financialObservations??[]).length>0);
   const latest=settled.sort((a,b)=>b.endExclusive.localeCompare(a.endExclusive))[0];
   if(latest&&latest.endExclusive===c.renewalDueOn&&req.today>=c.renewalDueOn&&req.today<=c.graceThrough){
     // A later refund/dispute of the latest period forbids implicit grace.
-    if(history.some(x=>x.chargeId===latest.chargeId&&x.disposition!=='retain'))return null;
+    if(!activeVerifiedPeriods(history,req.storeId,req.provider,latest.startOn,req.financialObservations??[]).some(p=>p.chargeId===latest.chargeId))return null;
     return {untilExclusive:dayAfter(c.graceThrough),grace:true};
   }
   return null;
