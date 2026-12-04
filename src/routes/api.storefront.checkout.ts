@@ -5,7 +5,8 @@ import { adminDb } from "../lib/asaas.server";
 import { basketSchema, canonicalBasket, checkoutRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
 import { PublicRateLimitExceeded, requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
-import { createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, MercadoPagoPreparationError, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
+import { startEmbeddedPix, embeddedPixStatus } from "../features/storefront-checkout/embedded-pix.server";
+import { transparentPixEnabled, createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, MercadoPagoPreparationError, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
 function sameBasket(actual:unknown,expected:unknown){
@@ -15,7 +16,7 @@ function sameBasket(actual:unknown,expected:unknown){
 
 /** Only a verified server-side order can create an MP preference. Never repeat an uncertain POST. */
 export const Route=createFileRoute("/api/storefront/checkout")({
-  server:{handlers:{POST:async({request})=>{
+  server:{handlers:{GET:async({request})=>embeddedPixStatus(adminDb(),request),POST:async({request})=>{
     if(!storefrontFeatureEnabled()) return reply(503,"Checkout em homologação.");
     return observeOperation("storefront_checkout", async()=>{
     let json: unknown;
@@ -26,6 +27,8 @@ export const Route=createFileRoute("/api/storefront/checkout")({
     const parsed=checkoutRequestSchema.safeParse(json);
     if(!parsed.success) return reply(400,"Dados do pedido inválidos.");
     const input=parsed.data;
+    const mode=input.pixDocument?"pix":"pro";
+    if(mode==="pix"&&!transparentPixEnabled())return reply(503,"Pix interno ainda indisponível.");
     const db=adminDb();
     let stage="rate_limit";let operationOrderId:string|undefined;
     try{
@@ -67,14 +70,20 @@ export const Route=createFileRoute("/api/storefront/checkout")({
       // insert ignoreDuplicates allows concurrent requests for the same order ID.
       stage="attempt";
       const {error:insertError}=await db.from("storefront_payment_attempts")
-        .upsert({order_id:order.id,store_id:basket.storeId},{
+        .upsert({order_id:order.id,store_id:basket.storeId,payment_mode:mode},{
           onConflict:"order_id",ignoreDuplicates:true,
         });
       if(insertError) throw insertError;
       const {data:attempt,error:attemptError}=await db.from("storefront_payment_attempts")
-        .select("preference_id,checkout_url")
+        .select("preference_id,checkout_url,payment_mode,pix_display")
         .eq("order_id",order.id).eq("store_id",basket.storeId).maybeSingle();
       if(attemptError || !attempt) throw attemptError ?? new Error("Tentativa ausente.");
+      if(attempt.payment_mode!==mode)return reply(409,"Pagamento em preparação ou conciliação. Não repita a cobrança.");
+      const purchase={...order,store_slug:basket.slug,total_cents:Number(order.total_cents),shipping_cents:Number(order.shipping_cents),discount_cents:Number(order.discount_cents),maxInstallments:basket.maxInstallments};
+      if(input.pixDocument){
+        if(attempt.pix_display)return Response.json({orderId:order.id,pix:attempt.pix_display,totalCents:purchase.total_cents},{headers:{"Cache-Control":"no-store"}});
+        stage="provider_pix";return await startEmbeddedPix(db,purchase,input.pixDocument);
+      }
       if(attempt.preference_id && attempt.checkout_url)
         return Response.json({checkoutUrl:attempt.checkout_url,orderId:order.id},
           {headers:{"Cache-Control":"no-store"}});
@@ -83,9 +92,8 @@ export const Route=createFileRoute("/api/storefront/checkout")({
       const {data:claimed,error:claimError}=await db.from("storefront_payment_attempts")
         .update({creation_started_at:new Date().toISOString()})
         .eq("order_id",order.id).eq("store_id",basket.storeId)
-        .is("creation_started_at",null).select("order_id").maybeSingle();
+        .eq("payment_mode","pro").is("creation_started_at",null).select("order_id").maybeSingle();
       if(claimError) throw claimError;
-      const purchase={...order,store_slug:basket.slug,total_cents:Number(order.total_cents),shipping_cents:Number(order.shipping_cents),discount_cents:Number(order.discount_cents),maxInstallments:basket.maxInstallments};
       stage=claimed?"provider_create":"provider_recover";
       let created;
       if(claimed){created=await createStorefrontPreference(purchase);}
