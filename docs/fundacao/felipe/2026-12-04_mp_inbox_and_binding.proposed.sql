@@ -352,6 +352,8 @@ BEGIN
  FROM jsonb_array_elements(p_refunds) item WHERE item->>'status'='approved';
  IF refunded_sum>p_amount OR (p_outcome='partially_refunded'
     AND (refunded_sum<=0 OR refunded_sum>=p_amount))
+    OR (p_outcome='refunded' AND refunded_sum<>p_amount)
+    OR (p_outcome='paid' AND refunded_sum>0)
  THEN RAISE EXCEPTION 'MP_REFUND_TOTAL_INCONSISTENT'; END IF;
  FOR refund_item IN SELECT value FROM jsonb_array_elements(p_refunds) LOOP
    INSERT INTO public.storefront_refund_events(environment,merchant_id,store_id,order_id,
@@ -411,9 +413,9 @@ BEGIN
    -- A provider-fresh favorable dispute resolution is a deliberate
    -- financial recovery, but never re-dispatch or silently re-debit stock.
    UPDATE public.orders SET payment_status='paid',
-     fulfillment_status=CASE WHEN stock_debited_at IS NULL THEN 'blocked'
-       WHEN fulfillment_status IN ('shipped','delivered') THEN fulfillment_status
-       ELSE 'ready' END WHERE id=p_order_id AND store_id=p_store_id;
+     fulfillment_status=CASE WHEN fulfillment_status IN ('shipped','delivered')
+       THEN fulfillment_status ELSE 'blocked' END
+   WHERE id=p_order_id AND store_id=p_store_id;
    result:='dispute_resolved_review_shipping';
  ELSE
    result:=public.record_storefront_payment(p_store_id,p_order_id,p_payment_id,
