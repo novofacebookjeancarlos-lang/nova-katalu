@@ -81,4 +81,28 @@ rows.push({id:18,owner:"adao",path:finalPath,requires:[9,16,17],blob:actual,sour
 fs.writeFileSync(manifest,JSON.stringify(rows,null,2)+"\n");
 console.log("Exact source-SHA verified: Roberto 7, Adão 4, Felipe 6; ephemeral 18-SQL manifest only");
 NODE
+# Eva's original commercial journey sells with order 940...099 but never inserts
+# that order. Our approved stock authority MUST reject a sale without a tenant
+# order. In this disposable test checkout only, provide a real pending order
+# before the sale; do NOT change the stock RPC, financial gates or assertions.
+ROOT="$root" python3 - <<'PY'
+from pathlib import Path
+import os
+p=Path(os.environ["ROOT"])/"scripts/fundacao/pg-commercial-journey.sh"
+content=p.read_text()
+anchor='db -At -c "select stock from public.variants where id=\'$sku\'" | grep -qx 1\n'
+if content.count(anchor)!=1 or content.count("'94000000-0000-4000-8000-000000000099'")!=2:
+    raise SystemExit("Eva commerce journey changed; order-fixture review required")
+order="""# Commerce stock debit requires the order's tenant and economic basket.
+db -At -c "INSERT INTO public.orders(id,store_id,channel,status,buyer,total_cents,items,request_id)
+ VALUES('94000000-0000-4000-8000-000000000099','$shop','online','pending',
+ 'PG17 commerce buyer',1000,jsonb_build_array(jsonb_build_object('variant','$sku',
+ 'quantity',1,'price_cents',1000)),'94000000-0000-4000-8000-000000000098')"
+db -At -c "SELECT count(*) FROM public.orders WHERE id='94000000-0000-4000-8000-000000000099'
+ AND store_id='$shop' AND items @> jsonb_build_array(jsonb_build_object('variant','$sku','quantity',1))" | grep -qx 1
+"""
+p.write_text(content.replace(anchor,anchor+order))
+PY
+bash -n "$root/scripts/fundacao/pg-commercial-journey.sh"
+echo "Disposable Eva commerce journey: real tenant-owned order fixture installed; source unchanged"
 echo "Integrated worktree at $(git -C "$root" rev-parse HEAD), no refs changed"
