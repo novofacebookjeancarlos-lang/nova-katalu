@@ -1,0 +1,51 @@
+# Real rendered checkout + axe and desktop/tablet/mobile captures.
+# This is synthetic browser data only. No production URLs, credentials or charges.
+name: Felipe - isolated commerce visual
+on:
+  push:
+    branches: [fundacao/felipe-commerce]
+    paths:
+      - '.github/workflows/felipe-visual.yml'
+      - 'docs/fundacao/felipe/RELATORIO_04.md'
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 0d6d797de18f2b698813107dbb23a344cffe6d45
+          path: controller
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Install locked dependencies
+        working-directory: target
+        run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
+      - name: Install isolated browser image
+        run: |
+          version="$(node -p 'require("./target/node_modules/playwright/package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "EVA_NODE_IMAGE=mcr.microsoft.com/playwright:v$version-noble" >> "$GITHUB_ENV"
+          docker pull "mcr.microsoft.com/playwright:v$version-noble"
+      - name: Offline native rebuild
+        run: bash controller/scripts/fundacao/offline-node.sh target npm rebuild --offline
+      - name: Rendered checkout, WCAG axe and screenshots at 1440/768/390
+        run: |
+          mkdir -p target/artifacts/commerce
+          bash controller/scripts/fundacao/offline-node.sh target node -e 'process.env.UI_SCREENSHOTS="artifacts/commerce";require("./tests/ui-storefront-transparent.cjs")'
+      - name: Upload real browser captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: felipe-commerce-screenshots-${{ github.sha }}
+          path: target/artifacts/commerce/*.png
+          if-no-files-found: warn
+          retention-days: 7
