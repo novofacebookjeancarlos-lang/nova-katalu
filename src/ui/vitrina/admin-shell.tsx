@@ -11,7 +11,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  useEffect(()=>{try{setCollapsed(localStorage.getItem("katalu:rail:"+kind)==="compact");}catch{}},[kind]);
  useEffect(()=>{
    
-   const query=matchMedia("(max-width: 900px)");
+   const query=matchMedia(kind==="control"?"(max-width: 900px)":"(max-width: 760px)");
    const dismiss=()=>{if(!query.matches)setMobile(false);};
    query.addEventListener("change",dismiss);
    return()=>query.removeEventListener("change",dismiss);
