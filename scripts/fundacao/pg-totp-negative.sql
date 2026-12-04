@@ -59,7 +59,7 @@ RESET ROLE;
 
 -- Audit integrity: valid admin JWT cannot attest a fabricated outcome via SQL RPC.
 SET ROLE authenticated;
-DO $ BEGIN
+DO $$ BEGIN
  BEGIN
   PERFORM public.control_account_log('10000000-0000-4000-8000-000000000001','delete','Synthetic forged outcome','completed');
   RAISE EXCEPTION 'browser forged outcome';
@@ -68,10 +68,10 @@ DO $ BEGIN
   PERFORM public.control_account_log_verified('10000000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000003',extract(epoch from now())::bigint+3600,'10000000-0000-4000-8000-000000000001','delete','Synthetic forged outcome','completed');
   RAISE EXCEPTION 'browser forged verified outcome';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $;
+END $$;
 RESET ROLE;
 SET ROLE service_role;
-DO $
+DO $$
 DECLARE actor uuid:='10000000-0000-4000-8000-000000000003';sid uuid:='60000000-0000-4000-8000-000000000003';target uuid:='10000000-0000-4000-8000-000000000001';expiry bigint:=extract(epoch from now())::bigint+3600;
 BEGIN
  BEGIN
@@ -83,12 +83,12 @@ BEGIN
   RAISE EXCEPTION 'expired proof accepted';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  PERFORM public.control_account_log_verified(actor,sid,expiry,target,'edit_name','Synthetic verified audit fixture','requested');
-END $;
+END $$;
 RESET ROLE;
-DO $ BEGIN
+DO $$ BEGIN
  IF (SELECT count(*) FROM control_private.account_operations WHERE reason='Synthetic verified audit fixture' AND actor_id='10000000-0000-4000-8000-000000000003' AND target_id='10000000-0000-4000-8000-000000000001' AND outcome='requested')<>1
  OR EXISTS(SELECT 1 FROM control_private.account_operations WHERE reason='Synthetic forged outcome') THEN RAISE EXCEPTION 'audit attribution mismatch'; END IF;
-END $;
+END $$;
 
 -- Prove the old service-role entry points cannot bypass the session-bound wrappers.
 SET ROLE service_role;
