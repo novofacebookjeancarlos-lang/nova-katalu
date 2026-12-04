@@ -151,6 +151,6 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   }
 
   return {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,savingMode,step,
-    panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,showSuccess,
+    panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,setStatus,showSuccess,
     updateTheme,catalog,refresh,chooseMode,saveTheme,publish};
 }
