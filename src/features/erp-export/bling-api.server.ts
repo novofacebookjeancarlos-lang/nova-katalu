@@ -10,6 +10,14 @@ const id=z.string().uuid();
 const input=z.discriminatedUnion("op",[z.object({op:z.literal("link"),preview:id,products:z.array(z.string().regex(/^\d{1,16}$/)).min(1).max(20)}),z.object({op:z.literal("sync-settings"),enabled:z.boolean(),contact:z.string().regex(/^[1-9][0-9]{0,14}$/).nullable()}),z.object({op:z.literal("connect"),confirm:z.literal(true)}),z.object({op:z.literal("disconnect"),confirm:z.literal(true)}),z.object({op:z.literal("preview"),page:z.number().int().min(1).max(1000)}),z.object({op:z.literal("import"),preview:id,products:z.array(z.string().regex(/^\d{1,16}$/)).min(1).max(20)})]);
 const config=()=>({id:process.env.BLING_CLIENT_ID??"",secret:process.env.BLING_CLIENT_SECRET??""});
 async function rpc(db:Db,name:string,args:object){const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data;}
+async function oauthBackoff(db:Db){
+ const {data,error}=await db.from("bling_oauth_backoff").select("retry_at").eq("singleton",true).gt("retry_at",new Date().toISOString()).maybeSingle();
+ if(error)throw Error("BLING_BACKOFF_STORAGE");
+ return data?.retry_at as string|undefined;
+}
+async function extendBackoff(db:Db,error:BlingTokenError){
+ if(error.retryAt)await rpc(db,"bling_extend_oauth_backoff",{retry_after:error.retryAt});
+}
 async function saveTokens(db:Db,shop:string,tokens:Awaited<ReturnType<typeof blingToken>>,generation:string,mode:"connect"|"refresh"){
  const payload={encrypted_access:seal(tokens.access_token,shop,"bling"),encrypted_refresh:seal(tokens.refresh_token,shop,"bling"),expires_at:new Date(Date.now()+tokens.expires_in*1000).toISOString(),state:"connected",refresh_started_at:null,updated_at:new Date().toISOString()};
  let update=db.from("bling_connections").update(payload).eq("store_id",shop).eq("generation",generation);
@@ -26,12 +34,16 @@ export async function blingCallback(request:Request){
   const stored=request.headers.get("cookie")?.split(";").map(s=>s.trim()).find(s=>s.startsWith("__Host-katalu-bling="))?.split("=")[1];
   if(!/^[A-Za-z0-9_-]{43}$/.test(state)||!stored||stateDigest(state)!==stored||!code||code.length>4096)return redirect("error");
   const db=adminDb(),ctx=await rpc(db,"bling_consume_state",{state_digest:stored}),cfg=config();
+  if(await oauthBackoff(db))return redirect("rate_limited");
   let tokens:Awaited<ReturnType<typeof blingToken>>;
   try{tokens=await blingToken("authorization_code",code,cfg.id,cfg.secret);}
   catch(error){
    const rejected=error instanceof BlingTokenError?error:undefined;
    console.warn("Bling OAuth exchange failed",{stage:rejected?.stage??"unknown",status:rejected?.status,providerCode:rejected?.providerCode});
-   if(rejected?.status===429)return redirect("rate_limited");
+   if(rejected?.status===429){
+    await extendBackoff(db,rejected);
+    return redirect("rate_limited");
+   }
    return redirect(rejected?.providerCode==="invalid_client"||rejected?.status===401?"credentials":"oauth_rejected");
   }
   if(!await rpc(db,"bling_access",{shop:ctx.shop,actor:ctx.actor}))return redirect("error");
@@ -58,6 +70,7 @@ export async function accessToken(db:Db,shop:string){
    throw Error("BLING_TOKEN_STORAGE");
   }
  }
+ if(await oauthBackoff(db))throw Error("BLING_LIMIT");
  const reservation=await db.from("bling_connections").update({refresh_started_at:now}).eq("store_id",shop).eq("generation",conn.generation).eq("state","connected").is("refresh_started_at",null).select("store_id").maybeSingle();
  if(reservation.error||!reservation.data)throw Error("BLING_RECONNECT");
  try{
@@ -67,6 +80,7 @@ export async function accessToken(db:Db,shop:string){
   if(error instanceof BlingTokenError&&error.status===429){
    await db.from("bling_connections").update({refresh_started_at:null})
     .eq("store_id",shop).eq("generation",conn.generation).eq("refresh_started_at",now);
+   await extendBackoff(db,error);
    throw error;
   }
   await db.from("bling_connections").update({state:"reconnect"}).eq("store_id",shop).eq("generation",conn.generation);
@@ -82,7 +96,7 @@ export async function blingAccount(request:Request){
   const {data:store,error:shopError}=await db.from("stores").select("id").eq("owner_id",auth.user.id).maybeSingle();
   if(shopError||!store)return reply(403,{message:"Loja indisponível."});
   const shop=store.id,actor=auth.user.id,allowed=blingEnabled()&&await rpc(db,"bling_access",{shop,actor})===true;
-  const state=async()=>{const {data,error}=await db.from("bling_connections").select("state,updated_at,refresh_started_at").eq("store_id",shop).maybeSingle();if(error)throw error;return reply(200,{allowed,connection:data?.refresh_started_at?"reconnect":data?.state??"disconnected"});};
+  const state=async()=>{const {data,error}=await db.from("bling_connections").select("state,updated_at,refresh_started_at").eq("store_id",shop).maybeSingle();if(error)throw error;return reply(200,{allowed,retryAt:allowed?await oauthBackoff(db):undefined,connection:data?.refresh_started_at?"reconnect":data?.state??"disconnected"});};
 
   const syncAvailable=process.env.KATALU_BLING_SYNC_ENABLED==="true";
   if(request.method==="GET"){
@@ -138,6 +152,8 @@ export async function blingAccount(request:Request){
    return reply(200,{saved:true});
   }
   if(v.op==="connect"){
+   const retryAt=await oauthBackoff(db);
+   if(retryAt)return reply(429,{message:"O Bling limitou a autorização. Aguarde o horário informado no painel.",retryAt});
    const {data:existing,error:existingError}=await db.from("bling_connections").select("state").eq("store_id",shop).maybeSingle();
    if(existingError)throw existingError;
    if(existing?.state==="connected")return reply(409,{message:"Desconecte a conta antes de conectar outra."});

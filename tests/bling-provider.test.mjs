@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {blingAuthorize,blingToken,blingProducts,previewProduct} from "../src/features/erp-export/bling-provider.ts";
+import {blingAuthorize,blingToken,blingProducts,previewProduct,blingRetryAt} from "../src/features/erp-export/bling-provider.ts";
 test("OAuth Bling usa state, Basic, form-urlencoded e JWT",async()=>{
  const u=new URL(blingAuthorize("fixture","state-fixture"));assert.equal(u.hostname,"bling.com.br");assert.equal(u.searchParams.get("state"),"state-fixture");
  const result=await blingToken("authorization_code","fixture-code","fixture","fixture-secret",async(url,init)=>{
@@ -69,4 +69,12 @@ test("sincronização Bling preserva identidade, estoque e valor do pedido", asy
   assert.equal(init.method,"POST");assert.equal(init.body,undefined);
   return new Response(null,{status:204});
  });
+});
+
+test("Bling respeita Retry-After e usa uma hora quando o prazo não vem",()=>{
+ const now=Date.parse("2026-12-04T14:00:00.000Z");
+ assert.equal(blingRetryAt("120",now),"2026-12-04T14:02:00.000Z");
+ assert.equal(blingRetryAt("Fri, 04 Dec 2026 14:03:00 GMT",now),"2026-12-04T14:03:00.000Z");
+ assert.equal(blingRetryAt(null,now),"2026-12-04T15:00:00.000Z");
+ assert.equal(blingRetryAt("invalid",now),"2026-12-04T15:00:00.000Z");
 });
