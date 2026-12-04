@@ -5,6 +5,7 @@ import { adminDb } from "../lib/asaas.server";
 import { basketSchema, canonicalBasket, checkoutRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
 import { PublicRateLimitExceeded, requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
+import { cardMerchant,startEmbeddedCard,transparentCardEnabled } from "../features/storefront-checkout/embedded-card.server";
 import { startEmbeddedPix, embeddedPixStatus } from "../features/storefront-checkout/embedded-pix.server";
 import { transparentPixEnabled, createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, MercadoPagoPreparationError, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
@@ -27,7 +28,8 @@ export const Route=createFileRoute("/api/storefront/checkout")({
     const parsed=checkoutRequestSchema.safeParse(json);
     if(!parsed.success) return reply(400,"Dados do pedido inválidos.");
     const input=parsed.data;
-    const mode=input.pixDocument?"pix":"pro";
+    const mode=input.card?"card":input.pixDocument?"pix":"pro";
+    if(mode==="card"&&!transparentCardEnabled())return reply(400,"Cartão interno indisponível.");
     if(mode==="pix"&&!transparentPixEnabled())return reply(503,"Pix interno ainda indisponível.");
     const db=adminDb();
     let stage="rate_limit";let operationOrderId:string|undefined;
@@ -35,6 +37,7 @@ export const Route=createFileRoute("/api/storefront/checkout")({
       await requirePublicRateLimit(db,request,input.slug,"checkout");
       stage="basket";
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
+      if(input.card&&(!await cardMerchant(db,basket.storeId)||input.card.installments>(basket.maxInstallments??1)))return reply(400,"Cartão ou parcelamento indisponível.");
       stage="quote";
       const {data:quote,error:quoteError}=await db.from("storefront_shipping_quotes")
         .select("basket,product_total_cents,shipping_cents,expires_at,kind,destination_cep,coupon_code,discount_cents")
@@ -80,6 +83,7 @@ export const Route=createFileRoute("/api/storefront/checkout")({
       if(attemptError || !attempt) throw attemptError ?? new Error("Tentativa ausente.");
       if(attempt.payment_mode!==mode)return reply(409,"Pagamento em preparação ou conciliação. Não repita a cobrança.");
       const purchase={...order,store_slug:basket.slug,total_cents:Number(order.total_cents),shipping_cents:Number(order.shipping_cents),discount_cents:Number(order.discount_cents),maxInstallments:basket.maxInstallments};
+      if(input.card){stage="provider_card";return await startEmbeddedCard(db,purchase,input.card);}
       if(input.pixDocument){
         if(attempt.pix_display)return Response.json({orderId:order.id,pix:attempt.pix_display,totalCents:purchase.total_cents},{headers:{"Cache-Control":"no-store"}});
         stage="provider_pix";return await startEmbeddedPix(db,purchase,input.pixDocument);
