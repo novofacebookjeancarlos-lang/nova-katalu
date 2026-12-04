@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {HardDrive,Image,Store,CircleDollarSign} from "lucide-react";
@@ -25,7 +26,7 @@ export function StorageInventoryView({db}:{db:SupabaseClient}){
    <div><h2>Armazenamento R2</h2><p>Imagens armazenadas no prefixo de mídia da Katálu.</p></div>
    <button className="control-secondary" type="button" disabled={busy} onClick={()=>void load()}>{data?"Reiniciar inventário":"Consultar R2"}</button>
   </div>
-  {error&&<p role="alert" className="ctrl-error">{error}</p>}
+  <ActionFeedback kind="error" className="ctrl-error" message={error}/>
   {busy&&<LoadingState label="Consultando objetos do R2"/>}
   {data&&<>
    <div className="kd-metrics" data-columns="4">

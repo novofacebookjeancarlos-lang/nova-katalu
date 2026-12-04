@@ -1,3 +1,4 @@
+import { useActionNotification,ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../lib/product-photo";
 import type { Product } from "../../lib/catalog";
@@ -98,6 +99,7 @@ function ShopAIWorkspace({db,shop,onApplied,products=[]}:Props){
  const [refreshStatus,setRefreshStatus]=useState<"idle"|"loading"|"done">("idle");
  const [mode,setMode]=useState<Mode>("assistant"),[purpose,setPurpose]=useState<Purpose>("banner");
  const [conversation,setConversation]=useState<string>(()=>crypto.randomUUID());
+ const toast=useActionNotification();
  const [prompt,setPrompt]=useState(""),[busy,setBusy]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[gallery,setGallery]=useState(false),[statement,setStatement]=useState(false);
  const [archive,setArchive]=useState<Turn[]>([]),[olderHasMore,setOlderHasMore]=useState<boolean>(),[historyBusy,setHistoryBusy]=useState(false);
  const acceptState=useCallback((next:WorkspaceState)=>{setData(next);setArchive(prev=>mergeTurns(prev,next.turns));},[]);
@@ -159,14 +161,14 @@ function ShopAIWorkspace({db,shop,onApplied,products=[]}:Props){
  async function confirm(turn:Turn){
   if(running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setError("");
-  try{acceptState(await call(db,{op:"confirm",shop,id:turn.id}));setArchive(prev=>prev.map(t=>t.id===turn.id?{...t,applied_at:t.applied_at??new Date().toISOString()}:t));await onApplied();}
+  try{acceptState(await call(db,{op:"confirm",shop,id:turn.id}));setArchive(prev=>prev.map(t=>t.id===turn.id?{...t,applied_at:t.applied_at??new Date().toISOString()}:t));await onApplied();toast("success","Cadastro concluído pela Katálu IA.");}
   catch(e){setError(userErrorMessage(e,"Não foi possível concluir o cadastro. Confira os dados e tente novamente."));}
   finally{running.current=false;setBusy(false);}
  }
  async function applyImage(t:Turn,target:string){
   if(running.current||!data?.enabled||reserved)return;
   running.current=true;setBusy(true);setError("");
-  try{acceptState(await call(db,{op:"apply_image",shop,id:t.id,target}));setArchive(prev=>prev.map(row=>row.id===t.id?{...row,applied_at:row.applied_at??new Date().toISOString()}:row));await onApplied(t.purpose);}
+  try{acceptState(await call(db,{op:"apply_image",shop,id:t.id,target}));setArchive(prev=>prev.map(row=>row.id===t.id?{...row,applied_at:row.applied_at??new Date().toISOString()}:row));await onApplied(t.purpose);toast("success","Imagem aplicada à loja.");}
   catch(e){setError(userErrorMessage(e,"Não foi possível aplicar a imagem. Confira o destino."));}
   finally{running.current=false;setBusy(false);}
  }
@@ -188,7 +190,7 @@ function ShopAIWorkspace({db,shop,onApplied,products=[]}:Props){
    <div className="ai-quota">{data?.metered_enabled?<><span><strong>{formatCredits(data.free_credits??0)}</strong> gratuitos</span><span>Degustação única de 250 créditos, sem renovação</span><span>Créditos gratuitos usados primeiro</span></>:<><span>{data?data.images_left:"—"} imagens da semana</span><span>{data?data.text_left:"—"} mensagens gratuitas</span><span>Sem renovação gratuita</span>{data?.topups_enabled&&<span>Após a cota: {formatCredits((data.text_cents??0)*10)}/tarefa · {formatCredits((data.image_cents??0)*10)}/imagem</span>}</>}<span role="status">{refreshing?"Atualizando saldo…":refreshStatus==="done"?"Saldo atualizado.":""}</span></div>
    {!loading&&data&&!data.enabled&&<div className="ai-notice"><AlertCircle size={18}/> {data.wallet_blocked?"Saldo bloqueado para conciliação. Procure o suporte.":"A inteligência artificial ainda não está liberada para esta loja."}</div>}
    {reserved&&<div className="ai-notice" role="status"><Clock3 size={18}/> Existe uma solicitação em processamento ou conciliação. Atualize o histórico antes de continuar.</div>}
-   {error&&<div className="ai-error" role="alert">{error} <button type="button" disabled={busy||refreshing} onClick={()=>void refreshBalance()}>Atualizar</button></div>}
+   {error&&<div className="ai-error"><ActionFeedback kind="error" message={error}/> <button type="button" disabled={busy||refreshing} onClick={()=>void refreshBalance()}>Atualizar</button></div>}
    <div className="ai-stream" ref={live} aria-busy={loading||busy} aria-label={statement?"Extrato de créditos":gallery?"Galeria de imagens":"Conversa"}>
     {loading?<div className="ai-welcome" role="status">Carregando seu espaço de IA…</div>:statement?<CreditStatement db={db} shop={shop}/>:gallery?<div className="ai-gallery"><h2>Minhas imagens</h2><p>Artes geradas para a sua loja.</p><div>{turns.filter(t=>t.has_image).map(t=><article key={t.id}><PrivateImage db={db} shop={shop} id={t.id}/>{application(t)}<p>{t.prompt}</p></article>)}</div>{!turns.some(t=>t.has_image)&&<p>As imagens geradas aparecerão aqui.</p>}{moreHistory}</div>:<>
      {!visible.length&&!pending&&<div className="ai-welcome"><span className="ai-welcome-mark"><Sparkles size={33}/></span><h2>{mode==="assistant"?"O que vamos fazer na sua loja hoje?":"Vamos criar algo para sua vitrine?"}</h2><p>{mode==="assistant"?"Crie produtos, consulte vendas, ajuste estoque ou administre pedidos. Você aprova as alterações.":"Descreva uma arte para seu banner, categoria ou produto."}</p><div className="ai-suggestions">{(mode==="assistant"?["Cadastre uma camiseta por R$ 79,90","Crie a categoria Lançamentos"]:["Crie um banner de lançamento","Crie uma imagem para minha categoria"]).map(value=><button key={value} type="button" disabled={!data?.enabled||busy} onClick={()=>setPrompt(value)}>{value}</button>)}</div></div>}

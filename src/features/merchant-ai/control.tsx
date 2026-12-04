@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {Sparkles,ShieldCheck,RefreshCw,Wallet,Activity,Server,AlertCircle} from "lucide-react";
@@ -39,7 +40,7 @@ export function AIControl({db,stores}:{db:SupabaseClient;stores:Store[]}){
  }
  const label=(id:string)=>stores.find(s=>s.id===id)?.slug??id;
  return <div className="ai-control">
-  {error&&data&&<p role="alert" className="aic-error">{error}</p>}{notice&&<p role="status" className="control-notice">{notice}</p>}
+  {data&&<ActionFeedback kind="error" className="aic-error" message={error}/>}<ActionFeedback kind="success" className="control-notice" message={notice}/>
   {!data||!settings?(
    <section className="kd-panel aic-panel">
     {error?<><h2>Configurações da IA indisponíveis</h2><p role="alert">{error}</p><button type="button" onClick={()=>void load()}>Tentar novamente</button></>:<LoadingState label="Carregando configurações da IA"/>}

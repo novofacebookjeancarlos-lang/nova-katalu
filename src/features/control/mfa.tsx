@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { BrandLink } from "../../components/brand-link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -121,7 +122,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
         {busy ? "Verificando…" : "Verificar e entrar no Control"}
       </button>
     </form>}
-    {message && <p role="alert">{message}</p>}
+    <ActionFeedback kind="error" message={message}/>
     {state === "error" && <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>}
     <p><a href="/painel">Voltar ao painel</a></p>
   </main>;

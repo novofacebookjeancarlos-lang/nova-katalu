@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import {motion,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { ArrowRight, CircleCheck, LockKeyhole } from "lucide-react";
@@ -40,6 +42,8 @@ export function BillingSignup({ name, onName, busy, sandbox, onSubmit }: {
 }
 
 export function BillingFeedback({ message, error }: { message: string; error: boolean }) {
+  const toast=useActionNotification();
+  useEffect(()=>{if(message)toast(error?"error":"info",message);},[message,error,toast]);
   if (!message) return null;
   return <div className="my-plan-feedback" role={error ? "alert" : "status"} data-error={error}>
     <p>{!error && <CircleCheck size={17} aria-hidden="true" />}{message}</p>
