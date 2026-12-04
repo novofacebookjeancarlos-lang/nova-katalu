@@ -95,12 +95,25 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         )}</AnimatedBackground>
       </div>
       <div className="vt-toolbar"><label>Buscar variações<input type="search" value={filter} onChange={event => setFilter(event.target.value)} /></label></div>
-      {visible.length && <p className="vt-stock-scroll-hint">Deslize a tabela para conferir todas as colunas.</p>}
-      {visible.length ? <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Saldos por variação">
-        <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
-          <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail}>{variant.title}</ProductThumbnailLabel></th><td>{variant.stock} un.</td>
-            <td><span className="vt-stage" data-visible={variant.stock > 0}>{variant.stock > 0 ? "Em estoque" : "Sem estoque"}</span></td></tr>)}</tbody></table>
-      </div> : <p>{variants.length ? "Nenhuma variação corresponde à busca." : "Cadastre um produto para movimentar o estoque."}</p>}
+      {visible.length ? <>
+        <ul className="vt-stock-mobile-list" aria-label="Saldos por variação">
+          {visible.map(variant => <li className="vt-stock-mobile-card" key={variant.id}>
+            <ProductThumbnailLabel src={variant.thumbnail}>{variant.title}</ProductThumbnailLabel>
+            <div className="vt-stock-mobile-meta">
+              <div><span>Saldo atual</span><strong>{variant.stock} un.</strong></div>
+              <span className="vt-stage" data-visible={variant.stock>0}>
+                {variant.stock>0?"Disponível":"Sem estoque"}
+              </span>
+            </div>
+          </li>)}
+        </ul>
+        <div className="vt-table-scroll vt-stock-desktop-table" tabIndex={0} role="region" aria-label="Saldos por variação">
+          <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
+            <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail}>{variant.title}</ProductThumbnailLabel></th><td>{variant.stock} un.</td>
+              <td><span className="vt-stage" data-visible={variant.stock>0}>{variant.stock>0?"Em estoque":"Sem estoque"}</span></td></tr>)}</tbody>
+          </table>
+        </div>
+      </> : <p>{variants.length ? "Nenhuma variação corresponde à busca." : "Cadastre um produto para movimentar o estoque."}</p>}
     </div>
     {open && <WorkspaceDrawer title="Movimentar estoque" description="Registre uma entrada ou saída para a variação selecionada." busy={busy} onClose={() => setOpen(false)}>
       <form onSubmit={adjust}>
@@ -123,9 +136,22 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     </WorkspaceDrawer>}
     <section className="vt-surface vt-stock-history" aria-label="Movimentações recentes">
     <h3>Movimentações recentes</h3>
-    {history.length>0 && <p className="vt-stock-scroll-hint">Deslize para conferir data, saldo e motivo da movimentação.</p>}
-    {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p>Nenhuma movimentação registrada.</p> :
-      <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Movimentações recentes">
+    {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p>Nenhuma movimentação registrada.</p> : <>
+      <ul className="vt-stock-mobile-list vt-stock-history-cards" aria-label="Últimas movimentações de estoque">
+        {history.map(entry => {
+          const variant=variants.find(item=>item.id===entry.variant_id);
+          return <li key={entry.id} className="vt-stock-mobile-card vt-stock-history-card">
+            <ProductThumbnailLabel src={variant?.thumbnail}>{variant?.title??"Variação removida"}</ProductThumbnailLabel>
+            <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</time>
+            <div className="vt-stock-history-facts">
+              <span>Movimento <strong data-positive={entry.delta>0}>{entry.delta>0?"+":""}{entry.delta} un.</strong></span>
+              <span>Saldo após <strong>{entry.balance} un.</strong></span>
+            </div>
+            <p className="vt-stock-history-reason">Motivo: {entry.reason}</p>
+          </li>;
+        })}
+      </ul>
+      <div className="vt-table-scroll vt-stock-desktop-table" tabIndex={0} role="region" aria-label="Movimentações recentes">
         <table className="vt-table">
           <thead><tr>{["Produto", "Data", "Movimento", "Saldo", "Motivo"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{history.map(entry => <tr key={entry.id}>
@@ -134,7 +160,8 @@ export function Inventory({ db, shop, products, refresh, notify }: {
             <td>{entry.delta > 0 ? "+" : ""}{entry.delta}</td><td>{entry.balance}</td><td>{entry.reason}</td>
           </tr>)}</tbody>
         </table>
-      </div>}
+      </div>
+    </>}
     </section>
   </section>;
 }
