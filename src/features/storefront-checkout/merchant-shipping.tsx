@@ -5,7 +5,7 @@ import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { MotionSwitch } from "../../ui/vitrina/motion/switch";
 import "../../ui/vitrina/workspace-list.css";
 import "./merchant-shipping.css";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Catalog, Theme } from "../../lib/catalog";
 
@@ -29,6 +29,8 @@ export function MerchantShipping({db,catalog,update}:{
   const [loadError,setLoadError]=useState(false);
   const [origin,setOrigin]=useState(catalog.theme.settings?.originPostalCode ?? "");
   const [pickup,setPickup]=useState(catalog.theme.settings?.allowPickup===true);
+  const savedShipping=useRef({originPostalCode:catalog.theme.settings?.originPostalCode??"",
+    allowPickup:catalog.theme.settings?.allowPickup===true});
   const [dimensions,setDimensions]=useState<Record<string,Dimensions>>({});
   const [busy,setBusy]=useState(false);
   const [checking,setChecking]=useState(false);
@@ -98,13 +100,17 @@ export function MerchantShipping({db,catalog,update}:{
       // Atomic RPC touches only originPostalCode/allowPickup under a store-row lock.
       // It updates published.settings only for a shop that is already published;
       // unrelated draft banners/themes are NEVER published by this operation.
-      const {data,error}=await db.rpc("save_store_shipping_settings",{
+      const {data,error}=await db.rpc("save_store_shipping_settings_cas",{
         shop:catalog.id,origin_postal_code:normalized,allow_pickup:pickup,
+        p_expected_origin:savedShipping.current.originPostalCode,
+        p_expected_pickup:savedShipping.current.allowPickup,
       });
+      if(error)throw error;
       const saved=data as {originPostalCode?:unknown;allowPickup?:unknown;active?:unknown}|null;
       if(error||!saved||saved.originPostalCode!==normalized||saved.allowPickup!==pickup
          ||typeof saved.active!=="boolean")
         throw new Error("Não foi possível confirmar a configuração salva.");
+      savedShipping.current={originPostalCode:normalized,allowPickup:pickup};
       if(saved.active){
         // No full draft publish: local preview only receives updated operational keys.
         update({settings:{...catalog.theme.settings,
@@ -113,8 +119,11 @@ export function MerchantShipping({db,catalog,update}:{
       }else{
         notify("success","Entrega e retirada salvas. A loja ainda precisa ser publicada.");
       }
-    }catch{
-      notify("error","Não foi possível confirmar o salvamento. Verifique a sessão e tente novamente.");
+    }catch(error){
+      const conflict=error instanceof Error&&error.message.includes("STORE_CONCURRENT_EDIT");
+      notify("error",conflict?
+        "Outra aba alterou o frete. Suas informações continuam na tela; confira e atualize antes de salvar novamente.":
+        "Não foi possível confirmar o salvamento. Verifique a sessão e tente novamente.");
     }finally{setBusy(false);}
   }
 
