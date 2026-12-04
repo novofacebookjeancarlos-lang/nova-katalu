@@ -202,3 +202,8 @@ Ordem sugerida para o modo Catálogo: validar papéis e isolamento, completar co
 - SEG-02 e SEG-12. O Control registra respostas de recusa, limite e falha dos pedidos de catálogo, checkout, cotação e webhooks. A contagem agrega por hora, com janela de 24 horas e sem dados do comprador. O painel também destaca lojas a partir de 80% da cota mensal de uploads manuais.
 - SEG-02. O inventário lê o prefixo `vitrina-media/` em lotes com continuação, soma bytes por loja e aponta candidatos com mais de 24 horas sem referências em produtos, variações, categorias, rascunho ou tema publicado. A análise é somente leitura.
 - A estimativa de Standard aplica US$ 0,015 por GB/mês ao volume medido. A franquia e as operações pertencem ao faturamento da conta, separado desta estimativa.
+
+### Fila de conciliação do Asaas
+
+- SEG-02, SEG-05 e SEG-12. A fila do Control lista cobranças vencidas, falhas de webhook identificadas na publicação em diante e contratos personalizados que aguardam liberação. O acesso é administrativo e a consulta respeita o ambiente financeiro da plataforma.
+- A ação de conciliar reutiliza a leitura do Asaas, a conferência do vínculo da assinatura e a aplicação idempotente do estado no banco com motivo auditado. Cobranças sem vínculo local ficam marcadas para conferência. O fluxo de liberação de acesso continua exigindo a validação de mensalidade vigente.

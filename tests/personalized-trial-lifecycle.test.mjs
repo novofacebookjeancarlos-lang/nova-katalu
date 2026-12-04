@@ -92,7 +92,12 @@ test("teste grátis exige recorrência confirmada, 3/7 dias e reativação manua
   const settle=amount=>db.query("select apply_billing_snapshot('evt_late','sub_trial','pay_late',$1,(select first_due_on from subscriptions where store_id=$2),'paid',now()) ok",[amount,a]);
   assert.equal((await settle(500)).rows[0].ok,false);assert.equal((await settle(1490)).rows[0].ok,true);
   assert.equal(await state(),"support_locked");assert.equal(await panel(),false);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  const releaseQueue=async()=>(await db.query("select control_billing_reconciliation(1,'release') as queue")).rows[0].queue;
+  assert.ok((await releaseQueue()).rows.some(row=>row.payment_id==="pay_late"&&row.can_reconcile));
   await db.query("select personalized_private.release_support_lock($1)",[owner]);
+  assert.ok(!(await releaseQueue()).rows.some(row=>row.payment_id==="pay_late"));
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
   assert.equal(await state(),"current");assert.equal(await panel(),true);assert.equal(await publicAccess(),true);
   assert.equal((await db.query("select monthly_cents from subscriptions where store_id=$1",[b])).rows[0].monthly_cents,500);
   await db.exec("set role authenticated");
