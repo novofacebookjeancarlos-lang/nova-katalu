@@ -20,10 +20,10 @@ export function validateMercadoPagoWebhook(
   return received.length === expected.length && timingSafeEqual(expected,received);
 }
 
-export type MPStatus = "paid" | "pending" | "failed" | "refunded" | "disputed";
-export function mapMercadoPagoPaymentStatus(status: unknown): MPStatus {
+export type MPStatus = "paid" | "pending" | "failed" | "refunded" | "partially_refunded" | "disputed";
+export function mapMercadoPagoPaymentStatus(status: unknown,detail?:unknown): MPStatus {
   switch (status) {
-    case "approved": return "paid";
+    case "approved": return detail==="partially_refunded"?"partially_refunded":"paid";
     case "refunded": return "refunded";
     case "charged_back": return "disputed";
     case "rejected":
