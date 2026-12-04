@@ -8,5 +8,57 @@
     "ticket": "#138",
     "evidence": "Git blob 7182985ad96dbe9f8e52f4401ef5240f85488020; CI 47412237195 regressão 364/364 e lista estrutural por SHA256; confirmar no próximo run.",
     "expiresOn": "2027-01-04"
+  },
+  {
+    "file": "src/features/control/design-system.tsx",
+    "sha256": "bed484f1316edb4f47c6c6eddc270de2c157f7ff09c857cb06c83c53947fef8f",
+    "kind": "complexity",
+    "line": 22,
+    "name": "DesignSystem",
+    "functionSha256": "21856f99b4c432dfd7a314e7adfb97a071cf05f987725046631dc52d26a60217",
+    "reviewer": "EVA",
+    "reason": "Galeria declarativa (74 linhas, complexidade 4): demonstra tokens, formulário, tabela e drawer com estados locais e dados fictícios. Nenhum RPC, persistência ou autorização. Separar por limite físico não reduz ramificação nem risco.",
+    "ticket": "#138",
+    "evidence": "Árvore 3ab7226419f087b0e0d52321872026fe38029853, artifact estrutural 15886280361 (CI 47418941734); fonte inspecionada integralmente. Exceção restrita aos hashes e à função identificada.",
+    "expiresOn": "2027-01-04"
+  },
+  {
+    "file": "src/features/control/reconciliation-queue.tsx",
+    "sha256": "425cd5a77526e38cf01abb0b1325f87a122352d00702788143e44279609080b5",
+    "kind": "complexity",
+    "line": 23,
+    "name": "ReconciliationQueue",
+    "functionSha256": "de3f9cbead591100662392b3fdbe9137c0164ec90a54ff696dcc3a13062413ae",
+    "reviewer": "EVA",
+    "reason": "53 linhas, complexidade 5: uma fila paginada, estados loading/erro e seleção de cobrança; RPC de leitura e cancelamento lógico de atualização obsoleta. Operação financeira delegada a PaymentDetails; manter ciclo de paginação e refresh coeso.",
+    "ticket": "#138",
+    "evidence": "Árvore 3ab7226419f087b0e0d52321872026fe38029853, artifact estrutural 15886280361 (CI 47418941734); fonte inspecionada integralmente. Exceção restrita aos hashes e à função identificada.",
+    "expiresOn": "2027-01-04"
+  },
+  {
+    "file": "src/features/control/plan-contract-detail.tsx",
+    "sha256": "a712d009c0729d14a7b9632a9c587e2ad1f41c3d8131c1cb949b78e8c1a39b1e",
+    "kind": "complexity",
+    "line": 4,
+    "name": "PlanContractDetail",
+    "functionSha256": "e09f723021cf3d71b48ae3bcc8f3df408de61f578ebb219a91ea820c876a480c",
+    "reviewer": "EVA",
+    "reason": "Nove linhas de apresentação de termos: complexidade 18 decorre de rótulos condicionais e valores ausentes, não de concessão de cobertura, alteração de preço ou mutação. Componente recebe contrato, formata datas e estados, sem autoridade própria.",
+    "ticket": "#138",
+    "evidence": "Árvore 3ab7226419f087b0e0d52321872026fe38029853, artifact estrutural 15886280361 (CI 47418941734); fonte inspecionada integralmente. Exceção restrita aos hashes e à função identificada.",
+    "expiresOn": "2027-01-04"
+  },
+  {
+    "file": "tests/security-foundation/tenant.test.mjs",
+    "sha256": "4bd5d698468b810d590ea7455da6a35b8ea09211f6717cbf9327dfea6ea5b0a4",
+    "kind": "complexity",
+    "line": 6,
+    "name": "<anonymous>",
+    "functionSha256": "ff77065202bc005accd6efb9658ec2fee26c79d319ebdee5ef6a73f7d9b72cd5",
+    "reviewer": "EVA",
+    "reason": "Teste sequencial PGlite (83 linhas, complexidade 2) exige a mesma instância sintética para alternar anon, dois proprietários, viewer, admin AAL1/AAL2, suspensão e reativação. Asserts finais comprovam não mutação; finally fecha a instância. Dividir o cenário quebraria continuidade de sessão e dados.",
+    "ticket": "#138",
+    "evidence": "Árvore 3ab7226419f087b0e0d52321872026fe38029853, artifact estrutural 15886280361 (CI 47418941734); fonte inspecionada integralmente. Exceção restrita aos hashes e à função identificada.",
+    "expiresOn": "2027-01-04"
   }
 ]
