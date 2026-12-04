@@ -5,7 +5,7 @@ const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
 const root='docs/fundacao/eva/m09-overlays';
 const rows=JSON.parse(fs.readFileSync(root+'/manifest.json','utf8'));
 for(const r of rows){
- assert.match(r.path,/^src\/[a-zA-Z0-9_./-]+\.tsx?$/);
+ assert.match(r.path,/^src\/[a-zA-Z0-9_./-]+\.(?:tsx?|css)$/);
  assert(!r.path.split('/').includes('..'));
  assert.match(r.expected,/^[0-9a-f]{40}$/);
  assert.equal(r.staged,root+'/'+r.path.replaceAll('/','__')+'.txt');

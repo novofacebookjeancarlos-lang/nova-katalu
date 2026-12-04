@@ -180,16 +180,6 @@
     "evidence": "Fixed http://127.0.0.1:4197, synthetic tenant and mock API, container --network none."
   },
   {
-    "path": "scripts/fundacao/semgrep-review.mjs",
-    "blob": "932a4eab5b484605100267691ff7391533a58749",
-    "line": 43,
-    "rule": "eva.file-execution",
-    "disposition": "false_positive",
-    "reviewer": "EVA",
-    "reason": "Writes scanner JSON into CLI-selected evidence directory, not shell execution.",
-    "evidence": "Workflow invokes with fixed eva-semgrep; data generated from repository sources."
-  },
-  {
     "path": "scripts/fundacao/structural-audit.mjs",
     "blob": "244cf6adb64b2da18c0385c6b6eb2f8d449b9c65",
     "line": 87,
@@ -338,5 +328,15 @@
     "reviewer": "EVA",
     "reason": "reserve_media_upload is service-only private rate/quota reservation, validates byte bounds and locks one tenant row; upload handler authenticates owner.",
     "evidence": "Fixed empty search_path, table inaccessible to client roles; pg-m09-privileged verifies service grant and client denial."
+  },
+  {
+    "path": "scripts/fundacao/semgrep-review.mjs",
+    "blob": "9a8ebd9169eb8f19fc8b2180f74cb224a171aca8",
+    "line": 43,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Writes scanner JSON into CLI-selected evidence directory, not shell execution.",
+    "evidence": "Workflow invokes fixed eva-semgrep; evidence consists of scanner occurrences and code hashes, no request input."
   }
 ]

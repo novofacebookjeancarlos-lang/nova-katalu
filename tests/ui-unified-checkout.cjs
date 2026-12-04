@@ -68,7 +68,9 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await page.reload();
    await page.getByRole("button",{name:"Fazer upgrade"}).click();
    await page.locator('[data-plan-builder][data-ready="true"]').waitFor();
-   await card.getByText("501–1.000",{exact:true}).click();
+   const tier=card.getByText("501–1.000",{exact:true});
+   await tier.click();
+   assert.equal(await card.getByRole("radio",{name:"501–1.000",exact:true}).isChecked(),true);
    await card.getByRole("button",{name:"Confirmar seleção"}).click();
    await page.getByRole("button",{name:"Confirmar upgrade",exact:true}).click();
    await page.getByRole("heading",{name:"Upgrade programado"}).waitFor();

@@ -173,3 +173,5 @@ jobs:
 # M09: corrected current UI fixtures, phase2 before HTTP harness, legacy R2 compatibility.
 
 # M09: exact UI design assertions, independently executed PG recovery and reviewed privileges.
+
+# M09: fix tablet grid overflow confirmed in 768px checkout evidence; retain pointer click.
