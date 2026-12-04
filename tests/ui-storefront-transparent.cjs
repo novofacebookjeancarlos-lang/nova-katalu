@@ -37,7 +37,8 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
     mod.mountCheckoutHarness();
   </script></body></html>`}));
   await page.goto(base+"/__checkout_test");
-  if(process.env.EVA_VISUAL_DIR)await page.screenshot({path:process.env.EVA_VISUAL_DIR+"/checkout-"+method+"-"+width+".png",fullPage:true});
+  await page.locator("input").first().waitFor({state:"visible"});
+   if(process.env.EVA_VISUAL_DIR)await page.screenshot({path:process.env.EVA_VISUAL_DIR+"/checkout-"+method+"-"+width+".png",fullPage:true});
   await page.getByLabel("Seu nome").fill("Comprador Teste");
   await page.getByLabel("E-mail para acompanhar seu pedido").fill("buyer@example.test");
   await page.getByLabel("Telefone do comprador").fill("11999999999");
