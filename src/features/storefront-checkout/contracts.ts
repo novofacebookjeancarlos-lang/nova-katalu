@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cardDataSchema } from "./card-contract";
+import { cardDataSchema } from "./card-contract.ts";
 
 const variant = z.object({
   variant_id: z.string().uuid(),
