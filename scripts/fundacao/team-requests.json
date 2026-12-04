@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "branch": "fundacao/roberto-billing",
+    "sha": "49fa902a80a54cd5f1ed43811c550f92477b548e"
+  },
+  {
+    "branch": "fundacao/felipe-commerce",
+    "sha": "c3c6481ffb68bc93df9d64d548be186079beee0d"
+  },
+  {
+    "branch": "fundacao/adao-commercial-core",
+    "sha": "c8d0e32a9fcfaaf5661f60a8a9adfe741e3bebbf"
+  }
+]
