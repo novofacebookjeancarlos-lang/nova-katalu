@@ -70,6 +70,10 @@ CREATE OR REPLACE FUNCTION public.save_store_shipping_settings_cas(
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
 DECLARE st public.stores%rowtype;current_origin text;current_pickup boolean;
 BEGIN
+ -- Fail before row lock for cross-tenant callers. The inner operational RPC
+ -- additionally verifies the live session and account-block state.
+ IF NOT public.owns_store(shop) OR NOT public.control_account_allowed()
+ THEN RAISE EXCEPTION 'Loja indisponível'; END IF;
  SELECT * INTO st FROM public.stores WHERE id=shop FOR UPDATE;
  IF NOT FOUND OR st.suspended_at IS NOT NULL THEN
    RAISE EXCEPTION 'Loja indisponível'; END IF;
