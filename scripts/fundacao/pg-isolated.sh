@@ -11,7 +11,12 @@ container="eva-pg-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 cleanup(){ docker rm -f "$container" >/dev/null 2>&1 || true; rm -rf "$work"; }
 trap cleanup EXIT
 docker run --rm -d --network none --name "$container" -e POSTGRES_PASSWORD=eva-synthetic-only -e POSTGRES_DB=eva_fixture postgres:17-bookworm >/dev/null
-for i in $(seq 1 60); do docker exec "$container" pg_isready -U postgres -d eva_fixture >/dev/null 2>&1 && break; sleep 1; done
+ready=0
+for i in $(seq 1 60); do
+ if docker exec -e PGPASSWORD=eva-synthetic-only "$container" psql -h 127.0.0.1 -U postgres -d eva_fixture -Atqc 'SELECT 1' 2>/dev/null | grep -qx 1; then ready=1; break; fi
+ sleep 1
+done
+[ "$ready" = 1 ]
 db(){ docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d "$1" "${@:2}"; }
 db eva_fixture -c 'SELECT current_setting('"'server_version_num'"')::int BETWEEN 170000 AND 179999' -At | grep -qx t
 db eva_fixture < "$harness/pg-bootstrap.sql"
@@ -39,7 +44,7 @@ node --input-type=module -e 'import fs from "node:fs";let o=JSON.parse(fs.readFi
 
 db eva_fixture -At < "$harness/pg-negative.sql" > "$work/negative"
 grep 'revoked_session_admin_allowed=' "$work/negative"
-grep -q 'revoked_session_admin_allowed=false' "$work/negative" || revocation_risk=1
+grep -q 'revoked_session_admin_allowed=false' "$work/negative" || echo 'HISTORICAL BASELINE RISK: candidate session and TOTP negative gates must prove remediation'
 echo 'SQL tenant and MFA assertions: PASS'
 # Two independent psql sessions race for the final item. Only one UPDATE may win.
 race="UPDATE public.variants SET stock=stock-1 WHERE id='40000000-0000-4000-8000-000000000001' AND stock>0 RETURNING stock;"
@@ -97,4 +102,4 @@ if db eva_restore --single-transaction --file=- < "$harness/../../docs/fundacao/
 else
   echo 'Candidate session and Storage negative tests: FAIL'; candidate_failed=1
 fi
-[ "${schema_drift:-0}" = 0 ] && [ "${acl_diff:-0}" = 0 ] && [ "${revocation_risk:-0}" = 0 ] && [ "${restore_schema:-0}" = 0 ] && [ "${restore_data:-0}" = 0 ] && [ "${restore_objects:-0}" = 0 ] && [ "${candidate_failed:-0}" = 0 ]
+[ "${schema_drift:-0}" = 0 ] && [ "${acl_diff:-0}" = 0 ] && [ "${restore_schema:-0}" = 0 ] && [ "${restore_data:-0}" = 0 ] && [ "${restore_objects:-0}" = 0 ] && [ "${candidate_failed:-0}" = 0 ]
