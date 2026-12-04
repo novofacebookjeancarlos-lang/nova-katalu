@@ -24,7 +24,8 @@ export async function receiveLegacyMercadoPagoWebhook(db:SupabaseClient,request:
   const topic=String(url.searchParams.get("type")??body.type??"");
   if(!validateMercadoPagoWebhook(signature,requestId,id,process.env.MP_WEBHOOK_SECRET))
     return reply(401);
-  if(topic&&topic!=="payment")return reply(200); // acknowledged as intentionally ignored
+  // Topic is not signed; never discard a valid signed payment by this hint.
+  void topic;
   if(!/^\d{1,24}$/.test(id)||!/^\d{1,24}$/.test(String(body.user_id??"")))return reply(400);
   try{
     const environment=mpMode(),merchantId=String(body.user_id);
