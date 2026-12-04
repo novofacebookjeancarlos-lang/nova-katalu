@@ -1,0 +1,43 @@
+name: EVA - ensaio de integracao efemero
+on:
+  push:
+    branches: [fundacao/eva-security-infrastructure]
+    paths: ['.github/workflows/eva-integration-preview.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Combine exact commits only in detached runner
+        id: merge
+        run: bash scripts/fundacao/integration-preview.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Install without scripts
+        id: install
+        if: steps.merge.outcome == 'success'
+        run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
+      - name: Offline lifecycle
+        id: lifecycle
+        if: steps.install.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Typecheck
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm run check
+      - name: Regression
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm test
+      - name: Build
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm run build
+      - name: Migration integrity
+        if: always() && steps.merge.outcome == 'success'
+        run: node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json
