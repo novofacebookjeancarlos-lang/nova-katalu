@@ -33,7 +33,8 @@ export function MerchantShipping({db,catalog,update}:{
   const [busy,setBusy]=useState(false);
   const [checking,setChecking]=useState(false);
   const [readiness,setReadiness]=useState<{
-    enabled:boolean;deliveryReady:boolean;blockers:string[];notices:string[];
+    enabled:boolean;deliveryReady:boolean;readyToSell:boolean;blockers:string[];notices:string[];
+    providerChecks:Array<{provider:"mercadopago"|"melhorenvio";state:string;message:string}>;
   }|null>(null);
   const [readinessError,setReadinessError]=useState("");
   const [draftSaved,setDraftSaved]=useState(false);
@@ -68,7 +69,9 @@ export function MerchantShipping({db,catalog,update}:{
         cache:"no-store",
       });
       const payload=await response.json() as {
-        enabled?:boolean;deliveryReady?:boolean;blockers?:string[];notices?:string[];
+        enabled?:boolean;deliveryReady?:boolean;readyToSell?:boolean;
+        providerChecks?:Array<{provider:"mercadopago"|"melhorenvio";state:string;message:string}>;
+        blockers?:string[];notices?:string[];
         message?:string;
       };
       if(!response.ok||typeof payload.enabled!=="boolean"||
@@ -76,6 +79,8 @@ export function MerchantShipping({db,catalog,update}:{
         throw new Error(payload.message??"Não foi possível verificar sua loja.");
       setReadiness({
         enabled:payload.enabled,deliveryReady:payload.deliveryReady===true,
+        readyToSell:payload.readyToSell===true,
+        providerChecks:payload.providerChecks??[],
         blockers:payload.blockers,notices:payload.notices,
       });
     }catch(error){
@@ -175,7 +180,10 @@ export function MerchantShipping({db,catalog,update}:{
       </button>
       {readinessError&&<p role="alert" className="shipping-feedback" data-error="true">{readinessError}</p>}
       {readiness&&<div role="status" className="shipping-readiness">
-        <strong>{readiness.enabled&&readiness.deliveryReady?"Pronta para iniciar o checkout, sujeito à autorização dos provedores.":"Configurações pendentes"}</strong>
+        <strong>{readiness.readyToSell?"Checkout operacional: pronto para iniciar vendas.":"Configurações pendentes ou provedor não verificado."}</strong>
+        {readiness.providerChecks.map(check=><p key={check.provider}>
+          {check.provider==="mercadopago"?"Mercado Pago":"Melhor Envio"}: {check.message}
+        </p>)}
         {readiness.blockers.map((item,index)=><p key={"blocker-"+index}>{item}</p>)}
         {readiness.notices.map((item,index)=><p key={"notice-"+index}>{item}</p>)}
       </div>}
