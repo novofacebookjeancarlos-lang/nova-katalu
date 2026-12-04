@@ -157,3 +157,9 @@ DO $$ BEGIN
  OR has_function_privilege('service_role','public.control_account_log(uuid,text,text,text)','EXECUTE')
  THEN RAISE EXCEPTION 'audit authority exposed or missing'; END IF;
 END $$;
+
+DO $$ BEGIN
+ IF has_table_privilege('anon','control_private.account_operations','INSERT,UPDATE,DELETE')
+ OR has_table_privilege('authenticated','control_private.account_operations','INSERT,UPDATE,DELETE')
+ THEN RAISE EXCEPTION 'browser can mutate administrative audit table'; END IF;
+END $$;

@@ -2721,7 +2721,7 @@
   },
   {
     "path": "supabase/migrations/20261204200018_m09_eva_19.sql",
-    "line": 89,
+    "line": 90,
     "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",

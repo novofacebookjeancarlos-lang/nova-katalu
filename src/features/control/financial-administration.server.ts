@@ -9,7 +9,7 @@ import {schedulePaidUpgrade} from "../platform-subscription/personalized-pricing
 import {fullPixRefundEligible} from "./refund-policy";
 import type {AdvancedOperation} from "./operations-contracts";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-export async function scheduleControlUpgrade(scoped:SupabaseClient,session:VerifiedControlSession,input:Extract<AdvancedOperation,{op:"schedule_upgrade"}>){
+export async function scheduleControlUpgrade(session:VerifiedControlSession,input:Extract<AdvancedOperation,{op:"schedule_upgrade"}>){
  const db=adminDb();
   const {data:store,error}=await db.from("stores").select("id,owner_id,suspended_at").eq("id",input.shop).maybeSingle();
   if(error||!store||store.suspended_at)return reply({message:"Loja não elegível."},409);
