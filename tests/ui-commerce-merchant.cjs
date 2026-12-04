@@ -40,7 +40,7 @@ async function audit(page,width,stage){
  await start();
  const browser=await chromium.launch();
  try{
-  for(const width of [390,768,1440]){
+  for(const width of [390,768,1440,1920]){
    const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:"reduce"});
    await page.route(base+"/__merchant_commerce_test",route=>route.fulfill({
     contentType:"text/html",
@@ -95,8 +95,21 @@ async function audit(page,width,stage){
      await page.getByText("Motivo: Reposição de teste").waitFor();
    }
    await audit(page,width,"estoque-movimentado");
+   await page.getByRole("button",{name:"Integrações"}).click();
+   await page.getByRole("heading",{name:"Contas conectadas"}).waitFor();
+   const refreshConnection=page.getByRole("button",{name:"Atualizar status"});
+   await page.locator(".merchant-connections-toolbar").getByText("Conexões atualizadas.").waitFor();
+   await refreshConnection.focus();
+   await refreshConnection.press("Enter");
+   await page.locator(".merchant-connections-toolbar").getByText("Conexões atualizadas.").waitFor();
+   assert.equal(await refreshConnection.evaluate(node=>node===document.activeElement),true,
+     "Integration refresh must preserve keyboard focus while loading and after completion");
+   await page.keyboard.press("Tab");
+   assert.equal(await page.getByRole("button",{name:"Conectar",exact:true}).first().evaluate(node=>node===document.activeElement),true,
+     "Keyboard navigation must reach integration action after refresh");
+   await audit(page,width,"integracoes");
    await page.close();
-   console.log(width+"px: frete salvo e estoque ajustado — telas renderizadas e WCAG simulados.");
+   console.log(width+"px: frete, estoque e integrações com foco de teclado — WCAG simulados.");
   }
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.kill());
