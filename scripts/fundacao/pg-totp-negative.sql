@@ -25,3 +25,27 @@ DELETE FROM auth.sessions WHERE id='60000000-0000-4000-8000-000000000003';
 SET ROLE authenticated;
 DO $$ BEGIN IF public.is_platform_admin() THEN RAISE EXCEPTION 'deleted session allowed'; END IF; END $$;
 RESET ROLE;
+
+-- Recreate only the synthetic session to exercise additional administrative state transitions.
+INSERT INTO auth.sessions(id,user_id,aal,not_after,factor_id) VALUES ('60000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','aal2',now()+interval '1 hour','80000000-0000-4000-8000-000000000003');
+UPDATE auth.users SET banned_until=now()+interval '1 hour' WHERE id='10000000-0000-4000-8000-000000000003';
+SET ROLE authenticated;
+DO $$ BEGIN IF public.is_platform_admin() THEN RAISE EXCEPTION 'banned admin allowed'; END IF; END $$;
+RESET ROLE;
+UPDATE auth.users SET banned_until=null,deleted_at=now() WHERE id='10000000-0000-4000-8000-000000000003';
+SET ROLE authenticated;
+DO $$ BEGIN IF public.is_platform_admin() THEN RAISE EXCEPTION 'soft-deleted admin allowed'; END IF; END $$;
+RESET ROLE;
+UPDATE auth.users SET deleted_at=null,is_anonymous=true WHERE id='10000000-0000-4000-8000-000000000003';
+SET ROLE authenticated;
+DO $$ BEGIN IF public.is_platform_admin() THEN RAISE EXCEPTION 'anonymous admin allowed'; END IF; END $$;
+RESET ROLE;
+UPDATE auth.users SET is_anonymous=false WHERE id='10000000-0000-4000-8000-000000000003';
+DELETE FROM public.platform_admins WHERE user_id='10000000-0000-4000-8000-000000000003';
+SET ROLE authenticated;
+DO $$ BEGIN IF public.is_platform_admin() THEN RAISE EXCEPTION 'removed admin allowed'; END IF; END $$;
+RESET ROLE;
+INSERT INTO public.platform_admins(user_id) VALUES('10000000-0000-4000-8000-000000000003');
+SET ROLE authenticated;
+DO $$ BEGIN IF NOT public.is_platform_admin() THEN RAISE EXCEPTION 'recovered valid admin denied'; END IF; END $$;
+RESET ROLE;
