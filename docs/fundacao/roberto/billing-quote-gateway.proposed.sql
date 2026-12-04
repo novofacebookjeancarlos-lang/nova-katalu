@@ -41,6 +41,8 @@ begin
       and a.current_offer_id=q.offer_id and a.sales_enabled and a.feature_enabled for share;
    if not found then raise exception 'BILLING_QUOTE_SALE_DISABLED';end if;
    if op.cycle='MONTHLY' and op.service_code='plan' then
+     -- Personalized terms require Adão's existing terms adapter; never overwrite or drop limits.
+     if q.limits<>'{}'::jsonb then raise exception 'BILLING_QUOTE_PLAN_TERMS_NOT_HOMOLOGATED';end if;
      perform public.ensure_plan_contract(p_store,q.total_cents);
      select * into strict s from public.subscriptions where store_id=p_store and kind='plan' for update;
      if s.provider_id is not null or s.creating_since is not null or s.customer_creating_since is not null
@@ -85,6 +87,7 @@ begin
  if op.contract_id is not null then
    select * into strict s from public.subscriptions where id=op.contract_id and store_id=p_store
      and provider_environment=p_environment and kind=op.service_code;
+   if s.provider_id is null and s.monthly_cents<>q.total_cents then raise exception 'BILLING_QUOTE_MISMATCH';end if;
  elsif op.topup_id is not null then
    select * into strict t from public.ai_topups where id=op.topup_id and store_id=p_store and provider_environment=p_environment;
    if t.amount_cents<>q.total_cents then raise exception 'BILLING_QUOTE_MISMATCH';end if;
@@ -144,7 +147,10 @@ returns jsonb language sql stable security invoker set search_path='' as $$
     when f.provider_status='REFUNDED' and f.refund_done_cents=f.amount_cents then 'refunded'
     when coalesce(f.refund_done_cents,0)>0 and f.refund_done_cents<f.amount_cents then 'partially_refunded'
     when f.result='applied' and f.provider_status in ('RECEIVED','CONFIRMED')
-      and (f.contract_id is not null or f.provider_status='RECEIVED') and coalesce(f.refund_done_cents,0)=0 then 'confirmed'
+      and (f.contract_id is not null or f.provider_status='RECEIVED') and coalesce(f.refund_done_cents,0)=0
+      and not exists(select 1 from jsonb_array_elements(f.refund_items) refund where refund->>'status'='PENDING')
+      and (f.contract_id is null or exists(select 1 from commercial_private.financial_observations x
+       where x.source_job_id=f.job_id and x.disposition='retain')) then 'confirmed'
     else 'pending' end,
   'verifiedAt',f.observed_at,'verifiedBy','asaas_adapter') order by f.observation_sequence),'[]'::jsonb)
  from commercial_private.operations op

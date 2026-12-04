@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas, asaasEnvironment, settle, type Charge, type AsaasEnvironment } from "../../lib/asaas.server.ts";
 import { accountContext } from "./billing-durable-queue.server.ts";
 import { billingControls } from "./billing-durable-policy.ts";
+import { recoverAsaasCustomer } from "./asaas-customer.server.ts";
 import { ensurePlanProvider } from "./plan-provider.server.ts";
 import { ensureUpgradeProvider, type UpgradeContract } from "./upgrade-provider.server.ts";
 import { enqueueObservationIfDurable } from "./billing-observation.server.ts";
@@ -67,6 +68,7 @@ async function queueInvoices(db:SupabaseClient,target:Target,provider:string,pay
 }
 async function processPlan(db:SupabaseClient,target:Target,identity:BillingIdentity|undefined,create:boolean){
  const row=target.contract!;
+ if(!row.provider_id&&row.monthly_cents!==target.amountCents)throw Error("BILLING_QUOTE_MISMATCH");
  // The existing plan provider owns its original reference, creation CAS and binding.
  // A status refresh cannot create a new payer or subscription.
  if(!row.customer_ref){
@@ -113,11 +115,12 @@ async function processAddon(db:SupabaseClient,target:Target,create:boolean){
 async function processTarget(db:SupabaseClient,target:Target,identity:BillingIdentity|undefined,create:boolean){
  if(target.topup){await processReservedTopup(db,target.storeId,target.topup.id,create);return;}
  if(!target.contract)throw Error("BILLING_QUOTE_TARGET_REQUIRED");
+ if(!target.contract.provider_id&&target.contract.monthly_cents!==target.amountCents)throw Error("BILLING_QUOTE_MISMATCH");
  if(target.contract.kind==="plan")await processPlan(db,target,identity,create);
  else await processAddon(db,target,create);
 }
-function attempted(target:Target){
- return !!(target.contract?.provider_id||target.contract?.creating_since||target.contract?.customer_creating_since||
+function paymentAttempted(target:Target){
+ return !!(target.contract?.provider_id||target.contract?.creating_since||
   target.topup?.provider_id||target.topup?.attempted_at);
 }
 function result(target:Target,state:Result["state"]):Result{return {operationId:target.operationId,state};}
@@ -136,7 +139,7 @@ export function createCommercialBillingGateway(db:SupabaseClient,identity?:Billi
    if(process.env.BILLING_COMMERCIAL_GATEWAY_ENABLED!=="true"||intent.provider.environment!=="sandbox"||
       !billingControls().newContracts)throw Error("BILLING_QUOTE_CREATION_DISABLED");
    if(!target.contract&&!target.topup)target=await targetFor(db,intent,true);
-   try{await processTarget(db,target,identity,!attempted(target));}
+   try{await processTarget(db,target,identity,true);}
    catch{ return result(target,"reconciling"); }
    const fresh=await targetFor(db,intent,false);
    return result(fresh,fresh.state==="confirmed"?"confirmed":"pending");
@@ -145,7 +148,13 @@ export function createCommercialBillingGateway(db:SupabaseClient,identity?:Billi
    await verifiedScope(db,intent);
    const target=await targetFor(db,intent,false);
    if(target.state==="confirmed")return result(target,"confirmed");
-   if(!attempted(target))return null; // no remote POST attempted; status route remains read-only
+   if(!paymentAttempted(target)){
+     if(target.contract?.customer_creating_since&&!target.contract.customer_ref){
+       try{if(!await recoverAsaasCustomer(db,target.storeId))return result(target,"reconciling");}
+       catch{return result(target,"reconciling");}
+     }
+     return null; // no payment POST attempted; explicit acceptance may proceed, status remains read-only
+   }
    try{await processTarget(db,target,undefined,false);}
    catch{return result(target,"reconciling");}
    const fresh=await targetFor(db,intent,false);

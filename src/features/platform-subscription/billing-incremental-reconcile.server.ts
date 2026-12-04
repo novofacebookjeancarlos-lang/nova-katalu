@@ -18,7 +18,7 @@ function readTarget(raw:unknown):Target{
 }
 function verifiedPage(p:Page){
  if(!Array.isArray(p.data)||p.data.length>25||typeof p.hasMore!=="boolean"||
-    (p.hasMore&&!p.data.length)||p.data.some(x=>!payId(x.id)))throw Error("SCAN_UNCERTAIN");
+    (p.hasMore&&!p.data.length)||p.data.some(x=>!payId(x.id))||new Set(p.data.map(x=>x.id)).size!==p.data.length)throw Error("SCAN_UNCERTAIN");
  return p.data;
 }
 async function discover(db:SupabaseClient,t:Target,environment:AsaasEnvironment,account:string){

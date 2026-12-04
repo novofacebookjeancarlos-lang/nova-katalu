@@ -468,9 +468,11 @@ begin
      last_evidence.provider_status,last_evidence.result);
 
  end if;
+ if j.lease_until<=clock_timestamp() then raise exception 'BILLING_LEASE_LOST';end if;
  insert into billing_private.observations(job_id,observed_at,due_on,payment_id,contract_id,topup_id,provider_status,
    amount_cents,original_amount_cents,refund_done_cents,refund_items,adjudication_code,result)
  values(j.id,observed,(p_snapshot->>'dueDate')::date,j.payment_id,contract,topup_key,p_snapshot->>'status',amount,original_amount,refunded,refund_items,adjudication,result);
+ if j.lease_until<=clock_timestamp() then raise exception 'BILLING_LEASE_LOST';end if;
  update billing_private.jobs set state=case when result in ('applied','observed') then 'done' else 'quarantined' end,
    finished_at=clock_timestamp(),lease_id=null,lease_until=null,
    last_error_code=case when result in ('applied','observed') then null else 'LEGACY_REVIEW' end where id=j.id;

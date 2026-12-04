@@ -1,3 +1,4 @@
+import { centsFromAsaas } from "./asaas-snapshot.ts";
 import { billingControls } from "./billing-durable-policy.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas,settle,type Charge } from "../../lib/asaas.server.ts";
@@ -49,7 +50,7 @@ export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:Loc
     if(!provider||!/^sub_[a-zA-Z0-9_]+$/.test(provider))throw Error("Assinatura inválida.");
     const remote=await deps.asaas<RemotePlan>("/subscriptions/"+provider);
     verify(remote,provider,shop,customer);
-    if(Math.round(remote.value*100)!==local.monthly_cents)throw Error("Valor da recorrência divergente.");
+    if(centsFromAsaas(remote.value)!==local.monthly_cents)throw Error("Valor da recorrência divergente.");
     const {error}=await db.from("subscriptions").update({provider_id:provider,customer_ref:customer,creating_since:null})
       .eq("id",local.id).eq("store_id",shop).eq("kind","plan").is("provider_id",null);
     if(error)throw error;
@@ -64,9 +65,9 @@ export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:Loc
   if(trial){
     const first=payments.filter(x=>x.dueDate===trial.due&&x.status!=="DELETED");
     if(hasMore||first.length>1||payments.some(x=>x.dueDate<trial.due&&x.status!=="DELETED")||
-       Math.round(remote.value*100)!==trial.amount||
+       centsFromAsaas(remote.value)!==trial.amount||
        (remote.nextDueDate!==trial.due&&first.length!==1)||
-       first.some(x=>x.billingType!=="PIX"||Math.round(x.value*100)!==trial.amount))
+       first.some(x=>x.billingType!=="PIX"||centsFromAsaas(x.value)!==trial.amount))
       throw Error("Primeiro vencimento em conciliação.");
     // Se o Asaas já emitiu a cobrança, registre seu ID real; se ainda não, o cron/webhook fará isso.
     for(const charge of first)await deps.settle("trial:"+charge.id+":"+charge.status,charge,new Date().toISOString());
