@@ -267,9 +267,11 @@ create table billing_private.observations (
  original_amount_cents integer not null check(original_amount_cents>0),
  refund_done_cents integer check(refund_done_cents between 0 and amount_cents),
  refund_items jsonb not null check(jsonb_typeof(refund_items)='array' and jsonb_array_length(refund_items)<=100),
+ adjudication_code text check(adjudication_code in ('INCONSISTENT_REFUND_HISTORY')),
  result text not null check(result in ('applied','observed','review')),
  check(not (contract_id is not null and topup_id is not null))
 );
+create index billing_observation_payment_history on billing_private.observations(payment_id,observation_sequence desc);
 alter table billing_private.observations enable row level security;
 revoke all on billing_private.observations from public,anon,authenticated;
 grant select on billing_private.observations to service_role;
@@ -336,7 +338,7 @@ returns text language plpgsql security definer set search_path='' as $$
 declare j billing_private.jobs%rowtype; sub public.subscriptions%rowtype; topup public.ai_topups%rowtype;
  st text; outcome text; result text:='review'; topup_result text; amount integer; refunded integer;
  observed timestamptz; evt text; contract uuid; topup_key uuid; refund_items jsonb; calculated_refund bigint; original_amount integer;
- expected integer; shop uuid; last_evidence billing_private.observations%rowtype; needs_confirmation boolean; pending_refund boolean;
+ expected integer; shop uuid; last_evidence billing_private.observations%rowtype; needs_confirmation boolean; pending_refund boolean; max_refunded integer; adjudication text;
 begin
  select * into j from billing_private.jobs where id=p_job and environment=p_environment and account_id=p_account
    and kind='payment' and state='processing' and lease_id=p_lease and lease_until>clock_timestamp() for update;
@@ -375,8 +377,12 @@ begin
  order by o.observation_sequence desc limit 1;
  -- No provider-wide monotonic revision documented. Serialize fresh GETs per resource and
  -- never decrease cumulative DONE refunds on a newer local observation.
- if coalesce(refunded,0)<coalesce(last_evidence.refund_done_cents,0) then
-   st:='INCONSISTENT_REFUND_HISTORY';
+ select coalesce(max(o.refund_done_cents),0) into max_refunded from billing_private.observations o
+ join billing_private.jobs old_job on old_job.id=o.job_id
+ where o.payment_id=j.payment_id and old_job.environment=j.environment and old_job.account_id=j.account_id
+   and o.adjudication_code is null;
+ if coalesce(refunded,0)<max_refunded then
+   st:='INCONSISTENT_REFUND_HISTORY';adjudication:=st;
  end if;
  needs_confirmation:=last_evidence.provider_status in ('CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL',
    'REFUND_REQUESTED','REFUND_IN_PROGRESS') or
@@ -444,8 +450,8 @@ begin
 
  end if;
  insert into billing_private.observations(job_id,observed_at,due_on,payment_id,contract_id,topup_id,provider_status,
-   amount_cents,original_amount_cents,refund_done_cents,refund_items,result)
- values(j.id,observed,(p_snapshot->>'dueDate')::date,j.payment_id,contract,topup_key,st,amount,original_amount,refunded,refund_items,result);
+   amount_cents,original_amount_cents,refund_done_cents,refund_items,adjudication_code,result)
+ values(j.id,observed,(p_snapshot->>'dueDate')::date,j.payment_id,contract,topup_key,p_snapshot->>'status',amount,original_amount,refunded,refund_items,adjudication,result);
  update billing_private.jobs set state=case when result in ('applied','observed') then 'done' else 'quarantined' end,
    finished_at=clock_timestamp(),lease_id=null,lease_until=null,
    last_error_code=case when result in ('applied','observed') then null else 'LEGACY_REVIEW' end where id=j.id;

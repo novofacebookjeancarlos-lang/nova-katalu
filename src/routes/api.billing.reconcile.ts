@@ -37,7 +37,7 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     if(holds.error)failures++;
     if (canReconcileUpgradeCancellations(environment))
       failures+=await reconcileUpgradeCancellations(db,environment).catch(()=>1);
-    if(controls.configured){
+    if(controls.configurationPresent||controls.admit){
       const scan=await reconcileIncrementally(db,environment).catch(()=>({done:0,failed:1}));
       failures+=scan.failed;checked+=scan.done;
       if(controls.maintenance){const maintenance=await sendUpgradeEmails(db,environment).catch(()=>1);failures+=maintenance;}

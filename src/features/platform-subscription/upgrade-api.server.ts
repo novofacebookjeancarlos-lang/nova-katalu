@@ -3,7 +3,7 @@ import { assertBillingEnvironment } from "./billing-environment.server.ts";
 import { ensureUpgradeProvider, type UpgradeContract } from "./upgrade-provider.server.ts";
 import { upgradeKinds, type UpgradeKind } from "./upgrade-policy.ts";
 import { findRenewalInvoice } from "./plan-account.ts";
-import { processUpgradeCancellation } from "./upgrade-cancellation.server.ts";
+import { requestUpgradeCancellation, processUpgradeCancellation } from "./upgrade-cancellation.server.ts";
 import { loadPixPayment } from "./pix-payment.server.ts";
 
 const reply = (status: number, data: object) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -129,8 +129,7 @@ export async function upgradeAction(request: Request) {
     let contract=await openContract(ctx,kind);
     if(body.action==="cancel"){
       if(body.confirmCancellation!==true || !contract?.provider_id || contract.provider_environment!==ctx.mode) return reply(409,{message:"Confirme o cancelamento."});
-      const {error}=await ctx.db.rpc("request_upgrade_cancellation",{shop:ctx.store.id,contract:contract.id});
-      if(error)throw error;
+      await requestUpgradeCancellation(ctx.db,{...contract,provider_id:contract.provider_id});
       await processUpgradeCancellation(ctx.db,{...contract,provider_id:contract.provider_id});
       return reply(200,{message:"Recorrência encerrada. O período já pago permanece disponível."});
     }
