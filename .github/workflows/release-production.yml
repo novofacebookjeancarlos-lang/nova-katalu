@@ -33,6 +33,7 @@ jobs:
       - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - run: npm ci --ignore-scripts --no-fund
       - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: bash scripts/fundacao/offline-node.sh . node scripts/fundacao/structural-audit.mjs eva-structure.json
       - run: bash scripts/fundacao/offline-node.sh . npm run check
       - run: bash scripts/fundacao/offline-node.sh . npm test
       - run: bash scripts/fundacao/offline-node.sh . npm run build
