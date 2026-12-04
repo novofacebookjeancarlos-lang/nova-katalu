@@ -115,6 +115,19 @@
   color: var(--vt-blue-hover);
 }
 
+/* Inventory tables must scroll as columns, never compress product names into
+ * one character per line on narrow merchant screens. */
+.vt-stock .vt-table-scroll {max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.vt-stock .vt-table-scroll:focus-visible {outline:2px solid var(--vt-blue);outline-offset:2px}
+.vt-stock .vt-table {min-width:460px}
+.vt-stock-history .vt-table {min-width:690px}
+.vt-stock :is(.vt-table th,.vt-table td) {white-space:nowrap}
+.vt-stock .vt-table th[scope="row"] {min-width:190px;max-width:290px;white-space:normal;overflow-wrap:break-word}
+.vt-stock .vt-table .vt-item-name {min-width:180px;align-items:center}
+.vt-stock-scroll-hint {display:none;color:var(--vt-muted);font-size:12px}
+@media(max-width:610px){
+  .vt-stock-scroll-hint {display:block;padding:.35rem .9rem;margin:0}
+}
 @media (max-width: 480px) {
   .vt-pagination { justify-content: center; }
   .vt-pagination small { width: 100%; margin: 0; text-align: center; }
