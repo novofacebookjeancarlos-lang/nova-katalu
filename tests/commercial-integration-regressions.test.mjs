@@ -54,8 +54,8 @@ test('Roberto is sole economic projection writer',()=>{
  assert.doesNotMatch(sql07+sql11,/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+commercial_private\.project_verified_charge/i);
  assert.match(sql11,/ADD COLUMN source_job_id bigint NOT NULL/);
  assert.doesNotMatch(sql11,/source_job_id bigint GENERATED ALWAYS AS/);
- assert.match(sql11,/ADD CONSTRAINT commercial_projection_source_job_fk FOREIGN KEY\\(source_job_id\\)/);
- assert.match(sql11,/ADD CONSTRAINT commercial_projection_source_job_unique UNIQUE\\(source_job_id\\)/);
+ assert.match(sql11,/ADD CONSTRAINT commercial_projection_source_job_fk FOREIGN KEY\(source_job_id\)/);
+ assert.match(sql11,/ADD CONSTRAINT commercial_projection_source_job_unique UNIQUE\(source_job_id\)/);
  assert.match(sql11,/f\.observation_sequence=NEW\.provider_revision/);
 });
 test('latest finance read uses serialized Roberto observation sequence',()=>{
@@ -63,12 +63,13 @@ test('latest finance read uses serialized Roberto observation sequence',()=>{
  assert.match(sql11,/commercial_private\.current_financial_evidence/);
  assert.match(sql11,/latest\.result='applied'/);
 });
-test('save and product consumption happen in a single Postgres procedure',()=>{
- assert.match(sql11,/CREATE FUNCTION public\.commercial_save_catalog_product_atomic/);
- assert.match(sql11,/receipt:=commercial_private\.reserve_product_creation/);
- assert.match(sql11,/commercial_product_reservation_once/);
- assert.match(sql11,/PERFORM public\.save_catalog_product_cost\(/);
- assert.match(sql11,/commercial_private\.commit_product_usage\(/);
+test('product writer remains Felipe; Adão provides only private quota primitives',()=>{
+ assert.match(sql07,/CREATE FUNCTION commercial_private\.reserve_product_creation\(/);
+ assert.match(sql11,/CREATE FUNCTION commercial_private\.commit_product_usage\(/);
+ assert.match(sql11,/COMMERCIAL_PRODUCT_COUNTER_OUT_OF_SYNC/);
+ assert.match(sql11,/REVOKE EXECUTE ON FUNCTION public\.commercial_reserve_product_creation/);
+ assert.doesNotMatch(sql11,/CREATE FUNCTION public\.commercial_save_catalog_product_atomic\(/);
+ assert.doesNotMatch(sql11,/PERFORM public\.save_catalog_product_cost\(/);
  assert.doesNotMatch(sql11,/UPDATE\s+public\.variants\s+SET\s+stock/i);
 });
 test('legacy index drop is guarded by structural checks',()=>{
