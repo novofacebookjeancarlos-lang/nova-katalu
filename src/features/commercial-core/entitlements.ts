@@ -12,8 +12,9 @@ export type AccessRequest=Readonly<{
   /** Legacy fallback is allowed ONLY when current SQL RPC verified same tenant and provider. */
   legacyPaidUntilVerified?:boolean;
 }>;
+function identity(req:AccessRequest) {return {storeId:req.storeId,provider:req.provider,serviceCode:req.serviceCode,action:req.action,resource:req.resource??null};}
 function denial(req:AccessRequest,reason:AccessDecision['reason'],pending:PendingCommercialOperation,used:number|null=null):AccessDecision {
-  return {allowed:false,source:'none',reason,untilExclusive:null,limit:null,used,remaining:null,
+  return {...identity(req),allowed:false,source:'none',reason,untilExclusive:null,limit:null,used,remaining:null,
     requestedQuantity:req.requestedQuantity??(req.action==='read'||req.action==='delete'?0:1),pending,contractId:null,grantId:null};
 }
 function candidate(c:ContractSnapshot,req:AccessRequest):boolean {
@@ -67,7 +68,8 @@ export function evaluateAccess(req:AccessRequest):AccessDecision {
   if(req.needsBasePlan&&!req.baseAccessAllowed)return denial(req,'base_required',pending);
   // Never use sandbox contracts, coverage or meters in production (or across Asaas accounts).
   const contracts=req.contracts.filter(c=>candidate(c,req));
-  if(contracts.some(c=>c.administrativeSuspended))return denial(req,'suspended',pending);
+  if(contracts.some(c=>c.administrativeSuspended && (c.status!=='canceled' ||
+      stateForContract({...c,administrativeSuspended:false},req)!==null)))return denial(req,'suspended',pending);
   const effective=contracts.map(c=>({c,period:stateForContract(c,req)})).filter(x=>x.period!==null);
   if(effective.length>1)throw Error('OVERLAPPING_CONTRACTS_RECONCILE');
   const selected=effective[0];
@@ -92,15 +94,15 @@ export function evaluateAccess(req:AccessRequest):AccessDecision {
   }
   const quota=req.resource?limits[req.resource]:undefined;
   const measured=req.resource?validatedUsage(req,req.resource):null;
-  if(!writing)return {allowed:true,source,reason,untilExclusive,limit:quota??null,used:measured,
+  if(!writing)return {...identity(req),allowed:true,source,reason,untilExclusive,limit:quota??null,used:measured,
     remaining:typeof quota==='number'&&measured!==null?Math.max(0,quota-measured):quota==='unlimited'?'unlimited':null,
     requestedQuantity:0,pending,contractId,grantId};
-  if(!req.resource||quota===undefined)return {allowed:false,source,reason:'quota_missing',untilExclusive,limit:null,used:measured,
+  if(!req.resource||quota===undefined)return {...identity(req),allowed:false,source,reason:'quota_missing',untilExclusive,limit:null,used:measured,
     remaining:null,requestedQuantity:quantity,pending,contractId,grantId};
   if(quota!=='unlimited'&&(!Number.isSafeInteger(quota)||quota<0))throw Error('QUOTA_INVALID');
-  if(measured===null)return {allowed:false,source,reason:'meter_missing',untilExclusive,limit:quota,used:null,
+  if(measured===null)return {...identity(req),allowed:false,source,reason:'meter_missing',untilExclusive,limit:quota,used:null,
     remaining:null,requestedQuantity:quantity,pending,contractId,grantId};
   const enough=quota==='unlimited'||measured+quantity<=quota;
-  return {allowed:enough,source,reason:enough?reason:'limit_reached',untilExclusive,limit:quota,used:measured,
+  return {...identity(req),allowed:enough,source,reason:enough?reason:'limit_reached',untilExclusive,limit:quota,used:measured,
     remaining:quota==='unlimited'?'unlimited':Math.max(0,quota-measured),requestedQuantity:quantity,pending,contractId,grantId};
 }

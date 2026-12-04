@@ -321,7 +321,7 @@ test('atomic mock reservation cannot double-spend final quota in parallel',async
 test('reserveCommercialUsage rejects readonly and wrong quantities',async()=>{
  const mock={async reserveAtomic(){throw Error('SHOULD_NOT_RUN');},async commitAtomic(){},async releaseAtomic(){}};
  await assert.rejects(reserveCommercialUsage(context,evaluateAccess({...req,action:'read',requestedQuantity:0}),
-   {operationId:ID.operation,resource:'domains',requestedQuantity:1},mock),/USAGE_RESERVATION_INVALID/);
+   {operationId:ID.operation,resource:'domains',requestedQuantity:1},mock),/USAGE_DECISION_SCOPE_MISMATCH/);
 });
 
 // Future services remain fixtures ONLY (no sale flags or real integrations).
@@ -373,4 +373,24 @@ test('acceptanceFingerprint is tenant-, actor- and provider-account-scoped',()=>
  assert.notEqual(a,acceptanceFingerprint({...context,provider:sandbox},acceptance));
  assert.notEqual(a,acceptanceFingerprint({...context,provider:otherAccount},acceptance));
  assert.notEqual(a,acceptanceFingerprint({...context,actorId:ID.otherActor},acceptance));
+});
+
+test('raw quote object from browser cannot be passed directly to intent creation',()=>{
+ const fromBrowser=JSON.parse(JSON.stringify(quote()));
+ throws(()=>makeContractIntent(fromBrowser,ID.operation,[]),'QUOTE_NOT_TRUSTED');
+});
+test('reservation cannot cross resource, store or provider context with reused access decision',async()=>{
+ const decision=evaluateAccess(req);
+ const port={async reserveAtomic(){throw Error('SHOULD_NOT_RUN')},async commitAtomic(){},async releaseAtomic(){}};
+ await assert.rejects(reserveCommercialUsage(context,decision,{operationId:ID.operation,resource:'credits',requestedQuantity:1},port),/USAGE_DECISION_SCOPE_MISMATCH/);
+ await assert.rejects(reserveCommercialUsage({...context,provider:sandbox},decision,
+  {operationId:ID.operation,resource:'domains',requestedQuantity:1},port),/USAGE_DECISION_SCOPE_MISMATCH/);
+ await assert.rejects(reserveCommercialUsage({...context,storeId:ID.other},decision,
+  {operationId:ID.operation,resource:'domains',requestedQuantity:1},port),/USAGE_DECISION_SCOPE_MISMATCH/);
+});
+test('an unrelated, canceled and expired admin suspension does not block new valid contract',()=>{
+ const historical={...contract,status:'canceled',paidUntil:'2026-11-30',administrativeSuspended:true};
+ const current={...contract,id:ID.otherContract};
+ const d=evaluateAccess({...req,contracts:[historical,current],coverage:[{...period,contractId:ID.otherContract}]});
+ assert.equal(d.allowed,true);
 });

@@ -37,7 +37,9 @@ Foram executados **efetivamente** os três comandos em um pacote de validação 
 | Comando isolado | Resultado real | Instrumento |
 |---|---|---|
 | `npm run check` | **exit 0** | `tsc --noEmit`, `strict`, `noUncheckedIndexedAccess` sobre `commercial-core/*.ts` |
-| `npm test` | **exit 0: 72/72 passaram** | `node --experimental-strip-types --test tests/*.test.mjs` (somente suíte comercial) |
+| `npm test` | **exit 0: 75/75 passaram** | `node --experimental-strip-types --test tests/*.test.mjs` (somente suíte comercial) |
 | `npm run build` | **exit 0** | `tsc` com `rewriteRelativeImportExtensions` gerando JS do domínio; **não** Vite/Nitro/Workers |
 
 Os logs foram gerados como `adao_m02_check.log`, `adao_m02_test.log`, `adao_m02_build.log` no workspace de execução. Esses resultados **não significam** que `npm run check`, `npm test` e `npm run build` do projeto **inteiro** passaram; sem checkout integral e dependências instaladas eles não foram executados. O CI de GitHub não foi disparado porque os workflows existentes dependem de `main`, PR ou acionamento manual; alterar workflows da Eva foi expressamente proibido. Nenhuma chave/credencial de produção foi utilizada.
+
+**Revisão adicional de segurança:** `AccessDecision` também identifica loja, conta/ambiente, serviço, recurso e ação. A reserva compara esses identificadores com o contexto autenticado para impedir trocar `domains` por outro recurso ou reutilizar uma decisão de outro tenant. `makeContractIntent()` rejeita runtime snapshots desserializados do navegador, exigindo quote produzida/validada nesta instância do servidor. Isso não substitui a verificação de persistência e Auth do caso de uso.

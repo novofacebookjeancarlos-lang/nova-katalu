@@ -69,6 +69,8 @@ export type ResourceUsage = Readonly<{
 export type CommercialAction = 'read' | 'delete' | 'create' | 'consume' | 'update';
 export type PendingCommercialOperation = 'none' | 'contracting' | 'payment_pending' | 'reconciling' | 'upgrade_scheduled';
 export type AccessDecision = Readonly<{
+  storeId: string; provider: ProviderScope; serviceCode: ServiceCode;
+  action: CommercialAction; resource: string | null;
   allowed: boolean; source: 'paid' | GrantKind | 'none';
   reason: 'active' | 'grace' | 'limit_reached' | 'quota_missing' | 'meter_missing' |
     'not_contracted' | 'feature_off' | 'base_required' | 'suspended' |

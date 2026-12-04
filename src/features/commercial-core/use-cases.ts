@@ -53,6 +53,9 @@ export async function reserveCommercialUsage(context:TrustedCommercialContext,de
   input:{operationId:string;resource:string;requestedQuantity:number},port:CommercialUsagePort){
   assertTrustedContext(context);assertUuid(input.operationId);
   if(!decision.allowed||(!decision.contractId&&!decision.grantId))throw Error('USAGE_ACCESS_REQUIRED');
+  if(decision.storeId!==context.storeId||!sameProvider(decision.provider,context.provider)||
+     decision.resource!==input.resource||!['create','consume','update'].includes(decision.action))
+    throw Error('USAGE_DECISION_SCOPE_MISMATCH');
   if(input.requestedQuantity!==decision.requestedQuantity||!Number.isSafeInteger(input.requestedQuantity)||
      input.requestedQuantity<1||decision.limit===null)throw Error('USAGE_RESERVATION_INVALID');
   const reservation:UsageReservation={operationId:input.operationId,storeId:context.storeId,

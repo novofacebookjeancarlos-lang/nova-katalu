@@ -3,6 +3,8 @@ import type {CommercialIntent,CommercialOffer,CommercialQuote,ContractSnapshot,Q
 const codePattern=/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/;
 const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
 const uuidPattern=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+// Runtime guard: a browser-deserialized object is never an accepted server quote.
+const trustedQuotes=new WeakSet<object>();
 export function assertUuid(value:unknown):asserts value is string {
   if(typeof value!=='string'||!uuidPattern.test(value))throw Error('IDENTITY_INVALID');
 }
@@ -77,7 +79,7 @@ export function makeQuote(offer:CommercialOffer,args:{id:string;context:TrustedC
     currency:'BRL',cycle:offer.cycle,quantity:args.quantity,unitCents:offer.unitCents,
     totalCents:checkedTotalCents(offer.unitCents,args.quantity),issuedOn:args.issuedOn,expiresOn:args.expiresOn,
     limits:Object.freeze({...offer.limits})};
-  validateQuote(quote);return Object.freeze(quote);
+  validateQuote(quote);const result=Object.freeze(quote);trustedQuotes.add(result);return result;
 }
 export function assertTrustedContext(context:TrustedCommercialContext):void {
   if(!context||context.authorized!==true)throw Error('AUTHORIZATION_REQUIRED');
@@ -99,11 +101,12 @@ export function acceptQuote(quote:CommercialQuote,offer:CommercialOffer,input:Qu
   // Invariant: a quote snapshot matches its exact published offer revision.
   if(offer.priceVersion===quote.priceVersion&&(offer.unitCents!==quote.unitCents||
     quote.quantity<offer.minQuantity||quote.quantity>offer.maxQuantity||!sameLimits(offer.limits,quote.limits)))throw Error('QUOTE_TAMPERED');
-  return quote;
+  trustedQuotes.add(quote);return quote;
 }
 /** An identity key alone cannot prevent concurrent writes: adapter MUST enforce UNIQUE+transaction. */
 export function makeContractIntent(quote:CommercialQuote,operationId:string,current:readonly ContractSnapshot[]):CommercialIntent {
   validateQuote(quote);assertUuid(operationId);
+  if(!trustedQuotes.has(quote))throw Error('QUOTE_NOT_TRUSTED');
   if(quote.cycle==='MONTHLY'&&current.some(c=>c.storeId===quote.storeId&&sameProvider(c.provider,quote.provider)&&
      c.serviceCode===quote.serviceCode&&(c.status!=='canceled'||(!!c.paidUntil&&c.paidUntil>=quote.issuedOn))))throw Error('CONTRACT_EXISTS_RECONCILE');
   return Object.freeze({id:operationId,operationId,idempotencyKey:operationId,quoteId:quote.id,offerId:quote.offerId,
