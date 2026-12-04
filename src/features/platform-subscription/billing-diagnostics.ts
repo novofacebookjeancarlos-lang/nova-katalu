@@ -47,14 +47,14 @@ export async function observeBillingStep<T>(trace: BillingTrace, stage: string, 
   }
 }
 export type ScheduledJob = { name: Routine; path: string; header: string; token?: string; enabled: boolean };
-export async function runScheduledJob(job: ScheduledJob, correlationId: string, dispatch: (request: Request) => Promise<Response>) {
+export async function runScheduledJob(job: ScheduledJob, correlationId: string, dispatch: (request: Request) => Response | PromiseLike<Response>) {
   const trace = billingTrace(job.name, correlationId);
   const start = Date.now();
   if (!job.token || job.token.length < 24) {
     reportBillingStep(trace, "configuration", start, { result: "failed", category: "configuration" });
     throw Error("Scheduled job configuration unavailable");
   }
-  const response = await observeBillingStep(trace, "internal_http", () => dispatch(new Request("https://kataluu.com.br" + job.path, {
+  const response = await observeBillingStep(trace, "internal_http", async () => dispatch(new Request("https://kataluu.com.br" + job.path, {
     method: "POST", headers: { [job.header]: job.token!, "x-katalu-cron-correlation": trace.correlationId },
   })), r => ({ result: r.ok ? "ok" : "failed", category: r.ok ? undefined : "http", httpStatus: r.status }), "transport");
   if (!response.ok) throw Error("Scheduled job HTTP failure");

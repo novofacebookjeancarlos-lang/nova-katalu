@@ -15,7 +15,7 @@ test("scheduled failures retain correlation and never expose credentials or prov
       assert.equal(request.headers.get("x-katalu-cron-correlation"),trace.correlationId);
       return new Response("private-provider-body",{status:503});
     }),
-    runScheduledJob({...job,name:"bling"},trace.correlationId,async()=>new Response(null,{status:200})),
+    runScheduledJob({...job,name:"bling"},trace.correlationId,()=>new Response(null,{status:200})),
     runScheduledJob({...job,name:"accountant",token:undefined},trace.correlationId,async()=>assert.fail("must not dispatch")),
     runScheduledJob({...job,name:"google-feed"},trace.correlationId,async()=>{throw Error("private-provider-body")}),
   ]);
