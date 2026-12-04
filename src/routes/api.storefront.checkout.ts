@@ -1,3 +1,4 @@
+import { observeOperation } from "../features/control/operation-outcomes.server";
 import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
@@ -16,6 +17,7 @@ function sameBasket(actual:unknown,expected:unknown){
 export const Route=createFileRoute("/api/storefront/checkout")({
   server:{handlers:{POST:async({request})=>{
     if(!storefrontFeatureEnabled()) return reply(503,"Checkout em homologação.");
+    return observeOperation("storefront_checkout", async()=>{
     let json: unknown;
     try { json=await readBoundedJson(request); } catch (error) {
       const status=error instanceof RequestBodyTooLarge?413:400;
@@ -96,5 +98,6 @@ export const Route=createFileRoute("/api/storefront/checkout")({
       if(error instanceof PublicRateLimitExceeded)return reply(429,error.message);
       return reply(503,"Não foi possível preparar o pagamento. O pedido não será cobrado novamente automaticamente.");
     }
+    });
   }}},
 });

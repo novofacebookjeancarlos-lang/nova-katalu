@@ -1,9 +1,11 @@
+import { observeOperation } from "../features/control/operation-outcomes.server";
 import {handleAITopup} from "../features/merchant-ai/topups.server";
 import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { asaas, isPlatformCharge, settle, type Charge } from "../lib/asaas.server";
 export const Route = createFileRoute("/api/billing/webhook")({
   server: { handlers: { POST: async ({ request }) => {
+    return observeOperation("asaas_webhook", async()=>{
     const expected = Buffer.from(process.env.ASAAS_WEBHOOK_TOKEN ?? "");
     const supplied = Buffer.from(request.headers.get("asaas-access-token") ?? "");
     if (expected.length < 24 || expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return new Response(null, { status: 401 });
@@ -22,5 +24,6 @@ export const Route = createFileRoute("/api/billing/webhook")({
       }
       return new Response(null, { status: 204 });
     } catch { return new Response(null, { status: 503 }); }
+    });
   } } },
 });
