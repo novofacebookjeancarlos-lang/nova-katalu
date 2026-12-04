@@ -31,3 +31,39 @@ export function mapMercadoPagoPaymentStatus(status: unknown): MPStatus {
     default: return "pending";
   }
 }
+
+/**
+ * Disable new checkouts independently from the reception of already-created
+ * payments. An environment mismatch is still fatal: we must never reconcile
+ * a sandbox payment into a production ledger (or vice versa).
+ */
+export function canProcessExistingPayment(
+  runtime: { environment: string } | null, expectedEnvironment: string,
+): boolean {
+  return runtime?.environment === expectedEnvironment;
+}
+
+type PaymentAttempt = {
+  payment_mode: string | null;
+  preference_id: string | null;
+  creation_started_at: string | null;
+  pix_payment_id: string | null;
+  card_payment_id: string | null;
+};
+type PaymentMethod = { payment_method_id?: string; payment_type_id?: string };
+/** An unknown/mismatched attempt is not proof that a payment belongs to an order. */
+export function paymentMatchesAttempt(
+  attempt: PaymentAttempt | null, paymentId: string, payment: PaymentMethod,
+): boolean {
+  if (!attempt || !/^\d{1,24}$/.test(paymentId)) return false;
+  if (attempt.payment_mode === "pro")
+    return typeof attempt.preference_id === "string" && attempt.preference_id.length > 0;
+  if (!attempt.creation_started_at) return false;
+  if (attempt.payment_mode === "pix")
+    return payment.payment_method_id === "pix" &&
+      (attempt.pix_payment_id === null || attempt.pix_payment_id === paymentId);
+  if (attempt.payment_mode === "card")
+    return ["credit_card", "debit_card", "prepaid_card"].includes(payment.payment_type_id ?? "") &&
+      (attempt.card_payment_id === null || attempt.card_payment_id === paymentId);
+  return false;
+}
