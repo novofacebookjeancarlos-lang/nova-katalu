@@ -30,7 +30,7 @@ export async function blingCallback(request:Request){
   try{tokens=await blingToken("authorization_code",code,cfg.id,cfg.secret);}
   catch(error){
    const rejected=error instanceof BlingTokenError?error:undefined;
-   console.warn("Bling OAuth exchange failed",{status:rejected?.status,providerCode:rejected?.providerCode});
+   console.warn("Bling OAuth exchange failed",{stage:rejected?.stage??"unknown",status:rejected?.status,providerCode:rejected?.providerCode});
    return redirect(rejected?.providerCode==="invalid_client"||rejected?.status===401?"credentials":"oauth_rejected");
   }
   if(!await rpc(db,"bling_access",{shop:ctx.shop,actor:ctx.actor}))return redirect("error");
