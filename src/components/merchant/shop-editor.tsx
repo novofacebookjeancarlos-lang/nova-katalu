@@ -31,7 +31,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   onSaved: (theme: Theme, step: number) => void;
 }) {
   const {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,savingMode,step,
-    panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,showSuccess,
+    panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,setStatus,showSuccess,
     updateTheme,catalog,refresh,chooseMode,saveTheme,publish}=useShopEditorModel({
       db,store,section,newProduct,subscriptionActive,onSaved,
     });
