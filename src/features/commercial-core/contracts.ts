@@ -131,6 +131,8 @@ export interface CommercialWritePort {
 /** Roberto's boundary: this module never calls Asaas or writes financial evidence. */
 export interface CommercialFinancePort {
   prepareIntent(intent: CommercialIntent): Promise<{operationId: string; state: 'pending' | 'reconciling' | 'confirmed'}>;
+  /** Status refresh must never call provider POST. */
+  recoverIntent?(intent: CommercialIntent): Promise<{operationId: string; state: 'pending' | 'reconciling' | 'confirmed'}>;
   getVerifiedEvidence(context: TrustedCommercialContext, operationId: string): Promise<readonly VerifiedPaymentEvidence[]>;
 }
 export type UsageReservation = Readonly<{

@@ -186,25 +186,33 @@ export class CommercialPostgresWriteAdapter implements CommercialWritePort {
  }
 }
 
+/** Felipe calls this from the merchant's authorized Supabase session, not service-role.
+ * One RPC atomically reserves capacity, saves a product and confirms one quota unit. */
+export class CommercialAtomicProductAdapter {
+ private readonly db:CommercialDbClient;
+ constructor(db:CommercialDbClient){this.db=db;}
+ async save(input:{storeId:string;actorId:string;productId:string;categoryId:string|null;name:string;description:string;
+  priceCents:number;photos:string[];options:unknown;sku:string|null;barcode:string|null;
+  promotionalCents:number|null;costCents:number|null;operationId:string;create:boolean}){
+  assertUuid(input.storeId);assertUuid(input.actorId);assertUuid(input.productId);assertUuid(input.operationId);
+  return requireData(await this.db.rpc<{productId:string;created:boolean;reused:boolean;reservationId?:string}>(
+   'commercial_save_catalog_product_atomic',{
+    p_store:input.storeId,p_actor:input.actorId,p_product:input.productId,p_category:input.categoryId,
+    p_name:input.name,p_description:input.description,p_price:input.priceCents,
+    p_photos:input.photos,p_options:input.options,p_sku:input.sku,p_barcode:input.barcode,
+    p_promotional:input.promotionalCents,p_cost:input.costCents,
+    p_operation:input.operationId,p_create:input.create}), 'COMMERCIAL_PRODUCT_SAVE_FAILED');
+ }
+}
+
 export class CommercialPostgresUsageAdapter implements CommercialUsagePort {
  private readonly db:CommercialDbClient;private readonly actorId:string;
  constructor(db:CommercialDbClient,actorId:string){this.db=db;this.actorId=actorId;}
- async reserveAtomic(input:UsageReservation){
-  assertUuid(this.actorId);assertUuid(input.operationId);
-  if(input.resource!=='products'||!input.contractId)throw Error('COMMERCIAL_METER_NOT_INTEGRATED');
-  return requireData(await this.db.rpc<{reservationId:string;usedAfter:number;reused:boolean}>('commercial_reserve_product_creation',{
-   p_store:input.storeId,p_actor:this.actorId,p_environment:input.provider.environment,
-   p_account:input.provider.accountId,p_operation:input.operationId,p_quantity:input.requestedQuantity}),
-   'COMMERCIAL_USAGE_RESERVE_FAILED');
+ async reserveAtomic(_input:UsageReservation):Promise<{reservationId:string;usedAfter:number;reused:boolean}>{
+  throw Error('COMMERCIAL_USE_ATOMIC_PRODUCT_SAVE');
  }
- /** Felipe must call this in THE SAME SQL transaction as the resource creation; standalone HTTP cannot guarantee that. */
- async commitAtomic(reservationId:string,operationId:string,resourceId?:string):Promise<void>{
-  if(!resourceId)throw Error('COMMIT_WITH_RESOURCE_TRANSACTION_REQUIRED');
-  assertUuid(reservationId);assertUuid(operationId);assertUuid(resourceId);
-  const data=requireData(await this.db.rpc<boolean>('commercial_commit_product_usage',{
-   p_reservation:reservationId,p_operation:operationId,p_product:resourceId,p_actor:this.actorId}),
-   'COMMERCIAL_USAGE_COMMIT_FAILED');
-  if(data!==true)throw Error('COMMERCIAL_USAGE_COMMIT_REJECTED');
+ async commitAtomic(_reservationId:string,_operationId:string,_resourceId?:string):Promise<void>{
+  throw Error('COMMERCIAL_USE_ATOMIC_PRODUCT_SAVE');
  }
  async releaseAtomic(reservationId:string,operationId:string):Promise<void>{
   assertUuid(reservationId);assertUuid(operationId);

@@ -1,4 +1,4 @@
-/** Integration boundary pinned to Roberto financial-facts.ts @49fa902a80a54cd5f1ed43811c550f92477b548e.
+/** Integration boundary reviewed against Roberto billing gateway @18836a0d5b5a9f4ca262e43c5dcaa8a423497df4.
  * FinancialFact has NO sourceJobId and no provider revision: a server-verified
  * billing_private.observations(job_id) is required before projection.
  * No Asaas client, duplicate payment creation or fake receipt is introduced.
@@ -16,6 +16,11 @@ export interface RobertoCommercialGateway {
 /** Strictly delegates all charge creation to Roberto and retries through recovery first. */
 export function createRobertoFinancePort(gateway:RobertoCommercialGateway):CommercialFinancePort{
  return {
+  async recoverIntent(intent){
+   const recovered=await gateway.recover(intent);
+   if(recovered&&recovered.operationId!==intent.operationId)throw Error('ROBERTO_RECOVERY_MISMATCH');
+   return recovered??{operationId:intent.operationId,state:'reconciling'};
+  },
   async prepareIntent(intent){
    assertUuid(intent.operationId);if(!intent.externalReference||!intent.quoteId)throw Error('COMMERCIAL_INTENT_INVALID');
    const recovered=await gateway.recover(intent);

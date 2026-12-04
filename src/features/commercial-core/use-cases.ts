@@ -69,5 +69,6 @@ export async function recoverCommercialOperation(context:TrustedCommercialContex
  if(!operation)return null;
  if(operation.storeId!==context.storeId||operation.actorId!==context.actorId||
   !sameProvider(operation.provider,context.provider))throw Error('COMMERCIAL_OPERATION_SCOPE_MISMATCH');
- return {operation,financial:await finance.prepareIntent(operation.intent)};
+ if(!finance.recoverIntent)throw Error('COMMERCIAL_RECOVERY_UNAVAILABLE');
+ return {operation,financial:await finance.recoverIntent(operation.intent)};
 }
