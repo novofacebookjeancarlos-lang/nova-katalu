@@ -37,3 +37,36 @@ test("retorno do Bling abre o ERP e só interpreta resultados públicos conhecid
  assert.equal(readBlingReturn("?secao=upgrades&upgrade=erp_export&bling=arbitrary"),undefined);
  assert.equal(readBlingReturn("?bling=connected"),undefined);
 });
+
+test("sincronização Bling preserva identidade, estoque e valor do pedido", async () => {
+ const {blingStock,blingProductSnapshot,blingSalePayload,blingCreateSale,blingPostSaleStock}=await import("../src/features/erp-export/bling-sync-provider.ts");
+ const id="20000000-0000-4000-8000-000000000101";
+ const variant="20000000-0000-4000-8000-000000000102";
+ const balances=await blingStock("fixture",["123","456"],async(url,init)=>{
+  assert.deepEqual(new URL(url).searchParams.getAll("idsProdutos[]"),["123","456"]);
+  assert.equal(init.headers.Authorization,"Bearer fixture");
+  return Response.json({data:[{produto:{id:123},saldoVirtualTotal:4.75},{produto:{id:456},saldoVirtualTotal:-2}]});
+ });
+ assert.deepEqual([...balances],[["123",4],["456",0]]);
+ const inactive=await blingProductSnapshot("fixture","123",async()=>new Response(null,{status:404}));
+ assert.equal(inactive.active,false);
+ const active=await blingProductSnapshot("fixture","123",async()=>Response.json({data:{id:123,nome:"Caneta",codigo:"QA",tipo:"P",situacao:"A",formato:"S",preco:7.5}}));
+ assert.deepEqual(active,{name:"Caneta",price:750,active:true});
+ const order={id,date:"2026-12-04",items:[{variant,name:"Caneta",quantity:2,price_cents:750}],shipping:200,discount:100,total:1600};
+ const payload=blingSalePayload(order,"42",new Map([[variant,"123"]]));
+ assert.deepEqual(payload,{numeroLoja:id,data:"2026-12-04",contato:{id:42},itens:[{produto:{id:123},descricao:"Caneta",quantidade:2,valor:7.5}],desconto:{valor:1,unidade:"REAL"},transporte:{frete:2}});
+ assert.throws(()=>blingSalePayload({...order,total:1599},"42",new Map([[variant,"123"]])),/BLING_ORDER_TOTAL/);
+ assert.throws(()=>blingSalePayload(order,"42",new Map()));
+ const created=await blingCreateSale("fixture",payload,async(url,init)=>{
+  assert.equal(new URL(url).pathname,"/Api/v3/pedidos/vendas");
+  assert.equal(init.method,"POST");assert.equal(init.redirect,"manual");
+  assert.deepEqual(JSON.parse(init.body),payload);
+  return Response.json({data:{id:945}},{status:201});
+ });
+ assert.equal(created,"945");
+ await blingPostSaleStock("fixture",created,async(url,init)=>{
+  assert.equal(new URL(url).pathname,"/Api/v3/pedidos/vendas/945/lancar-estoque");
+  assert.equal(init.method,"POST");assert.equal(init.body,undefined);
+  return new Response(null,{status:204});
+ });
+});

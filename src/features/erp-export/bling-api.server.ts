@@ -7,7 +7,7 @@ type Db=ReturnType<typeof adminDb>;
 const reply=(status:number,data:object,headers:Record<string,string>={})=>Response.json(data,{status,headers:{"Cache-Control":"private,no-store","Referrer-Policy":"no-referrer",...headers}});
 const cookie=(value:string,age:number)=>"__Host-katalu-bling="+value+"; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age="+age;
 const id=z.string().uuid();
-const input=z.discriminatedUnion("op",[z.object({op:z.literal("connect"),confirm:z.literal(true)}),z.object({op:z.literal("disconnect"),confirm:z.literal(true)}),z.object({op:z.literal("preview"),page:z.number().int().min(1).max(1000)}),z.object({op:z.literal("import"),preview:id,products:z.array(z.string().regex(/^\d{1,16}$/)).min(1).max(20)})]);
+const input=z.discriminatedUnion("op",[z.object({op:z.literal("link"),preview:id,products:z.array(z.string().regex(/^\d{1,16}$/)).min(1).max(20)}),z.object({op:z.literal("sync-settings"),enabled:z.boolean(),contact:z.string().regex(/^[1-9][0-9]{0,14}$/).nullable()}),z.object({op:z.literal("connect"),confirm:z.literal(true)}),z.object({op:z.literal("disconnect"),confirm:z.literal(true)}),z.object({op:z.literal("preview"),page:z.number().int().min(1).max(1000)}),z.object({op:z.literal("import"),preview:id,products:z.array(z.string().regex(/^\d{1,16}$/)).min(1).max(20)})]);
 const config=()=>({id:process.env.BLING_CLIENT_ID??"",secret:process.env.BLING_CLIENT_SECRET??""});
 async function rpc(db:Db,name:string,args:object){const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data;}
 async function saveTokens(db:Db,shop:string,tokens:Awaited<ReturnType<typeof blingToken>>,generation:string,mode:"connect"|"refresh"){
@@ -42,10 +42,10 @@ export async function blingCallback(request:Request){
   return redirect("connected");
  }catch{return redirect("error");}
 }
-async function accessToken(db:Db,shop:string){
+export async function accessToken(db:Db,shop:string){
  const {data:conn,error}=await db.from("bling_connections").select("*").eq("store_id",shop).eq("state","connected").maybeSingle();
  if(error||!conn||!conn.encrypted_access||!conn.encrypted_refresh||conn.refresh_started_at)throw Error("BLING_RECONNECT");
- // Conservative per-store serialization; shared provider-wide account identity is not assumed.
+ // Conservative per-store serialization for token acquisition.
  const now=new Date().toISOString();
  const claim=await db.from("bling_connections").update({request_until:new Date(Date.now()+30000).toISOString()}).eq("store_id",shop).eq("generation",conn.generation).eq("state","connected").or("request_until.is.null,request_until.lt."+now).select("store_id").maybeSingle();
  if(claim.error||!claim.data)throw Error("BLING_LIMIT");
@@ -77,7 +77,26 @@ export async function blingAccount(request:Request){
   if(shopError||!store)return reply(403,{message:"Loja indisponível."});
   const shop=store.id,actor=auth.user.id,allowed=blingEnabled()&&await rpc(db,"bling_access",{shop,actor})===true;
   const state=async()=>{const {data,error}=await db.from("bling_connections").select("state,updated_at,refresh_started_at").eq("store_id",shop).maybeSingle();if(error)throw error;return reply(200,{allowed,connection:data?.refresh_started_at?"reconnect":data?.state??"disconnected"});};
-  if(request.method==="GET")return state();
+
+  const syncAvailable=process.env.KATALU_BLING_SYNC_ENABLED==="true";
+  if(request.method==="GET"){
+   const current=await state();
+   if(!allowed||!syncAvailable)return current;
+   const {data:settings,error:settingsError}=await db.from("bling_sync_settings")
+    .select("enabled,order_contact_id,last_success_at,last_error,generation").eq("store_id",shop).maybeSingle();
+   if(settingsError)throw Error("BLING_SYNC_SETTINGS");
+   const {data:connection,error:connectionError}=await db.from("bling_connections")
+    .select("generation").eq("store_id",shop).maybeSingle();
+   if(connectionError)throw Error("BLING_SYNC_SETTINGS");
+   const {count,error:queueError}=await db.from("bling_order_exports").select("order_id",{head:true,count:"exact"})
+    .eq("store_id",shop).in("state",["review","sending"]);
+   if(queueError)throw Error("BLING_SYNC_SETTINGS");
+   const active=settings&&settings.generation===connection?.generation?settings:null;
+   return reply(200,{...await current.json(),syncAvailable,sync:active&&{
+    enabled:active.enabled,contact:active.order_contact_id,lastSuccess:active.last_success_at,lastError:active.last_error,
+   },ordersToReview:count??0});
+  }
+
   const reader=request.body?.getReader();if(!reader)return reply(400,{message:"Solicitação inválida."});
   let size=0;const chunks:Uint8Array[]=[];for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>4096){await reader.cancel();return reply(413,{message:"Solicitação inválida."});}chunks.push(part.value);}
   const parsed=input.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));if(!parsed.success)return reply(400,{message:"Solicitação inválida."});
@@ -88,6 +107,30 @@ export async function blingAccount(request:Request){
    return state();
   }
   if(!allowed)return reply(403,{message:"Bling ainda indisponível."});
+
+  if(v.op==="sync-settings"){
+   if(!syncAvailable)return reply(404,{message:"Sincronização ainda indisponível."});
+   const {data,error}=await db.from("bling_connections").select("generation").eq("store_id",shop).eq("state","connected").maybeSingle();
+   if(error||!data)throw Error("BLING_RECONNECT");
+   const {data:previous,error:previousError}=await db.from("bling_sync_settings")
+    .select("generation,enabled_at,order_contact_id").eq("store_id",shop).maybeSingle();
+   if(previousError)throw Error("BLING_SYNC_SETTINGS");
+   const enabledAt=previous&&previous.generation===data.generation
+    ?previous.enabled_at:new Date().toISOString();
+   const saved=await db.from("bling_sync_settings").upsert({
+    store_id:shop,generation:data.generation,enabled:v.enabled,order_contact_id:v.contact,enabled_at:enabledAt,
+    next_run_at:new Date().toISOString(),
+    ...(previous?.generation!==data.generation?{link_cursor:"",last_success_at:null,last_error:null}:{}),
+   });
+   if(saved.error)throw Error("BLING_SYNC_SETTINGS");
+   if(previous&&previous.generation!==data.generation){
+    const orphaned=await db.from("bling_order_exports").update({
+     state:"review",error_code:"connection_changed",updated_at:new Date().toISOString(),
+    }).eq("store_id",shop).neq("generation",data.generation).eq("state","pending");
+    if(orphaned.error)throw Error("BLING_SYNC_SETTINGS");
+   }
+   return reply(200,{saved:true});
+  }
   if(v.op==="connect"){
    const {data:existing,error:existingError}=await db.from("bling_connections").select("state").eq("store_id",shop).maybeSingle();
    if(existingError)throw existingError;
@@ -114,7 +157,12 @@ export async function blingAccount(request:Request){
    }
    return reply(200,{preview:data.id,items,page:v.page,hasMore:items.length===50});
   }
+  if(v.op==="link"){
+   if(!syncAvailable)return reply(404,{message:"Sincronização ainda indisponível."});
+   const linked=await rpc(db,"bling_link_preview_skus",{shop,actor,preview_id:v.preview,external_ids:v.products});
+   return reply(200,{linked});
+  }
   const results=await rpc(db,"bling_import_simple",{shop,actor,preview_id:v.preview,external_ids:v.products});
   return reply(200,{results});
- }catch(e){const messages:Record<string,string>={BLING_LIMIT:"Limite temporário do Bling. Aguarde e tente novamente.",BLING_RECONNECT:"Conexão precisa ser renovada. Desconecte e autorize novamente.",BLING_PREVIEW:"Prévia expirada. Consulte novamente.",BLING_PRODUCT:"O Bling retornou um produto fora do formato aceito pelo piloto.",BLING_PRODUCTS_SCOPE:"O Bling não autorizou a leitura dos produtos. Confira a permissão de Produtos no aplicativo Bling e reconecte a conta.",BLING_PROVIDER:"A consulta de produtos ao Bling falhou. Tente novamente em instantes.",BLING_PREVIEW_STORAGE:"A Katálu não conseguiu salvar a prévia dos produtos. Tente novamente.",BLING_TOKEN_STORAGE:"A Katálu não conseguiu ler a credencial salva do Bling. Desconecte e autorize novamente."};return reply(409,{message:e instanceof Error?messages[e.message]??"Operação Bling em conciliação.": "Operação indisponível."});}
+ }catch(e){const messages:Record<string,string>={BLING_LIMIT:"Limite temporário do Bling. Aguarde e tente novamente.",BLING_RECONNECT:"Conexão precisa ser renovada. Desconecte e autorize novamente.",BLING_PREVIEW:"Prévia expirada. Consulte novamente.",BLING_PRODUCT:"O Bling retornou um produto fora do formato aceito pelo piloto.",BLING_PRODUCTS_SCOPE:"O Bling não autorizou a leitura dos produtos. Confira a permissão de Produtos no aplicativo Bling e reconecte a conta.",BLING_PROVIDER:"A consulta de produtos ao Bling falhou. Tente novamente em instantes.",BLING_PREVIEW_STORAGE:"A Katálu não conseguiu salvar a prévia dos produtos. Tente novamente.",BLING_TOKEN_STORAGE:"A Katálu não conseguiu ler a credencial salva do Bling. Desconecte e autorize novamente.",BLING_SYNC_SETTINGS:"Não foi possível salvar ou consultar a configuração do Bling."};return reply(409,{message:e instanceof Error?messages[e.message]??"Operação Bling em conciliação.": "Operação indisponível."});}
 }

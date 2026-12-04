@@ -1,9 +1,10 @@
+import { blingSyncJob } from "../features/erp-export/bling-sync.server";
 import {expectedPixCents} from "../features/platform-subscription/personalized-pricing/paid-upgrade.server";
 import { unifiedPlanSummary } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
 import {publicDb} from "../lib/supabase";
 import { createFileRoute } from "@tanstack/react-router";
 import { personalizedQuoteResponse } from "../features/platform-subscription/personalized-pricing/quote.server";
-import {blingAccount,blingCallback} from "../features/erp-export/bling-api.server";
+import {accessToken,blingAccount,blingCallback} from "../features/erp-export/bling-api.server";
 import {accountantAccount,accountantDownload,accountantJob} from "../features/erp-export/accountant.server";
 import {erpExport} from "../features/erp-export/export-api.server";
 import {googleFeedAccount,googleFeedJob} from "../features/google-feed/feed-api.server";
@@ -42,7 +43,7 @@ function plans(): PlanOption[] {
 }
 
 export const Route = createFileRoute("/api/billing/account")({
-  server: { handlers: { POST: ({ request }) => {const p=new URL(request.url).searchParams;return p.get("bling")==="1"?blingAccount(request):p.get("accountant_job")==="1"?accountantJob(request):p.get("accountant")==="1"?accountantAccount(request):p.get("erp_export")==="1"?erpExport(request):p.get("google_feed_job")==="1"?googleFeedJob(request):p.get("google_feed")==="1"?googleFeedAccount(request):p.get("domain")==="1"?domainAccount(request):upgradeAction(request);}, GET: async ({ request }) => {
+  server: { handlers: { POST: ({ request }) => {const p=new URL(request.url).searchParams;return p.get("bling_sync_job")==="1"?blingSyncJob(request,accessToken):p.get("bling")==="1"?blingAccount(request):p.get("accountant_job")==="1"?accountantJob(request):p.get("accountant")==="1"?accountantAccount(request):p.get("erp_export")==="1"?erpExport(request):p.get("google_feed_job")==="1"?googleFeedJob(request):p.get("google_feed")==="1"?googleFeedAccount(request):p.get("domain")==="1"?domainAccount(request):upgradeAction(request);}, GET: async ({ request }) => {
     if (new URL(request.url).searchParams.get("bling_callback")==="1") return blingCallback(request);
     if (new URL(request.url).searchParams.get("bling")==="1") return blingAccount(request);
     if (new URL(request.url).searchParams.has("accountant_report")) return accountantDownload(request);
