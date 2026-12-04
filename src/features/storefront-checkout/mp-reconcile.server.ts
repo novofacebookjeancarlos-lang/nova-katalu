@@ -195,7 +195,10 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
       issue("retry","provider_refund_evidence_unavailable");
     issue("quarantined",error instanceof RefundEvidenceError?error.message:"refund_evidence_unavailable");
   }
-  const outcome=mapMercadoPagoPaymentStatus(payment.status,payment.status_detail);
+  // Prefer the verified refund facts over a stale/ambiguous status_detail.
+  const outcome=refundFacts.approvedCents===amount?"refunded":
+    refundFacts.approvedCents>0?"partially_refunded":
+      mapMercadoPagoPaymentStatus(payment.status,payment.status_detail);
   const eventKey="mp:"+createHash("sha256").update([
     proof.paymentId,payment.status,payment.date_last_updated??"",String(payment.transaction_amount)
   ].join("|")).digest("hex");
