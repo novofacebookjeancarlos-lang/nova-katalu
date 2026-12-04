@@ -49,6 +49,20 @@ jobs:
           set -e
           echo "TypeScript=$check_result Regression=$test_result Build=$build_result"
           test "$check_result" -eq 0 && test "$test_result" -eq 0 && test "$build_result" -eq 0
+      - name: Inventory live workspace CSS consumers before deleting selectors
+        if: always()
+        working-directory: integrated
+        run: |
+          mkdir -p artifacts/commerce
+          node scripts/felipe/workspace-css-usage.mjs artifacts/commerce/workspace-css-usage.json
+      - name: Save CSS reference evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: felipe-css-usage-${{ github.sha }}
+          path: integrated/artifacts/commerce/workspace-css-usage.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Eva structural gate — full report and Felipe domain classification
         if: always()
         working-directory: integrated
