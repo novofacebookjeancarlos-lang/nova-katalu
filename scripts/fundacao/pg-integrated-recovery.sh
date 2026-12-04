@@ -9,7 +9,7 @@ restored=eva_restore
 run_db(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d "$1" "${@:2}"; }
 # Compare the original metadata scope plus every integrated domain and synthetic Auth/Storage.
 for script in schema-fingerprint.sql schema-object-fingerprint.sql fixture-fingerprint.sql; do
- sed "s/'personalized_private')/'personalized_private','billing_private','commercial_private','commerce_private','auth','storage','eva_fixture_finance','eva_isolated')/g;s/'personalized_private','billing_private','commercial_private','commerce_private','auth','storage','eva_fixture_finance','eva_isolated')/'personalized_private','billing_private','commercial_private','commerce_private','auth','storage','eva_fixture_finance','eva_isolated')/g" "scripts/fundacao/$script" > "$proof/$script"
+ sed -E "s/nspname IN \\([^)]*\\)/nspname NOT IN ('pg_catalog','information_schema','extensions') AND nspname NOT LIKE 'pg_%'/;s/schemaname IN \\([^)]*\\)/schemaname NOT IN ('pg_catalog','information_schema','extensions') AND schemaname NOT LIKE 'pg_%'/" "scripts/fundacao/$script" > "$proof/$script"
 done
 docker exec "$name" pg_dump -U postgres -Fc eva_fixture > "$proof/candidate.dump"
 sha256sum "$proof/candidate.dump" > "$proof/checksum"
