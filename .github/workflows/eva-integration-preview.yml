@@ -60,3 +60,5 @@ jobs:
       - name: Diagnose parser without weakening original scanner
         if: always() && steps.semgrep.outcome == 'success'
         run: bash scripts/fundacao/semgrep-parser-probe.sh
+
+# Final frozen snapshots, complete SQL manifest; no deployment.
