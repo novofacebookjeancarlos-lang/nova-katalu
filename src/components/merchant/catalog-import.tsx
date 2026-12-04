@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState } from "react";
@@ -120,7 +121,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
         </div>
       </>}
       <p className="vt-import-progress" role="status">{progress}</p>
-      {error && <p role="alert" className="vt-error">{error}</p>}
+      <ActionFeedback kind="error" className="vt-error" message={error}/>
     </div>
   </section>;
 }

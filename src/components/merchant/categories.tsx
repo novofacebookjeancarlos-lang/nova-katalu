@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as Menu from "@radix-ui/react-dropdown-menu";
@@ -60,7 +61,7 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
     {action && <WorkspaceDrawer description={action.type === "delete" ? "Revise a categoria antes de excluir." : "Organize os produtos da loja por categoria."} title={action.type === "new" ? "Nova categoria" : action.type === "edit" ? "Editar categoria" : "Excluir categoria"} busy={busy} onClose={() => setAction(undefined)}>
       <form onSubmit={submit}>
         {action.type === "delete" ? <p>Excluir a categoria <strong>{name}</strong>?</p> : <label>Nome<input name="name" required maxLength={100} defaultValue={name} /></label>}
-        {error && <p role="alert">{error}</p>}
+        <ActionFeedback kind="error" message={error}/>
         <footer><button className="vt-secondary" type="button" disabled={busy} onClick={() => setAction(undefined)}>Cancelar</button>
           <button className={action.type === "delete" ? "vt-danger" : undefined} disabled={busy}>{action.type === "delete" ? "Excluir" : "Salvar categoria"}</button>
         </footer>

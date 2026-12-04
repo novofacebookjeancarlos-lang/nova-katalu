@@ -1,3 +1,4 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { commercialTermsEnabled } from "../legal/operator";
 import {motion,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
@@ -23,6 +24,7 @@ const copy = {
 export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanId; confirmacao?: "ok" | "reenviar" }) {
   const reduce=useReducedMotion();
   const { db, session, recovery } = useSession();
+  const toast=useActionNotification();
   const [notice, setNotice] = useState<{ message: string; error?: boolean; field?: "repeat" }>();
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
@@ -54,13 +56,16 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
 
       } else if (result.kind === "recovery") {
         setNotice({ message: "Se houver uma conta para esse endereço, confira as instruções no e-mail." });
+        toast("info","Se houver uma conta para esse endereço, confira as instruções no e-mail.");
       } else {
         if (modo === "entrar" && result.message === "Confirme seu e-mail antes de entrar.") setPendingEmail(String(new FormData(form).get("email") ?? "").trim());
         setNotice({ message: result.message, error: true, field: result.field });
+        toast("error",result.message);
         if (result.field) form.querySelector<HTMLInputElement>('[name="repeat"]')?.focus();
       }
     } catch {
       setNotice({ message: "O acesso está indisponível no momento. Tente novamente.", error: true });
+      toast("error","O acesso está indisponível no momento. Tente novamente.");
     } finally {
       setCaptchaToken("");
       setCaptchaAttempt(value => value + 1);

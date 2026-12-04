@@ -1,3 +1,4 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, CheckCircle2, Clock3, Search, ShoppingBag, XCircle } from "lucide-react";
@@ -25,6 +26,7 @@ const date = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", 
 export function Orders({ db, shop, orders, loading, refresh, notify }: {
   db: SupabaseClient; shop: string; orders: Order[]; loading: boolean; refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
+  const toast=useActionNotification();
   const [selected, setSelected] = useState<{ order: Order; opener: HTMLElement }>();
   const [closing, setClosing] = useState(false);
   const [search, setSearch] = useState("");
@@ -91,7 +93,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
       const procedure = next === "cancel" ? "cancel_whatsapp_order" : "confirm_whatsapp_order";
       const { error: responseError } = await db.rpc(procedure, { shop, order_id: active.id });
       if (responseError) {
-        setError(userErrorMessage(responseError, "Não foi possível atualizar o pedido. Reabra os detalhes e confira a situação antes de tentar novamente."));
+        const message=userErrorMessage(responseError, "Não foi possível atualizar o pedido. Reabra os detalhes e confira a situação antes de tentar novamente.");setError(message);toast("error",message);
         return;
       }
       setReceipt(next);
@@ -101,10 +103,10 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
       try {
         await refresh();
       } catch {
-        setError("A alteração foi salva. Atualize a página para sincronizar a lista.");
+        setError("A alteração foi salva. Atualize a página para sincronizar a lista.");toast("info","A alteração foi salva. Atualize a página para sincronizar a lista.");
       }
     } catch {
-      setError("Não foi possível verificar a atualização. Confira a lista antes de tentar novamente.");
+      setError("Não foi possível verificar a atualização. Confira a lista antes de tentar novamente.");toast("error","Não foi possível verificar a atualização. Confira a lista antes de tentar novamente.");
     } finally {
       setBusy(false);
     }

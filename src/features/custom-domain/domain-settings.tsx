@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {Copy,Globe,RefreshCw,ShieldCheck} from "lucide-react";
@@ -31,7 +32,7 @@ export function DomainSettings({db}:{db:SupabaseClient}){
  const d=state?.domain,ready=!!d?.dnsReady&&d.hostnameStatus==="active"&&d.sslStatus==="active"&&!d.detached&&state?.allowed;
  return <section className="card">
  <h2><Globe size={20}/> Conectar domínio</h2>
- {message&&<p role={failed?"alert":"status"}>{message}</p>}
+ <ActionFeedback kind={failed?"error":"info"} message={message}/>
  {!state?<button type="button" className="kat-outline" disabled={busy} onClick={()=>void request()}>{busy?"Consultando…":"Consultar configuração"}</button>:!state.available?<p>A conexão de domínios ainda não está habilitada neste ambiente.</p>:<>
  {!state.allowed&&<p>Regularize o upgrade para ativar ou verificar seu domínio.</p>}
  {!d?<form onSubmit={e=>{e.preventDefault();void request({action:"reserve",hostname});}}>
