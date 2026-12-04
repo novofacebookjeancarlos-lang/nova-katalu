@@ -51,23 +51,25 @@ type PaymentAttempt = {
   card_payment_id: string | null;
 };
 type PaymentMethod = { payment_method_id?: string; payment_type_id?: string };
-/** An unknown/mismatched attempt is not proof that a payment belongs to an order. */
+/**
+ * Legacy fast-path is strict. Never turn an attempt timestamp into evidence
+ * that an external payment belongs to that order. For uncertain creation
+ * use verifyPaymentProof() with live provider search/merchant-order evidence.
+ */
 export function paymentMatchesAttempt(
-  attempt: PaymentAttempt | null, paymentId: string, payment: PaymentMethod,
-): boolean {
-  if (!attempt || !/^\d{1,24}$/.test(paymentId)) return false;
-  // In-flight Checkout Pro preferences can have been created by MP before
-  // our database received the preference ID. Preserve recovery for these
-  // attempts: the webhook still validates provider collector, order and total.
-  if (attempt.payment_mode === "pro")
-    return (typeof attempt.preference_id === "string" && attempt.preference_id.length > 0) ||
-      !!attempt.creation_started_at;
-  if (!attempt.creation_started_at) return false;
-  if (attempt.payment_mode === "pix")
-    return payment.payment_method_id === "pix" &&
-      (attempt.pix_payment_id === null || attempt.pix_payment_id === paymentId);
-  if (attempt.payment_mode === "card")
-    return ["credit_card", "debit_card", "prepaid_card"].includes(payment.payment_type_id ?? "") &&
-      (attempt.card_payment_id === null || attempt.card_payment_id === paymentId);
+  attempt: PaymentAttempt | null,paymentId:string,payment:PaymentMethod,
+  providerProof?:{preferenceId:string;merchantOrderPaymentIds:string[]},
+):boolean{
+  if(!attempt||!/^\d{1,24}$/.test(paymentId))return false;
+  if(attempt.payment_mode==="pro")
+    return !!attempt.preference_id &&
+      attempt.preference_id===providerProof?.preferenceId &&
+      providerProof.merchantOrderPaymentIds.includes(paymentId);
+  if(!attempt.creation_started_at)return false;
+  if(attempt.payment_mode==="pix")
+    return attempt.pix_payment_id===paymentId&&payment.payment_method_id==="pix";
+  if(attempt.payment_mode==="card")
+    return attempt.card_payment_id===paymentId&&
+      ["credit_card","debit_card","prepaid_card"].includes(payment.payment_type_id??"");
   return false;
 }
