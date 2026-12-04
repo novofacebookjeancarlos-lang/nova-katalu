@@ -39,9 +39,13 @@ proposals=(
 )
 for file in "${proposals[@]}"; do
   echo "Felipe PG17 proposal: $file"
-  if ! db --single-transaction --file=- < "$target/docs/fundacao/felipe/$file" > "$work/proposal.log" 2>&1; then
-    echo "PROPOSAL_INSTALL_FAILED: $file"
-    sed -n '1,45p' "$work/proposal.log" | cut -c1-350
+  if db --single-transaction --file=- < "$target/docs/fundacao/felipe/$file" > "$work/proposal.log" 2>&1; then
+    echo "PROPOSAL_INSTALLED: $file"
+  else
+    code=$?
+    echo "PROPOSAL_INSTALL_FAILED: $file (psql exit $code, log bytes $(wc -c < "$work/proposal.log"))"
+    sed -n '1,50p' "$work/proposal.log" | cut -c1-350
+    docker exec "$container" pg_isready -U postgres -d felipe_fixture || true
     exit 1
   fi
 done
