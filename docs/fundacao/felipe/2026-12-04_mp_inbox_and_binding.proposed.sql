@@ -87,7 +87,7 @@ CREATE TABLE public.storefront_mp_observations (
  order_id uuid NOT NULL,
  provider_updated_at timestamptz NOT NULL,
  observed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
- outcome text NOT NULL CHECK(outcome IN ('pending','paid','failed','refunded','disputed')),
+ outcome text NOT NULL CHECK(outcome IN ('pending','paid','failed','partially_refunded','refunded','disputed')),
  amount_cents integer NOT NULL CHECK(amount_cents>0),
  event_key text NOT NULL CHECK(length(event_key) BETWEEN 8 AND 150),
  UNIQUE (environment,merchant_id,payment_id,provider_updated_at,outcome)
@@ -283,12 +283,13 @@ END $$;
 CREATE OR REPLACE FUNCTION public.storefront_mp_apply_verified(
  p_job bigint,p_lease uuid,p_environment text,p_merchant_id text,p_payment_id text,
  p_store_id uuid,p_order_id uuid,p_amount integer,p_provider_updated_at timestamptz,
- p_outcome text,p_event_key text
+ p_outcome text,p_event_key text,p_refunds jsonb
 ) RETURNS text LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
 DECLARE j public.storefront_mp_inbox%rowtype;
  o public.orders%rowtype; a public.storefront_payment_attempts%rowtype;
  previous public.storefront_mp_payments%rowtype;
  is_extra boolean; result text; t timestamptz:=clock_timestamp();
+ refunded_sum bigint; refund_item jsonb;
 BEGIN
  SELECT * INTO j FROM public.storefront_mp_inbox
  WHERE id=p_job AND state='processing' AND lease_token=p_lease
@@ -298,7 +299,9 @@ BEGIN
  IF (j.environment,j.merchant_id,j.payment_id) IS DISTINCT FROM
     (p_environment,p_merchant_id,p_payment_id) THEN
    RAISE EXCEPTION 'MP_JOB_IDENTITY_MISMATCH'; END IF;
- IF p_outcome NOT IN ('pending','paid','failed','refunded','disputed')
+ IF p_outcome NOT IN ('pending','paid','failed','partially_refunded','refunded','disputed')
+   OR p_refunds IS NULL OR jsonb_typeof(p_refunds)<>'array'
+   OR jsonb_array_length(p_refunds)>50
    OR p_provider_updated_at IS NULL OR p_provider_updated_at>t+interval '5 minutes'
    OR p_event_key IS NULL OR length(p_event_key) NOT BETWEEN 8 AND 150
    OR p_amount IS NULL OR p_amount<=0 THEN
@@ -334,6 +337,37 @@ BEGIN
     AND previous.provider_status<>p_outcome THEN
    RAISE EXCEPTION 'MP_SAME_REVISION_CONFLICT'; END IF;
 
+ -- Minimal verified refund facts; no raw provider payload or card data.
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_refunds) item
+   WHERE jsonb_typeof(item)<>'object' OR
+     (item-'id'-'amountCents'-'status')<>'{}'::jsonb OR
+     coalesce(item->>'id','') !~ '^[A-Za-z0-9_-]{1,130}$' OR
+     item->>'status' NOT IN ('approved','requested','rejected','reversed') OR
+     jsonb_typeof(item->'amountCents') IS DISTINCT FROM 'number' OR
+     (item->>'amountCents')::numeric<=0 OR
+     (item->>'amountCents')::numeric>2147483647 OR
+     trunc((item->>'amountCents')::numeric)<>(item->>'amountCents')::numeric)
+ THEN RAISE EXCEPTION 'MP_REFUND_FACTS_INVALID'; END IF;
+ SELECT coalesce(sum((item->>'amountCents')::bigint),0) INTO refunded_sum
+ FROM jsonb_array_elements(p_refunds) item WHERE item->>'status'='approved';
+ IF refunded_sum>p_amount OR (p_outcome='partially_refunded'
+    AND (refunded_sum<=0 OR refunded_sum>=p_amount))
+ THEN RAISE EXCEPTION 'MP_REFUND_TOTAL_INCONSISTENT'; END IF;
+ FOR refund_item IN SELECT value FROM jsonb_array_elements(p_refunds) LOOP
+   INSERT INTO public.storefront_refund_events(environment,merchant_id,store_id,order_id,
+     provider_payment_id,provider_refund_id,amount_cents,provider_status)
+   VALUES(p_environment,p_merchant_id,p_store_id,p_order_id,p_payment_id,
+     refund_item->>'id',(refund_item->>'amountCents')::integer,refund_item->>'status')
+   ON CONFLICT(provider,environment,merchant_id,provider_payment_id,provider_refund_id)
+     DO NOTHING;
+   IF NOT EXISTS(SELECT 1 FROM public.storefront_refund_events
+     WHERE environment=p_environment AND merchant_id=p_merchant_id
+       AND provider_payment_id=p_payment_id AND provider_refund_id=refund_item->>'id'
+       AND store_id=p_store_id AND order_id=p_order_id
+       AND amount_cents=(refund_item->>'amountCents')::integer)
+   THEN RAISE EXCEPTION 'MP_REFUND_FACT_COLLISION'; END IF;
+ END LOOP;
+
  INSERT INTO public.storefront_mp_observations(job_id,environment,merchant_id,payment_id,
    order_id,provider_updated_at,outcome,amount_cents,event_key)
  VALUES(p_job,p_environment,p_merchant_id,p_payment_id,p_order_id,
@@ -359,6 +393,20 @@ BEGIN
  IF is_extra THEN
    result:=CASE WHEN p_outcome='refunded' THEN 'extra_payment_refunded'
      ELSE 'extra_payment_needs_review' END;
+ ELSIF p_outcome='partially_refunded' THEN
+   -- Refund confirmed, physical return NOT inferred.
+   IF o.payment_status NOT IN ('paid','partially_refunded','disputed','refunded')
+     AND o.payment_reference IS NULL THEN
+     PERFORM public.record_storefront_payment(p_store_id,p_order_id,p_payment_id,
+       p_amount,'paid',p_event_key||':capture');
+   END IF;
+   UPDATE public.orders SET payment_status='partially_refunded'
+     WHERE store_id=p_store_id AND id=p_order_id;
+   result:='partial_refund_recorded';
+ ELSIF p_outcome='paid' AND o.payment_status='partially_refunded' THEN
+   UPDATE public.orders SET payment_status='paid'
+     WHERE id=p_order_id AND store_id=p_store_id;
+   result:='partial_refund_reversed_by_provider';
  ELSIF p_outcome='paid' AND o.payment_status='disputed' THEN
    -- A provider-fresh favorable dispute resolution is a deliberate
    -- financial recovery, but never re-dispatch or silently re-debit stock.
@@ -391,11 +439,11 @@ END $$;
 REVOKE ALL ON FUNCTION public.storefront_mp_enqueue(text,text,text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.storefront_mp_claim(integer) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.storefront_mp_finish(bigint,uuid,text,text) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.storefront_mp_apply_verified(bigint,uuid,text,text,text,uuid,uuid,integer,timestamptz,text,text) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.storefront_mp_apply_verified(bigint,uuid,text,text,text,uuid,uuid,integer,timestamptz,text,text,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_enqueue(text,text,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_claim(integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_finish(bigint,uuid,text,text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.storefront_mp_apply_verified(bigint,uuid,text,text,text,uuid,uuid,integer,timestamptz,text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_apply_verified(bigint,uuid,text,text,text,uuid,uuid,integer,timestamptz,text,text,jsonb) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.storefront_mp_record_unmatched(
  p_environment text,p_merchant_id text,p_payment_id text,
