@@ -82,6 +82,16 @@ jobs:
           bash integrated/scripts/fundacao/offline-node.sh integrated npm rebuild --offline
           mkdir -p integrated/artifacts/commerce
           bash integrated/scripts/fundacao/offline-node.sh integrated node -e 'process.env.UI_SCREENSHOTS="artifacts/commerce";require("./tests/ui-commerce-merchant.cjs")'
+      - name: Eva real merchant panel — focus, axe and screenshots in 390, 768, 1440, 1920
+        if: always()
+        run: |
+          failed=0
+          for width in 390 768 1440 1920; do
+            bash integrated/scripts/fundacao/offline-node.sh integrated env \
+              EVA_VIEWPORTS="$width" EVA_VISUAL_DIR="artifacts/commerce" \
+              node scripts/fundacao/visual-merchant-04.mjs || failed=1
+          done
+          exit "$failed"
       - name: Save integrated browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
