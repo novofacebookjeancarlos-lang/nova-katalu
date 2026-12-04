@@ -7,7 +7,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
  for(let i=0;i<100;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;if(i===99||server.exitCode!==null)throw Error("Servidor indisponível");await new Promise(r=>setTimeout(r,250));}
  const browser=await chromium.launch();
  try{
-  for(const width of [390,1440]){
+  for(const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [390,1440])){
    const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:"reduce"});
    const user={id:"demo-user",aud:"authenticated",email:"demo@example.test",user_metadata:{full_name:"Teste Loja"}};
    await page.addInitScript(u=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"test-token",token_type:"bearer",refresh_token:"test",expires_at:Math.floor(Date.now()/1000)+3600,user:u})),user);
@@ -43,6 +43,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await page.goto(base+"/checkout");
    const card=page.locator("[data-plan-builder]");
    await page.locator('[data-plan-builder][data-ready="true"]').waitFor();
+   if(process.env.EVA_VISUAL_DIR)await page.screenshot({path:process.env.EVA_VISUAL_DIR+"/contratacao-"+width+".png",fullPage:true});
    await card.getByText("51–150",{exact:true}).click();
    await card.getByRole("button",{name:"Confirmar seleção"}).click();
    await page.getByRole("button",{name:"Ativar cortesia",exact:true}).click();
@@ -60,6 +61,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await page.getByRole("button",{name:"Continuar para pagamento"}).click();
    await page.getByLabel("Nome para faturamento").fill("Teste Loja");
    await page.getByLabel("CPF ou CNPJ fictício de teste").fill("12345678901");
+   if(process.env.EVA_VISUAL_DIR)await page.screenshot({path:process.env.EVA_VISUAL_DIR+"/pagamento-"+width+".png",fullPage:true});
    await page.getByRole("button",{name:"Gerar mensalidade de teste"}).click();
    await page.waitForFunction(()=>document.querySelector(".my-plan-feedback")?.textContent?.length>0);
    overview.subscription={status:"active",paidUntil:"2099-01-31",monthlyCents:2090,hasProvider:true};
@@ -72,6 +74,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await page.getByRole("heading",{name:"Upgrade programado"}).waitFor();
    assert.equal(requests.length,4);assert.equal(new URL(page.url()).pathname,"/checkout");
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   if(process.env.EVA_VISUAL_DIR)await page.screenshot({path:process.env.EVA_VISUAL_DIR+"/plano-ativo-"+width+".png",fullPage:true});
    console.log(width+"px: cortesia, upgrade, vencimento, Pix existente e upgrade pago aprovados (mock).");
    await page.close();
   }
