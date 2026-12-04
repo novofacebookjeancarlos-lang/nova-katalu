@@ -1,8 +1,8 @@
 import {createHash} from "node:crypto";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {readBoundedJson,RequestBodyTooLarge} from "../../lib/bounded-json.server";
-import {mpMode} from "./mercadopago.server";
-import {validateMercadoPagoWebhook} from "./webhook-security.server";
+import {readBoundedJson,RequestBodyTooLarge} from "../../lib/bounded-json.server.ts";
+import {mpMode} from "./mp-mode.ts";
+import {validateMercadoPagoWebhook} from "./webhook-security.server.ts";
 
 const response=(status:number)=>new Response(null,{status,headers:{"Cache-Control":"no-store"}});
 type MpNotification={type?:unknown;user_id?:unknown;live_mode?:unknown;data?:{id?:unknown}};
