@@ -213,5 +213,8 @@ jobs:
           if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-producao-ativacao.md | grep -Fxq docs/checkout-producao-ativacao.md; then
             curl --fail --silent --show-error --retry 3 --max-time 30 "https://teste-pagamentos.kataluu.com.br/api/storefront/status?slug=teste-pagamentos" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const result=JSON.parse(s); if(result.enabled!==true) throw Error("Checkout de produção ainda indisponível"); console.log("Checkout ativo; entrega configurada:",result.deliveryReady===true);'
           fi
+          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-transparente-ativacao.md | grep -Fxq docs/checkout-transparente-ativacao.md; then
+            curl --fail --silent --show-error --retry 3 --max-time 30 "https://teste-pagamentos.kataluu.com.br/api/storefront/status?slug=teste-pagamentos" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const r=JSON.parse(s); if(r.enabled!==true||r.pixEnabled!==true) throw Error("Pix transparente indisponível"); console.log("Pix transparente ativo; cartão disponível:",!!r.cardPublicKey);'
+          fi
           # Falha se o Worker foi publicado sem a migração ou em modo de cobrança diferente do banco.
           curl --fail --silent --show-error --retry 3 --retry-delay 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/health" -o /dev/null
