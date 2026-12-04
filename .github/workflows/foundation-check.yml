@@ -4,6 +4,9 @@ name: Felipe - isolated foundation CI
 on:
   push:
     branches: [fundacao/felipe-commerce]
+    paths:
+      - '.github/workflows/foundation-check.yml'
+      - 'docs/fundacao/felipe/RELATORIO_04.md'
 permissions:
   contents: read
 jobs:
