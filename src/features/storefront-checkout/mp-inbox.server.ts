@@ -1,0 +1,41 @@
+import {createHash} from "node:crypto";
+import type {SupabaseClient} from "@supabase/supabase-js";
+import {readBoundedJson,RequestBodyTooLarge} from "../../lib/bounded-json.server";
+import {mpMode} from "./mercadopago.server";
+import {validateMercadoPagoWebhook} from "./webhook-security.server";
+
+const response=(status:number)=>new Response(null,{status,headers:{"Cache-Control":"no-store"}});
+type MpNotification={type?:unknown;user_id?:unknown;live_mode?:unknown;data?:{id?:unknown}};
+/** No external provider call here. ACK exactly when the signed event is persisted. */
+export async function receiveMercadoPagoWebhook(db:SupabaseClient,request:Request):Promise<Response>{
+  const signature=request.headers.get("x-signature");
+  const requestId=request.headers.get("x-request-id");
+  if(!signature||!requestId)return response(401);
+  let body:MpNotification;
+  try {body=(await readBoundedJson(request)??{}) as MpNotification;}
+  catch(error){return response(error instanceof RequestBodyTooLarge?413:400);}
+  const url=new URL(request.url);
+  const paymentId=String(url.searchParams.get("data.id")??body?.data?.id??"");
+  const topic=String(url.searchParams.get("type")??body?.type??"");
+  if(!validateMercadoPagoWebhook(signature,requestId,paymentId,process.env.MP_WEBHOOK_SECRET))
+    return response(401);
+  if(topic&&topic!=="payment")return response(200);
+  const merchantId=String(body?.user_id??"");
+  if(!/^\d{1,24}$/.test(paymentId)||!/^\d{1,24}$/.test(merchantId))
+    return response(400);
+  let environment:"sandbox"|"production";
+  try{environment=typeof body.live_mode==="boolean"?
+    body.live_mode?"production":"sandbox":mpMode();}
+  catch{return response(503);}
+  const deliveryHash=createHash("sha256")
+    .update(["mp","payment",environment,merchantId,paymentId,requestId].join(":")).digest("hex");
+  try{
+    const {data,error}=await db.rpc("storefront_mp_enqueue",{
+      p_environment:environment,p_merchant_id:merchantId,
+      p_payment_id:paymentId,p_delivery_hash:deliveryHash,
+    });
+    if(error||!(typeof data==="number"&&Number.isSafeInteger(data) &&data>0))
+      return response(503);
+    return response(200);
+  }catch{return response(503);}
+}
