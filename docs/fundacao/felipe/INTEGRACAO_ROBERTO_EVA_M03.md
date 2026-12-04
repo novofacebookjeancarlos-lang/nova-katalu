@@ -47,5 +47,5 @@
 - `src/components/merchant/shop-editor.tsx` salva/publishes `stores.draft` inteiro, podendo sobrescrever frete operacional salvo; exige solução com CAS/revisão ou patch parcial em coordenação. Felipe não o modificou.
 - `src/features/store-setup/index.tsx` também salva tema completo via callbacks de shop-editor; organizar com dono do editor.
 - As outras 5 autoridades de atualização de estoque (ajuste manual, IA, Bling, cadastro details/offer) devem ser adaptadas à RPC central após revisão com donos; código de outros agentes não alterado.
-- Os arquivos de Rodrigo? **Nenhum**: financeiro de Roberto, limites de Adão, workflows de Eva e infraestrutura não foram modificados. A revisão final deve buscar mudanças posteriores em cada branch.
+- Arquivos de outros agentes: financeiro Roberto, limites Adão, workflows Eva e infraestrutura não foram modificados. A revisão final deve buscar mudanças posteriores em cada branch.
 - Contratos operacionais MP continuam sujeitos à homologação real Mercado Pago; simulações não provam cobrança/estorno real. 
