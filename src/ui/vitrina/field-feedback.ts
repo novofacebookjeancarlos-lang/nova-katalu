@@ -22,7 +22,7 @@ function isField(target:EventTarget|null):target is Field {
 function fieldMessage(field:Field){
   const input=field instanceof HTMLInputElement?field:undefined;
   const text=field instanceof HTMLSelectElement?undefined:field;
-  return fieldValidationMessage(field.validity,{type:field.type,value:field.value,min:input?.min,max:input?.max,minLength:text?.minLength,maxLength:text?.maxLength,postal:field.autocomplete==="postal-code",customMessage:field.validationMessage});
+  return fieldValidationMessage(field.validity,{type:field.type,value:field.value,min:input?.min,max:input?.max,minLength:text?.minLength,maxLength:text?.maxLength,postal:field.getAttribute("autocomplete")==="postal-code",customMessage:field.validationMessage});
 }
 export function attachFieldFeedback(notify:(kind:"error",message:string)=>void){
   const active=new Map<Field,{node:HTMLElement;previousInvalid:string|null}>();
@@ -40,7 +40,7 @@ export function attachFieldFeedback(notify:(kind:"error",message:string)=>void){
     if(!active.has(field)){
       const node=document.createElement("span");node.id="kt-native-error-"+(++id);node.className="kt-field-error";node.dataset.ktNativeError="true";
       const label=field.closest("label");
-      (label??field).after(node);
+      if(label)label.append(node);else field.after(node);
       active.set(field,{node,previousInvalid:field.getAttribute("aria-invalid")});
       const ids=(field.getAttribute("aria-describedby")??"").split(/\s+/).filter(Boolean);field.setAttribute("aria-describedby",[...ids,node.id].join(" "));
       field.setAttribute("aria-invalid","true");

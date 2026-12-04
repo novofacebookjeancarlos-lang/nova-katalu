@@ -1,3 +1,4 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { motion,useReducedMotion } from "motion/react";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { BadgeCheck, Check, Clipboard, Clock3, LockKeyhole, QrCode, X } from "lucide-react";
@@ -13,6 +14,7 @@ export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
   onClose: () => void;
 }) {
   const reduce=useReducedMotion();
+  const toast=useActionNotification();
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
   const [now, setNow] = useState(Date.now);
   const title = useRef<HTMLHeadingElement>(null);
@@ -28,11 +30,11 @@ export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
   async function copy() {
     try {
       await navigator.clipboard.writeText(payment.payload);
-      setCopyStatus("copied");
+      setCopyStatus("copied");toast("success","Código Pix copiado.");
     } catch {
       code.current?.focus();
       code.current?.select();
-      setCopyStatus("manual");
+      setCopyStatus("manual");toast("info","Código selecionado. Copie pelo menu do seu dispositivo.");
     }
   }
 

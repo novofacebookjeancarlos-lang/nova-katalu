@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { ActionFeedback,useActionNotification } from "../../../ui/vitrina/action-feedback";
+import { ActionFeedback } from "../../../ui/vitrina/action-feedback";
 import { productPhoto } from "../../../lib/product-photo";
 import { BrandIcon } from "./store-footer";
 import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag as BagIcon, Trash2, X } from "lucide-react";
@@ -19,12 +18,11 @@ import "./bag.css";
 type Props = {
   dialog: RefObject<HTMLDialogElement | null>; catalog: Catalog; cart: Record<string, number>;
   change: (id: string, quantity: number) => void; order: (event: FormEvent<HTMLFormElement>) => void;
-  busy: boolean; message: string; whatsapp: string; deliveryReady?:boolean;
+  busy: boolean; message: string; messageKind?: "success"|"error"|"info"; whatsapp: string; deliveryReady?:boolean;
 };
 
-export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp, deliveryReady=true }: Props) {
+export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, messageKind="info", whatsapp, deliveryReady=true }: Props) {
   const reduce=useReducedMotion();
-  const toast=useActionNotification();
   const { showPrice } = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings);
   const lines = catalog.products.flatMap(product => product.variants.filter(variant => cart[variant.id] > 0).map(variant => ({
     product, variant, quantity: cart[variant.id], unit: variant.price_cents ?? product.sale_price_cents ?? product.price_cents ?? 0,
@@ -32,7 +30,6 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
   const itemCount = lines.reduce((total, line) => total + line.quantity, 0);
   const subtotal = lines.reduce((total, line) => total + line.unit * line.quantity, 0);
   const close = () => dialog.current?.close();
-  useEffect(()=>{if(whatsapp)toast("success","Pedido registrado. Continue no WhatsApp para enviar sua solicitação à loja.");},[whatsapp,toast]);
 
   const accent = readableAccent(catalog.theme.accent);
   const placement = layoutSettings[getThemeId(catalog.theme.layoutId)].bag;
@@ -71,7 +68,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
         <p>Escolha produtos da vitrine e adicione aqui para montar seu pedido.</p>
         <button type="button" className="vs-bag-continue" onClick={close}>Explorar produtos <ArrowRight size={17} aria-hidden="true" /></button>
       </div>}
-      <ActionFeedback kind="error" className="vs-bag-message" message={message}/>
+      <ActionFeedback kind={messageKind} className="vs-bag-message" message={message}/>
       {whatsapp && <div className="vs-bag-confirmed">
         <motion.span className="vs-bag-success-icon" initial={reduce?false:{scale:.6}} animate={{scale:1}} transition={reduce?{duration:0}:{type:"spring",bounce:.4,duration:.55}}><CheckCircle2 size={34} aria-hidden="true"/></motion.span>
         <strong>Pedido registrado</strong>
