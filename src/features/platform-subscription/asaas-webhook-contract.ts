@@ -18,22 +18,32 @@ export function parseAsaasEvent(input: unknown): AsaasEvent | null {
   return { id: body.id, event: body.event, paymentId, ...(typeof accountId==="string"?{accountId:accountId.toLowerCase()}:{}) };
 }
 
+export type WebhookFailureStage = "authentication" | "payload" | "admission";
+
 export async function receiveAsaasWebhook(request: Request, expectedToken: string,
     readBody: (request: Request) => Promise<unknown>, accept: (event: AsaasEvent) => Promise<void>,
-    isTooLarge: (error: unknown) => boolean = () => false): Promise<Response> {
+    isTooLarge: (error: unknown) => boolean = () => false,
+    reportFailure: (stage: WebhookFailureStage, status: number, error?: unknown) => void = () => {}): Promise<Response> {
   const expected = Buffer.from(expectedToken);
   const supplied = Buffer.from(request.headers.get("asaas-access-token") ?? "");
-  if (expected.length < 24 || expected.length !== supplied.length || !timingSafeEqual(expected, supplied))
+  if (expected.length < 24 || expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
+    reportFailure("authentication", 401, expected.length < 24 ? Error("BILLING_WEBHOOK_CONFIGURATION") : undefined);
     return new Response(null, { status: 401 });
+  }
   let event: AsaasEvent | null;
   try { event = parseAsaasEvent(await readBody(request)); }
-  catch (error) { return new Response(null, { status: isTooLarge(error) ? 413 : 400 }); }
+  catch (error) {
+    const status = isTooLarge(error) ? 413 : 400;
+    reportFailure("payload", status, error);
+    return new Response(null, { status });
+  }
   // Eventos não financeiros são descartados deliberadamente: nenhuma regra deste endpoint se aplica.
   if (event === null) return new Response(null, { status: 200 });
   try {
     await accept(event);
     return new Response(null, { status: 200 });
-  } catch {
+  } catch (error) {
+    reportFailure("admission", 503, error);
     // Nunca devolver sucesso antes de persistência ou processamento comprovado.
     return new Response(null, { status: 503 });
   }

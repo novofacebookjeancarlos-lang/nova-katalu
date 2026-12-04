@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { asaas, settle, type AsaasEnvironment, type Charge } from "../../lib/asaas.server";
+import { asaas, AsaasHttpError, settle, type AsaasEnvironment, type Charge } from "../../lib/asaas.server";
 import { sendUpgradeEmails } from "./upgrade-email.server";
 import { refreshDomainRoutes } from "../custom-domain/domain-routing.server";
 import { reconcileAITopups } from "../merchant-ai/topups.server.ts";
-import { billingTrace, observeBillingStep, failureCountOutcome, reportBillingStep, type BillingTrace } from "./billing-diagnostics.ts";
+import { billingTrace, observeBillingStep, failureCountOutcome, reportBillingStep, providerFailureOutcome, type BillingTrace } from "./billing-diagnostics.ts";
 
 const PAGE = 200;
 const MAX_SUBSCRIPTIONS = 10000;
@@ -42,7 +42,12 @@ export async function reconcileLegacyBilling(db: SupabaseClient, environment: As
       let pageFailures=0;
       for (const row of data) {
         checked++;
-        pageFailures+=await reconcileContract(row.provider_id).catch(()=>1);
+        const started = Date.now();
+        pageFailures += await reconcileContract(row.provider_id).catch(error => {
+          if (error instanceof AsaasHttpError)
+            reportBillingStep(trace, "legacy_provider_read", started, providerFailureOutcome(error.status));
+          return 1;
+        });
       }
       failures+=pageFailures;
       reportBillingStep(trace,"legacy_contract_page",pageStart,failureCountOutcome(pageFailures));

@@ -1,3 +1,4 @@
+import { billingTrace, providerFailureOutcome, reportBillingStep } from "./billing-diagnostics.ts";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {asaas,AsaasHttpError,type AsaasEnvironment} from "../../lib/asaas.server.ts";
 import {accountContext} from "./billing-durable-queue.server.ts";
@@ -61,7 +62,7 @@ async function discover(db:SupabaseClient,t:Target,environment:AsaasEnvironment,
  if(page.hasMore||items.length!==1||items[0].customer!==r.customer_ref||items[0].externalReference!==ref)throw Error("SCAN_UNCERTAIN");
  return {ids:[items[0].id],offset:0};
 }
-export async function reconcileIncrementally(db:SupabaseClient,environment:AsaasEnvironment){
+export async function reconcileIncrementally(db:SupabaseClient,environment:AsaasEnvironment, trace=billingTrace("billing")){
  const account=await accountContext(db,environment,true);
  for(const kind of ["contract","topup","known_payment"]){
   const {error}=await db.rpc("billing_seed_scan",{p_environment:environment,p_account:account,p_kind:kind});
@@ -72,9 +73,12 @@ export async function reconcileIncrementally(db:SupabaseClient,environment:Asaas
   if(error)throw Error("SCAN_UNAVAILABLE");
   if(data===null)return "empty";
   const t=readTarget(data);let ids:string[]=[],offset=0,code:string|null=null;
+  const started=Date.now();
   try{({ids,offset}=await discover(db,t,environment,account));}
   catch(e){
    code=e instanceof AsaasHttpError&&e.status===429?"SCAN_RATE_LIMIT":"SCAN_UNCERTAIN";
+   if(e instanceof AsaasHttpError)
+    reportBillingStep(trace,"incremental_provider_read",started,providerFailureOutcome(e.status));
    if(e instanceof AsaasHttpError&&e.status===429)
     await db.rpc("billing_pause_provider",{p_environment:environment,p_account:account,p_seconds:e.retryAfterSeconds});
   }

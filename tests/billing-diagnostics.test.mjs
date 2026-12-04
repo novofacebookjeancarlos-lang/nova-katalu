@@ -39,3 +39,23 @@ test("financial stage diagnostics preserve existing outcomes and exception ident
   assert.equal(await observeBillingStep(trace,"incremental_scan",async()=>summary,r=>failureCountOutcome(r.failed,r.done)),summary);
   assert.deepEqual(records.map(r=>[r.result,r.category]),[["failed","reported_failure"],["failed","schema"],["partial","reported_failure"]]);
 });
+
+test("webhook failure diagnostics expose only the stage, category and status", async t => {
+  const { webhookFailureReporter, providerFailureOutcome } = await import("../src/features/platform-subscription/billing-diagnostics.ts");
+  const records = [];
+  t.mock.method(console, "warn", message => records.push(JSON.parse(message)));
+  const report = webhookFailureReporter();
+  report("authentication", 401, Error("BILLING_WEBHOOK_CONFIGURATION"));
+  report("payload", 400, Error("INVALID_ACCOUNT"));
+  report("admission", 503, Error("BILLING_INBOX_SCHEMA_MISMATCH"));
+  report("admission", 503, Error("private provider response"));
+  assert.deepEqual(records.map(r => [r.event, r.stage, r.category, r.httpStatus]), [
+    ["billing_webhook", "authentication", "configuration", 401],
+    ["billing_webhook", "payload", "event_account", 400],
+    ["billing_webhook", "admission", "schema", 503],
+    ["billing_webhook", "admission", "exception", 503],
+  ]);
+  assert(!JSON.stringify(records).includes("private provider response"));
+  assert.deepEqual(providerFailureOutcome(429), {result:"failed",category:"http",httpStatus:429});
+  assert.deepEqual(providerFailureOutcome(999), {result:"failed",category:"exception"});
+});

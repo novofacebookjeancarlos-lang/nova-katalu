@@ -85,12 +85,23 @@ jobs:
         run: bash controller/scripts/fundacao/offline-node.sh target npm test
       - name: Security foundation PGlite
         if: always() && steps.lifecycle.outcome == 'success'
+        env:
+          TARGET_BRANCH: ${{ inputs.branch }}
         run: |
           mkdir -p target/.eva-foundation/tests target/.eva-foundation/scripts target/.eva-foundation/src/features
           cp -r controller/src/features/security-foundation target/.eva-foundation/src/features/
-          cp -r controller/tests/security-foundation target/.eva-foundation/tests/
+          cp -r controller/tests/security-foundation controller/tests/fixtures target/.eva-foundation/tests/
           cp -r controller/scripts/fundacao target/.eva-foundation/scripts/
-          bash controller/scripts/fundacao/offline-node.sh target node --test '.eva-foundation/tests/security-foundation/*.test.mjs'
+          mkdir -p target/.eva-foundation/docs/fundacao/eva/release-m09-migrations
+          cp controller/docs/fundacao/eva/canonical-ledger.json target/.eva-foundation/docs/fundacao/eva/
+          cp controller/docs/fundacao/eva/release-m09-migrations/manifest.json target/.eva-foundation/docs/fundacao/eva/release-m09-migrations/
+          baseline_only=false
+          case "$TARGET_BRANCH" in
+            fundacao/adao-commercial-core|fundacao/roberto-billing|fundacao/felipe-commerce) baseline_only=true;;
+            fundacao/eva-security-infrastructure) ;;
+            *) exit 2;;
+          esac
+          bash controller/scripts/fundacao/offline-node.sh target env EVA_HISTORICAL_BASELINE_ONLY="$baseline_only" node --test '.eva-foundation/tests/security-foundation/*.test.mjs'
       - name: Build
         id: build
         if: always() && steps.lifecycle.outcome == 'success'

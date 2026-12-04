@@ -74,3 +74,26 @@ test("gateway rejeita lista parcial, duplicada ou de outra identidade financeira
   assert.throws(()=>assertCompleteInvoicePage(list,false,"sub_test","cus_test"),/BILLING_QUOTE_PAYMENT_SCOPE/);
  assert.throws(()=>assertCompleteInvoicePage(valid,false,"sub_test",null),/BILLING_QUOTE_PAYMENT_SCOPE/);
 });
+
+test("Asaas V3 preserves the emitting account and ignores the parent and payload amount", async () => {
+ const accountId = "aaaaaaaa-0000-4000-8000-000000000001";
+ const account = { id: accountId.toUpperCase(), ownerId: "bbbbbbbb-0000-4000-8000-000000000002" };
+ for (const type of ["PAYMENT_CONFIRMED","PAYMENT_RECEIVED","PAYMENT_OVERDUE","PAYMENT_REFUNDED","PAYMENT_CHARGEBACK_REQUESTED","PAYMENT_CHARGEBACK_DISPUTE"]) {
+   const payload = { ...event, event: type, account, dateCreated: "2026-12-03 03:09:28" };
+   assert.deepEqual(parseAsaasEvent(payload), { id: event.id, event: type, paymentId: event.payment.id, accountId });
+ }
+ assert.throws(() => parseAsaasEvent({ ...event, account: { id: "not-a-uuid" } }), /INVALID_ACCOUNT/);
+
+ let persist, entered;
+ const pending = new Promise(resolve => { persist = resolve; });
+ const called = new Promise(resolve => { entered = resolve; });
+ let acknowledged = false;
+ const response = receiveAsaasWebhook(req({ ...event, account }), token, read, async () => {
+   entered();
+   await pending;
+ }).then(value => { acknowledged = true; return value; });
+ await called;
+ assert.equal(acknowledged, false);
+ persist();
+ assert.equal((await response).status, 200);
+});
