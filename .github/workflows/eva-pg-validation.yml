@@ -23,3 +23,5 @@ jobs:
       - name: Independent synthetic object recovery
         if: always()
         run: node scripts/fundacao/object-restore.mjs
+
+# Mission 04: preserve raw comparison; require explicit conjunction equivalence proof.
