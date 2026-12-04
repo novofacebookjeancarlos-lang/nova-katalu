@@ -1,0 +1,24 @@
+-- Only the disposable PostgreSQL harness; Auth and Storage are simulated.
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN BYPASSRLS;
+CREATE SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,banned_until timestamptz);
+CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users(id));
+CREATE TABLE auth.identities(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users(id),provider text NOT NULL);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true),'session_id',current_setting('request.jwt.claim.session_id',true)) $$;
+GRANT USAGE ON SCHEMA auth TO authenticated,anon;
+GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt() TO authenticated,anon;
+CREATE SCHEMA storage;
+CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit int,allowed_mime_types text[]);
+CREATE TABLE storage.objects(bucket_id text,name text);
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA storage TO authenticated;
+GRANT SELECT,INSERT,DELETE ON storage.objects TO authenticated;
+CREATE SCHEMA eva_isolated;
+CREATE TABLE eva_isolated.marker(id text PRIMARY KEY CHECK(id='synthetic-only'));
+INSERT INTO eva_isolated.marker VALUES('synthetic-only');
+REVOKE ALL ON SCHEMA eva_isolated FROM PUBLIC;
