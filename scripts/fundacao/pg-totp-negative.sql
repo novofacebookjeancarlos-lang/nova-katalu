@@ -3,12 +3,12 @@ SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003'
 SELECT set_config('request.jwt.claim.session_id','60000000-0000-4000-8000-000000000003',false);
 SELECT set_config('request.jwt.claim.aal','aal2',false);
 SELECT set_config('request.jwt.claim.exp',(extract(epoch from now())::bigint+3600)::text,false);
-DO $ BEGIN IF public.is_platform_admin() IS DISTINCT FROM true THEN RAISE EXCEPTION 'valid TOTP session denied'; END IF; END $;
+DO $$ BEGIN IF public.is_platform_admin() IS DISTINCT FROM true THEN RAISE EXCEPTION 'valid TOTP session denied'; END IF; END $$;
 SELECT set_config('request.jwt.claim.aal','',false);
-DO $ BEGIN IF public.is_platform_admin() IS DISTINCT FROM false THEN RAISE EXCEPTION 'missing AAL did not deny'; END IF; END $;
+DO $$ BEGIN IF public.is_platform_admin() IS DISTINCT FROM false THEN RAISE EXCEPTION 'missing AAL did not deny'; END IF; END $$;
 SELECT set_config('request.jwt.claim.aal','aal2',false);
 SELECT set_config('request.jwt.claim.session_id','malformed',false);
-DO $ BEGIN IF public.is_platform_admin() IS DISTINCT FROM false THEN RAISE EXCEPTION 'invalid session claim did not deny'; END IF; END $;
+DO $$ BEGIN IF public.is_platform_admin() IS DISTINCT FROM false THEN RAISE EXCEPTION 'invalid session claim did not deny'; END IF; END $$;
 SELECT set_config('request.jwt.claim.session_id','60000000-0000-4000-8000-000000000003',false);
 SELECT set_config('request.jwt.claim.aal','aal1',false);
 DO $$ BEGIN IF public.is_platform_admin() THEN RAISE EXCEPTION 'AAL1 allowed'; END IF; END $$;
