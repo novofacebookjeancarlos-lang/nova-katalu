@@ -33,6 +33,29 @@ import { BasicStoreSetup } from "../../features/store-setup";
 
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
 
+/** Only the merchant's changed keys are sent; logistics and banners in another
+ * tab cannot be overwritten by a stale full-draft snapshot. */
+function editableThemePatch(saved:Partial<Theme>,next:Theme):Record<string,unknown>{
+  const patch:Record<string,unknown>={};
+  const previous=saved as Record<string,unknown>;
+  for(const [key,value] of Object.entries(next)){
+    if(key==="settings"){
+      const prior=(previous.settings??{}) as Record<string,unknown>;
+      const edited=(value??{}) as Record<string,unknown>;
+      const settings:Record<string,unknown>={};
+      for(const [name,setting] of Object.entries(edited)){
+        // Shipping is saved independently in the operational settings RPC.
+        if(name==="originPostalCode"||name==="allowPickup")continue;
+        if(JSON.stringify(setting)!==JSON.stringify(prior[name]))settings[name]=setting;
+      }
+      if(Object.keys(settings).length)patch.settings=settings;
+    }else if(JSON.stringify(previous[key])!==JSON.stringify(value)){
+      patch[key]=value;
+    }
+  }
+  return patch;
+}
+
 
 export function ShopEditor({ db, store, section, newProduct, subscriptionActive, onSaved }: {
   db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; subscriptionActive: boolean;
@@ -42,6 +65,8 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const navigate = useNavigate({ from: "/painel" });
   const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft, layoutId: store.onboarding_step<6?selectableThemeId(store.draft?.layoutId):getThemeId(store.draft?.layoutId) });
   const publishInFlight=useRef(false);
+  const savedDraftRef=useRef<Partial<Theme>>(store.draft);
+  const savedRevisionRef=useRef<number|null>(null);
   const [savingStep, setSavingStep] = useState(false);
   const [salesMode, setSalesMode] = useState<SalesMode>(store.sales_mode ?? "catalog");
   const [savingMode, setSavingMode] = useState(false);
@@ -85,34 +110,63 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     }
   }
 
-  async function saveTheme(next: number, nextTheme: Theme = theme) {
-    setSavingStep(true);
-    setStatus("");
-    try {
-      const { error } = await db.from("stores").update({ draft: nextTheme, onboarding_step: next }).eq("id", store.id);
-      if (error) showError(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
-      else { setTheme(nextTheme); onSaved(nextTheme, next); showSuccess("Configuração salva."); return true; }
-    } catch {
-      showError("Não foi possível salvar a etapa. Tente novamente.");
-    } finally {
-      setSavingStep(false);
-    }
+  async function saveTheme(next:number,nextTheme:Theme=theme):Promise<boolean>{
+    if(savingStep)return false;
+    setSavingStep(true);setStatus("");
+    try{
+      const expected=savedDraftRef.current;
+      const patch=editableThemePatch(expected,nextTheme);
+      const {data,error}=await db.rpc("save_store_theme_patch",{
+        p_store:store.id,p_expected:expected,p_patch:patch,p_onboarding:next,
+      });
+      if(error||!data||typeof data!=="object"||!data.draft||
+        !Number.isSafeInteger(Number(data.revision))){
+        if(error?.message?.includes("STORE_CONCURRENT_EDIT"))
+          showError("Outra aba alterou estas informações. Suas edições continuam aqui; confira e atualize a página antes de tentar novamente.");
+        else if(error?.message?.includes("STORE_SESSION_INVALID"))
+          showError("Sua sessão foi encerrada. Entre novamente para salvar.");
+        else showError(userErrorMessage(error,"Não foi possível confirmar o salvamento."));
+        return false;
+      }
+      const persisted=data.draft as Partial<Theme>;
+      const revision=Number(data.revision);
+      savedDraftRef.current=persisted;
+      savedRevisionRef.current=revision;
+      const freshTheme={...defaultTheme,...persisted,layoutId:getThemeId(persisted.layoutId)};
+      setTheme(freshTheme);
+      onSaved(freshTheme,next);
+      showSuccess("Configuração salva e confirmada.");
+      return true;
+    }catch{
+      showError("Não foi possível salvar a alteração. Confira sua conexão.");
+      return false;
+    }finally{setSavingStep(false);}
   }
 
-  async function publish(): Promise<boolean> {
+  async function publish():Promise<boolean>{
     if(publishInFlight.current)return false;
     publishInFlight.current=true;
-    setSavingStep(true);
     setStatus("");
-    try {
-      const saved = await db.from("stores").update({ draft: theme, onboarding_step: Math.max(6, step) }).eq("id", store.id);
-      if (saved.error) { showError(userErrorMessage(saved.error, "Não foi possível salvar as configurações da loja. Tente novamente.")); return false; }
-      const { error } = await db.rpc("publish_store", { shop: store.id });
-      if (error) { showError(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente.")); return false; }
-      onSaved(theme, 7); showSuccess("Alterações publicadas com sucesso."); return true;
-    } catch {
-      showError("Não foi possível publicar a loja. Tente novamente."); return false;
-    } finally { publishInFlight.current=false;setSavingStep(false); }
+    try{
+      if(!await saveTheme(Math.max(6,step),theme))return false;
+      const revision=savedRevisionRef.current;
+      if(revision===null){showError("Salvamento não confirmado. Tente novamente.");return false;}
+      const {data,error}=await db.rpc("publish_store_if_revision",{
+        p_store:store.id,p_expected_revision:revision,
+      });
+      if(error||data!==true){
+        if(error?.message?.includes("STORE_CONCURRENT_EDIT"))
+          showError("Outra aba alterou o rascunho. Confira as informações antes de publicar.");
+        else showError(userErrorMessage(error,"Não foi possível confirmar a publicação."));
+        return false;
+      }
+      onSaved({...defaultTheme,...savedDraftRef.current},7);
+      showSuccess("Vitrine publicada e confirmada.");
+      return true;
+    }catch{
+      showError("Não foi possível publicar a loja. Tente novamente.");
+      return false;
+    }finally{publishInFlight.current=false;}
   }
 
   return <>
