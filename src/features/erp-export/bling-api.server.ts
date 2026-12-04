@@ -1,7 +1,7 @@
 import {z} from "zod";
 import {blingReturnUrl,type BlingReturn} from "./bling-return";
 import {adminDb} from "../../lib/asaas.server";
-import {seal,unseal,randomState,stateDigest} from "../commerce/oauth-crypto.server";
+import {seal,unsealBling,randomState,stateDigest} from "../commerce/oauth-crypto.server";
 import {blingEnabled,callbackUrl,blingAuthorize,blingToken,blingProducts,BlingTokenError} from "./bling-provider";
 type Db=ReturnType<typeof adminDb>;
 const reply=(status:number,data:object,headers:Record<string,string>={})=>Response.json(data,{status,headers:{"Cache-Control":"private,no-store","Referrer-Policy":"no-referrer",...headers}});
@@ -49,11 +49,18 @@ async function accessToken(db:Db,shop:string){
  const now=new Date().toISOString();
  const claim=await db.from("bling_connections").update({request_until:new Date(Date.now()+30000).toISOString()}).eq("store_id",shop).eq("generation",conn.generation).eq("state","connected").or("request_until.is.null,request_until.lt."+now).select("store_id").maybeSingle();
  if(claim.error||!claim.data)throw Error("BLING_LIMIT");
- if(Date.parse(conn.expires_at??"")>Date.now()+60000)return {access:unseal(conn.encrypted_access,shop,"bling"),generation:conn.generation};
+ if(Date.parse(conn.expires_at??"")>Date.now()+60000){
+  try {
+   return {access:await unsealBling(conn.encrypted_access,shop),generation:conn.generation};
+  } catch {
+   console.warn("Bling access token could not be decrypted");
+   throw Error("BLING_TOKEN_STORAGE");
+  }
+ }
  const reservation=await db.from("bling_connections").update({refresh_started_at:now}).eq("store_id",shop).eq("generation",conn.generation).eq("state","connected").is("refresh_started_at",null).select("store_id").maybeSingle();
  if(reservation.error||!reservation.data)throw Error("BLING_RECONNECT");
  try{
-  const cfg=config(),tokens=await blingToken("refresh_token",unseal(conn.encrypted_refresh,shop,"bling"),cfg.id,cfg.secret);
+  const cfg=config(),tokens=await blingToken("refresh_token",await unsealBling(conn.encrypted_refresh,shop),cfg.id,cfg.secret);
   await saveTokens(db,shop,tokens,conn.generation,"refresh");return {access:tokens.access_token,generation:conn.generation};
  }catch{
   await db.from("bling_connections").update({state:"reconnect"}).eq("store_id",shop).eq("generation",conn.generation);
@@ -109,5 +116,5 @@ export async function blingAccount(request:Request){
   }
   const results=await rpc(db,"bling_import_simple",{shop,actor,preview_id:v.preview,external_ids:v.products});
   return reply(200,{results});
- }catch(e){const messages:Record<string,string>={BLING_LIMIT:"Limite temporário do Bling. Aguarde e tente novamente.",BLING_RECONNECT:"Conexão precisa ser renovada. Desconecte e autorize novamente.",BLING_PREVIEW:"Prévia expirada. Consulte novamente.",BLING_PRODUCT:"O Bling retornou um produto fora do formato aceito pelo piloto.",BLING_PRODUCTS_SCOPE:"O Bling não autorizou a leitura dos produtos. Confira a permissão de Produtos no aplicativo Bling e reconecte a conta.",BLING_PROVIDER:"A consulta de produtos ao Bling falhou. Tente novamente em instantes.",BLING_PREVIEW_STORAGE:"A Katálu não conseguiu salvar a prévia dos produtos. Tente novamente."};return reply(409,{message:e instanceof Error?messages[e.message]??"Operação Bling em conciliação.": "Operação indisponível."});}
+ }catch(e){const messages:Record<string,string>={BLING_LIMIT:"Limite temporário do Bling. Aguarde e tente novamente.",BLING_RECONNECT:"Conexão precisa ser renovada. Desconecte e autorize novamente.",BLING_PREVIEW:"Prévia expirada. Consulte novamente.",BLING_PRODUCT:"O Bling retornou um produto fora do formato aceito pelo piloto.",BLING_PRODUCTS_SCOPE:"O Bling não autorizou a leitura dos produtos. Confira a permissão de Produtos no aplicativo Bling e reconecte a conta.",BLING_PROVIDER:"A consulta de produtos ao Bling falhou. Tente novamente em instantes.",BLING_PREVIEW_STORAGE:"A Katálu não conseguiu salvar a prévia dos produtos. Tente novamente.",BLING_TOKEN_STORAGE:"A Katálu não conseguiu ler a credencial salva do Bling. Desconecte e autorize novamente."};return reply(409,{message:e instanceof Error?messages[e.message]??"Operação Bling em conciliação.": "Operação indisponível."});}
 }
