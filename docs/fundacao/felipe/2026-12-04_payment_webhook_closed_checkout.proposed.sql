@@ -1,6 +1,6 @@
 -- PROPOSTA DO AGENTE FELIPE (NÃO APLICADA). Validar com coordenador.
 -- Origem: definição de public.record_storefront_payment inspecionada em 04/12/2026.
--- Alteração intencional ÚNICA: retirar exigência de checkout_runtime.enabled.
+-- Alterações: processar pagamento com vendas fechadas; agregar variante; separar reembolso financeiro e retorno físico.
 -- Isto não habilita novas vendas: start_storefront_checkout_* conserva suas travas.
 -- Não elimina validação de tenant/valor, locks, nem idempotência da função original.
 -- A função deve permanecer inacessível diretamente a anon/authenticated.
@@ -24,6 +24,7 @@ declare
   other_holds bigint;
   fulfillable boolean := true;
   stock_after integer;
+  can_restore boolean;
 begin
   if payment_key is null or length(payment_key) not between 1 and 130
      or event_key is null or length(event_key) not between 8 and 150
@@ -73,21 +74,35 @@ begin
 
   if outcome='refunded' then
     if selected.payment_status='refunded' then return 'refunded'; end if;
-    if selected.stock_debited_at is not null then
-      for item in select * from jsonb_to_recordset(selected.items)
-         as line(variant uuid,quantity integer) order by variant
+    -- Only unshipped items can be restored by a financial reversal alone.
+    -- Dispatched products require a separate physical return+inspection event.
+    can_restore:=selected.stock_debited_at is not null
+      and selected.fulfillment_status not in ('shipped','delivered');
+    if can_restore then
+      for item in
+        select variant,sum(quantity)::bigint as quantity
+        from jsonb_to_recordset(selected.items) as line(variant uuid,quantity integer)
+        group by variant order by variant
       loop
-        update public.variants set stock=stock+item.quantity
+        if item.variant is null or item.quantity is null or
+           item.quantity<=0 or item.quantity>2147483647 then
+          raise exception 'Quantidade histórica inválida';
+        end if;
+        update public.variants set stock=stock+item.quantity::integer
           where store_id=shop and id=item.variant
             and stock::bigint+item.quantity<=2147483647
         returning stock into stock_after;
         if not found then raise exception 'Reposição de estoque indisponível'; end if;
         insert into public.stock_adjustments(store_id,variant_id,delta,balance,reason)
-        values(shop,item.variant,item.quantity,stock_after,'Estorno online '||order_ref::text);
+        values(shop,item.variant,item.quantity::integer,stock_after,
+          'Estorno financeiro sem envio '||order_ref::text);
       end loop;
     end if;
     update public.orders set payment_status='refunded',status='canceled',
-      fulfillment_status='pending',stock_debited_at=null where id=order_ref;
+      fulfillment_status=CASE WHEN fulfillment_status in ('shipped','delivered')
+        THEN fulfillment_status ELSE 'pending' END,
+      stock_debited_at=CASE WHEN can_restore THEN NULL ELSE stock_debited_at END
+    where id=order_ref;
     update public.storefront_stock_reservations set released_at=now()
       where store_id=shop and order_id=order_ref and consumed_at is null
         and released_at is null;
@@ -99,9 +114,15 @@ begin
   if selected.payment_status in ('refunded','disputed') then return selected.payment_status; end if;
   if selected.stock_debited_at is not null then return 'paid'; end if;
 
-  for item in select * from jsonb_to_recordset(selected.items)
-     as line(variant uuid,quantity integer) order by variant
+  for item in
+    select variant,sum(quantity)::bigint as quantity
+    from jsonb_to_recordset(selected.items) as line(variant uuid,quantity integer)
+    group by variant order by variant
   loop
+    if item.variant is null or item.quantity is null or
+       item.quantity<=0 or item.quantity>2147483647 then
+      raise exception 'Quantidade histórica inválida';
+    end if;
     select * into variant_row from public.variants
       where store_id=shop and id=item.variant for update;
     if not found or variant_row.stock<item.quantity then
@@ -129,15 +150,21 @@ begin
     return 'paid_needs_review';
   end if;
 
-  for item in select * from jsonb_to_recordset(selected.items)
-      as line(variant uuid,quantity integer) order by variant
+  for item in
+    select variant,sum(quantity)::bigint as quantity
+    from jsonb_to_recordset(selected.items) as line(variant uuid,quantity integer)
+    group by variant order by variant
   loop
-    update public.variants set stock=stock-item.quantity
-      where store_id=shop and id=item.variant and stock>=item.quantity
+    if item.variant is null or item.quantity is null or
+       item.quantity<=0 or item.quantity>2147483647 then
+      raise exception 'Quantidade histórica inválida';
+    end if;
+    update public.variants set stock=stock-item.quantity::integer
+      where store_id=shop and id=item.variant and stock::bigint>=item.quantity
     returning stock into stock_after;
     if not found then raise exception 'Saldo mudou durante a confirmação'; end if;
     insert into public.stock_adjustments(store_id,variant_id,delta,balance,reason)
-    values(shop,item.variant,-item.quantity,stock_after,
+    values(shop,item.variant,-item.quantity::integer,stock_after,
       'Compra online '||order_ref::text);
   end loop;
   update public.orders set status='paid',payment_status='paid',
