@@ -30,7 +30,7 @@ test("commit confirmado seguido de falha na resposta permite repetir sem novo ef
 });
 test("fechar admissão não interrompe drenagem nem reconciliação",()=>{
  const env={ASAAS_PLATFORM_ACCOUNT_ID:account,ASAAS_PLATFORM_WALLET_ID:wallet,BILLING_DURABLE_EVENTS_ENABLED:"false",BILLING_NEW_CONTRACTS_ENABLED:"false"};
- const flags=billingControls(env);assert.equal(flags.admit,false);assert.equal(flags.drain,true);assert.equal(flags.reconcile,true);assert.equal(flags.newContracts,false);assert.equal(flags.effects,false);
+ const flags=billingControls(env);assert.equal(flags.admit,true);assert.equal(flags.drain,true);assert.equal(flags.reconcile,true);assert.equal(flags.newContracts,false);assert.equal(flags.effects,false);
  assert.equal(billingControls({...env,BILLING_DURABLE_DRAIN_ENABLED:"false"}).drain,false);
 });
 test("normalização preserva valor original e soma exclusivamente estornos DONE",()=>{

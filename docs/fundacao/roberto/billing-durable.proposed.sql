@@ -85,7 +85,7 @@ begin
   if not exists(select 1 from public.platform_billing_environment where singleton and environment=p_environment)
     or not exists(select 1 from billing_private.accounts where environment=p_environment and account_id=p_account)
     or p_event_key is null or p_event_key !~ '^[!-~]{1,150}$'
-    or p_event_key ~ '^(reconcile|trial|cancel-snapshot|scan-v2|replay-v2|asaas):'
+    or p_event_key ~ '^(reconcile|trial|cancel-snapshot|scan-v2|replay-v2|poll-v3|asaas):'
     or p_event_type is null or length(p_event_type)>100 or p_event_type !~ '^PAYMENT_[A-Z_0-9]+$'
     or p_payment_id is null or p_payment_id !~ '^pay_[a-zA-Z0-9_]{1,145}$'
   then raise exception 'BILLING_INBOX_INVALID'; end if;
@@ -202,9 +202,10 @@ begin
   if TG_OP='UPDATE' then
     if old.status is not distinct from new.status then return new; end if;
   end if;
-  if new.entitlement_id is null then raise exception 'BILLING_OUTBOX_CONTRACT_REQUIRED'; end if;
+  -- Historical/unlinked charges must not abort legitimate writes. Reconcile linkage separately.
+  if new.entitlement_id is null then return new; end if;
   select provider_environment into env from public.subscriptions where id=new.entitlement_id and store_id=new.store_id;
-  if env is null then raise exception 'BILLING_OUTBOX_CONTRACT_REQUIRED'; end if;
+  if env is null then return new; end if;
   perform billing_private.enqueue_projections(env,new.store_id);
   return new;
 end $$;
@@ -228,12 +229,25 @@ create trigger roberto_billing_contract_outbox after update of status,paid_until
   on public.subscriptions for each row execute function billing_private.contract_projection_trigger();
 create function public.billing_durable_release_marker()
 returns text language sql stable security invoker set search_path='' as $$
-  select case when to_regprocedure('public.billing_seed_scan(text,uuid,text)') is not null
+  select case when to_regprocedure('public.billing_request_observation(text,uuid,text)') is not null
+    and to_regprocedure('billing_private.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)') is not null
+    and to_regprocedure('billing_private.ai_observe_topup(uuid,text,text,integer,text,text)') is not null
+    and to_regprocedure('public.billing_apply_fenced_payment(text,uuid,bigint,uuid,jsonb)') is not null
+    and to_regprocedure('public.billing_claim_job(text,uuid,text)') is not null
+    and to_regprocedure('public.billing_finish_job(text,uuid,bigint,uuid,text,text)') is not null
+    and to_regprocedure('public.billing_enqueue_asaas(text,uuid,text,text,text)') is not null
+    and to_regprocedure('public.billing_account_matches(text,uuid,uuid)') is not null
+    and to_regprocedure('public.billing_pause_provider(text,uuid,integer)') is not null
+    and to_regclass('billing_private.observations') is not null
+    and to_regclass('billing_private.accounts') is not null
+    and exists(select 1 from pg_trigger where tgrelid='public.billing_charges'::regclass and tgname='roberto_billing_charge_outbox' and tgenabled in ('O','A'))
+    and exists(select 1 from pg_trigger where tgrelid='public.subscriptions'::regclass and tgname='roberto_billing_contract_outbox' and tgenabled in ('O','A'))
+    and to_regprocedure('public.billing_seed_scan(text,uuid,text)') is not null
     and to_regprocedure('public.billing_claim_scan(text,uuid)') is not null
     and to_regprocedure('public.billing_finish_scan(text,uuid,bigint,uuid,text[],integer,text)') is not null
     and to_regprocedure('public.billing_request_replay(bigint,uuid,text)') is not null
     and to_regprocedure('public.billing_queue_health()') is not null
-    then 'roberto-billing-durable-v2'::text else 'roberto-billing-durable-v2-incomplete'::text end
+    then 'roberto-billing-durable-v3'::text else 'roberto-billing-durable-v3-incomplete'::text end
 $$;
 revoke all on function public.billing_durable_release_marker() from public,anon,authenticated;
 grant execute on function public.billing_durable_release_marker() to service_role;
@@ -256,10 +270,64 @@ alter table billing_private.observations enable row level security;
 revoke all on billing_private.observations from public,anon,authenticated;
 grant select,insert on billing_private.observations to service_role;
 
+-- Move the original financial RPCs, keeping their implementation and authority intact.
+-- The only public legacy wrappers reject direct settlement once an account is bound.
+alter function public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)
+ set schema billing_private;
+alter function public.ai_observe_topup(uuid,text,text,integer,text,text)
+ set schema billing_private;
+revoke all on function billing_private.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)
+ from public,anon,authenticated,service_role;
+revoke all on function billing_private.ai_observe_topup(uuid,text,text,integer,text,text)
+ from public,anon,authenticated,service_role;
+
+create function public.apply_billing_snapshot(event_key text,subscription_key text,payment_key text,
+ amount integer,due date,outcome text,observation timestamptz)
+returns boolean language plpgsql security definer set search_path='' as $$
+begin
+ if exists(select 1 from billing_private.accounts) then raise exception 'BILLING_FENCED_APPLY_REQUIRED'; end if;
+ return billing_private.apply_billing_snapshot(event_key,subscription_key,payment_key,amount,due,outcome,observation);
+end $$;
+revoke all on function public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz) from public,anon,authenticated;
+grant execute on function public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz) to service_role;
+
+create function public.ai_observe_topup(topup uuid,payment text,customer text,cents integer,environment text,provider_status text)
+returns text language plpgsql security definer set search_path='' as $$
+begin
+ if exists(select 1 from billing_private.accounts) then raise exception 'BILLING_FENCED_APPLY_REQUIRED'; end if;
+ return billing_private.ai_observe_topup(topup,payment,customer,cents,environment,provider_status);
+end $$;
+revoke all on function public.ai_observe_topup(uuid,text,text,integer,text,text) from public,anon,authenticated;
+grant execute on function public.ai_observe_topup(uuid,text,text,integer,text,text) to service_role;
+
+-- Polling/start paths may request a fresh observation, never submit a financial outcome.
+-- Coalesce outstanding work and limit repeated polling of the same resource.
+create function public.billing_request_observation(p_environment text,p_account uuid,p_payment_id text)
+returns boolean language plpgsql security invoker set search_path='' as $$
+declare k text;
+begin
+ if p_payment_id is null or p_payment_id !~ '^pay_[a-zA-Z0-9_]{1,145}$'
+ or not exists(select 1 from billing_private.accounts a join public.platform_billing_environment c
+   on c.singleton and c.environment=a.environment where a.environment=p_environment and a.account_id=p_account)
+ then raise exception 'BILLING_INBOX_INVALID'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(jsonb_build_array(p_environment,p_account,p_payment_id)::text,0));
+ if exists(select 1 from billing_private.jobs where environment=p_environment and account_id=p_account
+   and kind='payment' and payment_id=p_payment_id and
+   (state in ('queued','processing') or received_at>clock_timestamp()-interval '30 seconds')) then return true; end if;
+ k:='poll-v3:'||gen_random_uuid()::text;
+ insert into billing_private.jobs(environment,account_id,kind,job_key,event_type,payment_id)
+ values(p_environment,p_account,'payment',k,'PAYMENT_RECONCILE',p_payment_id);
+ return true;
+end $$;
+revoke all on function public.billing_request_observation(text,uuid,text) from public,anon,authenticated;
+grant execute on function public.billing_request_observation(text,uuid,text) to service_role;
+create index billing_jobs_resource_history on billing_private.jobs(environment,account_id,payment_id,received_at desc)
+ where kind='payment';
+
 -- No HTTP inside this transaction. Lock the lease row, verify identities again,
 -- write through the existing economic RPC, persist evidence and complete atomically.
 create function public.billing_apply_fenced_payment(p_environment text,p_account uuid,p_job bigint,p_lease uuid,p_snapshot jsonb)
-returns text language plpgsql security invoker set search_path='' as $$
+returns text language plpgsql security definer set search_path='' as $$
 declare j billing_private.jobs%rowtype; sub public.subscriptions%rowtype; topup public.ai_topups%rowtype;
  st text; outcome text; result text:='review'; topup_result text; amount integer; refunded integer;
  observed timestamptz; evt text; contract uuid; topup_key uuid; refund_items jsonb; calculated_refund bigint; original_amount integer;
@@ -311,7 +379,7 @@ begin
    if outcome='paid' and (coalesce(refunded,0)>0 or p_snapshot->>'originalAmountCents' is distinct from amount::text) then outcome:=null; end if;
    if outcome='reversed' and refunded is distinct from amount then outcome:=null; end if;
    if outcome is not null then
-     if not public.apply_billing_snapshot(evt,sub.provider_id,j.payment_id,amount,
+     if not billing_private.apply_billing_snapshot(evt,sub.provider_id,j.payment_id,amount,
        (p_snapshot->>'dueDate')::date,outcome,observed) then raise exception 'BILLING_SNAPSHOT_REJECTED'; end if;
      -- Legacy SQL never restores reversed->paid. Preserve a review, do not lie about recovery.
      if exists(select 1 from public.billing_charges c where c.provider_payment_id=j.payment_id
@@ -330,7 +398,7 @@ begin
      'REFUND_REQUESTED','REFUND_IN_PROGRESS','PARTIALLY_REFUNDED','CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL') then
      if st in ('RECEIVED','CONFIRMED') and coalesce(refunded,0)>0 then st:='PARTIALLY_REFUNDED'; end if;
      if st in ('RECEIVED','CONFIRMED') and p_snapshot->>'originalAmountCents' is distinct from amount::text then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
-     topup_result:=public.ai_observe_topup(topup.id,j.payment_id,topup.customer_ref,amount,p_environment,st);
+     topup_result:=billing_private.ai_observe_topup(topup.id,j.payment_id,topup.customer_ref,amount,p_environment,st);
      -- Review remains frozen; never credit twice or unfreeze a wallet automatically.
      if (st='RECEIVED' and topup_result='received') or (st='DELETED' and topup_result='canceled') or
        (st in ('PENDING','OVERDUE','CONFIRMED','AWAITING_RISK_ANALYSIS') and topup_result in ('pending','received')) then result:='applied'; end if;

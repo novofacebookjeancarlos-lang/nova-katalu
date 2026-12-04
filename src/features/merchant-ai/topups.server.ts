@@ -1,3 +1,4 @@
+import { enqueueObservationIfDurable } from "../platform-subscription/billing-observation.server.ts";
 import { billingControls } from "../platform-subscription/billing-durable-policy.ts";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {adminDb,asaas,asaasEnvironment,type Charge} from "../../lib/asaas.server";
@@ -15,6 +16,11 @@ function verify(charge:PixCharge,row:Topup){
 async function observe(db:SupabaseClient,row:Topup,charge:PixCharge){
  verify(charge,row);
  const env=asaasEnvironment();if(row.provider_environment!==env)throw Error("AI_TOPUP_MISMATCH");
+ if(await enqueueObservationIfDurable(db,env,charge.id)){
+   const {data,error}=await db.from("ai_topups").select("state").eq("id",row.id).eq("store_id",row.store_id).eq("provider_environment",env).single();
+   if(error||!data)throw Error("AI_RECONCILE");
+   return String(data.state);
+ }
  const status=charge.deleted===true?"DELETED":charge.status;
  if(!["PENDING","OVERDUE","AWAITING_RISK_ANALYSIS","CONFIRMED","RECEIVED","DELETED","REFUNDED","REFUND_REQUESTED","REFUND_IN_PROGRESS","PARTIALLY_REFUNDED","CHARGEBACK_REQUESTED","CHARGEBACK_DISPUTE","AWAITING_CHARGEBACK_REVERSAL"].includes(status))throw Error("AI_TOPUP_STATUS_REVIEW");
  const {data,error}=await db.rpc("ai_observe_topup",{topup:row.id,payment:charge.id,customer:charge.customer,cents:row.amount_cents,environment:env,provider_status:charge.deleted===true?"DELETED":charge.status});
@@ -53,7 +59,7 @@ export async function topupStart(db:SupabaseClient,shop:string,actor:string,cent
  if(customer.id!==row.customer_ref||customer.externalReference!==shop)throw Error("AI_CUSTOMER");
  const charge=await findOrCreate(db,row);
  const state=await observe(db,row,charge);
- return {id:row.id,amount_cents:row.amount_cents,state,pix:state==="pending"&&["PENDING","OVERDUE"].includes(charge.status)?await loadQr(charge,row):null};
+ return {id:row.id,amount_cents:row.amount_cents,state,pix:["creating","pending"].includes(state)&&["PENDING","OVERDUE"].includes(charge.status)?await loadQr(charge,row):null};
 }
 export async function topupStatus(db:SupabaseClient,shop:string,id:string){
  const env=asaasEnvironment();await assertBillingEnvironment(db,env);
@@ -63,7 +69,7 @@ export async function topupStatus(db:SupabaseClient,shop:string,id:string){
  const charge=row.provider_id||row.attempted_at?await findExisting(row):null;
  if(!charge)return {id,amount_cents:row.amount_cents,state:row.state,pix:null};
  const state=await observe(db,row,charge);
- return {id,amount_cents:row.amount_cents,state,pix:state==="pending"&&["PENDING","OVERDUE"].includes(charge.status)?await loadQr(charge,row):null};
+ return {id,amount_cents:row.amount_cents,state,pix:["creating","pending"].includes(state)&&["PENDING","OVERDUE"].includes(charge.status)?await loadQr(charge,row):null};
 }
 export async function handleAITopup(charge:PixCharge){
  const ref=charge.externalReference;

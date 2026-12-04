@@ -26,7 +26,7 @@ test("v2 proposal over reconstructed schema: fencing, reversals, account isolati
   const v=async(q,p=[]) => (await db.query(q,p)).rows[0]?.v;
   await db.exec("update public.platform_billing_environment set environment='sandbox' where singleton");
   await db.query("insert into billing_private.accounts(environment,account_id,wallet_id) values('sandbox',$1,$2)",[account,wallet]);
-  assert.equal(await v("select billing_durable_release_marker() v"),"roberto-billing-durable-v2");
+  assert.equal(await v("select billing_durable_release_marker() v"),"roberto-billing-durable-v3");
   await db.query("insert into auth.users(id,email) values($1,'roberto-test@example.invalid')",[owner]);
   await db.query("insert into public.stores(id,owner_id,slug,onboarding_step) values($1,$2,'roberto-fixture',6)",[shop,owner]);
   await db.query("select ensure_plan_contract($1,500)",[shop]);
@@ -40,8 +40,11 @@ test("v2 proposal over reconstructed schema: fencing, reversals, account isolati
   await assert.rejects(enqueue("evt_denied"),/permission denied/);
   await db.exec("reset role;set role authenticated");
   await assert.rejects(claim(),/permission denied/);
-  await assert.rejects(v("select billing_queue_health() v"),/permission denied/);
+  await assert.rejects(v("select billing_queue_health() v"),/permission denied|insufficient_privilege/);
   await db.exec("reset role;set role service_role");
+  await assert.rejects(v("select apply_billing_snapshot('direct','sub_roberto','pay_roberto',500,current_date,'paid',now()) v"),/BILLING_FENCED_APPLY_REQUIRED/);
+  await assert.rejects(v("select ai_observe_topup($1,'pay_topup','cus_roberto',990,'sandbox','RECEIVED') v",[topup]),/BILLING_FENCED_APPLY_REQUIRED/);
+  await assert.rejects(v("select billing_private.ai_observe_topup($1,'pay_topup','cus_roberto',990,'sandbox','RECEIVED') v",[topup]),/permission denied/);
   assert.equal(await enqueue("evt_first"),true);
   assert.equal(await enqueue("evt_first"),true);
   await assert.rejects(enqueue("evt_first","pay_other"),/BILLING_EVENT_COLLISION/);

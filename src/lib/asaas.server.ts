@@ -1,9 +1,9 @@
 import {syncGoogleFeed,feedEnabled} from "../features/google-feed/feed-storage.server.ts";
 import {syncDomainRoute} from "../features/custom-domain/domain-routing.server.ts";
 import { adminDb } from "./admin-db.server.ts";
-import { assertBillingEnvironment, assertDurableBillingSchema } from "../features/platform-subscription/billing-environment.server.ts";
+import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
 import { mapAsaasStatus, subscriptionSnapshot } from "../features/platform-subscription/asaas-snapshot.ts";
-import { billingControls } from "../features/platform-subscription/billing-durable-policy.ts";
+import { enqueueObservationIfDurable } from "../features/platform-subscription/billing-observation.server.ts";
 
 export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string; customer?: string; externalReference?: string; currency?: string; deleted?: boolean };
 export { adminDb } from './admin-db.server.ts';
@@ -47,7 +47,7 @@ export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
   const config = asaasConfig();
   if (!path.startsWith("/") || path.startsWith("//")) throw new Error("Endpoint Asaas inválido.");
   const response = await fetch(`${config.origin}${path}`, {
-    ...init, signal: AbortSignal.timeout(15000), headers: {
+    ...init, redirect:"error", signal: AbortSignal.timeout(15000), headers: {
       access_token: config.key, "User-Agent": "Katalu/0.1", "Content-Type": "application/json",
     },
   });
@@ -104,8 +104,7 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
     .eq("provider_environment",environment).maybeSingle();
   if (linkError || !linked || linked.provider_environment !== environment)
     throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
-  const durable = billingControls().configurationPresent;
-  if (durable) await assertDurableBillingSchema(db);
+  if (await enqueueObservationIfDurable(db,environment,charge.id)) return;
   const { amount, outcome } = subscriptionSnapshot(charge, linked, environment);
   const { data, error } = await db.rpc("apply_billing_snapshot", {
     event_key: event, subscription_key: charge.subscription, payment_key: charge.id,
@@ -114,8 +113,6 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
   if (error || !data) throw new Error("Cobrança sem vínculo ou aguardando processamento.");
   // With the reviewed SQL installed, charge/contract changes enqueue effects in the same transaction.
   // Preserve the legacy behavior until the coordinator explicitly enables the durable path.
-  if (!durable) {
-    if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true")await syncDomainRoute(db,linked.store_id);
-    if(feedEnabled())await syncGoogleFeed(db,linked.store_id);
-  }
+  if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true")await syncDomainRoute(db,linked.store_id);
+  if(feedEnabled())await syncGoogleFeed(db,linked.store_id);
 }

@@ -30,8 +30,8 @@ export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
   const db=adminDb(), environment=asaasEnvironment();
   const account=await accountContext(db,environment,false);
   if(requiredAccount(event.accountId)!==account)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
-  if(controls.admit&&!controls.drain)throw Error("BILLING_DRAIN_REQUIRED");
-  const {data,error}=await db.rpc(controls.admit?"billing_enqueue_asaas":"billing_existing_asaas",{
+  // Maintenance pauses sales or workers, never durable receipt. No HTTP 503 solely due to a flag.
+  const {data,error}=await db.rpc("billing_enqueue_asaas",{
     p_environment:environment,p_account:account,p_event_key:event.id,p_event_type:event.event,p_payment_id:event.paymentId,
   });
   if(error||data!==true)throw Error("BILLING_INBOX_UNAVAILABLE");

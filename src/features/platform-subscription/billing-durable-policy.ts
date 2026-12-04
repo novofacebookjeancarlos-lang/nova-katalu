@@ -59,7 +59,7 @@ export function canReconcileUpgradeCancellations(environment: string) {
 export function billingControls(env: Record<string,string|undefined> = process.env) {
   const configured = !!env.ASAAS_PLATFORM_ACCOUNT_ID && !!env.ASAAS_PLATFORM_WALLET_ID;
   return {
-    admit: env.BILLING_DURABLE_EVENTS_ENABLED === "true",
+    admit: env.BILLING_DURABLE_EVENTS_ENABLED === "true" || configured,
     drain: configured && env.BILLING_DURABLE_DRAIN_ENABLED !== "false",
     reconcile: env.BILLING_RECONCILE_ENABLED !== "false",
     effects: env.BILLING_EXTERNAL_EFFECTS_ENABLED === "true",

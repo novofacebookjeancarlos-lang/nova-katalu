@@ -2,7 +2,7 @@ import { asaas, asaasEnvironment, settle, type AsaasEnvironment, type Charge } f
 import { upgradeReference } from "./upgrade-provider.server.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { assertBillingEnvironment } from "./billing-environment.server.ts";
-import { canReconcileUpgradeCancellations } from "./billing-durable-policy.ts";
+import { billingControls, canReconcileUpgradeCancellations } from "./billing-durable-policy.ts";
 
 type Contract={id:string;store_id:string;customer_ref:string;provider_id:string;monthly_cents:number};
 type Remote={id:string;customer:string;externalReference:string;value:number;deleted?:boolean};
@@ -27,6 +27,8 @@ export async function processUpgradeCancellation(db:SupabaseClient,contract:Cont
   const environment=asaasEnvironment();
   if(!canReconcileUpgradeCancellations(environment))throw Error("Cancelamento não homologado neste ambiente.");
   await assertBillingEnvironment(db,environment);
+  // Legacy cancellation requires synchronous observations; do not DELETE before fenced reconciliation is proven.
+  if(billingControls().configurationPresent||billingControls().admit)throw Error("Cancelamento em homologação financeira.");
   await cancelVerifiedProvider(contract,asaas,async()=>{
     let offset=0;
     for(let i=0;i<100;i++){
