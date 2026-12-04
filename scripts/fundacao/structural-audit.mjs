@@ -58,7 +58,7 @@ for(const f of files){
   if(ts.isFunctionLike(n)&&n.body){
    const start=line(n),end=ast.getLineAndCharacterOfPosition(n.end).line+1;
    const name=n.name?.getText(ast)|| (ts.isVariableDeclaration(n.parent)?n.parent.name.getText(ast):'<anonymous>');
-   const cc=complexity(n);if(end-start+1>50||cc>15)functions.push({file:f,line:start,name,lines:end-start+1,complexity:cc});
+   const cc=complexity(n);if(end-start+1>50||cc>15)functions.push({file:f,line:start,name,lines:end-start+1,complexity:cc,functionSha256:sha(n.getText(ast))});
   }
   ts.forEachChild(n,visit);
  }visit(ast);
@@ -87,9 +87,9 @@ const report={tree:git('rev-parse','HEAD^{tree}').trim(),files:records,oversized
 const out=process.argv[2]||'eva-structure.json';fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n');
 const reviewPath='docs/fundacao/eva/architecture-reviews.json';
 const reviews=fs.existsSync(reviewPath)?JSON.parse(read(reviewPath)):[];
-const approved=(file,hash,kind)=>reviews.some(r=>r.file===file&&r.sha256===hash&&r.kind===kind&&r.reviewer&&r.reason&&r.ticket&&r.expiresOn>=new Date().toISOString().slice(0,10));
+const approved=(file,hash,kind,finding)=>reviews.some(r=>r.file===file&&r.sha256===hash&&r.kind===kind&&r.reviewer&&r.reason&&r.ticket&&r.evidence&&r.expiresOn>=new Date().toISOString().slice(0,10)&& (kind!=='complexity'||(r.functionSha256===finding.functionSha256&&r.line===finding.line&&r.name===finding.name)));
 const blocked=oversized.filter(r=>!approved(r.file,r.sha256,'size'));
-const complex=report.functions.filter(r=>(r.lines>50||r.complexity>15)&&!approved(r.file,records.find(x=>x.file===r.file)?.sha256,'complexity'));
+const complex=report.functions.filter(r=>(r.lines>50||r.complexity>15)&&!approved(r.file,records.find(x=>x.file===r.file)?.sha256,'complexity',r));
 const summary={tree:report.tree,files:records.length,oversized:oversized.length,unreviewedOversized:blocked.length,longOrComplexFunctions:functions.length,unreviewedFunctionFindings:complex.length,cycles:cycles.length,clonePairs:pairs.size,cssDuplicateGroups:report.cssDuplicateCandidates.length,unreachableCandidates:report.unreachableCandidates.length,routeEffects:routeEffects.length,crossFeatureImports:cross.length,largest:oversized.slice(0,20),complexity:functions.slice(0,20),cycleExamples:cycles.slice(0,10)};
 console.log(JSON.stringify(summary,null,2));
 if(blocked.length||complex.length||cycles.length)process.exitCode=1;
