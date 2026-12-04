@@ -2,7 +2,7 @@ name: EVA - visual integrado quatro resolucoes
 on:
   push:
     branches: [fundacao/eva-security-infrastructure]
-    paths: ['.github/workflows/eva-visual-integrated.yml']
+    paths: ['.github/workflows/eva-visual-integrated.yml', '.github/workflows/eva-integration-preview.yml']
 permissions:
   contents: read
 jobs:
