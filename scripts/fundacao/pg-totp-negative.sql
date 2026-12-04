@@ -91,3 +91,16 @@ DO $$ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
+
+-- Bootstrap must reject stale sessions and cannot recover by creating a second first administrator.
+DO $$ BEGIN
+ IF has_function_privilege('authenticated','public.control_bootstrap_verified(uuid,uuid,bigint,text)','EXECUTE') THEN RAISE EXCEPTION 'browser bootstrap privilege'; END IF;
+END $$;
+SET ROLE service_role;
+DO $$ BEGIN
+ BEGIN
+  PERFORM public.control_bootstrap_verified('10000000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000003',extract(epoch from now())::bigint+3600,'admin@example.test');
+  RAISE EXCEPTION 'revoked bootstrap accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
