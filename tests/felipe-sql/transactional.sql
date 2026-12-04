@@ -152,6 +152,24 @@ BEGIN
  IF (SELECT draft->>'name' FROM public.stores
     WHERE id='20000000-0000-4000-8000-000000000001')<>'EVA A atualizada'
  THEN RAISE EXCEPTION 'Shipping clobbered theme'; END IF;
+ -- Stale tabs must never silently rewrite the new pickup/CEP choice.
+ conflict_seen:=false;
+ BEGIN
+   PERFORM public.save_store_shipping_settings_cas(
+      '20000000-0000-4000-8000-000000000001','74000001',false,'',false);
+ EXCEPTION WHEN others THEN
+   conflict_seen:=position('STORE_CONCURRENT_EDIT' IN SQLERRM)>0;
+ END;
+ IF NOT conflict_seen OR (SELECT draft->'settings'->>'originPostalCode'
+     FROM public.stores WHERE id='20000000-0000-4000-8000-000000000001')<>'74000000'
+ THEN RAISE EXCEPTION 'Shipping CAS accepted stale update'; END IF;
+ -- Shop A cannot lock or edit any of shop B's logistics settings.
+ conflict_seen:=false;
+ BEGIN
+   PERFORM public.save_store_shipping_settings_cas(
+      '20000000-0000-4000-8000-000000000002','74000000',true,'',false);
+ EXCEPTION WHEN others THEN conflict_seen:=true; END;
+ IF NOT conflict_seen THEN RAISE EXCEPTION 'Foreign tenant shipping edit accepted'; END IF;
  conflict_seen:=false;
  BEGIN
   PERFORM public.save_store_theme_patch(
