@@ -41,8 +41,21 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
   </script></body></html>`}));
   await page.goto(base+"/__checkout_test");
   await page.getByLabel("Seu nome").fill("Comprador Teste");
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,
-    "Checkout com rolagem horizontal indevida.");
+  const overflow=await page.evaluate(()=>{
+    const viewport=window.innerWidth;
+    return {documentWidth:document.documentElement.scrollWidth,
+      nodes:[...document.querySelectorAll("body *")].map(el=>{
+        const box=el.getBoundingClientRect();
+        return {tag:el.tagName,cls:String(el.className).slice(0,90),x:Math.round(box.x),
+          right:Math.round(box.right),width:Math.round(box.width)};
+      }).filter(x=>x.right>viewport+1||x.x<-1).slice(0,15)};
+  });
+  if(process.env.UI_SCREENSHOTS){
+    fs.mkdirSync(process.env.UI_SCREENSHOTS,{recursive:true});
+    await page.screenshot({path:path.join(process.env.UI_SCREENSHOTS,method+"-checkout-"+width+".png"),fullPage:true});
+  }
+  if(overflow.documentWidth!==width)console.log("Checkout overflow evidence",width,method,JSON.stringify(overflow));
+  assert.equal(overflow.documentWidth,width,"Checkout com rolagem horizontal indevida.");
   await page.addScriptTag({content:axe.source});
   const violations=await page.evaluate(async()=> (await axe.run(document,{
     runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}
