@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Sourced by pg-integrated.sh only after ALL candidate SQL is installed.
+# Executed as independent shell by pg-integrated.sh after candidate SQL is installed.
 # Backup and restore every schema in the same isolated PG17 container.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" = true && -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}" ]] || exit 2
-[[ "$name" = eva-integrated-pg-* ]] || exit 2
+name="${1:?container}"; work="${2:?temporary workspace}"
+[[ "$name" = eva-integrated-pg-* && -d "$work" ]] || exit 2
+[[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none ]] || exit 2
+[[ "$(docker exec "$name" psql -X -qAt -U postgres -d eva_fixture -c 'select id from eva_isolated.marker')" = synthetic-only ]] || exit 2
 proof="$work/integrated-recovery"; mkdir -m 700 "$proof"
 restored=eva_restore
 run_db(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d "$1" "${@:2}"; }
