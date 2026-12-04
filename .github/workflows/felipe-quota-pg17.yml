@@ -1,0 +1,40 @@
+name: Felipe - disposable integrated product-quota PG17
+on:
+  push:
+    branches: [fundacao/felipe-commerce]
+    paths:
+      - '.github/workflows/felipe-quota-pg17.yml'
+      - 'tests/felipe-sql/quota-trigger.txt'
+permissions:
+  contents: read
+jobs:
+  quota:
+    if: github.ref == 'refs/heads/fundacao/felipe-commerce'
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    env:
+      FELIPE_SHA: ${{ github.sha }}
+      GITHUB_REF: ${{ github.ref }}
+    steps:
+      - name: Checkout exact Eva controller
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 64173a8a6f30bfb11026482b20fb8c2a4f278891
+          fetch-depth: 0
+          path: integrated
+          persist-credentials: false
+      - name: Checkout Felipe owner candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: felipe
+          persist-credentials: false
+      - name: Node 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Detached exact-SHA merge, never push or deploy
+        run: |
+          test "$(git -C felipe rev-parse HEAD)" = "$FELIPE_SHA"
+          bash felipe/scripts/felipe/integrated-merge.sh integrated
+      - name: PG17 17 candidate DDL, quota collision, rollback and retry
+        run: bash integrated/scripts/felipe/pg-quota-integrated.sh integrated
