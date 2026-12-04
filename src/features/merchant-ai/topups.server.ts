@@ -44,6 +44,19 @@ async function findOrCreate(db:SupabaseClient,row:Topup){
  // Ambiguous POST stays claimed. Subsequent calls search by reference only.
  return asaas<PixCharge>("/payments",{method:"POST",body:JSON.stringify({customer:row.customer_ref,billingType:"PIX",value:row.amount_cents/100,dueDate:saoPauloDate(),externalReference:reference(row.id),description:"Recarga de créditos Katálu IA"})});
 }
+/** Resume the exact reserved recarga; never call ai_prepare_topup for a different operation. */
+export async function processReservedTopup(db:SupabaseClient,shop:string,id:string,allowCreation:boolean){
+ const environment=asaasEnvironment();await assertBillingEnvironment(db,environment);
+ const {data,error}=await db.from("ai_topups").select("*").eq("id",id).eq("store_id",shop).eq("provider_environment",environment).single();
+ if(error||!data)throw Error("AI_TOPUP_NOT_FOUND");
+ const row=data as Topup;
+ const payer=await asaas<{id:string;externalReference?:string}>("/customers/"+encodeURIComponent(row.customer_ref));
+ if(payer.id!==row.customer_ref||payer.externalReference!==shop)throw Error("AI_CUSTOMER");
+ const charge=allowCreation?await findOrCreate(db,row):await findExisting(row);
+ if(!charge)return false;
+ await observe(db,row,charge);
+ return true;
+}
 async function loadQr(charge:PixCharge,row:Topup):Promise<PixPayment>{
  verify(charge,row);
  if(!["PENDING","OVERDUE"].includes(charge.status))throw Error("AI_RECONCILE");
@@ -55,6 +68,7 @@ export async function topupStart(db:SupabaseClient,shop:string,actor:string,cent
  const env=asaasEnvironment();await assertBillingEnvironment(db,env);
  const {data,error}=await db.rpc("ai_prepare_topup",{shop,actor,cents,environment:env});if(error)throw error;
  const row=data as Topup;
+ if(row.amount_cents!==cents)throw Error("AI_RECONCILE");
  const customer=await asaas<{id:string;externalReference?:string}>("/customers/"+encodeURIComponent(row.customer_ref));
  if(customer.id!==row.customer_ref||customer.externalReference!==shop)throw Error("AI_CUSTOMER");
  const charge=await findOrCreate(db,row);

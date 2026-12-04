@@ -86,6 +86,11 @@ returns boolean language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text) to service_role;
+-- No service-role direct writing of commercial economic projections.
+-- The fenced SECURITY DEFINER owns the transaction and invokes these triggers.
+revoke insert,update,delete on commercial_private.coverage,commercial_private.financial_observations,
+ commercial_private.contract_bindings from service_role;
+revoke execute on function commercial_private.bind_verified_contract(uuid,bigint) from service_role;
 create function public.billing_commercial_release_marker() returns text
 language sql stable security invoker set search_path='' as $$
  select case when to_regclass('commercial_private.coverage') is not null
@@ -93,11 +98,13 @@ language sql stable security invoker set search_path='' as $$
    and to_regclass('commercial_private.contract_bindings') is not null
    and to_regprocedure('commercial_private.bind_verified_contract(uuid,bigint)') is not null
    and to_regprocedure('commercial_private.project_verified_charge(bigint,date,date)') is null
+   and to_regprocedure('public.billing_quote_target(uuid,uuid,text,uuid,uuid,boolean)') is not null
+   and to_regprocedure('public.billing_quote_evidence(uuid,uuid,text,uuid,uuid)') is not null
    and exists(select 1 from pg_attribute where attrelid='commercial_private.financial_observations'::regclass and attname='source_job_id' and attnotnull and not attisdropped)
    and to_regprocedure('public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text)') is not null
    and exists(select 1 from pg_trigger where tgrelid='billing_private.observations'::regclass
       and tgname='roberto_project_commercial_observation' and tgenabled in ('O','A'))
- then 'roberto-adao-atomic-v2' else 'incomplete' end
+ then 'roberto-adao-atomic-v3' else 'incomplete' end
 $$;
 revoke all on function public.billing_commercial_release_marker() from public,anon,authenticated;
 grant execute on function public.billing_commercial_release_marker() to service_role;
