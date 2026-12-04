@@ -58,6 +58,9 @@ while IFS= read -r proposal; do
     { echo "INTEGRATED_DDL_FAIL $proposal";tail -12 "$work/install.log";exit 1; }
 done < "$work/proposals"
 echo "All 17 integrated candidate SQL files compiled in PG17"
+# Verify direct API permissions: the alternative Adão entry must not reserve twice.
+db < "$root/tests/felipe-sql/canonical-admission.sql"
+echo 'Canonical merchant writer and closed commercial API permissions: PASS'
 db < "$root/scripts/fundacao/pg-fixture.sql"
 db < "$root/tests/felipe-sql/integrated-quota-fixture.sql"
 shop=20000000-0000-4000-8000-000000000001
