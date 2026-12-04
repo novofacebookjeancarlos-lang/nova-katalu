@@ -26,7 +26,7 @@ db eva_fixture -c 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public G
 db eva_fixture -c "select pg_get_userbyid(defaclrole),defaclacl::text from pg_default_acl where defaclnamespace='public'::regnamespace and defaclobjtype='r'"
 
 db eva_fixture -At -c 'SELECT id FROM eva_isolated.marker' | grep -qx synthetic-only
-node "$harness/ledger.mjs" "$target" "$harness/../../docs/fundacao/eva/canonical-ledger.json" order > "$work/order"
+node "$harness/ledger.mjs" "$target" "$harness/../../docs/fundacao/eva/canonical-ledger.json" baseline-order > "$work/order"
 while IFS= read -r f; do
   echo "Apply candidate $f"
   db eva_fixture --single-transaction --file=- < "$target/supabase/migrations/$f" > "$work/last" 2>&1 || { echo "DDL failure: $f"; sed -n '/^ERROR:/p' "$work/last" | cut -c1-200; exit 1; }

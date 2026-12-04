@@ -21,7 +21,7 @@ for(const a of m.agents){
  assert.match(a.sha,/^[0-9a-f]{40}$/);
  assert.match(a.tree,/^[0-9a-f]{40}$/);
  assert.equal(git('rev-parse',a.sha+'^{tree}'),a.tree);
- execFileSync('git',['merge-base','--is-ancestor',a.sha,a.owner==='eva'?'HEAD':'refs/remotes/origin/'+a.branch]);
+ execFileSync('git',['merge-base','--is-ancestor',a.sha,'HEAD']);
 }
 execFileSync('git',['merge-base','--is-ancestor',m.controllerParent,'HEAD']);
 for(const p of [...m.proposals,m.phase2]){

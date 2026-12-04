@@ -21,7 +21,7 @@ db -At -c "select current_setting('server_version_num')::int between 170000 and 
 db < scripts/fundacao/pg-bootstrap.sql
 db -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role"
 db -At -c 'select id from eva_isolated.marker' | grep -qx synthetic-only
-node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json order > "$work/history"
+node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json baseline-order > "$work/history"
 while IFS= read -r file; do
  db --single-transaction --file=- < "supabase/migrations/$file" > "$work/log" 2>&1 || { echo "BASELINE_FAIL $file"; grep -E 'ERROR:|psql:.*:[0-9]+:' "$work/log" | cut -c1-240; exit 1; }
 done < "$work/history"
@@ -78,6 +78,7 @@ media_fail=0
 if [ "$journey_fail" = 0 ]; then
  if db < scripts/fundacao/pg-m09-media-public.sql; then echo "M09 public media parity PASS"; else media_fail=1; echo "M09 public media parity FAIL"; fi
 else media_fail=1; echo "M09 public media parity BLOCKED by journey"; fi
+db -At -F '|' < scripts/fundacao/m09-installed-schema.sql > "${RUNNER_TEMP:?}/eva-m09-schema.tsv"
 recovery_fail=0
 if bash scripts/fundacao/pg-integrated-recovery.sh "$name" "$work"; then echo 'Full candidate recovery PASS'; else recovery_fail=1; echo 'Full candidate recovery FAIL'; fi
 [ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ] && [ "$journey_fail" = 0 ] && [ "$compat_fail" = 0 ] && [ "$privileged_fail" = 0 ] && [ "$media_fail" = 0 ]

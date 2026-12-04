@@ -225,5 +225,7 @@
         18
       ]
     }
-  ]
+  ],
+  "location": "supabase/migrations",
+  "materializedFromTree": "fcc2dce279598ac91e9fdb3bcaf93f5d4b655fc6"
 }

@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-const root='docs/fundacao/eva/release-m09-migrations';
+const root='supabase/migrations';
+const manifestRoot='docs/fundacao/eva/release-m09-migrations';
 const m=JSON.parse(fs.readFileSync('scripts/fundacao/release-candidate.json','utf8'));
-const pack=JSON.parse(fs.readFileSync(root+'/manifest.json','utf8'));
+const pack=JSON.parse(fs.readFileSync(manifestRoot+'/manifest.json','utf8'));
 const expected=[...m.proposals,{...m.phase2,id:19}];
 assert.equal(pack.status,'CANDIDATE_ONLY_NOT_AUTHORIZED_FOR_PRODUCTION');
 assert.equal(pack.entries.length,19);
-const versions=new Set(fs.readdirSync('supabase/migrations').map(f=>f.split('_')[0]));
+const versions=new Set(fs.readdirSync(root).filter(f=>!/^\d{14}_m09_/.test(f)).map(f=>f.split('_')[0]));
 const ids=new Set();
 for(const [i,p] of pack.entries.entries()){
  const e=expected[i];
@@ -23,4 +24,6 @@ for(const [i,p] of pack.entries.entries()){
  if(process.argv[2]==='install-order'&&p.id!==19)console.log(root+'/'+p.file+' '+p.blob);
  if(process.argv[2]==='phase2'&&p.id===19)console.log(root+'/'+p.file);
 }
-assert.deepEqual(fs.readdirSync(root).filter(x=>x.endsWith('.sql')).sort(),pack.entries.map(x=>x.file).sort());
+assert.deepEqual(fs.readdirSync(root).filter(x=>/^\d{14}_m09_.*\.sql$/.test(x)).sort(),pack.entries.map(x=>x.file).sort());
+
+assert.equal(fs.readdirSync(manifestRoot).filter(x=>x.endsWith('.sql')).length,0,'staged SQL copies must not survive');

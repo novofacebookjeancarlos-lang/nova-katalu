@@ -32,5 +32,6 @@ for(const v of legacy){
 }
 for(const [v,files] of historicDuplicates)if(!files.every(f=>expected.has(f))||!legacy.includes(v))bad.push('canonical legacy collision changed '+v);
 if(bad.length){console.error(bad.join('\n'));process.exit(1);}
-if(mode==='order')console.log([...baseline.map(x=>x.file),...names.filter(x=>!expected.has(x))].join('\n'));
+if(mode==='baseline-order')console.log(baseline.map(x=>x.file).join('\n'));
+else if(mode==='order')console.log([...baseline.map(x=>x.file),...names.filter(x=>!expected.has(x))].join('\n'));
 else {console.log(JSON.stringify({historical:baseline.length,new:names.length-baseline.length,legacyDuplicateVersions:legacy,status:'canonical replay validated; legacy aliases grandfathered by exact blob; raw Supabase CLI replay remains prohibited',nextVersionAfter:ceiling}));}

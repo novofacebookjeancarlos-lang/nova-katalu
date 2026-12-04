@@ -1,6 +1,7 @@
 name: EVA - ensaio de integracao efemero
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [fundacao/eva-security-infrastructure]
     paths: ['.github/workflows/eva-integration-preview.yml']
@@ -8,7 +9,7 @@ permissions:
   contents: read
 jobs:
   preview:
-    if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
+    if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -16,7 +17,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Combine exact commits only in detached runner
+      - name: Verify exact materialized candidate without modifying the tree
         id: merge
         run: bash scripts/fundacao/integration-preview.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -130,6 +131,7 @@ jobs:
           name: eva-m09-proof-${{ github.sha }}
           path: |
             ${{ runner.temp }}/eva-candidate-proof.json
+            ${{ runner.temp }}/eva-m09-schema.tsv
             eva-visual/
           if-no-files-found: error
           retention-days: 7

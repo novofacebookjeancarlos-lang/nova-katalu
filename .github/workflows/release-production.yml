@@ -20,29 +20,7 @@ concurrency:
 jobs:
   homologar:
     if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - run: npm ci --ignore-scripts --no-fund
-      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
-      - run: bash scripts/fundacao/offline-node.sh . node scripts/fundacao/structural-audit.mjs eva-structure.json
-      - run: bash scripts/fundacao/offline-node.sh . npm run check
-      - run: bash scripts/fundacao/offline-node.sh . npm test
-      - run: bash scripts/fundacao/offline-node.sh . npm run build
-      - run: node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json
-      - run: bash scripts/fundacao/pg-integrated.sh
-      - run: npm audit --audit-level=high
-      - run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
-      - run: pipx install semgrep==1.188.0
-      - run: bash scripts/fundacao/semgrep.sh .
+    uses: ./.github/workflows/eva-integration-preview.yml
   publicar:
     needs: homologar
     if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
@@ -128,6 +106,15 @@ jobs:
       - name: Registrar fingerprint do artefato
         run: node scripts/fundacao/build-manifest.mjs artifact
       - run: node scripts/check-client-secrets.mjs
+      - name: Recover homologated schema evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: eva-m09-proof-${{ github.sha }}
+          path: release-proof
+      - name: Verify installed M09 schema (metadata only, read-only connection)
+        env:
+          NOVA_KATALU_SCHEMA_READONLY_DSN: ${{ secrets.NOVA_KATALU_SCHEMA_READONLY_DSN }}
+        run: node scripts/fundacao/verify-installed-m09.mjs release-proof
       - name: Conferir migrações pagas no Supabase antes de implantar
         shell: bash
         run: |

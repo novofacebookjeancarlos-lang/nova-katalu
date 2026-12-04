@@ -87,6 +87,7 @@ async function ready() {
           return route.fulfill({ json: paid });
         }
         if (key === "commerce_connection_status") {
+          assert.equal(route.request().postDataJSON().shop,fixtures.stores[0].id);
           return route.fulfill({ json: fixtures.commerce_connection_status??[] });
         }
         if (key === "choose_store_sales_mode") {
@@ -474,21 +475,36 @@ async function ready() {
       const shopGroup=nav.getByRole("button",{name:"Loja virtual",exact:true});
       if(await shopGroup.getAttribute("aria-expanded")==="false")await shopGroup.click();
       await nav.getByRole("link",{name:"Mercado Pago e Melhor Envio",exact:true}).click();
-      await page.getByRole("heading", { name: "Contas conectadas" }).waitFor();
+      await page.waitForURL(url=>url.searchParams.get("secao")==="loja-integracoes");
+      const connections=page.getByRole("region",{name:"Integrações",exact:true});
+      await connections.waitFor();
+      await connections.getByText("Status atualizado",{exact:true}).waitFor();
+      assert.equal(await connections.getByRole("heading",{name:"Mercado Pago",exact:true}).count(),1);
+      assert.equal(await connections.getByRole("heading",{name:"Melhor Envio",exact:true}).count(),1);
+      assert.equal(await connections.getByText("Não conectada",{exact:true}).count(),2);
       await page.getByRole("button",{name:"Conectar",exact:true}).first().waitFor();
       assert.equal(await page.getByRole("button", { name: "Conectar", exact: true }).count(), 2);
       assert.equal(await page.getByRole("heading", { name: "Aparência", exact: true }).isVisible(), false);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/integracoes-${width}.png`, fullPage: true});
       fixtures.commerce_connection_status=[{provider:"mercadopago",connected_at:"2026-12-02T12:00:00Z",expires_at:"2099-01-01T12:00:00Z"}];
       await page.route("**/api/integrations/start",route=>{
+        assert.equal(route.request().method(),"POST");
+        assert.equal(route.request().headers().authorization,"Bearer test-token");
         assert.deepEqual(route.request().postDataJSON(),{provider:"mercadopago",storeId:"demo-shop",action:"check"});
         return route.fulfill({json:{connected:true,environment:"sandbox",checkedAt:"2026-12-03T12:00:00Z"}});
       });
       await page.reload();
-      await page.getByRole("button",{name:"Testar conexão",exact:true}).click();
-      await page.getByText("Conexão verificada · Teste",{exact:true}).waitFor();
+      const mp=connections.locator("article").filter({has:page.getByRole("heading",{name:"Mercado Pago",exact:true})});
+      await connections.getByText("Status atualizado",{exact:true}).waitFor();
+      await mp.getByText("Conta conectada",{exact:true}).waitFor();
+      await mp.getByRole("button",{name:"Testar conexão",exact:true}).click();
+      await mp.getByText("Acesso verificado · Ambiente de teste",{exact:true}).waitFor();
+      assert.equal(await connections.getByText("Não conectada",{exact:true}).count(),1);
       await page.unroute("**/api/integrations/start");
       fixtures.commerce_connection_status=[];
+      await page.reload();
+      await connections.getByText("Status atualizado",{exact:true}).waitFor();
+      assert.equal(await connections.getByRole("button",{name:"Conectar",exact:true}).count(),2);
       await page.goto(base+"/painel?secao=marketing");
       await page.getByRole("heading",{name:"Campanhas e cupons",exact:true}).waitFor();
       await page.getByRole("button",{name:"Novo cupom",exact:true}).click();
