@@ -28,6 +28,7 @@ CREATE TABLE public.storefront_mp_inbox (
  received_at timestamptz NOT NULL DEFAULT now(),
  next_attempt_at timestamptz NOT NULL DEFAULT now(),
  lease_until timestamptz,
+ lease_token uuid,
  last_reason text,
  UNIQUE(environment, merchant_id, delivery_hash)
 );
@@ -147,12 +148,13 @@ BEGIN
    FOR UPDATE SKIP LOCKED LIMIT p_limit
  ) UPDATE public.storefront_mp_inbox n
  SET state='processing',attempts=n.attempts+1,lease_until=now()+interval '90 seconds',
+     lease_token=gen_random_uuid(),
      last_reason=NULL
  FROM selected WHERE n.id=selected.id RETURNING n.*;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.storefront_mp_finish(
- p_id bigint,p_state text,p_reason text DEFAULT NULL
+ p_id bigint,p_token uuid,p_state text,p_reason text DEFAULT NULL
 ) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
 DECLARE changed bigint;
 BEGIN
@@ -160,13 +162,13 @@ BEGIN
    RAISE EXCEPTION 'Estado inválido';
  END IF;
  UPDATE public.storefront_mp_inbox SET state=p_state,
-    lease_until=NULL,
+    lease_until=NULL,lease_token=NULL,
     next_attempt_at=CASE WHEN p_state='retry'
       THEN now()+(LEAST(3600,CAST(POWER(2,LEAST(attempts,10)) AS integer))||' seconds')::interval
       WHEN p_state='waiting_authorization' THEN now()+interval '6 hours'
       ELSE next_attempt_at END,
     last_reason=left(coalesce(p_reason,''),120)
- WHERE id=p_id AND state='processing';
+ WHERE id=p_id AND state='processing' AND lease_token=p_token;
  GET DIAGNOSTICS changed=ROW_COUNT;
  RETURN changed=1;
 END $$;
@@ -233,11 +235,11 @@ END $$;
 -- These functions and tables are private even if the public schema is exposed.
 REVOKE ALL ON FUNCTION public.storefront_mp_enqueue(text,text,text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.storefront_mp_claim(integer) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.storefront_mp_finish(bigint,text,text) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.storefront_mp_finish(bigint,uuid,text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.storefront_mp_apply_verified(text,text,text,uuid,uuid,integer,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_enqueue(text,text,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_claim(integer) TO service_role;
-GRANT EXECUTE ON FUNCTION public.storefront_mp_finish(bigint,text,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_finish(bigint,uuid,text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_apply_verified(text,text,text,uuid,uuid,integer,text,text) TO service_role;
 
 -- Must atomically bind provider-verified payment to ONE order, even if its
