@@ -10,7 +10,7 @@ import {verifyPaymentProof,type AttemptEvidence,type MerchantOrderEvidence,
 import {verifiedRefundFacts,RefundEvidenceError} from "./refund-facts";
 
 type InboxRow={
-  id:number;lease_token:string;environment:"sandbox"|"production";
+  id:string|number;lease_token:string;environment:"sandbox"|"production";
   merchant_id:string;payment_id:string;attempts:number;
 };
 type Connection={store_id:string;provider_user_id:string};
@@ -85,7 +85,7 @@ async function evidenceForPayment(db:SupabaseClient,row:InboxRow,
   }
   return {merchantOrder,uniqueRecovery};
 }
-async function processOne(db:SupabaseClient,row:InboxRow):Promise<"done"|"retry">{
+async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pending">{
   const connection=await activeProviderConnection(db,row.merchant_id,row.environment);
   let payment:MercadoPagoPayment;
   try{payment=await readMerchantPayment(connection.store_id,row.payment_id);}
@@ -197,31 +197,59 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"done"|"retry"
   if(applied==="lease_lost")issue("retry","lease_lost");
   // Atomic SQL apply closes the lease on durable financial states.
   // Pending observations remain queued for another provider GET.
-  return outcome==="pending"?"retry":"done";
+  return outcome==="pending"?"pending":"applied";
 }
+/** Claim only one job per worker, immediately before provider IO. */
 export async function reconcileMerchantPaymentNotifications(
   db:SupabaseClient,limit=10,
-):Promise<{claimed:number;done:number;retry:number;quarantined:number;waitingAuthorization:number}>{
-  const count=Math.max(1,Math.min(25,Math.floor(limit)));
-  const {data,error}=await db.rpc("storefront_mp_claim",{p_limit:count});
-  if(error||!Array.isArray(data))throw new Error("Não foi possível reservar o lote de conciliação.");
-  const result={claimed:data.length,done:0,retry:0,quarantined:0,waitingAuthorization:0};
-  for(const row of data as InboxRow[]){
-    let state:"done"|"retry"|"quarantined"|"waiting_authorization"="retry";
-    let reason:string|undefined;
-    try{state=await processOne(db,row);}
-    catch(error){
-      if(error instanceof CommerceReconcileIssue){state=error.disposition;reason=error.reason;}
-      else{state="retry";reason="unexpected_error";}
+):Promise<{claimed:number;done:number;retry:number;quarantined:number;waitingAuthorization:number;leaseLost:number;failed:number}>{
+  const maxJobs=Math.max(1,Math.min(20,Math.floor(limit)));
+  const result={claimed:0,done:0,retry:0,quarantined:0,waitingAuthorization:0,leaseLost:0,failed:0};
+  const deadline=Date.now()+45_000;
+  let tickets=0;
+  const worker=async()=>{
+    while(tickets<maxJobs&&Date.now()<deadline){
+      tickets++;
+      let rows:InboxRow[];
+      try{
+        const {data,error}=await db.rpc("storefront_mp_claim",{p_limit:1});
+        if(error||!Array.isArray(data))throw new Error("MP_CLAIM_UNAVAILABLE");
+        if(!data.length)return;
+        rows=data as InboxRow[];
+      }catch{result.failed++;return;}
+      const row=rows[0];
+      if(!row||typeof row.lease_token!=="string"||
+         !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(row.lease_token)||
+         !/^[1-9][0-9]*$/.test(String(row.id))){
+        result.failed++;return;
+      }
+      result.claimed++;
+      let state:"retry"|"quarantined"|"waiting_authorization"="retry";
+      let reason="unexpected_error";
+      try{
+        const outcome=await processOne(db,row);
+        if(outcome==="pending")result.retry++; // fenced SQL requeued it
+        else result.done++;                    // fenced SQL settled AND completed it
+        continue;
+      }catch(error){
+        if(error instanceof CommerceReconcileIssue){
+          state=error.disposition;reason=error.reason;
+        }
+      }
+      try{
+        const {data:saved,error}=await db.rpc("storefront_mp_finish",{
+          p_id:row.id,p_token:row.lease_token,p_state:state,p_reason:reason,
+        });
+        if(error||saved!==true){
+          result.leaseLost++; // expired/changed lease: never fabricate completion
+          continue;
+        }
+        if(state==="waiting_authorization")result.waitingAuthorization++;
+        else if(state==="quarantined")result.quarantined++;
+        else result.retry++;
+      }catch{result.failed++;} // continue independent jobs
     }
-    const {data:saved,error:finishError}=await db.rpc("storefront_mp_finish",{
-      p_id:row.id,p_token:row.lease_token,p_state:state,p_reason:reason??null,
-    });
-    if(finishError||saved!==true)throw new Error("Não foi possível persistir o resultado da conciliação.");
-    if(state==="waiting_authorization")result.waitingAuthorization++;
-    else if(state==="quarantined")result.quarantined++;
-    else if(state==="retry")result.retry++;
-    else result.done++;
-  }
+  };
+  await Promise.all([worker(),worker()]);
   return result;
 }
