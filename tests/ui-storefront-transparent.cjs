@@ -27,8 +27,16 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    polls++;assert.ok(await req.headerValue("x-checkout-key"));console.log(width,method,"poll",polls,"created",created);
    return route.fulfill({json:{orderId:"a1100000-0000-4000-8000-000000000001",totalCents:100,method,status:created?"paid":"preparing"}});
   });
-  await page.goto(base);
-  await page.evaluate(async()=>{const mod=await import("/tests/fixtures/storefront-checkout-harness.tsx");mod.mountCheckoutHarness();});
+  // Serve a standalone document; do not replace the body of the SSR application.
+  await page.route(base+"/__checkout_test",route=>route.fulfill({contentType:"text/html",body:`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><script type="module">
+    import RefreshRuntime from "/@react-refresh";
+    RefreshRuntime.injectIntoGlobalHook(window);
+    window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;
+    window.__vite_plugin_react_preamble_installed__=true;
+    const mod=await import("/tests/fixtures/storefront-checkout-harness.tsx");
+    mod.mountCheckoutHarness();
+  </script></body></html>`}));
+  await page.goto(base+"/__checkout_test");
   await page.getByLabel("Seu nome").fill("Comprador Teste");
   await page.getByLabel("E-mail para acompanhar seu pedido").fill("buyer@example.test");
   await page.getByLabel("Telefone do comprador").fill("11999999999");
