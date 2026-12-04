@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import { trackAsaasRetry } from "../features/platform-subscription/reconciliation-tracking.server";
 import { observeOperation } from "../features/control/operation-outcomes.server";
 import {handleAITopup} from "../features/merchant-ai/topups.server";
@@ -13,8 +14,10 @@ export const Route = createFileRoute("/api/billing/webhook")({
     let paymentId: string | undefined;
     const observedAt = new Date().toISOString();
     try {
-      const body = await request.json();
-      if (typeof body?.id !== "string" || typeof body.event !== "string") return new Response(null, { status: 400 });
+      let body: {id?:unknown;event?:unknown;payment?:{id?:unknown}} | null;
+      try { body=await readBoundedJson(request) as typeof body; }
+      catch(error){ return new Response(null,{status:error instanceof RequestBodyTooLarge?413:400}); }
+      if (typeof body?.id !== "string" || body.id.length>150 || typeof body.event !== "string") return new Response(null, { status: 400 });
       if (!body.event.startsWith("PAYMENT_")) return new Response(null, { status: 204 });
       const id = body.payment?.id;
       if (typeof id !== "string" || !/^pay_[a-zA-Z0-9_]{1,145}$/.test(id)) return new Response(null, { status: 400 });

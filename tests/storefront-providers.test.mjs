@@ -38,8 +38,12 @@ test("Mercado Pago: token de outra loja, total e sandbox/produção divergentes 
   assert.equal(confirmMerchantPayment(payment,order,"123","sandbox"),11800);
   assert.throws(()=>confirmMerchantPayment({...payment,collector_id:"999"},order,"123","sandbox"),/não pertence/);
   assert.throws(()=>confirmMerchantPayment({...payment,transaction_amount:117.99},order,"123","sandbox"),/diferente/);
+  assert.throws(()=>confirmMerchantPayment({...payment,transaction_amount:118.001},order,"123","sandbox"),/inválido/);
   assert.throws(()=>confirmMerchantPayment({...payment,external_reference:"outro"},order,"123","sandbox"),/não pertence/);
   assert.throws(()=>confirmMerchantPayment({...payment,live_mode:true},order,"123","sandbox"),/não pertence/);
+  assert.throws(()=>confirmMerchantPayment({...payment,live_mode:"true"},order,"123","production"),/não pertence/);
+  assert.equal(confirmMerchantPayment({...payment,live_mode:undefined},order,"123","sandbox"),11800);
+  assert.equal(confirmMerchantPayment({...payment,live_mode:true},order,"123","production"),11800);
   assert.throws(()=>confirmMerchantPayment({...payment,currency_id:"USD"},order,"123","sandbox"),/não pertence/);
   assert.equal(mpMode({}),"sandbox");
   assert.throws(()=>mpMode({MP_MODE:"production"}),/não homologada/);

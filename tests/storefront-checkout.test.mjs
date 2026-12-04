@@ -76,12 +76,27 @@ test("loja virtual: preço e frete confirmados pelo servidor, pedido idempotente
       [shop,id]),/divergente/);
     const settle=async (event,outcome)=> db.query(
       "select record_storefront_payment($1,$2,'mp_test',11200,$3,$4) as status",[shop,id,outcome,event]);
+    await db.query("select record_storefront_payment($1,$2,'mp_pending',11200,'pending','event_pending_before_paid')",[shop,id]);
+    await db.query("select record_storefront_payment($1,$2,'mp_rejected',11200,'failed','event_rejected_before_paid')",[shop,id]);
+    assert.equal((await db.query("select payment_reference from orders where id=$1",[id])).rows[0].payment_reference,null);
     assert.equal((await settle("event_paid_01","paid")).rows[0].status,"paid");
     assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,1);
     assert.equal((await settle("event_paid_01","paid")).rows[0].status,"paid");
     assert.equal((await settle("event_late_02","failed")).rows[0].status,"paid");
+    const parallelOrder=(await db.query(`insert into orders(store_id,request_id,channel,status,buyer,total_cents,items)
+      select store_id,$2,'online','pending',buyer,total_cents,items from orders where id=$1 returning id`,[id,nextRequest])).rows[0].id;
+    await assert.rejects(db.query(
+      "select record_storefront_payment($1,$2,'mp_test',11200,'paid','event_duplicate_payment')",[shop,parallelOrder]),
+      /orders_settled_payment_reference_key/);
+    assert.equal((await db.query("select payment_status from orders where id=$1",[parallelOrder])).rows[0].payment_status,"pending");
+
     assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,1);
 
+    assert.equal((await settle("event_chargeback","disputed")).rows[0].status,"disputed");
+    assert.deepEqual((await db.query("select payment_status,fulfillment_status from orders where id=$1",[id])).rows[0],
+      {payment_status:"disputed",fulfillment_status:"blocked"});
+    assert.equal((await db.query("select stock from variants where id=$1",[variant])).rows[0].stock,1);
+    assert.equal((await settle("event_delayed_approval","paid")).rows[0].status,"disputed");
     // Estorno idempotente restaura saldo.
     assert.equal((await settle("event_refund_03","refunded")).rows[0].status,"refunded");
     assert.equal((await settle("event_refund_03","refunded")).rows[0].status,"refunded");
@@ -162,6 +177,14 @@ test("cupom: desconto real, repetição sem uso duplo, limite e bloqueio de aces
     const order=(await db.query("select total_cents,discount_cents,coupon_code from orders where id=$1",[id])).rows[0];
     assert.equal(Number(order.total_cents),10200);assert.equal(order.discount_cents,1000);assert.equal(order.coupon_code,"TESTE10");
     await assert.rejects(db.query("select storefront_coupon_discount($1,'TESTE10',10000)",[shop]),/Limite/);
+    const alternateRequest="50000000-0000-4000-8000-000000000094";
+    const alternateQuote="60000000-0000-4000-8000-000000000094";
+    await db.query(`insert into storefront_shipping_quotes(id,store_id,request_key,destination_cep,basket,product_total_cents,service_id,service_name,kind,shipping_cents,expires_at,coupon_code,discount_cents)
+      select $1,store_id,$2,destination_cep,basket,product_total_cents,service_id,service_name,kind,shipping_cents,expires_at,coupon_code,discount_cents
+      from storefront_shipping_quotes where id=$3`,[alternateQuote,alternateRequest,quote]);
+    await assert.rejects(db.query("select start_storefront_checkout_coupon($1,$2,'Pessoa Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb,'TESTE10')",
+      [shop,alternateRequest,basket,alternateQuote]),/Limite/);
+
     await db.exec("set role anon");await assert.rejects(checkout(),/permission denied/i);await db.exec("reset role");
     assert.equal((await db.query("select record_storefront_payment($1,$2,'mp_test',10200,'paid','event_coupon_paid') as status",[shop,id])).rows[0].status,"paid");
   }finally{await db.close();}

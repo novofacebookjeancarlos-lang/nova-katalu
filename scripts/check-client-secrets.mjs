@@ -11,6 +11,11 @@ const rules = {
 async function inspect(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
+    if (/^(?:\.env(?:\..*)?|\.git(?:modules|config)?|\.npmrc|\.dev\.vars(?:\..*)?)$/i.test(entry.name) || entry.isSymbolicLink()) {
+      console.error(`Arquivo ou link privado no build público: ${path}`);
+      process.exitCode = 1;
+      continue;
+    }
     if (entry.isDirectory()) await inspect(path);
     else if (/\.(?:m?js|map|html|css|json)$/.test(entry.name)) {
       const content = await readFile(path, "utf8");

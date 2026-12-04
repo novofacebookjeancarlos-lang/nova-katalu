@@ -27,7 +27,7 @@ test("pagamento desconhecido nunca é marcado como aprovado", () => {
   assert.equal(mapMercadoPagoPaymentStatus("approved"),"paid");
   assert.equal(mapMercadoPagoPaymentStatus("refunded"),"refunded");
   assert.equal(mapMercadoPagoPaymentStatus("rejected"),"failed");
-  assert.equal(mapMercadoPagoPaymentStatus("charged_back"),"pending");
+  assert.equal(mapMercadoPagoPaymentStatus("charged_back"),"disputed");
   assert.equal(mapMercadoPagoPaymentStatus(undefined),"pending");
 });
 test("validação de centavos e URLs externas", () => {
