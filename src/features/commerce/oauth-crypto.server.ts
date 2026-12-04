@@ -34,3 +34,19 @@ export function unseal(payload: string, storeId: string, provider: CommerceProvi
   cipher.setAuthTag(tag);
   return Buffer.concat([cipher.update(value), cipher.final()]).toString("utf8");
 }
+
+/** Web Crypto uses the same stored AES-GCM envelope, with the tag after the ciphertext. */
+export async function unsealBling(payload: string, storeId: string): Promise<string> {
+  const parts = payload.split(".");
+  if (parts.length !== 3) throw new Error("Credencial inválida.");
+  const [iv, tag, value] = parts.map(part => Buffer.from(part, "base64url"));
+  if (iv.length !== 12 || tag.length !== 16) throw new Error("Credencial inválida.");
+  const encryptionKey = await crypto.subtle.importKey("raw", Uint8Array.from(key()), "AES-GCM", false, ["decrypt"]);
+  const decrypted = await crypto.subtle.decrypt({
+    name: "AES-GCM",
+    iv: Uint8Array.from(iv),
+    additionalData: new TextEncoder().encode(`${storeId}:bling`),
+    tagLength: 128,
+  }, encryptionKey, Uint8Array.from(Buffer.concat([value, tag])));
+  return new TextDecoder("utf-8", { fatal: true }).decode(decrypted);
+}
