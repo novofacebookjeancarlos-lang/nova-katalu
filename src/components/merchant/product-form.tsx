@@ -23,6 +23,19 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number][0];
 
+type ProductDraftViolation = {section: Section; message: string};
+
+/** Pure validation; navigation and focus stay in the editor, and no RPC is issued on failure. */
+function productDraftViolation(form: FormData, photoCount: number, photoLimit: number, needsOptions: boolean, optionCount: number): ProductDraftViolation | null {
+  if (photoCount > photoLimit)
+    return {section:"photos",message:`Seu plano permite ${photoLimit} fotos por produto, incluindo variações. Remova fotos ou aumente o limite.`};
+  if (needsOptions && optionCount === 0)
+    return {section:"stock",message:"Gere ao menos uma variação ou desative as opções na seção Informações."};
+  if (form.get("promotion") !== "" && Number(form.get("promotion")) >= Number(form.get("price")))
+    return {section:"prices",message:"O preço promocional deve ser menor que o preço normal."};
+  return null;
+}
+
 export function ProductForm({ db, shop, categories, product, copying, close, onSaved, onboarding, photoLimit }: {
   db: SupabaseClient; shop: string; categories: Category[]; product?: MerchantProduct; copying?: boolean;
   photoLimit: number; onboarding?: boolean; close: () => void; onSaved: () => Promise<void>;
@@ -76,16 +89,11 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       }
       return;
     }
-    if(photoCount>photoLimit){navigateSection("photos");setError(`Seu plano permite ${photoLimit} fotos por produto, incluindo variações. Remova fotos ou aumente o limite.`);return;}
     const form = new FormData(event.currentTarget);
-    if (withOptions && !options.length) {
-      navigateSection("stock");
-      setError("Gere ao menos uma variação ou desative as opções na seção Informações.");
-      return;
-    }
-    if (form.get("promotion") !== "" && Number(form.get("promotion")) >= Number(form.get("price"))) {
-      navigateSection("prices");
-      setError("O preço promocional deve ser menor que o preço normal.");
+    const violation = productDraftViolation(form, photoCount, photoLimit, withOptions, options.length);
+    if (violation) {
+      navigateSection(violation.section);
+      setError(violation.message);
       return;
     }
     setBusy(true);
