@@ -1,1 +1,1 @@
-M08 PostgreSQL 17: replace obsolete test reference with real commercial_save_catalog_product_atomic ACL; rerun merged quota, stock and rollback.
+M09 full 18 candidate SQL PG17 + Adão 15 first-cycle paid authorization, latest Roberto 9b729 and Adão 4bc1. Three writer race and no double registration, synthetic quota only separately identified.
