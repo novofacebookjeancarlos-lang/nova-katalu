@@ -13,8 +13,10 @@ async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
  if(error||!data.user)return false;
  const sessionId=verifiedTokenSessionId(token,data.user.id);
  if(!sessionId)return false;
- const checked=await db.rpc("storefront_verify_owner_session",{p_store:shop,p_user:data.user.id,p_session:sessionId});
- return !checked.error&&checked.data===true;
+ const merchantDb=publicDb(token);
+ if(!merchantDb)return false;
+ const [checked,ownership]=await Promise.all([db.rpc("storefront_verify_owner_session",{p_store:shop,p_user:data.user.id,p_session:sessionId}),merchantDb.rpc("owns_store",{store:shop})]);
+ return !checked.error&&checked.data===true&&!ownership.error&&ownership.data===true;
 }
 
 

@@ -183,3 +183,5 @@ jobs:
 # M09: test actual revision-CAS fixture and current onboarding plan selection.
 
 # M09: private media requires the existing live owner-session authority.
+
+# M09: assert real zero-stock defaults and preserve both existing owner/session guards; verify deleted session in PG17.

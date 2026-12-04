@@ -365,18 +365,18 @@ async function ready() {
       await page.getByRole("button", { name: "Gerar combinações" }).click();
       await page.getByRole("heading", { name: /Combinações \(4\)/ }).waitFor();
       const variantStocks = page.getByRole("spinbutton", { name: /^Estoque de / });
-      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["", "", "", ""]);
+      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["0", "0", "0", "0"]);
       await page.getByRole("spinbutton", { name: "Estoque por variação" }).fill("12");
       await page.getByRole("button", { name: "Aplicar estoque a todas" }).click();
       assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["12", "12", "12", "12"]);
-      await variantStocks.first().fill("");
-      assert.equal(await variantStocks.first().inputValue(), "");
+      await variantStocks.first().fill("0");
+      assert.equal(await variantStocks.first().inputValue(), "0");
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
       await page.locator('input[name="price"]').fill("24.90");
       await page.getByRole("button", { name: "Próximo", exact: true }).click();
       await page.reload();
       await page.getByRole("heading", { name: "Novo produto" }).waitFor();
-      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["", "12", "12", "12"]);
+      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["0", "12", "12", "12"]);
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
       assert.equal(await page.locator('input[name="price"]').inputValue(), "24.90");
 
