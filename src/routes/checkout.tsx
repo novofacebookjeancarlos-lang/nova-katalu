@@ -24,7 +24,10 @@ import type { PixPayment } from "../features/platform-subscription/pix-payment";
 import "../styles/merchant-plan.css";
 import "../styles/merchant-pix.css";
 
-export const Route = createFileRoute("/checkout")({ component: CheckoutRoute, ssr: false });
+export const Route = createFileRoute("/checkout")({
+  headers: () => ({"X-Robots-Tag":"noindex, nofollow"}),
+  head: () => ({meta:[{name:"robots",content:"noindex, nofollow"}]}),
+  component: CheckoutRoute, ssr: false });
 
 function CheckoutRoute() {
   const domain = import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain;

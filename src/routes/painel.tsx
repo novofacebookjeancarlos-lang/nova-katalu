@@ -11,6 +11,8 @@ import "../styles/remote-workspace.css";
 import "../styles/remote-merchant-components.css";
 
 export const Route = createFileRoute("/painel")({
+  headers: () => ({"X-Robots-Tag":"noindex, nofollow"}),
+  head: () => ({meta:[{name:"robots",content:"noindex, nofollow"}]}),
   component: Panel,
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; bling?: BlingReturn; conexao?: "ok"|"erro"; motivo?:OAuthFailure; upgrade?: UpgradeKind } => ({

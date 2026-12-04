@@ -10,7 +10,10 @@ import { useSession } from "../lib/session";
 import { brand } from "../lib/brand";
 import "../styles/settings-forms.css";
 
-export const Route = createFileRoute("/conta")({ component: Account, ssr: false });
+export const Route = createFileRoute("/conta")({
+  headers: () => ({"X-Robots-Tag":"noindex, nofollow"}),
+  head: () => ({meta:[{name:"robots",content:"noindex, nofollow"}]}),
+  component: Account, ssr: false });
 
 function Account() {
   const reduce=useReducedMotion();

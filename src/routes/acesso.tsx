@@ -6,6 +6,8 @@ import type { Mode } from "../features/auth/modes";
 import { parsePlanId, type PlanId } from "../features/platform-subscription/plan-account";
 
 export const Route = createFileRoute("/acesso")({
+  headers: () => ({"X-Robots-Tag":"noindex, nofollow"}),
+  head: () => ({meta:[{name:"robots",content:"noindex, nofollow"}]}),
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { modo: Mode; plano?: PlanId; simulacao?: string; confirmacao?: "ok" | "reenviar" } => ({
     confirmacao: search.confirmacao === "ok" || search.confirmacao === "reenviar" ? search.confirmacao : undefined,
