@@ -3,3 +3,5 @@ Felipe M05: reconstruct 104 historical migrations in disposable PG17; load six c
 Rerun after PL/pgSQL delimiter correction; six candidates with synthetic PostgreSQL 17 only.
 
 Regression: after sale, submit stale stock=10 through save_catalog_product and verify balance stays 8, PostgreSQL 17 disposable fixture.
+
+Rerun with sale(-2) + manual restock(+3): stale editor sends +2 and must not change physical balance.
