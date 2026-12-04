@@ -1,3 +1,4 @@
+import { mercadoPagoFetch } from "../commerce/mercadopago-http.server.ts";
 import { discountedLines } from "../../lib/discount-allocation.ts";
 import { getMerchantProviderToken } from "../commerce/provider-token.server.ts";
 import { brlToCents, validMercadoPagoCheckoutUrl } from "./contracts.ts";
@@ -58,16 +59,8 @@ export class MercadoPagoPreparationError extends Error {
 async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Promise<T> {
   let token:string;try{token=await getMerchantProviderToken(storeId,"mercadopago");}catch{throw new MercadoPagoPreparationError("credentials");}
   let response:Response;
-  try{response=await fetch("https://api.mercadopago.com"+path,{
-    ...init,
-    redirect: "error",
-    signal: AbortSignal.timeout(15_000),
-    headers:{
-      Authorization:"Bearer "+token,
-      "Content-Type":"application/json",
-      ...(init?.headers ?? {}),
-    },
-  });}catch{throw new MercadoPagoPreparationError("network");}
+  try{response=await mercadoPagoFetch(path,token,init);}catch{throw new MercadoPagoPreparationError("network");}
+  if(response.status>=300&&response.status<400)throw new MercadoPagoPreparationError("redirect");
   if (!response.ok){let code:string|undefined;try{code=safePreferenceErrorCode(await response.json());}catch{}throw new MercadoPagoHttpError(response.status,code);}
   try{return await response.json() as T;}catch{throw new MercadoPagoPreparationError("response");}
 }

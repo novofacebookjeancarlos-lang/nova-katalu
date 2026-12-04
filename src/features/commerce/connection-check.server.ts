@@ -1,3 +1,4 @@
+import {mercadoPagoFetch} from "./mercadopago-http.server";
 import {getMerchantProviderToken} from "./provider-token.server";
 import {providerEnvironment,providerConfig,melhorEnvioAccountId} from "./oauth-providers.server";
 import type {CommerceProvider} from "./oauth-crypto.server";
@@ -9,7 +10,7 @@ export async function verifyConnection(storeId:string,provider:CommerceProvider,
  let actualId:string;
  if(provider==="melhorenvio")actualId=await melhorEnvioAccountId(token);
  else {
-  const response=await fetch("https://api.mercadopago.com/users/me",{redirect:"error",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+token,Accept:"application/json"}});
+  const response=await mercadoPagoFetch("/users/me",token);
   if(!response.ok)throw new Error("Não foi possível confirmar a conexão.");
   const profile=await response.json();actualId=String(profile?.id??"");
  }
