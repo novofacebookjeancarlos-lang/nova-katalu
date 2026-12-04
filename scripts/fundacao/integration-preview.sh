@@ -2,9 +2,12 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" = true ]] || exit 2
 root="$(git rev-parse --show-toplevel)"
+cd "$root"
+echo "Controller SHA $(git rev-parse HEAD)"
 git -C "$root" switch --detach
 git -C "$root" config user.name "EVA ephemeral CI"
 git -C "$root" config user.email "eva-ci@example.invalid"
+python3 -c 'import json,re; rows=json.load(open("scripts/fundacao/team-requests.json")); order=["fundacao/roberto-billing","fundacao/adao-commercial-core","fundacao/felipe-commerce"]; assert len(rows)==3 and set(r["branch"] for r in rows)==set(order); d={r["branch"]:r["sha"] for r in rows}; assert all(re.fullmatch("[0-9a-f]{40}",s) for s in d.values()); [print(b,d[b]) for b in order]' > "$RUNNER_TEMP/eva-shas"
 while read -r branch sha; do
   case "$branch" in fundacao/roberto-billing|fundacao/adao-commercial-core|fundacao/felipe-commerce) ;; *) exit 2;; esac
   [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
@@ -16,9 +19,6 @@ while read -r branch sha; do
     git -C "$root" merge --abort || true
     exit 1
   fi
-done <<'SHAS'
-fundacao/roberto-billing 9f75595e7869772defeaeba53aafcb6a3bd77ca2
-fundacao/adao-commercial-core f0a3af48bfb1d3683a0e2373044c21d9a1ede91b
-fundacao/felipe-commerce f086155ad2fad45c5db36dd43a161e9325c7d5d8
-SHAS
+done < "$RUNNER_TEMP/eva-shas"
+sha256sum package-lock.json
 echo "Ephemeral combined tree $(git -C "$root" rev-parse 'HEAD^{tree}'); no branch refs or push"
