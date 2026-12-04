@@ -1,1 +1,1 @@
-Mission04 final merchant checkout/shipping/stock Playwright and axe screenshot verification at 390/768/1440, using synthetic data only.
+Mission04 responsive merchant inventory final fix: CSS cell width, scrollable tables and actual global design tokens, reconfirm axe 390/768/1440.
