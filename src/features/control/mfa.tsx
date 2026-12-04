@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export function ControlMfa({ db }: { db: SupabaseClient }) {
   const [pendingId, setPendingId] = useState("");
   const [factorId, setFactorId] = useState("");
+  const [verifiedFactors,setVerifiedFactors]=useState<{id:string;label:string}[]>([]);
   const [qrCode, setQrCode] = useState("");
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
@@ -19,10 +20,11 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
       try {
         const { data: existing, error: listError } = await db.auth.mfa.listFactors();
         if (listError) throw listError;
-        const verified = existing.totp.find(factor => factor.status === "verified");
-        if (verified) {
+        const verified = existing.totp.filter(factor => factor.status === "verified");
+        if (verified.length) {
           if (!mounted) return;
-          setFactorId(verified.id); setState("verify");
+          setVerifiedFactors(verified.map((f,i)=>({id:f.id,label:f.friendly_name||`Autenticador ${i+1}`})));
+          setFactorId(verified[0].id); setState("verify");
           return;
         }
         if (!mounted) return;
@@ -113,18 +115,19 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
       <p>Ou cadastre manualmente esta chave, somente neste dispositivo:</p>
       <code>{secret}</code>
     </>}
-    {(state === "enroll" || state === "verify") && <form onSubmit={event => void verify(event)}>
-      <label htmlFor="control-mfa-code">Código de seis números do aplicativo</label>
-      <input id="control-mfa-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+    {(state === "enroll" || state === "verify") && <form className="ca-form" onSubmit={event => void verify(event)}>
+      {verifiedFactors.length>1&&<label className="ca-field">Autenticador<select value={factorId} onChange={e=>{setFactorId(e.target.value);setCode("");}} disabled={busy}>{verifiedFactors.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>}
+      <label className="ca-field" htmlFor="control-mfa-code">Código de seis números do aplicativo</label>
+      <input id="control-mfa-code" className="ca-mfa-code" type="text" inputMode="numeric" autoComplete="one-time-code"
         pattern="[0-9]{6}" minLength={6} maxLength={6} required
         value={code} onChange={event => setCode(event.target.value.replace(/[^0-9]/g, ""))} />
-      <button type="submit" disabled={busy || code.length !== 6}>
+      <button className="ca-submit" type="submit" disabled={busy || code.length !== 6}>
         {busy ? "Verificando…" : "Verificar e entrar no Control"}
       </button>
     </form>}
     {message && <p role="alert">{message}</p>}
     {state === "error" && <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>}
-    <p>Perdeu o autenticador? Solicite recuperação ao outro responsável administrativo autorizado. O acesso não pode ser liberado por código compartilhado.</p>
+    <p>Perdeu o autenticador? Use outro fator já cadastrado ou solicite recuperação ao responsável autorizado. Não existe código compartilhado de recuperação.</p>
     <button type="button" className="control-secondary" onClick={()=>void db.auth.signOut({scope:"local"}).then(()=>window.location.replace("/control"))}>Sair e trocar conta</button>
   </div></ControlAccessShell>;
 }
