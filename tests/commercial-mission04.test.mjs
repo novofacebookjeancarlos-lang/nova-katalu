@@ -57,16 +57,10 @@ test('legacy paid_until requires a verified single contract',async()=>{
  const allowed=await new CommercialPostgresReadAdapter(db,provider).verifyLegacyPaidUntil(shop,contractId,provider);
  assert.equal(allowed,true);assert.equal(calls[0][1].p_contract,contractId);
 });
-test('usage commit calls SQL with stable product identity in external resource transaction',async()=>{
- const calls=[];const db={async rpc(name,params){calls.push([name,params]);return {data:true,error:null}}};
+test('split usage commit rejected; unfinished reservations may still be released',async()=>{
+ const calls=[];const db={async rpc(name){calls.push(name);return {data:true,error:null}}};
  const a=new CommercialPostgresUsageAdapter(db,actor);
- await a.commitAtomic(quoteId,op,offerId);
- assert.equal(calls[0][0],'commercial_commit_product_usage');assert.equal(calls[0][1].p_product,offerId);
-});
-test('usage commit refuses missing product; stale release uses SQL, no trust in UI',async()=>{
- const calls=[];const db={async rpc(name,params){calls.push(name);return {data:true,error:null}}};
- const a=new CommercialPostgresUsageAdapter(db,actor);
- await assert.rejects(()=>a.commitAtomic(quoteId,op),/RESOURCE_TRANSACTION_REQUIRED/);
+ await assert.rejects(()=>a.commitAtomic(quoteId,op,offerId),/COMMERCIAL_USE_ATOMIC_PRODUCT_SAVE/);
  await a.releaseAtomic(quoteId,op);
  assert.deepEqual(calls,['commercial_release_usage']);
 });

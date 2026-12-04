@@ -52,7 +52,10 @@ test('quote issuance PLpgSQL variable cannot shadow SQL relation alias',()=>{
 test('Roberto is sole economic projection writer',()=>{
  assert.doesNotMatch(sql07+sql11,/INSERT\s+INTO\s+commercial_private\.financial_observations/i);
  assert.doesNotMatch(sql07+sql11,/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+commercial_private\.project_verified_charge/i);
- assert.match(sql11,/source_job_id bigint GENERATED ALWAYS AS/);
+ assert.match(sql11,/ADD COLUMN source_job_id bigint NOT NULL/);
+ assert.doesNotMatch(sql11,/source_job_id bigint GENERATED ALWAYS AS/);
+ assert.match(sql11,/ADD CONSTRAINT commercial_projection_source_job_fk FOREIGN KEY\\(source_job_id\\)/);
+ assert.match(sql11,/ADD CONSTRAINT commercial_projection_source_job_unique UNIQUE\\(source_job_id\\)/);
  assert.match(sql11,/f\.observation_sequence=NEW\.provider_revision/);
 });
 test('latest finance read uses serialized Roberto observation sequence',()=>{
@@ -61,9 +64,11 @@ test('latest finance read uses serialized Roberto observation sequence',()=>{
  assert.match(sql11,/latest\.result='applied'/);
 });
 test('save and product consumption happen in a single Postgres procedure',()=>{
- assert.match(sql11,/CREATE FUNCTION public\.commercial_save_catalog_product_cost/);
+ assert.match(sql11,/CREATE FUNCTION public\.commercial_save_catalog_product_atomic/);
+ assert.match(sql11,/receipt:=commercial_private\.reserve_product_creation/);
+ assert.match(sql11,/commercial_product_reservation_once/);
  assert.match(sql11,/PERFORM public\.save_catalog_product_cost\(/);
- assert.match(sql11,/PERFORM commercial_private\.commit_product_usage\(/);
+ assert.match(sql11,/commercial_private\.commit_product_usage\(/);
  assert.doesNotMatch(sql11,/UPDATE\s+public\.variants\s+SET\s+stock/i);
 });
 test('legacy index drop is guarded by structural checks',()=>{

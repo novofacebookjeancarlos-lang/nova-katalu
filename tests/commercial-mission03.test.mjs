@@ -98,13 +98,13 @@ test('Postgres write adapter detects conflicting operation scope returned by dat
  await assert.rejects(()=>new CommercialPostgresWriteAdapter(db).acceptQuoteAtomic(context,{quoteId,operationId:operation,
  expectedTotalCents:999,expectedPriceVersion:'v1',confirmed:true},'2026-12-04T16:00:00Z'),/SCOPE_MISMATCH/);
 });
-test('consumption adapter delegates only product reservation, never client supplied limit',async()=>{
- const calls=[];const db={async rpc(n,p){calls.push([n,p]);return {data:{reservationId:operation,usedAfter:12,reused:false},error:null}}};
+test('product adapter cannot use split reserve/commit path',async()=>{
+ const calls=[];const db={async rpc(n,p){calls.push(n);return {data:true,error:null}}};
  const a=new CommercialPostgresUsageAdapter(db,actor);
- const output=await a.reserveAtomic({operationId:operation,storeId:store,provider,contractId,grantId:null,
-  resource:'products',requestedQuantity:2,limit:999999});
- assert.equal(output.usedAfter,12);assert.equal('limit' in calls[0][1],false);
- await assert.rejects(()=>a.commitAtomic(),/RESOURCE_TRANSACTION_REQUIRED/);
+ await assert.rejects(()=>a.reserveAtomic({operationId:operation,storeId:store,provider,contractId,grantId:null,
+  resource:'products',requestedQuantity:1,limit:10}),/COMMERCIAL_USE_ATOMIC_PRODUCT_SAVE/);
+ await assert.rejects(()=>a.commitAtomic(operation,operation,contractId),/COMMERCIAL_USE_ATOMIC_PRODUCT_SAVE/);
+ assert.equal(calls.length,0);
 });
 test('unsupported meters and unknown grants fail closed',async()=>{
  const db={async rpc(name){return {data:null,error:{message:'missing '+name}}},from(){throw Error('not used')}};
@@ -112,5 +112,5 @@ test('unsupported meters and unknown grants fail closed',async()=>{
  await assert.rejects(()=>a.loadGrants(store,provider),/COMMERCIAL_GRANTS_UNAVAILABLE/);
  const usage=new CommercialPostgresUsageAdapter(db,actor);
  await assert.rejects(()=>usage.reserveAtomic({operationId:operation,storeId:store,provider,resource:'messaging.credits',
-  contractId,grantId:null,requestedQuantity:1,limit:10}),/METER_NOT_INTEGRATED/);
+  contractId,grantId:null,requestedQuantity:1,limit:10}),/COMMERCIAL_USE_ATOMIC_PRODUCT_SAVE/);
 });
