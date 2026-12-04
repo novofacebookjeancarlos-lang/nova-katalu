@@ -1,10 +1,8 @@
 name: Publicar nova Katálu na Cloudflare
 
-# Release rápido: build único, segurança e compatibilidade do banco.
-# Suíte completa de regressão e navegador disponível manualmente em Qualidade.
+# Fail closed: the coordinator must approve the exact tested SHA and tree.
+# No automatic activation. This candidate is not yet approved.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       confirmacao:
@@ -20,14 +18,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  homologar:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - run: npm ci --ignore-scripts --no-fund
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: bash scripts/fundacao/offline-node.sh . npm run check
+      - run: bash scripts/fundacao/offline-node.sh . npm test
+      - run: bash scripts/fundacao/offline-node.sh . npm run build
+      - run: node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json
+      - run: bash scripts/fundacao/pg-integrated.sh
+      - run: npm audit --audit-level=high
+      - run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - run: pipx install semgrep==1.188.0
+      - run: bash scripts/fundacao/semgrep.sh .
   publicar:
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirmacao == 'PUBLICAR-NOVA-KATALU') }}
+    needs: homologar
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       VITE_SUPABASE_URL: ${{ secrets.NOVA_KATALU_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NOVA_KATALU_SUPABASE_PUBLISHABLE_KEY }}
       WORKER_NAME: ${{ vars.NOVA_KATALU_WORKER_NAME }}
@@ -42,11 +63,25 @@ jobs:
       VITE_KATALU_CANONICAL_HOSTS: ${{ vars.KATALU_CANONICAL_HOSTS || 'false' }}
       BILLING_ENVIRONMENT: ${{ vars.NOVA_KATALU_BILLING_MODE || 'production' }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir homologação e aprovação externa do mesmo candidato
+        env:
+          APPROVED_SHA: ${{ vars.NOVA_KATALU_HOMOLOGATED_SHA }}
+          APPROVED_TREE: ${{ vars.NOVA_KATALU_HOMOLOGATED_TREE }}
+          APPROVED_SCHEMA: ${{ vars.NOVA_KATALU_APPROVED_SCHEMA_SHA }}
+        run: |
+          set -euo pipefail
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+          test "$APPROVED_TREE" = "$(git rev-parse HEAD^{tree})"
+          test "$APPROVED_SCHEMA" = "$GITHUB_SHA"
       - name: Conferir escopo e credenciais de publicação
         shell: bash
         run: |
           set -euo pipefail
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY WORKER_NAME HEALTHCHECK_URL; do
+          for name in VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY WORKER_NAME HEALTHCHECK_URL; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Falta configuração para ${name}"
               exit 1
@@ -76,7 +111,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
       - run: npm run check
       - name: Validar regra de acesso do checkout e layouts oferecidos
         run: node --experimental-strip-types --test tests/storefront-availability.test.mjs tests/commerce-oauth-hosts.test.mjs tests/mercadopago-http.test.mjs
@@ -159,6 +195,9 @@ jobs:
           marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_transparent_release_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
           test "$marker" = '"transparent-20261204190000"'
       - name: Conferir segredos preexistentes do Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -191,34 +230,14 @@ jobs:
           for host in app.kataluu.com.br control.kataluu.com.br demo-moda.kataluu.com.br; do
             curl --fail --silent --show-error --max-time 20 "https://$host/api/health" | grep -q '"status":"ok"'
           done
-      - name: Implantar Worker novo preservando bindings existentes
-        shell: bash
+      - name: Implantar Worker preservando bindings e flags existentes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          flags=()
-          # Release único autorizado: não reativa os switches em pushes posteriores.
-          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-producao-ativacao.md | grep -Fxq docs/checkout-producao-ativacao.md; then
-            node --input-type=module <<'NODE'
-          import {readFileSync} from "node:fs";
-          const names=new Set(JSON.parse(readFileSync("/tmp/nova-katalu-secrets.json","utf8")).map(x=>x.name));
-          for(const k of ["MP_CLIENT_SECRET","MP_WEBHOOK_SECRET","ME_CLIENT_SECRET","INTEGRATIONS_ENCRYPTION_KEY","STOREFRONT_RATE_SECRET"]){if(!names.has(k))throw Error("Secret ausente: "+k);}
-          NODE
-            flags=(--var STOREFRONT_CHECKOUT_ENABLED:true ME_FULFILLMENT_ENABLED:true)
-          fi
-          # Ativação explícita neste release, preserva switches em releases posteriores.
-          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-transparente-ativacao.md | grep -Fxq docs/checkout-transparente-ativacao.md; then
-            flags+=(--var STOREFRONT_TRANSPARENT_PIX_ENABLED:true --var STOREFRONT_TRANSPARENT_CARD_ENABLED:true)
-          fi
-          npx --no-install wrangler deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars "${flags[@]}"
-      - name: Testar página pública após deploy
+          npx --no-install wrangler deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars
+      - name: Conferir versão e saúde publicada
         run: |
-          curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 30 "$HEALTHCHECK_URL" -o /dev/null
-          curl --fail --silent --show-error --retry 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/billing/account?plans=1" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; if(JSON.parse(s).personalized!==true) process.exit(1);'
-          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-producao-ativacao.md | grep -Fxq docs/checkout-producao-ativacao.md; then
-            curl --fail --silent --show-error --retry 3 --max-time 30 "https://teste-pagamentos.kataluu.com.br/api/storefront/status?slug=teste-pagamentos" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const result=JSON.parse(s); if(result.enabled!==true) throw Error("Checkout de produção ainda indisponível"); console.log("Checkout ativo; entrega configurada:",result.deliveryReady===true);'
-          fi
-          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-transparente-ativacao.md | grep -Fxq docs/checkout-transparente-ativacao.md; then
-            curl --fail --silent --show-error --retry 3 --max-time 30 "https://teste-pagamentos.kataluu.com.br/api/storefront/status?slug=teste-pagamentos" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const r=JSON.parse(s); if(r.enabled!==true||r.pixEnabled!==true) throw Error("Pix transparente indisponível"); console.log("Pix transparente ativo; cartão disponível:",!!r.cardPublicKey);'
-          fi
-          # Falha se o Worker foi publicado sem a migração ou em modo de cobrança diferente do banco.
-          curl --fail --silent --show-error --retry 3 --retry-delay 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/health" -o /dev/null
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/health" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const r=JSON.parse(s); if(r.status!=="ok" || r.release?.gitSha!==process.env.GITHUB_SHA) throw Error("Versão publicada divergente");'
