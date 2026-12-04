@@ -150,7 +150,7 @@ grant execute on function public.bling_apply_product_snapshot(
 -- AI retains its existing proposal/owner business validation. A checked, owner-only
 -- SECURITY DEFINER context delegates service-role-only inventory and quota methods.
 create or replace function public.ai_apply_creation(shop uuid, actor uuid, req uuid)
-returns uuid language plpgsql security definer set search_path='' as $
+returns uuid language plpgsql security definer set search_path='' as $$
 declare turn public.ai_turns%rowtype; result_id uuid; category uuid; item jsonb; label text; plan jsonb; target uuid; previous jsonb; product_row public.products%rowtype; variant_row public.variants%rowtype; order_row public.orders%rowtype; delta integer; balance integer; line record; action_name text; quota_reservation uuid; initial_variant uuid; effect_result text;
 begin
   if auth.uid() is distinct from actor then raise exception 'AI_ACCESS'; end if;
