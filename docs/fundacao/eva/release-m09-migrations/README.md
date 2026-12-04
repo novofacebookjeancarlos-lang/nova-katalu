@@ -14,3 +14,10 @@
 
 ## Compatibilidade de upgrade
 O runner clona a reconstrução canônica descartável ANTES de aplicar propostas, insere o fixture de lojas, usuários, produto, variante, pedido, assinatura e cobrança pendente, instala os mesmos 19 arquivos e compara campos existentes. Verifica negativa de primeiro pagamento e ACL de Control/mídia. Não equivale a validar a distribuição de dados reais, volume, locks ou duplicidades do banco oficial. Antes da janela autorizada, operador deve conferir em cópia privada controlada: unicidade de contratos/índice substituído, orphans/FKs, quantidades de jobs e cobertura, MFA de admins existentes, uso de quotas e estado de assinaturas; registrar somente contagens/fingerprints sem PII. Abortar se qualquer pré-condição divergir. Backup real somente após autorização e nunca em artifacts.
+
+## Handoff de publicação
+1. Registrar isolamento GitHub/Cloudflare e fixar o controlador autorizado antes de executar CI. Nenhum ref integrado remoto.
+2. O pacote permanece fora de supabase/migrations enquanto candidato. A promoção para o ledger canônico altera a árvore; não reutilizar resultados de uma árvore diferente. Revalidar versões, instalação, restauração, build e release gates na árvore que será publicada, com aprovação explícita.
+3. Antes da migração oficial, conferir schema fingerprint, unicidade de contratos, chaves, MFA e compatibilidade com dados existentes em cópia privada autorizada; preservar um backup criptografado e um registro de eventos posteriores. Sem PII nos artifacts.
+4. Manter novas admissões comerciais bloqueadas durante a transição quando necessário, preservar webhooks e filas duráveis; restaurar ou reverter Worker apenas com estratégia de reconciliação e aprovação. Conferir R2 privado e planejar invalidação de cache antigo somente na janela aprovada.
+5. Não executar deploy nesta homologação. O hash integrado deverá ser identificado pelo CI, não pelo hash do controlador.

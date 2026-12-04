@@ -29,7 +29,8 @@ echo 'BASELINE PASS'
 db -At -F '|' < scripts/fundacao/schema-fingerprint.sql > "$work/baseline"
 node scripts/fundacao/compare-schema.mjs "$work/baseline" docs/fundacao/eva/official-schema-fingerprint.json
 node scripts/fundacao/verify-m09-migration-package.mjs install-order > "$work/proposals"
-bash scripts/fundacao/pg-m09-existing-data.sh "$name" "$work"
+compat_fail=0
+if bash scripts/fundacao/pg-m09-existing-data.sh "$name" "$work"; then echo "M09 upgrade compatibility PASS"; else compat_fail=1; echo "M09 upgrade compatibility FAIL"; fi
 proposal_fail=0
 installed=0
 while read -r file blob; do
@@ -71,7 +72,12 @@ echo "INSTALL phase2 $phase2"
 db --single-transaction --file=- < "$phase2"
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
-db < scripts/fundacao/pg-m09-privileged.sql
+privileged_fail=0
+if db < scripts/fundacao/pg-m09-privileged.sql; then echo "M09 privileged ACL PASS"; else privileged_fail=1; echo "M09 privileged ACL FAIL"; fi
+media_fail=0
+if [ "$journey_fail" = 0 ]; then
+ if db < scripts/fundacao/pg-m09-media-public.sql; then echo "M09 public media parity PASS"; else media_fail=1; echo "M09 public media parity FAIL"; fi
+else media_fail=1; echo "M09 public media parity BLOCKED by journey"; fi
 recovery_fail=0
 if bash scripts/fundacao/pg-integrated-recovery.sh "$name" "$work"; then echo 'Full candidate recovery PASS'; else recovery_fail=1; echo 'Full candidate recovery FAIL'; fi
-[ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ] && [ "$journey_fail" = 0 ]
+[ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ] && [ "$journey_fail" = 0 ] && [ "$compat_fail" = 0 ] && [ "$privileged_fail" = 0 ] && [ "$media_fail" = 0 ]

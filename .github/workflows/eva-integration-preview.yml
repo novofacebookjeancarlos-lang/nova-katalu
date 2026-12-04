@@ -164,3 +164,5 @@ jobs:
 # M09: execute exact staged migration package with Control payment-kind correction.
 
 # M09: authenticated previews, verified media overlays and pre-existing synthetic data upgrade gate.
+
+# M09: preserve all independent PG gate outcomes; public media parity on verified paid fixture.
