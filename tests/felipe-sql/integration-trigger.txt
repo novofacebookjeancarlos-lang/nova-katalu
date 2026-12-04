@@ -1,1 +1,1 @@
-M09 structural cleanup + final Adão 45bd4f and Roberto 9290f3: enforce canonical product admission absence of double writer, real Eva verified payment journey, checkout quote and provider error refactor, compare structural gate. Never production.
+M09 final candidate verification, dead legacy wrapper cleanup (12 files), normalized checkout/quote basket, product form validation, CSS table headers; PG17 official-source payment journey and Eva structural gate.
