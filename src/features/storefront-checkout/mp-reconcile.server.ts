@@ -7,6 +7,7 @@ import {mpRequest,readMerchantPayment,confirmMerchantPayment,recoverStorefrontPi
 import {mapMercadoPagoPaymentStatus} from "./webhook-security.server";
 import {verifyPaymentProof,type AttemptEvidence,type MerchantOrderEvidence,
   type UniqueProviderRecovery} from "./payment-proof";
+import {verifiedRefundFacts,RefundEvidenceError} from "./refund-facts";
 
 type InboxRow={
   id:number;lease_token:string;environment:"sandbox"|"production";
