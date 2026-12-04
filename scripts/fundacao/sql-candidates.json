@@ -37,7 +37,7 @@
     "id": 5,
     "owner": "adao",
     "path": "docs/fundacao/adao/07-commercial-core.pg17.candidate.sql",
-    "blob": "ba9893dc70dbfd24980ec1cee4415f937e89d14b",
+    "blob": "fbb8b2ac93b5b28e1fb13bf009f1ceadd75b15c3",
     "requires": [
       4
     ]
@@ -46,7 +46,7 @@
     "id": 6,
     "owner": "adao",
     "path": "docs/fundacao/adao/09-subscriptions-index-replacement.candidate.sql",
-    "blob": "12e7d84018e66561eeff2bc8de4d0301ee2481e5",
+    "blob": "da1dc0909f349a1b4711a26d38bea8f1306c1c14",
     "requires": [
       5
     ]
@@ -55,7 +55,7 @@
     "id": 7,
     "owner": "felipe",
     "path": "docs/fundacao/felipe/2026-12-04_orders_returns_channels.proposed.sql",
-    "blob": "9cb3210bf143cf7c679de599f213f550db0e9b87",
+    "blob": "febb8a86446454e8dfb53b5a057728059bde3326",
     "requires": [
       6
     ]
@@ -64,7 +64,7 @@
     "id": 8,
     "owner": "felipe",
     "path": "docs/fundacao/felipe/2026-12-04_stock_authority.proposed.sql",
-    "blob": "7f73968e0370332bcc264c914d4b32d4cf21a113",
+    "blob": "1b0e2debc590e97a907ded60e8f69f6a4f3f3f74",
     "requires": [
       7
     ]
@@ -82,7 +82,7 @@
     "id": 10,
     "owner": "felipe",
     "path": "docs/fundacao/felipe/2026-12-04_mp_inbox_and_binding.proposed.sql",
-    "blob": "53e496a7d6c61f1f16940777301ab64ecce6712b",
+    "blob": "07f4023075947e496dfe03b0d8ade06f7178e859",
     "requires": [
       9
     ]
