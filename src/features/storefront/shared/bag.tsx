@@ -19,10 +19,10 @@ type Props = {
   dialog: RefObject<HTMLDialogElement | null>; catalog: Catalog; cart: Record<string, number>;
   change: (id: string, quantity: number) => void; order: (event: FormEvent<HTMLFormElement>) => void;
   busy: boolean; message: string; whatsapp: string; deliveryReady?:boolean;
-  pixEnabled?:boolean;pixSession?:PixSession|null;onPixSession?:(session:PixSession|null)=>void;onPixFinish?:(paid:boolean)=>void;
+  pixEnabled?:boolean;cardPublicKey?:string|null;pixSession?:PixSession|null;onPixSession?:(session:PixSession|null)=>void;onPixFinish?:(paid:boolean)=>void;
 };
 
-export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp, deliveryReady=true,pixEnabled=false,pixSession,onPixSession,onPixFinish }: Props) {
+export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp, deliveryReady=true,pixEnabled=false,cardPublicKey,pixSession,onPixSession,onPixFinish }: Props) {
   const reduce=useReducedMotion();
   const { showPrice } = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings);
   const lines = catalog.products.flatMap(product => product.variants.filter(variant => cart[variant.id] > 0).map(variant => ({
@@ -79,7 +79,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       </div>}
     </div>
     {lines.length > 0 && (catalog.sales_mode === "storefront" && catalog.id !== "demo" ?
-      (deliveryReady?<StorefrontCheckoutForm catalog={catalog} cart={cart} subtotal={subtotal} pixEnabled={pixEnabled} onPixSession={onPixSession} />:<div className="vs-bag-order"><h3>Entrega ainda indisponível</h3><p>A loja precisa configurar uma forma de entrega ou retirada antes de receber pedidos. Nenhum pagamento foi iniciado.</p></div>) :
+      (deliveryReady?<StorefrontCheckoutForm catalog={catalog} cart={cart} subtotal={subtotal} pixEnabled={pixEnabled} cardPublicKey={cardPublicKey} onPixSession={onPixSession} />:<div className="vs-bag-order"><h3>Entrega ainda indisponível</h3><p>A loja precisa configurar uma forma de entrega ou retirada antes de receber pedidos. Nenhum pagamento foi iniciado.</p></div>) :
       <form className="vs-bag-order catalog-order-form" onSubmit={order} aria-busy={busy}>
       {showPrice && <div className="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>}
       {catalog.id === "demo" ? <p>Esta é uma loja de demonstração. Você pode simular o pedido.</p> : <>
