@@ -6,3 +6,30 @@
 .merchant-connections-toolbar button{min-height:44px;flex-shrink:0}
 .merchant-connections-toolbar button:focus-visible,.merchant-connection-action:focus-visible{outline:3px solid var(--vt-blue);outline-offset:3px}
 @media(max-width:610px){.merchant-connections-toolbar{align-items:stretch}.merchant-connections-toolbar button{width:100%}}
+
+
+/* Merchant integration surfaces: strong hierarchy without oversized mobile cards. */
+.merchant-content .merchant-connection{
+  background:var(--vt-surface,#fff);
+  border:1px solid var(--vt-line,#dbe3ed);
+  border-radius:14px;
+  box-shadow:0 8px 26px rgba(25,48,91,.055);
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.merchant-content .merchant-connection:focus-within{
+  border-color:var(--vt-blue,#2563eb);
+  box-shadow:0 8px 26px rgba(25,48,91,.07);
+}
+.merchant-content .merchant-connections-toolbar{
+  background:var(--vt-surface,#fff);
+  border:1px solid var(--vt-line,#dbe3ed);
+  box-shadow:0 4px 16px rgba(25,48,91,.025);
+}
+.merchant-content .merchant-provider-symbol{
+  background:var(--vt-blue-tint,#eff6ff);
+  color:var(--vt-blue,#245ce2);
+  border-radius:12px;
+}
+@media(prefers-reduced-motion:reduce){
+  .merchant-content .merchant-connection{transition:none}
+}
