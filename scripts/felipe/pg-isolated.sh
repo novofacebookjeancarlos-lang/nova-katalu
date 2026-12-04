@@ -41,7 +41,7 @@ for file in "${proposals[@]}"; do
   echo "Felipe PG17 proposal: $file"
   if ! db --single-transaction --file=- < "$target/docs/fundacao/felipe/$file" > "$work/proposal.log" 2>&1; then
     echo "PROPOSAL_INSTALL_FAILED: $file"
-    sed -n '/^ERROR:/p' "$work/proposal.log" | cut -c1-300
+    sed -n '1,45p' "$work/proposal.log" | cut -c1-350
     exit 1
   fi
 done
