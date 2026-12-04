@@ -36,5 +36,8 @@ jobs:
         run: |
           test "$(git -C felipe rev-parse HEAD)" = "$FELIPE_SHA"
           bash felipe/scripts/felipe/integrated-merge.sh integrated
-      - name: PG17 17 candidate DDL, quota collision, rollback and retry
+      - name: PG17 18 candidate DDL, quota collision, rollback and retry
         run: bash integrated/scripts/felipe/pg-quota-integrated.sh integrated
+      - name: Real source-linked financial observation, unpaid denial and final stock sale
+        working-directory: integrated
+        run: bash scripts/fundacao/pg-integrated.sh
