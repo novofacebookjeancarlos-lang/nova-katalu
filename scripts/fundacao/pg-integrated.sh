@@ -28,6 +28,9 @@ db -At -c "select n.nspname,count(*) from pg_class c join pg_namespace n on n.oi
 db -At -c "select n.nspname||'.'||c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('billing_private','commercial_private','public') and not c.relrowsecurity"
 db -At -c "select count(*) from pg_constraint where not convalidated and connamespace in (select oid from pg_namespace where nspname in ('public','billing_private','commercial_private'))"
 db < scripts/fundacao/pg-fixture.sql
+db -At -F '|' < scripts/fundacao/rpc-acl-negative.sql > "$work/rpc"
+cat "$work/rpc"
+echo 'RPC ACL and null-identity probes completed; returned/error outcomes require manual review'
 # Test strict isolation after all proposal installations. Current baseline probe is expected false after session patch.
 db -At < scripts/fundacao/pg-negative.sql > "$work/negative"
 grep -qx 'revoked_session_admin_allowed=false' "$work/negative"
