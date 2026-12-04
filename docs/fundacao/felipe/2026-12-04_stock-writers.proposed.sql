@@ -161,6 +161,10 @@ begin
     and b.status='active' and b.paid_until>=(now() at time zone 'America/Sao_Paulo')::date and b.canceled_at is null) then raise exception 'AI_ACCESS'; end if;
   if not exists(select 1 from public.ai_config c where singleton and enabled and (not c.pilot_only or exists(select 1 from public.ai_pilot_stores p where p.store_id=shop))) then raise exception 'AI_DISABLED'; end if;
   if exists(select 1 from public.ai_wallets where store_id=shop and blocked_at is not null) then raise exception 'AI_WALLET_REVIEW'; end if;
+  -- Match commerce_apply_stock_operation lock ordering: store -> order/variants.
+  -- Locking AI turn/order/variant first caused inversion against a checkout holding the store.
+  perform 1 from public.stores where id=shop and owner_id=actor for update;
+  if not found then raise exception 'AI_ACCESS'; end if;
   select * into turn from public.ai_turns where id=req and store_id=shop and actor_id=actor and state='complete' and mode='assistant' for update;
   if not found then raise exception 'AI_NOT_FOUND'; end if;
   if turn.applied_at is not null then return turn.applied_id; end if;
@@ -245,3 +249,18 @@ begin
   update public.ai_turns set applied_at=now(),applied_id=result_id where store_id=shop and id=req;
   return result_id;
 end $$;
+
+-- The already published Adão commercial_save_catalog_product_cost wrapper acquires
+-- an *external* reservation before it calls the legacy writer. The legacy writer
+-- now reserves + commits exactly once inside the same PostgreSQL transaction.
+-- Disable the obsolete second entry point until Adão replaces it with a single-
+-- reservation delegate: no service-role caller may reserve twice for one product.
+-- Edits and creates continue via save_catalog_product_cost -> save_catalog_product.
+DO $guard$
+BEGIN
+ IF to_regprocedure('public.commercial_save_catalog_product_cost(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)') IS NOT NULL THEN
+   REVOKE ALL ON FUNCTION public.commercial_save_catalog_product_cost(
+     uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)
+     FROM PUBLIC,anon,authenticated,service_role;
+ END IF;
+END $guard$;
