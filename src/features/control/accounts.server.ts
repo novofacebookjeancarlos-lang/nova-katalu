@@ -15,7 +15,6 @@ export async function controlAccounts(request:Request){
  try{
   const verified=await verifyControlSession(scoped,token);
   if(!verified.ok)return reply({message:"Acesso administrativo não autorizado."},verified.status);
-  const {user}=verified.session;
   const body=await request.json().catch(()=>null);
   const advanced=advancedOperation.safeParse(body);
   if(advanced.success)return await advancedControl(scoped,verified.session,advanced.data);
