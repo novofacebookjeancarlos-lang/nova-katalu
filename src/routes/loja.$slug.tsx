@@ -59,6 +59,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   const [deliveryReady,setDeliveryReady] = useState(false);
   const [onlineChecked,setOnlineChecked] = useState(false);
   const [pixEnabled,setPixEnabled]=useState(false);
+  const [cardPublicKey,setCardPublicKey]=useState<string|null>(null);
   const [pixSession,setPixSession]=useState<PixSession|null>(null);
   useEffect(()=>{if(catalog.sales_mode==="storefront"&&catalog.id!=="demo")setPixSession(readPixSession(catalog.slug));},[catalog.slug,catalog.sales_mode,catalog.id]);
   useEffect(()=>{if(pixSession&&bag.current&&!bag.current.open)bag.current.showModal();},[pixSession?.key]);
@@ -70,9 +71,9 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     void fetch("/api/storefront/status?slug="+encodeURIComponent(catalog.slug),{
       signal:controller.signal,
     }).then(response=>response.ok?response.json():null)
-      .then((result:{enabled?:boolean;deliveryReady?:boolean;pixEnabled?:boolean}|null)=>{
-        if(!controller.signal.aborted){setOnlineEnabled(result?.enabled===true);setDeliveryReady(result?.deliveryReady===true);setPixEnabled(result?.pixEnabled===true);setOnlineChecked(true);}
-      }).catch(()=>{if(!controller.signal.aborted){setOnlineEnabled(false);setDeliveryReady(false);setPixEnabled(false);setOnlineChecked(true);}});
+      .then((result:{enabled?:boolean;deliveryReady?:boolean;pixEnabled?:boolean;cardPublicKey?:string|null}|null)=>{
+        if(!controller.signal.aborted){setOnlineEnabled(result?.enabled===true);setDeliveryReady(result?.deliveryReady===true);setPixEnabled(result?.pixEnabled===true);setCardPublicKey(result?.cardPublicKey??null);setOnlineChecked(true);}
+      }).catch(()=>{if(!controller.signal.aborted){setOnlineEnabled(false);setDeliveryReady(false);setPixEnabled(false);setCardPublicKey(null);setOnlineChecked(true);}});
     return ()=>controller.abort();
   },[catalog.slug,catalog.sales_mode,catalog.id]);
 
@@ -152,6 +153,6 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
     onAddMany={canOrder?addVariants:undefined} /><Outlet />
     {catalog.sales_mode==="storefront"&&catalog.id!=="demo"&&onlineChecked&&!onlineEnabled&&<p className="shell" role="status">Esta loja ainda não está recebendo pagamentos online. Consulte o atendimento da loja.</p>}
-    {(canOrder||pixSession) && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} deliveryReady={deliveryReady} pixEnabled={pixEnabled} pixSession={pixSession} onPixSession={updatePixSession} onPixFinish={finishPix} />}
+    {(canOrder||pixSession) && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} deliveryReady={deliveryReady} pixEnabled={pixEnabled} cardPublicKey={cardPublicKey} pixSession={pixSession} onPixSession={updatePixSession} onPixFinish={finishPix} />}
   </main>;
 }
