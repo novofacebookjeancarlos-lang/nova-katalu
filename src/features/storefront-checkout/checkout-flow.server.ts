@@ -1,7 +1,7 @@
 import { observeOperation } from "../control/operation-outcomes.server";
 import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
 import { adminDb } from "../../lib/asaas.server";
-import { basketSchema, canonicalBasket, checkoutRequestSchema } from "./contracts";
+import { sameCanonicalBasket, checkoutRequestSchema } from "./contracts";
 import { resolveStorefrontBasket } from "./repository.server";
 import { PublicRateLimitExceeded, requirePublicRateLimit } from "./rate.server";
 import { cardMerchant,startEmbeddedCard,transparentCardEnabled } from "./embedded-card.server";
@@ -9,10 +9,7 @@ import { startEmbeddedPix, embeddedPixStatus } from "./embedded-pix.server";
 import { transparentPixEnabled, createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, MercadoPagoPreparationError, storefrontFeatureEnabled } from "./mercadopago.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
-function sameBasket(actual:unknown,expected:unknown){
-  const parsed=basketSchema.safeParse(actual);
-  return parsed.success && JSON.stringify(canonicalBasket(parsed.data))===JSON.stringify(expected);
-}
+
 
 
 /** Server-owned checkout flow; routes only expose the protocol handlers. */
@@ -43,7 +40,7 @@ export async function handleStorefrontCheckout(request:Request):Promise<Response
         .eq("id",input.quoteId).eq("store_id",basket.storeId)
         .eq("request_key",input.requestKey).maybeSingle();
       if(quoteError || !quote || Date.parse(quote.expires_at)<=Date.now() ||
-          !sameBasket(quote.basket,basket.canonical) ||
+          !sameCanonicalBasket(quote.basket,basket.canonical) ||
           Number(quote.product_total_cents)!==basket.productTotalCents || quote.coupon_code!==(input.coupon??""))
         return reply(409,"Cotação expirada ou carrinho alterado. Recalcule o frete.");
       if((quote.kind==="pickup"&&!basket.allowPickup)||(quote.kind==="melhorenvio"&&!basket.shippingEnabled))return reply(409,"A modalidade de entrega foi alterada. Recalcule o frete.");
