@@ -71,7 +71,7 @@ export function authorizationUrl(
   uri.searchParams.set("state", state);
   if (provider === "mercadopago") {
     uri.searchParams.set("platform_id", "mp");
-    uri.searchParams.set("scope", "read write offline_access");
+    // Mercado Pago grants scopes configured on the application; use the documented authorization URL without a scope override.
     uri.searchParams.set("code_challenge", challenge(verifier));
     uri.searchParams.set("code_challenge_method", "S256");
   } else {
