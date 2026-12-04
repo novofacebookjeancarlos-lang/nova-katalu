@@ -1,1 +1,1 @@
-M09 after static analyzer false-negative: preserve DetailSlots import type, delete only unused layout renderers; replay 390/768/1440/1920 UI.
+M09 four-viewport UI snapshot after confirmed dead wrappers removed, workspace responsive header merge, order test fixtures separation and checkout/refactor.
