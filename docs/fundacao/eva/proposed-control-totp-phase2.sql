@@ -2,7 +2,7 @@
 -- One live-session predicate, shared by authenticated RPCs and service-role adapters.
 CREATE FUNCTION control_private.verified_admin_session(p_actor uuid,p_session uuid,p_exp bigint)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
- SELECT p_actor IS NOT NULL AND p_session IS NOT NULL AND p_exp>extract(epoch from statement_timestamp())
+ SELECT p_actor IS NOT NULL AND p_session IS NOT NULL AND p_exp IS NOT NULL AND p_exp>extract(epoch from statement_timestamp())
  AND EXISTS (
    SELECT 1 FROM auth.sessions s JOIN auth.mfa_factors f ON f.id=s.factor_id AND f.user_id=s.user_id
    JOIN auth.users u ON u.id=s.user_id JOIN public.platform_admins a ON a.user_id=u.id
@@ -18,8 +18,8 @@ $$;
 REVOKE ALL ON FUNCTION control_private.verified_admin_session(uuid,uuid,bigint) FROM PUBLIC,anon,authenticated,service_role;
 CREATE OR REPLACE FUNCTION public.is_platform_admin()
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
- SELECT public.has_platform_admin_membership()
- AND (SELECT auth.jwt()->>'aal')='aal2'
+ SELECT coalesce(public.has_platform_admin_membership(),false)
+ AND coalesce((SELECT auth.jwt()->>'aal')='aal2',false)
  AND CASE WHEN (SELECT auth.jwt()->>'exp') ~ '^[0-9]{1,12}$'
        AND (SELECT auth.jwt()->>'session_id') ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
  THEN control_private.verified_admin_session(auth.uid(),(auth.jwt()->>'session_id')::uuid,(auth.jwt()->>'exp')::bigint)
