@@ -242,6 +242,7 @@ returns text language sql stable security invoker set search_path='' as $$
     and to_regclass('billing_private.accounts') is not null
     and exists(select 1 from pg_trigger where tgrelid='public.billing_charges'::regclass and tgname='roberto_billing_charge_outbox' and tgenabled in ('O','A'))
     and exists(select 1 from pg_trigger where tgrelid='public.subscriptions'::regclass and tgname='roberto_billing_contract_outbox' and tgenabled in ('O','A'))
+    and to_regprocedure('billing_private.apply_ai_topup_observation(uuid,bigint,text,text,integer,boolean,text,text)') is not null
     and to_regprocedure('public.billing_bind_recovered_subscription(text,uuid,bigint,uuid,jsonb)') is not null
     and to_regprocedure('public.billing_seed_scan(text,uuid,text)') is not null
     and to_regprocedure('public.billing_claim_scan(text,uuid)') is not null
@@ -266,7 +267,7 @@ create table billing_private.observations (
  original_amount_cents integer not null check(original_amount_cents>0),
  refund_done_cents integer check(refund_done_cents between 0 and amount_cents),
  refund_items jsonb not null check(jsonb_typeof(refund_items)='array' and jsonb_array_length(refund_items)<=100),
- result text not null check(result in ('applied','review')),
+ result text not null check(result in ('applied','observed','review')),
  check(not (contract_id is not null and topup_id is not null))
 );
 alter table billing_private.observations enable row level security;
@@ -335,6 +336,7 @@ returns text language plpgsql security definer set search_path='' as $$
 declare j billing_private.jobs%rowtype; sub public.subscriptions%rowtype; topup public.ai_topups%rowtype;
  st text; outcome text; result text:='review'; topup_result text; amount integer; refunded integer;
  observed timestamptz; evt text; contract uuid; topup_key uuid; refund_items jsonb; calculated_refund bigint; original_amount integer;
+ expected integer; shop uuid; last_evidence billing_private.observations%rowtype; needs_confirmation boolean; pending_refund boolean;
 begin
  select * into j from billing_private.jobs where id=p_job and environment=p_environment and account_id=p_account
    and kind='payment' and state='processing' and lease_id=p_lease and lease_until>clock_timestamp() for update;
@@ -367,11 +369,28 @@ begin
  into calculated_refund from jsonb_array_elements(refund_items) item;
  if (refunded is null and jsonb_array_length(refund_items)>0)
    or (refunded is not null and refunded<>calculated_refund) then raise exception 'BILLING_INVALID_REFUNDS'; end if;
+ pending_refund:=exists(select 1 from jsonb_array_elements(refund_items) item where item->>'status'='PENDING');
+ select o.* into last_evidence from billing_private.observations o join billing_private.jobs old_job on old_job.id=o.job_id
+ where o.payment_id=j.payment_id and old_job.environment=j.environment and old_job.account_id=j.account_id
+ order by o.observation_sequence desc limit 1;
+ -- No provider-wide monotonic revision documented. Serialize fresh GETs per resource and
+ -- never decrease cumulative DONE refunds on a newer local observation.
+ if coalesce(refunded,0)<coalesce(last_evidence.refund_done_cents,0) then
+   st:='INCONSISTENT_REFUND_HISTORY';
+ end if;
+ needs_confirmation:=last_evidence.provider_status in ('CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL',
+   'REFUND_REQUESTED','REFUND_IN_PROGRESS') or
+   (last_evidence.result='observed' and last_evidence.provider_status in ('CONFIRMED','RECEIVED'));
  -- Event identity scoped by provider/account/environment; hash avoids delimiter collisions.
  evt:='asaas:v2:'||encode(sha256(convert_to(jsonb_build_array(p_environment,p_account,j.job_key)::text,'UTF8')),'hex');
  if p_snapshot->>'subscription' is not null then
+   -- Preserve the original lock order: shop advisory lock before subscription row.
+   select store_id into shop from public.subscriptions where provider_id=p_snapshot->>'subscription'
+     and provider_environment=p_environment;
+   if shop is null then raise exception 'BILLING_UNLINKED_PAYMENT'; end if;
+   perform personalized_private.lock_shop(shop);
    select * into sub from public.subscriptions where provider_id=p_snapshot->>'subscription'
-     and provider_environment=p_environment for update;
+     and provider_environment=p_environment and store_id=shop for update;
    if not found then raise exception 'BILLING_UNLINKED_PAYMENT'; end if;
    if sub.customer_ref is distinct from p_snapshot->>'customer' then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
    contract:=sub.id;
@@ -379,21 +398,38 @@ begin
       and (c.entitlement_id is distinct from contract or c.store_id is distinct from sub.store_id
       or c.amount_cents<>amount or c.due_on is distinct from (p_snapshot->>'dueDate')::date))
       then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
+   expected:=sub.monthly_cents;
+   if sub.kind='plan' then
+      expected:=personalized_private.expected_plan_amount(sub.id,sub.store_id,j.payment_id,(p_snapshot->>'dueDate')::date,expected);
+   elsif (p_snapshot->>'dueDate')::date<sub.first_due_on then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
+   if expected is distinct from amount then raise exception 'BILLING_INVALID_AMOUNT'; end if;
    -- The existing RPC checks the versioned expected amount and locks the contract.
    -- Do not classify dispute or partial refund as a definitive reversal.
    outcome:=case st when 'PENDING' then 'pending' when 'AWAITING_RISK_ANALYSIS' then 'pending'
       when 'OVERDUE' then 'late' when 'CONFIRMED' then 'paid' when 'RECEIVED' then 'paid'
       when 'REFUNDED' then 'reversed' when 'DELETED' then 'canceled' else null end;
-   if outcome='paid' and (coalesce(refunded,0)>0 or p_snapshot->>'originalAmountCents' is distinct from amount::text) then outcome:=null; end if;
+   if outcome='paid' and original_amount<>amount then raise exception 'BILLING_INVALID_AMOUNT'; end if;
+   if outcome='paid' and (coalesce(refunded,0)>0 or pending_refund) then outcome:=null; end if;
+   -- A first positive read after dispute only records evidence; require a subsequent
+   -- distinct fenced GET. The local sequence is evidence order, not provider version.
+   if outcome='paid' and needs_confirmation and last_evidence.provider_status not in ('CONFIRMED','RECEIVED') then
+      outcome:=null;result:='observed';
+   end if;
+   if st in ('REFUND_REQUESTED','REFUND_IN_PROGRESS','CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL')
+      or (st in ('CONFIRMED','RECEIVED','PARTIALLY_REFUNDED') and refunded>0 and refunded<amount)
+      or (st in ('CONFIRMED','RECEIVED') and pending_refund)
+      then if outcome is null then result:='observed'; end if; end if;
    if outcome='reversed' and refunded is distinct from amount then outcome:=null; end if;
+   if st='INCONSISTENT_REFUND_HISTORY' then outcome:=null;result:='review'; end if;
    if outcome is not null then
      if not billing_private.apply_billing_snapshot(evt,sub.provider_id,j.payment_id,amount,
        (p_snapshot->>'dueDate')::date,outcome,observed) then raise exception 'BILLING_SNAPSHOT_REJECTED'; end if;
      -- Legacy SQL never restores reversed->paid. Preserve a review, do not lie about recovery.
      if exists(select 1 from public.billing_charges c where c.provider_payment_id=j.payment_id
        and c.entitlement_id=contract and c.status=outcome) then result:='applied';
-     elsif exists(select 1 from public.billing_charges c where c.provider_payment_id=j.payment_id
-       and c.entitlement_id=contract and c.observed_at>observed) then result:='applied'; end if;
+     -- An ignored stale observation cannot authorize a fresh projection.
+     elsif outcome in ('pending','late','canceled') and exists(select 1 from public.billing_charges c
+       where c.provider_payment_id=j.payment_id and c.entitlement_id=contract and c.status='paid') then result:='observed'; end if;
    end if;
  elsif p_snapshot->>'externalReference' ~ '^katalu-ai-[0-9a-fA-F-]{36}$' then
    select * into topup from public.ai_topups where id=substring(p_snapshot->>'externalReference' from 11)::uuid for update;
@@ -402,22 +438,17 @@ begin
      or topup.amount_cents<>amount or (topup.provider_id is not null and topup.provider_id<>j.payment_id)
      then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
    topup_key:=topup.id;
-   if st in ('PENDING','OVERDUE','CONFIRMED','RECEIVED','AWAITING_RISK_ANALYSIS','DELETED','REFUNDED',
-     'REFUND_REQUESTED','REFUND_IN_PROGRESS','PARTIALLY_REFUNDED','CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL') then
-     if st in ('RECEIVED','CONFIRMED') and coalesce(refunded,0)>0 then st:='PARTIALLY_REFUNDED'; end if;
-     if st in ('RECEIVED','CONFIRMED') and p_snapshot->>'originalAmountCents' is distinct from amount::text then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
-     topup_result:=billing_private.ai_observe_topup(topup.id,j.payment_id,topup.customer_ref,amount,p_environment,st);
-     -- Review remains frozen; never credit twice or unfreeze a wallet automatically.
-     if (st='RECEIVED' and topup_result='received') or (st='DELETED' and topup_result='canceled') or
-       (st in ('PENDING','OVERDUE','CONFIRMED','AWAITING_RISK_ANALYSIS') and topup_result in ('pending','received')) then result:='applied'; end if;
-   end if;
+   if original_amount<>amount then raise exception 'BILLING_INVALID_AMOUNT'; end if;
+   result:=billing_private.apply_ai_topup_observation(topup.id,j.id,j.payment_id,st,refunded,pending_refund,
+     last_evidence.provider_status,last_evidence.result);
+
  end if;
  insert into billing_private.observations(job_id,observed_at,due_on,payment_id,contract_id,topup_id,provider_status,
    amount_cents,original_amount_cents,refund_done_cents,refund_items,result)
- values(j.id,observed,(p_snapshot->>'dueDate')::date,j.payment_id,contract,topup_key,p_snapshot->>'status',amount,original_amount,refunded,refund_items,result);
- update billing_private.jobs set state=case when result='applied' then 'done' else 'quarantined' end,
+ values(j.id,observed,(p_snapshot->>'dueDate')::date,j.payment_id,contract,topup_key,st,amount,original_amount,refunded,refund_items,result);
+ update billing_private.jobs set state=case when result in ('applied','observed') then 'done' else 'quarantined' end,
    finished_at=clock_timestamp(),lease_id=null,lease_until=null,
-   last_error_code=case when result='applied' then null else 'LEGACY_REVIEW' end where id=j.id;
+   last_error_code=case when result in ('applied','observed') then null else 'LEGACY_REVIEW' end where id=j.id;
  return result;
 end $$;
 revoke all on function public.billing_apply_fenced_payment(text,uuid,bigint,uuid,jsonb) from public,anon,authenticated;

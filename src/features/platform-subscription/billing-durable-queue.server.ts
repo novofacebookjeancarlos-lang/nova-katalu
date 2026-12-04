@@ -59,7 +59,7 @@ async function step(db:SupabaseClient,environment:AsaasEnvironment,account:strin
        p_environment:environment,p_account:account,p_job:job.id,p_lease:job.leaseId,p_snapshot:snapshot,
      });
      if(error)throw Error("BILLING_APPLY_UNCERTAIN");
-     if(data==="applied")return "done";
+     if(data==="applied"||data==="observed")return "done";
      if(data==="review"||data==="lease_lost")return "failed";
      throw Error("BILLING_APPLY_UNCERTAIN");
    }

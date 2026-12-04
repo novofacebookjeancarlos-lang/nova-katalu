@@ -21,7 +21,7 @@ test("v2 proposal over reconstructed schema: fencing, reversals, account isolati
     grant usage on schema auth to authenticated; grant execute on function auth.uid(),auth.jwt() to authenticated;`);
   for(const file of (await readdir("supabase/migrations")).filter(f=>f.endsWith(".sql")).sort())
     await db.exec(await readFile("supabase/migrations/"+file,"utf8"));
-  for(const file of ["billing-durable.proposed.sql","billing-reconciliation.proposed.sql","billing-control.proposed.sql"])
+  for(const file of ["billing-durable.proposed.sql","billing-reconciliation.proposed.sql","billing-control.proposed.sql","billing-ai-adjustments.proposed.sql"])
     await db.exec(await readFile("docs/fundacao/roberto/"+file,"utf8"));
   const v=async(q,p=[]) => (await db.query(q,p)).rows[0]?.v;
   await db.exec("update public.platform_billing_environment set environment='sandbox' where singleton");
@@ -57,10 +57,11 @@ test("v2 proposal over reconstructed schema: fencing, reversals, account isolati
   assert.equal(await apply(second),"applied");
   assert.equal(await apply(second),"lease_lost");
   assert.equal(await v("select status v from public.billing_charges where provider_payment_id='pay_roberto'"),"paid");
-  await enqueue("evt_dispute");assert.equal(await apply(await claim(),{status:"CHARGEBACK_DISPUTE"}),"review");
+  await enqueue("evt_dispute");assert.equal(await apply(await claim(),{status:"CHARGEBACK_DISPUTE"}),"observed");
   assert.equal(await v("select status v from public.billing_charges where provider_payment_id='pay_roberto'"),"paid");
-  await enqueue("evt_won");assert.equal(await apply(await claim()),"applied");
-  await enqueue("evt_partial");assert.equal(await apply(await claim(),{status:"PARTIALLY_REFUNDED",refundDoneCents:100,refundItems:[{status:"DONE",cents:100}]}),"review");
+  await enqueue("evt_won");assert.equal(await apply(await claim()),"observed");
+  await enqueue("evt_won_confirmed");assert.equal(await apply(await claim()),"applied");
+  await enqueue("evt_partial");assert.equal(await apply(await claim(),{status:"PARTIALLY_REFUNDED",refundDoneCents:100,refundItems:[{status:"DONE",cents:100}]}),"observed");
   assert.equal(await v("select status v from public.billing_charges where provider_payment_id='pay_roberto'"),"paid");
   await enqueue("evt_full");assert.equal(await apply(await claim(),{status:"REFUNDED",refundDoneCents:500,refundItems:[{status:"DONE",cents:500}]}),"applied");
   assert.equal(await v("select status v from public.billing_charges where provider_payment_id='pay_roberto'"),"reversed");
@@ -71,6 +72,13 @@ test("v2 proposal over reconstructed schema: fencing, reversals, account isolati
   await enqueue("evt_topup_again","pay_topup");assert.equal(await apply(await claim(),ai),"applied");
   assert.equal(Number(await v("select balance_cents v from public.ai_wallets where store_id=$1",[shop])),before+990);
   assert.equal(Number(await v("select count(*) v from public.ai_topup_events where topup_id=$1 and event='credit'",[topup])),1);
+  const partial={...ai,status:"PARTIALLY_REFUNDED",refundDoneCents:100,refundItems:[{status:"DONE",cents:100}]};
+  await enqueue("evt_ai_refund","pay_topup");assert.equal(await apply(await claim(),partial),"applied");
+  await enqueue("evt_ai_refund_dup","pay_topup");assert.equal(await apply(await claim(),partial),"applied");
+  assert.equal(Number(await v("select balance_cents v from public.ai_wallets where store_id=$1",[shop])),before+890);
+  assert.equal(Number(await v("select sum(amount_cents) v from public.ai_topup_events where topup_id=$1 and event='refund_debit'",[topup])),100);
+  await enqueue("evt_ai_full","pay_topup");assert.equal(await apply(await claim(),{...ai,status:"REFUNDED",refundDoneCents:990,refundItems:[{status:"DONE",cents:990}]}),"applied");
+  assert.equal(Number(await v("select balance_cents v from public.ai_wallets where store_id=$1",[shop])),before);
   const domain=await claim("domain");assert.ok(domain);
   assert.equal(await v("select billing_finish_job('sandbox',$1,$2::bigint,$3::uuid,'retry','EFFECT_RETRY') v",[account,domain.id,domain.leaseId]),true);
   assert.equal(await v("select billing_seed_scan('sandbox',$1,'known_payment') v",[account]),1);
