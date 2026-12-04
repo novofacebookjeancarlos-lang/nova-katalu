@@ -409,86 +409,12 @@ GRANT EXECUTE ON FUNCTION commercial_private.release_usage(uuid,uuid,uuid) TO se
 GRANT EXECUTE ON FUNCTION public.commercial_commit_product_usage(uuid,uuid,uuid,uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.commercial_release_usage(uuid,uuid,uuid) TO service_role;
 
--- Felipe's single product mutation: capacity reservation + existing save + confirmation
--- in ONE PostgreSQL transaction; physical stock remains Felipe's own authority.
-ALTER TABLE commercial_private.usage_reservations
- ADD COLUMN product_id uuid,
- ADD COLUMN request_fingerprint text,
- ADD CONSTRAINT commercial_product_fingerprint_pair
-  CHECK ((product_id IS NULL)=(request_fingerprint IS NULL)),
- ADD CONSTRAINT commercial_product_fingerprint_shape
-  CHECK (request_fingerprint IS NULL OR request_fingerprint ~ '^[a-f0-9]{32}$');
-CREATE UNIQUE INDEX commercial_product_reservation_once ON
- commercial_private.usage_reservations(store_id,resource,product_id)
- WHERE product_id IS NOT NULL;
-
-CREATE FUNCTION public.commercial_save_catalog_product_atomic(
- p_store uuid,p_actor uuid,p_product uuid,p_category uuid,p_name text,p_description text,
- p_price integer,p_photos text[],p_options jsonb,p_sku text,p_barcode text,
- p_promotional integer,p_cost integer,p_operation uuid,p_create boolean)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE existing_product boolean; past commercial_private.usage_reservations%ROWTYPE;
- reservation_id uuid; current_environment text; current_account text; receipt jsonb;
- fingerprint text;
-BEGIN
- IF p_store IS NULL OR p_actor IS NULL OR p_product IS NULL OR p_operation IS NULL
-  OR p_create IS NULL OR (SELECT auth.uid()) IS DISTINCT FROM p_actor
-  OR NOT public.owns_store(p_store)
- THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_ACTOR_DENIED'; END IF;
- PERFORM 1 FROM public.stores WHERE id=p_store AND owner_id=p_actor
-  AND suspended_at IS NULL FOR UPDATE;
- IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_STORE_SUSPENDED'; END IF;
- PERFORM pg_advisory_xact_lock(hashtextextended(p_product::text,0));
- SELECT EXISTS(SELECT 1 FROM public.products WHERE id=p_product AND store_id=p_store)
- INTO existing_product;
- fingerprint:=md5(jsonb_build_object('store',p_store,'actor',p_actor,'product',p_product,
-  'category',p_category,'name',p_name,'description',p_description,'price',p_price,
-  'photos',p_photos,'options',p_options,'sku',p_sku,'barcode',p_barcode,
-  'promotional',p_promotional,'cost',p_cost)::text);
- IF NOT p_create THEN
-  IF NOT existing_product THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_NOT_FOUND'; END IF;
-  PERFORM public.save_catalog_product_cost(p_store,p_product,p_category,p_name,p_description,
-   p_price,p_photos,p_options,p_sku,p_barcode,p_promotional,p_cost);
-  RETURN jsonb_build_object('productId',p_product,'created',false,'reused',false);
- END IF;
- -- Same operation ID with a different payload/product is a conflict.
- SELECT * INTO past FROM commercial_private.usage_reservations
-  WHERE store_id=p_store AND operation_id=p_operation AND resource='products' FOR UPDATE;
- IF FOUND THEN
-  IF past.product_id IS DISTINCT FROM p_product
-    OR past.request_fingerprint IS DISTINCT FROM fingerprint OR past.state<>'committed'
-  THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_OPERATION_CONFLICT';END IF;
-  IF NOT existing_product THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_REPLAY_MISSING';END IF;
-  RETURN jsonb_build_object('productId',p_product,'created',true,'reused',true,'reservationId',past.id);
- END IF;
- IF existing_product THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_ALREADY_EXISTS'; END IF;
- -- The existing verified plan and meter remain authoritative until coordinated cutover.
- SELECT cfg.environment,ba.account_id::text INTO current_environment,current_account
- FROM public.platform_billing_environment cfg JOIN billing_private.accounts ba
-  ON ba.environment=cfg.environment WHERE cfg.singleton;
- IF current_environment IS NULL OR current_account IS NULL THEN RAISE EXCEPTION 'COMMERCIAL_ACCOUNT_UNVERIFIED';END IF;
- receipt:=commercial_private.reserve_product_creation(p_store,p_actor,current_environment,
-  current_account,p_operation,1);
- reservation_id:=(receipt->>'reservationId')::uuid;
- UPDATE commercial_private.usage_reservations
-  SET product_id=p_product,request_fingerprint=fingerprint
-  WHERE id=reservation_id AND store_id=p_store AND operation_id=p_operation
-   AND state='reserved' AND product_id IS NULL;
- IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_RESERVATION_REUSE_DENIED';END IF;
- PERFORM public.save_catalog_product_cost(p_store,p_product,p_category,p_name,p_description,
-  p_price,p_photos,p_options,p_sku,p_barcode,p_promotional,p_cost);
- IF public.store_access_allowed(p_store) IS NOT TRUE OR
-    commercial_private.commit_product_usage(reservation_id,p_operation,p_product,p_actor) IS NOT TRUE
- THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_COMMIT_DENIED';END IF;
- RETURN jsonb_build_object('productId',p_product,'created',true,'reused',false,'reservationId',reservation_id);
-END $$;
-REVOKE ALL ON FUNCTION public.commercial_save_catalog_product_atomic(
- uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,boolean)
- FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.commercial_save_catalog_product_atomic(
- uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,boolean)
- TO authenticated;
--- Forbid the legacy two-call product reservation/commit path after candidate installation.
+-- Felipe owns the ONLY product writer: save_catalog_product_cost -> save_catalog_product.
+-- Felipe's SECURITY DEFINER writer calls Adão's private reserve/commit in the
+-- very same PostgreSQL transaction. Never reserve around that writer in another
+-- RPC: a wrapper would double-orchestrate capacity and consumption.
+-- API calls using service_role may not reserve/commit usage independently.
+-- The product owner (Felipe) must install his stock-writers candidate AFTER 07/11.
 REVOKE EXECUTE ON FUNCTION public.commercial_reserve_product_creation(uuid,uuid,text,text,uuid,integer),
  public.commercial_commit_product_usage(uuid,uuid,uuid,uuid),
  commercial_private.reserve_product_creation(uuid,uuid,text,text,uuid,integer),
