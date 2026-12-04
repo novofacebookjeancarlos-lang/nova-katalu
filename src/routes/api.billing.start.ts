@@ -95,7 +95,7 @@ export const Route = createFileRoute("/api/billing/start")({
           .update({ provider_environment: environment })
           .eq("store_id",shop.id).eq("kind","plan").eq("provider_environment",local.provider_environment)
           .is("provider_id",null).is("customer_ref",null).is("paid_until",null)
-          .eq("status","pending").select("provider_environment").maybeSingle();
+          .eq("status","pending").is("creating_since",null).is("customer_creating_since",null).select("provider_environment").maybeSingle();
         if (switchError || !moved)
           return respond(409, "Mudança de ambiente financeiro requer conciliação.");
         local.provider_environment = moved.provider_environment;

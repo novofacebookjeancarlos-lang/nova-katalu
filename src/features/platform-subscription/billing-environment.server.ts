@@ -13,4 +13,6 @@ export async function assertBillingEnvironment(db: SupabaseClient, expected: Asa
 export async function assertDurableBillingSchema(db: SupabaseClient) {
   const { data, error } = await db.rpc("billing_durable_release_marker");
   if (error || data !== "roberto-billing-durable-v3") throw Error("BILLING_DURABLE_SCHEMA_MISMATCH");
+  const integrated=await db.rpc("billing_commercial_release_marker");
+  if(integrated.error||integrated.data!=="roberto-adao-atomic-v1")throw Error("BILLING_COMMERCIAL_SCHEMA_MISMATCH");
 }

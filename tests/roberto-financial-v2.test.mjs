@@ -52,23 +52,31 @@ test("disputa, vitória aguardando crédito, estorno parcial, integral e dinheir
  assert.equal(classifyFinancialStatus("FUTURE_STATUS"),"unknown");
 });
 test("períodos semiabertos não preenchem lacunas; outra cobrança não reativa contrato encerrado",()=>{
+ const active={renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false};
  const first=fact(),future=fact({chargeId:"pay_2",coverage:{start:"2027-02-01",endExclusive:"2027-03-01"}});
- assert.equal(verifiedCoverageAt([first,future],"contract-a","2026-12-31",false),first);
- assert.equal(verifiedCoverageAt([first,future],"contract-a","2027-01-01",false),null);
- assert.equal(verifiedCoverageAt([first,future],"contract-a","2027-01-15",false),null);
- assert.equal(verifiedCoverageAt([first,future],"contract-a","2027-02-01",false),future);
- assert.equal(verifiedCoverageAt([first,future],"contract-a","2027-02-01",true),null);
- assert.equal(verifiedCoverageAt([first],"another-contract","2026-12-04",false),null);
+ assert.equal(verifiedCoverageAt([first,future],"contract-a","2026-12-31",{renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false}),first);
+ assert.equal(verifiedCoverageAt([first,future],"contract-a","2027-01-01",{renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false}),null);
+ assert.equal(verifiedCoverageAt([first,future],"contract-a","2027-01-15",{renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false}),null);
+ assert.equal(verifiedCoverageAt([first,future],"contract-a","2027-02-01",{renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false}),future);
+ assert.equal(verifiedCoverageAt([first,future],"contract-a","2027-02-01",{renewalDisabled:true,terminationEffectiveOn:"2027-02-01",administrativelySuspended:false}),null);
+ assert.equal(verifiedCoverageAt([first],"another-contract","2026-12-04",{renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false}),null);
 });
 test("fato mais recente impede retorno atrasado de estado e admite recuperação legítima de disputa",()=>{
  const first=fact(),disputed=fact({state:"disputed",observationId:"obs2",observedAt:"2026-12-04T12:01:00Z",reconciliation:"review"}),won=fact({state:"received",observationId:"obs3",observedAt:"2026-12-04T12:02:00Z"});
- assert.equal(verifiedCoverageAt([disputed,first],"contract-a","2026-12-04",false),null);
- assert.equal(verifiedCoverageAt([won,first,disputed],"contract-a","2026-12-04",false),won);
- assert.equal(verifiedCoverageAt([first,fact({state:"refunded",returned:money(5000),observedAt:"2026-12-04T12:03:00Z"})],"contract-a","2026-12-04",false),null);
+ assert.equal(verifiedCoverageAt([disputed,first],"contract-a","2026-12-04",{renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false}),null);
+ assert.equal(verifiedCoverageAt([won,first,disputed],"contract-a","2026-12-04",{renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false}),won);
+ assert.equal(verifiedCoverageAt([first,fact({state:"refunded",returned:money(5000),observedAt:"2026-12-04T12:03:00Z"})],"contract-a","2026-12-04",{renewalDisabled:false,terminationEffectiveOn:null,administrativelySuspended:false}),null);
 });
 test("limites de execução e isolamento de falhas",async()=>{
  let total=0,active=0,peak=0;
  const r=await runBoundedWorkers({concurrency:4,maxJobs:21,budgetMs:1000},async()=>{const n=++total;active++;peak=Math.max(peak,active);await new Promise(resolve=>setTimeout(resolve,1));active--;if(n%7===0)throw Error("timeout");return "done";});
  assert.equal(r.done,18);assert.equal(r.failed,3);assert.equal(total,21);assert.equal(peak,4);
  assert.equal(boundedInteger("1000",4,1,8),4);
+});
+
+test("cancelar renovação preserva cobertura paga e suspensão administrativa não",()=>{
+ const paid=fact();
+ assert.equal(verifiedCoverageAt([paid],"contract-a","2026-12-04",{renewalDisabled:true,terminationEffectiveOn:null,administrativelySuspended:false}),paid);
+ assert.equal(verifiedCoverageAt([paid],"contract-a","2026-12-04",{renewalDisabled:true,terminationEffectiveOn:null,administrativelySuspended:true}),null);
+ assert.equal(verifiedCoverageAt([paid],"contract-a","2027-01-01",{renewalDisabled:true,terminationEffectiveOn:null,administrativelySuspended:false}),null);
 });

@@ -242,6 +242,7 @@ returns text language sql stable security invoker set search_path='' as $$
     and to_regclass('billing_private.accounts') is not null
     and exists(select 1 from pg_trigger where tgrelid='public.billing_charges'::regclass and tgname='roberto_billing_charge_outbox' and tgenabled in ('O','A'))
     and exists(select 1 from pg_trigger where tgrelid='public.subscriptions'::regclass and tgname='roberto_billing_contract_outbox' and tgenabled in ('O','A'))
+    and to_regprocedure('public.billing_bind_recovered_subscription(text,uuid,bigint,uuid,jsonb)') is not null
     and to_regprocedure('public.billing_seed_scan(text,uuid,text)') is not null
     and to_regprocedure('public.billing_claim_scan(text,uuid)') is not null
     and to_regprocedure('public.billing_finish_scan(text,uuid,bigint,uuid,text[],integer,text)') is not null
@@ -254,7 +255,9 @@ grant execute on function public.billing_durable_release_marker() to service_rol
 -- Append-only verified observations, not a second charge/wallet authority.
 create table billing_private.observations (
  job_id bigint primary key references billing_private.jobs(id),
+ observation_sequence bigint generated always as identity unique,
  observed_at timestamptz not null,
+ due_on date not null,
  payment_id text not null,
  contract_id uuid,
  topup_id uuid,
@@ -268,7 +271,8 @@ create table billing_private.observations (
 );
 alter table billing_private.observations enable row level security;
 revoke all on billing_private.observations from public,anon,authenticated;
-grant select,insert on billing_private.observations to service_role;
+grant select on billing_private.observations to service_role;
+revoke insert,update,delete on billing_private.observations from service_role;
 
 -- Move the original financial RPCs, keeping their implementation and authority intact.
 -- The only public legacy wrappers reject direct settlement once an account is bound.
@@ -367,10 +371,14 @@ begin
  evt:='asaas:v2:'||encode(sha256(convert_to(jsonb_build_array(p_environment,p_account,j.job_key)::text,'UTF8')),'hex');
  if p_snapshot->>'subscription' is not null then
    select * into sub from public.subscriptions where provider_id=p_snapshot->>'subscription'
-     and provider_environment=p_environment;
+     and provider_environment=p_environment for update;
    if not found then raise exception 'BILLING_UNLINKED_PAYMENT'; end if;
    if sub.customer_ref is distinct from p_snapshot->>'customer' then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
    contract:=sub.id;
+   if exists(select 1 from public.billing_charges c where c.provider_payment_id=j.payment_id
+      and (c.entitlement_id is distinct from contract or c.store_id is distinct from sub.store_id
+      or c.amount_cents<>amount or c.due_on is distinct from (p_snapshot->>'dueDate')::date))
+      then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
    -- The existing RPC checks the versioned expected amount and locks the contract.
    -- Do not classify dispute or partial refund as a definitive reversal.
    outcome:=case st when 'PENDING' then 'pending' when 'AWAITING_RISK_ANALYSIS' then 'pending'
@@ -404,9 +412,9 @@ begin
        (st in ('PENDING','OVERDUE','CONFIRMED','AWAITING_RISK_ANALYSIS') and topup_result in ('pending','received')) then result:='applied'; end if;
    end if;
  end if;
- insert into billing_private.observations(job_id,observed_at,payment_id,contract_id,topup_id,provider_status,
+ insert into billing_private.observations(job_id,observed_at,due_on,payment_id,contract_id,topup_id,provider_status,
    amount_cents,original_amount_cents,refund_done_cents,refund_items,result)
- values(j.id,observed,j.payment_id,contract,topup_key,p_snapshot->>'status',amount,original_amount,refunded,refund_items,result);
+ values(j.id,observed,(p_snapshot->>'dueDate')::date,j.payment_id,contract,topup_key,p_snapshot->>'status',amount,original_amount,refunded,refund_items,result);
  update billing_private.jobs set state=case when result='applied' then 'done' else 'quarantined' end,
    finished_at=clock_timestamp(),lease_id=null,lease_until=null,
    last_error_code=case when result='applied' then null else 'LEGACY_REVIEW' end where id=j.id;

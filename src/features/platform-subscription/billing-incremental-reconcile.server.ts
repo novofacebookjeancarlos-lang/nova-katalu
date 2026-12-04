@@ -1,6 +1,7 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {asaas,AsaasHttpError,type AsaasEnvironment} from "../../lib/asaas.server.ts";
 import {accountContext} from "./billing-durable-queue.server.ts";
+import {centsFromAsaas} from "./asaas-snapshot.ts";
 import {runBoundedWorkers} from "../../lib/durable-events.ts";
 
 type Target={id:string;kind:"contract"|"topup"|"known_payment";resource:string;offset:number;lease:string};
@@ -20,14 +21,30 @@ function verifiedPage(p:Page){
     (p.hasMore&&!p.data.length)||p.data.some(x=>!payId(x.id)))throw Error("SCAN_UNCERTAIN");
  return p.data;
 }
-async function discover(db:SupabaseClient,t:Target,environment:AsaasEnvironment){
+async function discover(db:SupabaseClient,t:Target,environment:AsaasEnvironment,account:string){
  if(t.kind==="known_payment")return {ids:[t.resource],offset:0};
  if(t.kind==="contract"){
-   const {data:r,error}=await db.from("subscriptions").select("provider_id,customer_ref,cancellation_confirmed_at")
+   const {data:r,error}=await db.from("subscriptions").select("id,store_id,kind,provider_id,customer_ref,monthly_cents,creating_since,cancellation_confirmed_at")
      .eq("id",t.resource).eq("provider_environment",environment).maybeSingle();
    if(error||!r)throw Error("SCAN_UNCERTAIN");
-   if(!r.provider_id)throw Error("SCAN_UNCERTAIN"); // do not POST or bind a missing remote subscription
-   if(r.cancellation_confirmed_at)return {ids:[],offset:0}; // known_payment targets survive cancellation
+   if(!r.provider_id){
+     if(!r.creating_since||!r.customer_ref||!/^cus_[a-zA-Z0-9_]+$/.test(r.customer_ref))throw Error("SCAN_UNCERTAIN");
+     const reference=r.kind==="plan"?"vitrina-"+r.store_id:"katalu-upgrade-"+r.id;
+     type Remote={id:string;customer:string;externalReference:string;cycle:string;billingType:string;status:string;value:number;deleted?:boolean};
+     const q=new URLSearchParams({externalReference:reference,customer:r.customer_ref,includeDeleted:"true",limit:"100"});
+     const page=await asaas<{data:Remote[];hasMore:boolean}>("/subscriptions?"+q);
+     if(page.hasMore!==false||!Array.isArray(page.data)||page.data.length!==1)throw Error("SCAN_UNCERTAIN");
+     const remote=page.data[0];
+     if(!/^sub_[a-zA-Z0-9_]+$/.test(remote.id)||remote.customer!==r.customer_ref||remote.externalReference!==reference)throw Error("SCAN_UNCERTAIN");
+     const payer=await asaas<{id:string;externalReference?:string}>("/customers/"+encodeURIComponent(r.customer_ref));
+     if(payer.id!==r.customer_ref||payer.externalReference!==r.store_id)throw Error("SCAN_UNCERTAIN");
+     const bound=await db.rpc("billing_bind_recovered_subscription",{p_environment:environment,p_account:account,p_id:t.id,p_lease:t.lease,
+       p_remote:{id:remote.id,customer:remote.customer,externalReference:remote.externalReference,cycle:remote.cycle,billingType:remote.billingType,
+        status:remote.status,deleted:remote.deleted===true,amountCents:centsFromAsaas(remote.value),customerStore:payer.externalReference}});
+     if(bound.error||bound.data!==true)throw Error("SCAN_UNCERTAIN");
+     r.provider_id=remote.id;
+   }
+   // Canceled contracts are still scanned. 404 is uncertainty, not deletion; known payments have separate targets.
    if(!/^sub_[a-zA-Z0-9_]+$/.test(r.provider_id)||!r.customer_ref)throw Error("SCAN_UNCERTAIN");
    const page=await asaas<Page>("/subscriptions/"+encodeURIComponent(r.provider_id)+"/payments?limit=25&offset="+t.offset);
    const items=verifiedPage(page);
@@ -55,7 +72,7 @@ export async function reconcileIncrementally(db:SupabaseClient,environment:Asaas
   if(error)throw Error("SCAN_UNAVAILABLE");
   if(data===null)return "empty";
   const t=readTarget(data);let ids:string[]=[],offset=0,code:string|null=null;
-  try{({ids,offset}=await discover(db,t,environment));}
+  try{({ids,offset}=await discover(db,t,environment,account));}
   catch(e){
    code=e instanceof AsaasHttpError&&e.status===429?"SCAN_RATE_LIMIT":"SCAN_UNCERTAIN";
    if(e instanceof AsaasHttpError&&e.status===429)

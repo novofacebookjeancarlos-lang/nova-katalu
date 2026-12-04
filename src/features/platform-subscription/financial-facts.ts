@@ -45,9 +45,14 @@ function validDate(d:string){
  return /^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 }
 /** Evidence for one contract/date only; does not extend through gaps or reactivate a contract. */
+export type ContractAccessLifecycle = Readonly<{
+ renewalDisabled:boolean; terminationEffectiveOn:string|null; administrativelySuspended:boolean;
+}>;
 export function verifiedCoverageAt(facts:readonly FinancialFact[],contractId:string,day:string,
- contractCanceled:boolean):FinancialFact|null {
- if(contractCanceled||!validDate(day))return null;
+ lifecycle:ContractAccessLifecycle):FinancialFact|null {
+ // Canceling future renewals does not invalidate already purchased time.
+ if(!validDate(day)||lifecycle.administrativelySuspended||
+    (lifecycle.terminationEffectiveOn!==null&&(!validDate(lifecycle.terminationEffectiveOn)||day>=lifecycle.terminationEffectiveOn)))return null;
  const newest=new Map<string,FinancialFact>();
  for(const fact of facts){
   if(fact.terms.contractId!==contractId||!Number.isFinite(Date.parse(fact.observedAt)))continue;

@@ -90,6 +90,34 @@ end $$;
 revoke all on function public.billing_claim_scan(text,uuid) from public,anon,authenticated;
 grant execute on function public.billing_claim_scan(text,uuid) to service_role;
 
+-- Only a verified GET response from the bound account may recover an uncertain POST.
+create function public.billing_bind_recovered_subscription(p_environment text,p_account uuid,p_id bigint,p_lease uuid,p_remote jsonb)
+returns boolean language plpgsql security invoker set search_path='' as $$
+declare r billing_private.scan_targets%rowtype; s public.subscriptions%rowtype; reference text;
+begin
+ select * into r from billing_private.scan_targets where id=p_id and environment=p_environment and account_id=p_account
+   and kind='contract' and lease_id=p_lease and lease_until>clock_timestamp() for update;
+ if not found or r.lease_until<=clock_timestamp() then return false; end if;
+ select * into s from public.subscriptions where id=r.resource_key::uuid and provider_environment=p_environment for update;
+ if not found then raise exception 'SCAN_UNCERTAIN'; end if;
+ reference:=case when s.kind='plan' then 'vitrina-'||s.store_id::text else 'katalu-upgrade-'||s.id::text end;
+ if p_remote->>'id' is null or p_remote->>'id' !~ '^sub_[a-zA-Z0-9_]+$'
+    or s.customer_ref is null or p_remote->>'customer' is distinct from s.customer_ref
+    or p_remote->>'externalReference' is distinct from reference
+    or p_remote->>'customerStore' is distinct from s.store_id::text
+    or p_remote->>'cycle' is distinct from 'MONTHLY' or p_remote->>'billingType' is distinct from 'PIX'
+    or p_remote->>'status' is distinct from 'ACTIVE' or p_remote->>'deleted'='true'
+    or (p_remote->>'amountCents')::integer is distinct from s.monthly_cents
+    or s.cancellation_requested_at is not null or s.canceled_at is not null or s.status='canceled'
+ then raise exception 'SCAN_UNCERTAIN'; end if;
+ if s.provider_id is not null then return s.provider_id=p_remote->>'id'; end if;
+ if s.creating_since is null then raise exception 'SCAN_UNCERTAIN'; end if;
+ update public.subscriptions set provider_id=p_remote->>'id',creating_since=null where id=s.id and provider_id is null;
+ return found;
+end $$;
+revoke all on function public.billing_bind_recovered_subscription(text,uuid,bigint,uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.billing_bind_recovered_subscription(text,uuid,bigint,uuid,jsonb) to service_role;
+
 -- Enqueue verified resource ids and advance cursor in the SAME fenced transaction.
 -- Reconciliation always uses a new observation identity per run/lease, never ID+status.
 create function public.billing_finish_scan(p_environment text,p_account uuid,p_id bigint,p_lease uuid,
