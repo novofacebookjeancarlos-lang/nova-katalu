@@ -1,0 +1,30 @@
+SET ROLE service_role;
+DO $$
+DECLARE account constant uuid:='91000000-0000-4000-8000-000000000001'; job jsonb; stale jsonb; r text;
+BEGIN
+ stale:=current_setting('eva.old_lease')::jsonb;
+ job:=public.billing_claim_job('sandbox',account,'payment');
+ IF job IS NULL OR job->>'leaseId'=stale->>'leaseId' THEN RAISE EXCEPTION 'lease not reclaimed'; END IF;
+ IF eva_fixture_finance.apply_job(stale,eva_fixture_finance.snapshot('pay_eva_race','RECEIVED',500))<>'lease_lost' THEN RAISE EXCEPTION 'stale lease not fenced'; END IF;
+ IF eva_fixture_finance.apply_job(job,eva_fixture_finance.snapshot('pay_eva_race','RECEIVED',500))<>'applied' THEN RAISE EXCEPTION 'payment not applied'; END IF;
+ IF eva_fixture_finance.apply_job(job,eva_fixture_finance.snapshot('pay_eva_race','RECEIVED',500))<>'lease_lost' THEN RAISE EXCEPTION 'repeated lease applied'; END IF;
+ IF (SELECT status FROM public.billing_charges WHERE provider_payment_id='pay_eva_race') IS DISTINCT FROM 'paid' THEN RAISE EXCEPTION 'paid state absent'; END IF;
+ PERFORM public.billing_enqueue_asaas('sandbox',account,'evt_eva_dispute','PAYMENT_RECEIVED','pay_eva_race');
+ r:=eva_fixture_finance.apply_job(public.billing_claim_job('sandbox',account,'payment'),eva_fixture_finance.snapshot('pay_eva_race','CHARGEBACK_DISPUTE',500));
+ IF r<>'review' THEN RAISE EXCEPTION 'dispute not review %',r; END IF;
+ PERFORM public.billing_enqueue_asaas('sandbox',account,'evt_eva_won','PAYMENT_RECEIVED','pay_eva_race');
+ IF eva_fixture_finance.apply_job(public.billing_claim_job('sandbox',account,'payment'),eva_fixture_finance.snapshot('pay_eva_race','RECEIVED',500))<>'applied' THEN RAISE EXCEPTION 'dispute recovery failed'; END IF;
+ PERFORM public.billing_enqueue_asaas('sandbox',account,'evt_eva_partial','PAYMENT_RECEIVED','pay_eva_race');
+ IF eva_fixture_finance.apply_job(public.billing_claim_job('sandbox',account,'payment'),eva_fixture_finance.snapshot('pay_eva_race','PARTIALLY_REFUNDED',500,100))<>'review' THEN RAISE EXCEPTION 'partial refund not review'; END IF;
+ IF (SELECT status FROM public.billing_charges WHERE provider_payment_id='pay_eva_race') IS DISTINCT FROM 'paid' THEN RAISE EXCEPTION 'partial refund wrongly reversed'; END IF;
+ PERFORM public.billing_enqueue_asaas('sandbox',account,'evt_eva_full','PAYMENT_RECEIVED','pay_eva_race');
+ IF eva_fixture_finance.apply_job(public.billing_claim_job('sandbox',account,'payment'),eva_fixture_finance.snapshot('pay_eva_race','REFUNDED',500,500))<>'applied' THEN RAISE EXCEPTION 'full reversal failed'; END IF;
+ IF (SELECT status FROM public.billing_charges WHERE provider_payment_id='pay_eva_race') IS DISTINCT FROM 'reversed' THEN RAISE EXCEPTION 'reversal state absent'; END IF;
+ PERFORM public.billing_enqueue_asaas('sandbox',account,'evt_eva_topup','PAYMENT_RECEIVED','pay_eva_topup');
+ IF eva_fixture_finance.apply_job(public.billing_claim_job('sandbox',account,'payment'),eva_fixture_finance.snapshot('pay_eva_topup','RECEIVED',990,NULL,true))<>'applied' THEN RAISE EXCEPTION 'topup failed'; END IF;
+ PERFORM public.billing_enqueue_asaas('sandbox',account,'evt_eva_topup_repeat','PAYMENT_RECEIVED','pay_eva_topup');
+ IF eva_fixture_finance.apply_job(public.billing_claim_job('sandbox',account,'payment'),eva_fixture_finance.snapshot('pay_eva_topup','RECEIVED',990,NULL,true))<>'applied' THEN RAISE EXCEPTION 'topup repeat failed'; END IF;
+ IF (SELECT count(*) FROM public.ai_topup_events WHERE topup_id='91000000-0000-4000-8000-000000000005' AND event='credit')<>1 THEN RAISE EXCEPTION 'double AI credit'; END IF;
+ IF (SELECT balance_cents FROM public.ai_wallets WHERE store_id='91000000-0000-4000-8000-000000000004') IS DISTINCT FROM 990 THEN RAISE EXCEPTION 'AI wallet incorrect'; END IF;
+END $$;
+RESET ROLE;
