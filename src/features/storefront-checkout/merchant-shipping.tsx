@@ -164,7 +164,7 @@ export function MerchantShipping({db,catalog,update}:{
       </button>
       {readinessError&&<p role="alert" className="shipping-feedback" data-error="true">{readinessError}</p>}
       {readiness&&<div role="status" className="shipping-readiness">
-        <strong>{readiness.readyToSell?"Checkout operacional: pronto para iniciar vendas.":"Configurações pendentes ou provedor não verificado."}</strong>
+        <strong>{readiness.readyToSell?"Conexões verificadas e checkout habilitado. Valide uma compra simulada antes de vender.":"Configurações pendentes ou provedor não verificado."}</strong>
         {readiness.providerChecks.map(check=><p key={check.provider}>
           {check.provider==="mercadopago"?"Mercado Pago":"Melhor Envio"}: {check.message}
         </p>)}
