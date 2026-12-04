@@ -1,7 +1,7 @@
 import {syncGoogleFeed,feedEnabled} from "../features/google-feed/feed-storage.server.ts";
 import {syncDomainRoute} from "../features/custom-domain/domain-routing.server.ts";
 import { createClient } from "@supabase/supabase-js";
-import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
+import { assertBillingEnvironment, assertDurableBillingSchema } from "../features/platform-subscription/billing-environment.server.ts";
 import { mapAsaasStatus, subscriptionSnapshot } from "../features/platform-subscription/asaas-snapshot.ts";
 import { durableBillingEnabled } from "../features/platform-subscription/billing-durable-policy.ts";
 
@@ -96,6 +96,8 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
     .eq("provider_environment",environment).maybeSingle();
   if (linkError || !linked || linked.provider_environment !== environment)
     throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
+  const durable = durableBillingEnabled();
+  if (durable) await assertDurableBillingSchema(db);
   const { amount, outcome } = subscriptionSnapshot(charge, linked, environment);
   const { data, error } = await db.rpc("apply_billing_snapshot", {
     event_key: event, subscription_key: charge.subscription, payment_key: charge.id,
@@ -104,7 +106,7 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
   if (error || !data) throw new Error("Cobrança sem vínculo ou aguardando processamento.");
   // With the reviewed SQL installed, charge/contract changes enqueue effects in the same transaction.
   // Preserve the legacy behavior until the coordinator explicitly enables the durable path.
-  if (!durableBillingEnabled()) {
+  if (!durable) {
     if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true")await syncDomainRoute(db,linked.store_id);
     if(feedEnabled())await syncGoogleFeed(db,linked.store_id);
   }

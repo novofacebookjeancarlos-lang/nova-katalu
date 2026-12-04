@@ -155,4 +155,10 @@ revoke all on function billing_private.contract_projection_trigger() from public
 grant execute on function billing_private.contract_projection_trigger() to service_role;
 create trigger roberto_billing_contract_outbox after update of status,paid_until,canceled_at,cancel_at_period_end,grace_until,cancellation_confirmed_at
   on public.subscriptions for each row execute function billing_private.contract_projection_trigger();
+create function public.billing_durable_release_marker()
+returns text language sql stable security invoker set search_path='' as $
+  select 'roberto-billing-durable-v1'::text
+$;
+revoke all on function public.billing_durable_release_marker() from public,anon,authenticated;
+grant execute on function public.billing_durable_release_marker() to service_role;
 commit;

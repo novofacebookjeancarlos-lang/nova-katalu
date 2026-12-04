@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminDb, asaasEnvironment, type AsaasEnvironment } from "../../lib/asaas.server.ts";
-import { assertBillingEnvironment } from "./billing-environment.server.ts";
+import { assertBillingEnvironment, assertDurableBillingSchema } from "./billing-environment.server.ts";
 import { processAsaasEvent } from "./asaas-event-processing.server.ts";
 import type { AsaasEvent } from "./asaas-webhook-contract.ts";
 import { durableBillingEnabled, executeBillingJob, validateBillingJob, type BillingJobKind } from "./billing-durable-policy.ts";
@@ -11,6 +11,7 @@ export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
   if (!durableBillingEnabled()) return processAsaasEvent(event);
   const db = adminDb(), environment = asaasEnvironment();
   await assertBillingEnvironment(db, environment);
+  await assertDurableBillingSchema(db);
   const { data, error } = await db.rpc("billing_enqueue_asaas", {
     p_environment: environment, p_event_key: event.id, p_event_type: event.event, p_payment_id: event.paymentId,
   });
@@ -52,6 +53,7 @@ async function drainKind(db: SupabaseClient, environment: AsaasEnvironment, kind
 export async function drainBillingQueue(db: SupabaseClient, environment: AsaasEnvironment) {
   if (!durableBillingEnabled()) return 0;
   await assertBillingEnvironment(db, environment);
+  await assertDurableBillingSchema(db);
   const kinds: BillingJobKind[] = ["payment", "domain", "google_feed"];
   const results = await Promise.allSettled(kinds.map(kind => drainKind(db, environment, kind)));
   return results.reduce((total, r) => total + (r.status === "fulfilled" ? r.value : 1), 0);

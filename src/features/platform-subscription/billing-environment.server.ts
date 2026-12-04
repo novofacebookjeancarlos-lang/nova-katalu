@@ -8,3 +8,9 @@ export async function assertBillingEnvironment(db: SupabaseClient, expected: Asa
   if (error || !data || data.environment !== expected)
     throw new Error("Ambiente de faturamento divergente: publicação bloqueada.");
 }
+
+/** Refuse to bypass legacy projections until the reviewed SQL is installed. */
+export async function assertDurableBillingSchema(db: SupabaseClient) {
+  const { data, error } = await db.rpc("billing_durable_release_marker");
+  if (error || data !== "roberto-billing-durable-v1") throw Error("BILLING_DURABLE_SCHEMA_MISMATCH");
+}
