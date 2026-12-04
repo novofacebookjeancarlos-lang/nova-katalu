@@ -21,7 +21,7 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1440, 1920, 768, 390]) {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [1440, 1920, 768, 390])) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await page.addInitScript(() => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -69,7 +69,7 @@ async function ready() {
         return route.fulfill({ json: false });
       });
 
-      await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
+      await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,cursor:null,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1,candidateObjects:0,candidateBytes:0}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
       async function navigate(name){if(width<=760)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
@@ -87,6 +87,16 @@ async function ready() {
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
+      // Independent evidence of finance before long support/registry journey.
+      if(process.env.CONTROL_SCREENSHOTS){
+        await navigate("Financeiro");
+        await page.getByRole("cell",{name:"Paga",exact:true}).waitFor();
+        await page.screenshot({path:process.env.CONTROL_SCREENSHOTS+"/control-financeiro-"+width+".png",fullPage:true});
+        await page.evaluate(()=>document.fonts.ready);
+        const financeAxe=await page.evaluate(async()=> (await axe.run()).violations.map(x=>x.id));
+        assert.deepEqual(financeAxe,[]);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      }
       await navigate("Lojas e proprietários");
       await page.getByRole("rowheader", { name: store.slug }).waitFor();
       const search = page.getByRole("searchbox",{name:"Buscar por loja ou e-mail"});
@@ -167,7 +177,7 @@ async function ready() {
       await page.getByRole("heading",{name:"Integrações e configuração"}).waitFor();
       await page.getByRole("button",{name:"Armazenamento",exact:true}).click();
       await page.getByRole("button",{name:"Consultar R2"}).click();
-      await page.getByText(/Todas as páginas desse prefixo/).waitFor();
+      await page.getByText(/Inventário concluído\./).waitFor();
       await page.getByRole("button",{name:"Backup e exportação",exact:true}).click();
       await page.getByRole("button",{name:"Exportar diagnóstico JSON"}).waitFor();
       await navigate("Financeiro");
