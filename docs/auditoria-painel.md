@@ -207,3 +207,20 @@ Ordem sugerida para o modo Catálogo: validar papéis e isolamento, completar co
 
 - SEG-02, SEG-05 e SEG-12. A fila do Control lista cobranças vencidas, falhas de webhook identificadas na publicação em diante e contratos personalizados que aguardam liberação. O acesso é administrativo e a consulta respeita o ambiente financeiro da plataforma.
 - A ação de conciliar reutiliza a leitura do Asaas, a conferência do vínculo da assinatura e a aplicação idempotente do estado no banco com motivo auditado. Cobranças sem vínculo local ficam marcadas para conferência. O fluxo de liberação de acesso continua exigindo a validação de mensalidade vigente.
+
+### Revisão orientada pelos 14 controles do vídeo
+
+| Controle | Evidência na Katáluu |
+| --- | --- |
+| Painel administrativo e privilégios no cadastro | Associação administrativa separada do cadastro e verificação em RPCs. O teste de código usa contas distintas. |
+| IDs entre lojas | Testes de escopo no banco e nas ações da IA. |
+| Credenciais e arquivos privados | O release verifica o histórico e o build. O verificador de arquivos públicos passou a recusar repositórios, arquivos de ambiente e links simbólicos. |
+| Preço e quantidade | Preços são recalculados no servidor e quantidades inválidas são rejeitadas. O teste do Mercado Pago rejeita fração de centavo. |
+| Pagamento | Validação do recebedor, ambiente da credencial e indicador do provedor quando presente, moeda, valor e referência. Uma referência financeira confirmada só pode pertencer a um pedido. Tentativas pendentes e rejeitadas não vinculam o pedido. Chargebacks bloqueiam novo envio, sem repor estoque automaticamente. |
+| Cupons | O desconto e o limite são verificados dentro da transação sob bloqueio da linha do cupom. O teste confirma idempotência e recusa do segundo pedido após o limite. |
+| Código do Control | Cinco negativas por conta em 15 minutos, desbloqueio vinculado à sessão e contagem de recusas e bloqueios no Monitoramento, sem registrar códigos. |
+| Ações da IA | Propostas de ação são limitadas por esquema, verificadas no servidor e aplicadas mediante confirmação do lojista. Testes cobrem dados desatualizados e escopo por loja. |
+| Conteúdo público e consultas ao banco | Textos são renderizados como texto em React nas superfícies inspecionadas. Consultas revisadas usam parâmetros e as operações administrativas exigem autorização. |
+| Upload | O endpoint verifica tipo, assinatura, tamanho e acesso à loja. Cobertura local inclui arquivos incompatíveis com o tipo informado. |
+
+Validação por código e testes locais com dados fictícios. A revisão não incluiu inspeção das regras ativas de WAF nem transações reais.

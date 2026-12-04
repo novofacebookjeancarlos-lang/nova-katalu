@@ -42,6 +42,7 @@ async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Pr
   const token=await getMerchantProviderToken(storeId,"mercadopago");
   const response=await fetch("https://api.mercadopago.com"+path,{
     ...init,
+    redirect: "error",
     signal: AbortSignal.timeout(15_000),
     headers:{
       Authorization:"Bearer "+token,
@@ -120,9 +121,9 @@ export function confirmMerchantPayment(payment: MercadoPagoPayment,order: Pick<P
   if (!merchantUserId || payment.external_reference!==order.id ||
       String(payment.collector_id)!==merchantUserId ||
       payment.currency_id!=="BRL" ||
-      (typeof payment.live_mode==="boolean" && payment.live_mode!==(mode==="production")))
+      (payment.live_mode!==undefined && payment.live_mode!==(mode==="production")))
     throw new Error("Pagamento não pertence à loja ou está em outro ambiente.");
-  const cents=brlToCents(payment.transaction_amount);
+  const cents=brlToCents(String(payment.transaction_amount));
   if (cents!==order.total_cents) throw new Error("Valor confirmado é diferente do pedido.");
   return cents;
 }

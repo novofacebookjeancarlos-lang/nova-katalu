@@ -9,13 +9,14 @@ import {bytesLabel,timeLabel,type OpsOverview,type Checks,type OperationAlerts} 
 const operations=[
  ["catalog_order","Pedidos pelo WhatsApp"],["storefront_checkout","Checkout da loja virtual"],
  ["shipping_quote","Cotação de frete"],["asaas_webhook","Webhook Asaas"],["mercadopago_webhook","Webhook Mercado Pago"],
+ ["control_code","Código de acesso ao Control"],
 ] as const;
 
 function OperationSummary({alerts}:{alerts:OperationAlerts}){
  const counts=new Map(alerts.outcomes.map(row=>[row.operation+":"+row.outcome,row.count]));
  const percent=(bytes:number)=>Math.floor(bytes/alerts.monthlyQuotaBytes*100);
  return <>
-  <section><h3>Pedidos, frete e pagamentos · últimas 24 janelas de uma hora</h3>
+  <section><h3>Pedidos, pagamentos e acesso · últimas 24 janelas de uma hora</h3>
    <Registry columns={["Fluxo","Recusas do fluxo","Limites atingidos","Falhas do serviço"]} empty="Nenhum fluxo monitorado." rows={operations.map(([id,label])=>({
     id,cells:[label,counts.get(id+":rejected")??0,counts.get(id+":limited")??0,counts.get(id+":error")??0],
    }))}/>
