@@ -1,3 +1,4 @@
+import { ActionFeedback, useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
 import { motion,useReducedMotion } from "motion/react";
 import { Truck,Store,LoaderCircle,ShieldCheck } from "lucide-react";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
@@ -23,6 +24,8 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
   catalog:Catalog;cart:Record<string,number>;subtotal:number;
 }){
   const reduce=useReducedMotion();
+  const notify=useActionNotification();
+  const [cepError,setCepError]=useState("");
   const [operation,setOperation]=useState<"quote"|"pay">();
   const [name,setName]=useState("");
   const [email,setEmail]=useState("");
@@ -55,12 +58,15 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       street.trim().length>=3 && number.trim().length>=1 &&
       district.trim().length>=2 && city.trim().length>=2 && state.length===2)));
   function changeCep(value:string){
+    setCepError("");
     setCep(value.replace(/\D/g,"").slice(0,8));
     setQuotes([]);setSelected("");setRequestKey("");setMessage("");
   }
   async function quote(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(busy || cep.length!==8) return;
+    if(busy) return;
+    const validation=postalCodeError(cep);
+    if(validation){setCepError(validation);notify("error",validation);return;}
     setBusy(true);setOperation("quote");setError(false);setMessage("");
     const key=requestKey || crypto.randomUUID();
     setRequestKey(key);
@@ -74,6 +80,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
         { setError(true); setMessage(payload.message==="Cupom indisponível. Confira o código e o valor mínimo."?payload.message:onlineCheckoutError("quote", response.status)); return; }
       setQuotes(payload.quotes);
       setSelected(payload.quotes[0].id);
+      notify("success","Opções de entrega atualizadas. Escolha como deseja receber seu pedido.");
     }catch{
       setError(true);
       setMessage(onlineCheckoutError("quote"));
@@ -128,13 +135,14 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
     </label>
     <h3 className="catalog-bag-heading">2. Recebimento</h3>
     <label>CEP de entrega
-      <input name="destinationCep" type="text" inputMode="numeric" required minLength={8} maxLength={8}
+      <input name="destinationCep" type="text" inputMode="numeric" maxLength={8} aria-invalid={Boolean(cepError)} aria-describedby={cepError?"checkout-cep-error":undefined}
         value={cep} onChange={event=>changeCep(event.target.value)}
         autoComplete="postal-code" disabled={busy} placeholder="Somente números"/>
+      {cepError&&<small id="checkout-cep-error" className="kt-field-error">{cepError}</small>}
     </label>
     <label>Cupom de desconto (opcional)<input maxLength={32} value={coupon} disabled={busy} onChange={e=>{setCoupon(e.target.value.toUpperCase());setQuotes([]);setSelected("");setRequestKey("");setMessage("");}} placeholder="Código do cupom"/></label>
     <div className="vs-bag-total-row"><span>Produtos</span><strong>{money(subtotal)}</strong></div>
-    <RippleButton className="vs-bag-checkout" type="submit" disabled={busy || cep.length!==8}>
+    <RippleButton className="vs-bag-checkout" type="submit" disabled={busy}>
       {operation==="quote"?<><LoaderCircle className="vs-checkout-spin" size={17}/> Conferindo…</>:quotes.length?"Recalcular frete":"Calcular frete"}
     </RippleButton>
     {quotes.length>0 && <motion.fieldset className="vs-checkout-services" initial={reduce?false:{y:8}} animate={{y:0}}> 
@@ -182,7 +190,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       disabled={busy || !readyToPay} onClick={()=>void pay()}>
       {operation==="pay"?<><LoaderCircle className="vs-checkout-spin" size={17}/> Preparando pagamento…</> : <>Continuar para pagamento seguro <ShieldCheck size={17}/></>}
     </RippleButton>}
-    {message&&<p className="vs-checkout-feedback" role={error?"alert":"status"} data-error={error}>{message}</p>}
+    <ActionFeedback className="vs-checkout-feedback" kind={error?"error":"info"} message={message}/>
     <p className="vs-checkout-security"><ShieldCheck size={16}/> Pagamento processado no Mercado Pago.</p>
   </form>;
 }

@@ -1,3 +1,4 @@
+import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
 import { Package, Search, Truck, MapPin, Ruler, ArrowUpRight } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
@@ -11,6 +12,7 @@ import type { Catalog, Theme } from "../../lib/catalog";
 type Dimensions={product_id:string;width_cm:string;height_cm:string;length_cm:string;weight_kg:string};
 function numeric(value:unknown):string{return value==null?"":String(value);}
 function validDimension(value:string,min:number,max:number){
+  if(!value.trim())return null;
   const number=Number(value.replace(",","."));
   return Number.isFinite(number) && number>=min && number<=max ? number : null;
 }
@@ -18,6 +20,9 @@ function validDimension(value:string,min:number,max:number){
 export function MerchantShipping({db,catalog,update}:{
   db:SupabaseClient;catalog:Catalog;update:(theme:Partial<Theme>)=>void;
 }){
+  const notify=useActionNotification();
+  const [originError,setOriginError]=useState("");
+  const [dimensionErrors,setDimensionErrors]=useState<Partial<Record<keyof Omit<Dimensions,"product_id">,string>>>({});
   const [search,setSearch]=useState("");
   const [selected,setSelected]=useState<string>();
   const [loading,setLoading]=useState(true);
@@ -49,9 +54,9 @@ export function MerchantShipping({db,catalog,update}:{
   async function saveSettings(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(busy)return;
     const normalized=origin.replace(/\D/g,"");
-    if((normalized && normalized.length!==8) || (!pickup && !normalized)){
-      setFailed(true);setMessage("Informe o CEP de origem ou habilite a retirada na loja.");return;
-    }
+    const validation=postalCodeError(normalized,!pickup);
+    setOriginError(validation);
+    if(validation){notify("error",validation);return;}
     setBusy(true);setMessage("");setFailed(false);
     try{
       const theme:Theme={...catalog.theme,settings:{
@@ -63,9 +68,9 @@ export function MerchantShipping({db,catalog,update}:{
       const {error:publishError}=await db.rpc("publish_store",{shop:catalog.id});
       if(publishError)throw publishError;
       update({settings:theme.settings});
-      setMessage("Retirada e CEP de origem publicados na loja.");
+      notify("success","Retirada e CEP de origem publicados na loja.");
     }catch{
-      setFailed(true);setMessage("Não foi possível atualizar sua entrega. Confira o plano e tente novamente.");
+      notify("error","Não foi possível salvar as opções de entrega. Confira se o plano permite publicar e tente novamente.");
     }finally{setBusy(false);}
   }
   function updateDimension(productId:string,field:keyof Omit<Dimensions,"product_id">,value:string){
@@ -78,21 +83,21 @@ export function MerchantShipping({db,catalog,update}:{
   }
   async function saveProduct(event:FormEvent<HTMLFormElement>,productId:string){
     event.preventDefault();if(busy)return;
-    const spec=dimensions[productId];if(!spec)return;
+    const spec=dimensions[productId];if(!spec){setDimensionErrors({width_cm:"Informe a largura em centímetros.",height_cm:"Informe a altura em centímetros.",length_cm:"Informe o comprimento em centímetros.",weight_kg:"Informe o peso em quilogramas."});notify("error","Preencha todas as medidas do produto.");return;}
     const width_cm=validDimension(spec.width_cm,1,1000);
     const height_cm=validDimension(spec.height_cm,1,1000);
     const length_cm=validDimension(spec.length_cm,1,1000);
     const weight_kg=validDimension(spec.weight_kg,0.001,1000);
     if(width_cm===null || height_cm===null || length_cm===null || weight_kg===null){
-      setFailed(true);setMessage("Informe todas as medidas válidas deste produto.");return;
+      setDimensionErrors({width_cm:width_cm===null?"Informe uma largura de 1 a 1000 cm.":undefined,height_cm:height_cm===null?"Informe uma altura de 1 a 1000 cm.":undefined,length_cm:length_cm===null?"Informe um comprimento de 1 a 1000 cm.":undefined,weight_kg:weight_kg===null?"Informe um peso de 0,001 a 1000 kg.":undefined});notify("error","Corrija as medidas destacadas antes de salvar.");return;
     }
     setBusy(true);setMessage("");setFailed(false);
     try { const {error}=await db.from("storefront_shipping_products").upsert({
       store_id:catalog.id,product_id:productId,width_cm,height_cm,length_cm,weight_kg,
     },{onConflict:"store_id,product_id"});
-    if(error){setFailed(true);setMessage("Não foi possível salvar as medidas.");}
-    else {setMessage("Medidas do produto salvas para cálculo de frete.");setSelected(undefined);}
-    }catch{setFailed(true);setMessage("Não foi possível salvar as medidas.");}finally{setBusy(false);}
+    if(error){notify("error","Não foi possível salvar as medidas. Tente novamente.");}
+    else {notify("success","Medidas do produto salvas para cálculo de frete.");setSelected(undefined);}
+    }catch{notify("error","Não foi possível salvar as medidas. Tente novamente.");}finally{setBusy(false);}
   }
   const products=catalog.products.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const product=catalog.products.find(p=>p.id===selected);
@@ -101,19 +106,19 @@ export function MerchantShipping({db,catalog,update}:{
     <header className="shipping-heading"><span><Truck size={23}/></span><div><h2 id="merchant-shipping-title">Frete e retirada</h2><p>Configure a origem e as medidas utilizadas na cotação do Melhor Envio.</p></div></header>
     <form className="shipping-surface shipping-origin" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
       <h3><MapPin size={17}/> Origem dos pedidos</h3>
-      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={8} value={origin} onChange={event=>setOrigin(event.target.value.replace(/\D/g,"").slice(0,8))} autoComplete="postal-code" disabled={busy}/></label>
-      <MotionSwitch checked={pickup} disabled={busy} onChange={setPickup}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
+      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={8} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
+      <MotionSwitch checked={pickup} disabled={busy} onChange={value=>{setPickup(value);setOriginError("");}}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
       <footer><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton></footer>
     </form>
     <section className="shipping-surface">
       <div className="shipping-list-head"><div><h3><Ruler size={17}/> Dimensões dos produtos publicados</h3><p>Edite as medidas de cada produto para calcular o frete corretamente.</p></div><span>{catalog.products.length} produtos</span></div>
       <label className="shipping-search"><Search size={17}/><input aria-label="Buscar produto para configurar frete" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto"/></label>
       {loading?<div className="products-skeleton" role="status" aria-label="Carregando dimensões"><span/><span/><span/></div>:loadError?<p role="alert">Não foi possível consultar as medidas. Reabra a página para tentar novamente.</p>:products.length?<div className="shipping-products">
-      {products.map(p=>{const item=dimensions[p.id];return <button className="shipping-product" type="button" disabled={busy} key={p.id} onClick={()=>{setSelected(p.id);setMessage("");}}><span className="shipping-product-photo">{p.photos[0]?<img src={p.photos[0]} alt=""/>:<Package size={21}/>}</span><span><strong>{p.name}</strong><small>{item&&item.width_cm&&item.height_cm&&item.length_cm&&item.weight_kg?item.width_cm+" × "+item.height_cm+" × "+item.length_cm+" cm · "+item.weight_kg+" kg":"Medidas não informadas"}</small></span><ArrowUpRight size={17}/></button>})}</div>:<div className="products-empty"><Package size={22}/><p>{catalog.products.length?"Nenhum produto encontrado.":"Publique produtos para configurar o frete."}</p></div>}
+      {products.map(p=>{const item=dimensions[p.id];return <button className="shipping-product" type="button" disabled={busy} key={p.id} onClick={()=>{setSelected(p.id);setMessage("");setDimensionErrors({});}}><span className="shipping-product-photo">{p.photos[0]?<img src={p.photos[0]} alt=""/>:<Package size={21}/>}</span><span><strong>{p.name}</strong><small>{item&&item.width_cm&&item.height_cm&&item.length_cm&&item.weight_kg?item.width_cm+" × "+item.height_cm+" × "+item.length_cm+" cm · "+item.weight_kg+" kg":"Medidas não informadas"}</small></span><ArrowUpRight size={17}/></button>})}</div>:<div className="products-empty"><Package size={22}/><p>{catalog.products.length?"Nenhum produto encontrado.":"Publique produtos para configurar o frete."}</p></div>}
     </section>
     {message&&<p className="shipping-feedback" role={failed?"alert":"status"} data-error={failed}>{message}</p>}
-    {product&&<WorkspaceDrawer title="Medidas do produto" description={product.name} busy={busy} onClose={()=>setSelected(undefined)}><form onSubmit={event=>void saveProduct(event,product.id)} aria-busy={busy}>
-      <div className="form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} onChange={e=>updateDimension(product.id,key,e.target.value)} disabled={busy}/></label>)}</div>
+    {product&&<WorkspaceDrawer title="Medidas do produto" description={product.name} busy={busy} onClose={()=>setSelected(undefined)}><form noValidate onSubmit={event=>void saveProduct(event,product.id)} aria-busy={busy}>
+      <div className="form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} aria-invalid={Boolean(dimensionErrors[key])} aria-describedby={dimensionErrors[key]?"shipping-dimension-"+key:undefined} onChange={e=>{updateDimension(product.id,key,e.target.value);setDimensionErrors(previous=>({...previous,[key]:undefined}));}} disabled={busy}/>{dimensionErrors[key]&&<small id={"shipping-dimension-"+key} className="kt-field-error">{dimensionErrors[key]}</small>}</label>)}</div>
       {message&&<p role={failed?"alert":"status"}>{message}</p>}
       <footer><button className="vt-secondary" type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</button><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar medidas"}</RippleButton></footer></form></WorkspaceDrawer>}
   </div>;

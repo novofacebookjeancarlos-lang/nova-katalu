@@ -8,6 +8,7 @@ import merchant from "../styles/remote-reference-merchant.css?url";
 import settings from "../styles/remote-reference-settings.css?url";
 import identity from "../styles/brand.css?url";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
+import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
 import { BrandLink } from "../components/brand-link";
 import { brand } from "../lib/brand";
 
@@ -44,5 +45,5 @@ export const Route = createRootRoute({
     <a href="/">Voltar ao início</a>
   </main>,
   notFoundComponent: () => <main className="shell"><BrandLink /><h1>Página não encontrada</h1><p>Confira o endereço ou volte à página inicial.</p><a href="/">Voltar ao início</a></main>,
-  component: () => <html lang="pt-BR"><head><HeadContent /></head><body><NavigationProgress/><Outlet /><Scripts /></body></html>,
+  component: () => <html lang="pt-BR"><head><HeadContent /></head><body><ActionFeedbackProvider><NavigationProgress/><Outlet /></ActionFeedbackProvider><Scripts /></body></html>,
 });

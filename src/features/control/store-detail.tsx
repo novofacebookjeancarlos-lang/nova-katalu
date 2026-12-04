@@ -1,3 +1,4 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { SubscriptionOperations } from "./subscription-operations";
 import { StoreUpgrades } from "./store-upgrades";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
@@ -27,6 +28,7 @@ const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) {
   const [detail, setDetail] = useState<Detail | null>();
   const [retry,setRetry]=useState(0);
+  const notify=useActionNotification();
   const [edit,setEdit]=useState(false),[saving,setSaving]=useState(false),[editError,setEditError]=useState("");
   const [error, setError] = useState(false);
   const [panel, setPanel] = useState<keyof typeof panelLabels>("products");
@@ -49,7 +51,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
     id: detail.id, slug, email: detail.email, suspended_at: detail.suspendedAt,
     subscription: detail.subscription?.status ?? null, paid_until: detail.subscription?.paidUntil ?? null,
   };
-  async function saveStore(event:FormEvent<HTMLFormElement>){event.preventDefault();if(saving||!detail)return;setSaving(true);setEditError("");try{const f=new FormData(event.currentTarget);const {error}=await db.rpc("control_edit_store",{shop:detail.id,display_name:String(f.get("name")??""),reason:String(f.get("reason")??"")});if(error)throw error;setEdit(false);setRetry(n=>n+1);}catch{setEditError("Não foi possível editar a loja.");}finally{setSaving(false);}}
+  async function saveStore(event:FormEvent<HTMLFormElement>){event.preventDefault();if(saving||!detail)return;setSaving(true);setEditError("");try{const f=new FormData(event.currentTarget);const {error}=await db.rpc("control_edit_store",{shop:detail.id,display_name:String(f.get("name")??""),reason:String(f.get("reason")??"")});if(error)throw error;setEdit(false);setRetry(n=>n+1);notify("success","Dados da loja atualizados.");}catch{setEditError("Não foi possível editar a loja. Confira os dados e tente novamente.");notify("error","Não foi possível editar a loja. Confira os dados e tente novamente.");}finally{setSaving(false);}}
   const address = storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain);
   return <div className="control-report">
     {back}
