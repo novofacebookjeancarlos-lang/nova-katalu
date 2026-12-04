@@ -9,7 +9,7 @@ jobs:
   preview:
     if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -41,3 +41,19 @@ jobs:
       - name: Migration integrity
         if: always() && steps.merge.outcome == 'success'
         run: node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json
+      - name: Full PostgreSQL candidate proposals
+        if: always() && steps.merge.outcome == 'success'
+        run: bash scripts/fundacao/pg-integrated.sh
+      - name: Dependency audit integrated
+        if: always() && steps.merge.outcome == 'success'
+        run: npm audit --audit-level=high
+      - name: Gitleaks integrated
+        if: always() && steps.merge.outcome == 'success'
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Install Semgrep
+        if: always() && steps.merge.outcome == 'success'
+        id: semgrep
+        run: pipx install semgrep==1.188.0
+      - name: Semgrep integrated
+        if: always() && steps.semgrep.outcome == 'success'
+        run: bash scripts/fundacao/semgrep.sh .
