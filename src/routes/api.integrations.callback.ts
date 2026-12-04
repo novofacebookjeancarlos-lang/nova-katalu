@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { stateDigest, seal, unseal, type CommerceProvider } from "../features/commerce/oauth-crypto.server";
-import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifiedProviderUserId, OAuthProviderError } from "../features/commerce/oauth-providers.server";
+import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifiedProviderUserId, validMerchantPublicKey, OAuthProviderError } from "../features/commerce/oauth-providers.server";
 
 import type { OAuthFailure } from "../features/commerce/oauth-feedback";
 
@@ -70,6 +70,7 @@ export const Route = createFileRoute("/api/integrations/callback")({
         encrypted_refresh: seal(response.refresh_token, attempt.store_id, provider),
         expires_at: expiresAt,
         provider_user_id: accountId,
+        provider_public_key: provider==="mercadopago"?validMerchantPublicKey(response.public_key):null,
         connected_at: new Date().toISOString(),
         refresh_started_at: null,
       }, { onConflict: "store_id,provider" });

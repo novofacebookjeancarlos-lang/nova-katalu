@@ -2,17 +2,20 @@ import { ActionFeedback, useActionNotification, postalCodeError } from "../../ui
 import { motion,useReducedMotion } from "motion/react";
 import { Truck,Store,LoaderCircle,ShieldCheck } from "lucide-react";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import { money } from "../../lib/brand";
 import type { Catalog } from "../../lib/catalog";
 import { onlineCheckoutError, paymentProviderMessage } from "../storefront/shared/order-errors";
+import {CardPaymentBrick} from "./card-brick";
+import type {CardData} from "./card-contract";
+import type { PixSession, PixState } from "./pix-checkout";
 import { validMercadoPagoCheckoutUrl } from "./contracts";
 
 type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string;discountCents?:number};
 type BasketLine={variant_id:string;quantity:number};
 type ApiProblem={message?:string};
-type QuotesResponse=ApiProblem & {quotes?:Quote[]};
-type CheckoutResponse=ApiProblem & {checkoutUrl?:string;code?:string;providerStatus?:number};
+type QuotesResponse=ApiProblem & {quotes?:Quote[];productTotalCents?:number;maxInstallments?:number};
+type CheckoutResponse=ApiProblem & PixState & {checkoutUrl?:string;code?:string;providerStatus?:number};
 
 function basketItems(cart:Record<string,number>):BasketLine[]{
   return Object.entries(cart).filter(([,qty])=>qty>0)
@@ -20,14 +23,23 @@ function basketItems(cart:Record<string,number>):BasketLine[]{
     .map(([variant_id,quantity])=>({variant_id,quantity}));
 }
 
-export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
-  catalog:Catalog;cart:Record<string,number>;subtotal:number;
+export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,cardPublicKey,onPixSession}:{
+  catalog:Catalog;cart:Record<string,number>;subtotal:number;pixEnabled?:boolean;cardPublicKey?:string|null;onPixSession?:(session:PixSession|null)=>void;
 }){
   const reduce=useReducedMotion();
   const notify=useActionNotification();
   const [cepError,setCepError]=useState("");
   const [operation,setOperation]=useState<"quote"|"pay">();
   const [name,setName]=useState("");
+  const [method,setMethod]=useState<"pix"|"pro"|"card">("pix");
+  const [document,setDocument]=useState("");
+  const [documentType,setDocumentType]=useState<"CPF"|"CNPJ">("CPF");
+  const usePix=pixEnabled&&method==="pix"&&!!onPixSession;
+  const useCard=!!cardPublicKey&&method==="card"&&!!onPixSession;
+  const [officialTotal,setOfficialTotal]=useState<number>();
+  const [maxInstallments,setMaxInstallments]=useState(1);
+  const paying=useRef(false);
+  const validDocument=document.length===(documentType==="CPF"?11:14);
   const [email,setEmail]=useState("");
   const [coupon,setCoupon]=useState("");
   const [cep,setCep]=useState("");
@@ -47,7 +59,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
   const cartSignature=JSON.stringify(basketItems(cart));
 
   useEffect(()=>{
-    setRequestKey("");setQuotes([]);setSelected("");setMessage("");
+    setRequestKey("");setQuotes([]);setSelected("");setOfficialTotal(undefined);setMessage("");
   },[cartSignature]);
 
   const chosen=quotes.find(q=>q.id===selected);
@@ -79,6 +91,8 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
         { setError(true); setMessage(payload.message==="Cupom indisponível. Confira o código e o valor mínimo."?payload.message:onlineCheckoutError("quote", response.status)); return; }
+      setOfficialTotal(Number.isSafeInteger(payload.productTotalCents)?payload.productTotalCents:undefined);
+      setMaxInstallments(payload.maxInstallments??1);
       setRequestKey(key);
       setQuotes(payload.quotes);
       setSelected(payload.quotes[0].id);
@@ -89,9 +103,12 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       setMessage(onlineCheckoutError("quote"));
     }finally{setBusy(false);setOperation(undefined)}
   }
-  async function pay(){
-    if(!chosen || !requestKey || busy || !readyToPay) return;
+  async function pay(card?:CardData){
+    const embedded=usePix||!!card;
+    if(!chosen || !requestKey || busy || paying.current || !readyToPay || (usePix&&!validDocument) || (useCard&&!card)) return;
+    paying.current=true;
     setBusy(true);setOperation("pay");setError(false);setMessage("");
+    if(embedded)onPixSession?.({key:requestKey,initial:{status:"preparing",method:card?"card":"pix"}});
     try{
       const response=await fetch("/api/storefront/checkout",{
         method:"POST",headers:{"Content-Type":"application/json"},
@@ -105,22 +122,33 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
               ...(complement.trim()?{complement:complement.trim()}:{}),
             },
           }:{}),
+          ...(card?{card}:{}),
+          ...(usePix?{pixDocument:{type:documentType,number:document}}:{}),
           basket:basketItems(cart),
         }),
       });
       const payload=await response.json() as CheckoutResponse;
+      if(embedded){
+        if(response.ok&&(payload.pix||payload.method==="card")){onPixSession?.({key:requestKey,initial:{...payload,status:"pending"}});return;}
+        if(response.status===400||response.status===429||(response.status===409&&payload.message!=="Pagamento em preparação ou conciliação. Não repita a cobrança."&&payload.message!=="Pedido indisponível para pagamento.")){
+          onPixSession?.(null);notify("error",payload.message??"Confira os dados do pedido.");
+        }
+        // A resposta ambígua mantém a sessão: a consulta recupera a mesma tentativa.
+        return;
+      }
       if(!response.ok || !payload.checkoutUrl)
         { setError(true); const feedback=paymentProviderMessage(payload.code,payload.providerStatus)??(payload.message==="Pagamento em preparação ou conciliação. Não repita a cobrança."?"Não foi possível recuperar o link deste pedido. Não faça outro pagamento; consulte a loja.":onlineCheckoutError("pay", response.status));setMessage(feedback);notify("error",feedback); setBusy(false);setOperation(undefined);return; }
       window.location.assign(validMercadoPagoCheckoutUrl(payload.checkoutUrl));
     }catch{
+      if(embedded)return;
       setError(true);
       setMessage(onlineCheckoutError("pay"));
       setBusy(false);setOperation(undefined);
-    }
+    }finally{paying.current=false;}
   }
-  return <form className="vs-bag-order vs-online-checkout" onSubmit={event=>void quote(event)} aria-busy={busy}>
+  return <><form className="vs-bag-order vs-online-checkout" onSubmit={event=>void quote(event)} aria-busy={busy}>
     <h3 className="catalog-bag-heading">1. Seus dados</h3>
-    <p>Confira seus dados para calcular o frete. O pagamento será realizado no Mercado Pago.</p>
+    <p>Confira seus dados para calcular o frete. O pagamento é processado com segurança pelo Mercado Pago.</p>
     <label>Seu nome
       <input name="buyerName" required minLength={2} maxLength={120}
         value={name} onChange={event=>setName(event.target.value)}
@@ -188,13 +216,20 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
     {chosen && Boolean(chosen.discountCents) && <div className="vs-bag-total-row"><span>Desconto</span><strong>−{money(chosen.discountCents??0)}</strong></div>}
     {chosen && <div className="vs-bag-total-row">
       <span>Total com {chosen.kind==="pickup"?"retirada":"frete"}</span>
-      <strong>{money(subtotal+chosen.priceCents-(chosen.discountCents??0))}</strong>
+      <strong>{money((officialTotal??subtotal)+chosen.priceCents-(chosen.discountCents??0))}</strong>
     </div>}
-    {chosen && <RippleButton type="button" className="vs-bag-checkout"
-      disabled={busy || !readyToPay} onClick={()=>void pay()}>
-      {operation==="pay"?<><LoaderCircle className="vs-checkout-spin" size={17}/> Preparando pagamento…</> : <>Continuar para pagamento seguro <ShieldCheck size={17}/></>}
+    {chosen && (pixEnabled||cardPublicKey) && <fieldset className="vs-checkout-services"><legend>3. Forma de pagamento</legend>
+      {pixEnabled&&<label className="vs-checkout-service"><input type="radio" name="paymentMethod" checked={method==="pix"} onChange={()=>setMethod("pix")} disabled={busy}/><span>Pix</span><span>Na própria loja</span></label>}
+      {cardPublicKey&&<label className="vs-checkout-service"><input type="radio" name="paymentMethod" checked={method==="card"} onChange={()=>setMethod("card")} disabled={busy}/><span>Cartão</span><span>Na própria loja</span></label>}
+      <label className="vs-checkout-service"><input type="radio" name="paymentMethod" checked={method==="pro"} onChange={()=>setMethod("pro")} disabled={busy}/><span>Outras formas</span><span>Mercado Pago</span></label>
+      {usePix&&<><label>Documento<select value={documentType} disabled={busy} onChange={e=>{setDocumentType(e.target.value==="CNPJ"?"CNPJ":"CPF");setDocument("");}}><option>CPF</option><option>CNPJ</option></select></label>
+      <label>Número do {documentType}<input inputMode="numeric" autoComplete="off" value={document} disabled={busy} onChange={e=>setDocument(e.target.value.replace(/\D/g,"").slice(0,documentType==="CPF"?11:14))} placeholder="Somente números"/></label></>}
+    </fieldset>}
+    {chosen && !useCard && <RippleButton type="button" className="vs-bag-checkout"
+      disabled={busy || !readyToPay || (usePix&&!validDocument)} onClick={()=>void pay()}>
+      {operation==="pay"?<><LoaderCircle className="vs-checkout-spin" size={17}/> Preparando pagamento…</> : <>{usePix?"Gerar Pix":"Continuar para pagamento seguro"} <ShieldCheck size={17}/></>}
     </RippleButton>}
     <ActionFeedback className="vs-checkout-feedback" kind={error?"error":"info"} message={message}/>
     <p className="vs-checkout-security"><ShieldCheck size={16}/> Pagamento processado no Mercado Pago.</p>
-  </form>;
+  </form>{useCard&&cardPublicKey&&chosen&&readyToPay&&officialTotal!==undefined&&<CardPaymentBrick publicKey={cardPublicKey} amountCents={officialTotal+chosen.priceCents-(chosen.discountCents??0)} maxInstallments={maxInstallments} email={email.trim()} onPay={pay}/>}</>;
 }

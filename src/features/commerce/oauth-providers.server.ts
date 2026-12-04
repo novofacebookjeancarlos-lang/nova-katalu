@@ -3,7 +3,7 @@ import { challenge, type CommerceProvider } from "./oauth-crypto.server.ts";
 type Configuration = { clientId: string; clientSecret: string; redirectUri: string };
 export type ProviderToken = {
   access_token: string; refresh_token: string; expires_in: number;
-  user_id?: string | number; scope?: string;
+  user_id?: string | number; scope?: string; public_key?: string;
 };
 
 function required(value: string | undefined, name: string) {
@@ -205,4 +205,8 @@ export function parseMelhorEnvioAccountId(value:unknown,status=200):string{
  const id=direct??nested;
  if(!id)throw new OAuthProviderError("identity",status,"missing_id");
  return id;
+}
+
+export function validMerchantPublicKey(value:unknown):string|null {
+  return typeof value==="string"&&/^(APP_USR|TEST)-[A-Za-z0-9-]{10,150}$/.test(value)?value:null;
 }

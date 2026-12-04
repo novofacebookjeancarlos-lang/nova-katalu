@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cardDataSchema } from "./card-contract.ts";
 
 const variant = z.object({
   variant_id: z.string().uuid(),
@@ -41,9 +42,14 @@ export const checkoutRequestSchema = z.object({
   buyerEmail: z.email().max(254),
   buyerPhone: z.string().regex(/^\d{10,13}$/),
   deliveryAddress: deliveryAddressSchema.optional(),
+  card: cardDataSchema.optional(),
+  pixDocument: z.discriminatedUnion("type", [
+    z.object({type:z.literal("CPF"),number:z.string().regex(/^\d{11}$/)}).strict(),
+    z.object({type:z.literal("CNPJ"),number:z.string().regex(/^\d{14}$/)}).strict(),
+  ]).optional(),
   coupon: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/).optional(),
   basket: basketSchema,
-}).strict();
+}).strict().refine(v=>!(v.card&&v.pixDocument));
 
 export function canonicalBasket(items: BasketLine[]) {
   return [...items].sort((a,b) => a.variant_id.localeCompare(b.variant_id));

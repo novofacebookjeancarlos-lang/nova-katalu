@@ -38,7 +38,7 @@ export const Route=createFileRoute("/api/storefront/quote")({
         if(!same) return Response.json({message:"Carrinho alterado. Refaça a solicitação de frete."},{status:409});
         const valid=previous.filter(quote=>Date.parse(quote.expires_at)>Date.now());
         if(!valid.length) return Response.json({message:"A cotação venceu. Atualize sua sacola."},{status:409});
-        return Response.json({quotes:valid.map(quote=>({
+        return Response.json({productTotalCents:basket.productTotalCents,maxInstallments:basket.maxInstallments??1,quotes:valid.map(quote=>({
           id:quote.id,service:quote.service_name,priceCents:quote.shipping_cents,
           expiresAt:quote.expires_at,kind:quote.kind,discountCents:quote.discount_cents,
         }))},{headers:{"Cache-Control":"no-store"}});
@@ -89,7 +89,7 @@ export const Route=createFileRoute("/api/storefront/quote")({
       if(confirmError || !confirmed?.length) throw confirmError ?? new Error("Cotação indisponível.");
       if(confirmed.some(q=>!sameBasket(q.basket,basket.canonical)||q.destination_cep!==input.destinationCep||Number(q.product_total_cents)!==basket.productTotalCents||q.coupon_code!==(input.coupon??"")))
         return Response.json({message:"Cotação modificada. Refaça o carrinho."},{status:409});
-      return Response.json({quotes:confirmed.map(q=>({
+      return Response.json({productTotalCents:basket.productTotalCents,maxInstallments:basket.maxInstallments??1,quotes:confirmed.map(q=>({
         id:q.id,service:q.service_name,priceCents:q.shipping_cents,kind:q.kind,
         expiresAt:q.expires_at,discountCents:q.discount_cents,
       }))},{headers:{"Cache-Control":"no-store"}});

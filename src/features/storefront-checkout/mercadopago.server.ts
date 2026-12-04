@@ -2,6 +2,7 @@ import { mercadoPagoFetch } from "../commerce/mercadopago-http.server.ts";
 import { discountedLines } from "../../lib/discount-allocation.ts";
 import { getMerchantProviderToken } from "../commerce/provider-token.server.ts";
 import { brlToCents, validMercadoPagoCheckoutUrl } from "./contracts.ts";
+import { pixPaymentPayload, pendingPixDisplay, type PixDocument } from "./pix-contract.ts";
 
 export type CheckoutLine = {
   variant: string; product: string; name: string; label: string;
@@ -16,7 +17,7 @@ export type PurchaseRecord = {
 export type MercadoPagoPayment = {
   id: string | number; external_reference: string | null;
   status: string; transaction_amount: number; collector_id: number | string;
-  currency_id?: string; live_mode?: boolean; date_last_updated?: string;
+  currency_id?: string; live_mode?: boolean; date_last_updated?: string; payment_method_id?: string; payment_type_id?: string; status_detail?:string; three_ds_info?:{external_resource_url?:string;creq?:string};
 };
 
 export type MpMode = "sandbox" | "production";
@@ -56,7 +57,7 @@ export class MercadoPagoPreparationError extends Error {
   constructor(stage:MercadoPagoPreparationError["stage"]){super("Falha ao preparar Mercado Pago: "+stage);this.stage=stage;}
 }
 
-async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Promise<T> {
+export async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Promise<T> {
   let token:string;try{token=await getMerchantProviderToken(storeId,"mercadopago");}catch{throw new MercadoPagoPreparationError("credentials");}
   let response:Response;
   try{response=await mercadoPagoFetch(path,token,init);}catch{throw new MercadoPagoPreparationError("network");}
@@ -159,4 +160,39 @@ export function confirmMerchantPayment(payment: MercadoPagoPayment,order: Pick<P
   const cents=brlToCents(String(payment.transaction_amount));
   if (cents!==order.total_cents) throw new Error("Valor confirmado é diferente do pedido.");
   return cents;
+}
+
+/** Foundation for embedded Pix. Not reachable from public routes until a durable attempt
+ *  is claimed with exclusive payment mode and stock expiry reconciliation. */
+export async function createStorefrontPix(order: PurchaseRecord, document: PixDocument, merchantUserId: string) {
+  if (process.env.STOREFRONT_TRANSPARENT_PIX_ENABLED !== "true" || !storefrontFeatureEnabled())
+    throw new Error("Checkout Pix em homologação.");
+  const mode = mpMode();
+  const payload = { ...pixPaymentPayload(order, document, appBaseUrl()), date_of_expiration: new Date(Date.now()+35*60_000).toISOString() };
+  const payment = await mpRequest<MercadoPagoPayment & Parameters<typeof pendingPixDisplay>[0]>(
+    order.store_id, "/v1/payments", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      headers: { "X-Idempotency-Key": order.id + "-pix" },
+    });
+  confirmMerchantPayment(payment, order, merchantUserId, mode);
+  return pendingPixDisplay(payment);
+}
+
+export function transparentPixEnabled() {
+  return storefrontFeatureEnabled() && process.env.STOREFRONT_TRANSPARENT_PIX_ENABLED === "true";
+}
+
+type PixProviderPayment = MercadoPagoPayment & Parameters<typeof pendingPixDisplay>[0];
+/** Recover an uncertain creation by read only; never submit another payment. */
+export async function recoverStorefrontPix(order: Pick<PurchaseRecord,"store_id"|"id"|"total_cents">, merchantUserId: string, method:"pix"|"card"="pix") {
+  const query = new URLSearchParams({external_reference:order.id, limit:"2"});
+  const result = await mpRequest<{results?: {id?:string|number}[];paging?:{total?:number}}>(order.store_id,"/v1/payments/search?"+query);
+  if(result.paging?.total!==1 || result.results?.length!==1) return null;
+  const id=String(result.results[0].id??"");
+  if(!/^\d{1,24}$/.test(id))return null;
+  const payment=await mpRequest<PixProviderPayment>(order.store_id,"/v1/payments/"+id);
+  if(String(payment.id)!==id || (method==="pix"?payment.payment_method_id!=="pix":!["credit_card","debit_card","prepaid_card"].includes(payment.payment_type_id??"")))return null;
+  confirmMerchantPayment(payment,order,merchantUserId,mpMode());
+  return payment;
 }

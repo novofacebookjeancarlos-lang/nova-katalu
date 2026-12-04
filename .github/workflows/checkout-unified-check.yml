@@ -1,7 +1,7 @@
 name: Validar checkout unificado
 on:
   push:
-    branches: [feat/trial-lifecycle-asaas, fix/plan-usage-control-details]
+    branches: [feat/trial-lifecycle-asaas, fix/plan-usage-control-details, feat/checkout-transparente-pix]
   pull_request:
     paths:
       - 'src/routes/checkout.tsx'
@@ -9,6 +9,9 @@ on:
       - 'src/features/platform-subscription/**'
       - 'docs/personalized-*.proposed.sql'
       - 'supabase/migrations/**'
+      - 'src/features/storefront-checkout/**'
+      - 'src/routes/api.storefront.*.ts'
+      - 'tests/storefront-*.test.mjs'
       - 'tests/personalized-*.test.mjs'
       - 'tests/plan-provider.test.mjs'
       - 'tests/ui-trial-lifecycle.cjs'
@@ -30,7 +33,9 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: node --experimental-strip-types --test tests/personalized-trial-lifecycle.test.mjs tests/plan-provider.test.mjs tests/personalized-usage-preflight.test.mjs tests/personalized-pricing.test.mjs tests/personalized-selection.test.mjs tests/personalized-checkout-quote.test.mjs tests/personalized-paid-upgrade.test.mjs
+      - run: node --experimental-strip-types --test tests/storefront-transparent-pix.test.mjs tests/storefront-checkout.test.mjs tests/storefront-webhooks.test.mjs tests/storefront-providers.test.mjs
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npx playwright install --with-deps chromium
       - run: node tests/ui-trial-lifecycle.cjs
+      - run: node tests/ui-storefront-transparent.cjs

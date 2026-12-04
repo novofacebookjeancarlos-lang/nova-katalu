@@ -49,6 +49,12 @@ export const Route=createFileRoute("/api/storefront/mp-webhook")({
         .select("id,store_id,total_cents,shipping_cents,buyer_email,items,channel")
         .eq("id",orderId).eq("store_id",storeId).maybeSingle();
       if(orderError || !order || order.channel!=="online") return reply(503);
+      const {data:attempt,error:attemptError}=await db.from("storefront_payment_attempts")
+        .select("payment_mode,pix_payment_id,card_payment_id").eq("order_id",orderId).eq("store_id",storeId).maybeSingle();
+      if(attemptError)return reply(503);
+      if(attempt?.payment_mode==="pix" && (payment.payment_method_id!=="pix" ||
+          (attempt.pix_payment_id!==null && attempt.pix_payment_id!==id)))return reply(409);
+      if(attempt?.payment_mode==="card" && (!["credit_card","debit_card","prepaid_card"].includes(payment.payment_type_id??"") || (attempt.card_payment_id!==null&&attempt.card_payment_id!==id)))return reply(409);
       const cents=confirmMerchantPayment(payment,{
         ...order,total_cents:Number(order.total_cents),
       },connected[0].provider_user_id,mpMode());

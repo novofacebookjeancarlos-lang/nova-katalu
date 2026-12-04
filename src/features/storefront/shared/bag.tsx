@@ -11,6 +11,7 @@ import { getThemeId } from "../config/defaults";
 import { purchaseCapabilities } from "../config/capabilities";
 import { CatalogCheckoutFields } from "./catalog-checkout";
 import { ProductImage } from "./product";
+import { EmbeddedPixCheckout, type PixSession } from "../../storefront-checkout/pix-checkout";
 import { StorefrontCheckoutForm } from "../../storefront-checkout/checkout-form";
 import "./bag.css";
 
@@ -18,9 +19,10 @@ type Props = {
   dialog: RefObject<HTMLDialogElement | null>; catalog: Catalog; cart: Record<string, number>;
   change: (id: string, quantity: number) => void; order: (event: FormEvent<HTMLFormElement>) => void;
   busy: boolean; message: string; whatsapp: string; deliveryReady?:boolean;
+  pixEnabled?:boolean;cardPublicKey?:string|null;pixSession?:PixSession|null;onPixSession?:(session:PixSession|null)=>void;onPixFinish?:(paid:boolean)=>void;
 };
 
-export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp, deliveryReady=true }: Props) {
+export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp, deliveryReady=true,pixEnabled=false,cardPublicKey,pixSession,onPixSession,onPixFinish }: Props) {
   const reduce=useReducedMotion();
   const { showPrice } = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings);
   const lines = catalog.products.flatMap(product => product.variants.filter(variant => cart[variant.id] > 0).map(variant => ({
@@ -39,6 +41,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       <button className="vs-bag-close" type="button" aria-label="Fechar sacola" onClick={close}><X size={21} aria-hidden="true" /></button>
     </header>
     <div className="vs-bag-body">
+    {pixSession&&onPixFinish?<EmbeddedPixCheckout slug={catalog.slug} session={pixSession} onFinish={onPixFinish}/>:<>
     <div className="vs-bag-lines">
       {lines.length > 0 ? <ul className="vs-bag-items"><AnimatePresence initial={false}>{lines.map(({ product, variant, quantity, unit }) => <motion.li layout={!reduce} initial={reduce?false:{y:8}} animate={{y:0}} exit={reduce?undefined:{opacity:0,x:12}} transition={{duration:reduce?0:.22}} key={variant.id}>
         <div className="vs-bag-thumb"><ProductImage src={productPhoto(product,variant)} alt={product.name} /></div>
@@ -76,7 +79,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       </div>}
     </div>
     {lines.length > 0 && (catalog.sales_mode === "storefront" && catalog.id !== "demo" ?
-      (deliveryReady?<StorefrontCheckoutForm catalog={catalog} cart={cart} subtotal={subtotal} />:<div className="vs-bag-order"><h3>Entrega ainda indisponível</h3><p>A loja precisa configurar uma forma de entrega ou retirada antes de receber pedidos. Nenhum pagamento foi iniciado.</p></div>) :
+      (deliveryReady?<StorefrontCheckoutForm catalog={catalog} cart={cart} subtotal={subtotal} pixEnabled={pixEnabled} cardPublicKey={cardPublicKey} onPixSession={onPixSession} />:<div className="vs-bag-order"><h3>Entrega ainda indisponível</h3><p>A loja precisa configurar uma forma de entrega ou retirada antes de receber pedidos. Nenhum pagamento foi iniciado.</p></div>) :
       <form className="vs-bag-order catalog-order-form" onSubmit={order} aria-busy={busy}>
       {showPrice && <div className="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>}
       {catalog.id === "demo" ? <p>Esta é uma loja de demonstração. Você pode simular o pedido.</p> : <>
@@ -93,6 +96,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
         {catalog.id === "demo" ? "Simular pedido" : busy ? "Registrando pedido…" : "Registrar meu pedido"} <ArrowRight size={18} aria-hidden="true" />
       </RippleButton>
       </form>)}
+    </>}
     </div>
   </dialog>;
 }

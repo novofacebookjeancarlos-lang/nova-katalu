@@ -149,6 +149,11 @@ jobs:
           set -euo pipefail
           marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_control_p1_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
           test "$marker" = '"control-p1-20261203"'
+      - name: Conferir migração do checkout transparente
+        run: |
+          set -euo pipefail
+          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_transparent_release_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
+          test "$marker" = '"transparent-20261204190000"'
       - name: Conferir segredos preexistentes do Worker
         shell: bash
         run: |
@@ -196,6 +201,10 @@ jobs:
           NODE
             flags=(--var STOREFRONT_CHECKOUT_ENABLED:true ME_FULFILLMENT_ENABLED:true)
           fi
+          # Ativação explícita neste release, preserva switches em releases posteriores.
+          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-transparente-ativacao.md | grep -Fxq docs/checkout-transparente-ativacao.md; then
+            flags+=(--var STOREFRONT_TRANSPARENT_PIX_ENABLED:true --var STOREFRONT_TRANSPARENT_CARD_ENABLED:true)
+          fi
           npx --yes wrangler@4.170.0 deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars "${flags[@]}"
       - name: Testar página pública após deploy
         run: |
@@ -203,6 +212,9 @@ jobs:
           curl --fail --silent --show-error --retry 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/billing/account?plans=1" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; if(JSON.parse(s).personalized!==true) process.exit(1);'
           if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-producao-ativacao.md | grep -Fxq docs/checkout-producao-ativacao.md; then
             curl --fail --silent --show-error --retry 3 --max-time 30 "https://teste-pagamentos.kataluu.com.br/api/storefront/status?slug=teste-pagamentos" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const result=JSON.parse(s); if(result.enabled!==true) throw Error("Checkout de produção ainda indisponível"); console.log("Checkout ativo; entrega configurada:",result.deliveryReady===true);'
+          fi
+          if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-transparente-ativacao.md | grep -Fxq docs/checkout-transparente-ativacao.md; then
+            curl --fail --silent --show-error --retry 3 --max-time 30 "https://teste-pagamentos.kataluu.com.br/api/storefront/status?slug=teste-pagamentos" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const r=JSON.parse(s); if(r.enabled!==true||r.pixEnabled!==true) throw Error("Pix transparente indisponível"); console.log("Pix transparente ativo; cartão disponível:",!!r.cardPublicKey);'
           fi
           # Falha se o Worker foi publicado sem a migração ou em modo de cobrança diferente do banco.
           curl --fail --silent --show-error --retry 3 --retry-delay 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/health" -o /dev/null
