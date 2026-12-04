@@ -179,3 +179,5 @@ jobs:
 # M09: verify current Moda breadcrumb and exact structural decisions in the same candidate.
 
 # M09: enforce exact effective privileges of the individually reviewed billing boundaries.
+
+# M09: test actual revision-CAS fixture and current onboarding plan selection.

@@ -93,6 +93,38 @@ async function ready() {
           fixtures.stores[0].sales_mode = route.request().postDataJSON().mode;
           return route.fulfill({ json: null });
         }
+        if (key === "save_store_theme_patch") {
+          const {p_store,p_expected,p_patch,p_onboarding}=route.request().postDataJSON();
+          const store=fixtures.stores.find(item=>item.id===p_store);
+          assert.ok(store,"theme RPC must target existing fixture tenant");
+          assert.ok(p_onboarding>=1&&p_onboarding<=7);
+          const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+          const draft=structuredClone(store.draft);
+          for(const [key,value] of Object.entries(p_patch)){
+            if(key==="settings"){
+              draft.settings??={};
+              for(const [setting,next] of Object.entries(value)){
+                assert.ok(!["originPostalCode","allowPickup"].includes(setting),"shipping uses its own RPC");
+                if(!same(draft.settings[setting],p_expected.settings?.[setting]))return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+                draft.settings[setting]=next;
+              }
+            }else{
+              if(!same(draft[key],p_expected[key]))return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+              draft[key]=value;
+            }
+          }
+          Object.assign(store,{draft,onboarding_step:p_onboarding,draft_revision:(store.draft_revision??0)+1});
+          return route.fulfill({json:{draft,revision:store.draft_revision}});
+        }
+        if (key === "publish_store_if_revision") {
+          const {p_store,p_expected_revision}=route.request().postDataJSON();
+          const store=fixtures.stores.find(item=>item.id===p_store);
+          assert.ok(store,"publish RPC must target existing fixture tenant");
+          if(store.draft_revision!==p_expected_revision)return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+          if(!fixtures.subscriptions.some(item=>item.store_id===p_store&&item.status==="active"))return route.fulfill({status:403,json:{code:"42501",message:"permission denied"}});
+          Object.assign(store,{published:structuredClone(store.draft),onboarding_step:7});
+          return route.fulfill({json:true});
+        }
         if (key === "stores" && route.request().method() === "PATCH") {
           Object.assign(fixtures.stores[0], route.request().postDataJSON());
           return route.fulfill({ status: 204 });
@@ -266,16 +298,16 @@ async function ready() {
       await page.getByRole("button", {name: "Continuar para assinatura"}).click();
       await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
       await page.goto(base + "/painel");
-      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
+      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
       assert.equal(fixtures.stores[0].draft.layoutId, "classico");
-      assert.match(await page.locator(".onboarding-finish-copy").innerText(), /5,00/);
+      assert.match(await page.locator(".onboarding-finish-copy").innerText(), /escolha os limites na página Meu plano/);
       assert.equal(await page.getByRole("button", {name: "Novo produto"}).count(), 0);
       // Na etapa final sem pagamento, não pode editar/publicar produtos,
       // mas deve existir um caminho explícito para contratar a assinatura.
       fixtures.stores[0].onboarding_step = 6;
       await page.reload();
-      await page.getByRole("heading", { name: "Ative seu catálogo" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Ativar assinatura" }).getAttribute("href"), "/checkout");
+      await page.getByRole("heading", { name: "Escolha seu plano" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Escolher meu plano" }).getAttribute("href"), "/checkout");
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
       assert.equal(await page.getByRole("button", { name: /Conectar/ }).count(), 0);
       assert.equal(await page.getByText("Mercado Pago").count(), 0);
@@ -287,16 +319,16 @@ async function ready() {
       fixtures.stores[0].onboarding_step = 6;
       fixtures.stores[0].sales_mode = "storefront";
       await page.reload();
-      await page.getByRole("heading", { name: "Ative seu catálogo" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Ativar assinatura" }).count(), 0);
+      await page.getByRole("heading", { name: "Escolha seu plano" }).waitFor();
+      assert.equal(await page.getByRole("link", { name: "Escolher meu plano" }).getAttribute("href"), "/checkout");
       assert.equal(await page.getByText("Mercado Pago").count(), 0);
       assert.equal(await page.getByText("Melhor Envio").count(), 0);
-      assert.equal(await page.getByText(/A contratação da loja virtual ainda está indisponível/).count(), 1);
+      assert.equal(await page.getByRole("button", {name:"Usar catálogo por WhatsApp"}).count(), 1);
       fixtures.subscriptions = [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}];
       await page.goto(base + "/painel?secao=produtos");
       await page.getByRole("heading", {name: "Produtos", exact: true}).waitFor();
       await page.getByRole("button", {name: "Publicar minha vitrine"}).and(page.locator(":enabled")).waitFor();
-      assert.equal(await page.getByRole("heading", {name: "Ative seu catálogo"}).count(), 0);
+      assert.equal(await page.getByRole("heading", {name: "Escolha seu plano"}).count(), 0);
       fixtures.stores[0].sales_mode = "catalog";
       fixtures.stores[0].onboarding_step = oldStep;
       fixtures.subscriptions = existingSubscriptions;
@@ -609,9 +641,9 @@ async function ready() {
       await page.getByRole("button", {name: "Continuar para assinatura"}).click();
       await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
       await page.goto(base + "/painel");
-      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
+      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
       await page.reload();
-      await page.getByRole("heading", {name: "Ative seu catálogo"}).waitFor();
+      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
       await page.getByRole("button", {name: "Trocar layout"}).click();
       await page.getByRole("heading", {name: "Escolha um layout"}).waitFor();
       assert.equal(await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).isChecked(), true);
