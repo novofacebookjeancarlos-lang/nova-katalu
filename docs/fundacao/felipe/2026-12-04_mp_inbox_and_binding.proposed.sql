@@ -93,6 +93,14 @@ CREATE TRIGGER storefront_mp_account_track
 AFTER INSERT OR UPDATE OR DELETE ON public.commerce_connections
 FOR EACH ROW EXECUTE FUNCTION public.storefront_mp_account_track();
 
+-- Existing connected sellers are known TODAY, but this does not prove
+-- which historical seller owned an old pending payment attempt.
+INSERT INTO public.storefront_mp_accounts(store_id,environment,merchant_id)
+SELECT store_id,environment,provider_user_id
+  FROM public.commerce_connections
+ WHERE provider='mercadopago' AND provider_user_id IS NOT NULL
+ON CONFLICT(store_id,environment,merchant_id) DO NOTHING;
+
 CREATE OR REPLACE FUNCTION public.storefront_mp_snapshot_attempt()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
 DECLARE c record;
