@@ -11,6 +11,12 @@ UPDATE public.subscriptions s
      provider_environment=(SELECT environment FROM public.platform_billing_environment WHERE singleton),
      canceled_at=NULL
  WHERE s.store_id='20000000-0000-4000-8000-000000000001' AND s.kind='plan';
+-- The synthetic billing_state() authority demands a *paid* billing charge even
+-- in a one-slot quota test; never bypass or replace that entitlement predicate.
+-- This row is in a networkless disposable fixture, not an Asaas observation.
+UPDATE public.billing_charges SET status='paid',due_on=current_date
+ WHERE store_id='20000000-0000-4000-8000-000000000001'
+   AND provider_payment_id='pay_eva_fixture';
 INSERT INTO public.personalized_contract_terms(
  id,contract_id,store_id,kind,revision,price_table_version,effective_from,sales_mode,
  max_products,max_photos_per_product,base_cents,monthly_cents
