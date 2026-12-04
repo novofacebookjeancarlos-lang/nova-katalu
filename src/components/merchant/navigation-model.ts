@@ -24,12 +24,36 @@ export const sections=[
  {id:"upgrades",label:"Upgrades",icon:Puzzle},
 ] as const;
 export type Section=(typeof sections)[number]["id"];
+// Keep historical deep links in sections, but expose each operation at one primary menu address.
 export const groups=[
- {id:"operacao",label:"Gestão compartilhada",icon:Package,items:["produtos","categorias","estoque","compras","importar","clientes","pedidos","faturamento","contas-pagar"]},
- {id:"catalogo",label:"Catálogo",icon:BookOpen,mode:"catalog",items:["catalogo-pedidos","catalogo-config"]},
- {id:"loja",label:"Loja virtual",icon:Store,mode:"storefront",items:["loja-pedidos","marketing","loja-integracoes","loja-frete","loja-config"]},
+ {id:"produtos",label:"Produtos",icon:Package,items:["produtos","categorias","estoque","importar"]},
+ {id:"pedidos",label:"Pedidos e clientes",icon:ShoppingBag,items:["pedidos","clientes"]},
+ {id:"compras",label:"Compras e fornecedores",icon:Warehouse,items:["compras"]},
+ {id:"financeiro",label:"Financeiro",icon:ChartNoAxesColumn,items:["faturamento","contas-pagar"]},
+ {id:"catalogo",label:"Catálogo",icon:BookOpen,mode:"catalog",items:["catalogo-config"]},
+ {id:"loja",label:"Loja virtual",icon:Store,mode:"storefront",items:["loja-config","loja-frete"]},
+ {id:"marketing",label:"Marketing",icon:Ticket,mode:"storefront",items:["marketing"]},
+ {id:"integracoes",label:"Integrações",icon:PlugZap,mode:"storefront",items:["loja-integracoes"]},
+ {id:"ia",label:"Inteligência artificial",icon:Sparkles,items:["ia"]},
  {id:"geral",label:"Configurações gerais",icon:Settings,items:["configuracao","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:"catalog"|"storefront";items:readonly Section[]}[];
-export function groupFor(section:Section){return groups.find(group=>group.items.some(id=>id===section))?.id;}
+
+// Saved links remain valid; highlight the canonical destination in the sidebar.
+export function primaryNavigationSection(section:Section,mode:"catalog"|"storefront"):Section{
+ if(section==="catalogo-pedidos"||section==="loja-pedidos")return "pedidos";
+ if(section==="contas-pagar"&&mode==="catalog")return "faturamento";
+ return section;
+}
+export function visibleGroups(mode:"catalog"|"storefront"){
+ return groups.filter(group=>!("mode" in group)||group.mode===mode).map(group=>({
+  ...group,
+  // In catalog mode both financial links rendered the same screen.
+  items:group.items.filter(id=>mode==="storefront"||id!=="contas-pagar"),
+ }));
+}
+export function groupFor(section:Section,mode:"catalog"|"storefront"){
+ const primary=primaryNavigationSection(section,mode);
+ return visibleGroups(mode).find(group=>group.items.some(id=>id===primary))?.id;
+}
 
 export function sectionLabel(section:Section,mode:"catalog"|"storefront"){return section==="configurar-loja"?(mode==="catalog"?"Configurar catálogo":"Configurar loja"):sections.find(item=>item.id===section)?.label??"Visão geral";}
