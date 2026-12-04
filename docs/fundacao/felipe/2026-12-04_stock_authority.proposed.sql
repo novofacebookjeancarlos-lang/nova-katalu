@@ -267,7 +267,7 @@ GRANT EXECUTE ON FUNCTION public.commerce_apply_stock_operation(
 CREATE OR REPLACE FUNCTION public.adjust_catalog_stock_with_operation(
  shop uuid,variation uuid,quantity integer,reason text,operation_id uuid
 ) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
-DECLARE outcome text; balance integer; event_key text;
+DECLARE outcome text; balance integer; event_key text; note text;
 BEGIN
  IF NOT public.owns_store(shop) OR operation_id IS NULL THEN
    RAISE EXCEPTION 'Loja indisponível'; END IF;
@@ -275,15 +275,16 @@ BEGIN
    OR length(trim(reason)) NOT BETWEEN 1 AND 160 THEN
    RAISE EXCEPTION 'Informe quantidade e motivo'; END IF;
  event_key:='manual:'||operation_id::text;
+ note:=trim(reason);
  outcome:=public.commerce_apply_stock_operation(
    shop,'online',event_key,'adjust',
    jsonb_build_array(jsonb_build_object('variant_id',variation,'quantity',quantity)));
  IF outcome<>'applied' THEN
    RAISE EXCEPTION 'Estoque insuficiente ou movimentação indisponível'; END IF;
- UPDATE public.stock_adjustments SET reason=trim(reason)
- WHERE store_id=shop AND variant_id=variation
-   AND origin_channel='online' AND origin_event_key=event_key
-   AND (reason=trim(reason) OR reason LIKE 'adjust manual:%');
+ UPDATE public.stock_adjustments adj SET reason=note
+ WHERE adj.store_id=shop AND adj.variant_id=variation
+   AND adj.origin_channel='online' AND adj.origin_event_key=event_key
+   AND (adj.reason=note OR adj.reason LIKE 'adjust manual:%');
  IF NOT FOUND THEN
    RAISE EXCEPTION 'Operação repetida com dados divergentes'; END IF;
  SELECT stock INTO balance FROM public.variants
