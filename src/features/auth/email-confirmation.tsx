@@ -1,3 +1,4 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MailCheck, X } from "lucide-react";
@@ -9,6 +10,7 @@ const cooldownMilliseconds = 60_000;
 export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect }: {
   email: string; db: SupabaseClient; recentlySent: boolean; onClose: () => void; onCorrect?: () => void;
 }) {
+ const toast=useActionNotification();
   const [address, setAddress] = useState(email);
   const [deadline, setDeadline] = useState(() => recentlySent ? Date.now() + cooldownMilliseconds : 0);
   const [now, setNow] = useState(Date.now);
@@ -38,9 +40,9 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
       const { error } = await db.auth.resend({ type: "signup", email: address.trim(), options: {
         emailRedirectTo: window.location.origin + "/onboarding", captchaToken: captcha || undefined,
       } });
-      setMessage(error ? "Não foi possível reenviar agora. Aguarde um minuto e tente novamente." : "Se houver um cadastro pendente, confira sua caixa de entrada e a pasta de spam.");
+      const msg=error?"Não foi possível reenviar agora. Aguarde um minuto e tente novamente.":"Se houver um cadastro pendente, confira sua caixa de entrada e a pasta de spam.";setMessage(msg);toast(error?"error":"info",msg);
     } catch {
-      setMessage("Não foi possível reenviar agora. Aguarde um minuto e tente novamente.");
+      setMessage("Não foi possível reenviar agora. Aguarde um minuto e tente novamente.");toast("error","Não foi possível reenviar agora. Aguarde um minuto e tente novamente.");
     } finally {
       setCaptcha("");
       setAttempt(value => value + 1);

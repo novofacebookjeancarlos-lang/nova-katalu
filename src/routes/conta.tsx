@@ -1,3 +1,4 @@
+import { useActionNotification } from "../ui/vitrina/action-feedback";
 import { userErrorMessage } from "../lib/user-errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { AtSign, ArrowRight, CircleCheck, KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/conta")({ component: Account, ssr: false 
 
 function Account() {
   const reduce=useReducedMotion();
+  const toast=useActionNotification();
   const { db, session } = useSession();
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
@@ -26,7 +28,7 @@ function Account() {
     const email = String(new FormData(form).get("email") ?? "").trim();
     if (email.toLowerCase() === session.user.email?.toLowerCase()) {
       setIsError(true);
-      setMessage("Informe um endereço diferente do e-mail atual.");
+      setMessage("Informe um endereço diferente do e-mail atual.");toast("error","Informe um endereço diferente do e-mail atual.");
       return;
     }
     setBusy(true);
@@ -37,11 +39,11 @@ function Account() {
         emailRedirectTo: `${window.location.origin}/conta`,
       });
       if (error) throw error;
-      setMessage("Enviamos instruções para confirmar a alteração. Confira seus e-mails.");
+      setMessage("Enviamos instruções para confirmar a alteração. Confira seus e-mails.");toast("success","Enviamos instruções para confirmar a alteração. Confira seus e-mails.");
       form.reset();
     } catch (error) {
       setIsError(true);
-      setMessage(userErrorMessage(error, "Não foi possível alterar seu e-mail. Confira o endereço e tente novamente."));
+      const msg=userErrorMessage(error, "Não foi possível alterar seu e-mail. Confira o endereço e tente novamente.");setMessage(msg);toast("error",msg);
     } finally {
       setBusy(false);
     }

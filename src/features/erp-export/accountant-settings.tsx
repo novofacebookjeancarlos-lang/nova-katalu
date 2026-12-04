@@ -1,8 +1,10 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {aiToken} from "../merchant-ai/client";
 type State={available:boolean;settings:null|{recipient:string;include_people:boolean;enabled:boolean};reports:{period:string;sent_at:string|null;expires_at:string;attempts:number}[]};
 export function AccountantSettings({db}:{db:SupabaseClient}){
+ const toast=useActionNotification();
  const [state,setState]=useState<State|null>(null),[email,setEmail]=useState(""),[people,setPeople]=useState(false),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const call=useCallback(async(body?:object)=>{
   const response=await fetch("/api/billing/account?accountant=1",{method:body?"POST":"GET",headers:{Authorization:"Bearer "+await aiToken(db),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
@@ -10,7 +12,7 @@ export function AccountantSettings({db}:{db:SupabaseClient}){
   return value as State;
  },[db]);
  useEffect(()=>{void call().then(v=>{setState(v);setEmail(v.settings?.recipient??"");setPeople(v.settings?.include_people??false);}).catch(()=>setMessage("Consulta indisponível."));},[call]);
- async function save(body:object){if(busy)return;setBusy(true);setMessage("");try{setState(await call(body));setConsent(false);setMessage("Configuração atualizada. Links anteriores revogados.");}catch(e){setMessage(e instanceof Error?e.message:"Operação indisponível.");}finally{setBusy(false);}}
+ async function save(body:object){if(busy)return;setBusy(true);setMessage("");try{setState(await call(body));setConsent(false);setMessage("Configuração atualizada. Links anteriores revogados.");toast("success","Configuração atualizada. Links anteriores revogados.");}catch(e){const msg=e instanceof Error?e.message:"Operação indisponível. Tente novamente.";setMessage(msg);toast("error",msg);}finally{setBusy(false);}}
  return <section className="card"><h3>Relatório mensal para o contador</h3>
  <p>Envio mensal de resumo gerencial e links privados para os CSVs do mês anterior. Expiram em até sete dias.</p>
  {message&&<p role="status">{message}</p>}

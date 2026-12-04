@@ -46,6 +46,8 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   const bag = useRef<HTMLDialogElement>(null);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
+  const [messageKind,setMessageKind]=useState<"success"|"error"|"info">("info");
+  function feedback(kind:"success"|"error"|"info",message:string){setMessageKind(kind);setMessage(message);}
   const [requestKey, setRequestKey] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
@@ -68,13 +70,13 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const db = publicDb();
-    if (catalog.id === "demo") { setMessage("Esta é uma loja de demonstração. Nenhum pedido foi enviado."); return; }
-    if (!db) { setMessage(orderErrorMessage()); return; }
+    if (catalog.id === "demo") { feedback("info","Esta é uma loja de demonstração. Nenhum pedido foi enviado."); return; }
+    if (!db) { feedback("error",orderErrorMessage()); return; }
     const id = requestKey ?? crypto.randomUUID();
     setRequestKey(id);
     setBusy(true);
     const phone=String(form.get("buyer_phone")??"").replace(/\D/g,"");
-    if(!/^\d{10,15}$/.test(phone)){setBusy(false);setMessage("Informe seu WhatsApp com DDD.");return;}
+    if(!/^\d{10,15}$/.test(phone)){setBusy(false);feedback("error","Informe seu WhatsApp com DDD.");return;}
     const contact = whatsappContact(catalog.theme.whatsapp);
     // Open synchronously during the submit gesture to avoid popup blocking.
     let popup: Window | null = null;
@@ -93,23 +95,23 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
       });
       const result=await response.json().catch(()=>null);
       const data=result?.orderId;
-      if(!response.ok||typeof data!=="string"){popup?.close();setMessage(result?.message??orderErrorMessage());return;}
+      if(!response.ok||typeof data!=="string"){popup?.close();feedback("error",result?.message??orderErrorMessage());return;}
       if (contact) {
         const result=await db.rpc("catalog_order_receipt",{shop:catalog.id,order_id:data,request_key:id});
-        if(result.error||!result.data?.code){popup?.close();setMessage("Pedido registrado. Não foi possível preparar a mensagem. Tente registrar novamente para recuperar o mesmo pedido.");return;}
+        if(result.error||!result.data?.code){popup?.close();feedback("info","Pedido registrado. Não foi possível preparar a mensagem. Tente registrar novamente para recuperar o mesmo pedido.");return;}
         const receipt=result.data as CatalogReceipt;
         const url=contact+"?text="+encodeURIComponent(orderMessage(receipt,catalog.theme.name,purchaseCapabilities(catalog.sales_mode,catalog.theme.settings).showPrice));
         setWhatsapp(url);
-        setMessage("Pedido registrado. Toque em Continuar no WhatsApp para enviar a mensagem à loja.");
+        feedback("success","Pedido registrado. Toque em Continuar no WhatsApp para enviar a mensagem à loja.");
         if (popup && !popup.closed) {
           try {
             popup.location.replace(url);
-            setMessage("Pedido registrado. Envie a mensagem que abriu no WhatsApp para avisar a loja.");
+            feedback("success","Pedido registrado. Envie a mensagem que abriu no WhatsApp para avisar a loja.");
           } catch { popup.close(); }
         }
-      }else{popup?.close();setMessage("Pedido registrado. A loja ainda não configurou o WhatsApp.");}
+      }else{popup?.close();feedback("info","Pedido registrado. A loja ainda não configurou o WhatsApp.");}
       setCart({});setRequestKey(undefined);
-    }catch{popup?.close();setMessage("Não foi possível finalizar. Tente novamente.");}finally{setBusy(false);}
+    }catch{popup?.close();feedback("error","Não foi possível finalizar. Tente novamente.");}finally{setBusy(false);}
   }
 
   const canOrder = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings).showBag
@@ -130,15 +132,15 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   function addVariants(selection:VariantSelection){
     if(busy)return false;
     const result=appendVariants(catalog.products,cart,selection);
-    if(!result.ok){openBag();setMessage(result.message);return false;}
+    if(!result.ok){openBag();feedback("error",result.message);return false;}
     setCart(result.cart);setRequestKey(undefined);setWhatsapp("");
-    openBag();setMessage("Produtos selecionados adicionados à sacola.");return true;
+    openBag();feedback("success","Produtos selecionados adicionados à sacola.");return true;
   }
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={catalog} productId={product}
     onOpenBag={canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
     onAddMany={canOrder?addVariants:undefined} /><Outlet />
     {catalog.sales_mode==="storefront"&&catalog.id!=="demo"&&onlineChecked&&!onlineEnabled&&<p className="shell" role="status">Esta loja ainda não está recebendo pagamentos online. Consulte o atendimento da loja.</p>}
-    {canOrder && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} deliveryReady={deliveryReady} />}
+    {canOrder && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} messageKind={messageKind} whatsapp={whatsapp} deliveryReady={deliveryReady} />}
   </main>;
 }

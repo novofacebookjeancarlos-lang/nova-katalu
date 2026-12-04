@@ -1,3 +1,4 @@
+import { useActionNotification,ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import type {BlingReturn} from "./bling-return";
@@ -16,6 +17,7 @@ type ConnectionState={
 };
 type Preview={preview:string;items:Item[];page:number;hasMore:boolean};
 export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackResult?:BlingReturn}){
+ const toast=useActionNotification();
  const [state,setState]=useState<ConnectionState|null>(null),[preview,setPreview]=useState<Preview|null>(null),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const callbackError=callbackResult&&callbackResult in callbackErrors?callbackErrors[callbackResult as keyof typeof callbackErrors]:null;
  const call=useCallback(async<T,>(body?:object)=>{
@@ -30,28 +32,28 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
   if(busy)return;setBusy(true);setMessage("");
   try{
    if(op==="connect"){const r=await call<{url:string}>({op,confirm:true});window.location.assign(r.url);return;}
-   if(op==="disconnect"){await call({op,confirm:true});setPreview(null);setSelected([]);await reload();setMessage("Credenciais locais removidas. Revogue também o aplicativo na Central de Extensões do Bling.");}
+   if(op==="disconnect"){await call({op,confirm:true});setPreview(null);setSelected([]);await reload();setMessage("Credenciais locais removidas. Revogue também o aplicativo na Central de Extensões do Bling.");toast("success","Credenciais locais removidas. Revogue também o aplicativo no Bling.");}
    if(op==="preview"){setPreview(await call<Preview>({op,page}));setSelected([]);}
    if(op==="link"&&preview){
     const r=await call<{linked:number}>({op,preview:preview.preview,products:selected});
-    setMessage(r.linked+" produto(s) com SKU único vinculados.");setSelected([]);
+    setMessage(r.linked+" produto(s) com SKU único vinculados.");toast("info",r.linked+" produto(s) com SKU único vinculados.");setSelected([]);
    }
    if(op==="import"&&preview){const r=await call<{results:{status:string}[]}>({op,preview:preview.preview,products:selected});
     const count=r.results.filter(x=>x.status==="imported_draft").length;
-    setMessage(count+" produtos criados como rascunho. "+(r.results.length-count)+" já vinculados ou com SKU a revisar.");setSelected([]);}
-  }catch(e){setMessage(e instanceof Error?e.message:"Operação indisponível.");}finally{setBusy(false);}
+    setMessage(count+" produtos criados como rascunho. "+(r.results.length-count)+" já vinculados ou com SKU a revisar.");toast("info",count+" produtos criados como rascunho. "+(r.results.length-count)+" já vinculados ou com SKU a revisar.");setSelected([]);}
+  }catch(e){const msg=e instanceof Error?e.message:"Operação indisponível. Tente novamente.";setMessage(msg);toast("error",msg);}finally{setBusy(false);}
  }
  async function saveSync(enabled:boolean){
   if(busy)return;setBusy(true);setMessage("");
   try {
    await call({op:"sync-settings",enabled,contact:(contact??state?.sync?.contact??"").trim()||null});
-   setContact(null);await reload();setMessage(enabled?"Sincronização ativada.":"Sincronização pausada.");
-  }catch(e){setMessage(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}
+   setContact(null);await reload();setMessage(enabled?"Sincronização ativada.":"Sincronização pausada.");toast("success",enabled?"Sincronização ativada.":"Sincronização pausada.");
+  }catch(e){const msg=e instanceof Error?e.message:"Não foi possível salvar. Tente novamente.";setMessage(msg);toast("error",msg);}finally{setBusy(false);}
  }
  return <section className="card"><h3>Bling</h3><p>Importe produtos simples ativos com SKU como rascunhos.</p>
  {message&&<p role="status">{message}</p>}
  {!message&&callbackResult==="connected"&&state?.allowed&&state.connection==="connected"&&<p role="status">Conta Bling conectada. Consulte os produtos para iniciar a importação.</p>}
- {!message&&callbackError&&state?.connection!=="connected"&&<p role="alert">{callbackError}</p>}
+ {!message&&callbackError&&state?.connection!=="connected"&&<ActionFeedback kind="error" message={callbackError}/>}
  {!message&&callbackResult==="unavailable"&&<p role="status">A integração estava indisponível ao voltar do Bling.</p>}
  {loading?<p role="status">Consultando a conexão com o Bling…</p>:!state?<button type="button" className="kat-outline" onClick={()=>{setLoading(true);setMessage("");void reload();}}>Consultar novamente</button>:!state.allowed?<p>Conector ainda indisponível neste ambiente.</p>:<>
  <p>Conexão: {state.connection==="connected"?"Ativa":state.connection==="reconnect"?"Precisa reconectar":state.connection==="connecting"?"Autorização em andamento":"Não conectada"}</p>

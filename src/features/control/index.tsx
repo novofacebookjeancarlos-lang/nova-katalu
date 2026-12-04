@@ -1,3 +1,4 @@
+import { ActionFeedback,useActionNotification } from "../../ui/vitrina/action-feedback";
 import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -53,6 +54,7 @@ export function Control({ section, storeSlug }: { section: ControlSection; store
 function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; section: ControlSection; storeSlug?: string }) {
   const [data, setData] = useState<ControlData | null>();
   const [notice, setNotice] = useState("");
+  const toast=useActionNotification();
   const [failed, setFailed] = useState(false);
   const [codeRequired, setCodeRequired] = useState(false);
   useEffect(() => {
@@ -76,7 +78,7 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
 
   async function changeStatus(store: Store, reason: string) {
     await setSuspension(db, store, reason);
-    setNotice(store.suspended_at?"Loja reativada. Alteração registrada.":"Loja suspensa. Alteração registrada.");
+    const message=store.suspended_at?"Loja reativada. Alteração registrada.":"Loja suspensa. Alteração registrada.";setNotice(message);toast("success",message);
     try {
       setData(await loadControlData(db));
     } catch {
@@ -124,7 +126,7 @@ function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
     <RippleButton className="ca-submit" type="button" disabled={busy} onClick={() => void initialize()}>
       {busy ? "Verificando…" : "Inicializar como responsável da plataforma"}
     </RippleButton>
-    {message && <p className="ca-feedback" role="alert">{message}</p>}
+    <ActionFeedback kind="error" className="ca-feedback" message={message}/>
     <a href="/control" onClick={event => {
       event.preventDefault();
       void db.auth.signOut({ scope: "local" }).then(() => window.location.replace("/control"));

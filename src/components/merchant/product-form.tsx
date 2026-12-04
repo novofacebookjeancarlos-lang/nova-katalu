@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { countDistinctPhotos } from "../../features/platform-subscription/merchant-limits";
 import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
 import { userErrorMessage } from "../../lib/user-errors";
@@ -85,6 +86,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     if (form.get("promotion") !== "" && Number(form.get("promotion")) >= Number(form.get("price"))) {
       navigateSection("prices");
       setError("O preço promocional deve ser menor que o preço normal.");
+      const promo=event.currentTarget.elements.namedItem("promotion");
+      if(promo instanceof HTMLInputElement){promo.setCustomValidity("Informe um preço promocional menor que o preço normal.");invalidField.current=promo;requestAnimationFrame(()=>{promo.focus();promo.reportValidity();});}
       return;
     }
     setBusy(true);
@@ -126,13 +129,13 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <RippleButton type="submit" form={`editor-${id}`} disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</RippleButton>
       </div>
     </header>
-    {error && <p role="alert" className="vt-error">{error}</p>}
+    <ActionFeedback kind="error" className="vt-error" message={error}/>
     <div className="vt-entry-layout">
     <nav className="vt-entry-nav vitrina-segments" aria-label="Seções do editor">
       <AnimatedBackground activeId={section}>{sections.map(([key, label, Icon]) => <button key={key} data-id={key} type="button" aria-current={section === key ? "step" : undefined}
         onClick={() => navigateSection(key)}><Icon size={17} aria-hidden="true" /> {key === "stock" && withOptions ? "Variações" : label}</button>)}</AnimatedBackground>
     </nav>
-    <form id={`editor-${id}`} className="vt-entry-form" noValidate onSubmit={save}>
+    <form id={`editor-${id}`} className="vt-entry-form" noValidate onInput={event=>{const target=event.target;if(target instanceof HTMLInputElement&&(target.name==="price"||target.name==="promotion")){const promo=event.currentTarget.elements.namedItem("promotion");if(promo instanceof HTMLInputElement)promo.setCustomValidity("");}}} onSubmit={save}>
       <fieldset className="vt-entry-fields" data-section="identity" hidden={section !== "identity"} id={`product-${id}-identity`} disabled={busy}>
         <legend>Informações do produto</legend>
         <label>Nome <span aria-hidden="true">*</span> <input name="name" required maxLength={120} value={name} onChange={event => change("name", event.target.value)} /></label>

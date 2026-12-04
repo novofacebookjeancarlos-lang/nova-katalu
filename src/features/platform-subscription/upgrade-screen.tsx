@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AlertCircle, Check, LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
@@ -61,7 +62,7 @@ export function UpgradeDetail({db,info,summary,sandbox,stale,authorized,reload}:
   return <div className="upgrade-detail">
     <header className="upgrade-detail-heading"><UpgradeMark kind={kind}/><div><p>{info.category} · {info.publisher}</p><h1>{info.title}</h1><span>{info.description}</span></div><span className="kd-status" data-tone={status.tone}>{status.label}</span></header>
     {sandbox&&<p className="my-plan-sandbox"><AlertCircle size={17} aria-hidden="true"/> Ambiente de homologação · Nenhuma cobrança real.</p>}
-    {message&&<div className="upgrade-notice" data-error={error} role={error?"alert":"status"}>{message}</div>}
+    <ActionFeedback kind={error?"error":"info"} className="upgrade-notice" message={message}/>
     <div className="upgrade-detail-grid">
       <section className="upgrade-surface upgrade-about"><h2>O que este upgrade oferece</h2><p>{info.detail}</p>
        <ul className="upgrade-features">{info.features.map(feature=><li key={feature}><Check size={18} aria-hidden="true"/>{feature}</li>)}</ul>

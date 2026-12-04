@@ -167,7 +167,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}
     {panelOpen && section === "loja-config" && <SalesSettings catalog={catalog} mode="storefront" update={updateTheme} publish={publish} saving={savingStep}/>}
     {panelOpen && section === "loja-integracoes" && (salesMode==="storefront"?<MerchantIntegrations db={db} storeId={store.id}/>:<ModeNotice/>)}
-    {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={updateTheme}/>:<ModeNotice/>)}
+    {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={values=>{const persisted={...theme,...values};setTheme(persisted);onSaved(persisted,7);}}/>:<ModeNotice/>)}
     {panelOpen && section === "contas-pagar" && <CatalogFinance db={db} shop={store.id}/>}
     {panelOpen && section === "importar" && limits && !loadFailed && <CatalogImport db={db} shop={store.id} limits={limits} refresh={refresh} />}
     {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={showSuccess} />}

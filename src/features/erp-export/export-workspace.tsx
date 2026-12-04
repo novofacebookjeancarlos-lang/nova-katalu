@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {BlingWorkspace} from "./bling-workspace";
@@ -35,7 +36,7 @@ export function ErpWorkspace({db}:{db:SupabaseClient}){
  </div>
  {tab==="reports"&&<section className="card erp-reports">
   <header><h2>Exportar relatórios</h2><p>Escolha as informações que deseja baixar. Os arquivos gerenciais não substituem documentos fiscais.</p></header>
-  {message&&<p role={error?"alert":"status"}>{message}</p>}
+  <ActionFeedback kind={error?"error":"success"} message={message}/>
   <form onSubmit={e=>{e.preventDefault();void download();}}>
    <div className="erp-form-grid">
     <label>Tipo de relatório<select value={kind} onChange={e=>{setKind(e.target.value as ExportKind);setPeople(false);}}>{reports.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</select><small>{reports.find(r=>r.value===kind)?.description}</small></label>

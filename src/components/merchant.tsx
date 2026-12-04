@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../ui/vitrina/action-feedback";
 import { userErrorMessage } from "../lib/user-errors";
 import { publicStoreDomain, storeAddress } from "../lib/host-routing";
 import { useCallback, useEffect, useState } from "react";
@@ -94,7 +95,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
             {!store && <a className="button" href="/onboarding">Configurar meu catálogo</a>}
           </section>}
       </>}
-      <p className="merchant-feedback" role="status">{message}</p>
+      <ActionFeedback kind="error" className="merchant-feedback" message={message}/>
     </div>
   </Workspace>;
 }

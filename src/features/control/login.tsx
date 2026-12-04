@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { LoaderCircle,ArrowRight } from "lucide-react";
@@ -37,7 +38,7 @@ export function ControlLogin({ db }: { db: SupabaseClient }) {
     <form className="ca-form" onSubmit={signIn} aria-busy={busy}>
       <label className="ca-field">E-mail administrativo<input name="email" type="email" autoComplete="username" required disabled={busy}/></label>
       <SecretField label="Senha" name="password" autoComplete="current-password" disabled={busy}/>
-      {error&&<p className="ca-feedback" role="alert">{error}</p>}
+      <ActionFeedback kind="error" className="ca-feedback" message={error}/>
       {turnstileSiteKey && <TurnstileChallenge key={captchaAttempt} onToken={setCaptchaToken}/> }
       <RippleButton className="ca-submit" type="submit" disabled={busy || Boolean(turnstileSiteKey && !captchaToken)}>{busy?<><LoaderCircle size={17} className="ca-spin"/> Entrando…</>:<>Entrar no Control <ArrowRight size={17}/></>}</RippleButton>
     </form>

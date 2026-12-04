@@ -68,8 +68,9 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
     const validation=postalCodeError(cep);
     if(validation){setCepError(validation);notify("error",validation);return;}
     setBusy(true);setOperation("quote");setError(false);setMessage("");
-    const key=requestKey || crypto.randomUUID();
-    setRequestKey(key);
+    // Each explicit calculation must obtain current rates, not replay an older pickup-only quote.
+    const key=crypto.randomUUID();
+    setRequestKey("");setQuotes([]);setSelected("");
     try{
       const response=await fetch("/api/storefront/quote",{
         method:"POST",headers:{"Content-Type":"application/json"},
@@ -78,9 +79,11 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
         { setError(true); setMessage(payload.message==="Cupom indisponível. Confira o código e o valor mínimo."?payload.message:onlineCheckoutError("quote", response.status)); return; }
+      setRequestKey(key);
       setQuotes(payload.quotes);
       setSelected(payload.quotes[0].id);
-      notify("success","Opções de entrega atualizadas. Escolha como deseja receber seu pedido.");
+      if(payload.quotes.some(rate=>rate.kind==="melhorenvio"))notify("success","Opções de entrega atualizadas. Escolha como deseja receber seu pedido.");
+      else notify("info","Entrega por transportadora indisponível neste momento. A retirada na loja continua disponível.");
     }catch{
       setError(true);
       setMessage(onlineCheckoutError("quote"));
@@ -135,7 +138,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
     </label>
     <h3 className="catalog-bag-heading">2. Recebimento</h3>
     <label>CEP de entrega
-      <input name="destinationCep" type="text" inputMode="numeric" maxLength={8} aria-invalid={Boolean(cepError)} aria-describedby={cepError?"checkout-cep-error":undefined}
+      <input name="destinationCep" type="text" inputMode="numeric" maxLength={9} aria-invalid={Boolean(cepError)} aria-describedby={cepError?"checkout-cep-error":undefined}
         value={cep} onChange={event=>changeCep(event.target.value)}
         autoComplete="postal-code" disabled={busy} placeholder="Somente números"/>
       {cepError&&<small id="checkout-cep-error" className="kt-field-error">{cepError}</small>}
@@ -147,6 +150,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
     </RippleButton>
     {quotes.length>0 && <motion.fieldset className="vs-checkout-services" initial={reduce?false:{y:8}} animate={{y:0}}> 
       <legend>Escolha a entrega</legend>
+      {quotes.every(rate=>rate.kind==="pickup")&&<p className="vs-checkout-feedback" role="status">Entrega por transportadora indisponível neste momento. Confira o CEP ou consulte a loja. A retirada continua disponível.</p>}
       {quotes.map(item=><label key={item.id} className="vs-checkout-service">
         <input type="radio" name="shipping" value={item.id} checked={selected===item.id}
           onChange={()=>setSelected(item.id)} disabled={busy}/>

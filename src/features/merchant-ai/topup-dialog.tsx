@@ -1,3 +1,4 @@
+import { useActionNotification,ActionFeedback } from "../../ui/vitrina/action-feedback";
 import * as Dialog from "@radix-ui/react-dialog";
 import {useState,useRef,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -8,6 +9,7 @@ import {pixExpiresAt,type PixPayment} from "../platform-subscription/pix-payment
 import "./wallet.css";
 type Payment={id:string;amount_cents:number;state:string;pix:PixPayment|null};
 export function TopupDialog({db,shop,data,onRefresh,disabled}:{db:SupabaseClient;shop:string;data:WorkspaceState|undefined;onRefresh:()=>Promise<void>;disabled:boolean}){
+ const toast=useActionNotification();
  const [open,setOpen]=useState(false),[value,setValue]=useState("20.00"),[payment,setPayment]=useState<Payment>(),[error,setError]=useState(""),[busy,setBusy]=useState(false),[copied,setCopied]=useState(false);
  const inFlight=useRef(false),code=useRef<HTMLInputElement>(null);
  const minimum=data?.minimum_topup_cents??990;
@@ -18,7 +20,7 @@ export function TopupDialog({db,shop,data,onRefresh,disabled}:{db:SupabaseClient
  async function run(body:object){
   if(inFlight.current)return;
   inFlight.current=true;setBusy(true);setError("");setCopied(false);
-  try{const result=await aiRequest<Payment>(db,body);setPayment(result);if(result.state==="received"||result.state==="review"||result.state==="canceled")await onRefresh();}
+  try{const result=await aiRequest<Payment>(db,body);setPayment(result);if(result.state==="received")toast("success","Pagamento confirmado. Confira os créditos na carteira.");else if(result.state==="review")toast("info","Recarga em revisão. Não realize outro pagamento.");else if(result.state==="canceled")toast("info","Cobrança cancelada.");if(result.state==="received"||result.state==="review"||result.state==="canceled")await onRefresh();}
   catch(e){setError(e instanceof Error?e.message:"Recarga indisponível.");await onRefresh();}
   finally{setBusy(false);inFlight.current=false;}
  }
@@ -30,7 +32,7 @@ export function TopupDialog({db,shop,data,onRefresh,disabled}:{db:SupabaseClient
   <Dialog.Portal><Dialog.Overlay className="ai-wallet-overlay"/><Dialog.Content className="ai-wallet-dialog" onEscapeKeyDown={e=>{if(busy)e.preventDefault();}} onPointerDownOutside={e=>{if(busy)e.preventDefault();}}>
    <header><div><Dialog.Title>Recarregar créditos</Dialog.Title><Dialog.Description>Pagamento Pix avulso. Não altera sua mensalidade.</Dialog.Description></div><Dialog.Close asChild><button type="button" disabled={busy} aria-label="Fechar recarga"><X size={22}/></button></Dialog.Close></header>
    <div className="ai-wallet-summary"><span>Créditos comprados disponíveis</span><strong>{formatCredits(data?.balance_credits??(data?.balance_cents??0)*10)}</strong>{data?.wallet_blocked&&<p role="alert">Saldo bloqueado para conciliação. Entre em contato com o suporte.</p>}</div>
-   {error&&<p className="ai-wallet-error" role="alert">{error}</p>}
+   <ActionFeedback kind="error" className="ai-wallet-error" message={error}/>
    {payment?.state==="received"?<div className="ai-wallet-success" role="status"><CheckCircle2 size={27}/><strong>Pagamento confirmado</strong><p>{formatCredits(payment.amount_cents*10)} adicionados à sua carteira.</p><Dialog.Close asChild><button type="button">Concluir</button></Dialog.Close></div>:
    payment?.state==="review"?<p role="alert">Recarga em revisão. Não realize um novo pagamento.</p>:
    payment?.state==="canceled"?<p role="status">Cobrança cancelada. Feche esta janela antes de iniciar outra.</p>:

@@ -99,10 +99,17 @@ async function ready() {
       if(width>580){await page.getByRole("button",{name:"Loja",exact:true}).click();assert.equal(await page.getByRole("columnheader",{name:"Loja",exact:true}).getAttribute("aria-sort"),"ascending");}
       await page.getByRole("button", { name: "Suspender loja-exemplo" }).click();
       const suspension = page.getByRole("dialog", { name: "Suspender loja" });
-      await suspension.getByRole("textbox", { name: "Motivo" }).fill("Teste de auditoria");
+      const reasonField=suspension.locator("textarea");
+      await reasonField.evaluate(field=>field.reportValidity());
+      await suspension.locator(".kt-field-error").waitFor();
+      assert.equal(await reasonField.getAttribute("aria-invalid"),"true");
+      await suspension.locator(".kt-notice-stack").getByText("Preencha este campo obrigatório.",{exact:true}).waitFor();
+      await reasonField.fill("Teste de auditoria");
+      await suspension.locator(".kt-field-error").waitFor({state:"detached"});
       await suspension.getByRole("button", { name: "Confirmar suspensão" }).click();
       await page.getByRole("button", { name: "Reativar loja-exemplo" }).waitFor();
       assert.deepEqual(mutations[0], { shop: store.id, suspended: true, reason: "Teste de auditoria" });
+      await page.locator(".kt-notice-stack").getByText("Loja suspensa. Alteração registrada.",{exact:true}).waitFor();
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({ path: `${process.env.CONTROL_SCREENSHOTS}/control-lojas-${width}.png` });
 
       await page.getByRole("link",{name:"Ver detalhes de loja-exemplo"}).click();
@@ -167,7 +174,7 @@ async function ready() {
       await page.getByRole("heading",{name:"Integrações e configuração"}).waitFor();
       await page.getByRole("button",{name:"Armazenamento",exact:true}).click();
       await page.getByRole("button",{name:"Consultar R2"}).click();
-      await page.getByText(/Todas as páginas desse prefixo/).waitFor();
+      await page.getByText(/Inventário concluído\./).waitFor();
       await page.getByRole("button",{name:"Backup e exportação",exact:true}).click();
       await page.getByRole("button",{name:"Exportar diagnóstico JSON"}).waitFor();
       await navigate("Financeiro");
@@ -183,7 +190,7 @@ async function ready() {
       await page.getByLabel("Vencimento inicial").fill("2026-12-31");
       await page.getByLabel("Vencimento final").fill("2026-12-01");
       await page.getByRole("button",{name:"Aplicar filtros"}).click();
-      await page.getByRole("alert").filter({hasText:"A data inicial"}).waitFor();
+      await page.locator(".control-stage").getByRole("alert").filter({hasText:"A data inicial"}).waitFor();
       await page.getByRole("button",{name:"Limpar filtros"}).click();
       await page.getByRole("cell",{name:"Paga",exact:true}).waitFor();
       await navigate("Histórico administrativo");

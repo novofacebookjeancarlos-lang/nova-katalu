@@ -1,3 +1,4 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { oauthFailure,oauthMessages } from "./oauth-feedback";
 import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
@@ -20,6 +21,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
   db: SupabaseClient; storeId: string; provider?:CommerceProvider;
 }) {
   const reduce=useReducedMotion();
+ const toast=useActionNotification();
   const [loading,setLoading]=useState(true);
   const [loadError,setLoadError]=useState(false);
   const [disconnecting,setDisconnecting]=useState<CommerceProvider>();
@@ -27,7 +29,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
   const [busy, setBusy] = useState<CommerceProvider>();
   const [notice, setNotice] = useState("");
   const [checks,setChecks]=useState<Partial<Record<CommerceProvider,{environment:string;checkedAt:string}>>>({});
-  useEffect(()=>{const params=new URLSearchParams(window.location.search);const value=params.get("conexao");if(value==="ok")setNotice("Conta conectada. Use Testar conexão para verificar o acesso.");else if(value==="erro")setNotice(oauthMessages[oauthFailure(params.get("motivo"))??"denied"]);},[]);
+  useEffect(()=>{const params=new URLSearchParams(window.location.search);const value=params.get("conexao");if(value==="ok"){const msg="Conta conectada. Use Testar conexão para verificar o acesso.";setNotice(msg);toast("success",msg);}else if(value==="erro"){const msg=oauthMessages[oauthFailure(params.get("motivo"))??"denied"];setNotice(msg);toast("error",msg);}},[]);
   const load = useCallback(async () => {
     setLoading(true);setLoadError(false);
     try {
@@ -65,7 +67,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
       }, disconnect ? "Não foi possível desconectar a conta. Tente novamente." : "Não foi possível conectar a conta. Tente novamente.");
       if (disconnect) {
         setChecks(current=>({...current,[provider]:undefined}));
-        setNotice("Conta desconectada da sua loja.");
+        setNotice("Conta desconectada da sua loja.");toast("success","Conta desconectada da sua loja.");
         await load();
         setDisconnecting(undefined);
       } else if (payload.authorizeUrl) {
@@ -76,7 +78,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
         window.location.assign(url.toString());
       }
     } catch (error) {
-      setNotice(userErrorMessage(error, "Não foi possível concluir a conexão. Tente novamente."));
+      const msg=userErrorMessage(error, "Não foi possível concluir a conexão. Tente novamente.");setNotice(msg);toast("error",msg);
     } finally {
       setBusy(undefined);
     }
@@ -90,8 +92,8 @@ export function MerchantIntegrations({ db, storeId, provider }: {
       const payload=await response.json();
       if(!response.ok||payload.connected!==true||!["sandbox","production"].includes(payload.environment))throw apiError(response.status,payload.message,{},"Não foi possível confirmar a conexão.");
       setChecks(current=>({...current,[provider]:{environment:payload.environment,checkedAt:payload.checkedAt}}));
-      setNotice("Conexão validada. Nenhum pagamento ou frete foi comprado neste teste.");
-    }catch(error){setNotice(userErrorMessage(error,"Não foi possível confirmar a conexão."));}finally{setBusy(undefined);}
+      setNotice("Conexão validada. Nenhum pagamento ou frete foi comprado neste teste.");toast("success","Conexão validada.");
+    }catch(error){const msg=userErrorMessage(error,"Não foi possível confirmar a conexão. Confira as permissões e tente novamente.");setNotice(msg);toast("error",msg);}finally{setBusy(undefined);}
   }
 
   return <section className="merchant-connections" aria-labelledby="merchant-integrations-title">

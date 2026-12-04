@@ -1,3 +1,4 @@
+import { useActionNotification } from "../ui/vitrina/action-feedback";
 import { countDistinctPhotos } from "../features/platform-subscription/merchant-limits";
 import { ProductThumbnail } from "../ui/vitrina/product-thumbnail";
 import { useState, type Dispatch, type SetStateAction } from "react";
@@ -48,6 +49,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
   const [attributeName, setAttributeName] = useState("");
   const [attributeValues, setAttributeValues] = useState("");
   const [message, setMessage] = useState("");
+  const toast=useActionNotification();
   const [batchStock, setBatchStock] = useState("");
   const batchQuantity = Number(batchStock);
   const canApplyStock = batchStock !== "" && Number.isInteger(batchQuantity) && batchQuantity >= 0 && batchQuantity <= 2147483647;
@@ -80,12 +82,12 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
     ] as const;
     if (!!attributeName.trim() !== !!attributeValues.trim() ||
         /^(cor|tamanho)$/i.test(attributeName.trim())) {
-      setMessage("Dê um nome diferente de Cor e Tamanho e informe os valores do atributo.");
+      setMessage("Dê um nome diferente de Cor e Tamanho e informe os valores do atributo.");toast("error","Dê um nome diferente de Cor e Tamanho e informe os valores do atributo.");
       return;
     }
     const active = axes.filter(([name, choices]) => name && choices.length);
     if (!active.length || active.reduce((total, [, choices]) => total * choices.length, 1) > 200) {
-      setMessage("Informe os atributos e mantenha até 200 combinações.");
+      setMessage("Informe os atributos e mantenha até 200 combinações.");toast("error","Informe os atributos e mantenha até 200 combinações.");
       return;
     }
     const combinations = active.reduce<Record<string, string>[]>((rows, [name, choices]) =>
@@ -93,7 +95,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
       .map(attributes => ({ attributes, label: Object.values(attributes).join(" / ") }));
     const additions = combinations.filter(option => !options.some(existing => existing.label === option.label));
     if (additions.some(option => option.label.length > 120) || additions.length + options.length > 200) {
-      setMessage("Mantenha até 200 variações e nomes de até 120 caracteres.");
+      setMessage("Mantenha até 200 variações e nomes de até 120 caracteres.");toast("error","Mantenha até 200 variações e nomes de até 120 caracteres.");
       return;
     }
     onChange(current => [...current, ...additions
@@ -108,7 +110,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
   function applyStockToAll() {
     if (!canApplyStock) return;
     onChange(current => current.map(option => ({ ...option, stock: batchQuantity })));
-    setMessage(`Estoque aplicado a ${options.length} variações.`);
+    setMessage(`Estoque aplicado a ${options.length} variações.`);toast("info",`Estoque aplicado a ${options.length} variações no rascunho. Salve o produto para confirmar.`);
   }
 
   return <div className="variant-editor">
