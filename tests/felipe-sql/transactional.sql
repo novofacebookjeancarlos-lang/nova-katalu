@@ -144,7 +144,8 @@ BEGIN
  IF saved->'draft'->>'name'<>'EVA A atualizada'
  THEN RAISE EXCEPTION 'Theme patch not committed'; END IF;
  -- Shipping updates operational fields but cannot publish a pending banner.
- PERFORM public.save_store_shipping_settings('20000000-0000-4000-8000-000000000001','74000000',true);
+ PERFORM public.save_store_shipping_settings_cas('20000000-0000-4000-8000-000000000001',
+    '74000000',true,'',false);
  IF (SELECT draft->'settings'->>'originPostalCode' FROM public.stores
     WHERE id='20000000-0000-4000-8000-000000000001')<>'74000000'
  THEN RAISE EXCEPTION 'Shipping not persisted'; END IF;
