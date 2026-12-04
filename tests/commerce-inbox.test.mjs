@@ -56,11 +56,11 @@ test("invalid signature, malformed identifiers, and URL/body mismatch are reject
  assert.equal((await receiveMercadoPagoWebhook(db,incoming({merchant:"abc"}))).status,400);
  assert.equal(db.events.length,0);
 });
-test("other signed topics are acknowledged without creating a payment settlement",async()=>{
+test("unsigned topic hint cannot silently discard a signed payment",async()=>{
  process.env.MP_WEBHOOK_SECRET=secret;
  const db=database();
  assert.equal((await receiveMercadoPagoWebhook(db,incoming({topic:"other"}))).status,200);
- assert.equal(db.events.length,0);
+ assert.equal(db.events.length,1); // durable, provider GET later determines resource
 });
 
 test("PostgreSQL bigint ID returned by PostgREST as a decimal string is acknowledged",async()=>{
