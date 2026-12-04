@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 
-export type AsaasEvent = { id: string; event: string; paymentId: string };
+export type AsaasEvent = { id: string; event: string; paymentId: string; accountId?: string };
 export function parseAsaasEvent(input: unknown): AsaasEvent | null {
   if (!input || typeof input !== "object") throw Error("INVALID_EVENT");
-  const body = input as { id?: unknown; event?: unknown; payment?: { id?: unknown } };
+  const body = input as { id?: unknown; event?: unknown; payment?: { id?: unknown }; account?: { id?: unknown } };
   if (typeof body.id !== "string" || !/^[\x21-\x7e]{1,150}$/.test(body.id) ||
       /^(reconcile|trial|cancel-snapshot):/.test(body.id) ||
       typeof body.event !== "string" || !/^[A-Z][A-Z_0-9]{0,99}$/.test(body.event))
@@ -12,7 +12,10 @@ export function parseAsaasEvent(input: unknown): AsaasEvent | null {
   const paymentId = body.payment?.id;
   if (typeof paymentId !== "string" || !/^pay_[a-zA-Z0-9_]{1,145}$/.test(paymentId))
     throw Error("INVALID_EVENT");
-  return { id: body.id, event: body.event, paymentId };
+  const accountId=body.account?.id;
+  if (accountId!==undefined && (typeof accountId!=="string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(accountId)))
+    throw Error("INVALID_ACCOUNT");
+  return { id: body.id, event: body.event, paymentId, ...(typeof accountId==="string"?{accountId:accountId.toLowerCase()}:{}) };
 }
 
 export async function receiveAsaasWebhook(request: Request, expectedToken: string,

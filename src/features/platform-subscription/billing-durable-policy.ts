@@ -4,7 +4,7 @@ export const durableBillingEnabled = (env: Record<string, string | undefined> = 
 export type BillingJobKind = "payment" | "domain" | "google_feed";
 export type BillingJob = {
   id: string; leaseId: string; kind: BillingJobKind; eventKey: string;
-  eventType: string | null; paymentId: string | null; storeId: string | null;
+  eventType: string | null; paymentId: string | null; storeId: string | null; accountId?: string; attempts?: number;
 };
 export type JobResult = "done" | "retry" | "quarantine";
 export type JobCode = "PAYMENT_RECONCILE" | "EFFECT_RETRY" | "IDENTITY_MISMATCH" | "INVALID_AMOUNT" | "INVALID_DUE_DATE" | "STATUS_REVIEW";
@@ -53,4 +53,16 @@ export async function executeBillingJob(job: BillingJob, deps: {
 
 export function canReconcileUpgradeCancellations(environment: string) {
   return environment === "sandbox";
+}
+
+export function billingControls(env: Record<string,string|undefined> = process.env) {
+  const configured = !!env.ASAAS_PLATFORM_ACCOUNT_ID && !!env.ASAAS_PLATFORM_WALLET_ID;
+  return {
+    admit: env.BILLING_DURABLE_EVENTS_ENABLED === "true",
+    drain: configured && env.BILLING_DURABLE_DRAIN_ENABLED !== "false",
+    reconcile: env.BILLING_RECONCILE_ENABLED !== "false",
+    effects: env.BILLING_EXTERNAL_EFFECTS_ENABLED === "true",
+    maintenance: env.BILLING_MAINTENANCE_ENABLED !== "false",
+    configured,
+  };
 }
