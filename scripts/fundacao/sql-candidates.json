@@ -1,0 +1,99 @@
+[
+  {
+    "id": 1,
+    "owner": "eva",
+    "path": "docs/fundacao/eva/proposed-control-session-media.sql",
+    "blob": "7e282fb1795be542571d9fdc7a313686ee208c13",
+    "requires": []
+  },
+  {
+    "id": 2,
+    "owner": "roberto",
+    "path": "docs/fundacao/roberto/billing-durable.proposed.sql",
+    "blob": "021b36c8380421337ccea64c81222bb333305a10",
+    "requires": [
+      1
+    ]
+  },
+  {
+    "id": 3,
+    "owner": "roberto",
+    "path": "docs/fundacao/roberto/billing-reconciliation.proposed.sql",
+    "blob": "f1b172e8612008679b42f246e33a946e31b26ab3",
+    "requires": [
+      2
+    ]
+  },
+  {
+    "id": 4,
+    "owner": "roberto",
+    "path": "docs/fundacao/roberto/billing-control.proposed.sql",
+    "blob": "c323cb601288bee76f53b0e71ab7f6b99ed047a5",
+    "requires": [
+      3
+    ]
+  },
+  {
+    "id": 5,
+    "owner": "adao",
+    "path": "docs/fundacao/adao/07-commercial-core.pg17.candidate.sql",
+    "blob": "ba9893dc70dbfd24980ec1cee4415f937e89d14b",
+    "requires": [
+      4
+    ]
+  },
+  {
+    "id": 6,
+    "owner": "adao",
+    "path": "docs/fundacao/adao/09-subscriptions-index-replacement.candidate.sql",
+    "blob": "12e7d84018e66561eeff2bc8de4d0301ee2481e5",
+    "requires": [
+      5
+    ]
+  },
+  {
+    "id": 7,
+    "owner": "felipe",
+    "path": "docs/fundacao/felipe/2026-12-04_orders_returns_channels.proposed.sql",
+    "blob": "9cb3210bf143cf7c679de599f213f550db0e9b87",
+    "requires": [
+      6
+    ]
+  },
+  {
+    "id": 8,
+    "owner": "felipe",
+    "path": "docs/fundacao/felipe/2026-12-04_stock_authority.proposed.sql",
+    "blob": "7f73968e0370332bcc264c914d4b32d4cf21a113",
+    "requires": [
+      7
+    ]
+  },
+  {
+    "id": 9,
+    "owner": "felipe",
+    "path": "docs/fundacao/felipe/2026-12-04_payment_webhook_closed_checkout.proposed.sql",
+    "blob": "84f57ab4765334625d996dc8668517304b5f7572",
+    "requires": [
+      8
+    ]
+  },
+  {
+    "id": 10,
+    "owner": "felipe",
+    "path": "docs/fundacao/felipe/2026-12-04_mp_inbox_and_binding.proposed.sql",
+    "blob": "53e496a7d6c61f1f16940777301ab64ecce6712b",
+    "requires": [
+      9
+    ]
+  },
+  {
+    "id": 11,
+    "owner": "felipe",
+    "path": "docs/fundacao/felipe/2026-12-04_atomic_shipping_settings.proposed.sql",
+    "blob": "62cd475f22392924e4139d17374f88918070bb92",
+    "requires": [
+      10
+    ]
+  }
+]
