@@ -59,3 +59,17 @@ test("Cloudflare reconciles custom hostnames with hyphenated UUIDs",async()=>{
  assert.equal((await cf.get(host,id)).id,id);
  await assert.rejects(cf.get(host,"../fallback_origin"),/ID inválido/);
 });
+
+test("preserva os TXT já recebidos em consultas sem registros e aceita novos desafios",()=>{
+ const item={id:"a".repeat(32),hostname:host,status:"active",ssl:{status:"active"}};
+ const txt={name:"_acme-challenge."+host,value:"first"};
+ const ownership={name:"_cf-custom-hostname."+host,value:"owner"};
+ const previous={certificates:[txt],ownership};
+ const current=verificationDetails(item,previous);
+ assert.deepEqual(current.certificates,[txt]);
+ assert.deepEqual(current.ownership,ownership);
+ const updated=verificationDetails({...item,ssl:{status:"pending_validation",validation_records:[
+  {txt_name:txt.name,txt_value:"first"},{txt_name:txt.name,txt_value:"second"},
+ ]}},previous);
+ assert.deepEqual(updated.certificates,[txt,{name:txt.name,value:"second"}]);
+});

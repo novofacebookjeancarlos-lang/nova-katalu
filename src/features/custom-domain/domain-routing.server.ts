@@ -18,7 +18,7 @@ export async function refreshDomainRoutes(db:SupabaseClient){
  if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true")return 0;
  const config=domainConfig();if(!config)return 0;
  const cf=cloudflareDomains(config);
- const {data,error}=await db.from("store_custom_domains").select("store_id,hostname,cloudflare_id,dns_checked_at,detached_at")
+ const {data,error}=await db.from("store_custom_domains").select("store_id,hostname,cloudflare_id,dns_checked_at,detached_at,details")
   .not("cloudflare_id","is",null).order("route_synced_at",{ascending:true,nullsFirst:true}).limit(200);
  if(error)throw error;let failures=0;
  for(const row of data??[]){try{
@@ -27,7 +27,7 @@ export async function refreshDomainRoutes(db:SupabaseClient){
    try{
     const dns=await checkCustomDns(row.hostname,config.target);
     const item=await cf.get(row.hostname,row.cloudflare_id);
-    const {error:checked}=await db.from("store_custom_domains").update({dns_ready:dns.ready,hostname_status:item.status,ssl_status:item.ssl?.status??"pending",details:{dns,...verificationDetails(item)},dns_checked_at:new Date().toISOString()}).eq("store_id",row.store_id).eq("cloudflare_id",row.cloudflare_id).is("detached_at",null);
+    const {error:checked}=await db.from("store_custom_domains").update({dns_ready:dns.ready,hostname_status:item.status,ssl_status:item.ssl?.status??"pending",details:{dns,...verificationDetails(item,row.details??{})},dns_checked_at:new Date().toISOString()}).eq("store_id",row.store_id).eq("cloudflare_id",row.cloudflare_id).is("detached_at",null);
     if(checked)throw checked;
    }catch{
     const {error:blocked}=await db.from("store_custom_domains").update({dns_ready:false}).eq("store_id",row.store_id).eq("cloudflare_id",row.cloudflare_id);

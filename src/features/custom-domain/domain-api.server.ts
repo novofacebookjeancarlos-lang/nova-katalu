@@ -62,7 +62,7 @@ export async function domainAccount(request:Request){
     item=await cf.create(host);
    }
   }
-  details={dns,...verificationDetails(item)};
+  details={dns,...verificationDetails(item,row.details??{})};
   const {error}=await db.from("store_custom_domains").update({cloudflare_id:item.id,hostname_status:item.status,ssl_status:item.ssl?.status??"pending",details,detached_at:null,updated_at:new Date().toISOString()}).eq("store_id",shop.id).eq("hostname",host);
   if(error)throw error;
   await syncDomainRoute(db,shop.id);row=await read();return state();

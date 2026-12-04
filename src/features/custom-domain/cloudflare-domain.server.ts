@@ -35,9 +35,14 @@ export function cloudflareDomains(config:Config,request:typeof fetch=fetch){
   async get(host:string,id:string){if(!hostnameIdPattern.test(id))throw Error("ID inválido.");return verify((await api<CfHostname>("/"+id)).result,host,id);}
  };
 }
-export function verificationDetails(item:CfHostname){
+type TxtRecord = { name: string; value: string };
+type StoredVerification = { ownership?: TxtRecord | null; certificates?: TxtRecord[] };
+
+export function verificationDetails(item: CfHostname, previous: StoredVerification = {}) {
  const ownership=item.ownership_verification;
- return {ownership:ownership?.type==="txt"&&ownership.name&&ownership.value?{name:ownership.name,value:ownership.value}:null,
-  certificates:(item.ssl?.validation_records??[]).filter(r=>r.txt_name&&r.txt_value).map(r=>({name:r.txt_name,value:r.txt_value})),
+ const certificates = (item.ssl?.validation_records ?? []).flatMap(record =>
+   record.txt_name && record.txt_value ? [{ name: record.txt_name, value: record.txt_value }] : []);
+ return {ownership:ownership?.type==="txt"&&ownership.name&&ownership.value?{name:ownership.name,value:ownership.value}:previous.ownership??null,
+  certificates:certificates.length ? certificates : previous.certificates ?? [],
   errors:(item.verification_errors??[]).map(e=>e.slice(0,300)).slice(0,10)};
 }
