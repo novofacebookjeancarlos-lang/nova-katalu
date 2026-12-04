@@ -1,0 +1,182 @@
+import {createHash} from "node:crypto";
+import type {SupabaseClient} from "@supabase/supabase-js";
+import {mpRequest,readMerchantPayment,confirmMerchantPayment,recoverStorefrontPix,
+  recoverStorefrontPreference,type MercadoPagoPayment,type PurchaseRecord}
+  from "./mercadopago.server";
+import {mapMercadoPagoPaymentStatus} from "./webhook-security.server";
+import {verifyPaymentProof,type AttemptEvidence,type MerchantOrderEvidence,
+  type UniqueProviderRecovery} from "./payment-proof";
+
+type InboxRow={
+  id:number;environment:"sandbox"|"production";merchant_id:string;payment_id:string;
+  attempts:number;
+};
+type Connection={store_id:string;provider_user_id:string};
+class CommerceReconcileIssue extends Error {
+  constructor(readonly disposition:"retry"|"waiting_authorization"|"quarantined",
+    readonly reason:string){super(reason);}
+}
+const issue=(state:CommerceReconcileIssue["disposition"],reason:string):never=>{
+  throw new CommerceReconcileIssue(state,reason);
+};
+const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+/** Only an active credential for this SAME MP seller may read its old payments. */
+async function activeProviderConnection(db:SupabaseClient,merchantId:string,
+  environment:InboxRow["environment"]):Promise<Connection>{
+  const {data,error}=await db.from("commerce_connections")
+    .select("store_id,provider_user_id").eq("provider","mercadopago")
+    .eq("provider_user_id",merchantId).eq("environment",environment).limit(2);
+  if(error)issue("retry","connection_read");
+  if(!data?.length)issue("waiting_authorization","seller_disconnected");
+  return data[0];
+}
+async function accountHistoryValid(db:SupabaseClient,storeId:string,row:InboxRow){
+  const {data,error}=await db.from("storefront_mp_accounts")
+    .select("store_id").eq("store_id",storeId).eq("environment",row.environment)
+    .eq("merchant_id",row.merchant_id).maybeSingle();
+  if(error)issue("retry","account_history_read");
+  if(!data)issue("quarantined","historical_merchant_missing");
+}
+async function recoverBoundPreference(db:SupabaseClient,order:PurchaseRecord,
+  attempt:AttemptEvidence,merchantId:string):Promise<AttemptEvidence>{
+  if(attempt.preference_id)return attempt;
+  if(!attempt.creation_started_at)issue("quarantined","preference_not_created");
+  const recovered=await recoverStorefrontPreference(order,merchantId);
+  if(!recovered)issue("retry","preference_not_yet_recovered");
+  const {data,error}=await db.from("storefront_payment_attempts")
+    .update({preference_id:recovered.id,checkout_url:recovered.url})
+    .eq("store_id",order.store_id).eq("order_id",order.id).eq("payment_mode","pro")
+    .eq("merchant_user_id",merchantId)
+    .is("preference_id",null).select("preference_id").maybeSingle();
+  if(error)issue("retry","preference_write");
+  if(data?.preference_id===recovered.id)return {...attempt,preference_id:recovered.id};
+  const {data:current,error:readError}=await db.from("storefront_payment_attempts")
+    .select("preference_id").eq("store_id",order.store_id).eq("order_id",order.id).single();
+  if(readError||current?.preference_id!==recovered.id)issue("quarantined","preference_conflict");
+  return {...attempt,preference_id:recovered.id};
+}
+async function evidenceForPayment(db:SupabaseClient,row:InboxRow,
+  payment:MercadoPagoPayment,order:PurchaseRecord,attempt:AttemptEvidence){
+  let merchantOrder:MerchantOrderEvidence|null=null;
+  let uniqueRecovery:UniqueProviderRecovery|null=null;
+  if(attempt.payment_mode==="pro"){
+    if(!payment.order?.id||!/^\d{1,24}$/.test(String(payment.order.id)))
+      issue("quarantined","merchant_order_missing");
+    merchantOrder=await mpRequest<MerchantOrderEvidence>(order.store_id,
+      "/merchant_orders/"+String(payment.order.id));
+  }else if(attempt.payment_mode==="pix"||attempt.payment_mode==="card"){
+    const bound=attempt.payment_mode==="pix"?attempt.pix_payment_id:attempt.card_payment_id;
+    if(bound!==String(payment.id)){
+      if(bound!==null)issue("quarantined","different_payment_already_bound");
+      const recovered=await recoverStorefrontPix(
+        {id:order.id,store_id:order.store_id,total_cents:order.total_cents},
+        row.merchant_id,attempt.payment_mode);
+      if(!recovered||String(recovered.id)!==String(payment.id))
+        issue("retry","provider_unique_recovery_unavailable");
+      uniqueRecovery={
+        confirmedSingleResult:true,paymentId:String(payment.id),
+        orderId:order.id,merchantId:row.merchant_id,mode:attempt.payment_mode,
+      };
+    }
+  }
+  return {merchantOrder,uniqueRecovery};
+}
+async function processOne(db:SupabaseClient,row:InboxRow):Promise<"done"|"retry">{
+  const connection=await activeProviderConnection(db,row.merchant_id,row.environment);
+  let payment:MercadoPagoPayment;
+  try{payment=await readMerchantPayment(connection.store_id,row.payment_id);}
+  catch{issue("waiting_authorization","provider_read_or_authorization");}
+  if(String(payment.collector_id)!==row.merchant_id)issue("quarantined","collector_mismatch");
+  const orderId=String(payment.external_reference??"");
+  if(!uuid.test(orderId))issue("quarantined","order_reference_invalid");
+  const {data:order,error:orderError}=await db.from("orders")
+    .select("id,store_id,buyer_email,items,total_cents,shipping_cents,discount_cents")
+    .eq("id",orderId).eq("channel","online").maybeSingle();
+  if(orderError)issue("retry","order_read");
+  if(!order||!Array.isArray(order.items))issue("quarantined","order_not_found");
+  await accountHistoryValid(db,order.store_id,row);
+  const {data:store,error:storeError}=await db.from("stores")
+    .select("slug").eq("id",order.store_id).maybeSingle();
+  if(storeError||!store)issue("retry","store_read");
+  const {data:storedAttempt,error:attemptError}=await db.from("storefront_payment_attempts")
+    .select("payment_mode,creation_started_at,preference_id,pix_payment_id,card_payment_id,merchant_user_id,provider_environment")
+    .eq("store_id",order.store_id).eq("order_id",order.id).maybeSingle();
+  if(attemptError)issue("retry","attempt_read");
+  if(!storedAttempt)issue("quarantined","attempt_missing");
+  let attempt=storedAttempt as AttemptEvidence;
+  if(attempt.merchant_user_id!==row.merchant_id||
+     attempt.provider_environment!==row.environment)
+    issue("quarantined","merchant_snapshot_mismatch");
+  const purchase:PurchaseRecord={
+    ...order,store_slug:store.slug,total_cents:Number(order.total_cents),
+    shipping_cents:Number(order.shipping_cents),discount_cents:Number(order.discount_cents),
+  };
+  let amount:number;
+  try{amount=confirmMerchantPayment(payment,purchase,row.merchant_id,row.environment);}
+  catch{issue("quarantined","merchant_amount_or_environment_mismatch");}
+  if(attempt.payment_mode==="pro"){
+    try{attempt=await recoverBoundPreference(db,purchase,attempt,row.merchant_id);}
+    catch(error){
+      if(error instanceof CommerceReconcileIssue)throw error;
+      issue("retry","preference_recovery_error");
+    }
+  }
+  let proof;
+  try{
+    const evidence=await evidenceForPayment(db,row,payment,purchase,attempt);
+    proof=verifyPaymentProof({
+      payment,attempt,orderId:order.id,totalCents:amount,merchantId:row.merchant_id,
+      environment:row.environment,...evidence,
+    });
+  }catch(error){
+    if(error instanceof CommerceReconcileIssue)throw error;
+    issue("retry","payment_evidence_provider");
+  }
+  if(!proof.valid)issue("quarantined","proof_"+proof.reason);
+  if(attempt.payment_mode!=="pro"){
+    const {data:linked,error:linkError}=await db.rpc("storefront_mp_bind_payment",{
+      p_store_id:order.store_id,p_order_id:order.id,
+      p_payment_id:proof.paymentId,p_mode:attempt.payment_mode,
+    });
+    if(linkError||linked!==true)issue("quarantined","payment_link_conflict");
+  }
+  const outcome=mapMercadoPagoPaymentStatus(payment.status);
+  const eventKey="mp:"+createHash("sha256").update([
+    proof.paymentId,payment.status,payment.date_last_updated??"",String(payment.transaction_amount)
+  ].join("|")).digest("hex");
+  const {data:applied,error:applyError}=await db.rpc("storefront_mp_apply_verified",{
+    p_environment:row.environment,p_merchant_id:row.merchant_id,p_payment_id:proof.paymentId,
+    p_store_id:order.store_id,p_order_id:order.id,p_amount:amount,
+    p_outcome:outcome,p_event_key:eventKey,
+  });
+  if(applyError||typeof applied!=="string")issue("retry","economic_effect_retry");
+  // Keep pending payments in the retry queue until the provider reports terminal state.
+  return outcome==="pending"?"retry":"done";
+}
+export async function reconcileMerchantPaymentNotifications(
+  db:SupabaseClient,limit=10,
+):Promise<{claimed:number;done:number;retry:number;quarantined:number;waitingAuthorization:number}>{
+  const count=Math.max(1,Math.min(25,Math.floor(limit)));
+  const {data,error}=await db.rpc("storefront_mp_claim",{p_limit:count});
+  if(error||!Array.isArray(data))throw new Error("Não foi possível reservar o lote de conciliação.");
+  const result={claimed:data.length,done:0,retry:0,quarantined:0,waitingAuthorization:0};
+  for(const row of data as InboxRow[]){
+    let state:"done"|"retry"|"quarantined"|"waiting_authorization"="retry";
+    let reason:string|undefined;
+    try{state=await processOne(db,row);}
+    catch(error){
+      if(error instanceof CommerceReconcileIssue){state=error.disposition;reason=error.reason;}
+      else{state="retry";reason="unexpected_error";}
+    }
+    const {data:saved,error:finishError}=await db.rpc("storefront_mp_finish",{
+      p_id:row.id,p_state:state,p_reason:reason??null,
+    });
+    if(finishError||saved!==true)throw new Error("Não foi possível persistir o resultado da conciliação.");
+    if(state==="waiting_authorization")result.waitingAuthorization++;
+    else if(state==="quarantined")result.quarantined++;
+    else if(state==="retry")result.retry++;
+    else result.done++;
+  }
+  return result;
+}
