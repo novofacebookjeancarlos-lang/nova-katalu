@@ -3,10 +3,11 @@ import { CheckCircle2,Copy,LoaderCircle,ShieldCheck,AlertCircle } from "lucide-r
 import { money } from "../../lib/brand";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
+import {CardChallengeBrick,type CardChallenge} from "./card-brick";
 import "./pix-checkout.css";
 
 export type PixDisplay = {paymentId:string;qrCode:string;qrCodeBase64:string;expiresAt:string};
-export type PixState = {orderId?:string;totalCents?:number;status?:string;needsReview?:boolean;pix?:PixDisplay};
+export type PixState = {orderId?:string;totalCents?:number;status?:string;needsReview?:boolean;pix?:PixDisplay;method?:"pix"|"card";publicKey?:string;challenge?:CardChallenge};
 export type PixSession = {key:string;initial?:PixState};
 const storageKey=(slug:string)=>"katalu-pix:"+slug;
 export function readPixSession(slug:string):PixSession|null{
@@ -55,6 +56,7 @@ export function EmbeddedPixCheckout({slug,session,onFinish}:{slug:string;session
   const paid=state.status==="paid";
   const ended=terminal(state.status);
   const qr=state.pix;
+  const isCard=state.method==="card";
   const canCopy=!!qr&&!expired&&!ended;
   async function copy(){
     if(!qr||!canCopy||copying)return;
@@ -63,14 +65,15 @@ export function EmbeddedPixCheckout({slug,session,onFinish}:{slug:string;session
     catch{notify("error","Não foi possível copiar. Selecione o código manualmente.");}
     finally{setCopying(false);}
   }
-  return <section className="vs-bag-order vs-pix-checkout" aria-label="Pagamento Pix">
+  return <section className="vs-bag-order vs-pix-checkout" aria-label="Pagamento seguro">
     <div className="vs-pix-heading">
       {paid?<CheckCircle2 className="vs-pix-success" size={48}/>:ended?<AlertCircle size={40}/>:<ShieldCheck size={34}/>}
-      <h3>{paid?"Pagamento confirmado!":ended?"Pagamento encerrado":expired?"Prazo do Pix encerrado":"Pague com Pix"}</h3>
-      <p role="status">{paid?(state.needsReview?"Pagamento recebido. A loja vai conferir a disponibilidade do pedido.":"Seu pedido foi recebido com sucesso."):ended?"Este pagamento não está mais pendente. Consulte a loja em caso de dúvida.":expired?"Estamos verificando o estado final. Não gere outro pagamento até a confirmação.":"Use o aplicativo do seu banco para escanear ou copiar o código."}</p>
+      <h3>{paid?"Pagamento confirmado!":ended?"Pagamento encerrado":expired?"Prazo do Pix encerrado":isCard?"Pagamento com cartão":"Pague com Pix"}</h3>
+      <p role="status">{paid?(state.needsReview?"Pagamento recebido. A loja vai conferir a disponibilidade do pedido.":"Seu pedido foi recebido com sucesso."):ended?"Este pagamento não está mais pendente. Consulte a loja em caso de dúvida.":expired?"Estamos verificando o estado final. Não gere outro pagamento até a confirmação.":isCard?"Aguarde a confirmação do banco.":"Use o aplicativo do seu banco para escanear ou copiar o código."}</p>
     </div>
     {state.totalCents!==undefined&&<strong className="vs-pix-amount">{money(state.totalCents)}</strong>}
     {state.orderId&&<p className="vs-pix-reference">Pedido {state.orderId.slice(0,8).toUpperCase()}</p>}
+    {!ended&&state.challenge&&state.publicKey&&<CardChallengeBrick challenge={state.challenge} publicKey={state.publicKey}/>}
     {!ended&&qr&&!expired&&<>
       <img className="vs-pix-qr" src={"data:image/png;base64,"+qr.qrCodeBase64} alt="QR Code Pix do seu pedido" width={220} height={220}/>
       <label>Código Pix copia e cola<input value={qr.qrCode} readOnly onFocus={e=>e.currentTarget.select()}/></label>
