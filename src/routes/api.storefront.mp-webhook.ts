@@ -4,9 +4,9 @@ import { createHash } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import {
-  storefrontFeatureEnabled, readMerchantPayment, confirmMerchantPayment, mpMode,
+  readMerchantPayment, confirmMerchantPayment, mpMode,
 } from "../features/storefront-checkout/mercadopago.server";
-import { validateMercadoPagoWebhook, mapMercadoPagoPaymentStatus }
+import { validateMercadoPagoWebhook, mapMercadoPagoPaymentStatus, canProcessExistingPayment, paymentMatchesAttempt }
   from "../features/storefront-checkout/webhook-security.server";
 
 const reply=(status:number)=>new Response(null,{status,headers:{"Cache-Control":"no-store"}});
@@ -14,7 +14,6 @@ const reply=(status:number)=>new Response(null,{status,headers:{"Cache-Control":
 /** Webhook from MP: signature is checked before using any body fields. */
 export const Route=createFileRoute("/api/storefront/mp-webhook")({
   server:{handlers:{POST:async({request})=>{
-    if(!storefrontFeatureEnabled()) return reply(503);
     return observeOperation("mercadopago_webhook", async()=>{
     const url=new URL(request.url);
     const signature=request.headers.get("x-signature");
@@ -27,15 +26,15 @@ export const Route=createFileRoute("/api/storefront/mp-webhook")({
     const topic=String(url.searchParams.get("type") ?? body?.type ?? "");
     if(!validateMercadoPagoWebhook(signature,requestId,id,process.env.MP_WEBHOOK_SECRET))
       return reply(401);
-    if(topic && topic!=="payment") return reply(204);
+    if(topic && topic!=="payment") return reply(200);
     if(!/^\d{1,24}$/.test(id) || body?.user_id == null ||
        !/^\d{1,24}$/.test(String(body.user_id))) return reply(400);
 
     const db=adminDb();
     try{
       const {data:runtime,error:runtimeError}=await db.from("storefront_checkout_runtime")
-        .select("enabled,environment").eq("singleton",true).single();
-      if(runtimeError || !runtime?.enabled || runtime.environment!==mpMode()) return reply(503);
+        .select("environment").eq("singleton",true).single();
+      if(runtimeError || !canProcessExistingPayment(runtime,mpMode())) return reply(503);
       const {data:connected,error:connectError}=await db.from("commerce_connections")
         .select("store_id,provider_user_id").eq("provider","mercadopago")
         .eq("provider_user_id",String(body.user_id)).eq("environment",mpMode()).limit(2);
@@ -50,11 +49,10 @@ export const Route=createFileRoute("/api/storefront/mp-webhook")({
         .eq("id",orderId).eq("store_id",storeId).maybeSingle();
       if(orderError || !order || order.channel!=="online") return reply(503);
       const {data:attempt,error:attemptError}=await db.from("storefront_payment_attempts")
-        .select("payment_mode,pix_payment_id,card_payment_id").eq("order_id",orderId).eq("store_id",storeId).maybeSingle();
-      if(attemptError)return reply(503);
-      if(attempt?.payment_mode==="pix" && (payment.payment_method_id!=="pix" ||
-          (attempt.pix_payment_id!==null && attempt.pix_payment_id!==id)))return reply(409);
-      if(attempt?.payment_mode==="card" && (!["credit_card","debit_card","prepaid_card"].includes(payment.payment_type_id??"") || (attempt.card_payment_id!==null&&attempt.card_payment_id!==id)))return reply(409);
+        .select("payment_mode,preference_id,creation_started_at,pix_payment_id,card_payment_id").eq("order_id",orderId).eq("store_id",storeId).maybeSingle();
+      // A callback may arrive before an asynchronous provider creation is saved.
+      // Return a retriable response rather than associating an unrelated charge.
+      if(attemptError || !paymentMatchesAttempt(attempt,id,payment))return reply(503);
       const cents=confirmMerchantPayment(payment,{
         ...order,total_cents:Number(order.total_cents),
       },connected[0].provider_user_id,mpMode());
@@ -67,7 +65,7 @@ export const Route=createFileRoute("/api/storefront/mp-webhook")({
         outcome,event_key:eventKey,
       });
       if(recordError || typeof state!=="string") return reply(503);
-      return reply(204);
+      return reply(200);
     }catch{return reply(503);}
     });
   }}},
