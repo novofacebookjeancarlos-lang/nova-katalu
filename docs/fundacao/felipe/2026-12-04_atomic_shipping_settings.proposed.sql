@@ -57,6 +57,28 @@ REVOKE ALL ON FUNCTION public.save_store_shipping_settings(uuid,text,boolean)
 GRANT EXECUTE ON FUNCTION public.save_store_shipping_settings(uuid,text,boolean)
  TO authenticated;
 
+-- Service-role-only helper for the authenticated merchant readiness endpoint.
+-- A JWT can remain cryptographically valid after its session is revoked.
+CREATE OR REPLACE FUNCTION public.storefront_verify_owner_session(
+ p_store uuid,p_user uuid,p_session uuid
+) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+ SELECT p_store IS NOT NULL AND p_user IS NOT NULL AND p_session IS NOT NULL
+  AND EXISTS(SELECT 1 FROM public.stores st
+     JOIN auth.users u ON u.id=st.owner_id
+     JOIN auth.sessions se ON se.user_id=u.id AND se.id=p_session
+     WHERE st.id=p_store AND st.owner_id=p_user
+       AND st.suspended_at IS NULL
+       AND u.deleted_at IS NULL
+       AND (u.banned_until IS NULL OR u.banned_until<=clock_timestamp())
+       AND coalesce(u.is_anonymous,false)=false)
+  AND NOT EXISTS(SELECT 1 FROM control_private.account_blocks ab
+     WHERE ab.user_id=p_user)
+$$;
+REVOKE ALL ON FUNCTION public.storefront_verify_owner_session(uuid,uuid,uuid)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.storefront_verify_owner_session(uuid,uuid,uuid)
+ TO service_role;
+
 -- Homologação em DB isolado:
 -- 1. Usuário da loja A não altera settings de B.
 -- 2. Duas alterações paralelas (ex.: nome da loja e CEP) preservam ambas.
