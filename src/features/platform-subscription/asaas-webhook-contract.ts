@@ -35,3 +35,18 @@ export async function receiveAsaasWebhook(request: Request, expectedToken: strin
     return new Response(null, { status: 503 });
   }
 }
+
+/** Re-read Asaas on every delivery: the webhook event type is never an economic fact. */
+export async function routeAsaasPayment<T extends {id: string; subscription?: string}>(event: AsaasEvent, deps: {
+  readPayment: (id: string) => Promise<T>;
+  applyTopup: (charge: T) => Promise<boolean>;
+  verifySubscription: (id: string) => Promise<boolean>;
+  settle: (id: string, charge: T) => Promise<void>;
+}): Promise<void> {
+  const charge = await deps.readPayment(event.paymentId);
+  if (charge.id !== event.paymentId) throw Error("BILLING_IDENTITY_MISMATCH");
+  if (await deps.applyTopup(charge)) return;
+  if (!charge.subscription || !await deps.verifySubscription(charge.subscription))
+    throw Error("BILLING_UNLINKED_PAYMENT");
+  await deps.settle(event.id, charge);
+}
