@@ -3,14 +3,24 @@ import { mediaStore } from "../../lib/r2.server";
 import { publicDb } from "../../lib/supabase";
 import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/image-types";
 
-import { mediaResponseHeaders } from "./media-cache-policy";
+import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
+import { parseMediaReference, canReadMedia } from "../security-foundation/media-read-policy";
 
-const fail = (status: number, message: string) => Response.json({ message }, { status, headers: mediaResponseHeaders() });
+const fail = (status:number,message:string) => Response.json({message},{status,headers:mediaResponseHeaders()});
 
-export async function readMedia(request: Request) {
+/** Validate a public media key and stream only approved image types from R2. */
+export async function getMedia(request:Request):Promise<Response> {
       const key = new URL(request.url).searchParams.get("key") ?? "";
-      const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
-      if (!new RegExp(`^vitrina-media/${uuid}/(?:product|logo)/${uuid}\\.(?:jpg|png|webp|avif)$`, "i").test(key)) return fail(404, "Imagem não encontrada.");
+      const reference=parseMediaReference(key);
+      if(!reference)return fail(404,"Imagem não encontrada.");
+      const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+      try {
+        const allowed=await canReadMedia(reference,publicDb(),token?publicDb(token):null,token,async id=>{
+          const {data,error}=await adminDb().from("stores").select("slug,suspended_at").eq("id",id).maybeSingle();
+          return error||!data?null:data;
+        });
+        if(!allowed)return fail(404,"Imagem não encontrada.");
+      }catch{return fail(404,"Imagem não encontrada.");}
       const object = mediaStore();
       if (!object) return fail(503, "Armazenamento de imagens indisponível.");
       try {
@@ -26,7 +36,8 @@ export async function readMedia(request: Request) {
       }
 }
 
-export async function uploadMedia(request: Request) {
+/** Authenticate the tenant and enforce upload size/signature before reserving quota. */
+export async function postMedia(request:Request):Promise<Response> {
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     const db = publicDb(token);
     if (!token || !db) return fail(401, "Entre para enviar imagens.");
@@ -81,5 +92,5 @@ export async function uploadMedia(request: Request) {
     }
     const url = new URL("/api/media", request.url);
     url.searchParams.set("key", key);
-    return Response.json({ url: url.href }, { headers: mediaResponseHeaders() });
+    return Response.json({ url: url.href },{headers:mediaResponseHeaders()});
 }

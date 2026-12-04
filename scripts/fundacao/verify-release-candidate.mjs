@@ -10,7 +10,12 @@ assert.equal(m.version,1);
 assert.deepEqual(m.agents.map(a=>a.owner),['eva','roberto','adao','felipe']);
 assert.deepEqual(read('scripts/fundacao/team-requests.json'),m.agents.slice(1).map(({branch,sha})=>({branch,sha})));
 assert.deepEqual(read('scripts/fundacao/sql-candidates.json'),m.proposals);
-assert.equal(m.proposals.length,17);
+assert.equal(m.proposals.length,18);
+assert.deepEqual(m.proposals.map(p=>p.id),Array.from({length:18},(_,i)=>i+1));
+assert.deepEqual(m.proposals.reduce((a,p)=>(a[p.owner]=(a[p.owner]||0)+1,a),{}),{eva:1,roberto:7,adao:4,felipe:6});
+assert.equal(m.proposals[17].path,'docs/fundacao/adao/15-commercial-paid-access-first-cycle.candidate.sql');
+assert.deepEqual(m.proposals[17].requires,[9,16,17]);
+assert.deepEqual(m.phase2.requires,[18]);
 const ids=new Set();
 for(const a of m.agents){
  assert.match(a.sha,/^[0-9a-f]{40}$/);

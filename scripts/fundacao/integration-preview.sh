@@ -21,7 +21,7 @@ while read -r branch sha; do
     # Only this exact test-only conflict is authorized by the combined harness.
     # Keep all Felipe assertions (axe/overflow) and EVA's fourth viewport.
     conflict="$(git diff --name-only --diff-filter=U)"
-    if [[ "$branch" = fundacao/felipe-commerce && "$sha" = 630012315f46c0c49bb25871a26dd803a0b91cac && "$conflict" = tests/ui-storefront-transparent.cjs && "$(git rev-parse :2:tests/ui-storefront-transparent.cjs)" = f614b85f48acb5a75da828db053f22eee1f38192 && "$(git rev-parse :3:tests/ui-storefront-transparent.cjs)" = 06e3fac5ed22b7189d4a9b4fdda47599dce34ec5 ]]; then
+    if [[ "$branch" = fundacao/felipe-commerce && "$sha" = 1a03e7196ef4e5cc2cb5c67eaa44fa4a3ce53655 && "$conflict" = tests/ui-storefront-transparent.cjs && "$(git rev-parse :2:tests/ui-storefront-transparent.cjs)" = f614b85f48acb5a75da828db053f22eee1f38192 && "$(git rev-parse :3:tests/ui-storefront-transparent.cjs)" = 06e3fac5ed22b7189d4a9b4fdda47599dce34ec5 ]]; then
       git show :3:tests/ui-storefront-transparent.cjs > tests/ui-storefront-transparent.cjs
       python3 - <<'PY'
 from pathlib import Path
@@ -41,6 +41,14 @@ PY
     fi
   fi
 done < "$RUNNER_TEMP/eva-shas"
+# Replace only the exact reviewed Felipe service. No second media handler survives.
+test "$(git hash-object src/features/commerce/media-service.server.ts)" = ffa2494a84cdc0b41c825764327026d9473caad5
+cp docs/fundacao/eva/m09-media-service.reviewed.ts.txt src/features/commerce/media-service.server.ts
+git rm docs/fundacao/eva/m09-media-service.reviewed.ts.txt
+git add src/features/commerce/media-service.server.ts
+git -c core.hooksPath=/dev/null commit -m 'Integrate reviewed M09 media service; exact source blob'
+test ! -e src/features/security-foundation/media-handler.server.ts
+
 # No application dependency may resurrect the retired shared-code view.
 if git grep -n -E 'ControlCode|control/access-code|\./access-code' -- src; then
   echo 'Retired ControlCode has an application consumer'; exit 1

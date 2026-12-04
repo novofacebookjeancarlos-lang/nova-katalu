@@ -1,0 +1,26 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {parseMediaReference,catalogReferencesMedia,canReadMedia} from "../src/features/security-foundation/media-read-policy.ts";
+const shop="94000000-0000-4000-8000-000000000001",other="94000000-0000-4000-8000-000000000002";
+const key=`vitrina-media/${shop}/product/94000000-0000-4000-8000-000000000010.webp`;
+const ref=parseMediaReference(key);
+const url="https://example.invalid/api/media?key="+encodeURIComponent(key);
+const lookup=async()=>({slug:"test",suspended_at:null});
+const catalog={id:shop,theme:{},products:[{photos:[url]}]};
+const anon=(data,error=null)=>({rpc:async()=>({data,error})});
+test("only exact published references of the same tenant permit anonymous reads",async()=>{
+ assert.ok(ref);assert.equal(parseMediaReference(key+"/../evil"),null);
+ assert.equal(catalogReferencesMedia(catalog,ref),true);
+ assert.equal(catalogReferencesMedia({...catalog,id:other},ref),false);
+ assert.equal(catalogReferencesMedia({id:shop,products:[{photos:[url+"x"]}]},ref),false);
+ assert.equal(await canReadMedia(ref,anon(catalog),null,undefined,lookup),true);
+ assert.equal(await canReadMedia(ref,anon(null),null,undefined,lookup),false);
+ assert.equal(await canReadMedia(ref,anon(catalog),null,undefined,async()=>({slug:"test",suspended_at:"now"})),false);
+ assert.equal(await canReadMedia(ref,anon(catalog,new Error("denied")),null,undefined,lookup),false);
+});
+test("unpublished references require verified same-tenant ownership",async()=>{
+ const owner=allowed=>({auth:{getUser:async()=>({data:{user:{id:"owner"}},error:null})},rpc:async()=>({data:allowed,error:null})});
+ assert.equal(await canReadMedia(ref,anon(null),owner(true),"fixture",lookup),true);
+ assert.equal(await canReadMedia(ref,anon(null),owner(false),"fixture",lookup),false);
+ assert.equal(await canReadMedia(ref,anon(null),owner(true),"fixture",async()=>null),false);
+});

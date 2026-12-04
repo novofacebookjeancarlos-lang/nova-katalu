@@ -79,6 +79,13 @@ grep -q 'COMMERCIAL_LIMIT_REACHED' "$loser" || { cat "$loser"; exit 1; }
 db -At -c "select count(*) from commercial_private.usage_reservations where store_id='$shop' and state='committed'" | grep -qx 1
 db -At -c "select product_count from public.personalized_usage_counters where store_id='$shop'" | grep -qx 1
 db -At -c "select stock from public.variants where id='$sku'" | grep -qx 1
+# Commerce stock debit requires the order's tenant and economic basket.
+db -At -c "INSERT INTO public.orders(id,store_id,channel,status,buyer,total_cents,items,request_id)
+ VALUES('94000000-0000-4000-8000-000000000099','$shop','online','pending',
+ 'PG17 commerce buyer',1000,jsonb_build_array(jsonb_build_object('variant','$sku',
+ 'quantity',1,'price_cents',1000)),'94000000-0000-4000-8000-000000000098')"
+db -At -c "SELECT count(*) FROM public.orders WHERE id='94000000-0000-4000-8000-000000000099'
+ AND store_id='$shop' AND items @> jsonb_build_array(jsonb_build_object('variant','$sku','quantity',1))" | grep -qx 1
 db -At -c "SET ROLE service_role; SELECT public.commerce_apply_stock_operation('$shop','online','eva-journey-sale','sale',jsonb_build_array(jsonb_build_object('variant_id','$sku','quantity',1)),'94000000-0000-4000-8000-000000000099')" | grep -qx applied
 db -At -c "SET ROLE service_role; SELECT public.commerce_apply_stock_operation('$shop','online','eva-journey-sale','sale',jsonb_build_array(jsonb_build_object('variant_id','$sku','quantity',1)),'94000000-0000-4000-8000-000000000099')" | grep -qx applied
 # Stale edit repeats stock=1; it must NOT replenish the already sold unit.
