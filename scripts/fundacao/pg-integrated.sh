@@ -66,7 +66,7 @@ journey_fail=0
 if bash scripts/fundacao/pg-commercial-journey.sh "$name" "$work"; then echo "Commercial journey PASS"; else journey_fail=1; echo "Commercial journey FAIL"; fi
 db < scripts/fundacao/pg-totp-fixture.sql
 phase2="$(node scripts/fundacao/verify-m09-migration-package.mjs phase2)"
-test "$(git hash-object "$phase2")" = b674a192f30cb0ba083e72f5f824dc0a980168be
+test "$(git hash-object "$phase2")" = 6eff47a2a938a45dcf5b99983d6329b870ef638c
 echo "INSTALL phase2 $phase2"
 db --single-transaction --file=- < "$phase2"
 if node tests/roberto-http-pg17.mjs "$name"; then echo "Roberto HTTP PASS"; else functional_fail=1; echo "Roberto HTTP FAIL"; fi
