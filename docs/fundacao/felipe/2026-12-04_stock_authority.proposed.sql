@@ -76,8 +76,9 @@ BEGIN
    RAISE EXCEPTION 'STOCK_OPERATION_CONTEXT_INVALID';
  END IF;
  IF EXISTS(SELECT 1 FROM jsonb_to_recordset(p_lines) AS line(variant_id uuid,quantity bigint)
-   WHERE variant_id IS NULL OR quantity IS NULL OR quantity=0 OR abs(quantity)>2147483647
-      OR (p_action<>'adjust' AND quantity<0)) THEN
+   WHERE variant_id IS NULL OR quantity IS NULL
+      OR (quantity=0 AND p_action<>'erp_set') OR abs(quantity)>2147483647
+      OR (p_action NOT IN ('adjust','erp_set') AND quantity<0)) THEN
    RAISE EXCEPTION 'STOCK_LINE_INVALID';
  END IF;
  request_hash:=encode(sha256(convert_to(jsonb_build_array(p_action,p_order,p_return,p_held_until,p_lines)::text,'UTF8')),'hex');
@@ -107,8 +108,9 @@ BEGIN
    FROM jsonb_to_recordset(p_lines) AS line(variant_id uuid,quantity bigint)
    GROUP BY variant_id ORDER BY variant_id
  LOOP
-   IF line.variant_id IS NULL OR line.qty IS NULL OR line.qty=0
-      OR abs(line.qty)>2147483647 OR (p_action<>'adjust' AND line.qty<0) THEN
+   IF line.variant_id IS NULL OR line.qty IS NULL
+      OR (line.qty=0 AND p_action<>'erp_set')
+      OR abs(line.qty)>2147483647 OR (p_action NOT IN ('adjust','erp_set') AND line.qty<0) THEN
      RAISE EXCEPTION 'STOCK_LINE_AGGREGATE_INVALID';
    END IF;
    SELECT * INTO variant_row FROM public.variants
