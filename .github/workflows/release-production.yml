@@ -114,6 +114,7 @@ jobs:
       - name: Verify installed M09 schema (metadata only, read-only connection)
         env:
           NOVA_KATALU_SCHEMA_READONLY_DSN: ${{ secrets.NOVA_KATALU_SCHEMA_READONLY_DSN }}
+          NOVA_KATALU_SCHEMA_CA_PEM: ${{ secrets.NOVA_KATALU_SCHEMA_CA_PEM }}
         run: node scripts/fundacao/verify-installed-m09.mjs release-proof
       - name: Conferir migrações pagas no Supabase antes de implantar
         shell: bash
