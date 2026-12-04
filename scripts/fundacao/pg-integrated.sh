@@ -29,6 +29,7 @@ echo 'BASELINE PASS'
 db -At -F '|' < scripts/fundacao/schema-fingerprint.sql > "$work/baseline"
 node scripts/fundacao/compare-schema.mjs "$work/baseline" docs/fundacao/eva/official-schema-fingerprint.json
 node scripts/fundacao/verify-m09-migration-package.mjs install-order > "$work/proposals"
+bash scripts/fundacao/pg-m09-existing-data.sh "$name" "$work"
 proposal_fail=0
 installed=0
 while read -r file blob; do
@@ -70,6 +71,7 @@ echo "INSTALL phase2 $phase2"
 db --single-transaction --file=- < "$phase2"
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
+db < scripts/fundacao/pg-m09-privileged.sql
 recovery_fail=0
 if bash scripts/fundacao/pg-integrated-recovery.sh "$name" "$work"; then echo 'Full candidate recovery PASS'; else recovery_fail=1; echo 'Full candidate recovery FAIL'; fi
 [ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ] && [ "$journey_fail" = 0 ]

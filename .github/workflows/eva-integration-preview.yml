@@ -126,7 +126,7 @@ jobs:
         if: always() && steps.merge.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: eva-m08-proof-${{ github.sha }}
+          name: eva-m09-proof-${{ github.sha }}
           path: |
             ${{ runner.temp }}/eva-candidate-proof.json
             eva-visual/
@@ -162,3 +162,5 @@ jobs:
 # M09: 18 proposals and exact approved order fixture; HTTP + unified media service.
 
 # M09: execute exact staged migration package with Control payment-kind correction.
+
+# M09: authenticated previews, verified media overlays and pre-existing synthetic data upgrade gate.

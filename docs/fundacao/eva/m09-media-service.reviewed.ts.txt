@@ -16,7 +16,9 @@ async function publishedReference(request:Request,reference:NonNullable<ReturnTy
  if(!store||store.suspended_at!==null||!store.published)return false;
  const access=await db.rpc("shop_available",{store:shop});
  if(access.error)return null;
- if(access.data!==true)return false;
+ if(access.data!==true)return null;
+ const entitlement=await db.rpc("store_access_allowed",{shop});
+ if(entitlement.error||entitlement.data!==true)return null;
  if(containsMedia(store.published,reference.key))return true;
  const url=new URL("/api/media",request.url);url.searchParams.set("key",reference.key);
  const urls=[url.href,url.pathname+url.search,url.origin+"/api/media?key="+reference.key];
