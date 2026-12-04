@@ -10,6 +10,49 @@ import { transparentPixEnabled, createStorefrontPreference, recoverStorefrontPre
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
 
+type CheckoutBasket = Pick<Awaited<ReturnType<typeof resolveStorefrontBasket>>,
+  "canonical"|"productTotalCents"|"allowPickup"|"shippingEnabled">;
+type StoredQuote = {
+  basket: unknown; expires_at: string; product_total_cents: number; coupon_code: string | null;
+  kind: string; destination_cep: string | null;
+};
+
+/** Quote ownership is checked in the query; this validates its immutable order terms. */
+function quoteRejection(
+  quote: StoredQuote | null, basket: CheckoutBasket,
+  coupon: string, deliveryAddress?: {postalCode: string},
+): Response | null {
+  if (!quote || Date.parse(quote.expires_at) <= Date.now() ||
+    !sameCanonicalBasket(quote.basket, basket.canonical) ||
+    Number(quote.product_total_cents) !== basket.productTotalCents ||
+    quote.coupon_code !== coupon)
+    return reply(409,"Cotação expirada ou carrinho alterado. Recalcule o frete.");
+  if ((quote.kind === "pickup" && !basket.allowPickup) ||
+      (quote.kind === "melhorenvio" && !basket.shippingEnabled))
+    return reply(409,"A modalidade de entrega foi alterada. Recalcule o frete.");
+  if (quote.kind === "melhorenvio" && (!deliveryAddress ||
+    deliveryAddress.postalCode !== quote.destination_cep))
+    return reply(400,"Informe o endereço completo do destinatário.");
+  if (quote.kind === "pickup" && deliveryAddress)
+    return reply(400,"Retirada não deve conter endereço de entrega.");
+  return null;
+}
+
+/** Provider failures are normalized without ever guessing if a payment succeeded. */
+function checkoutFailureCode(error: unknown, stage: string) {
+  const providerStatus = error instanceof MercadoPagoHttpError ? error.status : undefined;
+  const providerCode = error instanceof MercadoPagoHttpError ? error.code : undefined;
+  const preparation = error instanceof MercadoPagoPreparationError ? error.stage : undefined;
+  const code = providerCode === "collector_does_not_comply_with_current_regulation" ? "MP_ACCOUNT_REVIEW" :
+    preparation === "credentials" || providerStatus === 401 || providerStatus === 403 ||
+    providerCode === "invalid_access_token" || providerCode === "insufficient_scope" ? "MP_AUTHORIZATION" :
+    preparation === "configuration" ? "MP_CONFIGURATION" : preparation === "payload" ? "MP_ORDER_DATA" :
+    preparation === "redirect" ? "MP_REDIRECT" : preparation === "response" ? "MP_RESPONSE" :
+    preparation === "network" ? "MP_NETWORK" : providerStatus && providerStatus >= 400 && providerStatus < 500 ? "MP_REJECTED" :
+    providerStatus && providerStatus >= 500 ? "MP_UNAVAILABLE" : stage === "save_preference" ? "MP_SAVE" : "MP_PREPARE";
+  return {providerStatus, providerCode, preparation, code};
+}
+
 
 
 /** Server-owned checkout flow; routes only expose the protocol handlers. */
@@ -39,16 +82,9 @@ export async function handleStorefrontCheckout(request:Request):Promise<Response
         .select("basket,product_total_cents,shipping_cents,expires_at,kind,destination_cep,coupon_code,discount_cents")
         .eq("id",input.quoteId).eq("store_id",basket.storeId)
         .eq("request_key",input.requestKey).maybeSingle();
-      if(quoteError || !quote || Date.parse(quote.expires_at)<=Date.now() ||
-          !sameCanonicalBasket(quote.basket,basket.canonical) ||
-          Number(quote.product_total_cents)!==basket.productTotalCents || quote.coupon_code!==(input.coupon??""))
-        return reply(409,"Cotação expirada ou carrinho alterado. Recalcule o frete.");
-      if((quote.kind==="pickup"&&!basket.allowPickup)||(quote.kind==="melhorenvio"&&!basket.shippingEnabled))return reply(409,"A modalidade de entrega foi alterada. Recalcule o frete.");
-      if(quote.kind==="melhorenvio" && (!input.deliveryAddress ||
-          input.deliveryAddress.postalCode!==quote.destination_cep))
-        return reply(400,"Informe o endereço completo do destinatário.");
-      if(quote.kind==="pickup" && input.deliveryAddress)
-        return reply(400,"Retirada não deve conter endereço de entrega.");
+      if (quoteError) return reply(409,"Cotação expirada ou carrinho alterado. Recalcule o frete.");
+      const invalidQuote = quoteRejection(quote,basket,input.coupon??"",input.deliveryAddress);
+      if (invalidQuote) return invalidQuote;
       stage="order";
       const {data:orderId,error:orderError}=await db.rpc("start_storefront_checkout_coupon",{
         shop:basket.storeId,request_key:input.requestKey,
@@ -116,15 +152,7 @@ export async function handleStorefrontCheckout(request:Request):Promise<Response
         {headers:{"Cache-Control":"no-store"}});
     } catch (error) {
       if(error instanceof PublicRateLimitExceeded)return reply(429,error.message);
-      const providerStatus=error instanceof MercadoPagoHttpError?error.status:undefined;
-      const providerCode=error instanceof MercadoPagoHttpError?error.code:undefined;
-      const preparation=error instanceof MercadoPagoPreparationError?error.stage:undefined;
-      const code=providerCode==="collector_does_not_comply_with_current_regulation"?"MP_ACCOUNT_REVIEW":
-        preparation==="credentials"||providerStatus===401||providerStatus===403||providerCode==="invalid_access_token"||providerCode==="insufficient_scope"?"MP_AUTHORIZATION":
-        preparation==="configuration"?"MP_CONFIGURATION":preparation==="payload"?"MP_ORDER_DATA":
-        preparation==="redirect"?"MP_REDIRECT":preparation==="response"?"MP_RESPONSE":
-        preparation==="network"?"MP_NETWORK":providerStatus&&providerStatus>=400&&providerStatus<500?"MP_REJECTED":
-        providerStatus&&providerStatus>=500?"MP_UNAVAILABLE":stage==="save_preference"?"MP_SAVE":"MP_PREPARE";
+      const {providerStatus,providerCode,preparation,code}=checkoutFailureCode(error,stage);
       console.warn("storefront_checkout_failed",{stage,orderId:operationOrderId,providerStatus,providerCode,preparation,code});
       return Response.json({message:"Não foi possível preparar o pagamento. O pedido não será cobrado novamente automaticamente.",code,...(providerStatus?{providerStatus}:{})},{status:503,headers:{"Cache-Control":"no-store"}});
     }
