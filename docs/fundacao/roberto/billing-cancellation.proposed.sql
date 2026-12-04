@@ -12,10 +12,11 @@ grant select on billing_private.cancel_policy to service_role;
 create table billing_private.cancel_execution (
  contract_id uuid primary key references public.subscriptions(id),
  environment text not null, account_id uuid not null, provider_id text not null,
- lease_id uuid, lease_until timestamptz, ready_at timestamptz, completed_at timestamptz,
+ lease_id uuid, lease_until timestamptz, ready_at timestamptz, ready_lease_id uuid, completed_at timestamptz,
  foreign key(environment,account_id) references billing_private.accounts(environment,account_id),
  check((lease_id is null)=(lease_until is null)),
- check(completed_at is null or lease_id is null)
+ check(completed_at is null or lease_id is null),
+ check(ready_lease_id is null or ready_at is not null)
 );
 alter table billing_private.cancel_execution enable row level security;
 revoke all on billing_private.cancel_execution from public,anon,authenticated,service_role;
@@ -95,7 +96,7 @@ grant execute on function public.billing_claim_cancellation_v3(uuid,text,uuid) t
 -- A confirmed complete remote list is checked by server; the database never treats missing pages as absence.
 create function public.billing_cancellation_ready_v3(p_contract uuid,p_environment text,p_account uuid,p_lease uuid,p_payments jsonb)
 returns boolean language plpgsql security definer set search_path='' as $$
-declare s public.subscriptions%rowtype; x billing_private.cancel_execution%rowtype; item jsonb; o billing_private.observations%rowtype;
+declare s public.subscriptions%rowtype; x billing_private.cancel_execution%rowtype; invoice_snapshot jsonb; o billing_private.observations%rowtype;
 begin
  if not public.billing_cancel_enabled(p_environment,p_account) then return false; end if;
  select * into s from public.subscriptions where id=p_contract and provider_environment=p_environment and kind<>'plan'
@@ -104,28 +105,32 @@ begin
  select * into x from billing_private.cancel_execution where contract_id=s.id and environment=p_environment
    and account_id=p_account and provider_id=s.provider_id and lease_id=p_lease and lease_until>clock_timestamp() for update;
  if not found or x.lease_until<=clock_timestamp() then return false; end if;
+ update billing_private.cancel_execution set ready_lease_id=null where contract_id=s.id;
  if p_payments is null or jsonb_typeof(p_payments)<>'array' or jsonb_array_length(p_payments)>1000 then return false; end if;
- for item in select * from jsonb_array_elements(p_payments) loop
+ if exists(select 1 from jsonb_array_elements(p_payments) as invoice(value)
+   group by invoice.value->>'paymentId' having count(*)>1 or invoice.value->>'paymentId' is null) then return false; end if;
+ for invoice_snapshot in select * from jsonb_array_elements(p_payments) loop
    select o0.* into o from billing_private.observations o0 join billing_private.jobs j on j.id=o0.job_id
-    where o0.contract_id=s.id and o0.payment_id=item->>'paymentId' and j.environment=p_environment and j.account_id=p_account
+    where o0.contract_id=s.id and o0.payment_id=invoice_snapshot->>'paymentId' and j.environment=p_environment and j.account_id=p_account
     order by o0.observation_sequence desc limit 1;
    if not found or o.result not in ('applied','observed') or o.adjudication_code is not null
-      or o.provider_status is distinct from item->>'status'
-      or o.amount_cents is distinct from (item->>'amountCents')::integer or o.due_on is distinct from (item->>'dueDate')::date
-      or o.refund_done_cents is distinct from (item->>'refundDoneCents')::integer
+      or o.provider_status is distinct from invoice_snapshot->>'status'
+      or o.amount_cents is distinct from (invoice_snapshot->>'amountCents')::integer or o.due_on is distinct from (invoice_snapshot->>'dueDate')::date
+      or o.refund_done_cents is distinct from (invoice_snapshot->>'refundDoneCents')::integer
       or o.observed_at<s.cancellation_requested_at then return false; end if;
  end loop;
  -- Missing historical invoice is not proof of absence. The candidate remains blocked on incomplete listing.
  if exists(select 1 from public.billing_charges bc where bc.entitlement_id=s.id and
-   not exists(select 1 from jsonb_array_elements(p_payments) item where item->>'paymentId'=bc.provider_payment_id))
+   not exists(select 1 from jsonb_array_elements(p_payments) as invoice(value) where invoice.value->>'paymentId'=bc.provider_payment_id))
  then return false; end if;
- update billing_private.cancel_execution set ready_at=clock_timestamp() where contract_id=s.id;
+ if x.lease_until<=clock_timestamp() then return false; end if;
+ update billing_private.cancel_execution set ready_at=clock_timestamp(),ready_lease_id=p_lease where contract_id=s.id;
  return true;
 end $$;
 revoke all on function public.billing_cancellation_ready_v3(uuid,text,uuid,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.billing_cancellation_ready_v3(uuid,text,uuid,uuid,jsonb) to service_role;
 
-create function public.billing_confirm_cancellation_v3(p_contract uuid,p_environment text,p_account uuid,p_lease uuid,p_provider text)
+create function public.billing_confirm_cancellation_v3(p_contract uuid,p_environment text,p_account uuid,p_lease uuid,p_provider text,p_recovered_deleted boolean default false)
 returns boolean language plpgsql security definer set search_path='' as $$
 declare s public.subscriptions%rowtype; x billing_private.cancel_execution%rowtype;
 begin
@@ -135,12 +140,13 @@ begin
  if not found then return false; end if;
  select * into x from billing_private.cancel_execution where contract_id=s.id and environment=p_environment
    and account_id=p_account and provider_id=s.provider_id and lease_id=p_lease and lease_until>clock_timestamp() for update;
- if not found or x.lease_until<=clock_timestamp() or x.ready_at is null or x.ready_at<s.cancellation_requested_at then return false; end if;
+ if not found or x.lease_until<=clock_timestamp() or x.ready_at is null or x.ready_at<s.cancellation_requested_at
+   or p_recovered_deleted is null or (not p_recovered_deleted and x.ready_lease_id is distinct from p_lease) then return false; end if;
  update public.subscriptions set cancellation_confirmed_at=coalesce(cancellation_confirmed_at,clock_timestamp()) where id=s.id;
  perform public.refresh_upgrade_coverage(s.id);
- update billing_private.cancel_execution set completed_at=clock_timestamp(),lease_id=null,lease_until=null where contract_id=s.id;
+ update billing_private.cancel_execution set completed_at=clock_timestamp(),lease_id=null,lease_until=null,ready_lease_id=null where contract_id=s.id;
  return true;
 end $$;
-revoke all on function public.billing_confirm_cancellation_v3(uuid,text,uuid,uuid,text) from public,anon,authenticated;
-grant execute on function public.billing_confirm_cancellation_v3(uuid,text,uuid,uuid,text) to service_role;
+revoke all on function public.billing_confirm_cancellation_v3(uuid,text,uuid,uuid,text,boolean) from public,anon,authenticated;
+grant execute on function public.billing_confirm_cancellation_v3(uuid,text,uuid,uuid,text,boolean) to service_role;
 commit;

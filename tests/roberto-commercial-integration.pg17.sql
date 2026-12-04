@@ -88,7 +88,7 @@ declare a constant uuid:='91000000-0000-4000-8000-000000000001';
  addon_op constant uuid:='96000000-0000-4000-8000-000000000012';
  topup_op constant uuid:='96000000-0000-4000-8000-000000000013';
  today date:=(clock_timestamp() at time zone 'America/Sao_Paulo')::date;
- q uuid; plan uuid; addon uuid; topup uuid; lease uuid; next_due date; target jsonb; invoices jsonb; r text;
+ q uuid; plan uuid; addon uuid; topup uuid; lease uuid; old_lease uuid; next_due date; target jsonb; invoices jsonb; r text;
 begin
  q:=(public.commercial_create_quote(shop,actor,'sandbox',a::text,'96000000-0000-4000-8000-000000000003',1,today+1)->>'quoteId')::uuid;
  if (public.commercial_accept_quote(shop,actor,'sandbox',a::text,q,plan_op,'roberto-fixture-v1',1490,clock_timestamp())->>'operationId')::uuid<>plan_op
@@ -162,9 +162,16 @@ begin
  perform pg_temp.roberto_fixture_observe('pay_roberto_quote_renew','sub_roberto_quote_addon',null,next_due,'RECEIVED',499);
  invoices:=jsonb_build_array(jsonb_build_object('paymentId','pay_roberto_quote_addon','status','RECEIVED','amountCents',499,'dueDate',today,'refundDoneCents',null),
    jsonb_build_object('paymentId','pay_roberto_quote_renew','status','RECEIVED','amountCents',499,'dueDate',next_due,'refundDoneCents',null));
+ if public.billing_cancellation_ready_v3(addon,'sandbox',a,lease,invoices||jsonb_build_array(invoices->0)) then raise exception 'duplicate invoice list accepted';end if;
  if not public.billing_cancellation_ready_v3(addon,'sandbox',a,lease,invoices) then raise exception 'cancellation readiness failed';end if;
- -- Synthetic DELETE confirmation; the real provider adapter has separate timeout/recovery tests.
- if not public.billing_confirm_cancellation_v3(addon,'sandbox',a,lease,'sub_roberto_quote_addon') then raise exception 'cancellation confirmation failed';end if;
+ -- Simulate an uncertain DELETE, then a new lease and verified remote deleted=true.
+ old_lease:=lease;
+ update billing_private.cancel_execution set lease_until=clock_timestamp()-interval '1 second' where contract_id=addon;
+ lease:=public.billing_claim_cancellation_v3(addon,'sandbox',a);
+ if lease is null or lease=old_lease then raise exception 'cancel lease not recovered';end if;
+ if public.billing_confirm_cancellation_v3(addon,'sandbox',a,old_lease,'sub_roberto_quote_addon',true) then raise exception 'expired cancel lease confirmed';end if;
+ if public.billing_confirm_cancellation_v3(addon,'sandbox',a,lease,'sub_roberto_quote_addon',false) then raise exception 'new DELETE accepted old readiness';end if;
+ if not public.billing_confirm_cancellation_v3(addon,'sandbox',a,lease,'sub_roberto_quote_addon',true) then raise exception 'verified DELETE recovery failed';end if;
  if not exists(select 1 from public.subscriptions where id=addon and cancellation_confirmed_at is not null and cancel_at_period_end and paid_until>=today)
    or exists(select 1 from public.subscriptions where id=plan and cancel_at_period_end)
  then raise exception 'cancellation affected paid coverage or base plan';end if;

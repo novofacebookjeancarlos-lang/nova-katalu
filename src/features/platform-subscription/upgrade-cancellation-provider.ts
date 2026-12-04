@@ -15,8 +15,9 @@ export async function cancelVerifiedProvider(contract:Contract, request:Requeste
   if(item.id!==contract.provider_id||item.customer!==contract.customer_ref||
     item.externalReference!==upgradeReference(contract.id)||centsFromAsaas(item.value)!==contract.monthly_cents)
       throw new Error("Assinatura divergente.");
-  if(item.deleted===true)return; // Durable confirmation also requires a prior persisted readiness record.
+  if(item.deleted===true)return "already_deleted" as const; // Durable confirmation also requires a prior persisted readiness record.
   await beforeDelete();
   const result=await request<{id:string;deleted:boolean}>(`/subscriptions/${contract.provider_id}`,{method:"DELETE"});
   if(result.id!==contract.provider_id||result.deleted!==true)throw new Error("Exclusão ainda não confirmada.");
+  return "deleted" as const;
 }

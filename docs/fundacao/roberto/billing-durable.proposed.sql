@@ -258,7 +258,7 @@ returns text language sql stable security invoker set search_path='' as $$
     and to_regprocedure('public.billing_request_cancellation_v3(uuid,uuid,text,uuid)') is not null
     and to_regprocedure('public.billing_claim_cancellation_v3(uuid,text,uuid)') is not null
     and to_regprocedure('public.billing_cancellation_ready_v3(uuid,text,uuid,uuid,jsonb)') is not null
-    and to_regprocedure('public.billing_confirm_cancellation_v3(uuid,text,uuid,uuid,text)') is not null
+    and to_regprocedure('public.billing_confirm_cancellation_v3(uuid,text,uuid,uuid,text,boolean)') is not null
     and to_regprocedure('public.billing_finance_overview_v3()') is not null
     and to_regprocedure('public.billing_seed_scan(text,uuid,text)') is not null
     and to_regprocedure('public.billing_claim_scan(text,uuid)') is not null

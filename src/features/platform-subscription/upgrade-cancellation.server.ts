@@ -27,7 +27,7 @@ async function processFencedCancellation(db:SupabaseClient,contract:Contract,env
  const claim=await db.rpc("billing_claim_cancellation_v3",{p_contract:contract.id,p_environment:environment,p_account:account});
  if(claim.error||typeof claim.data!=="string")throw Error("Cancelamento em conciliação.");
  const lease=claim.data;
- await cancelVerifiedProvider(contract,asaas,async()=>{
+ const remoteOutcome=await cancelVerifiedProvider(contract,asaas,async()=>{
    let offset=0;const invoices:ReturnType<typeof normalizePayment>[]=[];
    for(let i=0;i<10;i++){
      const page=await asaas<{data:Charge[];hasMore:boolean}>("/subscriptions/"+contract.provider_id+"/payments?limit=100&offset="+offset);
@@ -52,7 +52,7 @@ async function processFencedCancellation(db:SupabaseClient,contract:Contract,env
    throw Error("Faturas em conciliação.");
  });
  // Verify deleted=true with the exact remote id; no claim of exactly-once DELETE.
- const confirmed=await db.rpc("billing_confirm_cancellation_v3",{p_contract:contract.id,p_environment:environment,p_account:account,p_lease:lease,p_provider:contract.provider_id});
+ const confirmed=await db.rpc("billing_confirm_cancellation_v3",{p_contract:contract.id,p_environment:environment,p_account:account,p_lease:lease,p_provider:contract.provider_id,p_recovered_deleted:remoteOutcome==="already_deleted"});
  if(confirmed.error||confirmed.data!==true)throw Error("Cancelamento em conciliação.");
 }
 export async function processUpgradeCancellation(db:SupabaseClient,contract:Contract){
