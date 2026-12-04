@@ -43,10 +43,11 @@ try{
    r.axe=await page.evaluate(async()=>{const a=await window.axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return a.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))});
    if(r.axe.length)r.errors.push('axe');
    await page.keyboard.press('Tab');
-   r.focus=await page.evaluate(()=>{const e=document.activeElement;if(!e||e===document.body)return false;const s=getComputedStyle(e);return (s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0)||s.boxShadow!=='none'});
+   r.focusDetail=await page.evaluate(()=>{const e=document.activeElement;if(!e||e===document.body)return {visible:false,tag:e?.tagName??null};const s=getComputedStyle(e),b=e.getBoundingClientRect();return {visible:b.width>0&&b.height>0&&((s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0)||s.boxShadow!=='none'),tag:e.tagName,role:e.getAttribute('role'),className:String(e.className).slice(0,160)}});
+   r.focus=r.focusDetail.visible;
    if(!r.focus)r.errors.push('keyboard-focus');
  }
- for(const [name,path,heading] of [['dashboard','/painel','Visão geral'],['produtos','/painel?secao=produtos','Produtos'],['cadastro-produto','/painel?secao=produtos&novo=true','Novo produto'],['configuracao','/painel?secao=configuracao',null],['integracoes','/painel?secao=loja-integracoes','Contas conectadas'],['frete','/painel?secao=loja-frete','Frete e retirada'],['meu-plano','/checkout','Meu plano']]){
+ for(const [name,path,heading] of [['dashboard','/painel','Visão geral'],['produtos','/painel?secao=produtos','Produtos'],['cadastro-produto','/painel?secao=produtos&novo=true','Novo produto'],['configuracao','/painel?secao=configuracao',null],['integracoes','/painel?secao=loja-integracoes','Integrações'],['frete','/painel?secao=loja-frete','Frete e retirada'],['meu-plano','/checkout','Meu plano']]){
    try{
     await page.goto(base+path);
     if(heading)await page.getByRole('heading',{name:heading,exact:true}).first().waitFor({timeout:12000});else await page.locator('.merchant-content-inner').waitFor();
@@ -60,7 +61,7 @@ try{
       await page.getByRole('button',{name:'Verificando…'}).waitFor();
       assert.ok(await page.getByRole('button',{name:'Verificando…'}).isDisabled());
       await evidence('integracoes-loading');
-      await page.getByText(/Conexão validada/).waitFor();
+      await page.getByText(/acesso verificado sem gerar pagamentos ou fretes/).waitFor();
       await evidence('integracoes-success');
       checkFailure=true;await checks.last().click();
       await page.getByText(/Não foi possível confirmar a conexão/).waitFor();
