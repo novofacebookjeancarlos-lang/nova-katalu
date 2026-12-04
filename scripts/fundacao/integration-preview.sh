@@ -19,7 +19,7 @@ while read -r branch sha; do
     # Only this exact test-only conflict is authorized by the combined harness.
     # Keep all Felipe assertions (axe/overflow) and EVA's fourth viewport.
     conflict="$(git diff --name-only --diff-filter=U)"
-    if [[ "$branch" = fundacao/felipe-commerce && "$sha" = 5c3e3fd8125ae78018ed11746052373513e958d3 && "$conflict" = tests/ui-storefront-transparent.cjs && "$(git rev-parse :2:tests/ui-storefront-transparent.cjs)" = f614b85f48acb5a75da828db053f22eee1f38192 && "$(git rev-parse :3:tests/ui-storefront-transparent.cjs)" = 9395c22ecd90c2a1bde31df51c71235f4b3bdf71 ]]; then
+    if [[ "$branch" = fundacao/felipe-commerce && "$sha" = f81f9aa830448a6423eb3c62fb4359bd5357767d && "$conflict" = tests/ui-storefront-transparent.cjs && "$(git rev-parse :2:tests/ui-storefront-transparent.cjs)" = f614b85f48acb5a75da828db053f22eee1f38192 && "$(git rev-parse :3:tests/ui-storefront-transparent.cjs)" = 06e3fac5ed22b7189d4a9b4fdda47599dce34ec5 ]]; then
       git show :3:tests/ui-storefront-transparent.cjs > tests/ui-storefront-transparent.cjs
       python3 - <<'PY'
 from pathlib import Path
