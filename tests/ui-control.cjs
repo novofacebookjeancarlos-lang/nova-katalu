@@ -93,6 +93,7 @@ async function ready() {
         await page.getByRole("cell",{name:"Paga",exact:true}).waitFor();
         await page.screenshot({path:process.env.CONTROL_SCREENSHOTS+"/control-financeiro-"+width+".png",fullPage:true});
         await page.evaluate(()=>document.fonts.ready);
+        await page.addScriptTag({ content: axe.source });
         const financeAxe=await page.evaluate(async()=> (await axe.run()).violations.map(x=>x.id));
         assert.deepEqual(financeAxe,[]);
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
