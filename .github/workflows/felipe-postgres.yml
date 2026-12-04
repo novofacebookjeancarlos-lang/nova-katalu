@@ -4,9 +4,8 @@ on:
   push:
     branches: [fundacao/felipe-commerce]
     paths:
-      - 'docs/fundacao/felipe/*.proposed.sql'
-      - 'scripts/felipe/pg-isolated.sh'
-      - 'tests/felipe-sql/**'
+      - 'docs/fundacao/felipe/RELATORIO_04.md'
+      - 'tests/felipe-sql/trigger-run.txt'
       - '.github/workflows/felipe-postgres.yml'
 permissions:
   contents: read
