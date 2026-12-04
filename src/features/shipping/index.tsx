@@ -1,3 +1,4 @@
+import { ActionFeedback,useActionNotification } from "../../ui/vitrina/action-feedback";
 import {useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {money} from "../../lib/brand";
@@ -7,6 +8,7 @@ type ResponseData={shipment?:Shipment|null;eligible?:boolean;kind?:string;quoted
 const labels:Record<string,string>={creating:"Criação em conferência",cart:"No carrinho",paid:"Frete pago",generated:"Etiqueta gerada",posted:"Postado",delivered:"Entregue",cancelled:"Cancelado",review:"Em revisão"};
 const fields=[["name","Nome ou razão social",120],["email","E-mail",254],["phone","Telefone",13],["company_document","CNPJ (14 números)",14],["state_register","Inscrição estadual",24],["address","Rua",160],["number","Número",20],["district","Bairro",100],["city","Cidade",100],["postal_code","CEP (8 números)",8],["state_abbr","UF",2],["complement","Complemento",120]] as const;
 export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;orderId:string}){
+ const toast=useActionNotification();
  const [data,setData]=useState<ResponseData>();const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [printUrl,setPrintUrl]=useState("");
  async function act(action:string,extra:object={}){
   if(busy)return;setBusy(true);setError("");setPrintUrl("");
@@ -17,6 +19,7 @@ export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;o
    if(!response.ok){setError(typeof payload.message==="string"?payload.message:"Envio indisponível. Atualize a situação.");return;}
    setData(previous=>({...previous,...payload}));
    if(payload.printUrl)setPrintUrl(privatePrintUrl(payload.printUrl));
+   toast("info",payload.message||"Situação do envio atualizada. Confira o estado antes de continuar.");
   }catch{setError("Não foi possível consultar o envio. Tente atualizar.");}finally{setBusy(false);}
  }
  function create(event:FormEvent<HTMLFormElement>){
@@ -27,7 +30,7 @@ export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;o
  const row=data?.shipment;
  return <section className="order-detail-block" aria-label="Envio pelo Melhor Envio"><h3>Envio pelo Melhor Envio</h3>
   <button type="button" className="order-secondary" disabled={busy} onClick={()=>void act("status")}>{busy?"Consultando…":"Consultar envio"}</button>
-  {error&&<p role="alert" className="order-error">{error}</p>}
+  <ActionFeedback kind="error" className="order-error" message={error}/>
   {data?.kind==="pickup"&&<p>Retirada na loja. Não precisa de etiqueta.</p>}
   {data?.kind==="melhorenvio"&&<p>Frete informado no pedido: {money(data.quotedPriceCents??0)}</p>}
   {data?.eligible&&!row&&<details><summary>Preparar etiqueta com nota fiscal</summary><form onSubmit={create} className="ops-form">

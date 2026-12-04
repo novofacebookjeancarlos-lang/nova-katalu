@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { useState, useRef, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check, ClipboardList, CreditCard, Store, Truck, Palette, Package, Tags } from "lucide-react";
@@ -83,7 +84,7 @@ export function BasicStoreSetup({db,catalog,published,saving,save,publish}:{
           {step.id==="review"&&<><p>Confira as informações salvas antes de concluir.</p><dl className="bs-review"><div><dt>Modalidade</dt><dd>{storefront?"Loja virtual":"Catálogo"}</dd></div><div><dt>Nome</dt><dd>{draft.name}</dd></div><div><dt>WhatsApp</dt><dd>{draft.whatsapp||"Não informado"}</dd></div><div><dt>Pagamento</dt><dd>{storefront?"Mercado Pago · verificar integração":"Combinado pelo WhatsApp"}</dd></div><div><dt>Entrega</dt><dd>{storefront?(draft.settings?.originPostalCode?"CEP "+draft.settings.originPostalCode:draft.settings?.allowPickup?"Retirada na loja":"Configuração pendente"):"Combinada pelo WhatsApp"}</dd></div></dl><p>{published?"Ao concluir, os dados serão atualizados na vitrine publicada.":"A configuração não publica sua loja antes de você cadastrar um produto visível."}</p></>}
         </form>
         {storefront&&(step.id==="payment"||step.id==="delivery")&&<div className="bs-integration"><MerchantIntegrations db={db} storeId={catalog.id} provider={step.id==="payment"?"mercadopago":"melhorenvio"}/></div>}
-        {message&&<p role="alert" className="bs-error">{message}</p>}
+        <ActionFeedback kind="error" className="bs-error" message={message}/>
         <footer className="bs-actions">{index>0?<button type="button" className="bs-secondary" disabled={locked} onClick={()=>go(index-1)}><ArrowLeft size={17}/> Voltar</button>:<span/>}
           <button type="submit" form="bs-form" disabled={locked}>{locked?"Salvando…":step.id==="review"?"Concluir configuração":"Salvar e continuar"}{step.id==="review"?<Check size={17}/>:<ArrowRight size={17}/>}</button></footer>
       </section>

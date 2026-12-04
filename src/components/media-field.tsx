@@ -1,3 +1,4 @@
+import { useActionNotification } from "../ui/vitrina/action-feedback";
 import { userErrorMessage } from "../lib/user-errors";
 import { useRef,useState,type ReactNode,type DragEvent } from "react";
 import { UploadCloud,CheckCircle2,AlertCircle,LoaderCircle } from "lucide-react";
@@ -8,6 +9,7 @@ import "./media-field.css";
 export function MediaField({db,shop,area,count=1,onUploaded,onUploadChange,label}:{
  db:SupabaseClient;shop:string;area:"logo"|"product";count?:number;label?:ReactNode;onUploaded:(urls:string[])=>void;onUploadChange?:(busy:boolean)=>void;
 }){
+ const toast=useActionNotification();
  const [busy,setBusy]=useState(false),[dragging,setDragging]=useState(false);
  const [progress,setProgress]=useState<{done:number;total:number}>();
  const [message,setMessage]=useState(""),[failed,setFailed]=useState(false);
@@ -15,11 +17,11 @@ export function MediaField({db,shop,area,count=1,onUploaded,onUploadChange,label
  async function upload(files:File[]){
   if(!files.length||running.current)return;
   setDragging(false);setFailed(false);setMessage("");
-  if(files.length>count){setFailed(true);setMessage("Selecione até "+count+" imagens.");return;}
+  if(files.length>count){setFailed(true);setMessage("Selecione até "+count+" imagens.");toast("error","Selecione até "+count+" imagens.");return;}
   running.current=true;setBusy(true);onUploadChange?.(true);setProgress({done:0,total:files.length});
   const urls:string[]=[];
-  try{for(const file of files){urls.push(await uploadImage(db,shop,area,file));setProgress({done:urls.length,total:files.length});}setMessage(files.length===1?"Imagem enviada.":files.length+" imagens enviadas.");}
-  catch(error){setFailed(true);setMessage((urls.length?urls.length === 1 ? "Uma imagem foi enviada. " : urls.length + " imagens foram enviadas. ":"")+userErrorMessage(error, "Não foi possível enviar a imagem. Tente novamente."));}
+  try{for(const file of files){urls.push(await uploadImage(db,shop,area,file));setProgress({done:urls.length,total:files.length});}setMessage(files.length===1?"Imagem enviada.":files.length+" imagens enviadas.");toast("success",files.length===1?"Imagem enviada.":files.length+" imagens enviadas.");}
+  catch(error){toast("error",userErrorMessage(error,"Não foi possível enviar a imagem. Confira o arquivo e tente novamente."));setFailed(true);setMessage((urls.length?urls.length === 1 ? "Uma imagem foi enviada. " : urls.length + " imagens foram enviadas. ":"")+userErrorMessage(error, "Não foi possível enviar a imagem. Tente novamente."));}
   finally{try{if(urls.length)onUploaded(urls);}finally{running.current=false;setBusy(false);onUploadChange?.(false);}}
  }
  function drop(event:DragEvent<HTMLDivElement>){event.preventDefault();setDragging(false);void upload(Array.from(event.dataTransfer.files));}

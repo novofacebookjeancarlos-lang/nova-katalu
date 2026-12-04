@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { countDistinctPhotos } from "../../features/platform-subscription/merchant-limits";
 import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
 import { userErrorMessage } from "../../lib/user-errors";
@@ -126,7 +127,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <RippleButton type="submit" form={`editor-${id}`} disabled={busy || uploads > 0}>{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</RippleButton>
       </div>
     </header>
-    {error && <p role="alert" className="vt-error">{error}</p>}
+    <ActionFeedback kind="error" className="vt-error" message={error}/>
     <div className="vt-entry-layout">
     <nav className="vt-entry-nav vitrina-segments" aria-label="Seções do editor">
       <AnimatedBackground activeId={section}>{sections.map(([key, label, Icon]) => <button key={key} data-id={key} type="button" aria-current={section === key ? "step" : undefined}

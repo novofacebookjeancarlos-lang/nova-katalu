@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { numberOrBlank,numberFromDraft } from "../../lib/numeric-input";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../lib/product-photo";
@@ -57,7 +58,7 @@ export function Purchases({db,shop,products,refresh}:{db:SupabaseClient;shop:str
   const received=purchases.filter(p=>p.status==="received");
   return <section className="vt-catalog merchant-operations" aria-label="Compras e fornecedores">
     <div className="vt-surface ops-head"><div><h2>Compras e fornecedores</h2><p>Organize entradas de mercadoria e acompanhe seus compromissos.</p></div><div className="vt-actions"><button type="button" className="vt-secondary" onClick={()=>{setTab("compras");setSupplier(undefined)}}>Compras</button><button type="button" className="vt-secondary" onClick={()=>{setTab("fornecedores");setDraft(undefined)}}>Fornecedores</button></div></div>
-    {error&&<p role="alert" className="vt-error">{error}</p>}{notice&&<p role="status">{notice}</p>}
+    <ActionFeedback kind="error" className="vt-error" message={error}/><ActionFeedback kind="success" message={notice}/>
     {loading?<p role="status">Carregando…</p>:tab==="fornecedores"?<>
       <div className="vt-surface ops-head"><h3>Fornecedores · {suppliers.length}</h3><button type="button" disabled={busy} onClick={()=>setSupplier({active:true})}>Novo fornecedor</button></div>
       {supplier&&<form className="vt-surface ops-form" onSubmit={saveSupplier}><h3>{supplier.id?"Editar fornecedor":"Novo fornecedor"}</h3><div className="form-grid">

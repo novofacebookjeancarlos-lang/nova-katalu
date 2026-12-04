@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {Copy,RefreshCw,ExternalLink} from "lucide-react";
@@ -41,7 +42,7 @@ export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setMessage("URL copiada.");setFailed(false);}catch{setMessage("Selecione a URL e copie manualmente.");setFailed(true);}}
  const c=state?.config;
  return <section className="card google-feed"><header><h2>Fonte de produtos do Google</h2><p>Gere um arquivo de produtos por variação para importar no Merchant Center. Não cria anúncios nem garante aprovação.</p></header>
- {message&&<p role={failed?"alert":"status"}>{message}</p>}
+ <ActionFeedback kind={failed?"error":"success"} message={message}/>
  {!state?<button className="kat-outline" disabled={busy} onClick={()=>void load()}>Consultar configuração</button>:<>
   {!state.available&&<p>Upgrade ainda não habilitado para esta loja.</p>}
   {state.mode!=="storefront"&&<p>Este piloto exige loja virtual com checkout online. O catálogo exclusivamente por WhatsApp não está habilitado.</p>}

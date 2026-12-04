@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { attachFieldFeedback } from "./field-feedback";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import "./action-feedback.css";
@@ -28,21 +30,15 @@ export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
     const activeTimers = timers.current;
     return () => { activeTimers.forEach(clearTimeout); activeTimers.clear(); };
   }, []);
+  useEffect(() => attachFieldFeedback(notify), [notify]);
+  const [dialog, setDialog] = useState<HTMLDialogElement|null>(null);
   useEffect(() => {
-    let queued = false;
-    function invalid(event: Event) {
-      const field = event.target;
-      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) || queued) return;
-      queued = true;
-      queueMicrotask(() => { queued = false; });
-      notify("error", "Confira os campos destacados e corrija os dados antes de continuar.");
-    }
-    document.addEventListener("invalid", invalid, true);
-    return () => document.removeEventListener("invalid", invalid, true);
-  }, [notify]);
-  return <FeedbackContext.Provider value={notify}>
-    {children}
-    <div className="kt-notice-stack" role="region" aria-label="Notificações">
+    const update=()=>{const open=document.querySelectorAll<HTMLDialogElement>("dialog[open]");setDialog(open.item(open.length-1)||null);};
+    update();
+    const observer=new MutationObserver(update);observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open"]});
+    return ()=>observer.disconnect();
+  },[]);
+  const viewport = <div className="kt-notice-stack" role="region" aria-label="Notificações">
       {notices.map(({ id, kind, message }) => {
         const Icon = kind === "success" ? CircleCheck : kind === "error" ? CircleAlert : Info;
         return <div key={id} className="kt-notice" data-kind={kind}>
@@ -51,7 +47,10 @@ export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
           <button type="button" aria-label="Fechar notificação" onClick={() => dismiss(id)}><X size={18} aria-hidden="true" /></button>
         </div>;
       })}
-    </div>
+    </div>;
+  return <FeedbackContext.Provider value={notify}>
+    {children}
+    {dialog&&dialog.isConnected?createPortal(viewport,dialog):viewport}
   </FeedbackContext.Provider>;
 }
 

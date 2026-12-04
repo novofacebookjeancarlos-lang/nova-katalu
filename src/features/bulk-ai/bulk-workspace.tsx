@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useCallback,useEffect,useState,useRef} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ImagePlus,FileText,CheckCircle,RefreshCw} from "lucide-react";
@@ -51,7 +52,7 @@ export function BulkWorkspace({db}:{db:SupabaseClient}){
  const products=(state?.products??[]).filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")));
  return <section className="card bulk-workspace">
   <header><h2>Produção em lote</h2><p>Selecione até cinco produtos. Revise cada resultado antes de aplicar.</p></header>
-  {message&&<p role={failed?"alert":"status"}>{message}</p>}
+  <ActionFeedback kind={failed?"error":"info"} message={message}/>
   {!state?<button className="kat-outline" onClick={()=>void reload()}>Carregar lotes</button>:<>
    {state.allowed&&!pending&&<>
     <fieldset><legend>O que deseja melhorar?</legend><div className="bulk-options">
