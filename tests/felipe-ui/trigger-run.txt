@@ -1,1 +1,1 @@
-Mission04 UI verification iteration 3 — title element added to isolated document; corrected 390px checkout input overflow; 390/768/1440 axe and screenshot.
+Mission04 final merchant checkout/shipping/stock Playwright and axe screenshot verification at 390/768/1440, using synthetic data only.
