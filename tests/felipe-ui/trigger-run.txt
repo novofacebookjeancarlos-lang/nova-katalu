@@ -1,1 +1,1 @@
-Mission04 responsive merchant inventory final fix: CSS cell width, scrollable tables and actual global design tokens, reconfirm axe 390/768/1440.
+Mission04 rerun mobile-first inventory cards and movements, with 390/768/1440 px real browser evidence and axe.
