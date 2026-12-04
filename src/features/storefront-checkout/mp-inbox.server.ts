@@ -37,7 +37,10 @@ export async function receiveMercadoPagoWebhook(db:SupabaseClient,request:Reques
       p_environment:environment,p_merchant_id:merchantId,
       p_payment_id:paymentId,p_delivery_hash:deliveryHash,
     });
-    if(error||!(typeof data==="number"&&Number.isSafeInteger(data) &&data>0))
+    // PostgreSQL bigint is often represented as a string by PostgREST.
+    // Never reject a committed enqueue just because of its JSON representation.
+    if(error||!(typeof data==="number"&&Number.isSafeInteger(data)&&data>0) &&
+      !(typeof data==="string"&&/^[1-9][0-9]*$/.test(data)))
       return response(503);
     return response(200);
   }catch{return response(503);}
