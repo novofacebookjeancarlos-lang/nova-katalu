@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas, asaasEnvironment, settle, type Charge, type AsaasEnvironment } from "../../lib/asaas.server.ts";
 import { accountContext } from "./billing-durable-queue.server.ts";
-import { billingControls } from "./billing-durable-policy.ts";
+import { canCreateCommercialQuote } from "./billing-durable-policy.ts";
 import { recoverAsaasCustomer } from "./asaas-customer.server.ts";
 import { ensurePlanProvider } from "./plan-provider.server.ts";
 import { ensureUpgradeProvider, type UpgradeContract } from "./upgrade-provider.server.ts";
@@ -131,7 +131,7 @@ function result(target:Target,state:Result["state"]):Result{return {operationId:
 /** Concrete implementation of Adão's gateway; no second Asaas client.
  * The legacy provider reference is bound through the exact operation target, while
  * katalu-commercial-<operation> is the immutable commercial correlation.
- * Enabled only on sandbox candidate, after integrated SQL validation.
+ * Production also requires a verified wallet and the database account approval.
  */
 export function createCommercialBillingGateway(db:SupabaseClient,identity?:BillingIdentity){
  return {
@@ -139,9 +139,8 @@ export function createCommercialBillingGateway(db:SupabaseClient,identity?:Billi
    await verifiedScope(db,intent);
    let target=await targetFor(db,intent,false);
    if(target.state==="confirmed")return result(target,"confirmed");
-   if(process.env.BILLING_COMMERCIAL_GATEWAY_ENABLED!=="true"||intent.provider.environment!=="sandbox"||
-      !billingControls().newContracts)throw Error("BILLING_QUOTE_CREATION_DISABLED");
-   if(!target.contract&&!target.topup)target=await targetFor(db,intent,true);
+   if(!canCreateCommercialQuote(intent.provider.environment))throw Error("BILLING_QUOTE_CREATION_DISABLED");
+   if(intent.provider.environment==="production"||(!target.contract&&!target.topup))target=await targetFor(db,intent,true);
    try{await processTarget(db,target,identity,true);}
    catch{ return result(target,"reconciling"); }
    const fresh=await targetFor(db,intent,false);
@@ -177,9 +176,6 @@ function quoteIdentity(value:unknown):string {
  if(typeof value!=="string"||!uuidPattern.test(value))throw Error("BILLING_QUOTE_INVALID");
  return value;
 }
-function canAcceptQuote(environment:AsaasEnvironment){
- return environment==="sandbox"&&process.env.BILLING_COMMERCIAL_GATEWAY_ENABLED==="true"&&billingControls().newContracts;
-}
 
 async function loadQuotePix(db:SupabaseClient,target:Target):Promise<PixPayment|null>{
  if(target.topup)return (await topupStatus(db,target.storeId,target.topup.id)).pix;
@@ -201,7 +197,7 @@ export async function startCommercialQuote(db:SupabaseClient,environment:AsaasEn
  actor:{id:string;email:string},body:Record<string,unknown>){
  const accept=body.action==="acceptQuote";
  if(!accept&&body.action!=="recoverQuote")throw Error("BILLING_QUOTE_INVALID");
- if(accept&&!canAcceptQuote(environment))throw Error("BILLING_QUOTE_CREATION_DISABLED");
+ if(accept&&!canCreateCommercialQuote(environment))throw Error("BILLING_QUOTE_CREATION_DISABLED");
  if(environment!==asaasEnvironment())throw Error("BILLING_QUOTE_SCOPE");
  const accountId=await accountContext(db,environment,true);
  const scope:Scope={storeId:shop,actorId:actor.id,provider:{environment,accountId}};

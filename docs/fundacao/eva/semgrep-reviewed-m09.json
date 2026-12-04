@@ -2732,12 +2732,12 @@
   {
     "path": "scripts/fundacao/verify-installed-m09.mjs",
     "line": 24,
-    "blob": "0d2e54c9e7e11ae0fc86e0c762dbe92c87cdfdd7",
+    "blob": "67f0a70819e08c8feefcdadedc082691aa91e86d",
     "rule": "eva.file-execution",
     "disposition": "false_positive",
     "reviewer": "EVA",
     "reason": "Escrita de CA validada em diretório mkdtemp privado, flag wx e mode 0600; nome constante, limpeza finally; não executa conteúdo nem aceita path HTTP.",
-    "evidence": "Artifact 15895948081; fonte exata e schema-connection.mjs; psql com argv fixo, TLS verify-full, conexão projeto-bound."
+    "evidence": "Artifact 15895948081; fonte exata e schema-connection.mjs; psql com argv fixo, TLS verify-full, conexão projeto-bound. Follow-up acrescenta somente uma versão literal validada ao ledger; chamada psql e tratamento da CA idênticos."
   },
   {
     "path": "scripts/fundacao/structural-classification.mjs",
@@ -2748,5 +2748,25 @@
     "reviewer": "EVA",
     "reason": "Escrita de relatório de classificação em caminho CLI do runner, sem execução de shell, sem entrada HTTP, sem segredos; conteúdo derivado de inventário estático rastreado e política versionada.",
     "evidence": "Artifact 15895948081 (ocorrência anterior linha 32), código atualizado e3e2c7a linha 44; workflow usa caminho de evidência fixo."
+  },
+  {
+    "path": "supabase/migrations/20261204200019_release_gate_asaas_production.sql",
+    "blob": "bde3b5ac2b263519c2ca1a582d2a1d22425113c9",
+    "line": 8,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex — revisão independente do follow-up",
+    "reason": "billing_quote_target conserva ACL de serviço, search_path vazio, locks, isolamento do proprietário confirmado, conta e ambiente, preço e operação. Produção exige o vínculo exato explicitamente aprovado inclusive em alvo existente.",
+    "evidence": "Revisão independente desta definição e de commercial-gateway/accountContext: carteira autenticada em GET /wallets, flags de operação, função resolvida sob identificadores existentes. Aprovação false por padrão; sem grants de escrita adicionais."
+  },
+  {
+    "path": "supabase/migrations/20261204200019_release_gate_asaas_production.sql",
+    "blob": "bde3b5ac2b263519c2ca1a582d2a1d22425113c9",
+    "line": 102,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex — revisão independente do follow-up",
+    "reason": "Marcador de upgrades retorna apenas o estado fixo. Mantém as quatro tabelas de domínio e a trava de venda pública de adicionais; exige dois índices únicos ativos em subscriptions e a ausência do índice legado.",
+    "evidence": "Revisão independente do marcador e do consumidor release. CREATE OR REPLACE preserva owner e ACL de execute; o fingerprint verifica as definições e predicados exatos dos índices."
   }
 ]

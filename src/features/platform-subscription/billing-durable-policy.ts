@@ -69,3 +69,14 @@ export function billingControls(env: Record<string,string|undefined> = process.e
     configurationPresent: !!env.ASAAS_PLATFORM_ACCOUNT_ID || !!env.ASAAS_PLATFORM_WALLET_ID,
   };
 }
+
+
+export function canCreateCommercialQuote(environment: string, env: Record<string, string | undefined> = process.env) {
+  const controls = billingControls(env);
+  if (env.BILLING_COMMERCIAL_GATEWAY_ENABLED !== "true" || !controls.newContracts) return false;
+  if (environment === "sandbox") return true;
+  return environment === "production" &&
+    env.BILLING_COMMERCIAL_GATEWAY_PRODUCTION_ENABLED === "true" &&
+    controls.configured && controls.drain && controls.reconcile &&
+    (env.ASAAS_WEBHOOK_TOKEN?.length ?? 0) >= 24;
+}
