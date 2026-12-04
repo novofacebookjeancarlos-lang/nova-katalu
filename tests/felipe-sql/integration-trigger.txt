@@ -1,1 +1,1 @@
-M09 final candidate verification, dead legacy wrapper cleanup (12 files), normalized checkout/quote basket, product form validation, CSS table headers; PG17 official-source payment journey and Eva structural gate.
+M09 final source tree has preserved DetailSlots and removed only inactive wrappers; validate full merged TS, regression, PG17 with real finance projection, no artificial grants.
