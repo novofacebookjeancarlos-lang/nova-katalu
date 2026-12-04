@@ -3,3 +3,5 @@ Felipe M05 rerun: after correcting refactor module imports and merchant status p
 Final visual regression: style-polished integration cards and product editor stock read-only, same 390/768/1440/1920 viewport set.
 
 FELIPE M06 visual-only: brand-vector MP/ME, compact integration cards, segmented tabs, accessible statuses, connected-state screenshots and mobile notification clearance at 390/768/1440/1920; no production deployment.
+
+M06 WCAG fix: higher contrast subtitle; rerun 390/768/1440/1920 and connected provider captures.
