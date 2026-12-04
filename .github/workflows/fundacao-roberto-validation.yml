@@ -41,6 +41,15 @@ jobs:
           git add scripts/fundacao/team-requests.json
           git commit -m 'Pin candidate in disposable runner only'
           bash scripts/fundacao/integration-preview.sh
+          # Eva owns the refactored Control transport. Only the reviewed finance
+          # changes are applied to these exact preimages in this disposable tree.
+          test "$(git hash-object src/features/control/payment-administration.server.ts)" = 2c0ca2b44004196da2223f13bd7acd9a02e2920f
+          test "$(git hash-object src/features/control/financial-administration.server.ts)" = 8c056e639d0802a069802f01b92329de2efcd5ed
+          git apply --check docs/fundacao/roberto/integration/eva-control-finance.patch
+          git apply docs/fundacao/roberto/integration/eva-control-finance.patch
+          git add src/features/control/payment-administration.server.ts src/features/control/financial-administration.server.ts
+          git diff --cached --check
+          git commit -m 'Integrate reviewed finance changes into Eva Control modules (runner only)'
           # Re-pin only Roberto proposal blobs from the exact candidate commit.
           # All Eva/Adão/Felipe manifest entries and dependency ordering stay unchanged.
           python3 - <<'PY'
