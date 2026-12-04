@@ -73,3 +73,5 @@ jobs:
         run: bash scripts/fundacao/semgrep-parser-probe.sh
 
 # Final frozen snapshots, complete SQL manifest; no deployment.
+
+# Test harness conflict resolved by exact blob, no business merge resolution.
