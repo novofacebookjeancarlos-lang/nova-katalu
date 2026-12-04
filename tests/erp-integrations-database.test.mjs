@@ -94,8 +94,38 @@ test("Bling: state único, preview tenant, importação idempotente e SKU existe
  assert.deepEqual(products,[{visible:false,price_cents:1234,stock:0}]);
  await assert.rejects(run(["123"],b,other),/ERP_ACCESS/);
  await assert.rejects(run(["123"],a,other),/ERP_ACCESS/);
- await db.query("update bling_connections set generation=gen_random_uuid() where store_id=$1",[a]);
+
+ const link=(await db.query("select product_id,variant_id from bling_product_links where store_id=$1",[a])).rows[0];
+ await db.query("insert into bling_sync_settings(store_id,generation,order_contact_id) values($1,$2,'42')",[a,generation]);
+ assert.equal((await db.query("select store_id from bling_claim_sync()")).rows.length,1);
+ assert.equal((await db.query("select store_id from bling_claim_sync()")).rows.length,0);
+ const snapshot=async(shop,active,stock,observed)=>(await db.query(
+  "select bling_apply_product_snapshot($1,$2,'123','Caneta',750,$3,$4,$5,now()) applied",[shop,generation,active,stock,observed])).rows[0].applied;
+ assert.equal(await snapshot(b,true,9,0),false);
+ assert.equal(await snapshot(a,true,9,0),true);
+ assert.deepEqual((await db.query("select p.visible,p.price_cents,v.stock from products p join variants v on v.product_id=p.id and v.store_id=p.store_id where p.store_id=$1",[a])).rows,[{visible:false,price_cents:750,stock:9}]);
+ const created=(await db.query(`insert into orders(store_id,request_id,channel,status,buyer,total_cents,items)
+  values($1,gen_random_uuid(),'whatsapp','requested','Fixture',750,$2::jsonb) returning id`,
+  [a,JSON.stringify([{variant:link.variant_id,name:"Caneta",quantity:1,price_cents:750}])])).rows[0].id;
+ assert.equal((await db.query("select order_id from bling_order_exports")).rows.length,0);
+ await db.query("update orders set confirmed_at=now() where id=$1",[created]);
+ await db.query("update orders set confirmed_at=confirmed_at where id=$1",[created]);
+ assert.deepEqual((await db.query("select order_id,state from bling_order_exports")).rows,[{order_id:created,state:"pending"}]);
+ await db.query("update variants set stock=8 where id=$1",[link.variant_id]);
+ await snapshot(a,true,10,8);
+ assert.equal((await db.query("select stock from variants where id=$1",[link.variant_id])).rows[0].stock,8);
+ await db.query("update products set visible=true where id=$1",[link.product_id]);
+ await snapshot(a,false,null,8);
+ assert.equal((await db.query("select visible from products where id=$1",[link.product_id])).rows[0].visible,false);
+ assert.equal((await db.query("select stock from variants where id=$1",[link.variant_id])).rows[0].stock,0);
+ assert.deepEqual((await db.query("select delta,balance from stock_adjustments where variant_id=$1 order by balance desc",[link.variant_id])).rows,[{delta:9,balance:9},{delta:-8,balance:0}]);
+ const nextGeneration=(await db.query("update bling_connections set generation=gen_random_uuid() where store_id=$1 returning generation",[a])).rows[0].generation;
  await assert.rejects(run(["123"]),/BLING_PREVIEW/);
+ const nextPreview=(await db.query("insert into bling_import_previews(store_id,generation,items) values($1,$2,$3::jsonb) returning id",
+  [a,nextGeneration,JSON.stringify([{id:"123",name:"Caneta",sku:"sku-a",priceCents:750,eligible:true}])])).rows[0].id;
+ assert.equal((await db.query("select bling_link_preview_skus($1,$2,$3,$4) linked",[a,owner,nextPreview,["123"]])).rows[0].linked,1);
+ assert.equal((await db.query("select bling_link_preview_skus($1,$2,$3,$4) linked",[a,owner,nextPreview,["123"]])).rows[0].linked,0);
+ assert.equal((await db.query("select count(*)::int n from products where store_id=$1",[a])).rows[0].n,1);
  await db.exec("set role authenticated");await assert.rejects(db.query("select * from bling_connections"),/permission denied/);
  }finally{await db.close();}
 });

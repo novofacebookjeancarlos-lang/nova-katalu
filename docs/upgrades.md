@@ -136,3 +136,11 @@ Solicitação do proprietário: um único tópico direto, vitrine com cards e de
 - ERP ativo ganhou navegação interna Relatórios / Contador / Bling com conteúdo montado por demanda, formulário de exportação em grade, rodapé de ação e consentimento separado. Teste simulado agora verifica download CSV, abas e ausência de overflow, inclusive tablet com sidebar. Sem chamadas reais, sem mudanças de cobrança.
 
 - CI #679: 125/125 testes, TypeScript, build e auditoria passaram. Regressão detectada na restauração do foco da imagem ampliada da Katálu IA em 390 px; corrigido onCloseAutoFocus e teste mantém a asserção aguardando o ciclo de fechamento. Teste da loja de upgrades passa a ser independente dos outros testes visuais, sem relaxar a aprovação do release.
+
+#### Sincronização Bling em piloto
+
+A migração `20261204130000_bling_automatic_sync.sql` adiciona preferências por loja e fila de envio restrita ao servidor. Com `KATALU_BLING_SYNC_ENABLED=true`, o agendamento existente consulta lotes de produtos vinculados e o saldo virtual do ERP. O intervalo por loja é de 15 minutos e catálogos maiores percorrem vários lotes. A atualização não publica rascunhos. Produto excluído ou inativo no Bling é ocultado na Katálu. Produtos novos passam pela importação inicial.
+
+O envio usa um contato dedicado já cadastrado no Bling, selecionado pelo ID no painel, e usa o UUID Katálu como número da loja. Pedidos online pagos com baixa local e pedidos de catálogo confirmados após a ativação entram na fila. Cada item precisa de vínculo vigente. O envio registra a venda antes de lançar a baixa no depósito padrão do Bling. Desative lançamento automático equivalente no Bling para essa operação e confira o depósito. A Katálu só libera aumentos de saldo após o lançamento confirmado. Falhas de escrita ficam para conferência pelo número da loja. A rotina não repete um POST de resultado ambíguo. Cancelamentos posteriores devem ser conciliados entre os sistemas.
+
+Homologação externa: use uma conta Bling de teste com permissões de leitura de Produtos e Estoques e escrita em Pedidos de Venda. Autorize os escopos, vincule os produtos à geração atual, altere preço e saldo de um item de teste e confirme uma venda fictícia. Após uma rodada do agendamento, compare valores e referência no Bling e repita o agendamento para confirmar que há somente uma venda.
