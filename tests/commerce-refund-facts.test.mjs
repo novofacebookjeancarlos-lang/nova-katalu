@@ -18,3 +18,8 @@ test('refund evidence missing, duplicate or exceeding amount is rejected',()=>{
 test('unknown provider refund statuses cannot be silently accepted',()=>{
  assert.throws(()=>verifiedRefundFacts([{id:'r03',status:'unknown',amount:5}],2000,'approved'),RefundEvidenceError);
 });
+
+test("refunded provider payment cannot have zero or missing refund facts",()=>{
+ assert.throws(()=>verifiedRefundFacts([],2000,"refunded"),RefundEvidenceError);
+ assert.throws(()=>verifiedRefundFacts(null,2000,"refunded"),RefundEvidenceError);
+});
