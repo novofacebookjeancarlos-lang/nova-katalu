@@ -34,12 +34,7 @@ AS $function$
    'showSoldOut', value#>'{settings,showSoldOut}' is distinct from 'false'::jsonb,
    'showPromotion', value#>'{settings,showPromotion}' is distinct from 'false'::jsonb,
    'allowPickup', case when jsonb_typeof(value#>'{settings,allowPickup}')='boolean' then value#>'{settings,allowPickup}' end,
-   'originPostalCode', case when value#>>'{settings,originPostalCode}' ~ '^[0-9]{8}(value#>>'{settings,announcement}',100),
-   'addLabel', left(value#>>'{settings,addLabel}',40)
-  )
- ))
-$function$
- then value#>>'{settings,originPostalCode}' end,
+   'originPostalCode', case when value#>>'{settings,originPostalCode}' ~ '^[0-9]{8}$' then value#>>'{settings,originPostalCode}' end,
    'announcement', left(value#>>'{settings,announcement}',100),
    'addLabel', left(value#>>'{settings,addLabel}',40)
   )
