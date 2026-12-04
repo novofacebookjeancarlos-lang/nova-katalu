@@ -261,63 +261,63 @@
   },
   {
     "path": "supabase/migrations/20261204200018_m09_eva_19.sql",
-    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
     "line": 4,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "EVA",
     "reason": "verified_admin_session is private, validates actor, session, expiration, AAL2 factor, admin membership, account blocks/revocation and user state.",
-    "evidence": "REVOKE ALL from public/anon/authenticated/service_role; pg-m09-privileged.sql and pg-totp-negative.sql."
+    "evidence": "REVOKE ALL from public/anon/authenticated/service_role; pg-m09-privileged.sql and pg-totp-negative.sql.; declaração original inalterada, acréscimo SEG-12 ao fim do arquivo; revalidar PG17 neste candidato."
   },
   {
     "path": "supabase/migrations/20261204200018_m09_eva_19.sql",
-    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
     "line": 20,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "EVA",
     "reason": "is_platform_admin derives actor from auth.uid and validates AAL2, bounded expiry and UUID before invoking private session predicate.",
-    "evidence": "Phase2 negative tests check malformed claims, deleted/banned/expired/revoked session, factor and membership; fixed search_path."
+    "evidence": "Phase2 negative tests check malformed claims, deleted/banned/expired/revoked session, factor and membership; fixed search_path.; declaração original inalterada, acréscimo SEG-12 ao fim do arquivo; revalidar PG17 neste candidato."
   },
   {
     "path": "supabase/migrations/20261204200018_m09_eva_19.sql",
-    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
     "line": 35,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "EVA",
     "reason": "control_change_admin_verified checks live session inside same transaction then invokes original role writer.",
-    "evidence": "Service-only grant; original signature revoked; pg-totp-negative checks expired proof and browser direct invocation."
+    "evidence": "Service-only grant; original signature revoked; pg-totp-negative checks expired proof and browser direct invocation.; declaração original inalterada, acréscimo SEG-12 ao fim do arquivo; revalidar PG17 neste candidato."
   },
   {
     "path": "supabase/migrations/20261204200018_m09_eva_19.sql",
-    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
     "line": 41,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "EVA",
     "reason": "control_refund_reserve_verified checks live session before reservation delegation.",
-    "evidence": "Service-only grant, original signature revoked; negative test unrelated session, financial HTTP tests on synthetic PG."
+    "evidence": "Service-only grant, original signature revoked; negative test unrelated session, financial HTTP tests on synthetic PG.; declaração original inalterada, acréscimo SEG-12 ao fim do arquivo; revalidar PG17 neste candidato."
   },
   {
     "path": "supabase/migrations/20261204200018_m09_eva_19.sql",
-    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
     "line": 47,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "EVA",
     "reason": "control_refund_update_verified checks live session before status delegation.",
-    "evidence": "Service-only grant, original signature revoked; negative tests cross-actor and revoked session."
+    "evidence": "Service-only grant, original signature revoked; negative tests cross-actor and revoked session.; declaração original inalterada, acréscimo SEG-12 ao fim do arquivo; revalidar PG17 neste candidato."
   },
   {
     "path": "supabase/migrations/20261204200018_m09_eva_19.sql",
-    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
     "line": 64,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "EVA",
     "reason": "control_bootstrap_verified checks confirmed configured email, actor/session, absence of shop membership, blocks/revocation, then advisory-lock serializes first admin.",
-    "evidence": "Service-only grant, bootstrap handler verifies GoTrue and configured environment; pg-totp-negative checks stale session and second admin."
+    "evidence": "Service-only grant, bootstrap handler verifies GoTrue and configured environment; pg-totp-negative checks stale session and second admin.; declaração original inalterada, acréscimo SEG-12 ao fim do arquivo; revalidar PG17 neste candidato."
   },
   {
     "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
@@ -2708,5 +2708,35 @@
     "reviewer": "EVA",
     "reason": "Service-only com auth.uid=actor e dono/loja elegível, flags e carteira, lock loja→turno completo do próprio ator, idempotência applied_id. Proposta persistida; targets e expected comparados sob lock; quota e estoque delegados atomicamente, cancelamento confirmado exige RMA. Consumidor aplicação de proposta IA; verifyAction reconstrói expected sob filtro tenant.",
     "evidence": "public.ai_apply_creation(uuid,uuid,uuid); ocorrência 20261204200016_m09_felipe_17.sql:155 blob 5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f, inventário PG17 155 assinaturas: owner postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=12e33300761441466a0661a7bed2b90cef53292d6ef05d08418462c3cda95fd9. Artifact 15893831269; fontes finais/históricas e consumidores revistos; migrações inalteradas desde PG17 CI 47432118165."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 104,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Vulnerabilidade histórica corrigida no final de EVA19: revoga EXECUTE de anon/authenticated/service_role/PUBLIC. Chamadas internas de control_account_security, control_edit_store e billing_control_request_observation preservam ator auth.uid e guardas administrativas; browser não pode atestar resultado arbitrário.",
+    "evidence": "M09 EVA19 revogação e RPC service-only; pg-m09-privileged.sql e pg-totp-negative.sql verificam ACL e tentativa de fabricação com sessão AAL2. A aprovação refere-se ao candidato corrigido, não ao histórico isolado."
+  },
+  {
+    "path": "supabase/migrations/20261204200018_m09_eva_19.sql",
+    "line": 89,
+    "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "control_account_log_verified: writer de servidor exige prova live TOTP ator/sessão/exp, operação/outcome em allowlist, motivo limitado, alvo obrigatório salvo convite não concluído; service_role somente. Sem acesso direto por JWT do browser.",
+    "evidence": "Fonte e grants EVA19; audit-outcome.server.ts usa identidade de verifyControlSession, consumidores accounts/payment/financial/account-administration; testes negativos PG17."
+  },
+  {
+    "path": "scripts/fundacao/verify-installed-m09.mjs",
+    "line": 24,
+    "blob": "0d2e54c9e7e11ae0fc86e0c762dbe92c87cdfdd7",
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Escrita de CA validada em diretório mkdtemp privado, flag wx e mode 0600; nome constante, limpeza finally; não executa conteúdo nem aceita path HTTP.",
+    "evidence": "Artifact 15895948081; fonte exata e schema-connection.mjs; psql com argv fixo, TLS verify-full, conexão projeto-bound."
   }
 ]

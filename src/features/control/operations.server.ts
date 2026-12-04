@@ -16,8 +16,8 @@ export async function advancedControl(scoped:SupabaseClient,session:VerifiedCont
  if(input.op!=="delete_with_store"&&!owner)return reply({message:"Somente o responsável principal pode executar esta operação."},403);
  switch(input.op){
  case "grant_admin":case "revoke_admin":return changeAdministrator(session,input);
- case "delete_with_store":return deleteEmptyStore(scoped,input);
- case "schedule_upgrade":return scheduleControlUpgrade(scoped,input);
+ case "delete_with_store":return deleteEmptyStore(scoped,session,input);
+ case "schedule_upgrade":return scheduleControlUpgrade(scoped,session,input);
  case "refund":case "refund_status":return controlRefund(scoped,session,input,refundsEnabled);
  }
 }

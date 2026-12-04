@@ -1,9 +1,11 @@
+import type {VerifiedControlSession} from "./admin-session.server";
+import {auditAccountOutcome} from "./audit-outcome.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {adminDb} from "../../lib/asaas.server";
 import type {AccountOperation} from "./accounts-contracts";
 import {controlReply as reply} from "./response.server";
 type AccountMutation=Exclude<AccountOperation,{op:"payment"|"reconcile_payment"}>;
-export async function mutateAccount(scoped:SupabaseClient,op:AccountMutation){
+export async function mutateAccount(scoped:SupabaseClient,session:VerifiedControlSession,op:AccountMutation){
  const db=adminDb();
   const target="target" in op?op.target:null;
   if(target){
@@ -14,7 +16,7 @@ export async function mutateAccount(scoped:SupabaseClient,op:AccountMutation){
    const bannedUntil=(lookup.data.user as {banned_until?:string}).banned_until;
    if(op.op==="edit_email"&&bannedUntil&&new Date(bannedUntil)>new Date())return reply({message:"Reative a conta antes de trocar seu e-mail."},409);
   }
-  const log=(outcome:"requested"|"completed"|"failed",id:string|null=target)=>scoped.rpc("control_account_log",{target:id,operation:op.op,reason:op.reason,outcome});
+  const log=(outcome:"requested"|"completed"|"failed",id:string|null=target)=>auditAccountOutcome(db,session,{target:id,operation:op.op,reason:op.reason,outcome});
   if((await log("requested")).error)return reply({message:"Não foi possível registrar a ação."},503);
   const security=async(operation:"suspend"|"reactivate"|"revoke_sessions",id:string)=>{
    const {error}=await scoped.rpc("control_account_security",{target:id,operation,reason:op.reason});

@@ -5,8 +5,8 @@
     {
       "owner": "eva",
       "branch": "fundacao/eva-security-infrastructure",
-      "sha": "bbd4f53fc7dd5296717faa776a69bb22a52c0b22",
-      "tree": "24f21951e360a9d77294896a18cfcc40a62a526c"
+      "sha": "c33278f79b0938fe8712b369abb9061a9f62facb",
+      "tree": "c355860a1d9d4a53b4990a71cd9bf4d4e8efae56"
     },
     {
       "owner": "roberto",
@@ -35,7 +35,7 @@
       "path": "docs/fundacao/eva/proposed-control-session-media.sql",
       "blob": "7e282fb1795be542571d9fdc7a313686ee208c13",
       "requires": [],
-      "sourceSha": "bbd4f53fc7dd5296717faa776a69bb22a52c0b22"
+      "sourceSha": "c33278f79b0938fe8712b369abb9061a9f62facb"
     },
     {
       "id": 2,
@@ -227,8 +227,8 @@
   "phase2": {
     "owner": "eva",
     "path": "docs/fundacao/eva/proposed-control-totp-phase2.sql",
-    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
-    "sourceSha": "bbd4f53fc7dd5296717faa776a69bb22a52c0b22",
+    "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
+    "sourceSha": "c33278f79b0938fe8712b369abb9061a9f62facb",
     "requires": [
       18
     ]

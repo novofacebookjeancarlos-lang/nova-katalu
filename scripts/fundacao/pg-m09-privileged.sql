@@ -146,3 +146,14 @@ BEGIN
   IF has_table_privilege(role_name,'public.storefront_mp_accounts','INSERT,UPDATE,DELETE') OR has_table_privilege(role_name,'public.storefront_mp_inbox','INSERT,UPDATE,DELETE') OR has_table_privilege(role_name,'public.storefront_payment_attempts','INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'merchant can forge MP evidence: %',role_name; END IF;
  END LOOP;
 END $$;
+
+-- Direct outcome fabrication must be impossible for all browser roles.
+DO $$ BEGIN
+ IF has_function_privilege('anon','public.control_account_log_verified(uuid,uuid,bigint,uuid,text,text,text)','EXECUTE')
+ OR has_function_privilege('authenticated','public.control_account_log_verified(uuid,uuid,bigint,uuid,text,text,text)','EXECUTE')
+ OR NOT has_function_privilege('service_role','public.control_account_log_verified(uuid,uuid,bigint,uuid,text,text,text)','EXECUTE')
+ OR has_function_privilege('anon','public.control_account_log(uuid,text,text,text)','EXECUTE')
+ OR has_function_privilege('authenticated','public.control_account_log(uuid,text,text,text)','EXECUTE')
+ OR has_function_privilege('service_role','public.control_account_log(uuid,text,text,text)','EXECUTE')
+ THEN RAISE EXCEPTION 'audit authority exposed or missing'; END IF;
+END $$;

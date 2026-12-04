@@ -1,3 +1,5 @@
+import type {VerifiedControlSession} from "./admin-session.server";
+import {auditAccountOutcome} from "./audit-outcome.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {billingControls} from "../platform-subscription/billing-durable-policy.ts";
 import {trackAsaasRetry} from "../platform-subscription/reconciliation-tracking.server";
@@ -5,7 +7,7 @@ import {adminDb,asaas,asaasEnvironment,mapStatus,settle,type Charge} from "../..
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
 import type {AccountOperation} from "./accounts-contracts";
 import {controlReply as reply} from "./response.server";
-export async function controlPayment(scoped:SupabaseClient,op:Extract<AccountOperation,{op:"payment"|"reconcile_payment"}>){
+export async function controlPayment(scoped:SupabaseClient,session:VerifiedControlSession,op:Extract<AccountOperation,{op:"payment"|"reconcile_payment"}>){
  const db=adminDb();
    const {data:local,error:localError}=await db.from("billing_charges").select("provider_payment_id,store_id,entitlement_id,status").eq("provider_payment_id",op.payment).maybeSingle();
    if(localError||!local)return reply({message:"Cobrança não localizada."},404);
@@ -23,12 +25,12 @@ export async function controlPayment(scoped:SupabaseClient,op:Extract<AccountOpe
      reconciliation="queued";
     }else{
     if(!mapStatus(payment.status))return reply({message:"O status no Asaas precisa de revisão antes de conciliar."},409);
-    const audit=await scoped.rpc("control_account_log",{target:local.store_id,operation:op.op,reason:op.reason,outcome:"requested"});
+    const audit=await auditAccountOutcome(db,session,{target:local.store_id,operation:op.op,reason:op.reason,outcome:"requested"});
     if(audit.error)return reply({message:"Não foi possível registrar a operação."},503);
     try{await settle(`control:${payment.id}:${payment.status}`,payment,observedAt);}
-    catch{await scoped.rpc("control_account_log",{target:local.store_id,operation:op.op,reason:op.reason,outcome:"failed"});return reply({message:"Não foi possível conciliar. Consulte o Asaas."},409);}
+    catch{await auditAccountOutcome(db,session,{target:local.store_id,operation:op.op,reason:op.reason,outcome:"failed"});return reply({message:"Não foi possível conciliar. Consulte o Asaas."},409);}
     await trackAsaasRetry(payment.id,observedAt,true);
-    const done=await scoped.rpc("control_account_log",{target:local.store_id,operation:op.op,reason:op.reason,outcome:"completed"});
+    const done=await auditAccountOutcome(db,session,{target:local.store_id,operation:op.op,reason:op.reason,outcome:"completed"});
     if(done.error)return reply({message:"Consulta aplicada; registro final da auditoria não confirmado."},503);
     reconciliation="applied";
     }
