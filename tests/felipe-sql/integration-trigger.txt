@@ -1,0 +1,1 @@
+Technical freeze integrated Eva/Adão/Roberto/Felipe rehearsal. All SQL candidate-only, ephemeral PostgreSQL 17, no production.\n
