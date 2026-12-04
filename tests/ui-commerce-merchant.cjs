@@ -66,6 +66,14 @@ async function audit(page,width,stage){
    assert.equal(await page.evaluate(()=>window.__commerceHarness.savedCount),before+1);
    await page.getByRole("button",{name:"Estoque",exact:true}).click();
    await page.getByRole("heading",{name:"Saldos por variação"}).waitFor();
+   if(width<=610){
+     assert.equal(await page.locator(".vt-stock-mobile-list:not(.vt-stock-history-cards)").isVisible(),true,
+       "Inventário mobile deve ter cartões dedicados, não tabela de desktop encolhida.");
+     assert.equal(await page.locator(".vt-stock .vt-stock-desktop-table").first().isVisible(),false);
+     await page.getByText("Saldo atual").waitFor();
+   }else{
+     assert.equal(await page.locator(".vt-stock .vt-stock-desktop-table").first().isVisible(),true);
+   }
    await audit(page,width,"estoque");
    await page.getByRole("button",{name:"Registrar movimentação"}).click();
    const drawer=page.getByRole("dialog",{name:"Movimentar estoque"});
@@ -76,6 +84,11 @@ async function audit(page,width,stage){
    await drawer.getByRole("button",{name:"Registrar movimentação"}).click();
    await drawer.waitFor({state:"hidden"});
    assert.equal(await page.evaluate(()=>window.__commerceHarness.stock),7);
+   if(width<=610){
+     assert.equal(await page.locator(".vt-stock-history-cards").isVisible(),true);
+     await page.getByText("Saldo após").waitFor();
+     await page.getByText("Motivo: Reposição de teste").waitFor();
+   }
    await audit(page,width,"estoque-movimentado");
    await page.close();
    console.log(width+"px: frete salvo e estoque ajustado — telas renderizadas e WCAG simulados.");
