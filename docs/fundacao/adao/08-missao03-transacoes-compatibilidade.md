@@ -67,7 +67,11 @@ Executar em banco **descartável**, com snapshot saneado e mesmas migrações de
 ## Limites deliberados do candidato
 
 - `commercial_read_grants` lança erro até prova de origem auditada; recursos distintos de `products` não reservam consumo. `commercial_read_usage` não oferece quota universal.
-- `CommercialPostgresReadAdapter.loadContracts` bloqueia até prova de account scope, atualmente sem coluna de conta por assinatura; falta read model aprovado de Roberto/Eva.
+- `CommercialPostgresReadAdapter.loadContracts` consulta `commercial_verify_account` (registry Roberto) e bloqueia sem prova de escopo; a tabela `subscriptions` não tem coluna de conta. Ainda exige projeção financeira e limites contratuais homologados.
 - A RPC `reserve_product_creation` NÃO altera contador canônico, nem implementa commit/release; são partes da transação de criação de produto de Felipe ainda não integradas.
 - `financial_observations` é projeção/auditoria, não provedor de pagamento nem fatura paralela; só Roberto pode alimentá-la após provar evidências.
 - Sem reembolso proporcional automático, sem ciclos novos, sem compra real, sem deploy.
+
+## Proteção adicional entre cotações diferentes
+
+`operations.service_code` e `cycle` fazem FK composta ao snapshot da cotação; o índice parcial `commercial_one_pending_recurring_service` evita duas reservas pendentes para o mesmo serviço/loja/ambiente/conta. A função de aceite trava a linha da loja antes de consultar assinaturas existentes, enquanto o índice `subscriptions_one_open_upgrade` existente protege contratos provisionados. Conflito por preço/serviço diferente não se resolve gerando outra assinatura.

@@ -61,13 +61,15 @@ export class CommercialPostgresReadAdapter implements CommercialReadPort {
  }
  async loadContracts(storeId:string,provider:ProviderScope):Promise<readonly ContractSnapshot[]>{
   if(!sameProvider(provider,this.provider))throw Error('COMMERCIAL_PROVIDER_SCOPE_MISMATCH');
+  const account=requireData(await this.db.rpc<boolean>('commercial_verify_account',{
+    p_environment:provider.environment,p_account:provider.accountId}),'COMMERCIAL_ACCOUNT_UNVERIFIED');
+  if(account!==true)throw Error('COMMERCIAL_ACCOUNT_UNVERIFIED');
   const r=await this.db.from('subscriptions').select('*').eq('store_id',storeId).eq('provider_environment',provider.environment);
   const records=rows(requireData(r,'COMMERCIAL_CONTRACT_READ_FAILED'));
   return records.map(x=>{
    verifyRow(x,storeId,provider);
-   // Existing schema has no provider account per contract; financial adapter MUST verify it.
-   // Until that binding is approved, this read adapter fails CLOSED for commercial access.
-   if(x.provider_account_id!==provider.accountId)throw Error('COMMERCIAL_CONTRACT_ACCOUNT_UNVERIFIED');
+   // This account has been checked against Roberto's authoritative (environment,account) registry.
+   // The existing subscriptions row has only provider_environment; never fabricate account_id.
    return {id:String(x.id),storeId,serviceCode:String(x.kind),provider,status:x.status as ContractSnapshot['status'],
     financialState:(x.financial_state??'pending') as ContractSnapshot['financialState'],cycle:x.cycle as ContractSnapshot['cycle'],
     contractedCents:Number(x.monthly_cents),priceVersion:String(x.price_version??'legacy-unverified'),

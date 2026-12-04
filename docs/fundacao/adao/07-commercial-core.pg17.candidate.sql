@@ -48,6 +48,7 @@ CREATE TABLE commercial_private.quotes (
  FOREIGN KEY(offer_id,service_code,price_version,cycle,currency,unit_cents)
   REFERENCES commercial_private.offers(id,service_code,price_version,cycle,currency,unit_cents),
  UNIQUE(id,store_id,actor_id,environment,account_id),
+ UNIQUE(id,service_code,cycle),
  CHECK(expires_on>=issued_on),
  CHECK(quantity=1 OR cycle='ONE_TIME'),
  CHECK(unit_cents::bigint*quantity::bigint=total_cents::bigint)
@@ -61,6 +62,7 @@ CREATE TABLE commercial_private.operations (
  environment text NOT NULL CHECK(environment IN ('sandbox','production')),
  account_id text NOT NULL,
  idempotency_key uuid NOT NULL,
+ service_code text NOT NULL,cycle text NOT NULL CHECK(cycle IN ('MONTHLY','ONE_TIME')),
  request_fingerprint text NOT NULL CHECK(length(request_fingerprint) BETWEEN 16 AND 500),
  external_reference text NOT NULL UNIQUE CHECK(length(external_reference) BETWEEN 1 AND 150),
  state text NOT NULL DEFAULT 'reserved' CHECK(state IN ('reserved','pending','reconciling','confirmed','failed')),
@@ -68,10 +70,13 @@ CREATE TABLE commercial_private.operations (
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  UNIQUE(quote_id),
  UNIQUE(environment,account_id,store_id,idempotency_key),
+ FOREIGN KEY(quote_id,service_code,cycle) REFERENCES commercial_private.quotes(id,service_code,cycle),
  FOREIGN KEY(quote_id,store_id,actor_id,environment,account_id)
   REFERENCES commercial_private.quotes(id,store_id,actor_id,environment,account_id),
  FOREIGN KEY(contract_id,store_id) REFERENCES public.subscriptions(id,store_id)
 );
+CREATE UNIQUE INDEX commercial_one_pending_recurring_service ON commercial_private.operations(store_id,environment,account_id,service_code)
+ WHERE cycle='MONTHLY' AND state IN ('reserved','pending','reconciling');
 CREATE INDEX commercial_operations_reconcile ON commercial_private.operations(environment,account_id,state,created_at)
  WHERE state IN ('reserved','pending','reconciling');
 
@@ -180,6 +185,7 @@ BEGIN
  THEN RAISE EXCEPTION 'COMMERCIAL_ACCEPT_INVALID'; END IF;
  -- Always lock quote before checking operation; a second op with another key sees the first.
  PERFORM pg_advisory_xact_lock(hashtext(p_quote::text));
+ PERFORM 1 FROM public.stores WHERE id=p_store FOR UPDATE;
  SELECT * INTO q FROM commercial_private.quotes WHERE id=p_quote;
  IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_NOT_FOUND'; END IF;
  IF q.store_id<>p_store OR q.actor_id<>p_actor OR q.environment<>p_environment OR q.account_id<>p_account
@@ -206,7 +212,8 @@ BEGIN
    o.limits<>q.limits OR q.issued_on> (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date OR
    q.expires_on < (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
  THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_STALE'; END IF;
- -- Preflight against live recurring subscriptions. SQL UNIQUE on subscriptions remains definitive.
+ -- SQL partial unique prevents two different pending quotes for same recurring service.
+ -- Existing provider subscriptions remain the ultimate contract authority.
  IF q.cycle='MONTHLY' AND EXISTS (
   SELECT 1 FROM public.subscriptions s WHERE s.store_id=p_store AND s.kind=q.service_code
     AND s.provider_environment=p_environment AND (s.status<>'canceled'
@@ -214,8 +221,8 @@ BEGIN
  THEN RAISE EXCEPTION 'COMMERCIAL_CONTRACT_EXISTS'; END IF;
  external_ref:='katalu-commercial-'||p_operation::text;
  INSERT INTO commercial_private.operations(id,quote_id,store_id,actor_id,environment,account_id,
-   idempotency_key,request_fingerprint,external_reference)
- VALUES(p_operation,p_quote,p_store,p_actor,p_environment,p_account,p_operation,fp,external_ref);
+   idempotency_key,service_code,cycle,request_fingerprint,external_reference)
+ VALUES(p_operation,p_quote,p_store,p_actor,p_environment,p_account,p_operation,q.service_code,q.cycle,fp,external_ref);
  INSERT INTO commercial_private.audit(store_id,operation_id,event_type)
  VALUES(p_store,p_operation,'quote_accepted');
  RETURN jsonb_build_object('operationId',p_operation,'reused',false,'state','reserved','quoteId',p_quote);
@@ -282,6 +289,12 @@ CREATE FUNCTION public.commercial_read_offer(p_offer uuid) RETURNS jsonb
  LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT to_jsonb(o) FROM commercial_private.offers o WHERE o.id=p_offer
 $$;
+CREATE FUNCTION public.commercial_verify_account(p_environment text,p_account text)
+ RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT EXISTS(SELECT 1 FROM billing_private.accounts b JOIN public.platform_billing_environment cfg
+  ON cfg.singleton=true AND cfg.environment=b.environment
+  WHERE b.environment=p_environment AND b.account_id::text=p_account)
+$$;
 CREATE FUNCTION public.commercial_read_quote(p_store uuid,p_actor uuid,p_environment text,p_account text,p_quote uuid)
  RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT to_jsonb(q) FROM commercial_private.quotes q JOIN public.stores s
@@ -346,6 +359,7 @@ CREATE FUNCTION public.commercial_reserve_product_creation(p_store uuid,p_actor 
 $$;
 -- Intentionally NOT SECURITY DEFINER: service_role required; no anon/authenticated EXECUTE.
 REVOKE ALL ON FUNCTION public.commercial_read_offer(uuid) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.commercial_verify_account(text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.commercial_read_quote(uuid,uuid,text,text,uuid) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.commercial_accept_quote(uuid,uuid,text,text,uuid,uuid,text,integer,timestamptz) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.commercial_read_operation(uuid,uuid,text,text,uuid) FROM PUBLIC,anon,authenticated;
@@ -355,6 +369,7 @@ REVOKE ALL ON FUNCTION public.commercial_read_grants(uuid,text,text) FROM PUBLIC
 REVOKE ALL ON FUNCTION public.commercial_read_usage(uuid,text,text) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.commercial_reserve_product_creation(uuid,uuid,text,text,uuid,integer) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.commercial_read_offer(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.commercial_verify_account(text,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.commercial_read_quote(uuid,uuid,text,text,uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.commercial_accept_quote(uuid,uuid,text,text,uuid,uuid,text,integer,timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.commercial_read_operation(uuid,uuid,text,text,uuid) TO service_role;
