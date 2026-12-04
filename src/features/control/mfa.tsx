@@ -1,4 +1,4 @@
-import { BrandLink } from "../../components/brand-link";
+import { ControlAccessShell } from "./access-shell";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -88,6 +88,9 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
       if (refreshError || !session.session) throw refreshError ?? new Error("Sessão expirada.");
       const { data: level, error: levelError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
       if (levelError || level.currentLevel !== "aal2") throw new Error("Verificação adicional necessária.");
+      const verified = await db.rpc("control_verified_admin_session");
+      if (verified.error || verified.data !== true) throw Error("Sessão administrativa não confirmada.");
+      setSecret(""); setQrCode(""); setCode("");
       window.location.replace("/control");
     } catch {
       setMessage("Código inválido ou sessão expirada. Confira o aplicativo e tente novamente.");
@@ -95,9 +98,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
     }
   }
 
-  return <main className="control-gate"><BrandLink />
-    <h1>Proteja o acesso ao Control</h1>
-    <p>O Control exige um código adicional de um aplicativo autenticador antes de mostrar dados dos clientes.</p>
+  return <ControlAccessShell title="Proteja o acesso ao Control" description="Confirme o código do seu aplicativo autenticador antes de acessar dados administrativos." step="code"><div className="ca-form">
     {state === "loading" && <p role="status">Verificando autenticação de dois fatores…</p>}
     {state === "setup" && <>
       {pendingId && <p>Uma configuração anterior ficou pendente. Ao reiniciar, use o novo código QR no seu aplicativo.</p>}
@@ -123,6 +124,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
     </form>}
     {message && <p role="alert">{message}</p>}
     {state === "error" && <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>}
-    <p><a href="/painel">Voltar ao painel</a></p>
-  </main>;
+    <p>Perdeu o autenticador? Solicite recuperação ao outro responsável administrativo autorizado. O acesso não pode ser liberado por código compartilhado.</p>
+    <button type="button" className="control-secondary" onClick={()=>void db.auth.signOut({scope:"local"}).then(()=>window.location.replace("/control"))}>Sair e trocar conta</button>
+  </div></ControlAccessShell>;
 }
