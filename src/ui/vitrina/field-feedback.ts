@@ -34,27 +34,31 @@ export function attachFieldFeedback(notify:(kind:"error",message:string)=>void){
     if(item.previousInvalid===null)field.removeAttribute("aria-invalid");else field.setAttribute("aria-invalid",item.previousInvalid);
     item.node.remove();active.delete(field);
   }
-  function invalid(event:Event){
-    const field=event.target;if(!isField(field)||!field.willValidate)return;
+  function showField(field:Field){
     const message=fieldMessage(field);
     if(!active.has(field)){
-      const node=document.createElement("span");node.id="kt-native-error-"+(++id);node.className="kt-field-error";node.dataset.ktNativeError="true";
+      const node=document.createElement("span");node.id="kt-native-error-"+(++id);node.className="kt-field-error";node.dataset.ktNativeError="true";node.setAttribute("aria-hidden","true");
       const label=field.closest("label");
       if(label)label.append(node);else field.after(node);
       active.set(field,{node,previousInvalid:field.getAttribute("aria-invalid")});
       const ids=(field.getAttribute("aria-describedby")??"").split(/\s+/).filter(Boolean);field.setAttribute("aria-describedby",[...ids,node.id].join(" "));
       field.setAttribute("aria-invalid","true");
     }
-    const node=active.get(field)!.node;node.textContent=message;
+    const node=active.get(field)!.node;node.textContent=message;return message;
+  }
+  function invalid(event:Event){
+    const field=event.target;if(!isField(field)||!field.willValidate)return;
+    const message=showField(field);
     if(!queued){queued=true;queueMicrotask(()=>{queued=false;});notify("error",message);}
   }
   function change(event:Event){
-    const field=event.target;if(!isField(field)||!active.has(field))return;
-    if(field.validity.valid)clear(field);else active.get(field)!.node.textContent=fieldMessage(field);
+    const field=event.target;if(!isField(field))return;
+    queueMicrotask(()=>{for(const [target,item] of active){if(target===field||(target.form&&target.form===field.form)){if(!target.willValidate||target.validity.valid)clear(target);else item.node.textContent=fieldMessage(target);}}});
   }
+  function blur(event:Event){const field=event.target;if(!isField(field)||!field.willValidate||!field.form)return;if(!field.validity.valid)showField(field);else clear(field);}
   function reset(event:Event){const form=event.target;queueMicrotask(()=>{for(const field of active.keys())if(field.form===form)clear(field);});}
   const observer=new MutationObserver(()=>{for(const [field,item] of active)if(!field.isConnected||!item.node.isConnected)clear(field);});
   observer.observe(document.body,{childList:true,subtree:true});
-  document.addEventListener("invalid",invalid,true);document.addEventListener("input",change,true);document.addEventListener("change",change,true);document.addEventListener("reset",reset,true);
-  return ()=>{observer.disconnect();document.removeEventListener("invalid",invalid,true);document.removeEventListener("input",change,true);document.removeEventListener("change",change,true);document.removeEventListener("reset",reset,true);for(const field of active.keys())clear(field);};
+  document.addEventListener("invalid",invalid,true);document.addEventListener("input",change,true);document.addEventListener("change",change,true);document.addEventListener("reset",reset,true);document.addEventListener("focusout",blur,true);
+  return ()=>{observer.disconnect();document.removeEventListener("invalid",invalid,true);document.removeEventListener("input",change,true);document.removeEventListener("change",change,true);document.removeEventListener("reset",reset,true);document.removeEventListener("focusout",blur,true);for(const field of active.keys())clear(field);};
 }

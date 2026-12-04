@@ -56,6 +56,11 @@ async function ready() {
           id:item.id, nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))
         })));
         assert.deepEqual(accessViolations, []);
+        if(mode==="entrar"){
+          const email=guest.locator('input[name="email"]');await email.fill("invalido");await email.evaluate(field=>field.reportValidity());
+          const fieldError=guest.locator(".kt-field-error");await fieldError.waitFor();assert.match(await fieldError.textContent(),/e-mail válido/);
+          await guest.locator(".kt-notice-stack").getByText(/Informe um e-mail válido/).waitFor();await email.fill("teste@example.test");await fieldError.waitFor({state:"detached"});
+        }
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
       }
       await guest.close();
@@ -388,7 +393,10 @@ async function ready() {
       assert.equal(await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).count(),0);
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
       await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).waitFor();
-      await setup.getByLabel("CEP de origem",{exact:true}).fill("74000000");
+      await setup.getByLabel("CEP de origem",{exact:true}).fill("7400000");
+      await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.locator("#setup-cep-error").getByText(/Falta 1 número/).waitFor();
+      await setup.locator('input[autocomplete="postal-code"]').fill("74000000");
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
       await setup.getByRole("heading",{name:"Revisão",exact:true}).waitFor();
       assert.equal(fixtures.stores[0].draft.settings.originPostalCode,"74000000");

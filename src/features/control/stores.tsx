@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { useState, type FormEvent } from "react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
@@ -72,7 +73,7 @@ export function StoreRegistry({ stores, changeStatus }: {
       <form onSubmit={submit}>
         <div className="ctrl-action-review" data-danger={!target.suspended_at}><span>{target.suspended_at?<ShieldCheck size={23}/>:<ShieldOff size={23}/>}</span><div><strong>{target.slug}</strong><p>{target.email}</p><small>{target.suspended_at?"O acesso será reavaliado conforme a assinatura da loja.":"O acesso da loja ficará suspenso pelo Control."}</small></div></div>
         <label>Motivo<textarea name="reason" required minLength={5} maxLength={300} rows={4} placeholder="Informe o motivo desta alteração"/></label>
-        {error&&<motion.p initial={reduce?false:{y:6}} animate={{y:0}} role="alert" className="ctrl-error">{error}</motion.p>}
+        <ActionFeedback kind="error" className="ctrl-error" message={error}/>
         <footer><button type="button" className="vt-secondary" disabled={busy} onClick={()=>setTarget(undefined)}>Cancelar</button><RippleButton type="submit" className={target.suspended_at?undefined:"vt-danger"} disabled={busy}>{busy?"Salvando…":target.suspended_at?"Confirmar reativação":"Confirmar suspensão"}</RippleButton></footer>
       </form>
     </WorkspaceDrawer>}

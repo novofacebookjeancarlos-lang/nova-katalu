@@ -8,3 +8,5 @@ input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true],i
 @media(max-width:560px){.kt-notice-stack{top:calc(10px + env(safe-area-inset-top,0px));right:10px;width:calc(100vw - 20px)}}
 
 .kt-field-error[data-kt-native-error]{flex-basis:100%;max-width:100%;overflow-wrap:anywhere}dialog[open]>.kt-notice-stack{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;max-width:calc(100vw - 24px)}
+
+.kt-notice-stack{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}.kt-field-error[data-kt-native-error]{width:100%;white-space:normal}

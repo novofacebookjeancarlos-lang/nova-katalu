@@ -31,11 +31,11 @@ export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
     return () => { activeTimers.forEach(clearTimeout); activeTimers.clear(); };
   }, []);
   useEffect(() => attachFieldFeedback(notify), [notify]);
-  const [dialog, setDialog] = useState<HTMLDialogElement|null>(null);
+  const [dialog, setDialog] = useState<HTMLElement|null>(null);
   useEffect(() => {
-    const update=()=>{const open=document.querySelectorAll<HTMLDialogElement>("dialog[open]");setDialog(open.item(open.length-1)||null);};
+    const update=()=>{const open=document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"][data-state="open"]');setDialog(open.item(open.length-1)||null);};
     update();
-    const observer=new MutationObserver(update);observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open"]});
+    const observer=new MutationObserver(update);observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open","data-state"]});
     return ()=>observer.disconnect();
   },[]);
   const viewport = <div className="kt-notice-stack" role="region" aria-label="Notificações">

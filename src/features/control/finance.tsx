@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ArrowDownLeft, CalendarClock, CircleAlert, RotateCcw } from "lucide-react";
@@ -66,7 +67,7 @@ export function Finance({ db }: { db: SupabaseClient }) {
         <button type="button" className="control-secondary" disabled={loading} onClick={()=>{const next=initialFilters();setDraft(next);setFilters(next);setPage(1);setInvalid("");}}>Limpar filtros</button>
       </div>
     </form>
-    {invalid&&<p role="alert" className="ctrl-report-error">{invalid}</p>}
+    <ActionFeedback kind="error" className="ctrl-report-error" message={invalid}/>
     {error&&<div className="ctrl-report-error"><p role="alert">{error}</p><button type="button" className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>}
     {loading ? <LoadingState label="Consultando cobranças"/> : data && <>
       <div className="kd-metrics" data-columns="4">
