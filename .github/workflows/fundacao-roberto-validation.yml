@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: bea0b1f12ece82f9d484d9c142886886f136a38b
+          ref: a4d84d6d6c8bbbfdd50f68eca1abc158824d9c3e
           fetch-depth: 0
           persist-credentials: false
       - name: Combine exact commits only in detached runner
@@ -25,7 +25,7 @@ jobs:
           ROBERTO_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = bea0b1f12ece82f9d484d9c142886886f136a38b
+          test "$(git rev-parse HEAD)" = a4d84d6d6c8bbbfdd50f68eca1abc158824d9c3e
           [[ "$ROBERTO_SHA" =~ ^[a-f0-9]{40}$ ]]
           git merge-base --is-ancestor "$ROBERTO_SHA" refs/remotes/origin/fundacao/roberto-billing
           git config user.name "Roberto isolated CI"
@@ -41,15 +41,10 @@ jobs:
           git add scripts/fundacao/team-requests.json
           git commit -m 'Pin candidate in disposable runner only'
           bash scripts/fundacao/integration-preview.sh
-          # Eva owns the refactored Control transport. Only the reviewed finance
-          # changes are applied to these exact preimages in this disposable tree.
-          test "$(git hash-object src/features/control/payment-administration.server.ts)" = 2c0ca2b44004196da2223f13bd7acd9a02e2920f
-          test "$(git hash-object src/features/control/financial-administration.server.ts)" = 8c056e639d0802a069802f01b92329de2efcd5ed
-          git apply --check docs/fundacao/roberto/integration/eva-control-finance.patch
-          git apply docs/fundacao/roberto/integration/eva-control-finance.patch
-          git add src/features/control/payment-administration.server.ts src/features/control/financial-administration.server.ts
-          git diff --cached --check
-          git commit -m 'Integrate reviewed finance changes into Eva Control modules (runner only)'
+          # Eva a4d84d6 already includes the reviewed financial contract.
+          # Check the exact integrated blobs; never reapply the historical patch.
+          test "$(git hash-object src/features/control/payment-administration.server.ts)" = dad5928467c62654f7d4a1e181d8fad18ffd2778
+          test "$(git hash-object src/features/control/financial-administration.server.ts)" = 2fea55188911f93a5830edfed78e985cb2b2031e
           # Re-pin only Roberto proposal blobs from the exact candidate commit.
           # All Eva/Adão/Felipe manifest entries and dependency ordering stay unchanged.
           python3 - <<'PY'

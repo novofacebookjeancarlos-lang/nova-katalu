@@ -41,3 +41,17 @@ export function normalizePayment(raw: unknown, paymentId: string, observedAt: st
     currency:"BRL",method:"PIX",amountCents,originalAmountCents,dueDate:c.dueDate,observedAt,status,
     refundDoneCents:c.refunds==null?null:done,refundItems};
 }
+
+/** Quote recovery must not mistake a partial or ambiguous invoice list for complete evidence. */
+export function assertCompleteInvoicePage(payments: unknown, hasMore: unknown, provider: string, customer: string | null) {
+  if (!/^sub_[a-zA-Z0-9_]+$/.test(provider) || !customer || !/^cus_[a-zA-Z0-9_]+$/.test(customer) ||
+      hasMore !== false || !Array.isArray(payments) || payments.length > 100)
+    throw Error("BILLING_QUOTE_PAYMENT_SCOPE");
+  const seen = new Set<string>();
+  for (const payment of payments) {
+    if (!payment || typeof payment !== "object" || typeof payment.id !== "string" ||
+        !/^pay_[a-zA-Z0-9_]{1,145}$/.test(payment.id) || payment.subscription !== provider ||
+        payment.customer !== customer || seen.has(payment.id)) throw Error("BILLING_QUOTE_PAYMENT_SCOPE");
+    seen.add(payment.id);
+  }
+}

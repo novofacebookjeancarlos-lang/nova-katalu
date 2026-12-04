@@ -106,12 +106,18 @@ begin
  -- Simulate the verified remote binding only, not a payment or coverage row.
  update public.subscriptions set provider_id='sub_roberto_quote_plan',customer_ref='cus_roberto_quote' where id=plan;
  r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_plan','sub_roberto_quote_plan',null,today,'PENDING',1490);
- if r<>'applied' or exists(select 1 from commercial_private.coverage where contract_id=plan) then raise exception 'pending payment granted coverage';end if;
+ if r<>'applied' or exists(select 1 from commercial_private.coverage where contract_id=plan)
+   or public.commercial_verify_legacy_contract(shop,plan,'sandbox',a::text)
+ then raise exception 'pending payment granted coverage or paid right';end if;
  r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_plan','sub_roberto_quote_plan',null,today,'RECEIVED',1490);
  if r<>'applied' or (select state from commercial_private.operations where id=plan_op)<>'confirmed'
    or not exists(select 1 from commercial_private.coverage where contract_id=plan and start_on=today and end_exclusive=(today+interval '1 month')::date)
  then raise exception 'plan quote payment or coverage failed';end if;
- raise notice 'PASS quote acceptance, idempotent reservation, pending/paid plan and source-linked coverage';
+ if not public.commercial_verify_legacy_contract(shop,plan,'sandbox',a::text)
+    or public.commercial_verify_legacy_contract(shop,plan,'production',a::text)
+    or public.commercial_verify_legacy_contract(shop,plan,'sandbox','91000000-0000-4000-8000-000000000099')
+ then raise exception 'paid right or financial isolation invalid';end if;
+ raise notice 'PASS quote acceptance, idempotent reservation, pending/paid plan, source-linked coverage and scoped paid right';
 
  q:=(public.commercial_create_quote(shop,actor,'sandbox',a::text,'96000000-0000-4000-8000-000000000004',1,today+1)->>'quoteId')::uuid;
  perform public.commercial_accept_quote(shop,actor,'sandbox',a::text,q,addon_op,'roberto-fixture-v1',499,clock_timestamp());
@@ -122,18 +128,26 @@ begin
  if pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499)<>'applied'
  then raise exception 'addon first payment failed';end if;
  select end_exclusive into strict next_due from commercial_private.coverage where contract_id=addon;
- if pg_temp.roberto_fixture_observe('pay_roberto_quote_renew','sub_roberto_quote_addon',null,next_due,'RECEIVED',499)<>'applied'
-   or (select count(*) from commercial_private.coverage where contract_id=addon)<>2
-   or (select state from commercial_private.operations where id=addon_op)<>'confirmed'
- then raise exception 'renewal or recurring coverage failed';end if;
+ -- The effect and its readback must be separate SQL statements: a subquery in
+ -- the same expression can use the snapshot taken before a VOLATILE write.
+ r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_renew','sub_roberto_quote_addon',null,next_due,'RECEIVED',499);
+ if r is distinct from 'applied' then raise exception 'renewal observation returned %',r;end if;
+ if (select count(*) from commercial_private.coverage where contract_id=addon)<>2
+ then raise exception 'renewal coverage count: %',(select count(*) from commercial_private.coverage where contract_id=addon);end if;
+ if not exists(select 1 from commercial_private.coverage where contract_id=addon
+   and charge_id='pay_roberto_quote_renew' and start_on=next_due and end_exclusive>next_due)
+ then raise exception 'renewal interval missing';end if;
+ if (select state from commercial_private.operations where id=addon_op) is distinct from 'confirmed'
+ then raise exception 'addon operation not confirmed: %',(select state from commercial_private.operations where id=addon_op);end if;
  if pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'CHARGEBACK_DISPUTE',499)<>'observed'
  then raise exception 'dispute failed';end if;
  if not exists(select 1 from jsonb_array_elements(public.commercial_read_coverage(shop,'sandbox',a::text)) x
     where x->>'chargeId'='pay_roberto_quote_addon' and x->>'disposition'='review')
  then raise exception 'commercial read hid dispute';end if;
- if pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499)<>'observed'
-   or pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499)<>'applied'
- then raise exception 'double read dispute recovery failed';end if;
+ r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499);
+ if r is distinct from 'observed' then raise exception 'first dispute recovery read: %',r;end if;
+ r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499);
+ if r is distinct from 'applied' then raise exception 'second dispute recovery read: %',r;end if;
  if not exists(select 1 from jsonb_array_elements(public.commercial_read_coverage(shop,'sandbox',a::text)) x
     where x->>'chargeId'='pay_roberto_quote_addon' and x->>'disposition'='retain')
  then raise exception 'recovered right not retained';end if;
@@ -162,9 +176,10 @@ begin
  topup:=(target->'topup'->>'id')::uuid;
  if topup is null or (public.billing_quote_target(shop,actor,'sandbox',a,topup_op,true)->'topup'->>'id')::uuid<>topup
  then raise exception 'topup quote idempotency failed';end if;
- if pg_temp.roberto_fixture_observe('pay_roberto_quote_topup',null,'katalu-ai-'||topup::text,today,'RECEIVED',990)<>'applied'
-   or (select state from commercial_private.operations where id=topup_op)<>'confirmed'
- then raise exception 'topup quote payment failed';end if;
+ r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_topup',null,'katalu-ai-'||topup::text,today,'RECEIVED',990);
+ if r is distinct from 'applied' then raise exception 'topup observation returned %',r;end if;
+ if (select state from commercial_private.operations where id=topup_op) is distinct from 'confirmed'
+ then raise exception 'topup quote operation not confirmed';end if;
  perform pg_temp.roberto_fixture_observe('pay_roberto_quote_topup',null,'katalu-ai-'||topup::text,today,'RECEIVED',990);
  if (select count(*) from public.ai_topup_events where topup_id=topup and event='credit')<>1
    or (select balance_cents from public.ai_wallets where store_id=shop)<>990 then raise exception 'duplicate credit';end if;
@@ -186,5 +201,19 @@ begin
     where x->>'providerPaymentId'='pay_roberto_quote_topup' and x->>'state'='refunded')
  then raise exception 'topup verified evidence missing';end if;
  raise notice 'PASS quote topup, one credit, partial/full refund and contradictory evidence blocked';
+
+ -- A late invoice never creates coverage; payment after a gap creates only its own interval.
+ next_due:=(today+interval '2 months')::date;
+ r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_gap','sub_roberto_quote_plan',null,next_due,'OVERDUE',1490);
+ if r is distinct from 'applied' or exists(select 1 from commercial_private.coverage where charge_id='pay_roberto_quote_gap')
+ then raise exception 'overdue unpaid invoice granted coverage';end if;
+ r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_gap','sub_roberto_quote_plan',null,next_due,'RECEIVED',1490);
+ if r is distinct from 'applied' then raise exception 'delayed payment observation: %',r;end if;
+ if (select count(*) from commercial_private.coverage where contract_id=plan)<>2
+    or not exists(select 1 from commercial_private.coverage where contract_id=plan and charge_id='pay_roberto_quote_gap' and start_on=next_due and end_exclusive=(next_due+interval '1 month')::date)
+    or exists(select 1 from commercial_private.coverage where contract_id=plan
+       and start_on<=((today+interval '1 month')::date) and end_exclusive>((today+interval '1 month')::date))
+ then raise exception 'discontinuous coverage was bridged or lost';end if;
+ raise notice 'PASS overdue invoice and later payment with uncovered gap';
 end $$;
 rollback;

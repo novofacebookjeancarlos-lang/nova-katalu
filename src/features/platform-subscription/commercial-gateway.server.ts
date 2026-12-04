@@ -6,10 +6,10 @@ import { recoverAsaasCustomer } from "./asaas-customer.server.ts";
 import { ensurePlanProvider } from "./plan-provider.server.ts";
 import { ensureUpgradeProvider, type UpgradeContract } from "./upgrade-provider.server.ts";
 import { enqueueObservationIfDurable } from "./billing-observation.server.ts";
-import { processReservedTopup } from "../merchant-ai/topups.server.ts";
+import { processReservedTopup, topupStatus } from "../merchant-ai/topups.server.ts";
 import { type BillingIdentity, validBillingIdentity } from "./billing-document.ts";
 import { loadPixPayment } from "./pix-payment.server.ts";
-import { topupStatus } from "../merchant-ai/topups.server.ts";
+import { assertCompleteInvoicePage } from "./asaas-verified-payment.ts";
 import { centsFromAsaas } from "./asaas-snapshot.ts";
 import type { PixPayment } from "./pix-payment.ts";
 
@@ -63,9 +63,8 @@ async function verifyPayer(shop:string,customer:string){
  if(remote.id!==customer||remote.externalReference!==shop)throw Error("BILLING_QUOTE_PAYER");
  return customer;
 }
-async function queueInvoices(db:SupabaseClient,target:Target,provider:string,payments:Charge[]){
- if(!Array.isArray(payments)||payments.length>100||payments.some(p=>p.subscription!==provider||
-  p.customer!==target.contract?.customer_ref||!/^pay_[a-zA-Z0-9_]{1,145}$/.test(p.id)))throw Error("BILLING_QUOTE_PAYMENT_SCOPE");
+async function queueInvoices(db:SupabaseClient,target:Target,provider:string,payments:Charge[],hasMore:unknown){
+ assertCompleteInvoicePage(payments,hasMore,provider,target.contract?.customer_ref??null);
  for(const payment of payments){
   if(!await enqueueObservationIfDurable(db,target.environment,payment.id))throw Error("BILLING_INBOX_UNAVAILABLE");
  }
@@ -88,7 +87,7 @@ async function processPlan(db:SupabaseClient,target:Target,identity:BillingIdent
   .eq("id",row.id).eq("store_id",target.storeId).single();
  if(error||linked?.provider_id!==result.provider||!linked.customer_ref)throw Error("BILLING_QUOTE_BINDING");
  row.customer_ref=linked.customer_ref;
- await queueInvoices(db,target,result.provider,result.payments);
+ await queueInvoices(db,target,result.provider,result.payments,result.hasMore);
 }
 async function processAddon(db:SupabaseClient,target:Target,create:boolean){
  const row=target.contract!;
@@ -113,8 +112,8 @@ async function processAddon(db:SupabaseClient,target:Target,create:boolean){
    if(readError||data?.provider_id!==id)throw Error("BILLING_QUOTE_BINDING");
   },
  });
- const page=await asaas<{data:Charge[]}>("/subscriptions/"+encodeURIComponent(provider)+"/payments?limit=100");
- await queueInvoices(db,target,provider,page.data);
+ const page=await asaas<{data:Charge[];hasMore?:boolean}>("/subscriptions/"+encodeURIComponent(provider)+"/payments?limit=100");
+ await queueInvoices(db,target,provider,page.data,page.hasMore);
 }
 async function processTarget(db:SupabaseClient,target:Target,identity:BillingIdentity|undefined,create:boolean){
  if(target.topup){await processReservedTopup(db,target.storeId,target.topup.id,create);return;}
@@ -188,8 +187,7 @@ async function loadQuotePix(db:SupabaseClient,target:Target):Promise<PixPayment|
  const provider=row?.provider_id;
  if(!row||!provider)return null;
  const page=await asaas<{data:Charge[];hasMore:boolean}>("/subscriptions/"+encodeURIComponent(provider)+"/payments?limit=100");
- if(!Array.isArray(page.data)||page.hasMore!==false)throw Error("BILLING_QUOTE_PAYMENT_SCOPE");
- if(page.data.some(p=>p.subscription!==provider||p.customer!==row.customer_ref))throw Error("BILLING_QUOTE_PAYMENT_SCOPE");
+ assertCompleteInvoicePage(page.data,page.hasMore,provider,row.customer_ref);
  const matching=page.data.filter(p=>p.dueDate===row.first_due_on&&["PENDING","OVERDUE"].includes(p.status)
    &&centsFromAsaas(p.value)===target.amountCents);
  if(matching.length>1)throw Error("BILLING_QUOTE_PAYMENT_SCOPE");

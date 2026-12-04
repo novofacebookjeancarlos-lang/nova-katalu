@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { receiveAsaasWebhook, parseAsaasEvent, routeAsaasPayment } from "../src/features/platform-subscription/asaas-webhook-contract.ts";
 import { centsFromAsaas, subscriptionSnapshot, mapAsaasStatus } from "../src/features/platform-subscription/asaas-snapshot.ts";
+import { assertCompleteInvoicePage } from "../src/features/platform-subscription/asaas-verified-payment.ts";
 const token="test-asaas-secret-at-least-24-characters";
 const event={id:"evt_test&1",event:"PAYMENT_RECEIVED",payment:{id:"pay_test",value:0.01,status:"RECEIVED"}};
 const req=(body=event,key=token)=>new Request("https://example.test/webhook",{method:"POST",headers:{"asaas-access-token":key},body:JSON.stringify(body)});
@@ -62,4 +63,14 @@ test("pagamento desconhecido ou divergente não é descartado como sucesso",asyn
  await assert.rejects(routeAsaasPayment(e,deps),/BILLING_UNLINKED_PAYMENT/);
  await assert.rejects(routeAsaasPayment(e,{...deps,readPayment:async()=>({...charge,id:"pay_other"})}),/BILLING_IDENTITY_MISMATCH/);
  await routeAsaasPayment(e,{...deps,applyTopup:async()=>true});
+});
+
+test("gateway rejeita lista parcial, duplicada ou de outra identidade financeira",()=>{
+ const valid=[charge];
+ assert.doesNotThrow(()=>assertCompleteInvoicePage(valid,false,"sub_test","cus_test"));
+ assert.doesNotThrow(()=>assertCompleteInvoicePage([],false,"sub_test","cus_test"));
+ for(const flag of [true,undefined,null,"false"])assert.throws(()=>assertCompleteInvoicePage(valid,flag,"sub_test","cus_test"),/BILLING_QUOTE_PAYMENT_SCOPE/);
+ for(const list of [[charge,charge],[null],[{...charge,id:"wrong"}],[{...charge,customer:"cus_other"}],[{...charge,subscription:"sub_other"}],Array.from({length:101},(_,i)=>({...charge,id:"pay_"+i}))])
+  assert.throws(()=>assertCompleteInvoicePage(list,false,"sub_test","cus_test"),/BILLING_QUOTE_PAYMENT_SCOPE/);
+ assert.throws(()=>assertCompleteInvoicePage(valid,false,"sub_test",null),/BILLING_QUOTE_PAYMENT_SCOPE/);
 });

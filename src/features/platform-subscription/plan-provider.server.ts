@@ -74,5 +74,5 @@ export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:Loc
     const {data,error}=await db.rpc("confirm_trial_billing",{shop,actor:trial.actor,provider,amount:trial.amount,due:trial.due});
     if(error||data!==true)throw Error("Ativação em conciliação.");
   }
-  return {provider,payments};
+  return {provider,payments,hasMore};
 }
