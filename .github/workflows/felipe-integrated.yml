@@ -19,7 +19,7 @@ jobs:
       - name: Checkout Eva controller by immutable SHA
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 64173a8a6f30bfb11026482b20fb8c2a4f278891
+          ref: a4d84d6d6c8bbbfdd50f68eca1abc158824d9c3e
           fetch-depth: 0
           path: integrated
           persist-credentials: false
