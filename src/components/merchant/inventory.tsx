@@ -95,6 +95,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         )}</AnimatedBackground>
       </div>
       <div className="vt-toolbar"><label>Buscar variações<input type="search" value={filter} onChange={event => setFilter(event.target.value)} /></label></div>
+      {visible.length && <p className="vt-stock-scroll-hint">Deslize a tabela para conferir todas as colunas.</p>}
       {visible.length ? <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Saldos por variação">
         <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
           <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail}>{variant.title}</ProductThumbnailLabel></th><td>{variant.stock} un.</td>
@@ -122,6 +123,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     </WorkspaceDrawer>}
     <section className="vt-surface vt-stock-history" aria-label="Movimentações recentes">
     <h3>Movimentações recentes</h3>
+    {history.length>0 && <p className="vt-stock-scroll-hint">Deslize para conferir data, saldo e motivo da movimentação.</p>}
     {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p>Nenhuma movimentação registrada.</p> :
       <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Movimentações recentes">
         <table className="vt-table">
