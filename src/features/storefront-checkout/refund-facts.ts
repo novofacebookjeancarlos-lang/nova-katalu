@@ -6,7 +6,8 @@ export function verifiedRefundFacts(
 ):{facts:RefundFact[];approvedCents:number}{
  if(!Number.isSafeInteger(totalCents)||totalCents<=0)throw new RefundEvidenceError("TOTAL_INVALID");
  if(refunds==null){
-   if(detail==="partially_refunded")throw new RefundEvidenceError("PARTIAL_MISSING_EVIDENCE");
+   if(detail==="partially_refunded"||status==="partially_refunded"||status==="refunded")
+     throw new RefundEvidenceError("REFUND_EVIDENCE_MISSING");
    return {facts:[],approvedCents:0};
  }
  if(!Array.isArray(refunds)||refunds.length>50)throw new RefundEvidenceError("REFUNDS_INVALID");
@@ -37,7 +38,7 @@ export function verifiedRefundFacts(
    throw new RefundEvidenceError("REFUND_OVER_TOTAL");
  if(detail==="partially_refunded"&&!(approvedCents>0&&approvedCents<totalCents))
    throw new RefundEvidenceError("PARTIAL_INCONSISTENT");
- if(status==="refunded"&&approvedCents>0&&approvedCents!==totalCents)
+ if(status==="refunded"&&approvedCents!==totalCents)
    throw new RefundEvidenceError("FULL_INCONSISTENT");
  return {facts,approvedCents};
 }
