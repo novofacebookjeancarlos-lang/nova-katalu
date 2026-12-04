@@ -1,13 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {CommercialAtomicProductAdapter} from '../src/features/commercial-core/persistence.server.ts';
 import {createRobertoFinancePort} from '../src/features/commercial-core/roberto-compat.server.ts';
 import {recoverCommercialOperation} from '../src/features/commercial-core/use-cases.ts';
 const sql=readFileSync(new URL('../docs/fundacao/adao/11-commercial-finalization.candidate.sql',import.meta.url),'utf8');
-const shop='20000000-0000-4000-8000-000000000001';
-const actor='10000000-0000-4000-8000-000000000001';
-const product='30000000-0000-4000-8000-000000000099';
 const operation='b0000000-0000-4000-8000-000000000099';
 test('source job is explicit, required, unique and linked to Roberto financial observation',()=>{
  assert.match(sql,/ADD COLUMN source_job_id bigint NOT NULL/);
@@ -21,25 +17,20 @@ test('Roberto is the single financial projection writer',()=>{
  assert.doesNotMatch(sql,/INSERT\s+INTO\s+commercial_private\.financial_observations/i);
  assert.match(sql,/COMMERCIAL_PAYMENT_EVIDENCE_REQUIRED/);
 });
-test('product save serializes quota and consumption, not stock',()=>{
- assert.match(sql,/CREATE FUNCTION public\.commercial_save_catalog_product_atomic/);
- assert.match(sql,/receipt:=commercial_private\.reserve_product_creation/);
- assert.match(sql,/commercial_private\.commit_product_usage/);
- assert.match(sql,/commercial_product_reservation_once/);
- assert.match(sql,/COMMERCIAL_PRODUCT_OPERATION_CONFLICT/);
+test('only Felipe can orchestrate the product save; Adão provides atomic quota primitives',()=>{
+ assert.match(sql,/CREATE FUNCTION commercial_private\.commit_product_usage\(/);
+ assert.match(sql,/COMMERCIAL_PRODUCT_COUNTER_OUT_OF_SYNC/);
+ assert.match(sql,/COMMERCIAL_PRODUCT_MISSING/);
+ assert.match(sql,/COMMERCIAL_USAGE_REVERSED/);
+ assert.match(sql,/REVOKE EXECUTE ON FUNCTION public\.commercial_reserve_product_creation/);
+ assert.doesNotMatch(sql,/CREATE FUNCTION public\.commercial_save_catalog_product_atomic\(/);
+ assert.doesNotMatch(sql,/PERFORM public\.save_catalog_product_cost\(/);
  assert.doesNotMatch(sql,/UPDATE\s+public\.variants\s+SET\s+stock/i);
 });
-test('merchant saves through one RPC without separate reservation/commit',async()=>{
- const calls=[];
- const db={async rpc(name,args){calls.push({name,args});return {data:{productId:product,created:true,reused:false},error:null}}};
- const a=new CommercialAtomicProductAdapter(db);
- const result=await a.save({storeId:shop,actorId:actor,productId:product,categoryId:null,name:'T',
- description:'',priceCents:100,photos:[],options:[],sku:null,barcode:null,promotionalCents:null,
- costCents:null,operationId:operation,create:true});
- assert.equal(calls.length,1);
- assert.equal(calls[0].name,'commercial_save_catalog_product_atomic');
- assert.equal(calls[0].args.p_operation,operation);
- assert.equal(result.created,true);
+test('obsolete alternate TypeScript product adapter is absent',()=>{
+ const adapter=readFileSync(new URL('../src/features/commercial-core/persistence.server.ts',import.meta.url),'utf8');
+ assert.doesNotMatch(adapter,/class CommercialAtomicProductAdapter\b/);
+ assert.doesNotMatch(adapter,/commercial_save_catalog_product_atomic/);
 });
 test('status read cannot create duplicate payment',async()=>{
  let recovered=0,created=0;
