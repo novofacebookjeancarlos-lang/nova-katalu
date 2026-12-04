@@ -5,19 +5,6 @@
  */
 import type {CommercialFinancePort,CommercialIntent,TrustedCommercialContext,VerifiedPaymentEvidence} from './contracts.ts';
 import {assertTrustedContext,assertUuid,sameProvider} from './offers.ts';
-import type {CommercialDbClient} from './persistence.server.ts';
-
-export type RobertoFinancialFact = Readonly<{
- terms:Readonly<{storeId:string;accountId:string;environment:'sandbox'|'production';contractId:string;
- offerId:string;quoteId:string;priceVersion:string;operationId:string;idempotencyKey:string;
- externalReference:string;price:{cents:number;currency:'BRL'};cadence:'monthly'|'annual'|'one_off';
- method:'pix_monthly'|'recurring_card'|'automatic_pix'|'pix_one_off'}>;
- chargeId:string;observationId:string;observedAt:string;
- state:string;original:{cents:number;currency:'BRL'};
- confirmed:{cents:number;currency:'BRL'}|null;returned:{cents:number;currency:'BRL'}|null;
- coverage:{start:string;endExclusive:string}|null;
- source:'verified_provider_read';reconciliation:'applied'|'review';
-}>;
 
 export interface RobertoCommercialGateway {
  /** Only Roberto may implement this through an existing verified provider reservation. */
@@ -50,24 +37,4 @@ export function createRobertoFinancePort(gateway:RobertoCommercialGateway):Comme
    return items;
   }
  };
-}
-
-/** A post-settlement, server-only materialization of VERIFIED Roberto evidence.
- * It cannot declare a charge paid: the SQL joins billing_private observations/jobs,
- * public.billing_charges and explicit contract-account proof. No source = no write.
- */
-export class CommercialRobertoProjectionAdapter {
- private readonly db:CommercialDbClient;
- constructor(db:CommercialDbClient){this.db=db;}
- async project(fact:RobertoFinancialFact,sourceJobId:number):Promise<'projected'|'review'>{
-  if(fact.source!=='verified_provider_read'||!fact.terms.contractId||!fact.chargeId||
-     !Number.isSafeInteger(sourceJobId)||sourceJobId<1)throw Error('ROBERTO_FACT_INVALID');
-  if(fact.reconciliation!=='applied'||!fact.coverage)return 'review';
-  const result=await this.db.rpc<boolean>('commercial_project_verified_charge',{
-   p_job:sourceJobId,p_start:fact.coverage.start,p_end:fact.coverage.endExclusive,
-   p_store:fact.terms.storeId,p_contract:fact.terms.contractId,
-   p_environment:fact.terms.environment,p_account:fact.terms.accountId,p_charge:fact.chargeId});
-  if(result.error||result.data!==true)throw Error('COMMERCIAL_PROJECTION_RECONCILE');
-  return 'projected';
- }
 }

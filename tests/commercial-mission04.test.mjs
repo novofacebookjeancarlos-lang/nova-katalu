@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CommercialPostgresReadAdapter,CommercialPostgresWriteAdapter,CommercialPostgresUsageAdapter,
- createRobertoFinancePort,CommercialRobertoProjectionAdapter,issueCommercialQuote,
+ createRobertoFinancePort,issueCommercialQuote,
  compareLiveCommercialAuthority,merchantCommercialCard,moneyBRL} from '../src/features/commercial-core/index.ts';
 const shop='11111111-1111-4111-8111-111111111111',actor='22222222-2222-4222-8222-222222222222';
 const offerId='33333333-3333-4333-8333-333333333333',quoteId='44444444-4444-4444-8444-444444444444';
@@ -82,18 +82,13 @@ test('lost provider response retries only recovery before returning status',asyn
   async prepare(){prepare++;throw Error('timeout');},async evidence(){return []}});
  assert.equal((await f.prepareIntent(intent)).state,'reconciling');assert.equal(prepare,1);assert.equal(recover,2);
 });
-test('financial fact projection cannot invent paid state or bypass evidence job',async()=>{
- let args;const d={async rpc(name,p){args=[name,p];return {data:true,error:null}}};
- const bridge=new CommercialRobertoProjectionAdapter(d);
- const fact={terms:{contractId,storeId:shop,accountId:provider.accountId,environment:provider.environment},
-  source:'verified_provider_read',chargeId:'pay_a',reconciliation:'applied',coverage:{start:'2026-12-04',endExclusive:'2027-01-04'}};
- assert.equal(await bridge.project(fact,72),'projected');assert.equal(args[1].p_job,72);
- assert.ok(!('p_financial_state' in args[1]));
- assert.equal(await bridge.project({...fact,reconciliation:'review'},73),'review');
-});
-test('finance projection rejects non-server facts and missing source',async()=>{
- const bridge=new CommercialRobertoProjectionAdapter({async rpc(){throw Error('MUST_NOT_CALL')}});
- await assert.rejects(()=>bridge.project({source:'client',chargeId:'pay'},1),/ROBERTO_FACT_INVALID/);
+test('finance gateway has no commercial projection or duplicate financial write',async()=>{
+ let calls=0;const finance=createRobertoFinancePort({
+  async recover(){return null;},async prepare(request){calls++;return {operationId:request.operationId,state:'pending'};},
+  async evidence(){return [];}});
+ const r=await finance.prepareIntent(intent);
+ assert.equal(r.state,'pending');assert.equal(calls,1);
+ assert.equal('CommercialRobertoProjectionAdapter' in await import('../src/features/commercial-core/index.ts'),false);
 });
 test('shadow runs actual legacy RPC set but cannot change entitlements',async()=>{
  const calls=[];const db={async rpc(name){calls.push(name);return {data:name==='merchant_plan_limits'?{maxProducts:50,maxPhotos:5,productCount:1}:

@@ -1,6 +1,6 @@
 import type {AccessDecision,AccessGrant,CommercialAction,ContractSnapshot,CoveragePeriod,PendingCommercialOperation,ProviderScope,ResourceQuota,ResourceUsage} from './contracts.ts';
 import {assertDay,assertProviderScope,assertServiceCode,sameProvider} from './offers.ts';
-import {activeVerifiedPeriods,dayAfter,validateCoverage,type FinancialObservation} from './coverage.ts';
+import {activeVerifiedPeriods,dayAfter,validateCoverage,effectiveFinancialObservations,type FinancialObservation} from './coverage.ts';
 
 export type AccessRequest=Readonly<{
   storeId:string;serviceCode:string;today:string;provider:ProviderScope;
@@ -90,7 +90,9 @@ export function evaluateAccess(req:AccessRequest):AccessDecision {
   }
   if(source==='none'){
     const admin=contracts.some(c=>c.administrativeSuspended);
-    const review=contracts.some(c=>c.financialState==='disputed'||c.financialState==='chargeback');
+    const newest=effectiveFinancialObservations(req.financialObservations??[],req.storeId,req.provider);
+    const review=contracts.some(c=>c.financialState==='disputed'||c.financialState==='chargeback') ||
+      [...newest.values()].some(o=>contracts.some(c=>c.id===o.contractId)&&o.disposition==='review');
     return denial(req,admin?'suspended':review?'under_review':pending==='payment_pending'?'pending_payment':
       pending==='reconciling'?'in_reconciliation':contracts.length?'expired':'not_contracted',pending);
   }

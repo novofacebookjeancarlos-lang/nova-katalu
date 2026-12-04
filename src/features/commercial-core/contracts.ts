@@ -1,4 +1,6 @@
 /** Commercial domain only: no provider SDK, browser, database or framework imports. */
+import type {FinancialObservation} from './coverage.ts';
+
 export type IsoDay = string;
 export type ServiceCode = string;
 export type MoneyCents = number;
@@ -98,6 +100,8 @@ export type AcceptedOperation = Readonly<{
   operationId: string; idempotencyKey: string; storeId: string; actorId: string;
   provider: ProviderScope; requestFingerprint: string;
   intent: CommercialIntent; state: 'reserved' | 'pending' | 'reconciling' | 'confirmed' | 'failed';
+  /** True when the same quote was already accepted, even with another operation key. */
+  reused?: boolean;
 }>;
 
 /** Every adapter MUST scope reads by both tenant and provider environment/account. */
@@ -108,7 +112,7 @@ export interface CommercialReadPort {
   loadGrants(storeId: string, provider: ProviderScope): Promise<readonly AccessGrant[]>;
   loadUsage(storeId: string, provider: ProviderScope): Promise<readonly ResourceUsage[]>;
   loadCoverage(storeId: string, provider: ProviderScope): Promise<readonly CoveragePeriod[]>;
-  loadFinancialObservations?(storeId: string, provider: ProviderScope): Promise<readonly import('./coverage.ts').FinancialObservation[]>;
+  loadFinancialObservations?(storeId: string, provider: ProviderScope): Promise<readonly FinancialObservation[]>;
   verifyLegacyPaidUntil?(storeId: string, contractId: string, provider: ProviderScope): Promise<boolean>;
 }
 /** Transactions, uniqueness, lock and recovery belong to persistent adapters. */
@@ -118,13 +122,11 @@ export interface CommercialWritePort {
   createQuoteAtomic?(context: TrustedCommercialContext, offerId: string, quantity: number, expiresOn: IsoDay): Promise<CommercialQuote>;
   /** No state advance without verified finance evidence and locked SQL record. */
   transitionOperationAtomic?(context: TrustedCommercialContext, operationId: string, expected: AcceptedOperation["state"], next: AcceptedOperation["state"], evidenceId: string | null): Promise<AcceptedOperation>;
-  /** ONE DB transaction: unique (environment, account, store, idempotencyKey),
-   * plus one live recurring contract per (environment, account, store, service).
-   * Return existing for equal fingerprint; throw IDEMPOTENCY_CONFLICT otherwise. */
-  reserveAcceptedOperation(context: TrustedCommercialContext, intent: CommercialIntent, fingerprint: string): Promise<AcceptedOperation>;
   /** Serializes by quote regardless of operation key. Revalidates auth, quote, published offer,
    * clock/expiry, environment/account and existing contract WITHIN the same SQL transaction. */
   acceptQuoteAtomic(context: TrustedCommercialContext, input: QuoteAcceptance, at: string): Promise<AcceptedOperation>;
+  bindVerifiedContract?(context: TrustedCommercialContext, contractId: string, sourceJobId: number): Promise<void>;
+
 }
 /** Roberto's boundary: this module never calls Asaas or writes financial evidence. */
 export interface CommercialFinancePort {

@@ -46,7 +46,7 @@ $$;
 CREATE FUNCTION commercial_private.issue_quote(p_store uuid,p_actor uuid,p_environment text,p_account text,
  p_offer uuid,p_quantity integer,p_expires_on date) RETURNS uuid
 LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE o commercial_private.offers%ROWTYPE; quote_id uuid;
+DECLARE selected_offer commercial_private.offers%ROWTYPE; quote_id uuid;
 BEGIN
  IF p_quantity IS NULL OR p_quantity<1 OR p_quantity>10000 OR p_expires_on IS NULL
   OR p_expires_on < (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
@@ -56,19 +56,19 @@ BEGIN
   OR NOT public.commercial_verify_account(p_environment,p_account)
  THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_UNAVAILABLE';END IF;
  -- Lock policy to serialize with price-version activation and sales pause.
- SELECT o.* INTO o FROM commercial_private.offers o JOIN commercial_private.offer_availability a
-  ON a.current_offer_id=o.id AND a.service_code=o.service_code
- WHERE o.id=p_offer AND a.sales_enabled AND a.feature_enabled FOR SHARE OF a;
- IF NOT FOUND OR p_quantity NOT BETWEEN o.min_quantity AND o.max_quantity OR
- (o.cycle='MONTHLY' AND p_quantity<>1) THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_UNAVAILABLE';END IF;
+ SELECT offer_row.* INTO selected_offer FROM commercial_private.offers AS offer_row JOIN commercial_private.offer_availability a
+  ON a.current_offer_id=offer_row.id AND a.service_code=offer_row.service_code
+ WHERE offer_row.id=p_offer AND a.sales_enabled AND a.feature_enabled FOR SHARE OF a;
+ IF NOT FOUND OR p_quantity NOT BETWEEN selected_offer.min_quantity AND selected_offer.max_quantity OR
+ (selected_offer.cycle='MONTHLY' AND p_quantity<>1) THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_UNAVAILABLE';END IF;
  INSERT INTO commercial_private.quotes(store_id,actor_id,offer_id,service_code,price_version,
   environment,account_id,currency,cycle,quantity,unit_cents,total_cents,limits,issued_on,expires_on)
- VALUES(p_store,p_actor,o.id,o.service_code,o.price_version,p_environment,p_account,
-  o.currency,o.cycle,p_quantity,o.unit_cents,o.unit_cents::bigint*p_quantity,o.limits,
+ VALUES(p_store,p_actor,selected_offer.id,selected_offer.service_code,selected_offer.price_version,p_environment,p_account,
+  selected_offer.currency,selected_offer.cycle,p_quantity,selected_offer.unit_cents,selected_offer.unit_cents::bigint*p_quantity,selected_offer.limits,
   (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date,p_expires_on)
  RETURNING id INTO quote_id;
  INSERT INTO commercial_private.audit(store_id,event_type,details)
- VALUES(p_store,'quote_issued',jsonb_build_object('quoteId',quote_id,'offerId',o.id));
+ VALUES(p_store,'quote_issued',jsonb_build_object('quoteId',quote_id,'offerId',selected_offer.id));
  RETURN quote_id;
 END $$;
 CREATE FUNCTION public.commercial_create_quote(p_store uuid,p_actor uuid,p_environment text,p_account text,
@@ -118,32 +118,97 @@ GRANT SELECT,INSERT ON commercial_private.contract_bindings TO service_role;
 REVOKE ALL ON FUNCTION commercial_private.bind_verified_contract(uuid,bigint) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION commercial_private.bind_verified_contract(uuid,bigint) TO service_role;
 
--- Source of truth remains billing_private.observations and public.billing_charges;
--- commercial observations are an append-only, provable *projection* with source_job_id.
+-- billing_private.observations is the sole financial authority.
+-- Roberto's trigger is the ONLY writer of coverage and the commercial projection;
+-- Adão reads and verifies that existing, source-linked projection.
+-- Verified source-only account binding; no invoice or finance status write.
+CREATE FUNCTION public.commercial_bind_verified_contract(
+ p_contract uuid,p_job bigint,p_store uuid,p_environment text,p_account text)
+RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM billing_private.observations f
+  JOIN billing_private.jobs j ON j.id=f.job_id
+  JOIN public.subscriptions s ON s.id=f.contract_id AND s.store_id=p_store
+    AND s.provider_environment=j.environment
+  JOIN public.billing_charges c ON c.entitlement_id=s.id AND c.store_id=s.store_id
+   AND c.provider_payment_id=f.payment_id
+  WHERE f.job_id=p_job AND f.contract_id=p_contract AND f.result='applied'
+   AND j.environment=p_environment AND j.account_id::text=p_account)
+ THEN RAISE EXCEPTION 'COMMERCIAL_BIND_SOURCE_DENIED';END IF;
+ RETURN commercial_private.bind_verified_contract(p_contract,p_job);
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_bind_verified_contract(uuid,bigint,uuid,text,text)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_bind_verified_contract(uuid,bigint,uuid,text,text)
+ TO service_role;
+
+CREATE FUNCTION commercial_private.current_financial_evidence(
+ p_store uuid,p_environment text,p_account text)
+RETURNS TABLE(contract_id uuid,charge_id text,source_job_id bigint,revision bigint,observed_at timestamptz,
+ financial_state text,disposition text,gross_cents integer,refunded_cents integer)
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT latest.contract_id,latest.charge_id,latest.job_id,latest.observation_sequence,latest.observed_at,
+ CASE WHEN latest.provider_status IN ('CONFIRMED','RECEIVED') THEN 'confirmed'
+      WHEN latest.provider_status='PARTIALLY_REFUNDED' THEN 'partially_refunded'
+      WHEN latest.provider_status='REFUNDED' THEN 'refunded'
+      WHEN latest.provider_status IN ('CHARGEBACK_DISPUTE','CHARGEBACK_REQUESTED','AWAITING_CHARGEBACK_REVERSAL') THEN 'disputed'
+      ELSE 'pending' END,
+ CASE WHEN latest.result='applied' AND latest.charge_status='paid'
+       AND latest.provider_status IN ('CONFIRMED','RECEIVED') AND coalesce(latest.refund_done_cents,0)=0 THEN 'retain'
+      WHEN latest.result='applied' AND latest.provider_status='REFUNDED'
+       AND latest.refund_done_cents=latest.amount_cents THEN 'revoke'
+      ELSE 'review' END,
+ latest.amount_cents,coalesce(latest.refund_done_cents,0)
+ FROM (
+  SELECT DISTINCT ON (s.id,ch.provider_payment_id)
+   s.id AS contract_id,ch.provider_payment_id AS charge_id,f.job_id,f.observation_sequence,f.observed_at,
+   f.provider_status,f.result,f.amount_cents,f.refund_done_cents,ch.status AS charge_status
+  FROM public.subscriptions s
+  JOIN commercial_private.contract_bindings b ON b.contract_id=s.id AND b.store_id=s.store_id
+   AND b.environment=p_environment AND b.account_id::text=p_account
+  JOIN public.billing_charges ch ON ch.entitlement_id=s.id AND ch.store_id=s.store_id
+  JOIN billing_private.observations f ON f.contract_id=s.id AND f.payment_id=ch.provider_payment_id
+  JOIN billing_private.jobs j ON j.id=f.job_id AND j.environment=b.environment AND j.account_id=b.account_id
+  WHERE s.store_id=p_store AND s.provider_environment=p_environment
+  ORDER BY s.id,ch.provider_payment_id,f.observation_sequence DESC
+ ) latest
+$$;
+REVOKE ALL ON FUNCTION commercial_private.current_financial_evidence(uuid,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION commercial_private.current_financial_evidence(uuid,text,text) TO service_role;
+
+-- One source-linked projection, written by Roberto only. Identity is generated from
+-- his verified job token, never supplied by a second service or the browser.
 ALTER TABLE commercial_private.financial_observations
- ADD COLUMN source_job_id bigint NOT NULL REFERENCES billing_private.observations(job_id),
- ADD CONSTRAINT commercial_financial_source_unique UNIQUE(source_job_id);
-CREATE FUNCTION commercial_private.validate_financial_projection() RETURNS trigger
+ ADD COLUMN source_job_id bigint GENERATED ALWAYS AS
+   (CASE WHEN evidence_id ~ '^roberto-observation:[1-9][0-9]*$'
+     THEN substring(evidence_id FROM 21)::bigint ELSE NULL END) STORED,
+ ADD CONSTRAINT commercial_projection_source_job_required CHECK(source_job_id IS NOT NULL),
+ ADD CONSTRAINT commercial_projection_source_job_fk FOREIGN KEY(source_job_id)
+  REFERENCES billing_private.observations(job_id),
+ ADD CONSTRAINT commercial_projection_source_job_unique UNIQUE(source_job_id);
+-- No direct financial mutation: this guard proves that Roberto inserted the
+-- projection for the corresponding authoritative source observation.
+CREATE FUNCTION commercial_private.check_projection_source() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM billing_private.observations f
- JOIN billing_private.jobs j ON j.id=f.job_id
- JOIN commercial_private.coverage c ON c.id=NEW.coverage_id
- JOIN commercial_private.contract_bindings b ON b.contract_id=c.contract_id
- WHERE f.job_id=NEW.source_job_id AND f.result='applied'
- AND f.contract_id=c.contract_id AND f.payment_id=c.charge_id
- AND j.environment=c.environment AND j.account_id::text=c.account_id
- AND b.environment=c.environment AND b.account_id::text=c.account_id
- AND f.amount_cents=NEW.gross_cents AND f.observed_at=NEW.observed_at
- AND NEW.provider_revision=NEW.source_job_id)
- THEN RAISE EXCEPTION 'COMMERCIAL_FINANCE_EVIDENCE_UNVERIFIED';END IF;
+  JOIN billing_private.jobs j ON j.id=f.job_id
+  JOIN commercial_private.coverage c ON c.id=NEW.coverage_id
+  WHERE f.job_id=NEW.source_job_id AND f.contract_id=c.contract_id AND f.payment_id=c.charge_id
+   AND j.environment=c.environment AND j.account_id::text=c.account_id
+   AND f.observation_sequence=NEW.provider_revision
+   AND f.observed_at=NEW.observed_at AND f.amount_cents=NEW.gross_cents
+   AND coalesce(f.refund_done_cents,0)=NEW.refunded_cents)
+ THEN RAISE EXCEPTION 'COMMERCIAL_PROJECTION_SOURCE_INVALID';END IF;
  RETURN NEW;
 END $$;
-CREATE TRIGGER commercial_financial_projection_guard BEFORE INSERT
- ON commercial_private.financial_observations FOR EACH ROW
- EXECUTE FUNCTION commercial_private.validate_financial_projection();
--- The source job ID supplies a monotone, immutable projection ordering by source.
--- Event body alone never changes state; Roberto re-reads the payment and adjudicates.
+CREATE TRIGGER commercial_projection_source_guard
+ BEFORE INSERT ON commercial_private.financial_observations
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.check_projection_source();
+REVOKE ALL ON FUNCTION commercial_private.check_projection_source() FROM PUBLIC,anon,authenticated,service_role;
+-- The source is auditable; no write grants for service_role on projection/coverage.
+REVOKE INSERT,UPDATE,DELETE ON commercial_private.coverage,
+ commercial_private.financial_observations FROM service_role;
 
 -- Revalidate current terms for each contract using the existing term authorities.
 CREATE FUNCTION public.commercial_read_contracts(p_store uuid,p_environment text,p_account text)
@@ -151,9 +216,9 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT coalesce(jsonb_agg(jsonb_build_object(
  'id',s.id,'storeId',s.store_id,'serviceCode',s.kind,
  'provider',jsonb_build_object('environment',s.provider_environment,'accountId',b.account_id),
- 'status',s.status,'financialState',coalesce((SELECT f.state
- FROM commercial_private.coverage cov JOIN commercial_private.financial_observations f ON f.coverage_id=cov.id
- WHERE cov.contract_id=s.id ORDER BY f.provider_revision DESC LIMIT 1),'pending'),
+ 'status',s.status,'financialState',coalesce((SELECT f.financial_state
+ FROM commercial_private.current_financial_evidence(p_store,p_environment,p_account) f
+ WHERE f.contract_id=s.id ORDER BY f.revision DESC LIMIT 1),'pending'),
  'cycle',s.cycle,'contractedCents',s.monthly_cents,'priceVersion',coalesce(t.price_table_version,'legacy-unverified'),
  'providerId',s.provider_id,'paidUntil',s.paid_until,
  'cancellationRequestedAt',s.cancellation_requested_at,'renewalDisabledAt',s.cancellation_requested_at,
@@ -318,6 +383,51 @@ GRANT EXECUTE ON FUNCTION commercial_private.release_usage(uuid,uuid,uuid) TO se
 GRANT EXECUTE ON FUNCTION public.commercial_commit_product_usage(uuid,uuid,uuid,uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.commercial_release_usage(uuid,uuid,uuid) TO service_role;
 
+-- Coordinated Felipe seam. ONE invocation/transaction performs the existing save
+-- and commercial reservation confirmation. Never call commit via a second HTTP RPC.
+-- This wrapper is intentionally behind a new route choice, not auto-enabled.
+-- The merchant JWT is REQUIRED because save_catalog_product_cost -> save_catalog_product
+-- calls public.owns_store(shop) using auth.uid(). SECURITY DEFINER does NOT spoof a JWT.
+CREATE FUNCTION public.commercial_save_catalog_product_cost(
+ p_store uuid,p_actor uuid,p_product uuid,p_category uuid,p_name text,p_description text,
+ p_price integer,p_photos text[],p_options jsonb,p_sku text,p_barcode text,
+ p_promotional integer,p_cost integer,p_reservation uuid,p_operation uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE product_preexists boolean; reserve_row commercial_private.usage_reservations%ROWTYPE;
+BEGIN
+ IF (SELECT auth.uid()) IS NULL OR (SELECT auth.uid())<>p_actor OR NOT public.owns_store(p_store)
+ THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_ACTOR_DENIED'; END IF;
+ -- Same store lock as reservation serializes check/creation against concurrent claims.
+ PERFORM 1 FROM public.stores WHERE id=p_store AND owner_id=p_actor AND suspended_at IS NULL FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_STORE_SUSPENDED'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_product::text,0));
+ SELECT EXISTS(SELECT 1 FROM public.products WHERE id=p_product AND store_id=p_store)
+ INTO product_preexists;
+ IF NOT product_preexists THEN
+  SELECT * INTO reserve_row FROM commercial_private.usage_reservations
+   WHERE id=p_reservation AND operation_id=p_operation AND store_id=p_store
+    AND resource='products' AND quantity=1 AND state='reserved' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_RESERVATION_REQUIRED'; END IF;
+  -- Revalidate current entitlement, account, coverage and consumed meter inside
+  -- this transaction; old snapshots from a previous HTTP call do not authorize.
+  IF NOT public.store_access_allowed(p_store) OR
+    reserve_row.environment<>(SELECT environment FROM public.platform_billing_environment WHERE singleton)
+    OR NOT public.commercial_verify_account(reserve_row.environment,reserve_row.account_id)
+  THEN RAISE EXCEPTION 'COMMERCIAL_PRODUCT_ENTITLEMENT_EXPIRED'; END IF;
+ END IF;
+ PERFORM public.save_catalog_product_cost(p_store,p_product,p_category,p_name,p_description,
+   p_price,p_photos,p_options,p_sku,p_barcode,p_promotional,p_cost);
+ IF NOT product_preexists THEN
+  PERFORM commercial_private.commit_product_usage(p_reservation,p_operation,p_product,p_actor);
+ END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_save_catalog_product_cost(
+ uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)
+ FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.commercial_save_catalog_product_cost(
+ uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)
+ TO authenticated;
+
 -- Commercial operation transition demands previously verified source evidence for confirmation.
 CREATE FUNCTION public.commercial_transition_operation(p_store uuid,p_actor uuid,p_environment text,p_account text,
  p_operation uuid,p_expected text,p_next text,p_evidence text) RETURNS boolean
@@ -348,94 +458,52 @@ REVOKE ALL ON FUNCTION public.commercial_transition_operation(uuid,uuid,text,tex
 GRANT EXECUTE ON FUNCTION public.commercial_transition_operation(uuid,uuid,text,text,uuid,text,text,text) TO service_role;
 
 
--- Project only evidence already committed atomically by Roberto. The input is a
--- SOURCE JOB ID, not a client-supplied financial status. Coverage dates must be
--- verified against the existing billing_charges due_on (MONTHLY, last-day policy
--- for successive cycles to be jointly reviewed). Unknown/review evidence stays inert.
-CREATE FUNCTION commercial_private.project_verified_charge(p_job bigint,p_start date,p_end date)
-RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-DECLARE e record; cov uuid; disposition text; state text;
-BEGIN
- SELECT f.*,j.environment,j.account_id,s.store_id,s.cycle,s.provider_environment,
-  c.status AS charge_status,c.due_on INTO e
- FROM billing_private.observations f JOIN billing_private.jobs j ON j.id=f.job_id
- JOIN public.subscriptions s ON s.id=f.contract_id AND s.provider_environment=j.environment
- JOIN public.billing_charges c ON c.entitlement_id=s.id AND c.provider_payment_id=f.payment_id
-  AND c.store_id=s.store_id
- JOIN commercial_private.contract_bindings b ON b.contract_id=s.id AND b.store_id=s.store_id
-  AND b.environment=j.environment AND b.account_id=j.account_id
- WHERE f.job_id=p_job AND f.result='applied' FOR UPDATE OF c;
- IF NOT FOUND OR p_start IS NULL OR p_end IS NULL OR p_start>=p_end
-  OR e.cycle<>'MONTHLY' OR p_start<>e.due_on OR p_end>e.due_on+interval '2 months'
- THEN RAISE EXCEPTION 'COMMERCIAL_COVERAGE_EVIDENCE_INVALID';END IF;
- state:=CASE e.provider_status WHEN 'RECEIVED' THEN 'confirmed' WHEN 'CONFIRMED' THEN 'confirmed'
-  WHEN 'PARTIALLY_REFUNDED' THEN 'partially_refunded' WHEN 'REFUNDED' THEN 'refunded'
-  WHEN 'CHARGEBACK_DISPUTE' THEN 'disputed' WHEN 'CHARGEBACK_REQUESTED' THEN 'disputed'
-  WHEN 'AWAITING_CHARGEBACK_REVERSAL' THEN 'disputed' ELSE 'pending' END;
- disposition:=CASE WHEN e.charge_status='paid' AND e.provider_status IN ('RECEIVED','CONFIRMED')
-    AND coalesce(e.refund_done_cents,0)=0 THEN 'retain'
-   WHEN e.provider_status='REFUNDED' AND e.refund_done_cents=e.amount_cents THEN 'revoke'
-   ELSE 'review' END;
- INSERT INTO commercial_private.coverage(store_id,contract_id,environment,account_id,charge_id,start_on,end_exclusive)
- VALUES(e.store_id,e.contract_id,e.environment,e.account_id::text,e.payment_id,p_start,p_end)
- ON CONFLICT(contract_id,charge_id) DO NOTHING RETURNING id INTO cov;
- IF cov IS NULL THEN
-  SELECT id INTO cov FROM commercial_private.coverage WHERE contract_id=e.contract_id AND charge_id=e.payment_id
-  AND store_id=e.store_id AND environment=e.environment AND account_id=e.account_id::text
-  AND start_on=p_start AND end_exclusive=p_end;
- END IF;
- IF cov IS NULL THEN RAISE EXCEPTION 'COMMERCIAL_COVERAGE_PERIOD_CONFLICT';END IF;
- INSERT INTO commercial_private.financial_observations(
-  coverage_id,source_job_id,provider_revision,state,disposition,gross_cents,refunded_cents,evidence_id,observed_at)
- VALUES(cov,p_job,p_job,state,disposition,e.amount_cents,coalesce(e.refund_done_cents,0),
-  p_job::text,e.observed_at) ON CONFLICT(source_job_id) DO NOTHING;
- RETURN true;
-END $$;
-CREATE FUNCTION public.commercial_project_verified_charge(p_job bigint,p_start date,p_end date,
- p_store uuid,p_contract uuid,p_environment text,p_account text,p_charge text)
-RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
-BEGIN
- IF NOT EXISTS(SELECT 1 FROM billing_private.observations f JOIN billing_private.jobs j ON j.id=f.job_id
- JOIN public.subscriptions s ON s.id=f.contract_id AND s.provider_environment=j.environment
- WHERE f.job_id=p_job AND f.contract_id=p_contract AND s.store_id=p_store
- AND f.payment_id=p_charge AND j.environment=p_environment AND j.account_id::text=p_account)
- THEN RAISE EXCEPTION 'COMMERCIAL_PROJECTION_SCOPE_DENIED';END IF;
- RETURN commercial_private.project_verified_charge(p_job,p_start,p_end);
-END $$;
-REVOKE ALL ON FUNCTION public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text) TO service_role;
-REVOKE ALL ON FUNCTION commercial_private.project_verified_charge(bigint,date,date) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION commercial_private.project_verified_charge(bigint,date,date) TO service_role;
+-- All finance facts below are read DIRECTLY from Roberto's authoritative ledger.
+-- The most recent observation (including review/dispute) overrides old settled
+-- evidence. No copying financial status to a parallel commercial table.
+-- Roberto is the only publisher of commercial_private.coverage and
+-- commercial_private.financial_observations. This SQL ONLY checks the source.
+CREATE FUNCTION public.commercial_verify_projected_charge(p_job bigint,p_store uuid,p_contract uuid,
+ p_environment text,p_account text,p_charge text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT EXISTS(SELECT 1 FROM billing_private.observations f
+  JOIN billing_private.jobs j ON j.id=f.job_id
+  JOIN commercial_private.financial_observations o ON o.source_job_id=f.job_id
+   AND o.provider_revision=f.observation_sequence
+  JOIN commercial_private.coverage c ON c.id=o.coverage_id
+  JOIN commercial_private.contract_bindings b ON b.contract_id=c.contract_id AND b.store_id=c.store_id
+  WHERE f.job_id=p_job AND f.contract_id=p_contract AND f.payment_id=p_charge
+  AND c.store_id=p_store AND c.contract_id=p_contract AND c.charge_id=p_charge
+  AND c.environment=p_environment AND c.account_id=p_account
+  AND b.environment=p_environment AND b.account_id::text=p_account
+  AND j.environment=p_environment AND j.account_id::text=p_account)
+$$;
+REVOKE ALL ON FUNCTION public.commercial_verify_projected_charge(bigint,uuid,uuid,text,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_verify_projected_charge(bigint,uuid,uuid,text,text,text) TO service_role;
 
--- Expose ONLY evidence-backed intervals. Anything pending/unbound is omitted;
--- the old access RPCs remain authoritative until the coordinated cutover.
+-- Read-only status resolution. Review and pending states are returned, NOT discarded.
 CREATE OR REPLACE FUNCTION public.commercial_read_coverage(p_store uuid,p_environment text,p_account text)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT coalesce(jsonb_agg(jsonb_build_object(
   'storeId',c.store_id,'contractId',c.contract_id,'provider',
-   jsonb_build_object('environment',c.environment,'accountId',c.account_id),
+  jsonb_build_object('environment',c.environment,'accountId',c.account_id),
   'chargeId',c.charge_id,'startOn',c.start_on,'endExclusive',c.end_exclusive,
-  'financialState',f.state,'disposition',f.disposition,'evidenceVerified',true)), '[]'::jsonb)
+  'financialState',coalesce(f.financial_state,'pending'),
+  'disposition',coalesce(f.disposition,'review'),
+  'evidenceVerified',f.source_job_id IS NOT NULL)), '[]'::jsonb)
  FROM commercial_private.coverage c
- JOIN LATERAL (SELECT state,disposition,source_job_id FROM commercial_private.financial_observations x
-  WHERE x.coverage_id=c.id ORDER BY provider_revision DESC LIMIT 1) f ON true
- JOIN billing_private.observations source ON source.job_id=f.source_job_id AND source.result='applied'
+ LEFT JOIN commercial_private.current_financial_evidence(p_store,p_environment,p_account) f
+  ON f.contract_id=c.contract_id AND f.charge_id=c.charge_id
  WHERE c.store_id=p_store AND c.environment=p_environment AND c.account_id=p_account
 $$;
 CREATE OR REPLACE FUNCTION public.commercial_read_observations(p_store uuid,p_environment text,p_account text)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT coalesce(jsonb_agg(jsonb_build_object(
-  'observationId',f.id,'chargeId',c.charge_id,'contractId',c.contract_id,'storeId',c.store_id,
-  'provider',jsonb_build_object('environment',c.environment,'accountId',c.account_id),
-  'revision',f.provider_revision,'observedAt',f.observed_at,'financialState',f.state,
-  'disposition',f.disposition,'evidenceVerified',source.result='applied',
-  'grossCents',f.gross_cents,'refundedCents',f.refunded_cents,'compensatesObservationId',f.compensates_id)), '[]'::jsonb)
- FROM commercial_private.financial_observations f
- JOIN commercial_private.coverage c ON c.id=f.coverage_id
- JOIN billing_private.observations source ON source.job_id=f.source_job_id AND source.result='applied'
- JOIN commercial_private.contract_bindings b ON b.contract_id=c.contract_id
-  AND b.environment=c.environment AND b.account_id::text=c.account_id
- WHERE c.store_id=p_store AND c.environment=p_environment AND c.account_id=p_account
+  'observationId',f.source_job_id::text,'chargeId',f.charge_id,'contractId',f.contract_id,
+  'storeId',p_store,'provider',jsonb_build_object('environment',p_environment,'accountId',p_account),
+  'revision',f.revision,'sourceJobId',f.source_job_id,'observedAt',f.observed_at,
+  'financialState',f.financial_state,'disposition',f.disposition,
+  'evidenceVerified',true,'grossCents',f.gross_cents,'refundedCents',f.refunded_cents)), '[]'::jsonb)
+ FROM commercial_private.current_financial_evidence(p_store,p_environment,p_account) f
 $$;
-
 COMMIT;

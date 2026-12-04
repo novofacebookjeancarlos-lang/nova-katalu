@@ -263,9 +263,14 @@ function harness({offer=baseOffer,stored=quote(),contracts=[],coverage=[],grants
  };
  const write={
    async findAcceptedByIdempotency(ctx,id){return accepted.get(key(ctx,id))??null;},
-   async reserveAcceptedOperation(ctx,intent,fingerprint){
-     const k=key(ctx,intent.idempotencyKey);const prior=accepted.get(k);
-     if(prior){if(prior.requestFingerprint!==fingerprint)throw Error('IDEMPOTENCY_CONFLICT');return prior;}
+   async acceptQuoteAtomic(ctx,input,at){
+     const fingerprint=acceptanceFingerprint(ctx,input),k=key(ctx,input.quoteId);
+     const prior=accepted.get(k);
+     if(prior){if(prior.requestFingerprint!==fingerprint)throw Error('IDEMPOTENCY_CONFLICT');return {...prior,reused:true};}
+     const current=await read.loadQuoteById(ctx,input.quoteId);
+     if(!current||current.integrityVerified!==true)throw Error('QUOTE_NOT_FOUND_OR_UNVERIFIED');
+     const chosen=acceptQuote(current.quote,snapshot.offer,input,ctx,at.slice(0,10));
+     const intent=makeContractIntent(chosen,input.operationId,contracts,at.slice(0,10));
      const rec={operationId:intent.operationId,idempotencyKey:intent.idempotencyKey,storeId:ctx.storeId,actorId:ctx.actorId,
        provider:ctx.provider,requestFingerprint:fingerprint,intent,state:'reserved'};
      accepted.set(k,rec);return rec;

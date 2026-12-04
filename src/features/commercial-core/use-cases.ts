@@ -1,6 +1,6 @@
 import type {AcceptedOperation,CommercialFinancePort,CommercialIntent,CommercialReadPort,CommercialWritePort,
  QuoteAcceptance,TrustedCommercialContext,AccessDecision,CommercialAction,ProviderScope,CommercialUsagePort,UsageReservation} from './contracts.ts';
-import {acceptQuote,acceptanceFingerprint,assertTrustedContext,assertUuid,makeContractIntent,sameProvider} from './offers.ts';
+import {assertTrustedContext,assertUuid,sameProvider} from './offers.ts';
 import {evaluateAccess} from './entitlements.ts';
 import type {AccessRequest} from './entitlements.ts';
 
@@ -10,40 +10,14 @@ export type AcceptResult=Readonly<{operationId:string;state:'pending'|'reconcili
 export async function acceptCommercialQuote(context:TrustedCommercialContext,input:QuoteAcceptance,
  today:string,adapters:CommercialAdapters):Promise<AcceptResult>{
   assertTrustedContext(context);assertUuid(input.operationId);
-  const fingerprint=acceptanceFingerprint(context,input);
-  // Persistent adapter owns quote-level uniqueness and recovers ANY prior operation key.
-  // Do not run the in-memory fingerprint recovery before the atomic database RPC.
-  if(adapters.write.acceptQuoteAtomic){
-    const accepted=await adapters.write.acceptQuoteAtomic(context,input,`${today}T12:00:00Z`);
-    if(accepted.storeId!==context.storeId||accepted.actorId!==context.actorId||
-      !sameProvider(accepted.provider,context.provider)||accepted.intent.quoteId!==input.quoteId)
-      throw Error('RESERVATION_SCOPE_MISMATCH');
-    const result=await adapters.finance.prepareIntent(accepted.intent);
-    return {operationId:accepted.operationId,state:result.state,intent:accepted.intent,
-      reused:accepted.operationId!==input.operationId||accepted.state!=='reserved'};
-  }
-  // Recovery FIRST: a previously accepted immutable price survives subsequent offer revisions.
-  const old=await adapters.write.findAcceptedByIdempotency(context,input.operationId);
-  if(old){
-    if(old.requestFingerprint!==fingerprint||old.storeId!==context.storeId||old.actorId!==context.actorId||
-      !sameProvider(old.provider,context.provider))throw Error('IDEMPOTENCY_CONFLICT');
-    const status=await adapters.finance.prepareIntent(old.intent);
-    return {operationId:old.operationId,state:status.state,intent:old.intent,reused:true};
-  }
-  const stored=await adapters.read.loadQuoteById(context,input.quoteId);
-  if(!stored||stored.integrityVerified!==true)throw Error('QUOTE_NOT_FOUND_OR_UNVERIFIED');
-  const offer=await adapters.read.loadOfferById(stored.quote.offerId);
-  if(!offer)throw Error('OFFER_NOT_FOUND');
-  const quote=acceptQuote(stored.quote,offer,input,context,today);
-  const contracts=await adapters.read.loadContracts(context.storeId,context.provider);
-  const intent=makeContractIntent(quote,input.operationId,contracts,today);
-  // DB must make contract selection and reservation atomic; snapshot is only preflight.
-  const persisted=await adapters.write.reserveAcceptedOperation(context,intent,fingerprint);
-  if(persisted.requestFingerprint!==fingerprint||persisted.operationId!==intent.operationId||
-     !sameProvider(persisted.provider,context.provider))throw Error('RESERVATION_CORRUPTED');
-  const response=await adapters.finance.prepareIntent(persisted.intent);
-  return {operationId:persisted.operationId,state:response.state,intent:persisted.intent,
-    reused:persisted.state!=='reserved'};
+  const accepted=await adapters.write.acceptQuoteAtomic(context,input,`${today}T12:00:00Z`);
+  if(accepted.storeId!==context.storeId||accepted.actorId!==context.actorId||
+    !sameProvider(accepted.provider,context.provider)||accepted.intent.quoteId!==input.quoteId)
+    throw Error('RESERVATION_SCOPE_MISMATCH');
+  const result=await adapters.finance.prepareIntent(accepted.intent);
+  if(result.operationId!==accepted.operationId)throw Error('FINANCE_OPERATION_MISMATCH');
+  return {operationId:accepted.operationId,state:result.state,intent:accepted.intent,
+    reused:accepted.reused===true||accepted.operationId!==input.operationId||accepted.state!=='reserved'};
 }
 
 /** Assemble an access decision only from server-owned, scope-validated snapshots. */

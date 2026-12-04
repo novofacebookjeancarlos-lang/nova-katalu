@@ -2,7 +2,7 @@
  * These adapters never read from the browser, call Asaas or mutate billing_charges.
  * Security and atomicity are enforced by SQL; this module validates the boundary.
  */
-import type {AcceptedOperation,AccessGrant,CommercialFinancePort,CommercialIntent,CommercialOffer,CommercialQuote,
+import type {AcceptedOperation,AccessGrant,CommercialIntent,CommercialOffer,CommercialQuote,
  CommercialReadPort,CommercialUsagePort,CommercialWritePort,ContractSnapshot,CoveragePeriod,
  ProviderScope,QuoteAcceptance,ResourceUsage,TrustedCommercialContext,UsageReservation} from './contracts.ts';
 import {assertTrustedContext,assertUuid,assertDay,sameProvider,validateOffer,validateQuote} from './offers.ts';
@@ -145,7 +145,7 @@ export class CommercialPostgresWriteAdapter implements CommercialWritePort {
    p_account:ctx.provider.accountId,p_quote:input.quoteId,p_operation:input.operationId,
    p_price_version:input.expectedPriceVersion,p_expected_cents:input.expectedTotalCents,p_at:at}),
    'COMMERCIAL_ACCEPT_FAILED');
-  return this.mustReadOperation(ctx,result.operationId,input.quoteId);
+  return {...await this.mustReadOperation(ctx,result.operationId,input.quoteId),reused:result.reused};
  }
  private async mustReadOperation(ctx:TrustedCommercialContext,id:string,quoteId?:string):Promise<AcceptedOperation>{
   assertUuid(id);
@@ -156,6 +156,16 @@ export class CommercialPostgresWriteAdapter implements CommercialWritePort {
    !sameProvider(op.provider,ctx.provider)||(quoteId!==undefined&&op.intent.quoteId!==quoteId))
    throw Error('COMMERCIAL_OPERATION_SCOPE_MISMATCH');
   return op;
+ }
+ /** Bind finance-confirmed historical contract with source job and account. */
+ async bindVerifiedContract(ctx:TrustedCommercialContext,contractId:string,sourceJobId:number):Promise<void>{
+  assertTrustedContext(ctx);assertUuid(contractId);
+  if(!Number.isSafeInteger(sourceJobId)||sourceJobId<1)throw Error('COMMERCIAL_JOB_ID_INVALID');
+  const saved=requireData(await this.db.rpc<boolean>('commercial_bind_verified_contract',{
+   p_contract:contractId,p_job:sourceJobId,p_store:ctx.storeId,
+   p_environment:ctx.provider.environment,p_account:ctx.provider.accountId
+  }),'COMMERCIAL_CONTRACT_BINDING_FAILED');
+  if(saved!==true)throw Error('COMMERCIAL_CONTRACT_BINDING_REJECTED');
  }
  async findAcceptedByIdempotency(ctx:TrustedCommercialContext,key:string):Promise<AcceptedOperation|null>{
   assertTrustedContext(ctx);assertUuid(key);
@@ -174,11 +184,7 @@ export class CommercialPostgresWriteAdapter implements CommercialWritePort {
   if(status!==true)throw Error('COMMERCIAL_OPERATION_TRANSITION_REJECTED');
   return this.mustReadOperation(ctx,id);
  }
- async reserveAcceptedOperation():Promise<AcceptedOperation>{throw Error('USE_ATOMIC_ACCEPT_QUOTE');}
 }
-
-/** Roberto owns verified remote payment creation, reconciling and evidence. Never import an Asaas client. */
-export function bridgeRobertoFinance(finance:CommercialFinancePort):CommercialFinancePort{return finance;}
 
 export class CommercialPostgresUsageAdapter implements CommercialUsagePort {
  private readonly db:CommercialDbClient;private readonly actorId:string;

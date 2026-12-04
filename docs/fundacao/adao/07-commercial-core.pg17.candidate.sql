@@ -112,6 +112,8 @@ END $$;
 CREATE TRIGGER commercial_coverage_scope BEFORE INSERT ON commercial_private.coverage
  FOR EACH ROW EXECUTE FUNCTION commercial_private.validate_coverage_identity();
 
+-- Financial projection structure is written ONLY by Roberto's
+-- billing_private.project_commercial_observation trigger; no Adão writer.
 CREATE TABLE commercial_private.financial_observations (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  coverage_id uuid NOT NULL REFERENCES commercial_private.coverage(id),
@@ -162,8 +164,8 @@ REVOKE ALL ON ALL TABLES IN SCHEMA commercial_private FROM PUBLIC,anon,authentic
 GRANT SELECT,INSERT ON commercial_private.offers TO service_role;
 GRANT SELECT,INSERT ON commercial_private.quotes TO service_role;
 GRANT SELECT,INSERT,UPDATE ON commercial_private.operations TO service_role;
-GRANT SELECT,INSERT ON commercial_private.coverage TO service_role;
-GRANT SELECT,INSERT ON commercial_private.financial_observations TO service_role;
+GRANT SELECT ON commercial_private.coverage TO service_role;
+GRANT SELECT ON commercial_private.financial_observations TO service_role;
 GRANT SELECT,INSERT,UPDATE ON commercial_private.usage_reservations TO service_role;
 GRANT SELECT,INSERT ON commercial_private.audit TO service_role;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA commercial_private TO service_role;
@@ -330,17 +332,11 @@ CREATE FUNCTION public.commercial_read_coverage(p_store uuid,p_environment text,
  SELECT coalesce(jsonb_agg(to_jsonb(c)), '[]'::jsonb) FROM commercial_private.coverage c
  WHERE c.store_id=p_store AND c.environment=p_environment AND c.account_id=p_account
 $$;
+-- Bootstrap read: the finalization candidate replaces this with a scoped view of
+-- Roberto's immutable verified/review observations, never a second history table.
 CREATE FUNCTION public.commercial_read_observations(p_store uuid,p_environment text,p_account text)
  RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
- SELECT coalesce(jsonb_agg(jsonb_build_object(
- 'observationId',f.id,'chargeId',c.charge_id,'contractId',c.contract_id,'storeId',c.store_id,
- 'provider',jsonb_build_object('environment',c.environment,'accountId',c.account_id),
- 'revision',f.provider_revision,'observedAt',f.observed_at,'financialState',f.state,
- 'disposition',f.disposition,'evidenceVerified',true,
- 'grossCents',f.gross_cents,'refundedCents',f.refunded_cents,
- 'compensatesObservationId',f.compensates_id)), '[]'::jsonb)
- FROM commercial_private.financial_observations f JOIN commercial_private.coverage c ON c.id=f.coverage_id
- WHERE c.store_id=p_store AND c.environment=p_environment AND c.account_id=p_account
+ SELECT '[]'::jsonb
 $$;
 -- Concessões: no authoritative single contract yet; FAIL CLOSED rather than copy pilot rules.
 CREATE FUNCTION public.commercial_read_grants(p_store uuid,p_environment text,p_account text)

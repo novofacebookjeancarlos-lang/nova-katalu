@@ -1,50 +1,41 @@
-# ADÃO M04 — matriz de integração e homologação (CANDIDATO; sem deploy)
+# ADÃO — Matriz final de unificação (somente candidato)
 
-Base Adão `c8d0e32a9fcfaaf5661f60a8a9adfe741e3bebbf`; referências verificadas em 04/12/2026: Roberto `49fa902a80a54cd5f1ed43811c550f92477b548e`, Eva `9cbaf799df688ca84480054c0adf3592339a5f4a`, Felipe `960d4894489044748d0a9eb7db2a6f4899932b42`. Antes da integração, reconfirmar os quatro SHAs.
+Base Adão: `9462c2b7e3f550588fc497ef53afb02b009727ba`. Integrações analisadas, sem modificar as branches: Roberto `66d8075e405dfdd4027d36c62502cfcac8db2be3`; Eva `7b8df8724d304b154d6fa7a8c54fde73feee964f`; Felipe `5c3e3fd8125ae78018ed11746052373513e958d3`. Revalidar os SHAs antes da unificação.
 
-## Ordem definitiva e responsáveis
-1. **Eva** reconstrói esquema oficial/ledger no PostgreSQL 17 isolado, resolve divergências, grants, políticas e teste de restauração; sem alterações no Supabase oficial.
-2. **Roberto** aplica no isolado, após revisão, `billing-durable.proposed.sql`, `billing-reconciliation.proposed.sql` e `billing-control.proposed.sql`. Comprovar conta/ambiente, lease, observations e integração financeira.
-3. **Adão** propõe `07-commercial-core.pg17.candidate.sql` + `11-commercial-finalization.candidate.sql` nessa ordem, com ofertas desativadas e dados sintéticos. `09-subscriptions-index-replacement.candidate.sql` SOMENTE depois da auditoria estrutural e de todas as consultas legadas.
-4. **Felipe** integra medidores ao cadastro efetivo de produtos: criação e confirmação de reserva dentro do MESMO BEGIN/COMMIT; Adão não mexe em `variants.stock`.
-5. **Coordenador/Eva** comparam silenciosamente RPCs antigas e novo direito; realizam teste PG17 com conexões independentes, provas de reembolso e concorrência; aprovam sequência de ativação sem mudar direitos antigos.
-6. **CI do SHA exato** na branch de Adão, usando workflow isolado de Eva. Nenhum merge/deploy antes de aprovação e homologação.
+## Ordem obrigatória no PostgreSQL 17 descartável
 
-## Matriz por componente
+1. Eva reconstrói migrações e valida paridade, RLS, ACLs, gravação/restituição e isolamento.
+2. Roberto: `billing-durable.proposed.sql`, `billing-reconciliation.proposed.sql`, `billing-ai-adjustments.proposed.sql`, `billing-cancellation.proposed.sql` e `billing-control.proposed.sql`.
+3. Adão: `07-commercial-core.pg17.candidate.sql`.
+4. **Roberto**: `billing-commercial-integration.proposed.sql`, cuja trigger é a única escritora da projeção comercial de cobertura/observação.
+5. Adão: `11-commercial-finalization.candidate.sql`; consultar `commercial_read_contracts`, `commercial_read_coverage`, `commercial_read_grants`, `commercial_read_usage` e evidência corrente.
+6. Após auditoria estrutural e concorrência, aplicar `09-subscriptions-index-replacement.candidate.sql` **apenas no banco descartável**; testar três assinaturas de loja e unicidade por serviço.
+7. Coordenação Felipe: usar `commercial_save_catalog_product_cost` apenas para criação nova com reserva, na mesma transação do cadastro. Edição de produto existente permanece permitida; estoque físico pertence a Felipe.
+8. Eva executa suíte completa no SHA exato; coordenador aprova ou bloqueia. Nenhum merge/DDL no oficial.
 
-| Arquivo/componente | Roberto | Felipe | Eva | SQL | Teste | Antigo substituível | Rollback |
-|---|---|---|---|---|---|---|---|
-| `contracts.ts`, `offers.ts` | Identidade de conta/evidência | — | tenant/Auth | 07 + 11 | quote/estado | precificação dispersa só após paridade | suspender aceite, manter termos |
-| `persistence.server.ts` | contrato e fatos verificados | reserva consumo | grants, ACL | 07 + 11 | leitura/escopo/concorrência | consultas paralelas após paridade | manter RPCs legadas |
-| `roberto-compat.server.ts` | recovery, source job, idempotência | — | fila/outbox | 11 | timeout, replay, fraudes | não substitui Asaas | desligar projeção |
-| `compatibility-shadow.server.ts` | situação financeira | acesso loja | telemetry/PII | RPCs antigas | diferenças real vs novo | acessos SQL somente após homologar | modo leitura desligado |
-| `merchant-view.ts` | vencimento, faturas | UI compartilhada | a11y/design | nenhum | moeda/status | read models futuros | tela antiga |
-| `07-commercial-core.pg17.candidate.sql` | conta/ambiente | — | ACL | etapa 3 | PG17 | nenhuma tabela produtiva | descartar base isolada |
-| `11-commercial-finalization.candidate.sql` | jobs/observations autoritativos | produto/medidor | RLS/security | etapa 3 | PG17, duas conexões | direito novo só após paridade | desligar adoção |
-| `09-subscriptions-index-replacement.candidate.sql` | provider, cancelamento | — | pg_index, backup | ÚLTIMO | vários adicionais/legado | índice global legado | rollback por flag; recriar índice só se possível |
+## Matriz de dependências e rollback
 
-## Garantias e fronteiras de transação
+| Arquivo/módulo | Roberto | Felipe | Eva | Teste | Antigo substituível | Rollback |
+|---|---|---|---|---|---|---|
+| `contracts.ts`, `offers.ts`, `use-cases.ts` | intent/identidade da conta | nenhum | autenticação | quote, chave duplicada, timeout | fluxos de contratação após paridade | parar novos aceites |
+| `persistence.server.ts` | jobs, contrato, evidência | medidores | service_role/RLS | RPCs por loja/ambiente | consultas `.single()` por store após auditoria | read-only/shadow |
+| `roberto-compat.server.ts` | financeiro **único** | nenhum | fila/circuit breaker | recuperar após POST incerto | nenhuma economia Asaas | manter inbox/reconciliador |
+| `entitlements.ts`, `coverage.ts` | observação serializada | read-only de quotas | comparação silenciosa | revisão recente, reembolso, descontinuidade | RPCs de autorização só após paridade | manter `store_access_allowed` |
+| `07` / `11` SQL | `billing_private.observations` e trigger única | salvar produto numa chamada | grants/DDL/fingerprint | PG17, concorrência, identidade | nenhum contrato/fatura paralelo | interromper habilitação |
+| `09` SQL | múltiplos contratos com pagamento próprio | nenhum | índices estruturais e dependências | planos e addons históricos | índice legado global | NÃO recriar se cardinalidade mudou |
+| `merchant-view.ts` | faturas e datas | futura interface | UI/UX/a11y | estado e leitura | nenhum frontend nesta rodada | manter telas atuais |
 
-**Ofertas:** preço imutável em `commercial_private.offers`; estado operacional em `offer_availability` ligado a `addon_catalog`. Mudar versão atual/pausar venda nunca altera contratos pagos.
+## Invariantes de integração
 
-**Cotação e aceite:** `commercial_create_quote` autentica loja/ator, carrega preço no banco sob lock; `commercial_accept_quote` trava quote e unicidade de operação. Duas chaves para o mesmo aceite devem recuperar a mesma operação ou gerar conflito; uma confirmação não pode criar duas assinaturas. Nenhum preço vindo da UI é autoridade.
+- **Autoridade econômica única:** `billing_private.observations` de Roberto + `billing_charges`; `commercial_private.financial_observations` é apenas a projeção com FK `source_job_id` e sequência `observation_sequence`. O Adão **não grava** fatos financeiros. A última observação em revisão não é ignorada: acesso depende de adjudicação atual.
+- **Vínculo de conta histórico:** `contract_bindings` exige prova individual por job, cobrança, contrato, loja, conta e ambiente. Não presumir que contratos legados pertencem automaticamente à conta corrente.
+- **Cobertura:** períodos `[inicio, fim)` vêm de cobrança **confirmada** e termos; verificar anchor, vencimento mês curto, estorno, disputa, lacunas e pagamento antecipado com Roberto. `paid_until` inclusivo só com verificação por contrato.
+- **Consumo:** reserva serializa loja/medidor; criação só após entitlement atualizado, inserção e confirmação no mesmo `BEGIN/COMMIT`; sem consumo falso para aprovar testes. Nunca confundir `products` com `variants.stock`.
+- **Cancelamento:** renovação desativada preserva período pago; suspensão administrativa legítima e reversão podem bloquear, conforme autoridade atual.
+- **Paridade:** `compareLiveCommercialAuthority` não modifica a autorização antiga. Não comercializar novos serviços até aprovação.
+- **UI/UX:** nenhuma tela modificada, sem screenshots conceituais; se houver futura interface, aplicar design system e validar desktop/mobile.
+- **Recuperação:** parar novas vendas, não parar recepção e conciliação de cobranças; preservar coberturas e provas. Não apagar histórico para fazer rollback.
 
-**Financeiro:** a branch de Roberto expõe `FinancialFact`/`FinancialFactConsumer` e fila de observações, mas não fornece ainda operação universal `prepareCommercialIntent` utilizável por Adão. `RobertoCommercialGateway` é porta de adaptação, NÃO um segundo cliente Asaas nem uma implementação financeira já operacional. A resposta perdida exige busca por referência externa antes de POST.
+## Testes esperados
 
-**Projeção:** origem econômica obrigatória `billing_private.observations(job_id)` + `billing_private.jobs` + `billing_charges`. `contract_bindings` prova ambiente/conta por cobrança real. `commercial_private.financial_observations` é projeção vinculada ao job; sem job verificado = sem cobertura. Disputas e reembolsos parciais ficam em revisão quando a política financeira não estiver homologada. Jamais forjar receita.
-
-**Direitos legados:** `paid_until` inclusivo só é elegível por prova contratual individual (`commercial_verify_legacy_contract`). Contratos sem prova de conta permanecem nas RPCs antigas; não atribuir automaticamente titularidade da conta atual.
-
-**Consumo:** reserva revalida autorização, conta, assinatura, cobertura, medidor e quantidade sob lock. `commercial_commit_product_usage` exige o produto criado na própria transação SQL. HTTP posterior não garante atomicidade. Excluir/corrigir produto não consome novas unidades; foto/vídeo/armazenamento exigem adapters e unidades aprovadas antes de permitir novas reservas.
-
-**Índice legado:** `subscriptions_legacy_store_unique` está válido/ativo e impede múltiplos contratos por loja. Índices parciais existentes `subscriptions_one_base_plan` e `subscriptions_one_open_upgrade` exigem verificação de pg_index, indkey, predicado, dependências e prova PG17; só então remover o legado. Verificadas consultas de plano por `kind='plan'` em `api.billing.account.ts` e `api.billing.start.ts`; adicionais em `upgrade-api.server.ts` usam kind/status. Varrer TODAS as RPCs/rotas antes da remoção.
-
-**CI e banco:** 108 testes isolados não são homologação de PG17/checkout financeiro. Executar `npm ci`, `npm run check`, `npm test`, `npm run build` no repositório completo e testes com 2 conexões em banco descartável. Não executar DDL no Supabase oficial.
-
-## Cenários para prova de concorrência
-
-Aceite simultâneo e chaves diferentes; retorno perdido do gateway; preço atualizado; cancelamento/recontratação; vários add-ons com datas independentes; última unidade; produto não criado (rollback), confirmação simultânea e abandono; suspensão/expiração/revogação concorrentes; reversão/reembolso/disputa favorável; cobrança futura com lacuna; cross-tenant; contrato sem prova de conta.
-
-## UX e rollback
-
-Não foram alteradas telas. `merchant-view.ts` é um contrato puro para português, preço e status. Futuras telas Meu plano, Serviços e Pagamentos dependem dos dados reconciliados de Roberto; qualquer tela exige design system, revisão real mobile/desktop e acessibilidade. Para rollback parar APENAS novas vendas e materialização comercial, manter webhook, filas, cobranças, conciliação e períodos já pagos. Não descartar histórico nem tentar recriar índice global com múltiplos contratos existentes.
+Acompanhar execução da branch Adão pelo workflow de Eva e job `pg17-commercial`: `npm ci`, `npm run check`, `npm test`, `npm run build`, PG17 com duas sessões independentes no mesmo quote, índice estruturado e múltiplos adicionais. A homologação de produto/consumo com Felipe e o gateway de contratação Asaas são fases conjuntas, **não declarar aprovadas sem execução**.

@@ -6,8 +6,29 @@ permissions:
   contents: read
 jobs:
   validate:
-    uses: novofacebookjeancarlos-lang/nova-katalu/.github/workflows/eva-validate-reusable.yml@9cbaf799df688ca84480054c0adf3592339a5f4a
+    uses: novofacebookjeancarlos-lang/nova-katalu/.github/workflows/eva-validate-reusable.yml@7b8df8724d304b154d6fa7a8c54fde73feee964f
     with:
       branch: fundacao/adao-commercial-core
       sha: ${{ github.sha }}
-      controller_sha: 9cbaf799df688ca84480054c0adf3592339a5f4a
+      controller_sha: 7b8df8724d304b154d6fa7a8c54fde73feee964f
+  pg17-commercial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: target
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 7b8df8724d304b154d6fa7a8c54fde73feee964f
+          path: controller
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 66d8075e405dfdd4027d36c62502cfcac8db2be3
+          path: roberto
+      - name: PostgreSQL 17 descartavel - SQL e concorrencia comercial
+        shell: bash
+        run: bash target/scripts/fundacao/adao-pg17-isolated.sh controller roberto target
