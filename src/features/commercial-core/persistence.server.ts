@@ -186,25 +186,6 @@ export class CommercialPostgresWriteAdapter implements CommercialWritePort {
  }
 }
 
-/** Felipe calls this from the merchant's authorized Supabase session, not service-role.
- * One RPC atomically reserves capacity, saves a product and confirms one quota unit. */
-export class CommercialAtomicProductAdapter {
- private readonly db:CommercialDbClient;
- constructor(db:CommercialDbClient){this.db=db;}
- async save(input:{storeId:string;actorId:string;productId:string;categoryId:string|null;name:string;description:string;
-  priceCents:number;photos:string[];options:unknown;sku:string|null;barcode:string|null;
-  promotionalCents:number|null;costCents:number|null;operationId:string;create:boolean}){
-  assertUuid(input.storeId);assertUuid(input.actorId);assertUuid(input.productId);assertUuid(input.operationId);
-  return requireData(await this.db.rpc<{productId:string;created:boolean;reused:boolean;reservationId?:string}>(
-   'commercial_save_catalog_product_atomic',{
-    p_store:input.storeId,p_actor:input.actorId,p_product:input.productId,p_category:input.categoryId,
-    p_name:input.name,p_description:input.description,p_price:input.priceCents,
-    p_photos:input.photos,p_options:input.options,p_sku:input.sku,p_barcode:input.barcode,
-    p_promotional:input.promotionalCents,p_cost:input.costCents,
-    p_operation:input.operationId,p_create:input.create}), 'COMMERCIAL_PRODUCT_SAVE_FAILED');
- }
-}
-
 export class CommercialPostgresUsageAdapter implements CommercialUsagePort {
  private readonly db:CommercialDbClient;private readonly actorId:string;
  constructor(db:CommercialDbClient,actorId:string){this.db=db;this.actorId=actorId;}

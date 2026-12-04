@@ -128,4 +128,4 @@ echo 'Structural index replacement and synthetic multi-subscriptions: PASS'
 # Never fabricate paid coverage; a product creation must fail with unpaid synthetic contract.
 db -At -c "SELECT count(*) FROM commercial_private.financial_observations" | grep -qx 0
 db < "$target/tests/commercial-pg17-product-negative.sql"
-echo 'PG17 product creation without financial right fails closed: PASS'
+echo 'PG17 product quota reservation without financial right fails closed: PASS'
