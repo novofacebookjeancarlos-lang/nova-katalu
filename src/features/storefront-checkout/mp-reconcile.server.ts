@@ -134,13 +134,17 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"done"|"retry"
     issue("retry","payment_evidence_provider");
   }
   if(!proof.valid)issue("quarantined","proof_"+proof.reason);
-  if(attempt.payment_mode!=="pro"){
+  {
     const {data:linked,error:linkError}=await db.rpc("storefront_mp_bind_payment",{
       p_store_id:order.store_id,p_order_id:order.id,
       p_payment_id:proof.paymentId,p_mode:attempt.payment_mode,
     });
     if(linkError||linked!==true)issue("quarantined","payment_link_conflict");
   }
+  // Partially refunded payments are money movements, not stock-return evidence.
+  // Preserve them in durable quarantine until the partial refund ledger is approved.
+  if(payment.status==="partially_refunded")
+    issue("quarantined","partial_refund_requires_ledger");
   const outcome=mapMercadoPagoPaymentStatus(payment.status);
   const eventKey="mp:"+createHash("sha256").update([
     proof.paymentId,payment.status,payment.date_last_updated??"",String(payment.transaction_amount)
