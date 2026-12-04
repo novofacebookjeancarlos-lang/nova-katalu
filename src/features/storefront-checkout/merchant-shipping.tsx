@@ -31,6 +31,11 @@ export function MerchantShipping({db,catalog,update}:{
   const [pickup,setPickup]=useState(catalog.theme.settings?.allowPickup===true);
   const [dimensions,setDimensions]=useState<Record<string,Dimensions>>({});
   const [busy,setBusy]=useState(false);
+  const [checking,setChecking]=useState(false);
+  const [readiness,setReadiness]=useState<{
+    enabled:boolean;deliveryReady:boolean;blockers:string[];notices:string[];
+  }|null>(null);
+  const [readinessError,setReadinessError]=useState("");
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -51,13 +56,39 @@ export function MerchantShipping({db,catalog,update}:{
     return ()=>{mounted=false;};
   },[db,catalog.id]);
 
+  async function checkReadiness(){
+    if(checking||busy)return;
+    setChecking(true);setReadinessError("");setReadiness(null);
+    try{
+      const {data:{session},error}=await db.auth.getSession();
+      if(error||!session)throw new Error("Entre novamente na sua conta.");
+      const response=await fetch("/api/storefront/readiness?storeId="+encodeURIComponent(catalog.id),{
+        headers:{Authorization:"Bearer "+session.access_token},
+        cache:"no-store",
+      });
+      const payload=await response.json() as {
+        enabled?:boolean;deliveryReady?:boolean;blockers?:string[];notices?:string[];
+        message?:string;
+      };
+      if(!response.ok||typeof payload.enabled!=="boolean"||
+          !Array.isArray(payload.blockers)||!Array.isArray(payload.notices))
+        throw new Error(payload.message??"Não foi possível verificar sua loja.");
+      setReadiness({
+        enabled:payload.enabled,deliveryReady:payload.deliveryReady===true,
+        blockers:payload.blockers,notices:payload.notices,
+      });
+    }catch(error){
+      setReadinessError(error instanceof Error?error.message:"Não foi possível conferir o checkout.");
+    }finally{setChecking(false);}
+  }
+
   async function saveSettings(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(busy)return;
     const normalized=origin.replace(/\D/g,"");
     const validation=postalCodeError(normalized,!pickup);
     setOriginError(validation);
     if(validation){notify("error",validation);return;}
-    setBusy(true);setMessage("");setFailed(false);
+    setBusy(true);setMessage("");setFailed(false);setReadiness(null);
     try{
       // Read the current draft first: sending a stale catalog.theme would overwrite
       // unrelated changes (including other onboarding settings) made after page load.
@@ -132,6 +163,19 @@ export function MerchantShipping({db,catalog,update}:{
   const spec=product?dimensions[product.id]:undefined;
   return <div className="merchant-shipping" aria-labelledby="merchant-shipping-title">
     <header className="shipping-heading"><span><Truck size={23}/></span><div><h2 id="merchant-shipping-title">Frete e retirada</h2><p>Configure a origem e as medidas utilizadas na cotação do Melhor Envio.</p></div></header>
+    <section className="shipping-surface" aria-label="Verificar checkout">
+      <h3>Disponibilidade do checkout</h3>
+      <p>Confira o que falta para receber pedidos. A verificação é apenas de leitura e não cria cobranças.</p>
+      <button type="button" className="vt-secondary" disabled={busy||checking} onClick={()=>void checkReadiness()}>
+        {checking?"Verificando…":"Verificar minha loja"}
+      </button>
+      {readinessError&&<p role="alert" className="shipping-feedback" data-error="true">{readinessError}</p>}
+      {readiness&&<div role="status" className="shipping-readiness">
+        <strong>{readiness.enabled&&readiness.deliveryReady?"Pronta para iniciar o checkout, sujeito à autorização dos provedores.":"Configurações pendentes"}</strong>
+        {readiness.blockers.map((item,index)=><p key={"blocker-"+index}>{item}</p>)}
+        {readiness.notices.map((item,index)=><p key={"notice-"+index}>{item}</p>)}
+      </div>}
+    </section>
     <form className="shipping-surface shipping-origin" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
       <h3><MapPin size={17}/> Origem dos pedidos</h3>
       <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
