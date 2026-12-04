@@ -9,7 +9,7 @@ create function billing_private.project_commercial_observation()
 returns trigger language plpgsql security invoker set search_path='' as $$
 declare j billing_private.jobs%rowtype; s public.subscriptions%rowtype; c public.billing_charges%rowtype;
  coverage commercial_private.coverage%rowtype; previous commercial_private.financial_observations%rowtype;
- state_value text; disposition_value text; refund integer; evidence text;
+ state_value text; disposition_value text; refund integer; evidence text; next_month date; period_end date;
 begin
  if new.contract_id is null then return new; end if;
  select * into strict j from billing_private.jobs where id=new.job_id;
@@ -22,8 +22,12 @@ begin
  if coverage.id is null then
    if new.result<>'applied' or new.provider_status not in ('CONFIRMED','RECEIVED') or c.status<>'paid'
       or coalesce(new.refund_done_cents,0)<>0 or new.amount_cents<>new.original_amount_cents then return new; end if;
+   next_month:=(date_trunc('month',c.due_on::timestamp)+interval '1 month')::date;
+   period_end:=case when s.kind<>'plan' and s.billing_anchor_day is not null then
+     next_month+least(s.billing_anchor_day::int,extract(day from (next_month+interval '1 month - 1 day'))::int)-1
+     else (c.due_on+interval '1 month')::date end;
    insert into commercial_private.coverage(store_id,contract_id,environment,account_id,charge_id,start_on,end_exclusive)
-     values(s.store_id,s.id,j.environment,j.account_id::text,new.payment_id,c.due_on,(c.due_on+interval '1 month')::date)
+     values(s.store_id,s.id,j.environment,j.account_id::text,new.payment_id,c.due_on,period_end)
      returning * into coverage;
  end if;
  if coverage.environment<>j.environment or coverage.account_id<>j.account_id::text or coverage.store_id<>s.store_id
@@ -32,13 +36,14 @@ begin
    order by provider_revision desc limit 1;
  refund:=coalesce(new.refund_done_cents,0);
  state_value:=case
+   when new.adjudication_code is not null then 'pending'
    when new.provider_status='REFUNDED' and refund=new.amount_cents and c.status='reversed' then 'refunded'
    when new.provider_status in ('CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL') then 'disputed'
    when refund>0 and refund<new.amount_cents then 'partially_refunded'
    when new.provider_status in ('CONFIRMED','RECEIVED') and new.result='applied' and c.status='paid' then 'confirmed'
    else 'pending' end;
  disposition_value:=case
-   when state_value='refunded' then 'revoke'
+   when state_value='refunded' or previous.disposition='revoke' then 'revoke'
    when state_value='confirmed' and refund=0 and previous.disposition is distinct from 'revoke'
        and (previous.refunded_cents is null or previous.refunded_cents=0) then 'retain'
    else 'review' end;

@@ -12,7 +12,7 @@ grant select on billing_private.cancel_policy to service_role;
 create table billing_private.cancel_execution (
  contract_id uuid primary key references public.subscriptions(id),
  environment text not null, account_id uuid not null, provider_id text not null,
- lease_id uuid, lease_until timestamptz, completed_at timestamptz,
+ lease_id uuid, lease_until timestamptz, ready_at timestamptz, completed_at timestamptz,
  foreign key(environment,account_id) references billing_private.accounts(environment,account_id),
  check((lease_id is null)=(lease_until is null)),
  check(completed_at is null or lease_id is null)
@@ -29,6 +29,28 @@ language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function public.billing_cancel_enabled(text,uuid) from public,anon,authenticated;
 grant execute on function public.billing_cancel_enabled(text,uuid) to service_role;
+
+-- Legacy cancel APIs must not bypass durable execution after account cutover.
+alter function public.request_upgrade_cancellation(uuid,uuid) set schema billing_private;
+alter function public.confirm_upgrade_cancellation(uuid,text) set schema billing_private;
+revoke all on function billing_private.request_upgrade_cancellation(uuid,uuid) from public,anon,authenticated,service_role;
+revoke all on function billing_private.confirm_upgrade_cancellation(uuid,text) from public,anon,authenticated,service_role;
+create function public.request_upgrade_cancellation(shop uuid,contract uuid) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ if exists(select 1 from billing_private.accounts) then raise exception 'BILLING_FENCED_CANCEL_REQUIRED';end if;
+ perform billing_private.request_upgrade_cancellation(shop,contract);
+end $$;
+revoke all on function public.request_upgrade_cancellation(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.request_upgrade_cancellation(uuid,uuid) to service_role;
+create function public.confirm_upgrade_cancellation(contract uuid,provider text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ if exists(select 1 from billing_private.accounts) then raise exception 'BILLING_FENCED_CANCEL_REQUIRED';end if;
+ perform billing_private.confirm_upgrade_cancellation(contract,provider);
+end $$;
+revoke all on function public.confirm_upgrade_cancellation(uuid,text) from public,anon,authenticated;
+grant execute on function public.confirm_upgrade_cancellation(uuid,text) to service_role;
 
 -- Authorized merchant is verified by the existing server account route, not supplied by browser as a tenant choice.
 create function public.billing_request_cancellation_v3(p_shop uuid,p_contract uuid,p_environment text,p_account uuid)
@@ -92,6 +114,11 @@ begin
       or o.refund_done_cents is distinct from (item->>'refundDoneCents')::integer
       or o.observed_at<s.cancellation_requested_at then return false; end if;
  end loop;
+ -- Missing historical invoice is not proof of absence. The candidate remains blocked on incomplete listing.
+ if exists(select 1 from public.billing_charges bc where bc.entitlement_id=s.id and
+   not exists(select 1 from jsonb_array_elements(p_payments) item where item->>'paymentId'=bc.provider_payment_id))
+ then return false; end if;
+ update billing_private.cancel_execution set ready_at=clock_timestamp() where contract_id=s.id;
  return true;
 end $$;
 revoke all on function public.billing_cancellation_ready_v3(uuid,text,uuid,uuid,jsonb) from public,anon,authenticated;
@@ -107,7 +134,7 @@ begin
  if not found then return false; end if;
  select * into x from billing_private.cancel_execution where contract_id=s.id and environment=p_environment
    and account_id=p_account and provider_id=s.provider_id and lease_id=p_lease and lease_until>clock_timestamp() for update;
- if not found or x.lease_until<=clock_timestamp() then return false; end if;
+ if not found or x.lease_until<=clock_timestamp() or x.ready_at is null or x.ready_at<s.cancellation_requested_at then return false; end if;
  update public.subscriptions set cancellation_confirmed_at=coalesce(cancellation_confirmed_at,clock_timestamp()) where id=s.id;
  perform public.refresh_upgrade_coverage(s.id);
  update billing_private.cancel_execution set completed_at=clock_timestamp(),lease_id=null,lease_until=null where contract_id=s.id;

@@ -10,6 +10,10 @@ export async function assertBillingEnvironment(db: SupabaseClient, expected: Asa
 }
 
 /** Refuse to bypass legacy projections until the reviewed SQL is installed. */
+export async function assertDurableInboxSchema(db: SupabaseClient) {
+  const {data,error}=await db.rpc("billing_inbox_release_marker");
+  if(error||data!=="roberto-inbox-v3")throw Error("BILLING_INBOX_SCHEMA_MISMATCH");
+}
 export async function assertDurableBillingSchema(db: SupabaseClient) {
   const { data, error } = await db.rpc("billing_durable_release_marker");
   if (error || data !== "roberto-billing-durable-v3") throw Error("BILLING_DURABLE_SCHEMA_MISMATCH");

@@ -227,6 +227,17 @@ revoke all on function billing_private.contract_projection_trigger() from public
 grant execute on function billing_private.contract_projection_trigger() to service_role;
 create trigger roberto_billing_contract_outbox after update of status,paid_until,canceled_at,cancel_at_period_end,grace_until,cancellation_confirmed_at
   on public.subscriptions for each row execute function billing_private.contract_projection_trigger();
+-- Admission needs only the inbox and identity registry; downstream maintenance never forces a lost ACK.
+create function public.billing_inbox_release_marker()
+returns text language sql stable security invoker set search_path='' as $$
+ select case when to_regclass('billing_private.jobs') is not null
+   and to_regclass('billing_private.accounts') is not null
+   and to_regprocedure('public.billing_enqueue_asaas(text,uuid,text,text,text)') is not null
+   and to_regprocedure('public.billing_account_matches(text,uuid,uuid)') is not null
+ then 'roberto-inbox-v3' else 'incomplete' end
+$$;
+revoke all on function public.billing_inbox_release_marker() from public,anon,authenticated;
+grant execute on function public.billing_inbox_release_marker() to service_role;
 create function public.billing_durable_release_marker()
 returns text language sql stable security invoker set search_path='' as $$
   select case when to_regprocedure('public.billing_request_observation(text,uuid,text)') is not null
@@ -244,6 +255,11 @@ returns text language sql stable security invoker set search_path='' as $$
     and exists(select 1 from pg_trigger where tgrelid='public.subscriptions'::regclass and tgname='roberto_billing_contract_outbox' and tgenabled in ('O','A'))
     and to_regprocedure('billing_private.apply_ai_topup_observation(uuid,bigint,text,text,integer,boolean,text,text)') is not null
     and to_regprocedure('public.billing_bind_recovered_subscription(text,uuid,bigint,uuid,jsonb)') is not null
+    and to_regprocedure('public.billing_request_cancellation_v3(uuid,uuid,text,uuid)') is not null
+    and to_regprocedure('public.billing_claim_cancellation_v3(uuid,text,uuid)') is not null
+    and to_regprocedure('public.billing_cancellation_ready_v3(uuid,text,uuid,uuid,jsonb)') is not null
+    and to_regprocedure('public.billing_confirm_cancellation_v3(uuid,text,uuid,uuid,text)') is not null
+    and to_regprocedure('public.billing_finance_overview_v3()') is not null
     and to_regprocedure('public.billing_seed_scan(text,uuid,text)') is not null
     and to_regprocedure('public.billing_claim_scan(text,uuid)') is not null
     and to_regprocedure('public.billing_finish_scan(text,uuid,bigint,uuid,text[],integer,text)') is not null
@@ -344,7 +360,8 @@ begin
    and kind='payment' and state='processing' and lease_id=p_lease and lease_until>clock_timestamp() for update;
  if not found then return 'lease_lost'; end if;
  if j.lease_until<=clock_timestamp() then return 'lease_lost'; end if;
- if not exists(select 1 from public.platform_billing_environment where singleton and environment=p_environment)
+ perform 1 from public.platform_billing_environment where singleton and environment=p_environment for share;
+ if not found
    or p_snapshot->>'paymentId' is distinct from j.payment_id
    or p_snapshot->>'customer' is null or p_snapshot->>'customer' !~ '^cus_[a-zA-Z0-9_]+$'
    or p_snapshot->>'currency' is distinct from 'BRL'

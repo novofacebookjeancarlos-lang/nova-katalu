@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment } from "../../lib/asaas.server.ts";
-import { assertBillingEnvironment, assertDurableBillingSchema } from "./billing-environment.server.ts";
+import { assertBillingEnvironment, assertDurableBillingSchema, assertDurableInboxSchema } from "./billing-environment.server.ts";
 import { processAsaasEvent } from "./asaas-event-processing.server.ts";
 import type { AsaasEvent } from "./asaas-webhook-contract.ts";
 import { billingControls, classifyJobFailure, validateBillingJob, type BillingJobKind, type BillingJob } from "./billing-durable-policy.ts";
@@ -13,7 +13,7 @@ export async function accountContext(db:SupabaseClient, environment:AsaasEnviron
   const account=requiredAccount(process.env.ASAAS_PLATFORM_ACCOUNT_ID);
   const wallet=requiredAccount(process.env.ASAAS_PLATFORM_WALLET_ID);
   await assertBillingEnvironment(db,environment);
-  await assertDurableBillingSchema(db);
+  if(verifyRemote)await assertDurableBillingSchema(db);else await assertDurableInboxSchema(db);
   const {data,error}=await db.rpc("billing_account_matches",{p_environment:environment,p_account:account,p_wallet:wallet});
   if(error||data!==true)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
   if(verifyRemote){

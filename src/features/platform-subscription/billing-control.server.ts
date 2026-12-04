@@ -18,3 +18,9 @@ export async function replayBillingObservation(token:string,jobId:string,operati
  if(error||typeof data!=="string")throw Error("REPLAY_UNAVAILABLE");
  return data;
 }
+
+export async function billingFinanceOverview(token:string){
+ const {data,error}=await scoped(token).rpc("billing_finance_overview_v3");
+ if(error||!data||typeof data!=="object"||Array.isArray(data))throw Error("CONTROL_BILLING_UNAVAILABLE");
+ return data;
+}

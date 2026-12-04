@@ -21,7 +21,7 @@ test("v2 proposal over reconstructed schema: fencing, reversals, account isolati
     grant usage on schema auth to authenticated; grant execute on function auth.uid(),auth.jwt() to authenticated;`);
   for(const file of (await readdir("supabase/migrations")).filter(f=>f.endsWith(".sql")).sort())
     await db.exec(await readFile("supabase/migrations/"+file,"utf8"));
-  for(const file of ["billing-durable.proposed.sql","billing-reconciliation.proposed.sql","billing-control.proposed.sql","billing-ai-adjustments.proposed.sql"])
+  for(const file of ["billing-durable.proposed.sql","billing-reconciliation.proposed.sql","billing-control.proposed.sql","billing-ai-adjustments.proposed.sql","billing-cancellation.proposed.sql"])
     await db.exec(await readFile("docs/fundacao/roberto/"+file,"utf8"));
   const v=async(q,p=[]) => (await db.query(q,p)).rows[0]?.v;
   await db.exec("update public.platform_billing_environment set environment='sandbox' where singleton");
@@ -44,6 +44,7 @@ test("v2 proposal over reconstructed schema: fencing, reversals, account isolati
   await db.exec("reset role;set role service_role");
   await assert.rejects(v("select apply_billing_snapshot('direct','sub_roberto','pay_roberto',500,current_date,'paid',now()) v"),/BILLING_FENCED_APPLY_REQUIRED/);
   await assert.rejects(v("select ai_observe_topup($1,'pay_topup','cus_roberto',990,'sandbox','RECEIVED') v",[topup]),/BILLING_FENCED_APPLY_REQUIRED/);
+  await assert.rejects(v("select request_upgrade_cancellation($1,$2) v",[shop,topup]),/BILLING_FENCED_CANCEL_REQUIRED/);
   await assert.rejects(v("select billing_private.ai_observe_topup($1,'pay_topup','cus_roberto',990,'sandbox','RECEIVED') v",[topup]),/permission denied/);
   assert.equal(await enqueue("evt_first"),true);
   assert.equal(await enqueue("evt_first"),true);
