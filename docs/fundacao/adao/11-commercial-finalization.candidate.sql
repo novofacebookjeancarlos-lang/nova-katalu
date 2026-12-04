@@ -88,6 +88,7 @@ CREATE TABLE commercial_private.contract_bindings(
  contract_id uuid PRIMARY KEY,store_id uuid NOT NULL,environment text NOT NULL,
  account_id uuid NOT NULL,source_job_id bigint NOT NULL REFERENCES billing_private.observations(job_id),
  verified_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ UNIQUE(source_job_id),
  FOREIGN KEY(contract_id,store_id) REFERENCES public.subscriptions(id,store_id),
  FOREIGN KEY(environment,account_id) REFERENCES billing_private.accounts(environment,account_id),
  UNIQUE(contract_id,store_id,environment,account_id)
@@ -148,12 +149,15 @@ RETURNS TABLE(contract_id uuid,charge_id text,source_job_id bigint,revision bigi
  financial_state text,disposition text,gross_cents integer,refunded_cents integer)
 LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT latest.contract_id,latest.charge_id,latest.job_id,latest.observation_sequence,latest.observed_at,
- CASE WHEN latest.provider_status IN ('CONFIRMED','RECEIVED') THEN 'confirmed'
+ CASE WHEN latest.adjudication_code IS NOT NULL THEN 'pending'
+      WHEN latest.provider_status IN ('CONFIRMED','RECEIVED') THEN 'confirmed'
       WHEN latest.provider_status='PARTIALLY_REFUNDED' THEN 'partially_refunded'
       WHEN latest.provider_status='REFUNDED' THEN 'refunded'
       WHEN latest.provider_status IN ('CHARGEBACK_DISPUTE','CHARGEBACK_REQUESTED','AWAITING_CHARGEBACK_REVERSAL') THEN 'disputed'
       ELSE 'pending' END,
- CASE WHEN latest.result='applied' AND latest.charge_status='paid'
+ CASE WHEN latest.adjudication_code IS NULL
+       AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(latest.refund_items) item WHERE item->>'status'='PENDING')
+       AND latest.result='applied' AND latest.charge_status='paid'
        AND latest.provider_status IN ('CONFIRMED','RECEIVED') AND coalesce(latest.refund_done_cents,0)=0 THEN 'retain'
       WHEN latest.result='applied' AND latest.provider_status='REFUNDED'
        AND latest.refund_done_cents=latest.amount_cents THEN 'revoke'
@@ -162,7 +166,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  FROM (
   SELECT DISTINCT ON (s.id,ch.provider_payment_id)
    s.id AS contract_id,ch.provider_payment_id AS charge_id,f.job_id,f.observation_sequence,f.observed_at,
-   f.provider_status,f.result,f.amount_cents,f.refund_done_cents,ch.status AS charge_status
+   f.provider_status,f.result,f.amount_cents,f.refund_done_cents,f.adjudication_code,f.refund_items,ch.status AS charge_status
   FROM public.subscriptions s
   JOIN commercial_private.contract_bindings b ON b.contract_id=s.id AND b.store_id=s.store_id
    AND b.environment=p_environment AND b.account_id::text=p_account
@@ -176,30 +180,43 @@ $$;
 REVOKE ALL ON FUNCTION commercial_private.current_financial_evidence(uuid,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION commercial_private.current_financial_evidence(uuid,text,text) TO service_role;
 
--- One source-linked projection, written by Roberto only. Identity is generated from
--- his verified job token, never supplied by a second service or the browser.
+-- Roberto's fenced writer supplies the source observation ID explicitly.
+-- SQLSTATE 428C9 forbids inserting into a GENERATED ALWAYS column.
 ALTER TABLE commercial_private.financial_observations
- ADD COLUMN source_job_id bigint GENERATED ALWAYS AS
-   (CASE WHEN evidence_id ~ '^roberto-observation:[1-9][0-9]*$'
-     THEN substring(evidence_id FROM 21)::bigint ELSE NULL END) STORED,
- ADD CONSTRAINT commercial_projection_source_job_required CHECK(source_job_id IS NOT NULL),
+ ADD COLUMN source_job_id bigint NOT NULL,
  ADD CONSTRAINT commercial_projection_source_job_fk FOREIGN KEY(source_job_id)
   REFERENCES billing_private.observations(job_id),
  ADD CONSTRAINT commercial_projection_source_job_unique UNIQUE(source_job_id);
--- No direct financial mutation: this guard proves that Roberto inserted the
--- projection for the corresponding authoritative source observation.
+-- Review/dispute observations must remain visible, but cannot silently grant paid access.
 CREATE FUNCTION commercial_private.check_projection_source() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM billing_private.observations f
-  JOIN billing_private.jobs j ON j.id=f.job_id
-  JOIN commercial_private.coverage c ON c.id=NEW.coverage_id
-  WHERE f.job_id=NEW.source_job_id AND f.contract_id=c.contract_id AND f.payment_id=c.charge_id
-   AND j.environment=c.environment AND j.account_id::text=c.account_id
-   AND f.observation_sequence=NEW.provider_revision
-   AND f.observed_at=NEW.observed_at AND f.amount_cents=NEW.gross_cents
-   AND coalesce(f.refund_done_cents,0)=NEW.refunded_cents)
- THEN RAISE EXCEPTION 'COMMERCIAL_PROJECTION_SOURCE_INVALID';END IF;
+ IF NEW.evidence_id IS DISTINCT FROM 'roberto-observation:' || NEW.source_job_id::text
+  OR NOT EXISTS (SELECT 1 FROM billing_private.observations f
+    JOIN billing_private.jobs j ON j.id=f.job_id AND j.kind='payment'
+    JOIN commercial_private.coverage c ON c.id=NEW.coverage_id
+    JOIN public.subscriptions s ON s.id=c.contract_id AND s.store_id=c.store_id
+     AND s.provider_environment=c.environment
+    JOIN public.billing_charges ch ON ch.provider_payment_id=c.charge_id
+     AND ch.entitlement_id=s.id AND ch.store_id=s.store_id
+     AND ch.due_on=f.due_on AND ch.amount_cents=f.amount_cents
+    JOIN commercial_private.contract_bindings b ON b.contract_id=s.id
+     AND b.store_id=s.store_id AND b.environment=c.environment
+     AND b.account_id::text=c.account_id
+    WHERE f.job_id=NEW.source_job_id AND f.contract_id=c.contract_id
+     AND f.payment_id=c.charge_id AND j.environment=c.environment
+     AND j.account_id::text=c.account_id
+     AND f.observation_sequence=NEW.provider_revision
+     AND f.observed_at=NEW.observed_at AND f.amount_cents=NEW.gross_cents
+     AND coalesce(f.refund_done_cents,0)<=NEW.refunded_cents
+     AND f.result IN ('applied','observed','review')
+     AND (NEW.disposition<>'retain' OR (
+       f.result='applied' AND f.adjudication_code IS NULL
+       AND f.provider_status IN ('CONFIRMED','RECEIVED')
+       AND coalesce(f.refund_done_cents,0)=0
+       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(f.refund_items) item
+        WHERE item->>'status'='PENDING'))))
+ THEN RAISE EXCEPTION 'COMMERCIAL_PROJECTION_SOURCE_INVALID'; END IF;
  RETURN NEW;
 END $$;
 CREATE TRIGGER commercial_projection_source_guard
@@ -244,14 +261,23 @@ GRANT EXECUTE ON FUNCTION public.commercial_read_contracts(uuid,text,text) TO se
 CREATE FUNCTION public.commercial_verify_legacy_contract(p_store uuid,p_contract uuid,p_environment text,p_account text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT EXISTS(SELECT 1 FROM public.subscriptions s
- JOIN commercial_private.contract_bindings b ON b.contract_id=s.id AND b.store_id=s.store_id
- JOIN public.billing_charges ch ON ch.entitlement_id=s.id AND ch.store_id=s.store_id
- WHERE s.id=p_contract AND s.store_id=p_store AND s.provider_environment=p_environment
- AND b.environment=p_environment AND b.account_id::text=p_account AND ch.status='paid'
- AND s.provider_id IS NOT NULL AND s.paid_until >= (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
- AND EXISTS(SELECT 1 FROM billing_private.observations f JOIN billing_private.jobs j ON j.id=f.job_id
-  WHERE f.contract_id=s.id AND f.payment_id=ch.provider_payment_id AND f.result='applied'
-  AND j.environment=p_environment AND j.account_id::text=p_account))
+  JOIN commercial_private.contract_bindings b ON b.contract_id=s.id AND b.store_id=s.store_id
+  JOIN public.billing_charges ch ON ch.entitlement_id=s.id AND ch.store_id=s.store_id AND ch.status='paid'
+  JOIN commercial_private.coverage cv ON cv.contract_id=s.id AND cv.store_id=s.store_id
+   AND cv.charge_id=ch.provider_payment_id AND cv.environment=p_environment AND cv.account_id=p_account
+  JOIN LATERAL (SELECT f.state,f.disposition,f.provider_revision FROM commercial_private.financial_observations f
+   WHERE f.coverage_id=cv.id ORDER BY f.provider_revision DESC LIMIT 1) projection ON true
+  WHERE s.id=p_contract AND s.store_id=p_store AND s.provider_environment=p_environment
+   AND b.environment=p_environment AND b.account_id::text=p_account
+   AND s.provider_id IS NOT NULL AND s.paid_until >= (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
+   AND cv.start_on <= (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
+   AND cv.end_exclusive > (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
+   AND projection.state='confirmed' AND projection.disposition='retain'
+   AND NOT EXISTS(SELECT 1 FROM billing_private.observations later
+     JOIN billing_private.jobs lj ON lj.id=later.job_id
+      AND lj.environment=p_environment AND lj.account_id::text=p_account
+     WHERE later.contract_id=s.id AND later.payment_id=ch.provider_payment_id
+      AND later.observation_sequence>projection.provider_revision))
 $$;
 REVOKE ALL ON FUNCTION public.commercial_verify_legacy_contract(uuid,uuid,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.commercial_verify_legacy_contract(uuid,uuid,text,text) TO service_role;
@@ -444,11 +470,8 @@ BEGIN
   (p_expected='reconciling' AND p_next IN ('pending','failed','confirmed')) OR
   (p_expected='pending' AND p_next='confirmed'))
  THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_TRANSITION_INVALID';END IF;
- IF p_next='confirmed' AND (p_evidence IS NULL OR NOT EXISTS(
-  SELECT 1 FROM billing_private.observations f JOIN billing_private.jobs j ON j.id=f.job_id
-  WHERE f.payment_id=p_evidence AND f.result='applied' AND j.environment=p_environment
-   AND j.account_id::text=p_account AND f.contract_id=r.contract_id))
- THEN RAISE EXCEPTION 'COMMERCIAL_PAYMENT_EVIDENCE_REQUIRED';END IF;
+ -- Only Roberto's fenced financial observation may confirm the operation.
+ IF p_next='confirmed' THEN RAISE EXCEPTION 'COMMERCIAL_PAYMENT_EVIDENCE_REQUIRED';END IF;
  UPDATE commercial_private.operations SET state=p_next,updated_at=clock_timestamp() WHERE id=r.id;
  INSERT INTO commercial_private.audit(store_id,operation_id,event_type)
  VALUES(p_store,p_operation,'operation_'||p_next);
