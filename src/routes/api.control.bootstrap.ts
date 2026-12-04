@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
+import { verifiedSessionClaims } from "../features/control/admin-session.server";
 import { bootstrapOwnerMatches } from "../features/control/bootstrap-auth.server";
 
 const reply = (status: number, message: string) =>
@@ -17,15 +18,16 @@ export const Route = createFileRoute("/api/control/bootstrap")({
       if (error || !data.user || !bootstrapOwnerMatches(
         allowed, data.user.email, !!data.user.email_confirmed_at
       )) return reply(403, "Esta conta não pode inicializar o Control.");
-      // A conta permitida deve ser explicitamente identificada no segredo de ambiente.
-      // Depois de inicializada, a administração requer MFA aal2 no próprio banco.
-      const { count, error: countError } = await db.from("platform_admins")
-        .select("user_id", { count: "exact", head: true });
-      if (countError) throw countError;
-      if (count !== 0) return reply(409, "O Control já possui uma conta responsável.");
-      const { error: createError } = await db.from("platform_admins")
-        .insert({ user_id: data.user.id });
-      if (createError) return reply(409, "Não foi possível inicializar o Control.");
+      // Only a live, exclusive account can initialize the first membership.
+      // No global data is accessible until individual TOTP is verified.
+      const proof=verifiedSessionClaims(token,data.user.id,Math.floor(Date.now()/1000),false);
+      if(!proof)return reply(403,"Sessão de inicialização inválida.");
+      const {data:created,error:createError}=await db.rpc("control_bootstrap_verified",{
+        actor:data.user.id,session_id:proof.sessionId,token_exp:proof.expiresAt,
+        configured_email:allowed.trim().toLowerCase()
+      });
+      if(createError)return reply(409,"Não foi possível inicializar o Control.");
+      if(created!==true)return reply(409,"O Control já possui uma conta responsável.");
       return reply(200, "Conta vinculada. Configure o autenticador de dois fatores para entrar.");
     } catch {
       return reply(503, "Não foi possível concluir a inicialização.");
