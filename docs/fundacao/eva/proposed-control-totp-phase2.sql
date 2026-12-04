@@ -63,7 +63,7 @@ GRANT EXECUTE ON FUNCTION public.unlock_control_code(text) TO authenticated;
 CREATE FUNCTION public.control_bootstrap_verified(actor uuid,session_id uuid,token_exp bigint,configured_email text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
- IF token_exp<=extract(epoch FROM statement_timestamp()) OR configured_email IS NULL OR NOT EXISTS (
+ IF token_exp IS NULL OR token_exp<=extract(epoch FROM statement_timestamp()) OR configured_email IS NULL OR NOT EXISTS (
   SELECT 1 FROM auth.users u JOIN auth.sessions s ON s.user_id=u.id
   WHERE u.id=actor AND s.id=session_id AND lower(trim(u.email))=configured_email
     AND u.deleted_at IS NULL AND NOT coalesce(u.is_anonymous,false) AND u.email_confirmed_at IS NOT NULL
