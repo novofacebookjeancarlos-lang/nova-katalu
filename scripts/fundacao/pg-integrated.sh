@@ -66,5 +66,5 @@ db --single-transaction --file=- < docs/fundacao/eva/proposed-control-totp-phase
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
 recovery_fail=0
-if (source scripts/fundacao/pg-integrated-recovery.sh); then echo 'Full candidate recovery PASS'; else recovery_fail=1; echo 'Full candidate recovery FAIL'; fi
+if bash scripts/fundacao/pg-integrated-recovery.sh "$name" "$work"; then echo 'Full candidate recovery PASS'; else recovery_fail=1; echo 'Full candidate recovery FAIL'; fi
 [ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ]
