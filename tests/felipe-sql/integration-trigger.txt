@@ -1,1 +1,1 @@
-M09 complete integrated owner-verified 18 candidate SQLs, Adão first payment negative/positive, Roberto finance observation, Felipe product and checkout flow, 4-viewports and structural report.
+M09 final tested SHA: 18 canonical-source candidate SQLs, Adão 15 first-payment correction, Roberto 9b729 finance, Felix commerce routes/stock, structural before/after and original Eva four-viewport focus.
