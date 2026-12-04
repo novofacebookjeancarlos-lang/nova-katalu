@@ -85,7 +85,11 @@ jobs:
           docker run --rm -v "$PWD:/repo:ro" \
             zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
             git /repo --redact=100 --verbose
+      - name: Identificar build pelo SHA e contrato de schema
+        run: node scripts/fundacao/build-manifest.mjs env
       - run: npm run build
+      - name: Registrar fingerprint do artefato
+        run: node scripts/fundacao/build-manifest.mjs artifact
       - run: node scripts/check-client-secrets.mjs
       - name: Conferir migrações pagas no Supabase antes de implantar
         shell: bash
@@ -205,7 +209,7 @@ jobs:
           if git diff HEAD^ HEAD --diff-filter=A --name-only -- docs/checkout-transparente-ativacao.md | grep -Fxq docs/checkout-transparente-ativacao.md; then
             flags+=(--var STOREFRONT_TRANSPARENT_PIX_ENABLED:true --var STOREFRONT_TRANSPARENT_CARD_ENABLED:true)
           fi
-          npx --yes wrangler@4.170.0 deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars "${flags[@]}"
+          npx --no-install wrangler deploy --config .output/server/wrangler.json --name "$WORKER_NAME" --keep-vars "${flags[@]}"
       - name: Testar página pública após deploy
         run: |
           curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 30 "$HEALTHCHECK_URL" -o /dev/null
