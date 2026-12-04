@@ -14,7 +14,7 @@ const product="30000000-0000-4000-8000-000000000001";
 const variant="40000000-0000-4000-8000-000000000001";
 const products=[{
   id:product,store_id:shop,name:"Tênis Ritmo Azul",description:"Conforto para o dia a dia",
-  photos:["/store-demos/sneakers-1.webp"],visible:true,
+  photos:["/store-demos/moda-4-1.webp"],visible:true,
   price_cents:12990,category_id:null,sku:"TR-BL-39",barcode:null,
   variants:[{id:variant,product_id:product,store_id:shop,label:"Azul / 39",stock:5,sku:"TR-BL-39",price_cents:12990,photo:null,attributes:{cor:"Azul",tamanho:"39"}}],
 }] as unknown as MerchantProduct[];
