@@ -5,3 +5,5 @@ Final visual regression: style-polished integration cards and product editor sto
 FELIPE M06 visual-only: brand-vector MP/ME, compact integration cards, segmented tabs, accessible statuses, connected-state screenshots and mobile notification clearance at 390/768/1440/1920; no production deployment.
 
 M06 WCAG fix: higher contrast subtitle; rerun 390/768/1440/1920 and connected provider captures.
+
+M06 final WCAG fix: refresh-state text contrast; rerun storefront and merchant browser suites.
