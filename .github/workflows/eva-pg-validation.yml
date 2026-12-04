@@ -18,7 +18,7 @@ jobs:
           node-version: 24
       - name: Exact SHA
         run: git rev-parse HEAD
-      - name: Reconstruction, recovery and authorization gates
+      - name: Reconstruction, ACL, recovery and MFA phase 2 gates
         run: bash scripts/fundacao/pg-isolated.sh .
       - name: Independent synthetic object recovery
         if: always()
