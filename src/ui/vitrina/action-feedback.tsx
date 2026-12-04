@@ -42,7 +42,7 @@ export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
   }, [notify]);
   return <FeedbackContext.Provider value={notify}>
     {children}
-    <div className="kt-notice-stack" aria-label="Notificações">
+    <div className="kt-notice-stack" role="region" aria-label="Notificações">
       {notices.map(({ id, kind, message }) => {
         const Icon = kind === "success" ? CircleCheck : kind === "error" ? CircleAlert : Info;
         return <div key={id} className="kt-notice" data-kind={kind}>
