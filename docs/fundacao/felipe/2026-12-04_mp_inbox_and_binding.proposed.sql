@@ -439,7 +439,7 @@ BEGIN
  ON CONFLICT(environment,merchant_id,payment_id,provider_updated_at,outcome) DO NOTHING;
 
  is_extra:=(previous.disposition IN ('extra_payment','extra_refunded')) OR
-   (p_outcome IN ('paid','refunded','disputed') AND
+   (p_outcome IN ('paid','partially_refunded','refunded','disputed') AND
       o.payment_reference IS NOT NULL AND o.payment_reference<>p_payment_id);
  INSERT INTO public.storefront_mp_payments(environment,merchant_id,payment_id,store_id,
    order_id,amount_cents,provider_status,disposition,provider_updated_at)
@@ -510,11 +510,19 @@ GRANT EXECUTE ON FUNCTION public.storefront_mp_finish(bigint,uuid,text,text) TO 
 GRANT EXECUTE ON FUNCTION public.storefront_mp_apply_verified(bigint,uuid,text,text,text,uuid,uuid,integer,timestamptz,text,text,jsonb) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.storefront_mp_record_unmatched(
- p_environment text,p_merchant_id text,p_payment_id text,
+ p_job bigint,p_lease uuid,p_environment text,p_merchant_id text,p_payment_id text,
  p_store_id uuid,p_order_id uuid,p_amount integer,
  p_status text,p_reason text
 ) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
+DECLARE j public.storefront_mp_inbox%rowtype;
 BEGIN
+ SELECT * INTO j FROM public.storefront_mp_inbox
+  WHERE id=p_job AND state='processing' AND lease_token=p_lease
+    AND lease_until>clock_timestamp() FOR UPDATE;
+ IF NOT FOUND THEN RETURN false; END IF;
+ IF j.lease_until<=clock_timestamp() OR
+   (j.environment,j.merchant_id,j.payment_id) IS DISTINCT FROM
+   (p_environment,p_merchant_id,p_payment_id) THEN RETURN false; END IF;
  IF p_reason NOT IN ('unbound_payment','payment_not_in_order') OR
     p_amount IS NULL OR p_amount<=0 OR
     p_payment_id !~ '^[0-9]{1,24}$' OR
@@ -532,8 +540,8 @@ BEGIN
  THEN RAISE EXCEPTION 'MP_UNMATCHED_COLLISION'; END IF;
  RETURN true;
 END $$;
-REVOKE ALL ON FUNCTION public.storefront_mp_record_unmatched(text,text,text,uuid,uuid,integer,text,text) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.storefront_mp_record_unmatched(text,text,text,uuid,uuid,integer,text,text) TO service_role;
+REVOKE ALL ON FUNCTION public.storefront_mp_record_unmatched(bigint,uuid,text,text,text,uuid,uuid,integer,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_record_unmatched(bigint,uuid,text,text,text,uuid,uuid,integer,text,text) TO service_role;
 
 -- Must atomically bind provider-verified payment to ONE order, even if its
 -- Pix display is unavailable after approval. Do not fake QR data.
@@ -572,6 +580,40 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.storefront_mp_bind_payment(bigint,uuid,uuid,uuid,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_bind_payment(bigint,uuid,uuid,uuid,text,text) TO service_role;
+
+-- Fence the reservation of a recovered preference as strictly as the economic apply.
+-- External provider search runs outside transaction; only this short CAS writes.
+CREATE OR REPLACE FUNCTION public.storefront_mp_bind_preference(
+ p_job bigint,p_lease uuid,p_store uuid,p_order uuid,p_merchant text,
+ p_preference text,p_checkout_url text
+) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
+DECLARE j public.storefront_mp_inbox%rowtype;
+ updated integer; current_id text;
+BEGIN
+ SELECT * INTO j FROM public.storefront_mp_inbox WHERE id=p_job
+   AND state='processing' AND lease_token=p_lease
+   AND lease_until>clock_timestamp() FOR UPDATE;
+ IF NOT FOUND THEN RETURN false; END IF;
+ IF j.lease_until<=clock_timestamp() OR j.merchant_id IS DISTINCT FROM p_merchant
+    OR p_preference IS NULL OR length(p_preference) NOT BETWEEN 1 AND 200
+    OR p_checkout_url IS NULL OR length(p_checkout_url)>2048
+    OR p_checkout_url !~ '^https://' THEN RETURN false; END IF;
+ UPDATE public.storefront_payment_attempts a SET
+   preference_id=p_preference,checkout_url=p_checkout_url
+ WHERE a.store_id=p_store AND a.order_id=p_order AND a.payment_mode='pro'
+   AND a.merchant_user_id=p_merchant AND a.provider_environment=j.environment
+   AND a.preference_id IS NULL;
+ GET DIAGNOSTICS updated=ROW_COUNT;
+ IF updated=1 THEN RETURN true; END IF;
+ SELECT preference_id INTO current_id FROM public.storefront_payment_attempts
+ WHERE store_id=p_store AND order_id=p_order AND payment_mode='pro'
+   AND merchant_user_id=p_merchant AND provider_environment=j.environment;
+ RETURN current_id IS NOT DISTINCT FROM p_preference;
+END $$;
+REVOKE ALL ON FUNCTION public.storefront_mp_bind_preference(bigint,uuid,uuid,uuid,text,text,text)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_bind_preference(bigint,uuid,uuid,uuid,text,text,text)
+  TO service_role;
 
 -- Before approval: reconcile existing rows without account snapshot manually.
 -- Do not automatically backfill historic attempts from a newer OAuth connection.
