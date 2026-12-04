@@ -1,5 +1,5 @@
--- CANDIDATO conjunto: instalar depois das propostas Roberto e Adão 07 + 11,
--- com 11 reconciliado na origem conforme integration/adao-11-financial-contract.patch.
+-- CANDIDATO conjunto: Adão 07 fornece as tabelas; Adão 11 define source_job_id
+-- bigint explícito, NOT NULL, FK validada e UNIQUE. Não instalar versão GENERATED.
 begin;
 set local lock_timeout='5s';
 -- Projection is transactionally downstream of the single original payment RPC.
@@ -43,7 +43,8 @@ begin
    or coverage.start_on<>c.due_on then raise exception 'COMMERCIAL_COVERAGE_SCOPE_DENIED'; end if;
  select * into previous from commercial_private.financial_observations where coverage_id=coverage.id
    order by provider_revision desc limit 1;
- refund:=greatest(coalesce(new.refund_done_cents,0),coalesce(previous.refunded_cents,0));
+ -- Preserve exact source evidence; the fenced ledger adjudicates cumulative refund regressions.
+ refund:=coalesce(new.refund_done_cents,0);
  state_value:=case
    when new.adjudication_code is not null then 'pending'
    when new.provider_status='REFUNDED' and refund=new.amount_cents and c.status='reversed' then 'refunded'
@@ -54,6 +55,7 @@ begin
  disposition_value:=case
    when state_value='refunded' or previous.disposition='revoke' then 'revoke'
    when state_value='confirmed' and refund=0 and previous.disposition is distinct from 'revoke'
+       and not exists(select 1 from jsonb_array_elements(new.refund_items) item where item->>'status'='PENDING')
        and (previous.refunded_cents is null or previous.refunded_cents=0) then 'retain'
    else 'review' end;
  -- A late/stale pending observation cannot undo prior paid evidence; record review rather than extend coverage.
@@ -64,7 +66,7 @@ begin
    gross_cents,refunded_cents,evidence_id,observed_at,compensates_id)
  values(coverage.id,new.job_id,new.observation_sequence,state_value,disposition_value,new.amount_cents,refund,evidence,new.observed_at,
    case when previous.id is not null and previous.disposition='review' and disposition_value='retain' then previous.id else null end)
- on conflict(source_job_id) do nothing;
+ ; -- A duplicate source is an invariant violation; do not hide conflicting provenance.
  return new;
 end $$;
 revoke all on function billing_private.project_commercial_observation() from public,anon,authenticated,service_role;
@@ -100,7 +102,25 @@ language sql stable security invoker set search_path='' as $$
    and to_regprocedure('commercial_private.project_verified_charge(bigint,date,date)') is null
    and to_regprocedure('public.billing_quote_target(uuid,uuid,text,uuid,uuid,boolean)') is not null
    and to_regprocedure('public.billing_quote_evidence(uuid,uuid,text,uuid,uuid)') is not null
-   and exists(select 1 from pg_attribute where attrelid='commercial_private.financial_observations'::regclass and attname='source_job_id' and attnotnull and not attisdropped)
+   and exists(
+      select 1 from pg_attribute a
+      join pg_attribute origin on origin.attrelid=to_regclass('billing_private.observations') and origin.attname='job_id'
+      where a.attrelid=to_regclass('commercial_private.financial_observations')
+        and a.attname='source_job_id' and a.atttypid='bigint'::regtype
+        and a.attnotnull and a.attgenerated='' and a.attidentity='' and not a.attisdropped
+        and exists(select 1 from pg_constraint fk where fk.conrelid=a.attrelid and fk.contype='f'
+          and fk.conkey=array[a.attnum] and fk.confrelid=origin.attrelid
+          and fk.confkey=array[origin.attnum] and fk.convalidated)
+        and exists(select 1 from pg_constraint uq join pg_index ix on ix.indexrelid=uq.conindid
+          where uq.conrelid=a.attrelid and uq.contype in ('u','p') and uq.conkey=array[a.attnum]
+            and uq.convalidated and not uq.condeferrable and ix.indisunique and ix.indisvalid and ix.indisready)
+   )
+   and not has_table_privilege('service_role','commercial_private.financial_observations','INSERT')
+   and not has_table_privilege('service_role','commercial_private.coverage','INSERT')
+   and exists(select 1 from pg_trigger where tgrelid=to_regclass('commercial_private.financial_observations')
+       and tgname='commercial_projection_source_guard' and tgenabled in ('O','A') and not tgisinternal)
+   and exists(select 1 from pg_trigger where tgrelid=to_regclass('billing_private.observations')
+       and tgname='roberto_z_confirm_quote_observation' and tgenabled in ('O','A') and not tgisinternal)
    and to_regprocedure('public.commercial_project_verified_charge(bigint,date,date,uuid,uuid,text,text,text)') is not null
    and exists(select 1 from pg_trigger where tgrelid='billing_private.observations'::regclass
       and tgname='roberto_project_commercial_observation' and tgenabled in ('O','A'))

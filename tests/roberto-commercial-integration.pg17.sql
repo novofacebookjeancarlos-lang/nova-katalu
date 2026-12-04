@@ -8,6 +8,10 @@ begin
  if (select environment from public.platform_billing_environment where singleton)<>'sandbox' then
    raise exception 'disposable sandbox fixture required';
  end if;
+ -- Inspect physical definition too; a generated column or unvalidated FK is a release failure.
+ if not exists(select 1 from pg_attribute a where a.attrelid='commercial_private.financial_observations'::regclass
+   and a.attname='source_job_id' and a.attnotnull and a.attgenerated='' and a.attidentity='' and a.atttypid='bigint'::regtype)
+ then raise exception 'source_job_id must be explicit and required';end if;
  if public.billing_commercial_release_marker() is distinct from 'roberto-adao-atomic-v3' then
    raise exception 'integrated financial schema incomplete';
  end if;
@@ -32,6 +36,10 @@ begin
  join billing_private.observations o on o.job_id=f.source_job_id
  where o.payment_id='pay_eva_race' and o.result in ('observed','review') and f.disposition='retain')
  then raise exception 'unresolved observation retained rights';end if;
+ if exists(select 1 from commercial_private.financial_observations f
+ join billing_private.observations o on o.job_id=f.source_job_id
+ where o.payment_id='pay_eva_race' and (f.refunded_cents<>coalesce(o.refund_done_cents,0) or f.gross_cents<>o.amount_cents
+   or f.observed_at<>o.observed_at)) then raise exception 'projection does not match exact source fact';end if;
  if has_table_privilege('service_role','commercial_private.financial_observations','INSERT')
  then raise exception 'parallel projection writer enabled';end if;
  if to_regprocedure('commercial_private.project_verified_charge(bigint,date,date)') is not null
