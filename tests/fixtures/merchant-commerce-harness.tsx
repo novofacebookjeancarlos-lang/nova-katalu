@@ -48,7 +48,10 @@ const db={
   },
   async rpc(name:string,args:Record<string,unknown>){
     if(failNext){failNext=false;return {data:null,error:{message:"Simulação de erro de rede"}};}
-    if(name==="save_store_shipping_settings"){
+    if(name==="save_store_shipping_settings_cas"){
+      if(args.p_expected_origin!==shipping.originPostalCode||
+        args.p_expected_pickup!==shipping.allowPickup)
+        return {data:null,error:{message:"STORE_CONCURRENT_EDIT"}};
       shipping={originPostalCode:String(args.origin_postal_code??""),
         allowPickup:args.allow_pickup===true};
       savedCount++;
