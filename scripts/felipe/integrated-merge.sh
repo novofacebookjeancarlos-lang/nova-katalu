@@ -43,21 +43,33 @@ PY
    git -C "$root" commit --no-edit
  fi
 done
-# Eva's old manifest pins M05. Rewrite provenance only inside this disposable
-# checkout to current Felipe revision, using recomputed exact git blob hashes.
-ROOT="$root" node --input-type=module <<'NODE'
+# Reconcile ONLY this disposable checkout's manifest to immutable owner SHAs.
+# Each merged SQL blob must equal the corresponding object in its OWN source commit;
+# neither the team manifest nor any owner branch is changed or silently accepted.
+ROOT="$root" ROBERTO_SHA="$roberto" ADAO_SHA="$adao" node --input-type=module <<'NODE'
 import fs from "node:fs";
 import {execFileSync} from "node:child_process";
 const root=process.env.ROOT,manifest=root+"/scripts/fundacao/sql-candidates.json";
 const rows=JSON.parse(fs.readFileSync(manifest));
-let count=0;
+const ownerShas={roberto:process.env.ROBERTO_SHA,adao:process.env.ADAO_SHA,
+                 felipe:process.env.FELIPE_SHA};
+const expected={roberto:7,adao:3,felipe:6},seen={roberto:0,adao:0,felipe:0};
+if(rows.length!==17)throw Error("Unexpected SQL proposal count");
 for(const row of rows){
- if(row.owner!=="felipe")continue;
- const digest=execFileSync("git",["-C",root,"hash-object",row.path],{encoding:"utf8"}).trim();
- row.blob=digest;row.sourceSha=process.env.FELIPE_SHA;count++;
+ const sourceSha=ownerShas[row.owner];
+ if(!sourceSha)continue; // Eva controller manifest must preserve its own exact entry.
+ if(!/^[a-f0-9]{40}$/.test(sourceSha))throw Error("Missing pinned owner revision");
+ const actual=execFileSync("git",["-C",root,"hash-object",row.path],{encoding:"utf8"}).trim();
+ const source=execFileSync("git",["-C",root,"rev-parse",sourceSha+":"+row.path],{encoding:"utf8"}).trim();
+ if(actual!==source)throw Error("SQL differs from source owner's candidate: "+row.path);
+ row.blob=actual;
+ row.sourceSha=sourceSha;
+ seen[row.owner]++;
 }
-if(count!==6)throw Error("Eva manifest must include exactly six Felipe proposals");
+for(const [owner,count] of Object.entries(expected)){
+ if(seen[owner]!==count)throw Error("Incomplete owner SQL set: "+owner+" "+seen[owner]);
+}
 fs.writeFileSync(manifest,JSON.stringify(rows,null,2)+"\n");
-console.log("Updated ephemeral manifest of six Felipe SQL blobs; never committed",count);
+console.log("Exact source-SHA verified: Roberto 7, Adão 3, Felipe 6; ephemeral manifest only");
 NODE
 echo "Integrated worktree at $(git -C "$root" rev-parse HEAD), no refs changed"
