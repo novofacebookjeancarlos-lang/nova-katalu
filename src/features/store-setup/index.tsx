@@ -46,8 +46,10 @@ export function BasicStoreSetup({db,catalog,published,saving,save,publish}:{
       if(step.id==="delivery"&&storefront){
         const origin=String(normalized.settings?.originPostalCode??"").replace(/\D/g,"");
         const pickup=normalized.settings?.allowPickup===true;
-        const {data:shipping,error:shippingError}=await db.rpc("save_store_shipping_settings",{
+        const {data:shipping,error:shippingError}=await db.rpc("save_store_shipping_settings_cas",{
           shop:catalog.id,origin_postal_code:origin,allow_pickup:pickup,
+          p_expected_origin:catalog.theme.settings?.originPostalCode??"",
+          p_expected_pickup:catalog.theme.settings?.allowPickup===true,
         });
         const persisted=shipping as {originPostalCode?:string;allowPickup?:boolean}|null;
         if(shippingError||persisted?.originPostalCode!==origin||persisted?.allowPickup!==pickup){
