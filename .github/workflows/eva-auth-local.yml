@@ -2,7 +2,7 @@ name: EVA - GoTrue Auth efemero
 on:
   push:
     branches: [fundacao/eva-security-infrastructure]
-    paths: ['.github/workflows/eva-auth-local.yml','scripts/fundacao/auth-local*']
+    paths: ['.github/workflows/eva-auth-local.yml','scripts/fundacao/auth-local*','.github/workflows/eva-integration-preview.yml']
 permissions:
   contents: read
 jobs:
@@ -14,5 +14,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Exact candidate tree
+        run: bash scripts/fundacao/integration-preview.sh
       - name: Real Auth in an internal network (fixtures only, dedicated auth role)
         run: bash scripts/fundacao/auth-local.sh
