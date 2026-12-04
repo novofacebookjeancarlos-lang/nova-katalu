@@ -1,4 +1,4 @@
-# Felipe-only runner: 104 historical migrations + five candidate SQL, never production.
+# Felipe-only runner: 104 historical migrations + six candidate SQL, never production.
 name: Felipe - isolated commerce PostgreSQL 17
 on:
   push:
@@ -32,9 +32,10 @@ jobs:
       - name: Check isolated target identity
         env:
           SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
         run: |
           test "$(git -C target rev-parse HEAD)" = "$SHA"
           test "$(git -C controller rev-parse HEAD)" = "0d6d797de18f2b698813107dbb23a344cffe6d45"
-          test "${{ github.ref }}" = "refs/heads/fundacao/felipe-commerce"
+          test "$REF" = "refs/heads/fundacao/felipe-commerce"
       - name: Synthetic PG17 reconstruction and commerce invariants
         run: bash target/scripts/felipe/pg-isolated.sh target controller
