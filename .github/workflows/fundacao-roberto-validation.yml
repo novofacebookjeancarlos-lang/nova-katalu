@@ -1,0 +1,128 @@
+name: ROBERTO - CI financeiro integrado com EVA
+on:
+  push:
+    branches: [fundacao/roberto-billing]
+    paths: ['.github/workflows/fundacao-roberto-validation.yml', 'docs/fundacao/roberto/**', 'src/features/platform-subscription/**', 'src/features/control/**', 'tests/roberto-*']
+permissions:
+  contents: read
+concurrency:
+  group: roberto-isolated-finance-validation
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/fundacao/roberto-billing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: bea0b1f12ece82f9d484d9c142886886f136a38b
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Combine exact commits only in detached runner
+        id: merge
+        env:
+          ROBERTO_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = bea0b1f12ece82f9d484d9c142886886f136a38b
+          [[ "$ROBERTO_SHA" =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor "$ROBERTO_SHA" refs/remotes/origin/fundacao/roberto-billing
+          git config user.name "Roberto isolated CI"
+          git config user.email "roberto-ci@example.invalid"
+          python3 - <<'PY'
+          import json,os
+          p='scripts/fundacao/team-requests.json'
+          rows=json.load(open(p))
+          for x in rows:
+              if x['branch']=='fundacao/roberto-billing': x['sha']=os.environ['ROBERTO_SHA']
+          with open(p,'w') as f: json.dump(rows,f,indent=2)
+          PY
+          git add scripts/fundacao/team-requests.json
+          git commit -m 'Pin candidate in disposable runner only'
+          bash scripts/fundacao/integration-preview.sh
+          # Re-pin only Roberto proposal blobs from the exact candidate commit.
+          # All Eva/Adão/Felipe manifest entries and dependency ordering stay unchanged.
+          python3 - <<'PY'
+          import json,os,subprocess
+          p='scripts/fundacao/sql-candidates.json'
+          rows=json.load(open(p))
+          sha=os.environ['ROBERTO_SHA']
+          for x in rows:
+              if x['owner']=='roberto':
+                  x['sourceSha']=sha
+                  x['blob']=subprocess.check_output(['git','rev-parse',sha+':'+x['path']],text=True).strip()
+                  assert subprocess.check_output(['git','hash-object',x['path']],text=True).strip()==x['blob']
+          with open(p,'w') as f: json.dump(rows,f,indent=2)
+          PY
+          echo "Integrated candidate SHA: $ROBERTO_SHA"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Install without scripts
+        id: install
+        if: steps.merge.outcome == 'success'
+        run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
+      - name: Offline lifecycle
+        id: lifecycle
+        if: steps.install.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Whole tree structural gate
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . node scripts/fundacao/structural-audit.mjs eva-structure.json
+      - name: Classify every structural finding
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: node scripts/fundacao/structural-classification.mjs eva-structure.json eva-classification.json
+      - name: Structural evidence
+        if: always() && steps.lifecycle.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-structure-${{ github.sha }}
+          path: |
+            eva-structure.json
+            eva-classification.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Typecheck
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm run check
+      - name: Regression
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm test
+      - name: Build
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash scripts/fundacao/offline-node.sh . npm run build
+      - name: Migration integrity
+        if: always() && steps.merge.outcome == 'success'
+        run: node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json
+      - name: PostgreSQL 17 proposals, TOTP and independent transactions
+        if: always() && steps.merge.outcome == 'success'
+        run: bash scripts/fundacao/pg-integrated.sh
+      - name: Dependency audit integrated
+        if: always() && steps.merge.outcome == 'success'
+        run: npm audit --audit-level=high
+      - name: Gitleaks integrated
+        if: always() && steps.merge.outcome == 'success'
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Install Semgrep
+        if: always() && steps.merge.outcome == 'success'
+        id: semgrep
+        run: pipx install semgrep==1.188.0
+      - name: Semgrep integrated
+        if: always() && steps.semgrep.outcome == 'success'
+        env:
+          EVA_SEMGREP_EVIDENCE_DIR: eva-semgrep
+        run: bash scripts/fundacao/semgrep.sh .
+      - name: Semgrep classification and evidence
+        if: always() && steps.semgrep.outcome == 'success'
+        run: node scripts/fundacao/semgrep-review.mjs eva-semgrep
+      - name: Upload Semgrep review
+        if: always() && steps.semgrep.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-semgrep-${{ github.sha }}
+          path: eva-semgrep/
+          if-no-files-found: error
+      - name: Diagnose parser without weakening original scanner
+        if: always() && steps.semgrep.outcome == 'success'
+        run: bash scripts/fundacao/semgrep-parser-probe.sh
