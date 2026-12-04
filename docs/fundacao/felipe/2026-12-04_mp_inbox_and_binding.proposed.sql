@@ -123,6 +123,65 @@ $$;
 REVOKE ALL ON FUNCTION public.storefront_mp_schema_marker() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.storefront_mp_schema_marker() TO service_role;
 
+-- A supervised replay is a NEW processing attempt for the SAME provider payment,
+-- never a new provider POST. No user-facing endpoint is created in this mission.
+CREATE TABLE public.storefront_mp_replay_audit (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ job_id bigint NOT NULL REFERENCES public.storefront_mp_inbox(id),
+ actor_id uuid NOT NULL,
+ reason_code text NOT NULL CHECK(reason_code IN
+   ('REAUTH_GRANTED','PROVIDER_REPAIRED','MANUAL_REVIEW','DRIFT_CORRECTED')),
+ operation_id uuid NOT NULL UNIQUE,
+ before_state text NOT NULL,
+ requested_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE public.storefront_mp_replay_audit ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.storefront_mp_replay_audit FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT ON public.storefront_mp_replay_audit TO service_role;
+GRANT USAGE,SELECT ON SEQUENCE public.storefront_mp_replay_audit_id_seq TO service_role;
+
+CREATE OR REPLACE FUNCTION public.storefront_mp_replay(
+ p_job bigint,p_actor uuid,p_reason text,p_operation uuid
+) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $$
+DECLARE j public.storefront_mp_inbox%rowtype;
+BEGIN
+ IF p_actor IS NULL OR p_operation IS NULL OR p_reason NOT IN
+    ('REAUTH_GRANTED','PROVIDER_REPAIRED','MANUAL_REVIEW','DRIFT_CORRECTED') THEN
+    RAISE EXCEPTION 'MP_REPLAY_INVALID'; END IF;
+ IF EXISTS(SELECT 1 FROM public.storefront_mp_replay_audit WHERE operation_id=p_operation)
+ THEN RETURN true; END IF;
+ SELECT * INTO j FROM public.storefront_mp_inbox
+  WHERE id=p_job AND state IN ('quarantined','waiting_authorization')
+  FOR UPDATE;
+ IF NOT FOUND THEN RETURN false; END IF;
+ INSERT INTO public.storefront_mp_replay_audit(job_id,actor_id,reason_code,operation_id,before_state)
+ VALUES(p_job,p_actor,p_reason,p_operation,j.state);
+ UPDATE public.storefront_mp_inbox SET
+    state='queued',attempts=0,lease_token=NULL,lease_until=NULL,finished_at=NULL,
+    next_attempt_at=clock_timestamp(),last_reason='AUDITED_REPLAY'
+ WHERE id=p_job;
+ RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION public.storefront_mp_replay(bigint,uuid,text,uuid)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_replay(bigint,uuid,text,uuid) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.storefront_mp_queue_metrics()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path TO '' AS $$
+ SELECT jsonb_build_object(
+  'queued',count(*) FILTER(WHERE state='queued'),
+  'processing',count(*) FILTER(WHERE state='processing'),
+  'waitingAuthorization',count(*) FILTER(WHERE state='waiting_authorization'),
+  'quarantined',count(*) FILTER(WHERE state='quarantined'),
+  'retry',count(*) FILTER(WHERE state='retry'),
+  'oldestPendingAt',min(received_at) FILTER(WHERE state IN
+     ('queued','retry','processing','waiting_authorization'))
+ )
+ FROM public.storefront_mp_inbox
+$$;
+REVOKE ALL ON FUNCTION public.storefront_mp_queue_metrics() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.storefront_mp_queue_metrics() TO service_role;
+
 -- Immutable account snapshot in an attempted payment. Historical attempts
 -- that cannot be conclusively backfilled must be quarantined, not guessed.
 ALTER TABLE public.storefront_payment_attempts
