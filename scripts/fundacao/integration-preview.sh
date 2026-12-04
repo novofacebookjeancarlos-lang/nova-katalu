@@ -39,5 +39,9 @@ PY
     fi
   fi
 done < "$RUNNER_TEMP/eva-shas"
+# No application dependency may resurrect the retired shared-code view.
+if git grep -n -E 'ControlCode|control/access-code|\./access-code' -- src; then
+  echo 'Retired ControlCode has an application consumer'; exit 1
+fi
 sha256sum package-lock.json
 echo "Ephemeral combined tree $(git -C "$root" rev-parse 'HEAD^{tree}'); no branch refs or push"
