@@ -1,1 +1,1 @@
-M09 final tested SHA: 18 canonical-source candidate SQLs, Adão 15 first-payment correction, Roberto 9b729 finance, Felix commerce routes/stock, structural before/after and original Eva four-viewport focus.
+M09 final 18 candidate PG17 verified payment, strict unpaid denial and stock sale with valid tenant-owned pending order in disposable Eva journey. No artificial entitlements, production or main writes.
