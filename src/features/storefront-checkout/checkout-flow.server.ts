@@ -5,7 +5,7 @@ import { sameCanonicalBasket, checkoutRequestSchema } from "./contracts";
 import { resolveStorefrontBasket } from "./repository.server";
 import { PublicRateLimitExceeded, requirePublicRateLimit } from "./rate.server";
 import { cardMerchant,startEmbeddedCard,transparentCardEnabled } from "./embedded-card.server";
-import { startEmbeddedPix, embeddedPixStatus } from "./embedded-pix.server";
+import { startEmbeddedPix } from "./embedded-pix.server";
 import { transparentPixEnabled, createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, MercadoPagoPreparationError, storefrontFeatureEnabled } from "./mercadopago.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
