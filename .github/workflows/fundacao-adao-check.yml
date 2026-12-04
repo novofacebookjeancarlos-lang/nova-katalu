@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: 66d8075e405dfdd4027d36c62502cfcac8db2be3
+          ref: 18836a0d5b5a9f4ca262e43c5dcaa8a423497df4
           path: roberto
       - name: PostgreSQL 17 descartavel - SQL e concorrencia comercial
         shell: bash

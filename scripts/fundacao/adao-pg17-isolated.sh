@@ -26,11 +26,16 @@ for file in billing-durable.proposed.sql billing-reconciliation.proposed.sql \
  db --single-transaction --file=- < "$roberto/docs/fundacao/roberto/$file" >/dev/null
  echo "Roberto candidate installed: $file"
 done
-# Adão schema 07, then Roberto's ONLY financial projection trigger, then Adão final read models.
+# Rebuild Adão source-linked schema first, then Roberto's ONLY finance writer and gateway.
 db --single-transaction --file=- < "$target/docs/fundacao/adao/07-commercial-core.pg17.candidate.sql" >/dev/null
-db --single-transaction --file=- < "$roberto/docs/fundacao/roberto/billing-commercial-integration.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$target/docs/fundacao/adao/11-commercial-finalization.candidate.sql" >/dev/null
-echo 'Adão+Roberto SQL compilation: PASS'
+db --single-transaction --file=- < "$roberto/docs/fundacao/roberto/billing-commercial-integration.proposed.sql" >/dev/null
+db --single-transaction --file=- < "$roberto/docs/fundacao/roberto/billing-quote-gateway.proposed.sql" >/dev/null
+# SQLSTATE 428C9 regression: source_job_id is explicit, mandatory FK, never GENERATED.
+db -At -c "SELECT attnotnull AND attgenerated='' FROM pg_attribute WHERE attrelid='commercial_private.financial_observations'::regclass AND attname='source_job_id'" | grep -qx t
+db -At -c "SELECT count(*) FROM pg_constraint WHERE conrelid='commercial_private.financial_observations'::regclass AND conname IN ('commercial_projection_source_job_fk','commercial_projection_source_job_unique')" | grep -qx 2
+db -At -c "SELECT public.billing_commercial_release_marker()" | grep -qx 'roberto-adao-atomic-v3'
+echo 'Adão and latest Roberto SQL source provenance compilation: PASS'
 # Create synthetic owned stores and owner; invoices remain unpaid by design.
 db < "$controller/scripts/fundacao/pg-fixture.sql"
 db < "$target/tests/commercial-pg17-fixture.sql"
@@ -50,3 +55,8 @@ db --single-transaction --file=- < "$target/docs/fundacao/adao/09-subscriptions-
 # Tenant may now have plan + independent addons, still only one open per service.
 db < "$target/tests/commercial-pg17-index-fixture.sql"
 echo 'Structural index replacement and synthetic multi-subscriptions: PASS'
+
+# Never fabricate paid coverage; a product creation must fail with unpaid synthetic contract.
+db -At -c "SELECT count(*) FROM commercial_private.financial_observations" | grep -qx 0
+db < "$target/tests/commercial-pg17-product-negative.sql"
+echo 'PG17 product creation without financial right fails closed: PASS'
