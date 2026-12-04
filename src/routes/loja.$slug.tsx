@@ -4,6 +4,7 @@ import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/rea
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { orderErrorMessage } from "../features/storefront/shared/order-errors";
 import { orderMessage, whatsappContact, type CatalogReceipt } from "../features/storefront/shared/contact";
+import { readPixSession,persistPixSession,type PixSession } from "../features/storefront-checkout/pix-checkout";
 import { ShoppingBag } from "../features/storefront/shared/bag";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
@@ -57,15 +58,21 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   const [onlineEnabled,setOnlineEnabled] = useState(false);
   const [deliveryReady,setDeliveryReady] = useState(false);
   const [onlineChecked,setOnlineChecked] = useState(false);
+  const [pixEnabled,setPixEnabled]=useState(false);
+  const [pixSession,setPixSession]=useState<PixSession|null>(null);
+  useEffect(()=>{if(catalog.sales_mode==="storefront"&&catalog.id!=="demo")setPixSession(readPixSession(catalog.slug));},[catalog.slug,catalog.sales_mode,catalog.id]);
+  useEffect(()=>{if(pixSession&&bag.current&&!bag.current.open)bag.current.showModal();},[pixSession?.key]);
+  function updatePixSession(session:PixSession|null){persistPixSession(catalog.slug,session);setPixSession(session);}
+  function finishPix(paid:boolean){updatePixSession(null);if(paid){setCart({});setRequestKey(undefined);bag.current?.close();}setMessage("");}
   useEffect(()=>{
     if(catalog.sales_mode!=="storefront" || catalog.id==="demo") return;
     const controller=new AbortController();
     void fetch("/api/storefront/status?slug="+encodeURIComponent(catalog.slug),{
       signal:controller.signal,
     }).then(response=>response.ok?response.json():null)
-      .then((result:{enabled?:boolean;deliveryReady?:boolean}|null)=>{
-        if(!controller.signal.aborted){setOnlineEnabled(result?.enabled===true);setDeliveryReady(result?.deliveryReady===true);setOnlineChecked(true);}
-      }).catch(()=>{if(!controller.signal.aborted){setOnlineEnabled(false);setDeliveryReady(false);setOnlineChecked(true);}});
+      .then((result:{enabled?:boolean;deliveryReady?:boolean;pixEnabled?:boolean}|null)=>{
+        if(!controller.signal.aborted){setOnlineEnabled(result?.enabled===true);setDeliveryReady(result?.deliveryReady===true);setPixEnabled(result?.pixEnabled===true);setOnlineChecked(true);}
+      }).catch(()=>{if(!controller.signal.aborted){setOnlineEnabled(false);setDeliveryReady(false);setPixEnabled(false);setOnlineChecked(true);}});
     return ()=>controller.abort();
   },[catalog.slug,catalog.sales_mode,catalog.id]);
 
@@ -133,6 +140,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     setMessage("");
   }
   function addVariants(selection:VariantSelection){
+    if(pixSession){openBag();return false;}
     if(busy)return false;
     const result=appendVariants(catalog.products,cart,selection);
     if(!result.ok){openBag();setMessage(result.message);return false;}
@@ -140,10 +148,10 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     openBag();setMessage("Produtos selecionados adicionados à sacola.");return true;
   }
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={catalog} productId={product}
-    onOpenBag={canOrder ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
+    onOpenBag={canOrder||pixSession ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
     onAddMany={canOrder?addVariants:undefined} /><Outlet />
     {catalog.sales_mode==="storefront"&&catalog.id!=="demo"&&onlineChecked&&!onlineEnabled&&<p className="shell" role="status">Esta loja ainda não está recebendo pagamentos online. Consulte o atendimento da loja.</p>}
-    {canOrder && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} deliveryReady={deliveryReady} />}
+    {(canOrder||pixSession) && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} deliveryReady={deliveryReady} pixEnabled={pixEnabled} pixSession={pixSession} onPixSession={updatePixSession} onPixFinish={finishPix} />}
   </main>;
 }
