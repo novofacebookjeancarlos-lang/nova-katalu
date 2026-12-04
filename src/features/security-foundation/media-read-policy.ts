@@ -25,7 +25,7 @@ export function catalogReferencesMedia(catalog:unknown,reference:MediaReference)
  const row=catalog as {id?:unknown;theme?:unknown;products?:unknown};
  return row.id===reference.shop&&(containsMedia(row.theme,reference.key)||containsMedia(row.products,reference.key));
 }
-export async function canReadMedia(reference:MediaReference,anonymous:SupabaseClient|null,owner:SupabaseClient|null,token:string|undefined,lookupStore:(id:string)=>Promise<{slug:string;suspended_at:string|null}|null>,publishedReference?:(reference:MediaReference)=>Promise<boolean|null>):Promise<boolean>{
+export async function canReadMedia(reference:MediaReference,anonymous:SupabaseClient|null,owner:SupabaseClient|null,token:string|undefined,lookupStore:(id:string)=>Promise<{slug:string;suspended_at:string|null;published?:unknown}|null>,publishedReference?:(reference:MediaReference,store:{slug:string;suspended_at:string|null;published?:unknown})=>Promise<boolean|null>):Promise<boolean>{
  // Private previews require a verified bearer and ownership, not merely a guessed key.
  if(owner&&token){
   const {data:{user},error}=await owner.auth.getUser(token);
@@ -34,7 +34,7 @@ export async function canReadMedia(reference:MediaReference,anonymous:SupabaseCl
  if(!anonymous)return false;
  const store=await lookupStore(reference.shop);
  if(!store||store.suspended_at!==null)return false;
- if(publishedReference){const matched=await publishedReference(reference);if(matched!==null)return matched;}
+ if(publishedReference){const matched=await publishedReference(reference,store);if(matched!==null)return matched;}
  const {data,error}=await anonymous.rpc("public_catalog",{shop_slug:store.slug});
  return !error&&catalogReferencesMedia(data,reference);
 }

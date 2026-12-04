@@ -108,7 +108,7 @@ jobs:
           result=0
           for EVA_MATRIX_WIDTH in 390 768 1440 1920; do
           mkdir -p "eva-visual/$EVA_MATRIX_WIDTH"
-          for suite in scripts/fundacao/visual-merchant-04.mjs tests/ui-forms.cjs tests/ui-control.cjs tests/ui-unified-checkout.cjs tests/ui-storefront-transparent.cjs; do
+          for suite in scripts/fundacao/visual-merchant-04.mjs tests/ui-forms.cjs tests/ui-control.cjs tests/ui-unified-checkout.cjs tests/ui-storefront-transparent.cjs tests/ui-eva-private-preview.cjs; do
             echo "SUITE $suite"
             docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 5g \
               --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e EVA_VIEWPORTS="$EVA_MATRIX_WIDTH" \
@@ -167,3 +167,5 @@ jobs:
 # M09: authenticated previews, verified media overlays and pre-existing synthetic data upgrade gate.
 
 # M09: preserve all independent PG gate outcomes; public media parity on verified paid fixture.
+
+# M09: browser gate verifies authenticated draft image and anonymous storefront behavior.

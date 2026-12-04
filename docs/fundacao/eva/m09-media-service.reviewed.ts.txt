@@ -9,16 +9,11 @@ import { parseMediaReference, canReadMedia, containsMedia } from "../security-fo
 
 // For exact public references use narrow queries; canonical public_catalog is
 // retained for older URL encodings, categories and query/schema fallback.
-async function publishedReference(request:Request,reference:NonNullable<ReturnType<typeof parseMediaReference>>):Promise<boolean|null>{
+async function publishedReference(request:Request,reference:NonNullable<ReturnType<typeof parseMediaReference>>,store:{published?:unknown;suspended_at:string|null}):Promise<boolean|null>{
  const db=adminDb(),shop=reference.shop;
- const {data:store,error}=await db.from("stores").select("published,suspended_at").eq("id",shop).maybeSingle();
- if(error)return null;
- if(!store||store.suspended_at!==null||!store.published)return false;
- const access=await db.rpc("shop_available",{store:shop});
- if(access.error)return null;
- if(access.data!==true)return null;
- const entitlement=await db.rpc("store_access_allowed",{shop});
- if(entitlement.error||entitlement.data!==true)return null;
+ if(store.suspended_at!==null||!store.published)return false;
+ const [access,entitlement]=await Promise.all([db.rpc("shop_available",{store:shop}),db.rpc("store_access_allowed",{shop})]);
+ if(access.error||entitlement.error||access.data!==true||entitlement.data!==true)return null;
  if(containsMedia(store.published,reference.key))return true;
  const url=new URL("/api/media",request.url);url.searchParams.set("key",reference.key);
  const urls=[url.href,url.pathname+url.search,url.origin+"/api/media?key="+reference.key];
@@ -41,9 +36,9 @@ export async function getMedia(request:Request):Promise<Response> {
       const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
       try {
         const allowed=await canReadMedia(reference,publicDb(),token?publicDb(token):null,token,async id=>{
-          const {data,error}=await adminDb().from("stores").select("slug,suspended_at").eq("id",id).maybeSingle();
+          const {data,error}=await adminDb().from("stores").select("slug,suspended_at,published").eq("id",id).maybeSingle();
           return error||!data?null:data;
-        },ref=>publishedReference(request,ref));
+        },(ref,store)=>publishedReference(request,ref,store));
         if(!allowed)return fail(404,"Imagem não encontrada.");
       }catch{return fail(404,"Imagem não encontrada.");}
       const object = mediaStore();
