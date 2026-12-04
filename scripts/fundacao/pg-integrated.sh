@@ -60,8 +60,8 @@ echo 'INTEGRATED NEGATIVE TESTS PASS'
 functional_fail=0
 (source scripts/fundacao/pg-functional-04.sh) || functional_fail=1
 db < scripts/fundacao/pg-totp-fixture.sql
-test "$(git hash-object docs/fundacao/eva/proposed-control-totp-phase2.sql)" = cc614c4828b29f949e776ed987466a1cc5ec7569
-echo "INSTALL phase2 cc614c4828b29f949e776ed987466a1cc5ec7569"
+test "$(git hash-object docs/fundacao/eva/proposed-control-totp-phase2.sql)" = b674a192f30cb0ba083e72f5f824dc0a980168be
+echo "INSTALL phase2 b674a192f30cb0ba083e72f5f824dc0a980168be"
 db --single-transaction --file=- < docs/fundacao/eva/proposed-control-totp-phase2.sql
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
