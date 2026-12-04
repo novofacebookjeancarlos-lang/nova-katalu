@@ -52,7 +52,10 @@ export function routeRecord(value:unknown,host:string):DomainRoute|null{
 }
 export function domainPathAllowed(url:URL,record:DomainRoute,method:string){
  const path=url.pathname,read=method==="GET"||method==="HEAD";
- if(read&&((path==="/loja/"+record.slug||path==="/loja/"+record.slug+"/")||new RegExp("^/loja/"+record.slug+"/produto/[A-Za-z0-9_-]+/?$").test(path)))return true;
+ const storePath="/loja/"+record.slug;
+ const productPrefix=storePath+"/produto/";
+ if(read&&(path===storePath||path===storePath+"/"||
+   (path.startsWith(productPrefix)&&/^[A-Za-z0-9_-]+\/?$/.test(path.slice(productPrefix.length)))))return true;
  if(read&&/^\/(assets|brand|storefront-brands)\/[A-Za-z0-9_./-]+$/.test(path)&&!path.includes(".."))return true;
  if(read&&path==="/api/media")return (url.searchParams.get("key")??"").startsWith("vitrina-media/"+record.storeId+"/");
  if(read&&path==="/api/storefront/status")return url.searchParams.get("slug")===record.slug;

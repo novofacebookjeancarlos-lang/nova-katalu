@@ -176,3 +176,16 @@ Ordem sugerida para o modo Catálogo: validar papéis e isolamento, completar co
 - Entregue na rota `/painel?secao=configuracao`. A tela separa layout, logo e banner, cor, tipografia e dados da loja. A prévia lateral usa o rascunho e os produtos visíveis. A publicação reutiliza a operação existente (ARQ-03 e ARQ-10).
 - Verificado localmente com Chromium e dados fictícios em 1440 e 390 px. Os testes confirmam a atualização da prévia, a navegação, a ausência de rolagem lateral e de alertas axe na tela. Build, TypeScript e testes de banco também passaram.
 - A prévia é resumida. A reprodução fiel de todos os layouts e a aplicação do padrão às demais telas ficam pendentes.
+
+## Varredura estática de segurança — 04/12/2026
+
+| ID | Arquivo e linha de origem | Severidade revisada | Evidência e ação |
+| --- | --- | --- | --- |
+| SEG-06 | `src/features/commerce/oauth-crypto.server.ts:32` | Informativa | A leitura já exigia uma tag AES-GCM de 16 bytes. O decifrador passou a exigir o mesmo tamanho explicitamente e mantém o formato gravado. |
+| SEG-07 | `src/features/control/r2-inventory.ts:1` | Informativa | Os nomes de tags eram constantes internas. A extração passou a buscar delimitadores literais. |
+| SEG-02, SEG-07 | `src/features/custom-domain/domain-dns.ts:55` | Informativa | O slug já era validado na leitura do registro. A autorização da rota compara seu prefixo literalmente e valida o identificador do produto com uma expressão fixa. |
+| SEG-07 | `src/features/shipping/contracts.ts:3` | Informativa | Dois alertas apontavam limites numéricos constantes definidos no código. Os padrões fixos preservam as regras e as mensagens de validação. |
+
+- Base `6af090e`. Semgrep 1.188.0, `semgrep --config auto .`, antes e depois. Cinco alertas no primeiro scan e zero no segundo, com 506 regras, 836 arquivos rastreados analisados e 106 arquivos ignorados pelo scanner.
+- TypeScript, build, 15 testes focados e 705 comparações de validação de frete passaram localmente. Um Worker local abriu credenciais no formato anterior e no atual e rejeitou a leitura com o provedor incorreto.
+- A suíte completa apresentou quatro falhas antes das alterações e três no reteste. As três recorrentes envolveram a ausência de `auth.users.email_confirmed_at` no banco de teste e a resolução de um import do módulo OAuth pelo Node.

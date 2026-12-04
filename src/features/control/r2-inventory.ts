@@ -1,4 +1,11 @@
-const tag=(xml:string,name:string)=>xml.match(new RegExp("<"+name+">([\\s\\S]*?)</"+name+">"))?.[1];
+function tag(xml:string,name:string):string|undefined{
+ const opening=`<${name}>`;
+ const start=xml.indexOf(opening);
+ if(start===-1)return undefined;
+ const contentStart=start+opening.length;
+ const end=xml.indexOf(`</${name}>`,contentStart);
+ return end===-1?undefined:xml.slice(contentStart,end);
+}
 const unescapeXml=(value:string)=>value.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);/gi,(_,entity:string)=>{
  const named:Record<string,string>={amp:"&",lt:"<",gt:">",quot:'"',apos:"'"};
  if(named[entity])return named[entity];

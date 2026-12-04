@@ -29,7 +29,7 @@ export function unseal(payload: string, storeId: string, provider: CommerceProvi
   if (parts.length !== 3) throw new Error("Credencial inválida.");
   const [iv, tag, value] = parts.map(part => Buffer.from(part, "base64url"));
   if (iv.length !== 12 || tag.length !== 16) throw new Error("Credencial inválida.");
-  const cipher = createDecipheriv("aes-256-gcm", key(), iv);
+  const cipher = createDecipheriv("aes-256-gcm", key(), iv, { authTagLength: 16 });
   cipher.setAAD(Buffer.from(`${storeId}:${provider}`));
   cipher.setAuthTag(tag);
   return Buffer.concat([cipher.update(value), cipher.final()]).toString("utf8");

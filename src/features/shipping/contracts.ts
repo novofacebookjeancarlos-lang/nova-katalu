@@ -1,15 +1,14 @@
 import { z } from "zod";
 const line=(min:number,max:number)=>z.string().trim().min(min).max(max);
-const digits=(min:number,max:number)=>z.string().regex(new RegExp("^[0-9]{"+min+","+max+"}$"));
 export const senderSchema=z.object({
- name:line(2,120),email:z.email().max(254),phone:digits(10,13),company_document:digits(14,14),
+ name:line(2,120),email:z.email().max(254),phone:z.string().regex(/^[0-9]{10,13}$/),company_document:z.string().regex(/^[0-9]{14,14}$/),
  state_register:line(2,24),address:line(3,160),number:line(1,20),district:line(2,100),
- city:line(2,100),postal_code:digits(8,8),state_abbr:z.string().regex(/^[A-Z]{2}$/),
+ city:line(2,100),postal_code:z.string().regex(/^[0-9]{8,8}$/),state_abbr:z.string().regex(/^[A-Z]{2}$/),
  complement:z.string().trim().max(120).optional(),
 }).strict();
 export const shipmentRequest=z.discriminatedUnion("action",[
  z.object({action:z.literal("status"),shop:z.string().uuid(),orderId:z.string().uuid()}).strict(),
- z.object({action:z.literal("create"),shop:z.string().uuid(),orderId:z.string().uuid(),sender:senderSchema,recipientDocument:digits(11,14).refine(x=>x.length===11||x.length===14),invoiceKey:digits(44,44)}).strict(),
+ z.object({action:z.literal("create"),shop:z.string().uuid(),orderId:z.string().uuid(),sender:senderSchema,recipientDocument:z.string().regex(/^[0-9]{11,14}$/).refine(x=>x.length===11||x.length===14),invoiceKey:z.string().regex(/^[0-9]{44,44}$/)}).strict(),
  z.object({action:z.literal("buy"),shop:z.string().uuid(),orderId:z.string().uuid(),expectedPriceCents:z.number().int().min(1).max(100000000)}).strict(),
  z.object({action:z.literal("generate"),shop:z.string().uuid(),orderId:z.string().uuid()}).strict(),
  z.object({action:z.literal("print"),shop:z.string().uuid(),orderId:z.string().uuid()}).strict(),
