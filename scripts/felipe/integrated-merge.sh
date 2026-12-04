@@ -7,8 +7,8 @@ set -euo pipefail
 [[ "${FELIPE_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || exit 2
 root="$(realpath "${1:?Eva workspace required}")"
 repo="novofacebookjeancarlos-lang/nova-katalu"
-roberto=9290f33b2c9c2176ab400b85587a9ab7dc3e45b3
-adao=45bd4fe7ec86bddd8936aa559adcccd440ed45f8
+roberto=9b729b588d9b23cbb7bc58760c725e50a2a34db8
+adao=4bc1db746e295f1a273b80f3e87b521f1fb9a3c2
 eva=a4d84d6d6c8bbbfdd50f68eca1abc158824d9c3e
 test "$(git -C "$root" rev-parse HEAD)" = "$eva"
 git -C "$root" config user.email "felipe-ephemeral@example.invalid"
@@ -69,7 +69,16 @@ for(const row of rows){
 for(const [owner,count] of Object.entries(expected)){
  if(seen[owner]!==count)throw Error("Incomplete owner SQL set: "+owner+" "+seen[owner]);
 }
+// Adão's final first-invoice fix is a reviewed NEW proposal and is installed
+// after all existing dependencies, never modifying canonical history or owners.
+const finalPath="docs/fundacao/adao/15-commercial-paid-access-first-cycle.candidate.sql";
+const finalSha=ownerShas.adao;
+const actual=execFileSync("git",["-C",root,"hash-object",finalPath],{encoding:"utf8"}).trim();
+const source=execFileSync("git",["-C",root,"rev-parse",finalSha+":"+finalPath],{encoding:"utf8"}).trim();
+if(actual!==source||rows.some(row=>row.path===finalPath))
+ throw Error("Adão first-invoice candidate provenance/duplicate mismatch");
+rows.push({id:18,owner:"adao",path:finalPath,requires:[9,16,17],blob:actual,sourceSha:finalSha});
 fs.writeFileSync(manifest,JSON.stringify(rows,null,2)+"\n");
-console.log("Exact source-SHA verified: Roberto 7, Adão 3, Felipe 6; ephemeral manifest only");
+console.log("Exact source-SHA verified: Roberto 7, Adão 4, Felipe 6; ephemeral 18-SQL manifest only");
 NODE
 echo "Integrated worktree at $(git -C "$root" rev-parse HEAD), no refs changed"
