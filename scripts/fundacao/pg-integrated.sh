@@ -59,6 +59,7 @@ db < scripts/fundacao/pg-proposed-security.sql
 echo 'INTEGRATED NEGATIVE TESTS PASS'
 functional_fail=0
 (source scripts/fundacao/pg-functional-04.sh) || functional_fail=1
+if bash tests/roberto-queue-volume.pg17.sh "$name" "$work"; then echo "Roberto volume PASS"; else functional_fail=1; echo "Roberto volume FAIL"; fi
 journey_fail=0
 if bash scripts/fundacao/pg-commercial-journey.sh "$name" "$work"; then echo "Commercial journey PASS"; else journey_fail=1; echo "Commercial journey FAIL"; fi
 db < scripts/fundacao/pg-totp-fixture.sql

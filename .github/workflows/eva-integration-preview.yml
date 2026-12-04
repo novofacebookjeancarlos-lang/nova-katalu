@@ -1,5 +1,6 @@
 name: EVA - ensaio de integracao efemero
 on:
+  workflow_dispatch:
   push:
     branches: [fundacao/eva-security-infrastructure]
     paths: ['.github/workflows/eva-integration-preview.yml']
@@ -9,7 +10,7 @@ jobs:
   preview:
     if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -88,6 +89,49 @@ jobs:
       - name: Diagnose parser without weakening original scanner
         if: always() && steps.semgrep.outcome == 'success'
         run: bash scripts/fundacao/semgrep-parser-probe.sh
+
+      - name: GoTrue on the same integrated tree
+        if: always() && steps.merge.outcome == 'success'
+        run: bash scripts/fundacao/auth-local.sh
+      - name: Independent object recovery on the same integrated tree
+        if: always() && steps.merge.outcome == 'success'
+        run: node scripts/fundacao/object-restore.mjs
+      - name: Capture rendered application with synthetic fixtures and reinjected axe
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: |
+          version="$(node -p 'require("./node_modules/playwright/package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          image="mcr.microsoft.com/playwright:v$version-noble"
+          docker pull "$image"
+          mkdir -p eva-visual
+          result=0
+          for EVA_MATRIX_WIDTH in 390 768 1440 1920; do
+          mkdir -p "eva-visual/$EVA_MATRIX_WIDTH"
+          for suite in scripts/fundacao/visual-merchant-04.mjs tests/ui-forms.cjs tests/ui-control.cjs tests/ui-unified-checkout.cjs tests/ui-storefront-transparent.cjs; do
+            echo "SUITE $suite"
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 5g \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e EVA_VIEWPORTS="$EVA_MATRIX_WIDTH" \
+              -e EVA_VISUAL_DIR=/work/eva-visual/$EVA_MATRIX_WIDTH -e UI_SCREENSHOTS=/work/eva-visual/$EVA_MATRIX_WIDTH -e CONTROL_SCREENSHOTS=/work/eva-visual/$EVA_MATRIX_WIDTH \
+              -v "$PWD:/work:rw" -w /work "$image" node "$suite" || result=1
+          done
+          done
+          exit "$result"
+      - name: Verify immutable tree after all gates
+        if: always() && steps.merge.outcome == 'success'
+        run: |
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/eva-candidate-proof.json"); const actual=require("node:child_process").execFileSync("git",["rev-parse","HEAD^{tree}"],{encoding:"utf8"}).trim();if(p.tree!==actual)throw Error("tree drift");'
+          git diff --exit-code HEAD --
+          git diff --cached --exit-code
+      - name: Upload candidate identity and synthetic visual evidence
+        if: always() && steps.merge.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-m08-proof-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/eva-candidate-proof.json
+            eva-visual/
+          if-no-files-found: error
+          retention-days: 7
 
 # Final frozen snapshots, complete SQL manifest; no deployment.
 
