@@ -20,6 +20,26 @@ O ingressso canônico comprovado por Felipe é `save_catalog_product_cost → sa
 
 A RPC concorrente `commercial_save_catalog_product_atomic`, seus campos/índice exclusivos e o `CommercialAtomicProductAdapter` foram removidos do candidato Adão: nenhum adaptador deve reservar antes de chamar a escrita de Felipe. Os mecanismos `commercial_private.reserve_product_creation` e `commercial_private.commit_product_usage` permanecem. As revogações a `service_role` protegem a API de chamadas separadas; os escritores SECURITY DEFINER de Felipe invocam os mecanismos internos sob seu proprietário PostgreSQL, preservando atomicidade. A proposta de Felipe **deve** ser instalada após 07/11; sem ela, o cadastro legado não fica homologado.
 
+## Matriz de ativação comercial (candidato, sem produção)
+
+**Ativação em produção: nenhuma.** A emissão de cobrança e as concessões pagas seguem bloqueadas até integração verde das quatro branches, aceite Eva/Roberto/Felipe e autorização do coordenador.
+
+| Serviço/ciclo | Porta técnica do gateway Roberto | Situação |
+| --- | --- | --- |
+| Plano base / MONTHLY | Somente `q.limits={}`, contrato pendente ainda intocado, oferta disponível e ambiente `sandbox` | Candidato à homologação integrada; ainda não habilitado |
+| Domínio / MONTHLY | Plano base vinculado à observação financeira de mesma conta/ambiente, sem contrato concorrente do mesmo serviço | Candidato para ensaio isolado; ativação do DNS permanece bloqueada |
+| IA em lote / MONTHLY | Mesmos predicados de contratação independente do adicional `bulk_ai` | Cobrança candidata, execução operacional não liberada |
+| Feed Google Shopping / MONTHLY | Mesmos predicados de `google_feed` | Cobrança candidata, publicação do feed não liberada |
+| ERP/contador / MONTHLY | Mesmos predicados de `erp_export` | Cobrança candidata, integração real não liberada |
+| Crédito IA / ONE_TIME | `ai.topup`, plano vinculado, sem recarga pendente, valores e conta persistidos | Candidato sandbox; crédito apenas por observação financeira verdadeira |
+| Plano personalizado / qualquer ciclo | `q.limits<>'{}'` rejeitado expressamente pelo gateway | **Bloqueado** para não perder termos/limites |
+| Outros códigos, ciclos e marketplaces | Nenhuma correspondência no allowlist | **Bloqueados** |
+| Trials e concessões existentes | Direitos identificados como gratuitos pelas regras legadas; não equivalem a dinheiro | Somente leitura/compatibilidade; novas concessões não homologadas |
+
+**Cadeia de autoridade:** oferta versionada → cotação imutável → aceite idempotente → operação vinculada → cobrança Asaas do Roberto → observação `billing_private.observations` verificada → projeção de cobertura → direito atualizado → reserva/consumo transacional com Felipe. Nenhum `INSERT` manual de `paid`, observação positiva ou concessão de produção substitui a prova financeira.
+
+**Negativas exigidas antes de habilitar:** ausência/expiração/lacuna de cobertura, conta ou ambiente divergente, suspensão da loja, cancelamento, disputa aberta, estorno parcial/integral, devolução do direito após disputa resolvida **somente por observação posterior válida**, edição sem novo uso, corrida pelo último slot e replay da operação. Os testes de regras de direito e PG17 isolado não provam, sozinhos, toda a cadeia com Asaas real. Comparação silenciosa com legado deve permanecer sem mudança de autoridade até paridade demonstrada.
+
 ## Estado e pendências
 
 Sem migração oficial, pagamento real, alteração de checkout/loja, deploy ou merge. A validação PG17 real exige CI GitHub Actions, com teste estrutural de provenance no catálogo, corrida de cotações, índices e negação de reserva sem confirmação financeira. A transação efetiva de produto e estoque pertence ao CI integrado de Felipe/Eva. A homologação completa de cobrança+produto continua pendente de merge e testes coordenados.
