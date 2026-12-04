@@ -122,15 +122,24 @@ async function audit(page,width,stage){
    await audit(page,width,"integracoes");
 
    // Connected fixture validates the alternate state and simulated access check.
-   await page.route("**/api/integrations/start",route=>route.fulfill({
-     status:200,json:{connected:true,environment:"sandbox",checkedAt:new Date().toISOString()}
-   }));
+   await page.route("**/api/integrations/start",async route=>{
+     await new Promise(resolve=>setTimeout(resolve,700));
+     await route.fulfill({status:200,json:{connected:true,environment:"sandbox",checkedAt:new Date().toISOString()}});
+   });
    await page.goto(base+"/__merchant_commerce_test?integrations=connected");
    await page.getByRole("button",{name:"Integrações"}).click();
    await page.locator(".merchant-connections-toolbar").getByText("Status atualizado").waitFor();
    await page.getByText("Conta conectada").waitFor();
    const connectedCard=page.locator(".merchant-connection").filter({hasText:"Mercado Pago"});
-   await connectedCard.getByRole("button",{name:"Testar conexão"}).click();
+   const checkButton=connectedCard.getByRole("button",{name:"Testar conexão"});
+   await checkButton.focus();
+   await checkButton.press("Enter");
+   const busyButton=connectedCard.getByRole("button",{name:"Verificando…"});
+   await busyButton.waitFor();
+   assert.equal(await busyButton.isDisabled(),true,"Busy connection check must reject duplicate activation");
+   assert.equal(await busyButton.evaluate(button=>button===document.activeElement),true,
+     "Connection check must preserve visible keyboard focus while busy");
+   await audit(page,width,"integracoes-loading");
    await page.getByText("Mercado Pago: acesso verificado sem gerar pagamentos ou fretes.").waitFor();
    await connectedCard.getByText("Acesso verificado").waitFor();
    assert.equal(await page.locator(".merchant-provider-brand img").evaluateAll(
