@@ -1,12 +1,10 @@
-import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, Heart, Menu, Search, ShoppingBag } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { readableAccent, type Catalog, type Product } from "../../../../lib/catalog";
 import { typePair } from "../../config/identity";
-import { resolveStorefront } from "../../config/resolve";
 import { BrandIcon } from "../../shared/store-footer";
 import { whatsappContact } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
@@ -15,6 +13,7 @@ import "./segments.css";
 import { FashionCollections } from "./fashion-collections";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import { getBanners } from "../../config/banners";
+import { useSegmentNavigation } from "./use-segment-navigation";
 type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onAddMany?:AddVariants;onOpenBag?:()=>void;cartCount?:number;preview?:boolean};
 const presets:Record<Segment,{search:string;title:string;categoryTitle:string}> = {
   geral:{search:"O que você está procurando?",title:"Escolhas para você",categoryTitle:"Compre por departamento"},
@@ -23,18 +22,12 @@ const presets:Record<Segment,{search:string;title:string;categoryTitle:string}> 
   rituais:{search:"Qual produto você procura?",title:"Seus próximos favoritos",categoryTitle:"Encontre seu ritual"},
 };
 export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview}:Props){
-  const navigate=useNavigate();
-  const [query,setQuery]=useState("");
-  const [size,setSize]=useState("");
-  const [favorites,setFavorites]=useState<string[]>([]);
-  const [onlyFavorites,setOnlyFavorites]=useState(false);
-  const [previewProduct,setPreviewProduct]=useState<string>();
-  const [notice,setNotice]=useState("");
   const {theme,slug}=catalog;
-  const [category, setCategory] = useStorefrontCategory(slug, preview);
-  const paletteStyle = storefrontPaletteStyle(theme.palette);
-  const model=resolveStorefront(catalog,query,category);
-  const segment=(model.layoutId==="fitness"?"geral":model.layoutId) as Segment;
+  const {model,segment,currentId,query,setQuery,size,setSize,favorites,onlyFavorites,
+    setOnlyFavorites,previewProduct,setPreviewProduct,notice,setNotice,category,
+    setCategory,sizes,results,browsing,enabled,backToListing,chooseCategory,toggle}=
+    useSegmentNavigation(catalog,productId,preview);
+  const paletteStyle=storefrontPaletteStyle(theme.palette);
   const preset=presets[segment];
   const {settings}=model;
   const demo=catalog.id==="demo";
@@ -44,15 +37,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const phone=model.purchase.showWhatsappButton&&!preview?theme.whatsapp:undefined;
   const contact=!preview?whatsappContact(theme.whatsapp):undefined;
   const add=model.purchase.showAddButton?onAdd:undefined;
-  const currentId=preview?previewProduct:productId;
   const selected=model.products.find(p=>p.id===currentId);
-  const sizes=segment==="sneakers"?[...new Set(model.products.flatMap(p=>p.variants.filter(v=>v.stock>0).map(v=>v.label)))].filter(s=>/^\d{2}$/.test(s)).sort():[];
-  const results=model.results.filter(p=>(!onlyFavorites||favorites.includes(p.id))&&(!size||p.variants.some(v=>v.label===size&&v.stock>0)));
-  const browsing=!!query||!!category||!!size||onlyFavorites;
-  const enabled=(id:"banner"|"categories"|"products")=>!model.sectionOrder||model.sectionOrder.includes(id);
-  function backToListing(){if(preview)setPreviewProduct(undefined);else if(currentId)void navigate({to:"/loja/$slug",params:{slug}});}
-  function chooseCategory(name:string){setCategory(name);setOnlyFavorites(false);setSize("");setPreviewProduct(undefined);}
-  function toggle(id:string){setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
   const card=(product:Product)=><SegmentCard key={product.id} product={product} settings={pricing} segment={segment} demo={demo} onAdd={add} phone={phone} slug={slug} preview={preview}
     onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+product.name+"."):undefined}
     open={()=>setPreviewProduct(product.id)} favorite={favorites.includes(product.id)} toggleFavorite={()=>toggle(product.id)}/>;
