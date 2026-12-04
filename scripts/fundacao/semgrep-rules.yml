@@ -13,15 +13,16 @@ rules:
     pattern-either:
       - pattern: $EL.innerHTML = $VALUE
       - pattern: $EL.insertAdjacentHTML(...)
-      - pattern: <$TAG dangerouslySetInnerHTML={$VALUE} ... />
+      - pattern-regex: 'dangerouslySetInnerHTML\s*='
   - id: eva.unbounded-request-json
     languages: [javascript, typescript]
     message: Check streaming/byte limits before parsing request JSON.
     severity: WARNING
-    pattern: await $REQ.json()
-    metavariable-regex:
-      metavariable: $REQ
-      regex: (?i).*(request|req).*
+    patterns:
+      - pattern: await $REQ.json()
+      - metavariable-regex:
+          metavariable: $REQ
+          regex: (?i).*(request|req).*
   - id: eva.sensitive-logging
     languages: [javascript, typescript]
     message: Logging potentially sensitive value; verify redaction.
