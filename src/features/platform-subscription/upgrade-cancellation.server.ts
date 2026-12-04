@@ -1,6 +1,8 @@
-import { asaas, settle, type Charge } from "../../lib/asaas.server.ts";
+import { asaas, asaasEnvironment, settle, type AsaasEnvironment, type Charge } from "../../lib/asaas.server.ts";
 import { upgradeReference } from "./upgrade-provider.server.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { assertBillingEnvironment } from "./billing-environment.server.ts";
+import { canReconcileUpgradeCancellations } from "./billing-durable-policy.ts";
 
 type Contract={id:string;store_id:string;customer_ref:string;provider_id:string;monthly_cents:number};
 type Remote={id:string;customer:string;externalReference:string;value:number;deleted?:boolean};
@@ -41,9 +43,11 @@ export async function processUpgradeCancellation(db:SupabaseClient,contract:Cont
   if(error)throw error;
   // Payment deletion events remain authoritative; do not manufacture canceled invoices.
 }
-export async function reconcileUpgradeCancellations(db:SupabaseClient){
+export async function reconcileUpgradeCancellations(db:SupabaseClient,environment:AsaasEnvironment=asaasEnvironment()){
+  if(environment!==asaasEnvironment()||!canReconcileUpgradeCancellations(environment,process.env.ENABLE_UPGRADE_CANCELLATION_PRODUCTION==="true"))throw Error("Cancelamento não homologado neste ambiente.");
+  await assertBillingEnvironment(db,environment);
   const {data,error}=await db.from("subscriptions").select("id,store_id,customer_ref,provider_id,monthly_cents")
-    .eq("provider_environment","sandbox").neq("kind","plan")
+    .eq("provider_environment",environment).neq("kind","plan")
     .not("cancellation_requested_at","is",null).is("cancellation_confirmed_at",null)
     .order("id").limit(50);
   if(error)throw error;

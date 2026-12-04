@@ -6,6 +6,8 @@ import {refreshDomainRoutes} from "../features/custom-domain/domain-routing.serv
 import { reconcileUpgradeCancellations } from "../features/platform-subscription/upgrade-cancellation.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
 import { reconcileAITopups } from "../features/merchant-ai/topups.server.ts";
+import { drainBillingQueue } from "../features/platform-subscription/billing-durable-queue.server.ts";
+import { canReconcileUpgradeCancellations } from "../features/platform-subscription/billing-durable-policy.ts";
 
 const PAGE = 200;
 const MAX_SUBSCRIPTIONS = 10000;
@@ -30,10 +32,10 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     const holds=await db.rpc("expire_personalized_plans",{batch_size:200});
     if(holds.error)return Response.json({error:"Bloqueios de mensalidade em conciliação."},{status:503});
     let checked = 0;
-    let failures = environment==="sandbox" ? await reconcileUpgradeCancellations(db).catch(()=>1) : 0;
+    let failures = await drainBillingQueue(db,environment).catch(()=>1);
+    if (canReconcileUpgradeCancellations(environment,process.env.ENABLE_UPGRADE_CANCELLATION_PRODUCTION==="true"))
+      failures+=await reconcileUpgradeCancellations(db,environment).catch(()=>1);
     failures+=await reconcileAITopups(db,environment).catch(()=>1);
-    failures+=await refreshDomainRoutes(db).catch(()=>1);
-    failures+=await sendUpgradeEmails(db,environment).catch(()=>1);
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
       const { data, error } = await db.from("subscriptions").select("provider_id")
         .eq("provider_environment",environment).is("cancellation_confirmed_at",null).not("provider_id", "is", null).order("id").range(from, from + PAGE - 1);
@@ -54,7 +56,7 @@ export const Route = createFileRoute("/api/billing/reconcile")({
               throw new Error("Paginação inconsistente no Asaas.");
             for (const charge of page.data) {
               if (charge.subscription !== row.provider_id) throw new Error("Assinatura divergente.");
-              await settle(`reconcile:${charge.id}:${charge.status}`, charge, observedAt);
+              await settle(`reconcile:${charge.id}:${charge.deleted===true?"DELETED":charge.status}`, charge, observedAt);
             }
             offset += page.data.length;
             more = page.hasMore;
@@ -64,9 +66,14 @@ export const Route = createFileRoute("/api/billing/reconcile")({
           failures++;
         }
       }
-      if (data.length < PAGE) return Response.json({ checked, failures }, {
-        status: failures ? 503 : 200, headers: { "Cache-Control": "no-store" },
-      });
+      if (data.length < PAGE) {
+        // Periodic repair of projections and email must not precede the financial reconciliation.
+        const maintenance=await Promise.allSettled([refreshDomainRoutes(db),sendUpgradeEmails(db,environment)]);
+        failures+=maintenance.reduce((sum,result)=>sum+(result.status==="fulfilled"?result.value:1),0);
+        return Response.json({ checked, failures }, {
+          status: failures ? 503 : 200, headers: { "Cache-Control": "no-store" },
+        });
+      }
     }
     // Nunca afirmar sucesso enquanto existir a possibilidade de páginas omitidas.
     return Response.json({ checked, failures: failures + 1, error: "Limite operacional atingido." }, {

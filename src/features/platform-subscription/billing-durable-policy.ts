@@ -1,0 +1,56 @@
+export const durableBillingEnabled = (env: { BILLING_DURABLE_EVENTS_ENABLED?: string } = process.env) =>
+  env.BILLING_DURABLE_EVENTS_ENABLED === "true";
+
+export type BillingJobKind = "payment" | "domain" | "google_feed";
+export type BillingJob = {
+  id: string; leaseId: string; kind: BillingJobKind; eventKey: string;
+  eventType: string | null; paymentId: string | null; storeId: string | null;
+};
+export type JobResult = "done" | "retry" | "quarantine";
+export type JobCode = "PAYMENT_RECONCILE" | "EFFECT_RETRY" | "IDENTITY_MISMATCH" | "INVALID_AMOUNT" | "INVALID_DUE_DATE" | "STATUS_REVIEW";
+export function classifyJobFailure(kind: BillingJobKind, error: unknown): { result: JobResult; code: JobCode } {
+  if (kind !== "payment") return { result: "retry", code: "EFFECT_RETRY" };
+  const message = error instanceof Error ? error.message : "";
+  if (message === "BILLING_IDENTITY_MISMATCH" || message === "AI_TOPUP_MISMATCH")
+    return { result: "quarantine", code: "IDENTITY_MISMATCH" };
+  if (message === "INVALID_AMOUNT" || message === "INVALID_DUE_DATE")
+    return { result: "quarantine", code: message };
+  if (message === "BILLING_STATUS_REVIEW" || message === "AI_TOPUP_STATUS_REVIEW")
+    return { result: "retry", code: "STATUS_REVIEW" };
+  return { result: "retry", code: "PAYMENT_RECONCILE" };
+}
+
+export function validateBillingJob(raw: unknown, expectedKind: BillingJobKind): BillingJob {
+  if (!raw || typeof raw !== "object") throw Error("INVALID_JOB");
+  const job = raw as BillingJob;
+  const uuid = (v: unknown) => typeof v === "string" &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
+  if (typeof job.id !== "string" || !/^[1-9][0-9]{0,18}$/.test(job.id) ||
+      !uuid(job.leaseId) || job.kind !== expectedKind ||
+      typeof job.eventKey !== "string" || job.eventKey.length === 0 || job.eventKey.length > 150)
+    throw Error("INVALID_JOB");
+  if (job.kind === "payment") {
+    if (typeof job.paymentId !== "string" || !/^pay_[a-zA-Z0-9_]{1,145}$/.test(job.paymentId) ||
+        typeof job.eventType !== "string" || !/^PAYMENT_[A-Z_0-9]+$/.test(job.eventType) ||
+        job.storeId !== null) throw Error("INVALID_JOB");
+  } else if (!uuid(job.storeId) || job.paymentId !== null || job.eventType !== null) {
+    throw Error("INVALID_JOB");
+  }
+  return job;
+}
+
+/** Completion is fenced by a durable lease; failures store only a closed error-code set. */
+export async function executeBillingJob(job: BillingJob, deps: {
+  perform: (job: BillingJob) => Promise<void>;
+  finish: (job: BillingJob, result: JobResult, code: JobCode | null) => Promise<boolean>;
+}): Promise<boolean> {
+  let result: JobResult = "done", code: JobCode | null = null;
+  try { await deps.perform(job); }
+  catch (error) { ({ result, code } = classifyJobFailure(job.kind, error)); }
+  if (!(await deps.finish(job, result, code))) throw Error("BILLING_LEASE_LOST");
+  return result === "done";
+}
+
+export function canReconcileUpgradeCancellations(environment: string, productionOptIn: boolean) {
+  return environment === "sandbox" || (environment === "production" && productionOptIn);
+}

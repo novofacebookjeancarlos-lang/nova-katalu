@@ -3,6 +3,7 @@ import {syncDomainRoute} from "../features/custom-domain/domain-routing.server.t
 import { createClient } from "@supabase/supabase-js";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
 import { mapAsaasStatus, subscriptionSnapshot } from "../features/platform-subscription/asaas-snapshot.ts";
+import { durableBillingEnabled } from "../features/platform-subscription/billing-durable-policy.ts";
 
 export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string; customer?: string; externalReference?: string; currency?: string; deleted?: boolean };
 export function adminDb() {
@@ -57,7 +58,8 @@ export async function isPlatformCharge(subscription: string): Promise<boolean> {
     `/subscriptions/${encodeURIComponent(subscription)}`,
   );
   const upgradeReference = /^katalu-upgrade-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
-  if (upgradeReference && remote.customer) {
+  if (upgradeReference) {
+    if (!remote.customer) throw new Error("Upgrade sem pagador verificável.");
     const { data: contract, error: contractError } = await db.from("subscriptions")
       .select("provider_id,provider_environment").eq("id", upgradeReference[1])
       .neq("kind","plan").eq("customer_ref",remote.customer).maybeSingle();
@@ -68,7 +70,8 @@ export async function isPlatformCharge(subscription: string): Promise<boolean> {
     return true;
   }
   const reference = /^vitrina-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
-  if (!reference || !remote.customer) return false;
+  if (!reference) return false;
+  if (!remote.customer) throw new Error("Assinatura sem pagador verificável.");
   const { data: local, error: localError } = await db.from("subscriptions").select("provider_id")
     .eq("store_id", reference[1]).eq("kind","plan").eq("customer_ref", remote.customer)
     .eq("provider_environment", asaasEnvironment()).maybeSingle();
@@ -99,6 +102,10 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
     amount, due: charge.dueDate, outcome, observation: observedAt,
   });
   if (error || !data) throw new Error("Cobrança sem vínculo ou aguardando processamento.");
-  if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true")await syncDomainRoute(db,linked.store_id);
-  if(feedEnabled())await syncGoogleFeed(db,linked.store_id);
+  // With the reviewed SQL installed, charge/contract changes enqueue effects in the same transaction.
+  // Preserve the legacy behavior until the coordinator explicitly enables the durable path.
+  if (!durableBillingEnabled()) {
+    if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true")await syncDomainRoute(db,linked.store_id);
+    if(feedEnabled())await syncGoogleFeed(db,linked.store_id);
+  }
 }
