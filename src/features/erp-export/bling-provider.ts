@@ -12,7 +12,7 @@ export class BlingTokenError extends Error {
  readonly providerCode?: string;
  readonly stage: "http" | "transport" | "redirect" | "invalid_response" | "timeout";
  constructor(status: number, providerCode?: string, stage: BlingTokenError["stage"] = "http") {
-  super("BLING_TOKEN");
+  super(status===429?"BLING_LIMIT":"BLING_TOKEN");
   this.status=status;
   this.providerCode=providerCode;
   this.stage=stage;
@@ -30,7 +30,7 @@ export async function blingToken(grant:"authorization_code"|"refresh_token",valu
   throw new BlingTokenError(0, undefined, error instanceof Error && error.name==="TimeoutError" ? "timeout" : "transport");
  }
  if(response.status>=300&&response.status<400)throw new BlingTokenError(response.status,undefined,"redirect");
- if(response.status===429)throw Error("BLING_LIMIT");
+ if(response.status===429)throw new BlingTokenError(429);
  if(!response.ok){
   const payload=await response.json().catch(()=>null);
   const code=payload?.error?.type??payload?.error;

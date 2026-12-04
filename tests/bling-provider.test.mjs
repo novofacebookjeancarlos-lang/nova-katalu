@@ -9,7 +9,7 @@ test("OAuth Bling usa state, Basic, form-urlencoded e JWT",async()=>{
  });
  assert.equal(result.expires_in,3600);
  await assert.rejects(blingToken("authorization_code","fixture","fixture","fixture",async()=>Response.json({error:{type:"invalid_client",description:"sensitive fixture"}},{status:401})),error=>error.status===401&&error.providerCode==="invalid_client"&&!error.message.includes("fixture"));
- await assert.rejects(blingToken("refresh_token","fixture","fixture","fixture",async()=>new Response(null,{status:429})),/BLING_LIMIT/);
+ await assert.rejects(blingToken("refresh_token","fixture","fixture","fixture",async()=>new Response(null,{status:429})),error=>error.status===429&&error.message==="BLING_LIMIT");
  await assert.rejects(blingToken("authorization_code","fixture","fixture","fixture",async(_,init)=>{
   assert.equal(init.redirect,"manual");
   return Response.redirect("https://example.com");
@@ -27,7 +27,7 @@ test("prévia importa apenas produto físico simples ativo, sem inventar estoque
 
 test("retorno do Bling abre o ERP e só interpreta resultados públicos conhecidos", async () => {
  const {blingReturnUrl,readBlingReturn}=await import("../src/features/erp-export/bling-return.ts");
- for (const result of ["connected","error","unavailable","oauth_rejected","credentials","storage_error"]) {
+ for (const result of ["connected","error","unavailable","oauth_rejected","rate_limited","credentials","storage_error"]) {
   const url=new URL(blingReturnUrl(result));
   assert.equal(url.origin,"https://app.kataluu.com.br");
   assert.equal(url.pathname,"/painel");

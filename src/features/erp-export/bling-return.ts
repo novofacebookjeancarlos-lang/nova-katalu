@@ -1,4 +1,4 @@
-const results = ["connected", "error", "unavailable", "oauth_rejected", "credentials", "storage_error"] as const;
+const results = ["connected", "error", "unavailable", "oauth_rejected", "rate_limited", "credentials", "storage_error"] as const;
 export type BlingReturn = typeof results[number];
 
 export function blingReturnUrl(result: BlingReturn) {

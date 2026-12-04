@@ -5,6 +5,7 @@ import {aiToken} from "../merchant-ai/client";
 const callbackErrors = {
  error:"A autorização do Bling não foi concluída. Você pode tentar conectar novamente.",
  credentials:"O Bling recusou as credenciais do aplicativo. Entre em contato com o suporte da Katálu.",
+ rate_limited:"O Bling limitou as autorizações por alguns instantes. Aguarde um minuto antes de tentar novamente.",
  oauth_rejected:"O Bling não confirmou a troca da autorização. Tente conectar novamente.",
  storage_error:"O Bling respondeu, mas a Katálu não conseguiu salvar a conexão. Entre em contato com o suporte.",
 } as const;

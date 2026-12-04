@@ -31,6 +31,7 @@ export async function blingCallback(request:Request){
   catch(error){
    const rejected=error instanceof BlingTokenError?error:undefined;
    console.warn("Bling OAuth exchange failed",{stage:rejected?.stage??"unknown",status:rejected?.status,providerCode:rejected?.providerCode});
+   if(rejected?.status===429)return redirect("rate_limited");
    return redirect(rejected?.providerCode==="invalid_client"||rejected?.status===401?"credentials":"oauth_rejected");
   }
   if(!await rpc(db,"bling_access",{shop:ctx.shop,actor:ctx.actor}))return redirect("error");
@@ -62,7 +63,12 @@ export async function accessToken(db:Db,shop:string){
  try{
   const cfg=config(),tokens=await blingToken("refresh_token",await unsealBling(conn.encrypted_refresh,shop),cfg.id,cfg.secret);
   await saveTokens(db,shop,tokens,conn.generation,"refresh");return {access:tokens.access_token,generation:conn.generation};
- }catch{
+ }catch(error){
+  if(error instanceof BlingTokenError&&error.status===429){
+   await db.from("bling_connections").update({refresh_started_at:null})
+    .eq("store_id",shop).eq("generation",conn.generation).eq("refresh_started_at",now);
+   throw error;
+  }
   await db.from("bling_connections").update({state:"reconnect"}).eq("store_id",shop).eq("generation",conn.generation);
   throw Error("BLING_RECONNECT");
  }
