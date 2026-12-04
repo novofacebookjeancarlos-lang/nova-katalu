@@ -6,7 +6,8 @@ import {schedulePaidUpgrade} from "../platform-subscription/personalized-pricing
 import {bootstrapOwnerMatches} from "./bootstrap-auth.server";
 import {platformOperation} from "./platform-operations.server";
 import {fullPixRefundEligible} from "./refund-policy";
-import type {AdvancedOperation,DeletePreview} from "./operations-contracts";
+import type {AdvancedOperation} from "./operations-contracts";
+import {deleteLinkedStore} from "./delete-store.server";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 export async function advancedControl(scoped:SupabaseClient,user:User,input:AdvancedOperation){
  if(input.op==="platform_status"||input.op==="storage_inventory")return platformOperation(scoped,input.op);
@@ -14,7 +15,7 @@ export async function advancedControl(scoped:SupabaseClient,user:User,input:Adva
  const refundsEnabled=process.env.KATALU_CONTROL_REFUNDS_ENABLED==="true";
  if(input.op==="owner_status")return reply({owner,refundsEnabled:owner&&refundsEnabled});
  // The account management API already verified the Control gate. Privilege elevation and provider mutations require the configured owner.
- if(input.op!=="delete_with_store"&&!owner)return reply({message:"Somente o responsável principal pode executar esta operação."},403);
+ if(!owner)return reply({message:"Somente o responsável principal pode executar esta operação."},403);
  const db=adminDb();
  if(input.op==="grant_admin"||input.op==="revoke_admin"){
   if(input.target===user.id)return reply({message:"A conta responsável não pode alterar o próprio acesso."},409);
@@ -25,22 +26,7 @@ export async function advancedControl(scoped:SupabaseClient,user:User,input:Adva
   if(result.error)return reply({message:"Não foi possível alterar o acesso. Use uma conta confirmada, exclusiva da administração e sem bloqueio."},409);
   return reply({message:"Permissão atualizada. As sessões anteriores foram encerradas."});
  }
- if(input.op==="delete_with_store"){
-  const account=await db.auth.admin.getUserById(input.target);
-  if(account.error||!account.data.user||account.data.user.email!==input.email)return reply({message:"Confirme o e-mail exato do usuário."},409);
-  const preview=await scoped.rpc("control_delete_preview",{target:input.target});
-  const state=preview.data as DeletePreview|null;
-  if(preview.error||!state?.allowed||state.store_id!==input.shop)return reply({message:"A exclusão está bloqueada por vínculos. Consulte a prévia atualizada."},409);
-  const start=await scoped.rpc("control_account_log",{target:input.target,operation:"delete",reason:input.reason,outcome:"requested"});
-  if(start.error)return reply({message:"Auditoria indisponível."},503);
-  const revoked=await scoped.rpc("control_account_security",{target:input.target,operation:"revoke_sessions",reason:input.reason});
-  if(revoked.error)return reply({message:"Não foi possível encerrar as sessões."},409);
-  const removed=await scoped.rpc("control_delete_empty_store",{target:input.target,shop:input.shop,reason:input.reason});
-  if(removed.error){await scoped.rpc("control_account_log",{target:input.target,operation:"delete",reason:input.reason,outcome:"failed"});return reply({message:"A loja não foi excluída. Verifique os vínculos."},409);}
-  const deleted=await db.auth.admin.deleteUser(input.target,false);
-  await scoped.rpc("control_account_log",{target:input.target,operation:"delete",reason:input.reason,outcome:deleted.error?"failed":"completed"});
-  return deleted.error?reply({message:"A loja vazia foi removida, mas a conta ainda existe. Atualize a lista antes de tentar excluir a conta sem loja."},409):reply({message:"Loja vazia e conta excluídas."});
- }
+ if(input.op==="delete_with_store")return deleteLinkedStore(scoped,db,user,input);
  if(input.op==="schedule_upgrade"){
   const {data:store,error}=await db.from("stores").select("id,owner_id,suspended_at").eq("id",input.shop).maybeSingle();
   if(error||!store||store.suspended_at)return reply({message:"Loja não elegível."},409);
