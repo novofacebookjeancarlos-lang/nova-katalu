@@ -6,6 +6,8 @@ import {validateMercadoPagoWebhook} from "./webhook-security.server";
 
 const response=(status:number)=>new Response(null,{status,headers:{"Cache-Control":"no-store"}});
 type MpNotification={type?:unknown;user_id?:unknown;live_mode?:unknown;data?:{id?:unknown}};
+// MP signs payment ID/request ID/timestamp, not merchant ID or environment in body.
+// Both untrusted hints are verified against provider GET by the fenced consumer.
 /** No external provider call here. ACK exactly when the signed event is persisted. */
 export async function receiveMercadoPagoWebhook(db:SupabaseClient,request:Request):Promise<Response>{
   const signature=request.headers.get("x-signature");
@@ -27,8 +29,7 @@ export async function receiveMercadoPagoWebhook(db:SupabaseClient,request:Reques
   if(!/^\d{1,24}$/.test(paymentId)||!/^\d{1,24}$/.test(merchantId))
     return response(400);
   let environment:"sandbox"|"production";
-  try{environment=typeof body.live_mode==="boolean"?
-    body.live_mode?"production":"sandbox":mpMode();}
+  try{environment=mpMode();} // only the server-approved environment may enqueue
   catch{return response(503);}
   const deliveryHash=createHash("sha256")
     .update(["mp","payment",environment,merchantId,paymentId,requestId].join(":")).digest("hex");
