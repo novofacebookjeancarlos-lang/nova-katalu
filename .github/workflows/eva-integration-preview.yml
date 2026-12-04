@@ -57,3 +57,6 @@ jobs:
       - name: Semgrep integrated
         if: always() && steps.semgrep.outcome == 'success'
         run: bash scripts/fundacao/semgrep.sh .
+      - name: Diagnose parser without weakening original scanner
+        if: always() && steps.semgrep.outcome == 'success'
+        run: bash scripts/fundacao/semgrep-parser-probe.sh
