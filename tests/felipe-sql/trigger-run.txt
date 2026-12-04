@@ -1,1 +1,1 @@
-Mission04 PG17 regression: shipping CAS rejects stale tab and unauthorized tenant before row lock; original 104 migrations and five proposals unchanged.
+Felipe M05: reconstruct 104 historical migrations in disposable PG17; load six candidate SQL files; assert three legacy writers delegate to central inventory authority. Not production.
