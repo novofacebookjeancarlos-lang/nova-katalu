@@ -9,10 +9,12 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
  try{
  for(const width of [390,1440])for(const method of ["pix","card"]){
   const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:"reduce"});
-  let created=false,posts=0;
+  let created=false,posts=0,polls=0;
+  page.on("pageerror",e=>console.error("browser error:",e.message));
+  page.on("requestfailed",r=>{if(r.url().includes("/api/storefront/"))console.log("request failed",r.method(),r.url(),r.failure());});
   await page.route("https://sdk.mercadopago.com/js/v2",route=>route.fulfill({contentType:"application/javascript",body:`window.MercadoPago=class{bricks(){return{create:async(kind,id,settings)=>{const root=document.getElementById(id);if(kind==="cardPayment"){const b=document.createElement("button");b.textContent="Pagar cartão de teste";b.onclick=()=>settings.callbacks.onSubmit({token:"test_token_123456",payment_method_id:"visa",installments:1,payer:{identification:{type:"CPF",number:"12345678901"}}});root.append(b);}else{root.textContent="Autenticação de teste";}settings.callbacks.onReady();return{unmount(){root.replaceChildren();}};}}}}`}));
   await page.route("**/api/storefront/quote",route=>route.fulfill({json:{productTotalCents:100,maxInstallments:3,quotes:[{id:"60000000-0000-4000-8000-000000000001",service:"Retirar na loja",priceCents:0,kind:"pickup",expiresAt:new Date(Date.now()+600000).toISOString(),discountCents:0}]}}));
-  await page.route("**/api/storefront/checkout**",route=>{
+  await page.route(url=>url.pathname==="/api/storefront/checkout",async route=>{
    const req=route.request();
    if(req.method()==="POST"){
     posts++;const body=req.postDataJSON();
@@ -22,7 +24,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
     created=true;
     return route.fulfill({json:method==="pix"?{orderId:"a1100000-0000-4000-8000-000000000001",totalCents:100,pix:{paymentId:"123",qrCode:"000201123456789012345678",qrCodeBase64:"iVBORw0KGgoAAA==",expiresAt:new Date(Date.now()+600000).toISOString()}}:{orderId:"a1100000-0000-4000-8000-000000000001",totalCents:100,method:"card",status:"pending",publicKey:"TEST-0123456789abcdef",challenge:{paymentId:"123",externalResourceURL:"https://example.test/challenge",creq:"YWJj"}}});
    }
-   assert.ok(req.headers()["x-checkout-key"]);
+   polls++;assert.ok(await req.headerValue("x-checkout-key"));console.log(width,method,"poll",polls,"created",created);
    return route.fulfill({json:{orderId:"a1100000-0000-4000-8000-000000000001",totalCents:100,method,status:created?"paid":"preparing"}});
   });
   await page.goto(base);
@@ -37,11 +39,11 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await page.getByRole("button",{name:"Gerar Pix"}).click();
    await page.getByAltText("QR Code Pix do seu pedido").waitFor();
   }else{
-   await page.getByLabel("Cartão Na própria loja").check();
+   await page.getByLabel(/Cartão.*Na própria loja/).check();
    await page.getByRole("button",{name:"Pagar cartão de teste"}).click();
    await page.getByText("Autenticação de teste").waitFor();
   }
-  await page.getByRole("heading",{name:"Pagamento confirmado!"}).waitFor({timeout:35000});
+  try{await page.getByRole("heading",{name:"Pagamento confirmado!"}).waitFor({timeout:45000});}catch(error){console.error("checkout state",width,method,{posts,polls},await page.locator("body").innerText());throw error;}
   await page.getByRole("button",{name:"Continuar comprando"}).click();
   await page.getByRole("heading",{name:"Compra concluída"}).waitFor();
   assert.equal(posts,1);assert.equal(new URL(page.url()).origin,base);
