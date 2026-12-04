@@ -79,3 +79,5 @@ jobs:
 # Run the updated V3 financial and quote tests and visual matrix on this same tree.
 
 # Freeze the revised formal Felipe delivery 662fee2adab1ecda358d9274eac2485e80e50441.
+
+# Wait for the final PG17 listener before testing; same frozen candidate manifest.
