@@ -55,6 +55,7 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
   const [notice, setNotice] = useState("");
   const [failed, setFailed] = useState(false);
   const [mfaRequired, setMfaRequired] = useState(false);
+  const [authorizationLost,setAuthorizationLost]=useState(false);
   useEffect(() => {
     let current = true;
     void (async () => {
@@ -74,6 +75,23 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
     return () => { current = false; };
   }, [db]);
 
+  // The database protects every request. Also discard already loaded administrative
+  // data when this tab's authorization is lost, including when returning to the tab.
+  useEffect(()=>{
+    if(!data||authorizationLost)return;
+    let active=true;
+    const verify=async()=>{
+      try{
+        const role=await db.rpc("control_verified_admin_session");
+        if(active&&(role.error||role.data!==true)){setData(undefined);setAuthorizationLost(true);}
+      }catch{if(active){setData(undefined);setAuthorizationLost(true);}}
+    };
+    const timer=window.setInterval(()=>void verify(),30000);
+    const visible=()=>{if(document.visibilityState==="visible")void verify();};
+    document.addEventListener("visibilitychange",visible);
+    return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",visible);};
+  },[db,data,authorizationLost]);
+
   async function changeStatus(store: Store, reason: string) {
     await setSuspension(db, store, reason);
     setNotice(store.suspended_at?"Loja reativada. Alteração registrada.":"Loja suspensa. Alteração registrada.");
@@ -84,6 +102,7 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
     }
   }
 
+  if(authorizationLost)return <ControlAccessShell title="Sessão administrativa encerrada" description="Por segurança, os dados administrativos foram ocultados. Entre novamente para continuar." step="restricted"><button className="ca-submit" type="button" onClick={()=>void db.auth.signOut({scope:"local"}).then(()=>window.location.replace("/control"))}>Entrar novamente</button></ControlAccessShell>;
   if (mfaRequired) return <ControlMfa db={db} />;
   if (failed) return <main className="control-gate"><BrandLink /><h1>Control indisponível</h1>
     <p role="alert">{notice ? `${notice} Não foi possível recarregar os dados.` : "Não foi possível carregar os dados administrativos."}</p>
