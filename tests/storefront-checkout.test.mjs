@@ -226,3 +226,17 @@ test("Pix: modo exclusivo, reserva válida, autorização e apenas uma criação
     assert.equal((await db.query("select pix_payment_id from storefront_payment_attempts where order_id=$1",[id])).rows[0].pix_payment_id,"123");
   }finally{await db.close();}
 });
+
+test("cartão: tentativa não aceita Pix ou Checkout Pro e reserva somente uma vez",async()=>{
+ const db=await preparedDatabase();
+ try{
+  const id=(await db.query("select start_storefront_checkout_delivery($1,$2,'Pessoa Teste','pessoa@example.test','11999999999',$3::jsonb,$4,'{}'::jsonb) as id",[shop,requestKey,basket,quote])).rows[0].id;
+  await db.query("insert into storefront_payment_attempts(order_id,store_id,payment_mode) values($1,$2,'card')",[id,shop]);
+  const claim=mode=>db.query("select claim_storefront_pix($1,$2,$3) as claimed",[shop,id,mode]);
+  assert.equal((await claim("pix")).rows[0].claimed,false);
+  assert.equal((await claim("card")).rows[0].claimed,true);
+  assert.equal((await claim("card")).rows[0].claimed,false);
+  await assert.rejects(db.query("update storefront_payment_attempts set pix_payment_id='123',pix_display='{}' where order_id=$1",[id]),/storefront_attempt_mode_check/);
+  await db.query("update storefront_payment_attempts set card_payment_id='456' where order_id=$1",[id]);
+ }finally{await db.close();}
+});
