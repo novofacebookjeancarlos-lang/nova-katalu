@@ -1,1 +1,1 @@
-Mission 04 isolated PostgreSQL17 iteration 3: manual stock idempotent adapter, concurrent theme shipping patch and revoked session checks.
+Mission04 PG17 regression: shipping CAS rejects stale tab and unauthorized tenant before row lock; original 104 migrations and five proposals unchanged.
