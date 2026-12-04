@@ -190,7 +190,7 @@ async function ready() {
       await page.getByLabel("Vencimento inicial").fill("2026-12-31");
       await page.getByLabel("Vencimento final").fill("2026-12-01");
       await page.getByRole("button",{name:"Aplicar filtros"}).click();
-      await page.getByRole("alert").filter({hasText:"A data inicial"}).waitFor();
+      await page.locator(".control-stage").getByRole("alert").filter({hasText:"A data inicial"}).waitFor();
       await page.getByRole("button",{name:"Limpar filtros"}).click();
       await page.getByRole("cell",{name:"Paga",exact:true}).waitFor();
       await navigate("Histórico administrativo");
