@@ -44,8 +44,11 @@ async function ready() {
         if(key==="control_store_courtesy")return route.fulfill({json:{eligible:false,products:150,photos:5,monthly_cents:1790,mode:"catalog",valid_until:null,active:false,reason:null,paid_until:"2099-01-01"}});
         if(key==="control_accounts")return route.fulfill({json:{total:1,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[{id:"10000000-0000-4000-8000-000000000005",email:"sem-loja@example.test",name:"Conta sem loja",created_at:"2026-12-01T12:00:00Z",last_sign_in_at:null,confirmed:true,administrator:false,blocked:false,block_reason:null,store_id:null,slug:null,sales_mode:null,suspended_at:null,subscription:null,paid_until:null,monthly_cents:null,provider_environment:null,store_status:"without_store",sessions:0}]}});
         if(key==="control_account_history")return route.fulfill({json:{total:events.length,rows:events.map(e=>({...e,target_id:e.store_id,actor_email:"admin@example.test",outcome:"completed",area:"loja"}))}});
-        if(key==="unlock_control_code"){unlockAttempts++;return route.fulfill({json:false});}
-        if (key === "is_platform_admin") return route.fulfill({ json: admin&&!locked });
+        if(key==="unlock_control_code"){throw Error("Shared code must not be called");}
+        if(key==="user")return route.fulfill({json:{id:"demo-admin",aud:"authenticated",email:"admin@example.test",email_confirmed_at:"2026-12-01T12:00:00Z",factors:[{id:"80000000-0000-4000-8000-000000000003",factor_type:"totp",friendly_name:"Authenticator test",status:"verified",created_at:"2026-12-01T12:00:00Z",updated_at:"2026-12-01T12:00:00Z"}]}});
+        if(key==="challenge")return route.fulfill({json:{id:"challenge-test",type:"totp",expires_at:Math.floor(Date.now()/1000)+300}});
+        if(key==="verify"){unlockAttempts++;return route.fulfill({status:400,json:{error_code:"mfa_verification_failed",msg:"Invalid code"}});}
+        if (key === "is_platform_admin" || key==="control_verified_admin_session") return route.fulfill({ json: admin&&!locked });
         if (key === "control_stores") { registryReads++; return route.fulfill({ json: [store] }); }
         if (key === "control_metrics") { metricsReads++; return route.fulfill({ json: [{
           stores_total: 1, subscriptions_active: store.suspended_at ? 0 : 1,
@@ -216,14 +219,14 @@ async function ready() {
       if (process.env.CONTROL_SCREENSHOTS) await page.screenshot({path: `${process.env.CONTROL_SCREENSHOTS}/design-system-${width}.png`,fullPage:true});
       locked=true;
       await page.goto(base+"/control");
-      await page.getByRole("heading",{name:"Código de acesso ao Control"}).waitFor();
-      await page.getByLabel("Código de acesso",{exact:true}).fill("codigo-de-teste-invalido");
-      await page.getByRole("button",{name:"Mostrar código de acesso"}).click();
-      assert.equal(await page.getByLabel("Código de acesso",{exact:true}).getAttribute("type"),"text");
-      await page.getByRole("button",{name:"Entrar no Control",exact:true}).click();
+      await page.getByRole("heading",{name:"Proteja o acesso ao Control"}).waitFor();
+      const beforeMfaReads=registryReads;
+      await page.getByLabel("Código de seis números do aplicativo").fill("000000");
+      await page.getByRole("button",{name:"Verificar e entrar no Control"}).click();
       await page.getByRole("alert").filter({hasText:"Código inválido"}).waitFor();
       assert.equal(unlockAttempts,1);
-      if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-codigo-${width}.png`});
+      assert.equal(registryReads,beforeMfaReads,"MFA failed must not load admin data");
+      if(process.env.CONTROL_SCREENSHOTS)await page.screenshot({path:`${process.env.CONTROL_SCREENSHOTS}/control-mfa-${width}.png`,fullPage:true});
       locked=false;
       admin = false;
       const readsBeforeDenial = registryReads;
