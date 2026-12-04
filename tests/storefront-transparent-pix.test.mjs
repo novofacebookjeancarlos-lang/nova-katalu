@@ -45,3 +45,23 @@ test("only pending Pix display fields leave the adapter", () => {
   assert.throws(() => pendingPixDisplay({ ...p, date_of_expiration: "invalid" }));
   assert.throws(() => pendingPixDisplay({ ...p, point_of_interaction: { transaction_data: { qr_code: "000201123456789012345678", qr_code_base64: "<svg>" } } }));
 });
+
+import {cardPaymentPayload,cardDataSchema,cardChallenge} from "../src/features/storefront-checkout/card-contract.ts";
+test("card accepts token only and enforces authoritative total and installments",()=>{
+ const order={id:"a1100000-0000-4000-8000-000000000001",buyer_email:"buyer@example.test",total_cents:21500,shipping_cents:1500,discount_cents:1000,items:[{quantity:2,price_cents:10500}],maxInstallments:3};
+ const card={token:"test_card_token_1234",paymentMethodId:"visa",installments:3,document:{type:"CPF",number:"12345678901"}};
+ const result=cardPaymentPayload(order,card,"https://example.test");
+ assert.equal(result.transaction_amount,215);
+ assert.equal(result.three_d_secure_mode,"optional");
+ assert.equal(result.payment_method_id,"visa");
+ assert.throws(()=>cardPaymentPayload(order,{...card,installments:4},"https://example.test"));
+ assert.throws(()=>cardPaymentPayload({...order,total_cents:1},card,"https://example.test"));
+ assert.equal(cardDataSchema.safeParse({...card,transaction_amount:1}).success,false);
+ assert.equal(cardDataSchema.safeParse({...card,card_number:"4111111111111111"}).success,false);
+});
+test("3DS only accepts a provider challenge with HTTPS",()=>{
+ const payment={id:123,status:"pending",status_detail:"pending_challenge",three_ds_info:{external_resource_url:"https://example.test/challenge",creq:"YWJj"}};
+ assert.equal(cardChallenge(payment).paymentId,"123");
+ assert.equal(cardChallenge({...payment,status:"approved"}),undefined);
+ assert.throws(()=>cardChallenge({...payment,three_ds_info:{...payment.three_ds_info,external_resource_url:"javascript:alert(1)"}}));
+});
