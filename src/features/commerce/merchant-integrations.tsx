@@ -102,8 +102,15 @@ export function MerchantIntegrations({ db, storeId, provider }: {
         <p>Gerencie os serviços usados pela sua loja virtual. Cada conexão pertence exclusivamente à sua conta.</p>
       </div>
     </header>
-    <div className="merchant-connections-list">
-      {loading?<div className="products-skeleton" role="status" aria-label="Carregando integrações"><span/><span/></div>:loadError?<div className="products-empty"><p>Não foi possível consultar os serviços.</p><button type="button" onClick={()=>void load()}>Tentar novamente</button></div>:providers.filter(item=>!provider||item.id===provider).map(item => {
+    <div className="merchant-connections-toolbar">
+      <p role="status" aria-live="polite">
+        {loading ? "Consultando integrações…" : loadError ? "Não foi possível consultar os serviços. Tente novamente." : "Conexões atualizadas."}
+      </p>
+      <button type="button" className="vt-secondary" aria-disabled={loading || !!busy}
+        onClick={() => { if (!loading && !busy) void load(); }}>Atualizar status</button>
+    </div>
+    <div className="merchant-connections-list" aria-busy={loading}>
+      {providers.filter(item=>!provider||item.id===provider).map(item => {
         const connected = connections.find(connection => connection.provider === item.id);
         return <motion.div className="merchant-connection" key={item.id} initial={reduce?false:{opacity:0,y:8}} animate={{opacity:1,y:0}}>
           <div className="merchant-connection-main">
@@ -115,14 +122,14 @@ export function MerchantIntegrations({ db, storeId, provider }: {
               </span>
               <span className="merchant-provider-status" data-connected={!!connected}>
                 {connected ? <CheckCircle2 size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                {connected ? "Conectada" : "Não conectada"}
+                {loading ? "Consultando…" : connected ? "Conectada" : "Não conectada"}
               </span>
             </div>
           </div>
           {checks[item.id]&&<p className="merchant-provider-status" data-connected="true" role="status">Conexão verificada · {checks[item.id]?.environment==="sandbox"?"Teste":"Produção"}</p>}
-          {connected&&<RippleButton type="button" className="merchant-connection-action" disabled={!!busy} onClick={()=>void check(item.id)}>{busy===item.id?"Verificando…":"Testar conexão"}</RippleButton>}
+          {connected&&<RippleButton type="button" className="merchant-connection-action" disabled={loading || !!busy} onClick={()=>void check(item.id)}>{busy===item.id?"Verificando…":"Testar conexão"}</RippleButton>}
           <RippleButton type="button" className="merchant-connection-action"
-            data-disconnect={!!connected} disabled={!!busy}
+            data-disconnect={!!connected} disabled={loading || !!busy}
             onClick={() => connected?setDisconnecting(item.id):void act(item.id,false)}>
             {connected ? <Unplug size={16} aria-hidden="true" /> : <ArrowUpRight size={16} aria-hidden="true" />}
             {busy === item.id ? "Processando…" : connected ? "Desconectar" : "Conectar"}
@@ -130,7 +137,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
         </motion.div>;
       })}
     </div>
-    {notice && <p className="merchant-connections-feedback" role="status">{notice}</p>}
+    {notice && <p className="merchant-connections-feedback" role="status" aria-live="polite">{notice}</p>}
     {disconnecting&&<WorkspaceDrawer title="Desconectar integração" description="Revise antes de remover o acesso a este serviço." busy={!!busy} onClose={()=>setDisconnecting(undefined)}>
       <div className="connection-review"><strong>{providers.find(p=>p.id===disconnecting)?.label}</strong><p>Os recursos que dependem desta integração podem ficar indisponíveis até você conectar novamente. Seus pedidos e produtos não serão excluídos.</p></div>
       {notice&&<p role="status">{notice}</p>}
