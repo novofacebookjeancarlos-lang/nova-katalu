@@ -7,3 +7,5 @@ Regression: after sale, submit stale stock=10 through save_catalog_product and v
 Rerun with sale(-2) + manual restock(+3): stale editor sends +2 and must not change physical balance.
 
 PG17 rerun: metadata-only edit must not invoke Adão commit; all stock operations lock store before SKU; AI cancel cannot fake a return.
+
+Fechamento PG17: locks store/variant, AI antes do pedido, bloqueio de reserva duplicada do Adão e checkout em paralelo com edição de produto.
