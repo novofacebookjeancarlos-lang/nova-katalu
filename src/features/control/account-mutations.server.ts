@@ -22,6 +22,10 @@ export async function mutateAccount(scoped:SupabaseClient,op:AccountMutation){
   };
   let affected=target;
   try{
+   // Recheck live authorization before crossing into the Auth admin API.
+   const proof=await scoped.rpc("control_verified_admin_session");
+   if(proof.error||proof.data!==true){await log("failed");return reply({message:"Sessão administrativa encerrada. Entre novamente."},403);}
+   if(target){const check=await scoped.rpc("control_assert_account",{target,require_no_store:op.op==="delete"});if(check.error||check.data!==true){await log("failed");return reply({message:"A conta mudou ou está protegida. Atualize antes de repetir."},409);}}
    if(op.op==="invite"){
     const {data,error}=await db.auth.admin.inviteUserByEmail(op.email,{redirectTo:"https://kataluu.com.br/onboarding"});
     if(error||!data.user)throw Error("INVITE");affected=data.user.id;
