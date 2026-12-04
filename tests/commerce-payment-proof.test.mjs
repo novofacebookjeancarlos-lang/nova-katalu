@@ -51,3 +51,12 @@ test("Checkout Pro requires persisted preference AND merchant-order evidence of 
   {attempt:{...pro,preference_id:null}}, {merchantOrder:null}
  ])assert.equal(verifyPaymentProof({...valid,...invalid}).valid,false);
 });
+
+test("missing provider live_mode or merchant order external reference must not settle",()=>{
+ assert.equal(verifyPaymentProof({...input,payment:{...payment,live_mode:undefined}}).valid,false);
+ const pro={...attempt,payment_mode:"pro",pix_payment_id:null,preference_id:"PREF-1234"};
+ const missingMerchantReference={
+   id:"7711",preference_id:"PREF-1234",payments:[{id:"987654321"}],
+ };
+ assert.equal(verifyPaymentProof({...input,attempt:pro,merchantOrder:missingMerchantReference}).valid,false);
+});
