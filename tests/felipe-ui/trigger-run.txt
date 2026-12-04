@@ -1,1 +1,1 @@
-Mission 04 real checkout Playwright 1440/768/390 + axe + screenshots, iteration after input sizing fix.
+Mission04 UI verification iteration 3 — title element added to isolated document; corrected 390px checkout input overflow; 390/768/1440 axe and screenshot.
