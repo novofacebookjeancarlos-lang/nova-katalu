@@ -1,5 +1,6 @@
 import {upgradeErrorMessage} from "../platform-subscription/personalized-pricing/upgrade-errors";
-import type {SupabaseClient,User} from "@supabase/supabase-js";
+import type {SupabaseClient} from "@supabase/supabase-js";
+import type {VerifiedControlSession} from "./admin-session.server";
 import {adminDb,asaas,asaasEnvironment,settle,type Charge} from "../../lib/asaas.server";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
 import {schedulePaidUpgrade} from "../platform-subscription/personalized-pricing/paid-upgrade.server";
@@ -8,7 +9,9 @@ import {platformOperation} from "./platform-operations.server";
 import {fullPixRefundEligible} from "./refund-policy";
 import type {AdvancedOperation,DeletePreview} from "./operations-contracts";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-export async function advancedControl(scoped:SupabaseClient,user:User,input:AdvancedOperation){
+export async function advancedControl(scoped:SupabaseClient,session:VerifiedControlSession,input:AdvancedOperation){
+ const {user,sessionId,expiresAt}=session;
+ const proof={actor:user.id,session_id:sessionId,token_exp:expiresAt};
  if(input.op==="platform_status"||input.op==="storage_inventory")return platformOperation(scoped,input.op,input.op==="storage_inventory"?input.cursor:undefined);
  const owner=bootstrapOwnerMatches(process.env.PLATFORM_BOOTSTRAP_EMAIL,user.email,!!user.email_confirmed_at);
  const refundsEnabled=process.env.KATALU_CONTROL_REFUNDS_ENABLED==="true";
@@ -21,7 +24,7 @@ export async function advancedControl(scoped:SupabaseClient,user:User,input:Adva
   const {data,error}=await db.auth.admin.getUserById(input.target);
   if(error||!data.user)return reply({message:"Conta não localizada."},404);
   if(bootstrapOwnerMatches(process.env.PLATFORM_BOOTSTRAP_EMAIL,data.user.email,!!data.user.email_confirmed_at))return reply({message:"A conta responsável está protegida."},409);
-  const result=await db.rpc("control_change_admin",{actor:user.id,target:input.target,grant_access:input.op==="grant_admin",reason:input.reason});
+  const result=await db.rpc("control_change_admin_verified",{...proof,target:input.target,grant_access:input.op==="grant_admin",reason:input.reason});
   if(result.error)return reply({message:"Não foi possível alterar o acesso. Use uma conta confirmada, exclusiva da administração e sem bloqueio."},409);
   return reply({message:"Permissão atualizada. As sessões anteriores foram encerradas."});
  }
@@ -72,7 +75,7 @@ export async function advancedControl(scoped:SupabaseClient,user:User,input:Adva
    if(state.error)return reply({message:"Consulta indisponível."},503);
    if(remote.status==="REFUNDED"){
     await settle("control-refund:"+remote.id+":REFUNDED",remote,observedAt);
-    const updated=await db.rpc("control_refund_update",{actor:user.id,payment:input.payment,new_state:"confirmed"});
+    const updated=await db.rpc("control_refund_update_verified",{...proof,payment:input.payment,new_state:"confirmed"});
     if(updated.error)return reply({message:"Estorno conciliado, mas o histórico não foi confirmado."},503);
    }
    return reply({state:remote.status==="REFUNDED"?"confirmed":state.data??null,status:remote.status,message:remote.status==="REFUNDED"?"Estorno confirmado no Asaas.":state.data?"Solicitação registrada. Consulte o processamento no Asaas.":"Nenhum estorno solicitado por aqui."});
@@ -80,7 +83,7 @@ export async function advancedControl(scoped:SupabaseClient,user:User,input:Adva
   if(input.confirmation!==input.payment||local.status!=="paid"||local.amount_cents!==input.expectedAmountCents)return reply({message:"Confirme a cobrança e o valor original."},409);
   const history=await asaas<unknown>(path+"/refunds");
   if(!fullPixRefundEligible(remote,local.amount_cents,history))return reply({message:"Somente Pix integral recebido e sem estornos anteriores ou splits é elegível."},409);
-  const reserved=await db.rpc("control_refund_reserve",{actor:user.id,payment:input.payment,shop:local.store_id,amount:local.amount_cents,reason:input.reason});
+  const reserved=await db.rpc("control_refund_reserve_verified",{...proof,payment:input.payment,shop:local.store_id,amount:local.amount_cents,reason:input.reason});
   if(reserved.error||reserved.data!==true)return reply({message:"Já existe uma tentativa ou a cobrança mudou. Consulte o estado; não reenvie o estorno."},409);
   try{
    await asaas(path+"/refund",{method:"POST",body:JSON.stringify({value:local.amount_cents/100,description:input.reason})});
@@ -88,11 +91,11 @@ export async function advancedControl(scoped:SupabaseClient,user:User,input:Adva
    const verified=await asaas<Charge>(path);
    if(verified.id!==input.payment||verified.subscription!==contract.provider_id)throw Error("REFERENCIA");
    if(verified.status==="REFUNDED")await settle("control-refund:"+verified.id+":REFUNDED",verified,verifiedAt);
-   const updated=await db.rpc("control_refund_update",{actor:user.id,payment:input.payment,new_state:verified.status==="REFUNDED"?"confirmed":"submitted"});
+   const updated=await db.rpc("control_refund_update_verified",{...proof,payment:input.payment,new_state:verified.status==="REFUNDED"?"confirmed":"submitted"});
    if(updated.error)throw Error("AUDITORIA");
    return reply({state:verified.status==="REFUNDED"?"confirmed":"submitted",message:verified.status==="REFUNDED"?"Estorno confirmado e conciliado.":"Estorno enviado ao Asaas. Aguarde a confirmação."});
   }catch{
-   await db.rpc("control_refund_update",{actor:user.id,payment:input.payment,new_state:"uncertain"});
+   await db.rpc("control_refund_update_verified",{...proof,payment:input.payment,new_state:"uncertain"});
    return reply({message:"Resultado do estorno não confirmado. A tentativa está bloqueada contra reenvio; consulte o Asaas."},409);
   }
  }
