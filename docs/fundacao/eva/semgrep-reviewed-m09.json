@@ -181,13 +181,13 @@
   },
   {
     "path": "scripts/fundacao/structural-audit.mjs",
-    "blob": "244cf6adb64b2da18c0385c6b6eb2f8d449b9c65",
+    "blob": "b3f5594fcf19504025de19dca3f006183cd06321",
     "line": 87,
     "rule": "eva.file-execution",
     "disposition": "false_positive",
     "reviewer": "EVA",
     "reason": "Writes static architecture report to CLI path.",
-    "evidence": "Workflow fixed eva-structure.json, tracked repository files only; no request input."
+    "evidence": "Workflow fixed eva-structure.json, tracked repository files only; no request input.; writer unchanged at line 87, updated policy only after report write, inspected e3e2c7a."
   },
   {
     "path": "scripts/fundacao/structural-classification.mjs",
@@ -2738,5 +2738,15 @@
     "reviewer": "EVA",
     "reason": "Escrita de CA validada em diretório mkdtemp privado, flag wx e mode 0600; nome constante, limpeza finally; não executa conteúdo nem aceita path HTTP.",
     "evidence": "Artifact 15895948081; fonte exata e schema-connection.mjs; psql com argv fixo, TLS verify-full, conexão projeto-bound."
+  },
+  {
+    "path": "scripts/fundacao/structural-classification.mjs",
+    "line": 44,
+    "blob": "ebca3f5424ea9ee5775ea798f073fbac3d280582",
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Escrita de relatório de classificação em caminho CLI do runner, sem execução de shell, sem entrada HTTP, sem segredos; conteúdo derivado de inventário estático rastreado e política versionada.",
+    "evidence": "Artifact 15895948081 (ocorrência anterior linha 32), código atualizado e3e2c7a linha 44; workflow usa caminho de evidência fixo."
   }
 ]
