@@ -54,3 +54,4 @@ assert.equal((await request('/token?grant_type=password',{method:'POST',body:{em
 let rotated=requireOk(await request('/token?grant_type=password',{method:'POST',body:{email,password:replacement}}),'login rotated password');
 assert.equal(claims(rotated.access_token).aal,'aal1');
 console.log('GoTrue reauthentication and password rotation: PASS');
+requireOk(await request('/logout?scope=global',{method:'POST',token:rotated.access_token}),'final fixture logout');
