@@ -189,3 +189,5 @@ jobs:
 # M09: verify exact cancellation and merchant privilege reviews against effective installed ACLs.
 
 # M09: correct dollar-quoted isolated session test fixture.
+
+# M09: verify both delimiters in isolated SQL fixture.

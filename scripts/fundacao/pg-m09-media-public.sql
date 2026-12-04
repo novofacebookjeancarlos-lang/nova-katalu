@@ -15,7 +15,7 @@ BEGIN
  DELETE FROM auth.sessions WHERE id=sid;
  IF public.storefront_verify_owner_session(shop,actor,sid) IS DISTINCT FROM false
  THEN RAISE EXCEPTION 'deleted session retained private media access'; END IF;
-END $;
+END $$;
 UPDATE public.stores SET published=jsonb_build_object('name','Media fixture','logo','https://example.invalid/api/media?key=vitrina-media%2F94000000-0000-4000-8000-000000000001%2Flogo%2F94000000-0000-4000-8000-000000000012.webp'),onboarding_step=7 WHERE id='94000000-0000-4000-8000-000000000001';
 UPDATE public.products SET photos=ARRAY['https://example.invalid/api/media?key=vitrina-media%2F94000000-0000-4000-8000-000000000001%2Fproduct%2F94000000-0000-4000-8000-000000000013.webp'],visible=true WHERE store_id='94000000-0000-4000-8000-000000000001';
 DO $$
