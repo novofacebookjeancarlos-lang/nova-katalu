@@ -169,3 +169,70 @@ BEGIN
   OR public.merchant_paid_access('20000000-0000-4000-8000-000000000001')
  THEN RAISE EXCEPTION 'REVERSED_PAYMENT_AUTHORIZED';END IF;
 END $check$;
+
+-- Renewal grace is allowed ONLY after a genuine synthetic settled cycle.
+UPDATE public.billing_charges SET status='paid',
+ due_on=((now() AT TIME ZONE 'America/Sao_Paulo')::date-INTERVAL '1 month')::date
+WHERE provider_payment_id='pay_eva_fixture';
+UPDATE public.subscriptions b SET status='late',paid_until=(
+ SELECT (c.due_on+INTERVAL '1 month')::date-1 FROM public.billing_charges c
+ WHERE c.entitlement_id=b.id AND c.provider_payment_id='pay_eva_fixture')
+WHERE b.store_id='20000000-0000-4000-8000-000000000001' AND b.kind='plan';
+DO $check$
+DECLARE actual text; expected text; today date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
+ paid_end date;
+BEGIN
+ SELECT b.paid_until INTO paid_end FROM public.subscriptions b
+ WHERE b.store_id='20000000-0000-4000-8000-000000000001' AND b.kind='plan';
+ expected:=case
+  when paid_end>=today then 'current'
+  when today>=paid_end+8 then 'support_locked'
+  when today>=paid_end+4 then 'grace_panel'
+  else 'grace_public' end;
+ actual:=personalized_private.billing_state('20000000-0000-4000-8000-000000000001');
+ IF actual<>expected THEN RAISE EXCEPTION 'VERIFIED_RENEWAL_GRACE_EXPECTED %, GOT %',expected,actual;END IF;
+ IF expected='grace_panel' AND (
+  public.store_access_allowed('20000000-0000-4000-8000-000000000001')
+  OR NOT public.merchant_paid_access('20000000-0000-4000-8000-000000000001'))
+ THEN RAISE EXCEPTION 'PANEL_ONLY_GRACE_SCOPE'; END IF;
+END $check$;
+-- An actual paid cycle that expired more than 7 days ago can lock support.
+UPDATE public.billing_charges SET due_on=(
+ (now() AT TIME ZONE 'America/Sao_Paulo')::date-INTERVAL '1 month'-INTERVAL '20 days')::date
+WHERE provider_payment_id='pay_eva_fixture';
+UPDATE public.subscriptions b SET paid_until=(
+ SELECT (c.due_on+INTERVAL '1 month')::date-1 FROM public.billing_charges c
+ WHERE c.entitlement_id=b.id AND c.provider_payment_id='pay_eva_fixture')
+WHERE b.store_id='20000000-0000-4000-8000-000000000001' AND b.kind='plan';
+DO $check$
+DECLARE shop uuid:='20000000-0000-4000-8000-000000000001';
+BEGIN
+ IF personalized_private.billing_state(shop)<>'support_locked' THEN
+  RAISE EXCEPTION 'PAID_RENEWAL_NOT_LOCKED';END IF;
+ IF NOT personalized_private.mark_support_lock(shop) THEN
+  RAISE EXCEPTION 'PAID_RENEWAL_LOCK_NOT_PERSISTED';END IF;
+ IF (SELECT support_lock_due_on FROM public.personalized_contract_state WHERE store_id=shop)
+  IS DISTINCT FROM (SELECT paid_until+1 FROM public.subscriptions WHERE store_id=shop AND kind='plan')
+ THEN RAISE EXCEPTION 'PAID_RENEWAL_LOCK_DUE_INVALID';END IF;
+END $check$;
+-- Cancellation is never permission for renewed grace after the paid period.
+UPDATE public.personalized_contract_state SET support_locked_at=NULL,support_lock_due_on=NULL
+WHERE store_id='20000000-0000-4000-8000-000000000001';
+UPDATE public.subscriptions SET cancel_at_period_end=true
+WHERE store_id='20000000-0000-4000-8000-000000000001' AND kind='plan';
+DO $check$
+BEGIN
+ IF personalized_private.billing_state('20000000-0000-4000-8000-000000000001')<>'unavailable'
+ THEN RAISE EXCEPTION 'CANCELLED_RENEWAL_GRACE_ALLOWED'; END IF;
+END $check$;
+-- A previously settled invoice from one environment never authorizes the other.
+UPDATE public.subscriptions SET cancel_at_period_end=false,
+ provider_environment=CASE
+ WHEN (SELECT environment FROM public.platform_billing_environment WHERE singleton)='sandbox'
+ THEN 'production' ELSE 'sandbox' END
+WHERE store_id='20000000-0000-4000-8000-000000000001' AND kind='plan';
+DO $check$
+BEGIN
+ IF personalized_private.billing_state('20000000-0000-4000-8000-000000000001')<>'unavailable'
+ THEN RAISE EXCEPTION 'CROSS_ENVIRONMENT_RENEWAL_ALLOWED';END IF;
+END $check$;
