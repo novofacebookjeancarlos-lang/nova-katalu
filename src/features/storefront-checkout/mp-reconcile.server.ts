@@ -184,7 +184,7 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
     });
     if(linkError||linked!==true)issue("quarantined","payment_link_conflict");
   }
-  let refundFacts;
+  let refundFacts:ReturnType<typeof verifiedRefundFacts>;
   try{
     // Payment snapshots can omit the refund array. Read provider refund ledger
     // with the verified historical seller token, never infer partial from labels.
@@ -198,8 +198,9 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
     refundFacts=verifiedRefundFacts(providerRefunds,amount,payment.status,payment.status_detail);
   }catch(error){
     if(error instanceof MercadoPagoHttpError||error instanceof MercadoPagoPreparationError)
-      issue("retry","provider_refund_evidence_unavailable");
-    issue("quarantined",error instanceof RefundEvidenceError?error.message:"refund_evidence_unavailable");
+      throw new CommerceReconcileIssue("retry","provider_refund_evidence_unavailable");
+    throw new CommerceReconcileIssue("quarantined",
+      error instanceof RefundEvidenceError?error.message:"refund_evidence_unavailable");
   }
   // Prefer the verified refund facts over a stale/ambiguous status_detail.
   const outcome=refundFacts.approvedCents===amount?"refunded":
