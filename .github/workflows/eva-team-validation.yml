@@ -1,0 +1,140 @@
+name: EVA - CI compartilhado por SHA
+on:
+  push:
+    branches: [fundacao/eva-security-infrastructure]
+    paths:
+      - '.github/workflows/eva-team-validation.yml'
+      - 'scripts/fundacao/**'
+      - 'tests/security-foundation/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'docs/fundacao/eva/canonical-ledger.json'
+      - 'docs/fundacao/eva/official-schema-fingerprint.json'
+permissions:
+  contents: read
+jobs:
+  requests:
+    if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: matrix
+        env:
+          EVA_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re
+          allowed={'fundacao/roberto-billing','fundacao/felipe-commerce','fundacao/adao-commercial-core'}
+          rows=json.load(open('scripts/fundacao/team-requests.json'))
+          assert isinstance(rows,list) and len(rows)<=3
+          assert len({r['branch'] for r in rows})==len(rows)
+          assert all(set(r)=={'branch','sha'} and r['branch'] in allowed and re.fullmatch('[0-9a-f]{40}',r['sha']) for r in rows)
+          rows.append({'branch':'fundacao/eva-security-infrastructure','sha':os.environ['EVA_SHA']})
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('matrix='+json.dumps({'include':rows},separators=(',',':'))+'\n')
+          PY
+  validate:
+    needs: requests
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.requests.outputs.matrix) }}
+    name: ${{ matrix.branch }} @ ${{ matrix.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.sha }}
+          path: target
+          fetch-depth: 0
+          persist-credentials: false
+      - id: verify
+        name: Verify exact SHA and official branch
+        env:
+          TARGET_BRANCH: ${{ matrix.branch }}
+          TARGET_SHA: ${{ matrix.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git -C target rev-parse HEAD)" = "$TARGET_SHA"
+          git -C controller merge-base --is-ancestor "$TARGET_SHA" "refs/remotes/origin/$TARGET_BRANCH"
+          echo "Tested SHA: $TARGET_SHA; branch: $TARGET_BRANCH; controller: $(git -C controller rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Install locked dependencies without lifecycle
+        id: install
+        if: steps.verify.outcome == 'success'
+        working-directory: target
+        run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
+      - name: Offline lifecycle
+        id: lifecycle
+        if: steps.install.outcome == 'success'
+        run: bash controller/scripts/fundacao/offline-node.sh target npm rebuild --offline
+      - name: Typecheck
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash controller/scripts/fundacao/offline-node.sh target npm run check
+      - name: Architecture
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash controller/scripts/fundacao/offline-node.sh target node scripts/check-architecture.mjs
+      - name: Unit and integration regression
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash controller/scripts/fundacao/offline-node.sh target npm test
+      - name: Security foundation PGlite
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: |
+          mkdir -p target/.eva-foundation/tests target/.eva-foundation/scripts
+          cp -r controller/tests/security-foundation target/.eva-foundation/tests/
+          cp -r controller/scripts/fundacao target/.eva-foundation/scripts/
+          bash controller/scripts/fundacao/offline-node.sh target node --test '.eva-foundation/tests/security-foundation/*.test.mjs'
+      - name: Build
+        id: build
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: bash controller/scripts/fundacao/offline-node.sh target npm run build
+      - name: Client secrets
+        if: always() && steps.build.outcome == 'success'
+        run: bash controller/scripts/fundacao/offline-node.sh target node scripts/check-client-secrets.mjs
+      - name: Migration ledger and uniqueness
+        if: always() && steps.verify.outcome == 'success'
+        run: node controller/scripts/fundacao/ledger.mjs target controller/docs/fundacao/eva/canonical-ledger.json
+      - name: PostgreSQL 17 isolated, concurrent connections and synthetic restore
+        if: always() && steps.verify.outcome == 'success'
+        run: bash controller/scripts/fundacao/pg-isolated.sh target
+      - name: Dependency audit
+        if: always() && steps.verify.outcome == 'success'
+        working-directory: target
+        run: npm audit --audit-level=high --registry=https://registry.npmjs.org/
+      - name: Install Semgrep CE
+        if: always() && steps.verify.outcome == 'success'
+        id: semgrep
+        run: pipx install semgrep==1.188.0
+      - name: Semgrep separate rule sets
+        if: always() && steps.semgrep.outcome == 'success'
+        run: bash controller/scripts/fundacao/semgrep.sh target
+      - name: Gitleaks full history
+        if: always() && steps.verify.outcome == 'success'
+        run: |
+          docker run --rm --network none -v "$PWD/target:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Playwright essential flows offline
+        if: always() && steps.lifecycle.outcome == 'success'
+        run: |
+          version="$(node -p 'require("./target/node_modules/playwright/package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          export EVA_NODE_IMAGE="mcr.microsoft.com/playwright:v$version-noble"
+          docker pull "$EVA_NODE_IMAGE"
+          for test in tests/ui-forms.cjs tests/ui-control.cjs tests/ui-trial-lifecycle.cjs tests/ui-storefront-transparent.cjs; do
+            bash controller/scripts/fundacao/offline-node.sh target node "$test" || failed=1
+          done
+          exit "${failed:-0}"
