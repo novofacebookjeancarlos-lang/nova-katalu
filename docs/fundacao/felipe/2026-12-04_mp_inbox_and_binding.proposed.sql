@@ -145,11 +145,13 @@ BEGIN
    VALUES(NEW.store_id,NEW.environment,NEW.provider_user_id,NULL)
    ON CONFLICT(store_id,environment,merchant_id)
    DO UPDATE SET disconnected_at=NULL;
-   IF TG_OP='UPDATE' AND (OLD.provider_user_id,OLD.environment)
-     IS DISTINCT FROM (NEW.provider_user_id,NEW.environment) THEN
-       UPDATE public.storefront_mp_accounts SET disconnected_at=now()
+   IF TG_OP='UPDATE' THEN
+     IF (OLD.provider_user_id,OLD.environment)
+       IS DISTINCT FROM (NEW.provider_user_id,NEW.environment) THEN
+       UPDATE public.storefront_mp_accounts SET disconnected_at=clock_timestamp()
         WHERE store_id=OLD.store_id AND environment=OLD.environment
           AND merchant_id=OLD.provider_user_id;
+     END IF;
    END IF;
  END IF;
  RETURN NEW;
