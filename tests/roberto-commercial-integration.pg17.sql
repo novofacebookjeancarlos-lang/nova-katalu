@@ -45,4 +45,146 @@ begin
  if to_regprocedure('commercial_private.project_verified_charge(bigint,date,date)') is not null
  then raise exception 'obsolete projection writer remains';end if;
 end $$;
+-- Exercise the actual accepted-quote path with synthetic provider identity.
+-- A database test never creates a real Asaas subscription, charge or refund.
+insert into auth.users(id,email,email_confirmed_at)
+ values('96000000-0000-4000-8000-000000000001','roberto-gateway@example.invalid',now());
+insert into public.stores(id,owner_id,slug,onboarding_step)
+ values('96000000-0000-4000-8000-000000000002','96000000-0000-4000-8000-000000000001','roberto-gateway-fixture',6);
+insert into commercial_private.offers(id,service_code,price_version,label,cycle,unit_cents,min_quantity,max_quantity,limits,sellable,feature_enabled)
+ values
+ ('96000000-0000-4000-8000-000000000003','plan','roberto-fixture-v1','Fixture plan','MONTHLY',1490,1,1,'{}',true,true),
+ ('96000000-0000-4000-8000-000000000004','domain','roberto-fixture-v1','Fixture domain','MONTHLY',499,1,1,'{"domains":1}',true,true),
+ ('96000000-0000-4000-8000-000000000005','ai.topup','roberto-fixture-v1','Fixture AI','ONE_TIME',990,1,1,'{}',true,true);
+update public.addon_catalog set monthly_cents=499,feature_enabled=true,public_sale_enabled=true where kind='domain';
+insert into commercial_private.offer_availability(service_code,current_offer_id,sales_enabled,feature_enabled)
+ values ('plan','96000000-0000-4000-8000-000000000003',true,true),
+ ('domain','96000000-0000-4000-8000-000000000004',true,true),
+ ('ai.topup','96000000-0000-4000-8000-000000000005',true,true);
+update public.ai_config set enabled=true,paid_enabled=true,topups_enabled=true,pilot_only=false,minimum_topup_cents=990,
+ metered_enabled=true where singleton;
+update billing_private.cancel_policy set enabled=true where environment='sandbox';
+
+-- Reuse the existing consumer; the helper produces only a sanitized synthetic GET response.
+create function pg_temp.roberto_fixture_observe(p_payment text,p_subscription text,p_ref text,p_due date,p_status text,
+ p_amount integer,p_refund integer default null) returns text language plpgsql as $$
+declare a constant uuid:='91000000-0000-4000-8000-000000000001'; j jsonb; snapshot jsonb;
+begin
+ perform public.billing_enqueue_asaas('sandbox',a,'fixture-quote-'||gen_random_uuid()::text,'PAYMENT_RECEIVED',p_payment);
+ j:=public.billing_claim_job('sandbox',a,'payment');
+ if j is null or j->>'paymentId' is distinct from p_payment then raise exception 'unexpected fixture job %',j;end if;
+ snapshot:=jsonb_build_object('paymentId',p_payment,'subscription',p_subscription,'externalReference',p_ref,
+   'customer','cus_roberto_quote','currency','BRL','method','PIX','amountCents',p_amount,'originalAmountCents',p_amount,
+   'dueDate',p_due,'observedAt',clock_timestamp(),'status',p_status,'refundDoneCents',p_refund,
+   'refundItems',case when p_refund is null then '[]'::jsonb else jsonb_build_array(jsonb_build_object('status','DONE','cents',p_refund)) end);
+ return public.billing_apply_fenced_payment('sandbox',a,(j->>'id')::bigint,(j->>'leaseId')::uuid,snapshot);
+end $$;
+
+do $$
+declare a constant uuid:='91000000-0000-4000-8000-000000000001';
+ actor constant uuid:='96000000-0000-4000-8000-000000000001';
+ shop constant uuid:='96000000-0000-4000-8000-000000000002';
+ plan_op constant uuid:='96000000-0000-4000-8000-000000000011';
+ addon_op constant uuid:='96000000-0000-4000-8000-000000000012';
+ topup_op constant uuid:='96000000-0000-4000-8000-000000000013';
+ today date:=(clock_timestamp() at time zone 'America/Sao_Paulo')::date;
+ q uuid; plan uuid; addon uuid; topup uuid; lease uuid; next_due date; target jsonb; invoices jsonb; r text;
+begin
+ q:=(public.commercial_create_quote(shop,actor,'sandbox',a::text,'96000000-0000-4000-8000-000000000003',1,today+1)->>'quoteId')::uuid;
+ if (public.commercial_accept_quote(shop,actor,'sandbox',a::text,q,plan_op,'roberto-fixture-v1',1490,clock_timestamp())->>'operationId')::uuid<>plan_op
+ then raise exception 'plan acceptance failed';end if;
+ if (public.commercial_accept_quote(shop,actor,'sandbox',a::text,q,gen_random_uuid(),'roberto-fixture-v1',1490,clock_timestamp())->>'operationId')::uuid<>plan_op
+ then raise exception 'quote duplicate allocated another operation';end if;
+ target:=public.billing_quote_target(shop,actor,'sandbox',a,plan_op,false);
+ if target->'contract'<>'null'::jsonb then raise exception 'read-only recovery allocated';end if;
+ target:=public.billing_quote_target(shop,actor,'sandbox',a,plan_op,true);
+ plan:=(target->'contract'->>'id')::uuid;
+ if plan is null or (target->>'amountCents')::integer<>1490 then raise exception 'plan reservation invalid';end if;
+ if (public.billing_quote_target(shop,actor,'sandbox',a,plan_op,true)->'contract'->>'id')::uuid<>plan
+ then raise exception 'quote retry changed contract';end if;
+ if exists(select 1 from commercial_private.coverage where contract_id=plan) then raise exception 'reservation granted coverage';end if;
+ -- Simulate the verified remote binding only, not a payment or coverage row.
+ update public.subscriptions set provider_id='sub_roberto_quote_plan',customer_ref='cus_roberto_quote' where id=plan;
+ r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_plan','sub_roberto_quote_plan',null,today,'PENDING',1490);
+ if r<>'applied' or exists(select 1 from commercial_private.coverage where contract_id=plan) then raise exception 'pending payment granted coverage';end if;
+ r:=pg_temp.roberto_fixture_observe('pay_roberto_quote_plan','sub_roberto_quote_plan',null,today,'RECEIVED',1490);
+ if r<>'applied' or (select state from commercial_private.operations where id=plan_op)<>'confirmed'
+   or not exists(select 1 from commercial_private.coverage where contract_id=plan and start_on=today and end_exclusive=(today+interval '1 month')::date)
+ then raise exception 'plan quote payment or coverage failed';end if;
+ raise notice 'PASS quote acceptance, idempotent reservation, pending/paid plan and source-linked coverage';
+
+ q:=(public.commercial_create_quote(shop,actor,'sandbox',a::text,'96000000-0000-4000-8000-000000000004',1,today+1)->>'quoteId')::uuid;
+ perform public.commercial_accept_quote(shop,actor,'sandbox',a::text,q,addon_op,'roberto-fixture-v1',499,clock_timestamp());
+ target:=public.billing_quote_target(shop,actor,'sandbox',a,addon_op,true);
+ addon:=(target->'contract'->>'id')::uuid;
+ if addon is null or addon=plan then raise exception 'addon did not allocate independent contract';end if;
+ update public.subscriptions set provider_id='sub_roberto_quote_addon' where id=addon;
+ if pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499)<>'applied'
+ then raise exception 'addon first payment failed';end if;
+ select end_exclusive into strict next_due from commercial_private.coverage where contract_id=addon;
+ if pg_temp.roberto_fixture_observe('pay_roberto_quote_renew','sub_roberto_quote_addon',null,next_due,'RECEIVED',499)<>'applied'
+   or (select count(*) from commercial_private.coverage where contract_id=addon)<>2
+   or (select state from commercial_private.operations where id=addon_op)<>'confirmed'
+ then raise exception 'renewal or recurring coverage failed';end if;
+ if pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'CHARGEBACK_DISPUTE',499)<>'observed'
+ then raise exception 'dispute failed';end if;
+ if not exists(select 1 from jsonb_array_elements(public.commercial_read_coverage(shop,'sandbox',a::text)) x
+    where x->>'chargeId'='pay_roberto_quote_addon' and x->>'disposition'='review')
+ then raise exception 'commercial read hid dispute';end if;
+ if pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499)<>'observed'
+   or pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499)<>'applied'
+ then raise exception 'double read dispute recovery failed';end if;
+ if not exists(select 1 from jsonb_array_elements(public.commercial_read_coverage(shop,'sandbox',a::text)) x
+    where x->>'chargeId'='pay_roberto_quote_addon' and x->>'disposition'='retain')
+ then raise exception 'recovered right not retained';end if;
+ raise notice 'PASS independent addon, recurring coverage and two-read dispute recovery';
+
+ if not public.billing_request_cancellation_v3(shop,addon,'sandbox',a) then raise exception 'cancel request failed';end if;
+ lease:=public.billing_claim_cancellation_v3(addon,'sandbox',a);
+ if lease is null or public.billing_confirm_cancellation_v3(addon,'sandbox',a,lease,'sub_roberto_quote_addon')
+   or public.billing_cancellation_ready_v3(addon,'sandbox',a,lease,'[]'::jsonb)
+ then raise exception 'cancellation bypassed readiness';end if;
+ perform pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499);
+ perform pg_temp.roberto_fixture_observe('pay_roberto_quote_renew','sub_roberto_quote_addon',null,next_due,'RECEIVED',499);
+ invoices:=jsonb_build_array(jsonb_build_object('paymentId','pay_roberto_quote_addon','status','RECEIVED','amountCents',499,'dueDate',today,'refundDoneCents',null),
+   jsonb_build_object('paymentId','pay_roberto_quote_renew','status','RECEIVED','amountCents',499,'dueDate',next_due,'refundDoneCents',null));
+ if not public.billing_cancellation_ready_v3(addon,'sandbox',a,lease,invoices) then raise exception 'cancellation readiness failed';end if;
+ -- Synthetic DELETE confirmation; the real provider adapter has separate timeout/recovery tests.
+ if not public.billing_confirm_cancellation_v3(addon,'sandbox',a,lease,'sub_roberto_quote_addon') then raise exception 'cancellation confirmation failed';end if;
+ if not exists(select 1 from public.subscriptions where id=addon and cancellation_confirmed_at is not null and cancel_at_period_end and paid_until>=today)
+   or exists(select 1 from public.subscriptions where id=plan and cancel_at_period_end)
+ then raise exception 'cancellation affected paid coverage or base plan';end if;
+ raise notice 'PASS fenced cancellation, complete invoice proof and independent paid coverage';
+
+ q:=(public.commercial_create_quote(shop,actor,'sandbox',a::text,'96000000-0000-4000-8000-000000000005',1,today+1)->>'quoteId')::uuid;
+ perform public.commercial_accept_quote(shop,actor,'sandbox',a::text,q,topup_op,'roberto-fixture-v1',990,clock_timestamp());
+ target:=public.billing_quote_target(shop,actor,'sandbox',a,topup_op,true);
+ topup:=(target->'topup'->>'id')::uuid;
+ if topup is null or (public.billing_quote_target(shop,actor,'sandbox',a,topup_op,true)->'topup'->>'id')::uuid<>topup
+ then raise exception 'topup quote idempotency failed';end if;
+ if pg_temp.roberto_fixture_observe('pay_roberto_quote_topup',null,'katalu-ai-'||topup::text,today,'RECEIVED',990)<>'applied'
+   or (select state from commercial_private.operations where id=topup_op)<>'confirmed'
+ then raise exception 'topup quote payment failed';end if;
+ perform pg_temp.roberto_fixture_observe('pay_roberto_quote_topup',null,'katalu-ai-'||topup::text,today,'RECEIVED',990);
+ if (select count(*) from public.ai_topup_events where topup_id=topup and event='credit')<>1
+   or (select balance_cents from public.ai_wallets where store_id=shop)<>990 then raise exception 'duplicate credit';end if;
+ perform pg_temp.roberto_fixture_observe('pay_roberto_quote_topup',null,'katalu-ai-'||topup::text,today,'PARTIALLY_REFUNDED',990,100);
+ perform pg_temp.roberto_fixture_observe('pay_roberto_quote_topup',null,'katalu-ai-'||topup::text,today,'PARTIALLY_REFUNDED',990,100);
+ if (select balance_cents from public.ai_wallets where store_id=shop)<>890 then raise exception 'partial refund duplicated';end if;
+ perform pg_temp.roberto_fixture_observe('pay_roberto_quote_topup',null,'katalu-ai-'||topup::text,today,'REFUNDED',990,990);
+ if (select balance_cents from public.ai_wallets where store_id=shop)<>0 then raise exception 'full refund balance invalid';end if;
+ if pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'REFUNDED',499,499)<>'applied'
+ then raise exception 'addon full refund not applied';end if;
+ -- A later contradictory snapshot cannot erase a completed refund. It remains review/revoke,
+ -- and the commercial projection must still preserve the exact (zero) refund in that source.
+ if pg_temp.roberto_fixture_observe('pay_roberto_quote_addon','sub_roberto_quote_addon',null,today,'RECEIVED',499)<>'review'
+ then raise exception 'refund regression not quarantined';end if;
+ if exists(select 1 from jsonb_array_elements(public.commercial_read_coverage(shop,'sandbox',a::text)) x
+    where x->>'chargeId'='pay_roberto_quote_addon' and x->>'disposition'='retain')
+ then raise exception 'refunded access resurrected';end if;
+ if not exists(select 1 from jsonb_array_elements(public.billing_quote_evidence(shop,actor,'sandbox',a,topup_op)) x
+    where x->>'providerPaymentId'='pay_roberto_quote_topup' and x->>'state'='refunded')
+ then raise exception 'topup verified evidence missing';end if;
+ raise notice 'PASS quote topup, one credit, partial/full refund and contradictory evidence blocked';
+end $$;
 rollback;
