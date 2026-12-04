@@ -103,6 +103,10 @@ BEGIN
       OR (p_action NOT IN ('adjust','erp_set') AND quantity<0)) THEN
    RAISE EXCEPTION 'STOCK_LINE_INVALID';
  END IF;
+ -- Lock tenant row before SKUs, matching metadata writers and catalog triggers.
+ -- This avoids a store/SKU inversion when a sale overlaps a merchant edit.
+ PERFORM 1 FROM public.stores WHERE id=p_shop FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'STOCK_STORE_UNKNOWN'; END IF;
  request_hash:=encode(sha256(convert_to(jsonb_build_array(p_action,p_order,p_return,p_held_until,p_lines)::text,'UTF8')),'hex');
  INSERT INTO public.commerce_stock_effects(
    store_id,channel,event_key,action,order_id,return_id,request_hash)
