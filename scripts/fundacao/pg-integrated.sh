@@ -31,15 +31,17 @@ db -At -c "select n.nspname,count(*) from pg_class c join pg_namespace n on n.oi
 db -At -c "select n.nspname||'.'||c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('billing_private','commercial_private','public') and not c.relrowsecurity"
 db -At -c "select count(*) from pg_constraint where not convalidated and connamespace in (select oid from pg_namespace where nspname in ('public','billing_private','commercial_private'))"
 db < scripts/fundacao/pg-fixture.sql
-db -At -F '|' < scripts/fundacao/rpc-acl-negative.sql > "$work/rpc"
-cat "$work/rpc"
-echo 'RPC ACL and null-identity probes completed; returned/error outcomes require manual review'
+rpc_fail=0
+if db -At -F '|' < scripts/fundacao/rpc-acl-negative.sql > "$work/rpc"; then cat "$work/rpc"; echo "RPC probes completed; manual review required"; else rpc_fail=1; echo "RPC probes FAILED"; fi
 # Test strict isolation after all proposal installations. Current baseline probe is expected false after session patch.
 db -At < scripts/fundacao/pg-negative.sql > "$work/negative"
 grep -qx 'revoked_session_admin_allowed=false' "$work/negative"
 db < scripts/fundacao/pg-proposed-security.sql
 echo 'INTEGRATED NEGATIVE TESTS PASS'
+functional_fail=0
+(source scripts/fundacao/pg-functional-04.sh) || functional_fail=1
 db < scripts/fundacao/pg-totp-fixture.sql
 db --single-transaction --file=- < docs/fundacao/eva/proposed-control-totp-phase2.sql
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
+[ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ]
