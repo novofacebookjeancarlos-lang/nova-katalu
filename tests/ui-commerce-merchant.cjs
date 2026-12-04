@@ -85,6 +85,11 @@ async function audit(page,width,stage){
    await drawer.waitFor({state:"hidden"});
    assert.equal(await page.evaluate(()=>window.__commerceHarness.stock),7);
    if(width<=610){
+     await page.locator(".vt-stock-mobile-meta strong").getByText("7 un.").waitFor();
+   }else{
+     await page.locator(".vt-stock-desktop-table").first().getByRole("cell",{name:"7 un."}).waitFor();
+   }
+   if(width<=610){
      assert.equal(await page.locator(".vt-stock-history-cards").isVisible(),true);
      await page.getByText("Saldo após").waitFor();
      await page.getByText("Motivo: Reposição de teste").waitFor();
