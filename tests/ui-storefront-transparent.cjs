@@ -1,0 +1,52 @@
+const {chromium}=require("playwright");
+const assert=require("node:assert/strict");
+const {spawn}=require("node:child_process");
+const base="http://127.0.0.1:4198";
+const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port","4198","--strictPort"],{env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"ignore"});
+(async()=>{
+ for(let i=0;i<120;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;if(i===119||server.exitCode!==null)throw Error("Servidor indisponível");await new Promise(r=>setTimeout(r,250));}
+ const browser=await chromium.launch();
+ try{
+ for(const width of [390,1440])for(const method of ["pix","card"]){
+  const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:"reduce"});
+  let created=false,posts=0;
+  await page.route("https://sdk.mercadopago.com/js/v2",route=>route.fulfill({contentType:"application/javascript",body:`window.MercadoPago=class{bricks(){return{create:async(kind,id,settings)=>{const root=document.getElementById(id);if(kind==="cardPayment"){const b=document.createElement("button");b.textContent="Pagar cartão de teste";b.onclick=()=>settings.callbacks.onSubmit({token:"test_token_123456",payment_method_id:"visa",installments:1,payer:{identification:{type:"CPF",number:"12345678901"}}});root.append(b);}else{root.textContent="Autenticação de teste";}settings.callbacks.onReady();return{unmount(){root.replaceChildren();}};}}}}`}));
+  await page.route("**/api/storefront/quote",route=>route.fulfill({json:{productTotalCents:100,maxInstallments:3,quotes:[{id:"60000000-0000-4000-8000-000000000001",service:"Retirar na loja",priceCents:0,kind:"pickup",expiresAt:new Date(Date.now()+600000).toISOString(),discountCents:0}]}}));
+  await page.route("**/api/storefront/checkout**",route=>{
+   const req=route.request();
+   if(req.method()==="POST"){
+    posts++;const body=req.postDataJSON();
+    assert.equal(body.basket[0].quantity,1);assert.equal(body.transaction_amount,undefined);
+    assert.equal(method==="pix",!!body.pixDocument);assert.equal(method==="card",!!body.card);
+    if(method==="card"){assert.equal(body.card.token,"test_token_123456");assert.equal(body.card.installments,1);}
+    created=true;
+    return route.fulfill({json:method==="pix"?{orderId:"a1100000-0000-4000-8000-000000000001",totalCents:100,pix:{paymentId:"123",qrCode:"000201123456789012345678",qrCodeBase64:"iVBORw0KGgoAAA==",expiresAt:new Date(Date.now()+600000).toISOString()}}:{orderId:"a1100000-0000-4000-8000-000000000001",totalCents:100,method:"card",status:"pending",publicKey:"TEST-0123456789abcdef",challenge:{paymentId:"123",externalResourceURL:"https://example.test/challenge",creq:"YWJj"}}});
+   }
+   assert.ok(req.headers()["x-checkout-key"]);
+   return route.fulfill({json:{orderId:"a1100000-0000-4000-8000-000000000001",totalCents:100,method,status:created?"paid":"preparing"}});
+  });
+  await page.goto(base);
+  await page.evaluate(async()=>{const mod=await import("/tests/fixtures/storefront-checkout-harness.tsx");mod.mountCheckoutHarness();});
+  await page.getByLabel("Seu nome").fill("Comprador Teste");
+  await page.getByLabel("E-mail para acompanhar seu pedido").fill("buyer@example.test");
+  await page.getByLabel("Telefone do comprador").fill("11999999999");
+  await page.getByLabel("CEP de entrega").fill("74000000");
+  await page.getByRole("button",{name:"Calcular frete"}).click();
+  if(method==="pix"){
+   await page.getByLabel("Número do CPF").fill("12345678901");
+   await page.getByRole("button",{name:"Gerar Pix"}).click();
+   await page.getByAltText("QR Code Pix do seu pedido").waitFor();
+  }else{
+   await page.getByLabel("Cartão Na própria loja").check();
+   await page.getByRole("button",{name:"Pagar cartão de teste"}).click();
+   await page.getByText("Autenticação de teste").waitFor();
+  }
+  await page.getByRole("heading",{name:"Pagamento confirmado!"}).waitFor({timeout:35000});
+  await page.getByRole("button",{name:"Continuar comprando"}).click();
+  await page.getByRole("heading",{name:"Compra concluída"}).waitFor();
+  assert.equal(posts,1);assert.equal(new URL(page.url()).origin,base);
+  console.log(width+"px "+method+": checkout, confirmação e retorno sem redirecionamento (mock).");
+  await page.close();
+ }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.kill());
