@@ -26,14 +26,13 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     catch { return Response.json({ error: "Ambiente financeiro não conferido." }, { status: 503 }); }
     // O cron existente atualiza os upgrades vencidos em lotes indexados.
     // A autorização por data é independente da execução desta rotina.
-    const expiry = await db.rpc("expire_due_upgrades", { environment, batch_size: 200 });
-    if (expiry.error) return Response.json({ error: "Expiração de upgrades incompleta." },
-      { status: 503, headers: { "Cache-Control": "no-store" } });
-    const holds=await db.rpc("expire_personalized_plans",{batch_size:200});
-    if(holds.error)return Response.json({error:"Bloqueios de mensalidade em conciliação."},{status:503});
     let checked = 0;
     let failures = await drainBillingQueue(db,environment).catch(()=>1);
-    if (canReconcileUpgradeCancellations(environment,process.env.ENABLE_UPGRADE_CANCELLATION_PRODUCTION==="true"))
+    const expiry = await db.rpc("expire_due_upgrades", { environment, batch_size: 200 });
+    if (expiry.error) failures++;
+    const holds=await db.rpc("expire_personalized_plans",{batch_size:200});
+    if(holds.error)failures++;
+    if (canReconcileUpgradeCancellations(environment))
       failures+=await reconcileUpgradeCancellations(db,environment).catch(()=>1);
     failures+=await reconcileAITopups(db,environment).catch(()=>1);
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
@@ -55,8 +54,10 @@ export const Route = createFileRoute("/api/billing/reconcile")({
             if (!Array.isArray(page.data) || typeof page.hasMore !== "boolean" || (page.hasMore && page.data.length === 0))
               throw new Error("Paginação inconsistente no Asaas.");
             for (const charge of page.data) {
-              if (charge.subscription !== row.provider_id) throw new Error("Assinatura divergente.");
-              await settle(`reconcile:${charge.id}:${charge.deleted===true?"DELETED":charge.status}`, charge, observedAt);
+              try {
+                if (charge.subscription !== row.provider_id) throw new Error("Assinatura divergente.");
+                await settle(`reconcile:${charge.id}:${charge.deleted===true?"DELETED":charge.status}`, charge, observedAt);
+              } catch { failures++; }
             }
             offset += page.data.length;
             more = page.hasMore;

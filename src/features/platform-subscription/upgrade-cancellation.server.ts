@@ -24,6 +24,9 @@ export async function cancelVerifiedProvider(contract:Contract, request:Requeste
   if(result.id!==contract.provider_id||result.deleted!==true)throw new Error("Exclusão ainda não confirmada.");
 }
 export async function processUpgradeCancellation(db:SupabaseClient,contract:Contract){
+  const environment=asaasEnvironment();
+  if(!canReconcileUpgradeCancellations(environment))throw Error("Cancelamento não homologado neste ambiente.");
+  await assertBillingEnvironment(db,environment);
   await cancelVerifiedProvider(contract,asaas,async()=>{
     let offset=0;
     for(let i=0;i<100;i++){
@@ -44,7 +47,7 @@ export async function processUpgradeCancellation(db:SupabaseClient,contract:Cont
   // Payment deletion events remain authoritative; do not manufacture canceled invoices.
 }
 export async function reconcileUpgradeCancellations(db:SupabaseClient,environment:AsaasEnvironment=asaasEnvironment()){
-  if(environment!==asaasEnvironment()||!canReconcileUpgradeCancellations(environment,process.env.ENABLE_UPGRADE_CANCELLATION_PRODUCTION==="true"))throw Error("Cancelamento não homologado neste ambiente.");
+  if(environment!==asaasEnvironment()||!canReconcileUpgradeCancellations(environment))throw Error("Cancelamento não homologado neste ambiente.");
   await assertBillingEnvironment(db,environment);
   const {data,error}=await db.from("subscriptions").select("id,store_id,customer_ref,provider_id,monthly_cents")
     .eq("provider_environment",environment).neq("kind","plan")

@@ -1,4 +1,4 @@
-export const durableBillingEnabled = (env: { BILLING_DURABLE_EVENTS_ENABLED?: string } = process.env) =>
+export const durableBillingEnabled = (env: Record<string, string | undefined> = process.env) =>
   env.BILLING_DURABLE_EVENTS_ENABLED === "true";
 
 export type BillingJobKind = "payment" | "domain" | "google_feed";
@@ -51,6 +51,6 @@ export async function executeBillingJob(job: BillingJob, deps: {
   return result === "done";
 }
 
-export function canReconcileUpgradeCancellations(environment: string, productionOptIn: boolean) {
-  return environment === "sandbox" || (environment === "production" && productionOptIn);
+export function canReconcileUpgradeCancellations(environment: string) {
+  return environment === "sandbox";
 }

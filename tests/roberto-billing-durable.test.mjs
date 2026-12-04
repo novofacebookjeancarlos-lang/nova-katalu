@@ -2,13 +2,12 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {durableBillingEnabled,validateBillingJob,executeBillingJob,canReconcileUpgradeCancellations} from "../src/features/platform-subscription/billing-durable-policy.ts";
 const job={id:"1",leaseId:"10000000-0000-4000-8000-000000000001",kind:"payment",eventKey:"evt_1",eventType:"PAYMENT_RECEIVED",paymentId:"pay_1",storeId:null};
-test("modo durável e cancelamento em produção são opt-in independentes",()=>{
+test("modo durável é opt-in e cancelamento permanece restrito ao sandbox",()=>{
  assert.equal(durableBillingEnabled({}),false);
  assert.equal(durableBillingEnabled({BILLING_DURABLE_EVENTS_ENABLED:"true"}),true);
- assert.equal(canReconcileUpgradeCancellations("sandbox",false),true);
- assert.equal(canReconcileUpgradeCancellations("production",false),false);
- assert.equal(canReconcileUpgradeCancellations("production",true),true);
- assert.equal(canReconcileUpgradeCancellations("unknown",true),false);
+ assert.equal(canReconcileUpgradeCancellations("sandbox"),true);
+ assert.equal(canReconcileUpgradeCancellations("production"),false);
+ assert.equal(canReconcileUpgradeCancellations("unknown"),false);
 });
 test("não processa envelope de job inválido ou de outro tipo",()=>{
  assert.deepEqual(validateBillingJob(job,"payment"),job);
