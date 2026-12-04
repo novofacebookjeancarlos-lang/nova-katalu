@@ -65,7 +65,9 @@ CREATE TABLE public.storefront_refund_events (
  provider_status text NOT NULL CHECK(provider_status IN ('requested','approved','rejected','reversed')),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  FOREIGN KEY(store_id,order_id) REFERENCES public.orders(store_id,id),
- UNIQUE(provider,environment,merchant_id,provider_payment_id,provider_refund_id)
+ -- Each status is a new immutable fact; same refund identity and amount
+ -- can be observed moving from requested to approved/reversed.
+ UNIQUE(provider,environment,merchant_id,provider_payment_id,provider_refund_id,provider_status)
 );
 CREATE INDEX storefront_refunds_by_order ON public.storefront_refund_events(store_id,order_id);
 ALTER TABLE public.storefront_refund_events ENABLE ROW LEVEL SECURITY;
