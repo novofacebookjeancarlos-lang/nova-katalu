@@ -105,4 +105,79 @@ BEGIN
  THEN RAISE EXCEPTION 'Immutable provider observation missing'; END IF;
 END $assert$;
 
+
+-- Owner-only operational edits and client retries in the actual isolated schema.
+INSERT INTO auth.sessions(id,user_id)
+VALUES('60000000-0000-4000-8000-000000000001',
+ '10000000-0000-4000-8000-000000000001');
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+SELECT set_config('request.jwt.claim.session_id','60000000-0000-4000-8000-000000000001',false);
+SELECT set_config('request.jwt.claim.aal','aal2',false);
+UPDATE public.stores SET sales_mode='storefront'
+WHERE id='20000000-0000-4000-8000-000000000001';
+
+DO $assert$
+DECLARE before_stock integer; after_stock integer; draft_before jsonb;
+ saved jsonb; conflict_seen boolean; result text;
+BEGIN
+ -- Same economic identity cannot apply a manual adjustment twice.
+ SELECT stock INTO before_stock FROM public.variants WHERE
+  id='40000000-0000-4000-8000-000000000002';
+ after_stock:=public.adjust_catalog_stock_with_operation(
+ '20000000-0000-4000-8000-000000000001',
+ '40000000-0000-4000-8000-000000000002',3,'Compra de reposição',
+ 'd0000000-0000-4000-8000-000000000003');
+ IF after_stock<>before_stock+3 THEN RAISE EXCEPTION 'Manual stock adjustment failed'; END IF;
+ after_stock:=public.adjust_catalog_stock_with_operation(
+ '20000000-0000-4000-8000-000000000001',
+ '40000000-0000-4000-8000-000000000002',3,'Compra de reposição',
+ 'd0000000-0000-4000-8000-000000000003');
+ IF after_stock<>before_stock+3 THEN RAISE EXCEPTION 'Manual retry duplicated stock'; END IF;
+ IF (SELECT count(*) FROM public.stock_adjustments WHERE
+   origin_event_key='manual:d0000000-0000-4000-8000-000000000003')<>1
+ THEN RAISE EXCEPTION 'Manual stock not audited once'; END IF;
+
+ SELECT draft INTO draft_before FROM public.stores
+  WHERE id='20000000-0000-4000-8000-000000000001';
+ saved:=public.save_store_theme_patch('20000000-0000-4000-8000-000000000001',
+  draft_before,'{"name":"EVA A atualizada"}',6);
+ IF saved->'draft'->>'name'<>'EVA A atualizada'
+ THEN RAISE EXCEPTION 'Theme patch not committed'; END IF;
+ -- Shipping updates operational fields but cannot publish a pending banner.
+ PERFORM public.save_store_shipping_settings('20000000-0000-4000-8000-000000000001','74000000',true);
+ IF (SELECT draft->'settings'->>'originPostalCode' FROM public.stores
+    WHERE id='20000000-0000-4000-8000-000000000001')<>'74000000'
+ THEN RAISE EXCEPTION 'Shipping not persisted'; END IF;
+ IF (SELECT draft->>'name' FROM public.stores
+    WHERE id='20000000-0000-4000-8000-000000000001')<>'EVA A atualizada'
+ THEN RAISE EXCEPTION 'Shipping clobbered theme'; END IF;
+ conflict_seen:=false;
+ BEGIN
+  PERFORM public.save_store_theme_patch(
+    '20000000-0000-4000-8000-000000000001',
+    draft_before,'{"name":"Stale overwritten name"}',6);
+ EXCEPTION WHEN others THEN
+  conflict_seen:=position('STORE_CONCURRENT_EDIT' IN SQLERRM)>0;
+ END;
+ IF NOT conflict_seen THEN RAISE EXCEPTION 'Lost-update conflict accepted'; END IF;
+ -- Unrelated appearance patch with earlier snapshot may merge after shipping edit.
+ saved:=public.save_store_theme_patch('20000000-0000-4000-8000-000000000001',
+  draft_before,'{"segment":"Moda"}',6);
+ IF saved->'draft'->>'segment'<>'Moda' OR
+    saved->'draft'->'settings'->>'originPostalCode'<>'74000000'
+ THEN RAISE EXCEPTION 'Disjoint theme/shipping conflict not merged'; END IF;
+
+ IF NOT public.storefront_verify_owner_session(
+  '20000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  '60000000-0000-4000-8000-000000000001')
+ THEN RAISE EXCEPTION 'Live owner session rejected'; END IF;
+ DELETE FROM auth.sessions WHERE id='60000000-0000-4000-8000-000000000001';
+ IF public.storefront_verify_owner_session(
+  '20000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  '60000000-0000-4000-8000-000000000001')
+ THEN RAISE EXCEPTION 'Revoked session still accepted'; END IF;
+END $assert$;
+
 SELECT 'FELIPE_PG17_ASSERTIONS_PASS';
