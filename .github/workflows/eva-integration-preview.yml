@@ -4,7 +4,6 @@ on:
   workflow_call:
   push:
     branches: [fundacao/eva-security-infrastructure]
-    paths: ['.github/workflows/eva-integration-preview.yml']
 permissions:
   contents: read
 jobs:
@@ -132,6 +131,7 @@ jobs:
           path: |
             ${{ runner.temp }}/eva-candidate-proof.json
             ${{ runner.temp }}/eva-m09-schema.tsv
+            ${{ runner.temp }}/eva-m09-privileged.tsv
             eva-visual/
           if-no-files-found: error
           retention-days: 7

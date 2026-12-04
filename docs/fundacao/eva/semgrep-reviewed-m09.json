@@ -588,5 +588,255 @@
     "reviewer": "EVA",
     "reason": "Comentário identifica escritor de Felipe; não é declaração SECURITY DEFINER.",
     "evidence": "Fonte exata: ocorrência em comentário, não declaração executável."
+  },
+  {
+    "path": "scripts/fundacao/verify-release-candidate.mjs",
+    "blob": "825865fc14fb91e89bef01ad024a2dbdde0a3ea8",
+    "line": 37,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Escrita de evidência de homologação em arquivo de nome fixo no RUNNER_TEMP, não execução de comando.",
+    "evidence": "O JSON contém hashes, árvores e manifestos de Git; o path não recebe dados HTTP; workflow efêmero sem credenciais de produção."
+  },
+  {
+    "path": "src/lib/host-routing.ts",
+    "blob": "15ac7e51ffbd66c803adc15e5053c173353671a9",
+    "line": 75,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec extrai categoria de URL; não é execução de comandos.",
+    "evidence": "categoryPage.exec(path) usa regex literal e URL.searchParams.set; a categoria é decodificada ou rejeitada, sem shell ou eval."
+  },
+  {
+    "path": "supabase/migrations/20261204200014_m09_roberto_15.sql",
+    "blob": "c4d9d32ebc4122fc819c2c14c1d5c00e9a6805c2",
+    "line": 92,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Comentário sobre a função cercada, não declaração.",
+    "evidence": "Linha começa com --; nenhuma criação de função nessa linha."
+  },
+  {
+    "path": "supabase/migrations/20261204200016_m09_felipe_17.sql",
+    "blob": "5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f",
+    "line": 153,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Comentário descrevendo o contexto definer; não é uma declaração.",
+    "evidence": "Linha começa com --; a declaração real de ai_apply_creation na linha 155 continua em revisão."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 347,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Comentário sobre a autoridade do escritor Felipe; não é declaração.",
+    "evidence": "Linha começa com -- e está depois de GRANT EXECUTE de SECURITY INVOKER; nenhum novo privilégio."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 10,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Predicado privado exige cobrança paga do mesmo contrato e loja, ambiente ativo, plano não cancelado e intervalo quitado.",
+    "evidence": "Chamado por billing_state e predicados de acesso; nenhum EXECUTE de anon/authenticated/service_role; jornada PG17 demonstra primeira cobrança não paga bloqueada. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.paid_plan_current(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 27,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Direito vitalício exige concessão auditada e não revogada, modo da própria loja, loja não suspensa e dono não bloqueado/banido.",
+    "evidence": "Chamado por billing_state/current_limits; ACL privada negativa para os três papéis externos. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.lifetime_active(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 42,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Cortesia temporária só autoriza quando contrato plano, loja, ator, cobrança pronta, provider e ambiente correspondem e período vigente.",
+    "evidence": "Chamado por billing_state e reserva comercial; somente service_role fora do owner SQL; jornada M09 inclui início e revogação. ACL efetiva exigida em pg-m09-privileged.sql: public.personalized_trial_access(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 62,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Fonte única de estado derivada de loja, bloqueios, contrato e cobrança paga; não substitui paid_until por first_due_on.",
+    "evidence": "Chamado por control_account_allowed, store_access_allowed, panel_entitled e limites; privado; jornada valida primeira cobrança e grace period. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.billing_state(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 116,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Projeção booleana de acesso público; grace_panel não libera a vitrine e legacy exige pagamento efetivo.",
+    "evidence": "Consumido por media-service e checkout público; service_role apenas; teste PG17 de publicação/paridade e primeiro ciclo. ACL efetiva exigida em pg-m09-privileged.sql: public.store_access_allowed(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 128,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Predicado privado distingue direito ao painel e acesso público durante grace.",
+    "evidence": "Chamado por merchant_paid_access e ai_private.merchant_access; ACL negativa para os três papéis. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.panel_entitled(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 138,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Combina propriedade derivada do ator autenticado com direito ao painel, sem confiar em ator fornecido pelo cliente.",
+    "evidence": "Consumido por painel e merchant_plan_limits; authenticated/service_role, anon negado; jornada e ACL negativa. ACL efetiva exigida em pg-m09-privileged.sql: public.merchant_paid_access(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 145,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Validação privada de loja/ator com email confirmado, etapa de onboarding e direito ao painel.",
+    "evidence": "Chamado pelas rotinas de IA; acesso direto apenas service_role; a função não altera dados. ACL efetiva exigida em pg-m09-privileged.sql: ai_private.merchant_access(uuid,uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 158,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Lê limites do contrato ativo ou da concessão específica; nega estado inválido e termos ausentes; sem escrita.",
+    "evidence": "Chamado por reserva comercial e merchant_plan_limits; privado, testes de quota PG17. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.current_limits(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 194,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Leitura dos limites e contador da própria loja, precedida de merchant_paid_access; nega contador obrigatório ausente.",
+    "evidence": "Consumidor do painel; authenticated, anon negado, PG17 prova limite e acesso. ACL efetiva exigida em pg-m09-privileged.sql: public.merchant_plan_limits(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 223,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Lock privado do tenant antes de gravar bloqueio, exige estado support_locked e ciclo pago compatível; não cria pagamento.",
+    "evidence": "Chamado somente pelo expirar em lote; nenhum EXECUTE dos três papéis externos; SQL privado com lock de loja. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.mark_support_lock(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204200017_m09_adao_18.sql",
+    "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e",
+    "line": 245,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Lote limitado de planos cujo ciclo pago expirou e estado exige suporte; delega lock privado por loja.",
+    "evidence": "Chamado pelo reconciliador; service_role somente; não altera cobrança ou cobertura. ACL efetiva exigida em pg-m09-privileged.sql: public.expire_personalized_plans(integer)."
+  },
+  {
+    "path": "supabase/migrations/20261204200010_m09_felipe_11.sql",
+    "blob": "086d89f067fc50df7ac4759bb9439489d5376de4",
+    "line": 273,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ajuste manual de estoque exige owns_store(shop), UUID de operação, quantidade/motivo e escrita delegada à autoridade central com escopo loja/variação.",
+    "evidence": "Consumidor de ajuste de estoque do painel; grant authenticated, anon negado; PG17 verifica concorrência e idempotência; ACL adicional exata."
+  },
+  {
+    "path": "supabase/migrations/20261204200010_m09_felipe_11.sql",
+    "blob": "086d89f067fc50df7ac4759bb9439489d5376de4",
+    "line": 308,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Compatibilidade RPC antiga delega a versão com UUID; não introduz autoridade de escrita separada.",
+    "evidence": "Chamado por cliente antigo; preserva propriedade e validação da função delegada. Retry antigo não é idempotente entre requisições; UI usa operation_id estável. ACL authenticated, anon negado."
+  },
+  {
+    "path": "supabase/migrations/20261204200011_m09_felipe_12.sql",
+    "blob": "84f57ab4765334625d996dc8668517304b5f7572",
+    "line": 17,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Aplicação transacional de efeito econômico por pedido online e tenant exatos, total conferido, evento deduplicado e estoque delegado; reversão financeira não devolve mercadoria despachada.",
+    "evidence": "Consumidor storefront_mp_apply_verified, serviço após prova do provedor; somente service_role; PG17 cobre checkout e recuperação, ACL efetiva exigida. Não aceitar chamada anônima/autenticada."
+  },
+  {
+    "path": "supabase/migrations/20261204200012_m09_felipe_13.sql",
+    "blob": "07f4023075947e496dfe03b0d8ade06f7178e859",
+    "line": 192,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Trigger mantém vínculo histórico de conta Mercado Pago conforme linha de conexão OLD/NEW; apenas dados dessa loja/ambiente/merchant.",
+    "evidence": "AFTER INSERT/UPDATE/DELETE sobre commerce_connections, função retorna trigger; ACL anon/authenticated negada e tabela de vínculo sem DML desses papéis; PG17 verifica conta e isolamento."
+  },
+  {
+    "path": "supabase/migrations/20261204200012_m09_felipe_13.sql",
+    "blob": "07f4023075947e496dfe03b0d8ade06f7178e859",
+    "line": 232,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Trigger captura conta/ambiente atual da mesma loja ao inserir tentativa; rejeita ausência de conexão, não atribui conta atual retroativamente.",
+    "evidence": "BEFORE INSERT em storefront_payment_attempts; retorno trigger; anon/authenticated sem EXECUTE, tabela de tentativas sem INSERT externo; ACL exigida."
+  },
+  {
+    "path": "supabase/migrations/20261204200012_m09_felipe_13.sql",
+    "blob": "07f4023075947e496dfe03b0d8ade06f7178e859",
+    "line": 252,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Fila de webhook exige ambiente, IDs numéricos e hash; deduplica entrega pela conta e não aplica efeito financeiro.",
+    "evidence": "Consumidor receptor autenticado de webhook; grant service_role exclusivo, fila privada; ACL exata e prova funcional PG17."
+  },
+  {
+    "path": "supabase/migrations/20261204200016_m09_felipe_17.sql",
+    "blob": "5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f",
+    "line": 9,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Reserva unitária requer auth.uid igual ao ator, owns_store, uma conta de cobrança verificada e delega ao núcleo de direitos.",
+    "evidence": "Chamado por save_catalog_product e ai_apply_creation; service_role, anon/authenticated negados; jornada PG17 verifica quota transacional e rollback."
+  },
+  {
+    "path": "supabase/migrations/20261204200016_m09_felipe_17.sql",
+    "blob": "5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f",
+    "line": 36,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Editor valida propriedade, loja e identidade do produto, opções limitadas, trava loja, reserva/commit quota para criação e não sobrescreve estoque existente.",
+    "evidence": "Consumido por save_catalog_product_cost e wrappers do editor; grant authenticated, anon negado; jornada PG17 verifica criação/estoque/concorrência/rollback e edição obsoleta. A ACL é verificada de modo independente."
   }
 ]

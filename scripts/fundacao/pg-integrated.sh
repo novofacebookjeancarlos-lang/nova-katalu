@@ -79,6 +79,7 @@ if [ "$journey_fail" = 0 ]; then
  if db < scripts/fundacao/pg-m09-media-public.sql; then echo "M09 public media parity PASS"; else media_fail=1; echo "M09 public media parity FAIL"; fi
 else media_fail=1; echo "M09 public media parity BLOCKED by journey"; fi
 db -At -F '|' < scripts/fundacao/m09-installed-schema.sql > "${RUNNER_TEMP:?}/eva-m09-schema.tsv"
+db -At -F '|' < scripts/fundacao/m09-privileged-inventory.sql > "$RUNNER_TEMP/eva-m09-privileged.tsv"
 recovery_fail=0
 if bash scripts/fundacao/pg-integrated-recovery.sh "$name" "$work"; then echo 'Full candidate recovery PASS'; else recovery_fail=1; echo 'Full candidate recovery FAIL'; fi
 [ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ] && [ "$journey_fail" = 0 ] && [ "$compat_fail" = 0 ] && [ "$privileged_fail" = 0 ] && [ "$media_fail" = 0 ]

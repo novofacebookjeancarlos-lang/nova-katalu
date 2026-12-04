@@ -54,5 +54,7 @@ jobs:
           path: |
             ${{ runner.temp }}/eva-candidate-proof.json
             ${{ runner.temp }}/m09-pg-synthetic.log
+            ${{ runner.temp }}/eva-m09-schema.tsv
+            ${{ runner.temp }}/eva-m09-privileged.tsv
           retention-days: 7
           if-no-files-found: error

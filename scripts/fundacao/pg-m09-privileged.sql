@@ -104,3 +104,45 @@ BEGIN
   END LOOP;
  END LOOP;
 END $$;
+
+-- Individually inspected effective M09 access, stock and MP boundaries.
+DO $$
+DECLARE sig text; fid regprocedure; role_name text;
+BEGIN
+ FOR sig IN SELECT unnest(ARRAY[
+  'personalized_private.paid_plan_current(uuid)','personalized_private.lifetime_active(uuid)',
+  'personalized_private.billing_state(uuid)','personalized_private.panel_entitled(uuid)',
+  'personalized_private.current_limits(uuid)','personalized_private.mark_support_lock(uuid)'])
+ LOOP
+  fid:=to_regprocedure(sig);
+  IF fid IS NULL OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=fid AND prosecdef AND 'search_path=""'=ANY(proconfig)) THEN RAISE EXCEPTION 'private privileged contract mismatch: %',sig; END IF;
+  FOREACH role_name IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+   IF has_function_privilege(role_name,fid,'EXECUTE') THEN RAISE EXCEPTION 'private authority exposed: % %',sig,role_name; END IF;
+  END LOOP;
+ END LOOP;
+ FOR sig IN SELECT unnest(ARRAY[
+  'public.personalized_trial_access(uuid)','public.store_access_allowed(uuid)',
+  'ai_private.merchant_access(uuid,uuid)','public.expire_personalized_plans(integer)',
+  'public.record_storefront_payment(uuid,uuid,text,integer,text,text)',
+  'public.storefront_mp_enqueue(text,text,text,text)','public.commerce_reserve_product_creation(uuid,uuid,uuid)'])
+ LOOP
+  fid:=to_regprocedure(sig);
+  IF fid IS NULL OR NOT has_function_privilege('service_role',fid,'EXECUTE') OR has_function_privilege('anon',fid,'EXECUTE') OR has_function_privilege('authenticated',fid,'EXECUTE') OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=fid AND prosecdef AND 'search_path=""'=ANY(proconfig)) THEN RAISE EXCEPTION 'service privileged contract mismatch: %',sig; END IF;
+ END LOOP;
+ FOR sig IN SELECT unnest(ARRAY[
+  'public.merchant_paid_access(uuid)','public.merchant_plan_limits(uuid)',
+  'public.adjust_catalog_stock(uuid,uuid,integer,text)','public.adjust_catalog_stock_with_operation(uuid,uuid,integer,text,uuid)',
+  'public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb)'])
+ LOOP
+  fid:=to_regprocedure(sig);
+  IF fid IS NULL OR NOT has_function_privilege('authenticated',fid,'EXECUTE') OR has_function_privilege('anon',fid,'EXECUTE') OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=fid AND prosecdef AND 'search_path=""'=ANY(proconfig)) THEN RAISE EXCEPTION 'merchant privileged contract mismatch: %',sig; END IF;
+ END LOOP;
+ FOR sig IN SELECT unnest(ARRAY['public.storefront_mp_account_track()','public.storefront_mp_snapshot_attempt()'])
+ LOOP
+  fid:=to_regprocedure(sig);
+  IF fid IS NULL OR has_function_privilege('anon',fid,'EXECUTE') OR has_function_privilege('authenticated',fid,'EXECUTE') OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=fid AND prosecdef AND prorettype='trigger'::regtype AND 'search_path=""'=ANY(proconfig)) OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgfoid=fid AND NOT tgisinternal AND tgenabled<>'D') THEN RAISE EXCEPTION 'trigger boundary mismatch: %',sig; END IF;
+ END LOOP;
+ FOREACH role_name IN ARRAY ARRAY['anon','authenticated'] LOOP
+  IF has_table_privilege(role_name,'public.storefront_mp_accounts','INSERT,UPDATE,DELETE') OR has_table_privilege(role_name,'public.storefront_mp_inbox','INSERT,UPDATE,DELETE') OR has_table_privilege(role_name,'public.storefront_payment_attempts','INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'merchant can forge MP evidence: %',role_name; END IF;
+ END LOOP;
+END $$;
