@@ -7,9 +7,9 @@ set -euo pipefail
 [[ "${FELIPE_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || exit 2
 root="$(realpath "${1:?Eva workspace required}")"
 repo="novofacebookjeancarlos-lang/nova-katalu"
-roberto=18836a0d5b5a9f4ca262e43c5dcaa8a423497df4
-adao=40475ca736a1d851551b38fab7bedf886c6c9f52
-eva=64173a8a6f30bfb11026482b20fb8c2a4f278891
+roberto=68d3f05a0d5c2647b36bb4c77f8e74c4fee388af
+adao=3d281283a6ccbb5eb4665834a11c18291ec32bce
+eva=a4d84d6d6c8bbbfdd50f68eca1abc158824d9c3e
 test "$(git -C "$root" rev-parse HEAD)" = "$eva"
 git -C "$root" config user.email "felipe-ephemeral@example.invalid"
 git -C "$root" config user.name "Felipe ephemeral CI"
