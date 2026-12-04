@@ -1,0 +1,41 @@
+# Felipe-only runner: 104 historical migrations + five candidate SQL, never production.
+name: Felipe - isolated commerce PostgreSQL 17
+on:
+  push:
+    branches: [fundacao/felipe-commerce]
+    paths:
+      - 'docs/fundacao/felipe/*.proposed.sql'
+      - 'scripts/felipe/pg-isolated.sh'
+      - 'tests/felipe-sql/**'
+      - '.github/workflows/felipe-postgres.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - name: Checkout Felipe exact commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: target
+          persist-credentials: false
+      - name: Checkout reviewed Eva recovery harness
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 0d6d797de18f2b698813107dbb23a344cffe6d45
+          path: controller
+          persist-credentials: false
+      - name: Node 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Check isolated target identity
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          test "$(git -C target rev-parse HEAD)" = "$SHA"
+          test "$(git -C controller rev-parse HEAD)" = "0d6d797de18f2b698813107dbb23a344cffe6d45"
+          test "${{ github.ref }}" = "refs/heads/fundacao/felipe-commerce"
+      - name: Synthetic PG17 reconstruction and commerce invariants
+        run: bash target/scripts/felipe/pg-isolated.sh target controller
