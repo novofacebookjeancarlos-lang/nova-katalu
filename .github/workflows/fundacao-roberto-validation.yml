@@ -34,26 +34,30 @@ jobs:
           import json,os
           p='scripts/fundacao/team-requests.json'
           rows=json.load(open(p))
+          pins={'fundacao/roberto-billing':os.environ['ROBERTO_SHA'],'fundacao/adao-commercial-core':'45bd4fe7ec86bddd8936aa559adcccd440ed45f8','fundacao/felipe-commerce':'630012315f46c0c49bb25871a26dd803a0b91cac'}
           for x in rows:
-              if x['branch']=='fundacao/roberto-billing': x['sha']=os.environ['ROBERTO_SHA']
+              x['sha']=pins[x['branch']]
           with open(p,'w') as f: json.dump(rows,f,indent=2)
           PY
           git add scripts/fundacao/team-requests.json
+          # Same Eva merge algorithm; extend only the exact test-conflict SHA guard for the formal Felipe delivery.
+          sed -i 's/303de45abbb1dc48c14d0baab4e3ccc3eeffc13a/630012315f46c0c49bb25871a26dd803a0b91cac/' scripts/fundacao/integration-preview.sh
+          git add scripts/fundacao/integration-preview.sh
           git commit -m 'Pin candidate in disposable runner only'
           bash scripts/fundacao/integration-preview.sh
           # Eva a4d84d6 already includes the reviewed financial contract.
           # Check the exact integrated blobs; never reapply the historical patch.
           test "$(git hash-object src/features/control/payment-administration.server.ts)" = dad5928467c62654f7d4a1e181d8fad18ffd2778
           test "$(git hash-object src/features/control/financial-administration.server.ts)" = 2fea55188911f93a5830edfed78e985cb2b2031e
-          # Re-pin only Roberto proposal blobs from the exact candidate commit.
-          # All Eva/Adão/Felipe manifest entries and dependency ordering stay unchanged.
+          # Re-pin exact formal deliveries against Eva's manifest; dependency ordering unchanged.
           python3 - <<'PY'
           import json,os,subprocess
           p='scripts/fundacao/sql-candidates.json'
           rows=json.load(open(p))
-          sha=os.environ['ROBERTO_SHA']
+          pins={'roberto':os.environ['ROBERTO_SHA'],'adao':'45bd4fe7ec86bddd8936aa559adcccd440ed45f8','felipe':'630012315f46c0c49bb25871a26dd803a0b91cac'}
           for x in rows:
-              if x['owner']=='roberto':
+              if x['owner'] in pins:
+                  sha=pins[x['owner']]
                   x['sourceSha']=sha
                   x['blob']=subprocess.check_output(['git','rev-parse',sha+':'+x['path']],text=True).strip()
                   assert subprocess.check_output(['git','hash-object',x['path']],text=True).strip()==x['blob']
