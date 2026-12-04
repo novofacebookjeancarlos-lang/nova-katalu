@@ -259,3 +259,50 @@ GRANT EXECUTE ON FUNCTION public.commerce_apply_stock_operation(
 
 -- A single central function now exists, but legacy mutation RPCs must be
 -- redirected only after owners approve patches. Do not claim complete adoption.
+
+
+-- Existing manual-stock entry point stays compatible, but new UI passes a
+-- stable operation UUID to the shared stock authority so response loss does not
+-- debit the same stock twice.
+CREATE OR REPLACE FUNCTION public.adjust_catalog_stock_with_operation(
+ shop uuid,variation uuid,quantity integer,reason text,operation_id uuid
+) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
+DECLARE outcome text; balance integer; event_key text;
+BEGIN
+ IF NOT public.owns_store(shop) OR operation_id IS NULL THEN
+   RAISE EXCEPTION 'Loja indisponível'; END IF;
+ IF quantity IS NULL OR quantity=0 OR reason IS NULL
+   OR length(trim(reason)) NOT BETWEEN 1 AND 160 THEN
+   RAISE EXCEPTION 'Informe quantidade e motivo'; END IF;
+ event_key:='manual:'||operation_id::text;
+ outcome:=public.commerce_apply_stock_operation(
+   shop,'online',event_key,'adjust',
+   jsonb_build_array(jsonb_build_object('variant_id',variation,'quantity',quantity)));
+ IF outcome<>'applied' THEN
+   RAISE EXCEPTION 'Estoque insuficiente ou movimentação indisponível'; END IF;
+ UPDATE public.stock_adjustments SET reason=trim(reason)
+ WHERE store_id=shop AND variant_id=variation
+   AND origin_channel='online' AND origin_event_key=event_key
+   AND (reason=trim(reason) OR reason LIKE 'adjust manual:%');
+ IF NOT FOUND THEN
+   RAISE EXCEPTION 'Operação repetida com dados divergentes'; END IF;
+ SELECT stock INTO balance FROM public.variants
+ WHERE store_id=shop AND id=variation;
+ IF balance IS NULL THEN RAISE EXCEPTION 'Variação indisponível'; END IF;
+ RETURN balance;
+END $function$;
+REVOKE ALL ON FUNCTION public.adjust_catalog_stock_with_operation(uuid,uuid,integer,text,uuid)
+ FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.adjust_catalog_stock_with_operation(uuid,uuid,integer,text,uuid)
+ TO authenticated;
+
+-- Legacy signature retained to avoid breaking existing clients; UI switches to
+-- the stable-ID version. Old clients have weaker request-retry guarantees.
+CREATE OR REPLACE FUNCTION public.adjust_catalog_stock(
+ shop uuid,variation uuid,quantity integer,reason text
+) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
+BEGIN
+ RETURN public.adjust_catalog_stock_with_operation(shop,variation,quantity,reason,gen_random_uuid());
+END $function$;
+REVOKE ALL ON FUNCTION public.adjust_catalog_stock(uuid,uuid,integer,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.adjust_catalog_stock(uuid,uuid,integer,text) TO authenticated;
