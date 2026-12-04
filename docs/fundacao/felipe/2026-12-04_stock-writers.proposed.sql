@@ -84,8 +84,10 @@ begin
   delete from public.variants v where v.store_id=shop and v.product_id=product and v.stock=0
     and not exists(select 1 from jsonb_array_elements(options) entry
       where entry->>'id'=v.id::text);
-  if is_new and not public.commercial_commit_product_usage(quota_reservation,product,product,auth.uid())
-  then raise exception 'COMMERCIAL_USAGE_COMMIT_DENIED'; end if;
+  if is_new then
+    if not public.commercial_commit_product_usage(quota_reservation,product,product,auth.uid())
+    then raise exception 'COMMERCIAL_USAGE_COMMIT_DENIED'; end if;
+  end if;
 end $$;
 revoke all on function public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb)
  from public,anon;
