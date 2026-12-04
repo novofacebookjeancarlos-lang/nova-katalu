@@ -1,8 +1,9 @@
+import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { basketSchema, canonicalBasket, quoteRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
-import { requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
+import { PublicRateLimitExceeded, requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
 import { calculateShipping, type ShippingRate } from "../features/storefront-checkout/melhorenvio.server";
 import { storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
@@ -14,13 +15,18 @@ const unavailable=() => Response.json({ message:"Frete ainda não disponível ne
 export const Route=createFileRoute("/api/storefront/quote")({
   server:{handlers:{POST:async({request})=>{
     if(!storefrontFeatureEnabled()) return unavailable();
-    const body=quoteRequestSchema.safeParse(await request.json().catch(()=>null));
+    let json: unknown;
+    try { json=await readBoundedJson(request); } catch (error) {
+      const status=error instanceof RequestBodyTooLarge?413:400;
+      return Response.json({message:"Confira o CEP e os produtos."},{status});
+    }
+    const body=quoteRequestSchema.safeParse(json);
     if(!body.success) return Response.json({message:"Confira o CEP e os produtos."},{status:400});
     const input=body.data;
     const db=adminDb();
     try {
+      await requirePublicRateLimit(db,request,input.slug,"quote");
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
-      await requirePublicRateLimit(db,request,basket.storeId,"quote");
       const {data:previous,error:readError}=await db.from("storefront_shipping_quotes")
         .select("id,basket,service_id,service_name,shipping_cents,expires_at,kind,destination_cep,product_total_cents,coupon_code,discount_cents")
         .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
@@ -84,7 +90,8 @@ export const Route=createFileRoute("/api/storefront/quote")({
         id:q.id,service:q.service_name,priceCents:q.shipping_cents,kind:q.kind,
         expiresAt:q.expires_at,discountCents:q.discount_cents,
       }))},{headers:{"Cache-Control":"no-store"}});
-    } catch {
+    } catch (error) {
+      if(error instanceof PublicRateLimitExceeded)return Response.json({message:error.message},{status:429});
       return unavailable();
     }
   }}},
