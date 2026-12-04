@@ -1708,5 +1708,525 @@
     "reviewer": "EVA",
     "reason": "Definição instalada. Admin TOTP, até 1000 chaves, regex fixa, UUID da chave e referência persistida vinculados à mesma loja; retorna somente chaves de entrada que correspondem, sem acesso R2.",
     "evidence": "public.control_r2_matches(text[]); definição efetiva supabase/migrations/20261204160000_control_operational_media_insights.sql:61, blob 3870250e4575edb19b4da1b0b30aeda435e395fc; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=35ddc388557833cfa3553ca0e627cd560410adea39ccce6c178515a7af27182c. Consumidor e prova: platform-operations.server.ts:41. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+    "line": 70,
+    "blob": "51ba28a8428ee2d42e20752e5fd751bffdeb6814",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Predicado booleano de loja publicada e store_access_allowed; sem dados privados. M09 impõe cobertura/bloqueios. Consumidores public_catalog, checkout e media-service.server.ts:23.",
+    "evidence": "public.shop_available(uuid); fonte base 20261202120005_billing_runtime_guard.sql:40 blob 9cac672762879329c088687253e1a3a87c0b2015;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=cb7b5c068be27092a2a31dca43c2699bb63197aa17428f9d21883e883624fff7. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130192756_202611300006_control.sql",
+    "line": 18,
+    "blob": "dc0d25f2572c2c8f98306a5420b2cc83f170f89d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Predicado booleano de loja publicada e store_access_allowed; sem dados privados. M09 impõe cobertura/bloqueios. Consumidores public_catalog, checkout e media-service.server.ts:23.",
+    "evidence": "public.shop_available(uuid); fonte base 20261202120005_billing_runtime_guard.sql:40 blob 9cac672762879329c088687253e1a3a87c0b2015;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=cb7b5c068be27092a2a31dca43c2699bb63197aa17428f9d21883e883624fff7. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201202212_one_store_and_inclusive_expiry.sql",
+    "line": 10,
+    "blob": "e120a7ba39c57a91346b7c5bbb25aaf6f71a307b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Predicado booleano de loja publicada e store_access_allowed; sem dados privados. M09 impõe cobertura/bloqueios. Consumidores public_catalog, checkout e media-service.server.ts:23.",
+    "evidence": "public.shop_available(uuid); fonte base 20261202120005_billing_runtime_guard.sql:40 blob 9cac672762879329c088687253e1a3a87c0b2015;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=cb7b5c068be27092a2a31dca43c2699bb63197aa17428f9d21883e883624fff7. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202120005_billing_runtime_guard.sql",
+    "line": 40,
+    "blob": "9cac672762879329c088687253e1a3a87c0b2015",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Predicado booleano de loja publicada e store_access_allowed; sem dados privados. M09 impõe cobertura/bloqueios. Consumidores public_catalog, checkout e media-service.server.ts:23.",
+    "evidence": "public.shop_available(uuid); fonte base 20261202120005_billing_runtime_guard.sql:40 blob 9cac672762879329c088687253e1a3a87c0b2015;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=cb7b5c068be27092a2a31dca43c2699bb63197aa17428f9d21883e883624fff7. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+    "line": 103,
+    "blob": "51ba28a8428ee2d42e20752e5fd751bffdeb6814",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Exige owns_store, store_access_allowed, produto visível, onboarding/nome; update por loja. M09 publish_store_if_revision delega e verifica revisão (felipe_14:175). RPC histórica mantém autorização por tenant.",
+    "evidence": "public.publish_store(uuid); fonte base 20261202120005_billing_runtime_guard.sql:50 blob 9cac672762879329c088687253e1a3a87c0b2015;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=ac7b40f6bc45e422564b0768525d5b30034cd761615f8955b80c5e830a65cea2. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201202212_one_store_and_inclusive_expiry.sql",
+    "line": 22,
+    "blob": "e120a7ba39c57a91346b7c5bbb25aaf6f71a307b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Exige owns_store, store_access_allowed, produto visível, onboarding/nome; update por loja. M09 publish_store_if_revision delega e verifica revisão (felipe_14:175). RPC histórica mantém autorização por tenant.",
+    "evidence": "public.publish_store(uuid); fonte base 20261202120005_billing_runtime_guard.sql:50 blob 9cac672762879329c088687253e1a3a87c0b2015;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=ac7b40f6bc45e422564b0768525d5b30034cd761615f8955b80c5e830a65cea2. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202120005_billing_runtime_guard.sql",
+    "line": 50,
+    "blob": "9cac672762879329c088687253e1a3a87c0b2015",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Exige owns_store, store_access_allowed, produto visível, onboarding/nome; update por loja. M09 publish_store_if_revision delega e verifica revisão (felipe_14:175). RPC histórica mantém autorização por tenant.",
+    "evidence": "public.publish_store(uuid); fonte base 20261202120005_billing_runtime_guard.sql:50 blob 9cac672762879329c088687253e1a3a87c0b2015;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=ac7b40f6bc45e422564b0768525d5b30034cd761615f8955b80c5e830a65cea2. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+    "line": 118,
+    "blob": "51ba28a8428ee2d42e20752e5fd751bffdeb6814",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Projeção pública por slug e shop_available, produtos visíveis e joins de categorias/variantes por tenant, ocultação de preços, tema normalizado e token Google público; nenhum token privado. Consumidor routes/loja.$slug.tsx:26.",
+    "evidence": "public.public_catalog(text); fonte base 20261204141011_google_site_verification.sql:8 blob 88eda62e90f266ff169e534cdb64bf1d59ab2c4a;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=03374519fcba98dbd72c1e2fbb281b1a4a9df7905a88fd6dc278ae038bce64e6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130210708_202611300007_variant_media.sql",
+    "line": 36,
+    "blob": "4de3713d0f3931dfd8bf30204a51f8274080bbd0",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Projeção pública por slug e shop_available, produtos visíveis e joins de categorias/variantes por tenant, ocultação de preços, tema normalizado e token Google público; nenhum token privado. Consumidor routes/loja.$slug.tsx:26.",
+    "evidence": "public.public_catalog(text); fonte base 20261204141011_google_site_verification.sql:8 blob 88eda62e90f266ff169e534cdb64bf1d59ab2c4a;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=03374519fcba98dbd72c1e2fbb281b1a4a9df7905a88fd6dc278ae038bce64e6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130222741_202611300011_catalog_offers.sql",
+    "line": 31,
+    "blob": "32d23ba8500e2f03bcfb4f1cbad8710076def537",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Projeção pública por slug e shop_available, produtos visíveis e joins de categorias/variantes por tenant, ocultação de preços, tema normalizado e token Google público; nenhum token privado. Consumidor routes/loja.$slug.tsx:26.",
+    "evidence": "public.public_catalog(text); fonte base 20261204141011_google_site_verification.sql:8 blob 88eda62e90f266ff169e534cdb64bf1d59ab2c4a;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=03374519fcba98dbd72c1e2fbb281b1a4a9df7905a88fd6dc278ae038bce64e6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201010332_public_catalog_category.sql",
+    "line": 2,
+    "blob": "47ff74cc0f27c8e4d39f92e02c98b8463a150f43",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Projeção pública por slug e shop_available, produtos visíveis e joins de categorias/variantes por tenant, ocultação de preços, tema normalizado e token Google público; nenhum token privado. Consumidor routes/loja.$slug.tsx:26.",
+    "evidence": "public.public_catalog(text); fonte base 20261204141011_google_site_verification.sql:8 blob 88eda62e90f266ff169e534cdb64bf1d59ab2c4a;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=03374519fcba98dbd72c1e2fbb281b1a4a9df7905a88fd6dc278ae038bce64e6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201113538_202612010005_store_sales_mode.sql",
+    "line": 6,
+    "blob": "972d65a2e105677e7b2fc2314e7e1ee4efd21682",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Projeção pública por slug e shop_available, produtos visíveis e joins de categorias/variantes por tenant, ocultação de preços, tema normalizado e token Google público; nenhum token privado. Consumidor routes/loja.$slug.tsx:26.",
+    "evidence": "public.public_catalog(text); fonte base 20261204141011_google_site_verification.sql:8 blob 88eda62e90f266ff169e534cdb64bf1d59ab2c4a;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=03374519fcba98dbd72c1e2fbb281b1a4a9df7905a88fd6dc278ae038bce64e6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202090424_storefront_themes.sql",
+    "line": 64,
+    "blob": "e7983ebbc2957af2993974efac5dcc2de53bf644",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Projeção pública por slug e shop_available, produtos visíveis e joins de categorias/variantes por tenant, ocultação de preços, tema normalizado e token Google público; nenhum token privado. Consumidor routes/loja.$slug.tsx:26.",
+    "evidence": "public.public_catalog(text); fonte base 20261204141011_google_site_verification.sql:8 blob 88eda62e90f266ff169e534cdb64bf1d59ab2c4a;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=03374519fcba98dbd72c1e2fbb281b1a4a9df7905a88fd6dc278ae038bce64e6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261204141011_google_site_verification.sql",
+    "line": 8,
+    "blob": "88eda62e90f266ff169e534cdb64bf1d59ab2c4a",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Projeção pública por slug e shop_available, produtos visíveis e joins de categorias/variantes por tenant, ocultação de preços, tema normalizado e token Google público; nenhum token privado. Consumidor routes/loja.$slug.tsx:26.",
+    "evidence": "public.public_catalog(text); fonte base 20261204141011_google_site_verification.sql:8 blob 88eda62e90f266ff169e534cdb64bf1d59ab2c4a;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=03374519fcba98dbd72c1e2fbb281b1a4a9df7905a88fd6dc278ae038bce64e6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130185437_202611300002_billing.sql",
+    "line": 27,
+    "blob": "436eb506966f7030a4c7bbfa360ca62f8e8c30d4",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. M09 roberto_02:309 wrapper service-only recusa conta durável. Última definição original (lifecycle:233) movida a billing_private, hash 3e9ea2983bcc95198ec57dd8e65529e8dc7acc357795396d1dd30c667967a48d, ACL f/f/f; lock loja/contrato, valor esperado, identidade cobrança, conflito e idempotência. Consumidor billing_apply_fenced_payment e compatibilidade; revisão M09 309/354, pg-m09-privileged.sql.",
+    "evidence": "public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz); fonte base 20261203164000_personalized_trial_lifecycle.sql:233 blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; 20261204200001_m09_roberto_02.sql:309 (wrapper); escritor original transferido para billing_private. inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=3b45b9e746e63e8c632a8eb046fa702d300ead14303a5ca311fb8f9c27f318ec. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201202227_inclusive_billing_coverage.sql",
+    "line": 21,
+    "blob": "bab3dbc772a348f72f9adb1ad2f693964b11fd53",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. M09 roberto_02:309 wrapper service-only recusa conta durável. Última definição original (lifecycle:233) movida a billing_private, hash 3e9ea2983bcc95198ec57dd8e65529e8dc7acc357795396d1dd30c667967a48d, ACL f/f/f; lock loja/contrato, valor esperado, identidade cobrança, conflito e idempotência. Consumidor billing_apply_fenced_payment e compatibilidade; revisão M09 309/354, pg-m09-privileged.sql.",
+    "evidence": "public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz); fonte base 20261203164000_personalized_trial_lifecycle.sql:233 blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; 20261204200001_m09_roberto_02.sql:309 (wrapper); escritor original transferido para billing_private. inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=3b45b9e746e63e8c632a8eb046fa702d300ead14303a5ca311fb8f9c27f318ec. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203121000_billing_contract_identity.sql",
+    "line": 58,
+    "blob": "7e04bbc7138e4ed66fae9c19976979334495f6bf",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. M09 roberto_02:309 wrapper service-only recusa conta durável. Última definição original (lifecycle:233) movida a billing_private, hash 3e9ea2983bcc95198ec57dd8e65529e8dc7acc357795396d1dd30c667967a48d, ACL f/f/f; lock loja/contrato, valor esperado, identidade cobrança, conflito e idempotência. Consumidor billing_apply_fenced_payment e compatibilidade; revisão M09 309/354, pg-m09-privileged.sql.",
+    "evidence": "public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz); fonte base 20261203164000_personalized_trial_lifecycle.sql:233 blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; 20261204200001_m09_roberto_02.sql:309 (wrapper); escritor original transferido para billing_private. inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=3b45b9e746e63e8c632a8eb046fa702d300ead14303a5ca311fb8f9c27f318ec. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203121400_billing_upgrade_coverage.sql",
+    "line": 49,
+    "blob": "64206aec90491f2af525707809d9955858de0e69",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. M09 roberto_02:309 wrapper service-only recusa conta durável. Última definição original (lifecycle:233) movida a billing_private, hash 3e9ea2983bcc95198ec57dd8e65529e8dc7acc357795396d1dd30c667967a48d, ACL f/f/f; lock loja/contrato, valor esperado, identidade cobrança, conflito e idempotência. Consumidor billing_apply_fenced_payment e compatibilidade; revisão M09 309/354, pg-m09-privileged.sql.",
+    "evidence": "public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz); fonte base 20261203164000_personalized_trial_lifecycle.sql:233 blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; 20261204200001_m09_roberto_02.sql:309 (wrapper); escritor original transferido para billing_private. inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=3b45b9e746e63e8c632a8eb046fa702d300ead14303a5ca311fb8f9c27f318ec. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+    "line": 137,
+    "blob": "f08a2e9b5e6009d585524dea87eb388f69387c97",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. M09 roberto_02:309 wrapper service-only recusa conta durável. Última definição original (lifecycle:233) movida a billing_private, hash 3e9ea2983bcc95198ec57dd8e65529e8dc7acc357795396d1dd30c667967a48d, ACL f/f/f; lock loja/contrato, valor esperado, identidade cobrança, conflito e idempotência. Consumidor billing_apply_fenced_payment e compatibilidade; revisão M09 309/354, pg-m09-privileged.sql.",
+    "evidence": "public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz); fonte base 20261203164000_personalized_trial_lifecycle.sql:233 blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; 20261204200001_m09_roberto_02.sql:309 (wrapper); escritor original transferido para billing_private. inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=3b45b9e746e63e8c632a8eb046fa702d300ead14303a5ca311fb8f9c27f318ec. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 233,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. M09 roberto_02:309 wrapper service-only recusa conta durável. Última definição original (lifecycle:233) movida a billing_private, hash 3e9ea2983bcc95198ec57dd8e65529e8dc7acc357795396d1dd30c667967a48d, ACL f/f/f; lock loja/contrato, valor esperado, identidade cobrança, conflito e idempotência. Consumidor billing_apply_fenced_payment e compatibilidade; revisão M09 309/354, pg-m09-privileged.sql.",
+    "evidence": "public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz); fonte base 20261203164000_personalized_trial_lifecycle.sql:233 blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; 20261204200001_m09_roberto_02.sql:309 (wrapper); escritor original transferido para billing_private. inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=3b45b9e746e63e8c632a8eb046fa702d300ead14303a5ca311fb8f9c27f318ec. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130185446_202611300003_orders.sql",
+    "line": 2,
+    "blob": "a8497c20ff43278dea4a7b82ae87e904773d0bd9",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Wrapper de catálogo e sacola habilitada, chama escritor renomeado submit_catalog_order_internal (hash 858ab24ce9669028911b6c3a6f889afa442f1bdf9e09fa76f102385fc360c561; ACL f/f/f), que valida loja, itens, estoque, preço persistido e chave por loja. Cutover 20261204150100 retira EXECUTE público; chamado por submit_catalog_order.",
+    "evidence": "public.submit_order(uuid,uuid,text,text,jsonb); fonte base 20261202090424_storefront_themes.sql:85 blob e7983ebbc2957af2993974efac5dcc2de53bf644;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=58886a58cecab065ed4e61c75b5fa932136a3b4c96cc322e31ec1111ac4bb381. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130222741_202611300011_catalog_offers.sql",
+    "line": 43,
+    "blob": "32d23ba8500e2f03bcfb4f1cbad8710076def537",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Wrapper de catálogo e sacola habilitada, chama escritor renomeado submit_catalog_order_internal (hash 858ab24ce9669028911b6c3a6f889afa442f1bdf9e09fa76f102385fc360c561; ACL f/f/f), que valida loja, itens, estoque, preço persistido e chave por loja. Cutover 20261204150100 retira EXECUTE público; chamado por submit_catalog_order.",
+    "evidence": "public.submit_order(uuid,uuid,text,text,jsonb); fonte base 20261202090424_storefront_themes.sql:85 blob e7983ebbc2957af2993974efac5dcc2de53bf644;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=58886a58cecab065ed4e61c75b5fa932136a3b4c96cc322e31ec1111ac4bb381. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201113538_202612010005_store_sales_mode.sql",
+    "line": 20,
+    "blob": "972d65a2e105677e7b2fc2314e7e1ee4efd21682",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Wrapper de catálogo e sacola habilitada, chama escritor renomeado submit_catalog_order_internal (hash 858ab24ce9669028911b6c3a6f889afa442f1bdf9e09fa76f102385fc360c561; ACL f/f/f), que valida loja, itens, estoque, preço persistido e chave por loja. Cutover 20261204150100 retira EXECUTE público; chamado por submit_catalog_order.",
+    "evidence": "public.submit_order(uuid,uuid,text,text,jsonb); fonte base 20261202090424_storefront_themes.sql:85 blob e7983ebbc2957af2993974efac5dcc2de53bf644;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=58886a58cecab065ed4e61c75b5fa932136a3b4c96cc322e31ec1111ac4bb381. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202090424_storefront_themes.sql",
+    "line": 85,
+    "blob": "e7983ebbc2957af2993974efac5dcc2de53bf644",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Wrapper de catálogo e sacola habilitada, chama escritor renomeado submit_catalog_order_internal (hash 858ab24ce9669028911b6c3a6f889afa442f1bdf9e09fa76f102385fc360c561; ACL f/f/f), que valida loja, itens, estoque, preço persistido e chave por loja. Cutover 20261204150100 retira EXECUTE público; chamado por submit_catalog_order.",
+    "evidence": "public.submit_order(uuid,uuid,text,text,jsonb); fonte base 20261202090424_storefront_themes.sql:85 blob e7983ebbc2957af2993974efac5dcc2de53bf644;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=58886a58cecab065ed4e61c75b5fa932136a3b4c96cc322e31ec1111ac4bb381. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130221518_202611300009_confirm_whatsapp_order.sql",
+    "line": 4,
+    "blob": "16385742eb8d998edebac2422c65706884ce41f3",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. owns_store, pedido da mesma loja, canal/status requested, row lock e confirmed_at idempotente; estoque delegado a partir de snapshot persistido. Consumidor merchant-orders.tsx:93.",
+    "evidence": "public.confirm_whatsapp_order(uuid,uuid); fonte base 20261130221518_202611300009_confirm_whatsapp_order.sql:4 blob 16385742eb8d998edebac2422c65706884ce41f3;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=1093a6f3b7efaa8325095c524b6ba24f34206afeb7cd37ece4b5471f53db6dc9. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201110229_202612010002_cancel_whatsapp_order.sql",
+    "line": 2,
+    "blob": "324578fe0cd44afc8d597045862eacc417a7b8cf",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. owns_store, row lock do pedido da loja, whatsapp, requested ou canceled idempotente; devolve estoque apenas se confirmado. Consumidor merchant-orders.tsx:93.",
+    "evidence": "public.cancel_whatsapp_order(uuid,uuid); fonte base 20261201110229_202612010002_cancel_whatsapp_order.sql:2 blob 324578fe0cd44afc8d597045862eacc417a7b8cf;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=4c455b9aa7b1eca01de1cd20778bf240d6a4f5c96d5de5558908dacaf9d3502d. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201202237_choose_sales_mode.sql",
+    "line": 5,
+    "blob": "dd506e2da976570b3485276c97c5508f36f7253a",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Proprietário, modo allowlist, impede alteração com vínculo/criação/pagamento/estado de assinatura ou publicação. Atualiza loja não suspensa em onboarding<=6. Consumidor onboarding/checkout.",
+    "evidence": "public.choose_store_sales_mode(uuid,text); fonte base 20261203121200_billing_plan_scope_control.sql:130 blob 1af494254c33a6471486a3c8f814bbaa6985b263;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=91d9be8f45c911137b669d3ea508d846d62543c0fe13ee128154dbb41dc75e79. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201214539_choose_plan_during_checkout.sql",
+    "line": 5,
+    "blob": "2ea5abf7e49d010c30876e556c258bebb95dbadc",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Proprietário, modo allowlist, impede alteração com vínculo/criação/pagamento/estado de assinatura ou publicação. Atualiza loja não suspensa em onboarding<=6. Consumidor onboarding/checkout.",
+    "evidence": "public.choose_store_sales_mode(uuid,text); fonte base 20261203121200_billing_plan_scope_control.sql:130 blob 1af494254c33a6471486a3c8f814bbaa6985b263;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=91d9be8f45c911137b669d3ea508d846d62543c0fe13ee128154dbb41dc75e79. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+    "line": 130,
+    "blob": "1af494254c33a6471486a3c8f814bbaa6985b263",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Proprietário, modo allowlist, impede alteração com vínculo/criação/pagamento/estado de assinatura ou publicação. Atualiza loja não suspensa em onboarding<=6. Consumidor onboarding/checkout.",
+    "evidence": "public.choose_store_sales_mode(uuid,text); fonte base 20261203121200_billing_plan_scope_control.sql:130 blob 1af494254c33a6471486a3c8f814bbaa6985b263;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=91d9be8f45c911137b669d3ea508d846d62543c0fe13ee128154dbb41dc75e79. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201203038_commerce_oauth_foundation.sql",
+    "line": 33,
+    "blob": "fe427744e2e62bb4a51208c64de7d66eea81a12b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. owns_store; projection exclusiva provider/connected_at/expires_at por tenant, sem tokens OAuth ou estado. Consumidor merchant-integrations.tsx:42.",
+    "evidence": "public.commerce_connection_status(uuid); fonte base 20261201203038_commerce_oauth_foundation.sql:33 blob fe427744e2e62bb4a51208c64de7d66eea81a12b;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=ef241890fdc38d4357891dc8d9c7b4a18691c44c815e760f4fd8810822a7ee67. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202090424_storefront_themes.sql",
+    "line": 99,
+    "blob": "e7983ebbc2957af2993974efac5dcc2de53bf644",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Leitura por capacidade tripla loja/pedido/request e whatsapp, retorna somente id/itens. Não usa código curto para autorização; request_key gerado por crypto.randomUUID em loja.$slug.tsx:86. RPC de compatibilidade.",
+    "evidence": "public.catalog_order_message(uuid,uuid,uuid); fonte base 20261202090424_storefront_themes.sql:99 blob e7983ebbc2957af2993974efac5dcc2de53bf644;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=23fc8e6b7db826837c0ce97ad0a1bb9cde70459eea6df0d98b7babca157b7681. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202120008_paid_regularization.sql",
+    "line": 5,
+    "blob": "4ff1cd97145baca1749676ec667f9743527cec82",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Proprietário, ambiente production, catálogo não suspenso e plano lockado sem vínculo, cliente, histórico ou operação pendente. Apenas pending sem cobertura e audit; não confirma pagamento. Regressão database.test.mjs.",
+    "evidence": "public.prepare_unlinked_store_for_payment(uuid); fonte base 20261203121200_billing_plan_scope_control.sql:161 blob 1af494254c33a6471486a3c8f814bbaa6985b263;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=61f8f6db1c479b90de10d1e58acecdedfee6366f33bd30f7e3be980115e4e856. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+    "line": 161,
+    "blob": "1af494254c33a6471486a3c8f814bbaa6985b263",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Proprietário, ambiente production, catálogo não suspenso e plano lockado sem vínculo, cliente, histórico ou operação pendente. Apenas pending sem cobertura e audit; não confirma pagamento. Regressão database.test.mjs.",
+    "evidence": "public.prepare_unlinked_store_for_payment(uuid); fonte base 20261203121200_billing_plan_scope_control.sql:161 blob 1af494254c33a6471486a3c8f814bbaa6985b263;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=61f8f6db1c479b90de10d1e58acecdedfee6366f33bd30f7e3be980115e4e856. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202120009_storefront_checkout_foundation.sql",
+    "line": 116,
+    "blob": "f4501e7bd261d195e327c68eec25adfa1d8ae27b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Service-only, runtime flag, loja storefront publicada/elegível, comprador/carrinho validados, quote da loja/request e locks ordenados, preço/estoque do banco, cria pending e reservas. Consumido por delivery/coupon (checkout-flow.server.ts:89).",
+    "evidence": "public.start_storefront_checkout(uuid,uuid,text,text,jsonb,uuid); fonte base 20261202120009_storefront_checkout_foundation.sql:116 blob f4501e7bd261d195e327c68eec25adfa1d8ae27b;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=0ee4c80d085ca20ccd4dbce907e033afacc6c3213f12b69f64132c15785080bc. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202120011_storefront_rate_limit.sql",
+    "line": 15,
+    "blob": "668b8c93fc16ddca52d0f2e7525c49cfe8e1f942",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Digest validado, operação allowlist, advisory lock, janela e limites; sem IP bruto. Service-only, cutover fecha bypass direto do pedido. Consumidores handlers de checkout/catálogo/frete.",
+    "evidence": "public.consume_storefront_rate_limit(text,text); fonte base 20261204150000_public_order_and_media_guards.sql:7 blob 154373065ca34c86fe878a2eba774c96d0f6c3b1;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=0fa7aa2dda85ce2ea96aa7616feb9939394cd881c65f85e0a88c5c248780e3e1. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
+    "line": 7,
+    "blob": "154373065ca34c86fe878a2eba774c96d0f6c3b1",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Digest validado, operação allowlist, advisory lock, janela e limites; sem IP bruto. Service-only, cutover fecha bypass direto do pedido. Consumidores handlers de checkout/catálogo/frete.",
+    "evidence": "public.consume_storefront_rate_limit(text,text); fonte base 20261204150000_public_order_and_media_guards.sql:7 blob 154373065ca34c86fe878a2eba774c96d0f6c3b1;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=0fa7aa2dda85ce2ea96aa7616feb9939394cd881c65f85e0a88c5c248780e3e1. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202120012_shipping_address.sql",
+    "line": 10,
+    "blob": "f1a3206fc5a816a299e74dc4c29e561dd0b12883",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Service-only, telefone e endereço vinculados a quote válida loja/request, pickup exige vazio, delega checkout e trava pedido, rejeita reenvio divergente. Consumidor start_storefront_checkout_coupon.",
+    "evidence": "public.start_storefront_checkout_delivery(uuid,uuid,text,text,text,jsonb,uuid,jsonb); fonte base 20261202120012_shipping_address.sql:10 blob f1a3206fc5a816a299e74dc4c29e561dd0b12883;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=dc26836235c88fe64ba4b82474ea1b62b05526901dc79a617c17affdb07a33af. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202172751_catalog_customer_and_finance.sql",
+    "line": 3,
+    "blob": "50c668d01e3db9dc7099b51b08b9e7f326488ed7",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Escritor interno de contato, valida nome/telefone, chama submit_order, locks por pedido e loja/telefone, escopo cliente e pedido whatsapp da mesma loja. Revogado no cutover, só submit_catalog_order_v2 o chama.",
+    "evidence": "public.submit_catalog_order(uuid,uuid,text,text,jsonb); fonte base 20261202215000_fix_catalog_order_phone_ambiguity.sql:4 blob 5d3e87d89e72b0a5dbe97af6e0c41d179d6c81e7;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=94e4f260edbee3d2aeba504883fcd65266cd5b448420725f69c90152b72169a2. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202215000_fix_catalog_order_phone_ambiguity.sql",
+    "line": 4,
+    "blob": "5d3e87d89e72b0a5dbe97af6e0c41d179d6c81e7",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Escritor interno de contato, valida nome/telefone, chama submit_order, locks por pedido e loja/telefone, escopo cliente e pedido whatsapp da mesma loja. Revogado no cutover, só submit_catalog_order_v2 o chama.",
+    "evidence": "public.submit_catalog_order(uuid,uuid,text,text,jsonb); fonte base 20261202215000_fix_catalog_order_phone_ambiguity.sql:4 blob 5d3e87d89e72b0a5dbe97af6e0c41d179d6c81e7;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=94e4f260edbee3d2aeba504883fcd65266cd5b448420725f69c90152b72169a2. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202173730_catalog_order_short_codes.sql",
+    "line": 4,
+    "blob": "04ba5498c888edd764aa13779209dcf0d42a304b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Sequência interna não-cíclica gera código de exibição 3 letras/5 dígitos; grants externos revogados, índice único. Consumidor assign_catalog_order_code/backfill.",
+    "evidence": "public.next_catalog_order_code(); fonte base 20261202173730_catalog_order_short_codes.sql:4 blob 04ba5498c888edd764aa13779209dcf0d42a304b;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=5f6292edbc8ae12e8e484a0e0541cdd4f57f3e6c611ea707c884ddfff64ba393. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202173730_catalog_order_short_codes.sql",
+    "line": 8,
+    "blob": "04ba5498c888edd764aa13779209dcf0d42a304b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Trigger BEFORE INSERT, NEW.channel=whatsapp, atribui código à própria linha. Nenhum argumento de browser ou RPC externo; trigger catalog_order_code.",
+    "evidence": "public.assign_catalog_order_code(); fonte base 20261202173730_catalog_order_short_codes.sql:8 blob 04ba5498c888edd764aa13779209dcf0d42a304b;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=02fde1e9c7fb318b1f1a08614499dce7a6e67d11d21d95889d08a4b2a2c14ec2. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202173730_catalog_order_short_codes.sql",
+    "line": 16,
+    "blob": "04ba5498c888edd764aa13779209dcf0d42a304b",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Recibo do próprio comprador por tripla UUID loja/pedido/request e whatsapp; request aleatório, não código curto. Omite valores de itens/troco quando preço oculto; não lista pedidos. Consumidor loja.$slug.tsx:86,111.",
+    "evidence": "public.catalog_order_receipt(uuid,uuid,uuid); fonte base 20261204150000_public_order_and_media_guards.sql:24 blob 154373065ca34c86fe878a2eba774c96d0f6c3b1;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=b5a938d3974acd64b4745e7b53ef4e83226a936df059dcdb0bc41931e2f29005. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202174505_catalog_checkout_preferences.sql",
+    "line": 47,
+    "blob": "d0b1e54746998f036180a9992b188df341d17e71",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Recibo do próprio comprador por tripla UUID loja/pedido/request e whatsapp; request aleatório, não código curto. Omite valores de itens/troco quando preço oculto; não lista pedidos. Consumidor loja.$slug.tsx:86,111.",
+    "evidence": "public.catalog_order_receipt(uuid,uuid,uuid); fonte base 20261204150000_public_order_and_media_guards.sql:24 blob 154373065ca34c86fe878a2eba774c96d0f6c3b1;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=b5a938d3974acd64b4745e7b53ef4e83226a936df059dcdb0bc41931e2f29005. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
+    "line": 24,
+    "blob": "154373065ca34c86fe878a2eba774c96d0f6c3b1",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Recibo do próprio comprador por tripla UUID loja/pedido/request e whatsapp; request aleatório, não código curto. Omite valores de itens/troco quando preço oculto; não lista pedidos. Consumidor loja.$slug.tsx:86,111.",
+    "evidence": "public.catalog_order_receipt(uuid,uuid,uuid); fonte base 20261204150000_public_order_and_media_guards.sql:24 blob 154373065ca34c86fe878a2eba774c96d0f6c3b1;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/f, SHA256 pg_get_functiondef=b5a938d3974acd64b4745e7b53ef4e83226a936df059dcdb0bc41931e2f29005. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261202174505_catalog_checkout_preferences.sql",
+    "line": 10,
+    "blob": "d0b1e54746998f036180a9992b188df341d17e71",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Única entrada service-only após cutover; valida pagamento/entrega conforme config publicada, endereço/troco, delega itens/preço e lock do pedido. Patches 20261202174643 e 20261202174931 fecham NULL e calculam taxa/total no banco. Consumidor handler catálogo.",
+    "evidence": "public.submit_catalog_order_v2(uuid,uuid,text,text,jsonb,jsonb); fonte base 20261202174505_catalog_checkout_preferences.sql:10 blob d0b1e54746998f036180a9992b188df341d17e71;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=f3838aed40dbbe4826fd6b8a86449db96d9a89f2c28768ed56514104dd1d0b42. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203121600_billing_cancel_and_pilots.sql",
+    "line": 2,
+    "blob": "dd9559701e422024feed1f2c5131235b8bc7e2ee",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. M09 roberto_06:40 wrapper service-only rejeita conta durável; escritor original privado, ACL f/f/f, restringe loja, contrato não-plan, sandbox e provider; não liquida cobrança. Provas anteriores pg-m09-privileged.sql e revisão linhas 40,58,77.",
+    "evidence": "public.request_upgrade_cancellation(uuid,uuid); fonte base 20261203121600_billing_cancel_and_pilots.sql:2 blob dd9559701e422024feed1f2c5131235b8bc7e2ee; 20261204200005_m09_roberto_06.sql:40 inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=7e3a586010553cb36fa5b7a749a93785a7fe71c5edfa996ce1ee455ad25609bd. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203121600_billing_cancel_and_pilots.sql",
+    "line": 16,
+    "blob": "dd9559701e422024feed1f2c5131235b8bc7e2ee",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. M09 roberto_06:48 wrapper service-only rejeita conta durável; escritor privado ACL f/f/f, hash d15ef323e198f97466276f92280335854bd3590333999063983c3d0ebfb74a45, exige solicitação, contrato não-plan e provider sandbox; recalcula cobertura. Prova pg-m09-privileged.sql, revisão linhas 48,98,134.",
+    "evidence": "public.confirm_upgrade_cancellation(uuid,text); fonte base 20261203121600_billing_cancel_and_pilots.sql:16 blob dd9559701e422024feed1f2c5131235b8bc7e2ee; 20261204200005_m09_roberto_06.sql:48 inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=60cf351b5794008a02d63c7a7b905913b058ffa8466240912f92395db1895b1c. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203130000_merchant_purchase_marketing.sql",
+    "line": 33,
+    "blob": "0e0413669a327bfa954e578bcb405aaafcb00cc8",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. auth.uid/merchant_paid_access, lock loja/compra, fornecedor e variantes da loja, limites, total recalculado, upsert apenas draft do tenant. Consumidor painel de compras.",
+    "evidence": "public.save_merchant_purchase(uuid,uuid,uuid,text,date,date,jsonb); fonte base 20261203130000_merchant_purchase_marketing.sql:33 blob 0e0413669a327bfa954e578bcb405aaafcb00cc8;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=065b84c67000f1ab7b5baccbba7824aed87c9e222c7aa03d9b40b627643867c5. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203130000_merchant_purchase_marketing.sql",
+    "line": 66,
+    "blob": "0e0413669a327bfa954e578bcb405aaafcb00cc8",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. auth.uid/merchant_paid_access, row lock da compra do tenant, receive/cancel explícitos, idempotência do estado final; estoque e despesa na mesma transação. Consumidor painel de compras.",
+    "evidence": "public.finish_merchant_purchase(uuid,uuid,text); fonte base 20261203130000_merchant_purchase_marketing.sql:66 blob 0e0413669a327bfa954e578bcb405aaafcb00cc8;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=caadb4fc5a5698c555c4abc42dd8a28c9747202c12599589723d6405ea20fd62. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203131000_upgrades_release_guard.sql",
+    "line": 4,
+    "blob": "5c4002b664c2e90845e637fd6572559f79de1db7",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Marcador público de compatibilidade, duas strings fixas, verifica relações e ausência de venda pública. Sem exposição de linhas ou mutação. Consumidor release-production.yml.",
+    "evidence": "public.katalu_upgrades_release_marker(); fonte base 20261203131000_upgrades_release_guard.sql:4 blob 5c4002b664c2e90845e637fd6572559f79de1db7;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/t, SHA256 pg_get_functiondef=e02f8b19fdebc793199f77bd76be3a06d14c95a3e7a5d41a566994456377c22a. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203133000_erp_release_guard.sql",
+    "line": 1,
+    "blob": "65c769a695346ef4fc41eb94389a383709b419df",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ocorrência histórica vinculada à assinatura efetiva e à sucessão; não autoriza versão antiga isolada. Marcador público verifica somente catálogo de regprocedure/regclass, duas strings fixas, sem dados comerciais ou mutação. Consumidor release-production.yml.",
+    "evidence": "public.katalu_erp_release_marker(); fonte base 20261203135100_erp_full_release_guard.sql:1 blob f60c6efcfc4b4afaaf4ab28fe46d80772cbcd978;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/t, SHA256 pg_get_functiondef=26597ebbaa722a35be14cc1f8e36a7aca7ddde61ade6ac2f4cf4d29477b30ba6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
+  },
+  {
+    "path": "supabase/migrations/20261203135100_erp_full_release_guard.sql",
+    "line": 1,
+    "blob": "f60c6efcfc4b4afaaf4ab28fe46d80772cbcd978",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição base efetiva, com patches indicados. Marcador público verifica somente catálogo de regprocedure/regclass, duas strings fixas, sem dados comerciais ou mutação. Consumidor release-production.yml.",
+    "evidence": "public.katalu_erp_release_marker(); fonte base 20261203135100_erp_full_release_guard.sql:1 blob f60c6efcfc4b4afaaf4ab28fe46d80772cbcd978;  inventário PG17: postgres, search_path vazio, ACL anon/authenticated/service_role=t/t/t, SHA256 pg_get_functiondef=26597ebbaa722a35be14cc1f8e36a7aca7ddde61ade6ac2f4cf4d29477b30ba6. Artifact 15893831269 contém ocorrência e blob exatos; árvore de migrações inalterada desde CI 47432118165 PG17/regressão PASS."
   }
 ]
