@@ -31,7 +31,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
   const [showPassword, setShowPassword] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(modo === "entrar" && confirmacao === "reenviar" ? "" : null);
   const { heading, description, action } = copy[modo];
-  const maySubmit = modo !== "redefinir" || Boolean(session);
+  const maySubmit = modo !== "redefinir" || Boolean(session && recovery);
 
   useEffect(() => {
     if (!session || recovery) return;
@@ -49,6 +49,8 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
       const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session), plano, captchaToken || undefined);
       if (result.kind === "panel") {
         window.location.replace(modo === "cadastro" ? "/onboarding" : "/painel");
+      } else if (result.kind === "password-reset") {
+        setNotice({message:"Senha atualizada. Volte ao login para entrar com a nova senha."});
       } else if (result.kind === "confirmation") {
         setPendingEmail(result.email);
 

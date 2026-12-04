@@ -10,6 +10,7 @@ export function useSession() {
     if (!db) return;
     const { data } = db.auth.onAuthStateChange((event,value) => {
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (event === "SIGNED_OUT" || !value) setRecovery(false);
       setSession(value);
     });
     return () => data.subscription.unsubscribe();
