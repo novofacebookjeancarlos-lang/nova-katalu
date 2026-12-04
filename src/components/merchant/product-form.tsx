@@ -32,6 +32,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     product.variants[0].price_cents == null && !product.variants[0].sku && !product.variants[0].photo &&
     !Object.keys(product.variants[0].attributes ?? {}).length ? product.variants[0] : undefined;
   const hasSavedOptions = !copying && Boolean(product?.variants.length && !simpleVariant);
+  const editingExisting = Boolean(product && !copying);
   const { draft, change, clear, changed } = useProductDraft(shop, product, !!copying, simpleVariant);
   const { id, defaultVariantId, section, withOptions, name, price, promotion, category, photos, options } = draft;
   const photoCount=countDistinctPhotos(photos,withOptions?options:[]);
@@ -175,15 +176,16 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="stock" hidden={section !== "stock"} id={`product-${id}-stock`} disabled={busy}>
         <legend>{withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</legend>
-        <div hidden={withOptions}><label>Quantidade em estoque <input name="stock" type="number" min="0" max="2147483647" step="1"
-          disabled={withOptions} value={draft.stock} onChange={event => change("stock", event.target.value)} /></label></div>
+        <div hidden={withOptions}><label>{editingExisting ? "Saldo atual (somente leitura)" : "Estoque inicial"} <input name="stock" type="number" min="0" max="2147483647" step="1"
+          disabled={withOptions || editingExisting} required={!editingExisting && !withOptions} value={draft.stock} onChange={event => change("stock", event.target.value)} /></label></div>
         <div className="form-grid">
           <label>Código do produto (SKU) <input name="sku" maxLength={120} value={draft.sku} onChange={event => change("sku", event.target.value)} /></label>
           <label>Código de barras <input name="barcode" maxLength={120} value={draft.barcode} onChange={event => change("barcode", event.target.value)} /></label>
         </div>
+        {editingExisting && <p className="variant-stock-guidance" role="note">A edição de nome, preço, descrição e fotos não altera o estoque. Movimente os saldos na página Estoque para registrar o histórico.</p>}
         <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
           <legend>Combinações</legend>
-          <VariantEditor basePhotos={photos} photoLimit={photoLimit} cover={photos[0]} db={db} shop={shop} options={options} onChange={value => change("options", value)} onUploadChange={updateUploads} />
+          <VariantEditor basePhotos={photos} photoLimit={photoLimit} cover={photos[0]} db={db} shop={shop} options={options} stockEditable={!editingExisting} onChange={value => change("options", value)} onUploadChange={updateUploads} />
         </fieldset>
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>
