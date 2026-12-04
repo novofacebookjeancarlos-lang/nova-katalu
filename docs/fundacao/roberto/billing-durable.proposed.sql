@@ -17,6 +17,23 @@ alter table billing_private.accounts enable row level security;
 revoke all on billing_private.accounts from public,anon,authenticated;
 grant select on billing_private.accounts to service_role;
 
+create table billing_private.provider_cooldown (
+ environment text not null, account_id uuid not null, retry_at timestamptz not null,
+ primary key(environment,account_id),
+ foreign key(environment,account_id) references billing_private.accounts(environment,account_id)
+);
+alter table billing_private.provider_cooldown enable row level security;
+revoke all on billing_private.provider_cooldown from public,anon,authenticated;
+grant select,insert,update on billing_private.provider_cooldown to service_role;
+create function public.billing_pause_provider(p_environment text,p_account uuid,p_seconds integer)
+returns void language sql security invoker set search_path='' as $$
+ insert into billing_private.provider_cooldown as c(environment,account_id,retry_at)
+ values(p_environment,p_account,clock_timestamp()+make_interval(secs=>greatest(60,least(43200,coalesce(p_seconds,60)))))
+ on conflict(environment,account_id) do update set retry_at=greatest(c.retry_at,excluded.retry_at)
+$$;
+revoke all on function public.billing_pause_provider(text,uuid,integer) from public,anon,authenticated;
+grant execute on function public.billing_pause_provider(text,uuid,integer) to service_role;
+
 create table billing_private.jobs (
   id bigint generated always as identity primary key,
   environment text not null check(environment in ('sandbox','production')),
@@ -68,7 +85,7 @@ begin
   if not exists(select 1 from public.platform_billing_environment where singleton and environment=p_environment)
     or not exists(select 1 from billing_private.accounts where environment=p_environment and account_id=p_account)
     or p_event_key is null or p_event_key !~ '^[!-~]{1,150}$'
-    or p_event_key ~ '^(reconcile|trial|cancel-snapshot):'
+    or p_event_key ~ '^(reconcile|trial|cancel-snapshot|scan-v2|replay-v2|asaas):'
     or p_event_type is null or length(p_event_type)>100 or p_event_type !~ '^PAYMENT_[A-Z_0-9]+$'
     or p_payment_id is null or p_payment_id !~ '^pay_[a-zA-Z0-9_]{1,145}$'
   then raise exception 'BILLING_INBOX_INVALID'; end if;
@@ -83,6 +100,15 @@ begin
 end $$;
 revoke all on function public.billing_enqueue_asaas(text,uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.billing_enqueue_asaas(text,uuid,text,text,text) to service_role;
+
+-- Closing admission acknowledges only previously persisted exact deliveries.
+create function public.billing_existing_asaas(p_environment text,p_account uuid,p_event_key text,p_event_type text,p_payment_id text)
+returns boolean language sql stable security invoker set search_path='' as $$
+ select exists(select 1 from billing_private.jobs where environment=p_environment and account_id=p_account
+  and kind='payment' and job_key=p_event_key and event_type=p_event_type and payment_id=p_payment_id)
+$$;
+revoke all on function public.billing_existing_asaas(text,uuid,text,text,text) from public,anon,authenticated;
+grant execute on function public.billing_existing_asaas(text,uuid,text,text,text) to service_role;
 
 -- Claim one job per resource, not one per environment. A partial unique index is
 -- the final race guard; SKIP LOCKED lets unrelated resources progress.
@@ -99,6 +125,8 @@ begin
     or not exists(select 1 from public.platform_billing_environment where singleton and environment=p_environment)
     or not exists(select 1 from billing_private.accounts where environment=p_environment and account_id=p_account)
     then raise exception 'BILLING_QUEUE_INVALID'; end if;
+  if p_kind='payment' and exists(select 1 from billing_private.provider_cooldown where environment=p_environment
+     and account_id=p_account and retry_at>now_at) then return null; end if;
   -- Retire expired leases in a bounded batch; never wait for a locked financial commit.
   with expired as (
     select id from billing_private.jobs where environment=p_environment and account_id=p_account
@@ -213,6 +241,7 @@ create table billing_private.observations (
  topup_id uuid,
  provider_status text not null check(length(provider_status) between 1 and 64),
  amount_cents integer not null check(amount_cents>0),
+ original_amount_cents integer not null check(original_amount_cents>0),
  refund_done_cents integer check(refund_done_cents between 0 and amount_cents),
  refund_items jsonb not null check(jsonb_typeof(refund_items)='array' and jsonb_array_length(refund_items)<=100),
  result text not null check(result in ('applied','review')),
@@ -228,7 +257,7 @@ create function public.billing_apply_fenced_payment(p_environment text,p_account
 returns text language plpgsql security invoker set search_path='' as $$
 declare j billing_private.jobs%rowtype; sub public.subscriptions%rowtype; topup public.ai_topups%rowtype;
  st text; outcome text; result text:='review'; topup_result text; amount integer; refunded integer;
- observed timestamptz; evt text; contract uuid; topup_key uuid; refund_items jsonb;
+ observed timestamptz; evt text; contract uuid; topup_key uuid; refund_items jsonb; calculated_refund bigint; original_amount integer;
 begin
  select * into j from billing_private.jobs where id=p_job and environment=p_environment and account_id=p_account
    and kind='payment' and state='processing' and lease_id=p_lease and lease_until>clock_timestamp() for update;
@@ -241,13 +270,26 @@ begin
    or p_snapshot->>'method' is distinct from 'PIX'
    then raise exception 'BILLING_IDENTITY_MISMATCH'; end if;
  amount:=(p_snapshot->>'amountCents')::integer; refunded:=(p_snapshot->>'refundDoneCents')::integer;
+ original_amount:=(p_snapshot->>'originalAmountCents')::integer;
  observed:=(p_snapshot->>'observedAt')::timestamptz; st:=p_snapshot->>'status';
  refund_items:=p_snapshot->'refundItems';
- if amount is null or amount<=0 or observed is null or observed<j.last_attempt_at-interval '5 seconds'
+ if amount is null or amount<=0 or original_amount is null or original_amount<=0 or observed is null or observed<j.last_attempt_at-interval '5 seconds'
    or observed>clock_timestamp()+interval '5 seconds' or st is null or st !~ '^[A-Z_0-9]{1,64}$'
    or refund_items is null or jsonb_typeof(refund_items)<>'array'
    or jsonb_array_length(refund_items)>100 or (refunded is not null and (refunded<0 or refunded>amount))
    then raise exception 'BILLING_INVALID_SNAPSHOT'; end if;
+ -- Accept only sanitized refund components; no description, receipt URL or customer payload.
+ if exists(select 1 from jsonb_array_elements(refund_items) item
+   where jsonb_typeof(item)<>'object' or (item-'status'-'cents')<>'{}'::jsonb
+   or item->>'status' is null or item->>'status' not in ('DONE','PENDING','CANCELLED')
+   or jsonb_typeof(item->'cents') is distinct from 'number'
+   or (item->>'cents')::numeric<=0 or (item->>'cents')::numeric>2147483647
+   or trunc((item->>'cents')::numeric)<>(item->>'cents')::numeric)
+ then raise exception 'BILLING_INVALID_REFUNDS'; end if;
+ select coalesce(sum((item->>'cents')::bigint) filter(where item->>'status'='DONE'),0)
+ into calculated_refund from jsonb_array_elements(refund_items) item;
+ if (refunded is null and jsonb_array_length(refund_items)>0)
+   or (refunded is not null and refunded<>calculated_refund) then raise exception 'BILLING_INVALID_REFUNDS'; end if;
  -- Event identity scoped by provider/account/environment; hash avoids delimiter collisions.
  evt:='asaas:v2:'||encode(sha256(convert_to(jsonb_build_array(p_environment,p_account,j.job_key)::text,'UTF8')),'hex');
  if p_snapshot->>'subscription' is not null then
@@ -290,8 +332,8 @@ begin
    end if;
  end if;
  insert into billing_private.observations(job_id,observed_at,payment_id,contract_id,topup_id,provider_status,
-   amount_cents,refund_done_cents,refund_items,result)
- values(j.id,observed,j.payment_id,contract,topup_key,p_snapshot->>'status',amount,refunded,refund_items,result);
+   amount_cents,original_amount_cents,refund_done_cents,refund_items,result)
+ values(j.id,observed,j.payment_id,contract,topup_key,p_snapshot->>'status',amount,original_amount,refunded,refund_items,result);
  update billing_private.jobs set state=case when result='applied' then 'done' else 'quarantined' end,
    finished_at=clock_timestamp(),lease_id=null,lease_until=null,
    last_error_code=case when result='applied' then null else 'LEGACY_REVIEW' end where id=j.id;

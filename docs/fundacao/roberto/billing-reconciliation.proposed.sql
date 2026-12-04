@@ -75,6 +75,7 @@ declare r billing_private.scan_targets%rowtype;
 begin
  if not exists(select 1 from public.platform_billing_environment where singleton and environment=p_environment)
  then raise exception 'SCAN_INVALID'; end if;
+ if exists(select 1 from billing_private.provider_cooldown where environment=p_environment and account_id=p_account and retry_at>clock_timestamp()) then return null; end if;
  select * into r from billing_private.scan_targets where environment=p_environment and account_id=p_account
    and next_check_at<=clock_timestamp() and (lease_until is null or lease_until<=clock_timestamp())
  order by next_check_at,id limit 1 for update skip locked;

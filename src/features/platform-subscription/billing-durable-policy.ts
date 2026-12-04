@@ -66,5 +66,6 @@ export function billingControls(env: Record<string,string|undefined> = process.e
     maintenance: env.BILLING_MAINTENANCE_ENABLED !== "false",
     newContracts: env.BILLING_NEW_CONTRACTS_ENABLED !== "false",
     configured,
+    configurationPresent: !!env.ASAAS_PLATFORM_ACCOUNT_ID || !!env.ASAAS_PLATFORM_WALLET_ID,
   };
 }

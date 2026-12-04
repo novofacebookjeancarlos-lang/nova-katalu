@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminDb, asaas, asaasEnvironment, type AsaasEnvironment } from "../../lib/asaas.server.ts";
+import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment } from "../../lib/asaas.server.ts";
 import { assertBillingEnvironment, assertDurableBillingSchema } from "./billing-environment.server.ts";
 import { processAsaasEvent } from "./asaas-event-processing.server.ts";
 import type { AsaasEvent } from "./asaas-webhook-contract.ts";
@@ -25,17 +25,13 @@ export async function accountContext(db:SupabaseClient, environment:AsaasEnviron
 
 export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
   const controls=billingControls();
-  // Legacy admission may resume while already persisted work drains independently.
-  if (!controls.admit) {
-    if(controls.configured&&requiredAccount(event.accountId)!==requiredAccount(process.env.ASAAS_PLATFORM_ACCOUNT_ID))
-      throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
-    return processAsaasEvent(event);
-  }
-  if(!controls.drain)throw Error("BILLING_DRAIN_REQUIRED");
+  // Once an account is bound, closing admission MUST NOT bypass fencing via legacy settlement.
+  if (!controls.admit&&!controls.configurationPresent) return processAsaasEvent(event);
   const db=adminDb(), environment=asaasEnvironment();
   const account=await accountContext(db,environment,false);
   if(requiredAccount(event.accountId)!==account)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
-  const {data,error}=await db.rpc("billing_enqueue_asaas",{
+  if(controls.admit&&!controls.drain)throw Error("BILLING_DRAIN_REQUIRED");
+  const {data,error}=await db.rpc(controls.admit?"billing_enqueue_asaas":"billing_existing_asaas",{
     p_environment:environment,p_account:account,p_event_key:event.id,p_event_type:event.event,p_payment_id:event.paymentId,
   });
   if(error||data!==true)throw Error("BILLING_INBOX_UNAVAILABLE");
@@ -69,8 +65,8 @@ async function step(db:SupabaseClient,environment:AsaasEnvironment,account:strin
    }
    // Only enabled projections are claimed. A switch during execution defers, never acknowledges.
    if(!billingControls().effects||
-      (kind==="domain"&&process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true")||
-      (kind==="google_feed"&&!feedEnabled())){
+      (kind==="domain"&&(process.env.KATALU_CUSTOM_DOMAINS_ENABLED!=="true"||process.env.BILLING_DOMAIN_PROJECTION_APPROVED!=="true"))||
+      (kind==="google_feed"&&(!feedEnabled()||process.env.BILLING_GOOGLE_PROJECTION_APPROVED!=="true"))){
      await finish(db,environment,account,job,"retry","EFFECT_DISABLED");return "failed";
    }
    if(kind==="domain")await syncDomainRoute(db,job.storeId!);
@@ -78,6 +74,9 @@ async function step(db:SupabaseClient,environment:AsaasEnvironment,account:strin
    await finish(db,environment,account,job,"done",null);
    return "done";
  }catch(error){
+   if(error instanceof AsaasHttpError&&error.status===429){
+     await db.rpc("billing_pause_provider",{p_environment:environment,p_account:account,p_seconds:error.retryAfterSeconds}).then(()=>{},()=>{});
+   }
    const failure=classifyJobFailure(kind,error);
    // If apply committed but response was lost, finishing the old lease fails harmlessly.
    await finish(db,environment,account,job,failure.result,failure.code).catch(()=>{});
@@ -88,7 +87,7 @@ async function step(db:SupabaseClient,environment:AsaasEnvironment,account:strin
 export async function drainBillingQueue(db:SupabaseClient,environment:AsaasEnvironment){
  const controls=billingControls();
  if(!controls.configured){
-   if(controls.admit)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+   if(controls.admit||controls.configurationPresent)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
    return 0;
  }
  if(!controls.drain)throw Error("BILLING_DRAIN_PAUSED");
@@ -98,8 +97,8 @@ export async function drainBillingQueue(db:SupabaseClient,environment:AsaasEnvir
  const financial=await runBoundedWorkers({concurrency,maxJobs,budgetMs:45000},()=>step(db,environment,account,"payment"));
  if(!controls.effects)return financial.failed;
  const kinds:BillingJobKind[]=[];
- if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true")kinds.push("domain");
- if(feedEnabled())kinds.push("google_feed");
+ if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true"&&process.env.BILLING_DOMAIN_PROJECTION_APPROVED==="true")kinds.push("domain");
+ if(feedEnabled()&&process.env.BILLING_GOOGLE_PROJECTION_APPROVED==="true")kinds.push("google_feed");
  const effects=await Promise.all(kinds.map(kind=>runBoundedWorkers({concurrency:1,maxJobs:5,budgetMs:20000},()=>step(db,environment,account,kind))));
  return financial.failed+effects.reduce((n,r)=>n+r.failed,0);
 }

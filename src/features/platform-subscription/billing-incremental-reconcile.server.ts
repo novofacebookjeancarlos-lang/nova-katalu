@@ -1,5 +1,5 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {asaas,type AsaasEnvironment} from "../../lib/asaas.server.ts";
+import {asaas,AsaasHttpError,type AsaasEnvironment} from "../../lib/asaas.server.ts";
 import {accountContext} from "./billing-durable-queue.server.ts";
 import {runBoundedWorkers} from "../../lib/durable-events.ts";
 
@@ -56,7 +56,11 @@ export async function reconcileIncrementally(db:SupabaseClient,environment:Asaas
   if(data===null)return "empty";
   const t=readTarget(data);let ids:string[]=[],offset=0,code:string|null=null;
   try{({ids,offset}=await discover(db,t,environment));}
-  catch(e){code=e instanceof Error&&e.message==="Asaas respondeu HTTP 429."?"SCAN_RATE_LIMIT":"SCAN_UNCERTAIN";}
+  catch(e){
+   code=e instanceof AsaasHttpError&&e.status===429?"SCAN_RATE_LIMIT":"SCAN_UNCERTAIN";
+   if(e instanceof AsaasHttpError&&e.status===429)
+    await db.rpc("billing_pause_provider",{p_environment:environment,p_account:account,p_seconds:e.retryAfterSeconds});
+  }
   const finished=await db.rpc("billing_finish_scan",{p_environment:environment,p_account:account,p_id:t.id,p_lease:t.lease,p_ids:ids,p_next_offset:offset,p_code:code});
   return !finished.error&&finished.data===true&&!code?"done":"failed";
  });

@@ -32,6 +32,17 @@ export function asaasConfig(env: NodeJS.ProcessEnv = process.env) {
   } as const;
 }
 
+export class AsaasHttpError extends Error {
+  readonly status:number;
+  readonly retryAfterSeconds:number;
+  constructor(status:number,retryAfter:string|null){
+    super("Asaas respondeu HTTP "+status+".");
+    this.status=status;
+    const seconds=retryAfter&&/^\d+$/.test(retryAfter)?Number(retryAfter):
+      retryAfter?Math.ceil((Date.parse(retryAfter)-Date.now())/1000):60;
+    this.retryAfterSeconds=Number.isFinite(seconds)?Math.max(60,Math.min(43200,seconds)):60;
+  }
+}
 export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
   const config = asaasConfig();
   if (!path.startsWith("/") || path.startsWith("//")) throw new Error("Endpoint Asaas inválido.");
@@ -40,7 +51,7 @@ export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
       access_token: config.key, "User-Agent": "Katalu/0.1", "Content-Type": "application/json",
     },
   });
-  if (!response.ok) throw new Error(`Asaas respondeu HTTP ${response.status}.`);
+  if (!response.ok) throw new AsaasHttpError(response.status,response.headers.get("Retry-After"));
   return response.json() as Promise<T>;
 }
 
@@ -93,7 +104,7 @@ export async function settle(event: string, charge: Charge, observedAt: string) 
     .eq("provider_environment",environment).maybeSingle();
   if (linkError || !linked || linked.provider_environment !== environment)
     throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
-  const durable = billingControls().configured;
+  const durable = billingControls().configurationPresent;
   if (durable) await assertDurableBillingSchema(db);
   const { amount, outcome } = subscriptionSnapshot(charge, linked, environment);
   const { data, error } = await db.rpc("apply_billing_snapshot", {
