@@ -57,3 +57,29 @@ CREATE OR REPLACE FUNCTION public.unlock_control_code(p_code text)
 RETURNS boolean LANGUAGE sql SECURITY INVOKER SET search_path='' AS $$ SELECT false $$;
 REVOKE ALL ON FUNCTION public.unlock_control_code(text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.unlock_control_code(text) TO authenticated;
+
+-- Initial setup is serialized with role changes, and cannot be used for recovery
+-- after an administrator exists. The server independently verifies configured email.
+CREATE FUNCTION public.control_bootstrap_verified(actor uuid,session_id uuid,token_exp bigint,configured_email text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF token_exp<=extract(epoch FROM statement_timestamp()) OR configured_email IS NULL OR NOT EXISTS (
+  SELECT 1 FROM auth.users u JOIN auth.sessions s ON s.user_id=u.id
+  WHERE u.id=actor AND s.id=session_id AND lower(trim(u.email))=configured_email
+    AND u.deleted_at IS NULL AND NOT coalesce(u.is_anonymous,false) AND u.email_confirmed_at IS NOT NULL
+    AND (u.banned_until IS NULL OR u.banned_until<=statement_timestamp())
+    AND (s.not_after IS NULL OR s.not_after>statement_timestamp())
+    AND NOT EXISTS (SELECT 1 FROM control_private.account_blocks b WHERE b.user_id=u.id)
+    AND NOT EXISTS (SELECT 1 FROM control_private.revoked_account_sessions v WHERE v.session_id=s.id)
+    AND NOT EXISTS (SELECT 1 FROM public.stores t WHERE t.owner_id=u.id)
+    AND NOT EXISTS (SELECT 1 FROM public.store_members m WHERE m.user_id=u.id)
+ ) THEN RAISE insufficient_privilege; END IF;
+ PERFORM pg_advisory_xact_lock(91260301);
+ IF EXISTS(SELECT 1 FROM public.platform_admins) THEN RETURN false; END IF;
+ INSERT INTO public.platform_admins(user_id) VALUES(actor);
+ INSERT INTO control_private.account_operations(actor_id,target_id,action,reason,outcome)
+ VALUES(actor,actor,'grant_admin','Initial verified Control bootstrap','completed');
+ RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION public.control_bootstrap_verified(uuid,uuid,bigint,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.control_bootstrap_verified(uuid,uuid,bigint,text) TO service_role;
