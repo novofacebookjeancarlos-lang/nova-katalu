@@ -168,7 +168,7 @@ export async function createStorefrontPix(order: PurchaseRecord, document: PixDo
   if (process.env.STOREFRONT_TRANSPARENT_PIX_ENABLED !== "true" || !storefrontFeatureEnabled())
     throw new Error("Checkout Pix em homologação.");
   const mode = mpMode();
-  const payload = pixPaymentPayload(order, document, appBaseUrl());
+  const payload = { ...pixPaymentPayload(order, document, appBaseUrl()), date_of_expiration: new Date(Date.now()+35*60_000).toISOString() };
   const payment = await mpRequest<MercadoPagoPayment & Parameters<typeof pendingPixDisplay>[0]>(
     order.store_id, "/v1/payments", {
       method: "POST",
@@ -177,4 +177,22 @@ export async function createStorefrontPix(order: PurchaseRecord, document: PixDo
     });
   confirmMerchantPayment(payment, order, merchantUserId, mode);
   return pendingPixDisplay(payment);
+}
+
+export function transparentPixEnabled() {
+  return storefrontFeatureEnabled() && process.env.STOREFRONT_TRANSPARENT_PIX_ENABLED === "true";
+}
+
+type PixProviderPayment = MercadoPagoPayment & Parameters<typeof pendingPixDisplay>[0];
+/** Recover an uncertain creation by read only; never submit another payment. */
+export async function recoverStorefrontPix(order: Pick<PurchaseRecord,"store_id"|"id"|"total_cents">, merchantUserId: string) {
+  const query = new URLSearchParams({external_reference:order.id, limit:"2"});
+  const result = await mpRequest<{results?: {id?:string|number}[];paging?:{total?:number}}>(order.store_id,"/v1/payments/search?"+query);
+  if(result.paging?.total!==1 || result.results?.length!==1) return null;
+  const id=String(result.results[0].id??"");
+  if(!/^\d{1,24}$/.test(id))return null;
+  const payment=await mpRequest<PixProviderPayment>(order.store_id,"/v1/payments/"+id);
+  if(String(payment.id)!==id || payment.payment_method_id!=="pix")return null;
+  confirmMerchantPayment(payment,order,merchantUserId,mpMode());
+  return payment;
 }
