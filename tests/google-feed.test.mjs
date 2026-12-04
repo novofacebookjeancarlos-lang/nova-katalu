@@ -35,3 +35,15 @@ test("500 produtos e 10 variações: não trunca o XML",()=>{
  const many={...source,products:Array.from({length:500},(_,i)=>({...source.products[0],id:"30000000-0000-4000-8000-"+String(i+1).padStart(12,"0"),variants:Array.from({length:10},(_,j)=>({...source.products[0].variants[0],id:"40000000-0000-4000-8000-"+String(i*10+j+1).padStart(12,"0"),label:String(j),attributes:{Cor:"Azul",Tamanho:String(j)},meta:{...meta,gtin:null,mpn:"m-"+i+"-"+j}}))}))};
  const result=googleFeed(many,shop,"loja-a.kataluu.com.br",new Map([[key,{width:800,height:800}]]));assert.equal(result.count,5000);assert.equal(result.issues.length,0);
 });
+
+test("Google verification renders only a validated token, never pasted markup",async()=>{
+ const {googleVerificationToken,googleVerificationMeta}=await import("../src/features/google-feed/site-verification.ts");
+ const value="Merchant-Center_123";
+ assert.equal(googleVerificationToken('<meta name="google-site-verification" content="'+value+'" />'),value);
+ assert.equal(googleVerificationToken(value),value);
+ assert.deepEqual(googleVerificationMeta(value),{name:"google-site-verification",content:value});
+ for(const input of ['<script>alert(1)</script>','<meta name="google-site-verification" content="ok" onload="alert(1)">','ok" onclick="x','a'.repeat(256)]){
+  assert.equal(googleVerificationToken(input),undefined);
+  assert.equal(googleVerificationMeta(input),undefined);
+ }
+});

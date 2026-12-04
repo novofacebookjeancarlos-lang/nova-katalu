@@ -53,6 +53,15 @@ test("Google feed: isolamento, snapshot, revisão, checkout, revogação e domí
  const access=async shop=>(await db.query("select google_feed_access($1) result",[shop])).rows[0].result;
  assert.equal((await access(a)).allowed,false);
  await db.query("update stores set published='{}'::jsonb,sales_mode='storefront' where id=$1",[a]);
+ await db.query("update stores set published='{}'::jsonb where id=$1",[b]);
+ await db.query("update stores set google_site_verification='tag-Loja_A' where id=$1",[a]);
+ await assert.rejects(db.query("update stores set google_site_verification='<script>' where id=$1",[a]),/check constraint/);
+ await db.exec("set role anon");
+ const publicTag=async slug=>(await db.query("select public_catalog($1)->>'google_site_verification' as token",[slug])).rows[0].token;
+ assert.equal(await publicTag("loja-a"),"tag-Loja_A");
+ assert.equal(await publicTag("loja-b"),null);
+ await assert.rejects(db.query("update stores set google_site_verification='outra' where id=$1",[a]),/permission denied/);
+ await db.exec("reset role");
  await db.exec("update storefront_checkout_runtime set enabled=true");
  await db.query("insert into commerce_connections(store_id,provider,encrypted_access,encrypted_refresh,expires_at) values($1,'mercadopago','fixture','fixture',now()+interval '1 day')",[a]);
  const p="30000000-0000-4000-8000-000000000001",v="30000000-0000-4000-8000-000000000002",p2="30000000-0000-4000-8000-000000000003";
