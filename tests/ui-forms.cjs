@@ -256,7 +256,10 @@ async function ready() {
         assert.equal(await onboardingPreview.getAttribute("data-view"), "desktop");
       }
       await firstTitle.click();
-      await onboardingPreview.getByRole("button", { name: "Voltar à vitrine" }).waitFor();
+      const previewBack = onboardingPreview.getByRole("navigation", { name: "Localização do produto" }).getByRole("button", { name: "Início", exact: true });
+      await previewBack.waitFor();
+      await previewBack.click();
+      await firstTitle.waitFor();
       await page.getByRole("button", { name: "Fechar prévia" }).click();
       assert.equal(await onboardingPreview.count(), 0);
       await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).check();
