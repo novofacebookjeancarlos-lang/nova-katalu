@@ -232,10 +232,10 @@ BEGIN
       AND id='30000000-0000-4000-8000-000000000001';
   SELECT stock INTO old_balance FROM public.variants
     WHERE id='40000000-0000-4000-8000-000000000002';
-  IF old_balance<>8 THEN RAISE EXCEPTION 'Sale setup stock changed: %',old_balance; END IF;
+  IF old_balance<>11 THEN RAISE EXCEPTION 'Sale and subsequent restock setup changed: %',old_balance; END IF;
   SELECT jsonb_agg(jsonb_build_object(
     'id',v.id,'label',v.label,'stock',
-       case when v.id='40000000-0000-4000-8000-000000000002' then 10 else v.stock end,
+       case when v.id='40000000-0000-4000-8000-000000000002' then old_balance+2 else v.stock end,
     'price_cents',v.price_cents,'photo',v.photo,'attributes',v.attributes
   )) INTO options FROM public.variants v WHERE v.product_id=p.id AND v.store_id=p.store_id;
   PERFORM public.save_catalog_product(p.store_id,p.id,p.category_id,
