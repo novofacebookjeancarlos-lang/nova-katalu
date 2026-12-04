@@ -110,7 +110,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       });
       const payload=await response.json() as CheckoutResponse;
       if(!response.ok || !payload.checkoutUrl)
-        { setError(true); setMessage(onlineCheckoutError("pay", response.status)); setBusy(false);setOperation(undefined);return; }
+        { setError(true); setMessage(payload.message==="Pagamento em preparação ou conciliação. Não repita a cobrança."?"Não foi possível recuperar o link deste pedido. Não faça outro pagamento; consulte a loja.":onlineCheckoutError("pay", response.status)); setBusy(false);setOperation(undefined);return; }
       window.location.assign(validMercadoPagoCheckoutUrl(payload.checkoutUrl));
     }catch{
       setError(true);

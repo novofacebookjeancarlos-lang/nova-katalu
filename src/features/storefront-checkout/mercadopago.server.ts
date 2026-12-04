@@ -38,6 +38,11 @@ export function storefrontFeatureEnabled(env: NodeJS.ProcessEnv = process.env) {
     env.STOREFRONT_CHECKOUT_ENABLED === "true";
 }
 
+export class MercadoPagoHttpError extends Error {
+  readonly status:number;
+  constructor(status:number){super("Mercado Pago indisponível (HTTP "+status+").");this.name="MercadoPagoHttpError";this.status=status;}
+}
+
 async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Promise<T> {
   const token=await getMerchantProviderToken(storeId,"mercadopago");
   const response=await fetch("https://api.mercadopago.com"+path,{
@@ -50,7 +55,7 @@ async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Pr
       ...(init?.headers ?? {}),
     },
   });
-  if (!response.ok) throw new Error("Mercado Pago indisponível (HTTP "+response.status+").");
+  if (!response.ok) throw new MercadoPagoHttpError(response.status);
   return response.json() as Promise<T>;
 }
 
@@ -95,7 +100,29 @@ export function preferencePayload(order: PurchaseRecord,base: string) {
   };
 }
 
-type MPPreference = {id:string;init_point?:string;sandbox_init_point?:string};
+type MPPreference = {id:string;init_point?:string;sandbox_init_point?:string;external_reference?:string;collector_id?:number|string;items?:{unit_price:number;quantity:number;currency_id:string}[];shipments?:{cost?:number}};
+
+/** A previous attempt can be recovered only by reading the provider; never repeat an uncertain creation. */
+export function recoveredPreferenceMatches(preference:MPPreference,order:PurchaseRecord,merchantId:string):boolean {
+  try {
+    if(!preference.id||preference.external_reference!==order.id||String(preference.collector_id)!==merchantId||!preference.items?.length)return false;
+    let total=0;
+    for(const item of preference.items){if(item.currency_id!=="BRL"||!Number.isSafeInteger(item.quantity)||item.quantity<1)return false;total+=brlToCents(item.unit_price)*item.quantity;}
+    const freight=brlToCents(preference.shipments?.cost??0);
+    return freight===order.shipping_cents&&total+freight===order.total_cents;
+  }catch{return false;}
+}
+export async function recoverStorefrontPreference(order:PurchaseRecord,merchantId:string):Promise<{id:string;url:string}|null>{
+  const query=new URLSearchParams({external_reference:order.id,limit:"2"});
+  const result=await mpRequest<{elements?:{id?:string}[];total?:number}>(order.store_id,"/checkout/preferences/search?"+query.toString());
+  if(result.total!==1||result.elements?.length!==1)return null;
+  const id=result.elements[0].id;
+  if(typeof id!=="string"||!/^[A-Za-z0-9_-]{1,200}$/.test(id))return null;
+  const preference=await mpRequest<MPPreference>(order.store_id,"/checkout/preferences/"+encodeURIComponent(id));
+  if(preference.id!==id||!recoveredPreferenceMatches(preference,order,merchantId))return null;
+  return {id,url:validMercadoPagoCheckoutUrl(mpMode()==="sandbox"?preference.sandbox_init_point:preference.init_point)};
+}
+
 export async function createStorefrontPreference(order: PurchaseRecord): Promise<{id:string;url:string}> {
   const base=appBaseUrl();
   const mode=mpMode();

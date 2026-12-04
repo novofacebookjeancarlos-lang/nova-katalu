@@ -115,3 +115,18 @@ test("Rateio de desconto preserva quantidades e total de centavos",async()=>{
  assert.equal(net.filter(line=>line.variant==="b").reduce((sum,line)=>sum+line.quantity,0),2);
  assert.throws(()=>discountedLines(lines,3501),/Desconto inválido/);
 });
+
+import { validMercadoPagoCheckoutUrl } from "../src/features/storefront-checkout/contracts.ts";
+import { recoveredPreferenceMatches } from "../src/features/storefront-checkout/mercadopago.server.ts";
+test("Mercado Pago: aceita os domínios oficiais globais e brasileiros, não redireciona a terceiros",()=>{
+ for(const host of ["www.mercadopago.com","sandbox.mercadopago.com","www.mercadopago.com.br","sandbox.mercadopago.com.br"])assert.equal(validMercadoPagoCheckoutUrl("https://"+host+"/checkout/v1/redirect?pref_id=abc"),"https://"+host+"/checkout/v1/redirect?pref_id=abc");
+ for(const url of ["https://mercadopago.com.evil.test/checkout","https://www.mercadopago.com@evil.test/checkout","http://www.mercadopago.com/checkout","https://www.mercadopago.com:444/checkout"])assert.throws(()=>validMercadoPagoCheckoutUrl(url),/inválido/);
+});
+test("Mercado Pago: recuperação só aceita a referência, conta, moeda e total originais",()=>{
+ const p={id:"pref-1",external_reference:order.id,collector_id:123,items:[{currency_id:"BRL",quantity:2,unit_price:50}],shipments:{cost:18}};
+ assert.equal(recoveredPreferenceMatches(p,order,"123"),true);
+ assert.equal(recoveredPreferenceMatches(p,order,"999"),false);
+ assert.equal(recoveredPreferenceMatches({...p,external_reference:"outro"},order,"123"),false);
+ assert.equal(recoveredPreferenceMatches({...p,shipments:{cost:17}},order,"123"),false);
+ assert.equal(recoveredPreferenceMatches({...p,items:[{currency_id:"USD",quantity:2,unit_price:50}]},order,"123"),false);
+});

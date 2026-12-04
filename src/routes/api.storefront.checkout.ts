@@ -5,7 +5,7 @@ import { adminDb } from "../lib/asaas.server";
 import { basketSchema, canonicalBasket, checkoutRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
 import { PublicRateLimitExceeded, requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
-import { createStorefrontPreference, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
+import { createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
 function sameBasket(actual:unknown,expected:unknown){
@@ -27,9 +27,12 @@ export const Route=createFileRoute("/api/storefront/checkout")({
     if(!parsed.success) return reply(400,"Dados do pedido inválidos.");
     const input=parsed.data;
     const db=adminDb();
+    let stage="rate_limit";let operationOrderId:string|undefined;
     try{
       await requirePublicRateLimit(db,request,input.slug,"checkout");
+      stage="basket";
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
+      stage="quote";
       const {data:quote,error:quoteError}=await db.from("storefront_shipping_quotes")
         .select("basket,product_total_cents,shipping_cents,expires_at,kind,destination_cep,coupon_code,discount_cents")
         .eq("id",input.quoteId).eq("store_id",basket.storeId)
@@ -44,6 +47,7 @@ export const Route=createFileRoute("/api/storefront/checkout")({
         return reply(400,"Informe o endereço completo do destinatário.");
       if(quote.kind==="pickup" && input.deliveryAddress)
         return reply(400,"Retirada não deve conter endereço de entrega.");
+      stage="order";
       const {data:orderId,error:orderError}=await db.rpc("start_storefront_checkout_coupon",{
         shop:basket.storeId,request_key:input.requestKey,
         customer_name:input.buyerName,customer_email:input.buyerEmail,
@@ -53,6 +57,7 @@ export const Route=createFileRoute("/api/storefront/checkout")({
       });
       if(orderError || typeof orderId!=="string") return reply(409,"Pedido não disponível. Confira o estoque.");
 
+      operationOrderId=orderId;stage="load_order";
       const {data:order,error:loadError}=await db.from("orders")
         .select("id,store_id,buyer_email,items,shipping_cents,total_cents,payment_status,discount_cents")
         .eq("id",orderId).eq("store_id",basket.storeId).maybeSingle();
@@ -60,6 +65,7 @@ export const Route=createFileRoute("/api/storefront/checkout")({
         return reply(409,"Pedido indisponível para pagamento.");
 
       // insert ignoreDuplicates allows concurrent requests for the same order ID.
+      stage="attempt";
       const {error:insertError}=await db.from("storefront_payment_attempts")
         .upsert({order_id:order.id,store_id:basket.storeId},{
           onConflict:"order_id",ignoreDuplicates:true,
@@ -79,23 +85,30 @@ export const Route=createFileRoute("/api/storefront/checkout")({
         .eq("order_id",order.id).eq("store_id",basket.storeId)
         .is("creation_started_at",null).select("order_id").maybeSingle();
       if(claimError) throw claimError;
-      if(!claimed) return reply(409,"Pagamento em preparação ou conciliação. Não repita a cobrança.");
-
-      const created=await createStorefrontPreference({
-        ...order,store_slug:basket.slug,total_cents:Number(order.total_cents),
-        shipping_cents:Number(order.shipping_cents),discount_cents:Number(order.discount_cents),maxInstallments:basket.maxInstallments,
-      });
+      const purchase={...order,store_slug:basket.slug,total_cents:Number(order.total_cents),shipping_cents:Number(order.shipping_cents),discount_cents:Number(order.discount_cents),maxInstallments:basket.maxInstallments};
+      stage=claimed?"provider_create":"provider_recover";
+      let created;
+      if(claimed){created=await createStorefrontPreference(purchase);}
+      else {
+        const {data:connection,error:connectionError}=await db.from("commerce_connections").select("provider_user_id").eq("store_id",basket.storeId).eq("provider","mercadopago").maybeSingle();
+        if(connectionError||!connection?.provider_user_id)return reply(409,"Pagamento em preparação ou conciliação. Não repita a cobrança.");
+        created=await recoverStorefrontPreference(purchase,String(connection.provider_user_id));
+        if(!created)return reply(409,"Pagamento em preparação ou conciliação. Não repita a cobrança.");
+      }
+      stage="save_preference";
       const {data:saved,error:saveError}=await db.from("storefront_payment_attempts")
         .update({preference_id:created.id,checkout_url:created.url})
         .eq("order_id",order.id).eq("store_id",basket.storeId)
         .is("preference_id",null).select("order_id").maybeSingle();
-      if(saveError || !saved) throw saveError ?? new Error("Falha ao vincular pagamento.");
+      if(saveError) throw saveError;
+      if(!saved){const {data:existing}=await db.from("storefront_payment_attempts").select("preference_id,checkout_url").eq("order_id",order.id).eq("store_id",basket.storeId).maybeSingle();if(existing?.preference_id===created.id&&existing.checkout_url)return Response.json({checkoutUrl:existing.checkout_url,orderId:order.id},{headers:{"Cache-Control":"no-store"}});throw new Error("Falha ao vincular pagamento.");}
       await db.from("orders").update({checkout_preference_id:created.id})
         .eq("id",order.id).eq("store_id",basket.storeId);
       return Response.json({checkoutUrl:created.url,orderId:order.id},
         {headers:{"Cache-Control":"no-store"}});
     } catch (error) {
       if(error instanceof PublicRateLimitExceeded)return reply(429,error.message);
+      console.warn("storefront_checkout_failed",{stage,orderId:operationOrderId,providerStatus:error instanceof MercadoPagoHttpError?error.status:undefined});
       return reply(503,"Não foi possível preparar o pagamento. O pedido não será cobrado novamente automaticamente.");
     }
     });

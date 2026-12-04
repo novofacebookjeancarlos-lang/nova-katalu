@@ -65,7 +65,7 @@ export function validMercadoPagoCheckoutUrl(candidate: unknown): string {
   if (typeof candidate !== "string" || candidate.length>2500) throw new Error("Link de checkout inválido.");
   const url = new URL(candidate);
   if (url.protocol!=="https:" || url.username || url.password || url.port ||
-      !["www.mercadopago.com.br","sandbox.mercadopago.com.br","mercadopago.com.br"].includes(url.hostname))
+      !["www.mercadopago.com.br","sandbox.mercadopago.com.br","mercadopago.com.br","www.mercadopago.com","sandbox.mercadopago.com","mercadopago.com"].includes(url.hostname))
     throw new Error("Link de checkout inválido.");
   return url.toString();
 }
