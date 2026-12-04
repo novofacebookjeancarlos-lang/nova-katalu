@@ -1,3 +1,4 @@
+import { adminDb } from "../lib/asaas.server";
 import { mediaStore } from "../lib/r2.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { publicDb } from "../lib/supabase";
@@ -67,6 +68,9 @@ export const Route = createFileRoute("/api/media")({
 
     const key = `vitrina-media/${shop}/${area}/${crypto.randomUUID()}.${extension}`;
     try {
+      const { data: accepted, error } = await adminDb().rpc("reserve_media_upload", { shop, bytes: length });
+      if (error) return fail(503, "Não foi possível verificar o limite de envio.");
+      if (accepted !== true) return fail(429, "Limite de envio de imagens da loja atingido. Tente novamente mais tarde.");
       const result = await object(key, {
         method: "PUT",
         body: bytes.buffer.slice(0, length),

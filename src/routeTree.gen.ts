@@ -36,6 +36,7 @@ import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bo
 import { Route as ApiIntegrationsCallbackRouteImport } from './routes/api.integrations.callback'
 import { Route as ApiIntegrationsDisconnectRouteImport } from './routes/api.integrations.disconnect'
 import { Route as ApiIntegrationsStartRouteImport } from './routes/api.integrations.start'
+import { Route as ApiStorefrontCatalogOrderRouteImport } from './routes/api.storefront.catalog-order'
 import { Route as ApiStorefrontCheckoutRouteImport } from './routes/api.storefront.checkout'
 import { Route as ApiStorefrontMpWebhookRouteImport } from './routes/api.storefront.mp-webhook'
 import { Route as ApiStorefrontQuoteRouteImport } from './routes/api.storefront.quote'
@@ -179,6 +180,12 @@ const ApiIntegrationsStartRoute = ApiIntegrationsStartRouteImport.update({
   path: '/api/integrations/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStorefrontCatalogOrderRoute =
+  ApiStorefrontCatalogOrderRouteImport.update({
+    id: '/api/storefront/catalog-order',
+    path: '/api/storefront/catalog-order',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiStorefrontCheckoutRoute = ApiStorefrontCheckoutRouteImport.update({
   id: '/api/storefront/checkout',
   path: '/api/storefront/checkout',
@@ -238,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/storefront/catalog-order': typeof ApiStorefrontCatalogOrderRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
@@ -273,6 +281,7 @@ export interface FileRoutesByTo {
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/storefront/catalog-order': typeof ApiStorefrontCatalogOrderRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
@@ -309,6 +318,7 @@ export interface FileRoutesById {
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
+  '/api/storefront/catalog-order': typeof ApiStorefrontCatalogOrderRoute
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
@@ -346,6 +356,7 @@ export interface FileRouteTypes {
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
     | '/api/integrations/start'
+    | '/api/storefront/catalog-order'
     | '/api/storefront/checkout'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/quote'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
     | '/api/integrations/start'
+    | '/api/storefront/catalog-order'
     | '/api/storefront/checkout'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/quote'
@@ -416,6 +428,7 @@ export interface FileRouteTypes {
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
     | '/api/integrations/start'
+    | '/api/storefront/catalog-order'
     | '/api/storefront/checkout'
     | '/api/storefront/mp-webhook'
     | '/api/storefront/quote'
@@ -452,6 +465,7 @@ export interface RootRouteChildren {
   ApiIntegrationsCallbackRoute: typeof ApiIntegrationsCallbackRoute
   ApiIntegrationsDisconnectRoute: typeof ApiIntegrationsDisconnectRoute
   ApiIntegrationsStartRoute: typeof ApiIntegrationsStartRoute
+  ApiStorefrontCatalogOrderRoute: typeof ApiStorefrontCatalogOrderRoute
   ApiStorefrontCheckoutRoute: typeof ApiStorefrontCheckoutRoute
   ApiStorefrontMpWebhookRoute: typeof ApiStorefrontMpWebhookRoute
   ApiStorefrontQuoteRoute: typeof ApiStorefrontQuoteRoute
@@ -650,6 +664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIntegrationsStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/storefront/catalog-order': {
+      id: '/api/storefront/catalog-order'
+      path: '/api/storefront/catalog-order'
+      fullPath: '/api/storefront/catalog-order'
+      preLoaderRoute: typeof ApiStorefrontCatalogOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/storefront/checkout': {
       id: '/api/storefront/checkout'
       path: '/api/storefront/checkout'
@@ -735,6 +756,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIntegrationsCallbackRoute: ApiIntegrationsCallbackRoute,
   ApiIntegrationsDisconnectRoute: ApiIntegrationsDisconnectRoute,
   ApiIntegrationsStartRoute: ApiIntegrationsStartRoute,
+  ApiStorefrontCatalogOrderRoute: ApiStorefrontCatalogOrderRoute,
   ApiStorefrontCheckoutRoute: ApiStorefrontCheckoutRoute,
   ApiStorefrontMpWebhookRoute: ApiStorefrontMpWebhookRoute,
   ApiStorefrontQuoteRoute: ApiStorefrontQuoteRoute,

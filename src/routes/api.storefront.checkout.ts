@@ -1,8 +1,9 @@
+import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { basketSchema, canonicalBasket, checkoutRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
-import { requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
+import { PublicRateLimitExceeded, requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
 import { createStorefrontPreference, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
@@ -15,13 +16,18 @@ function sameBasket(actual:unknown,expected:unknown){
 export const Route=createFileRoute("/api/storefront/checkout")({
   server:{handlers:{POST:async({request})=>{
     if(!storefrontFeatureEnabled()) return reply(503,"Checkout em homologação.");
-    const parsed=checkoutRequestSchema.safeParse(await request.json().catch(()=>null));
+    let json: unknown;
+    try { json=await readBoundedJson(request); } catch (error) {
+      const status=error instanceof RequestBodyTooLarge?413:400;
+      return reply(status,"Dados do pedido inválidos.");
+    }
+    const parsed=checkoutRequestSchema.safeParse(json);
     if(!parsed.success) return reply(400,"Dados do pedido inválidos.");
     const input=parsed.data;
     const db=adminDb();
     try{
+      await requirePublicRateLimit(db,request,input.slug,"checkout");
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
-      await requirePublicRateLimit(db,request,basket.storeId,"checkout");
       const {data:quote,error:quoteError}=await db.from("storefront_shipping_quotes")
         .select("basket,product_total_cents,shipping_cents,expires_at,kind,destination_cep,coupon_code,discount_cents")
         .eq("id",input.quoteId).eq("store_id",basket.storeId)
@@ -86,7 +92,8 @@ export const Route=createFileRoute("/api/storefront/checkout")({
         .eq("id",order.id).eq("store_id",basket.storeId);
       return Response.json({checkoutUrl:created.url,orderId:order.id},
         {headers:{"Cache-Control":"no-store"}});
-    } catch {
+    } catch (error) {
+      if(error instanceof PublicRateLimitExceeded)return reply(429,error.message);
       return reply(503,"Não foi possível preparar o pagamento. O pedido não será cobrado novamente automaticamente.");
     }
   }}},

@@ -59,5 +59,5 @@ export function domainPathAllowed(url:URL,record:DomainRoute,method:string){
  if(read&&/^\/(assets|brand|storefront-brands)\/[A-Za-z0-9_./-]+$/.test(path)&&!path.includes(".."))return true;
  if(read&&path==="/api/media")return (url.searchParams.get("key")??"").startsWith("vitrina-media/"+record.storeId+"/");
  if(read&&path==="/api/storefront/status")return url.searchParams.get("slug")===record.slug;
- return method==="POST"&&(path==="/api/storefront/quote"||path==="/api/storefront/checkout");
+ return method==="POST"&&(path==="/api/storefront/quote"||path==="/api/storefront/checkout"||path==="/api/storefront/catalog-order");
 }

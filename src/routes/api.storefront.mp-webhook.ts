@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import { createHash } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
@@ -14,11 +15,14 @@ export const Route=createFileRoute("/api/storefront/mp-webhook")({
   server:{handlers:{POST:async({request})=>{
     if(!storefrontFeatureEnabled()) return reply(503);
     const url=new URL(request.url);
-    const body=await request.json().catch(()=>null);
-    const id=String(url.searchParams.get("data.id") ?? body?.data?.id ?? "");
-    const topic=String(url.searchParams.get("type") ?? body?.type ?? "");
     const signature=request.headers.get("x-signature");
     const requestId=request.headers.get("x-request-id");
+    if(!signature||!requestId)return reply(401);
+    let body: {data?:{id?:unknown};type?:unknown;user_id?:unknown};
+    try { body=(await readBoundedJson(request) ?? {}) as typeof body; }
+    catch (error) { return reply(error instanceof RequestBodyTooLarge?413:400); }
+    const id=String(url.searchParams.get("data.id") ?? body?.data?.id ?? "");
+    const topic=String(url.searchParams.get("type") ?? body?.type ?? "");
     if(!validateMercadoPagoWebhook(signature,requestId,id,process.env.MP_WEBHOOK_SECRET))
       return reply(401);
     if(topic && topic!=="payment") return reply(204);

@@ -167,11 +167,23 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     set paid_until = (now() at time zone 'America/Sao_Paulo')::date + 30
     where store_id = '${shop}'; set role anon;`);
   const order = mode => db.query("select submit_order($1,$2,$3,'Cliente Teste',$4) as id",[shop,request,mode,JSON.stringify([{variant_id:variant,quantity:2}])]);
-  await assert.rejects(order("online"), /Canal de pedido indisponível/);
+  await assert.rejects(order("online"), /permission denied/);
+  for (const signature of [
+    "submit_order(uuid,uuid,text,text,jsonb)",
+    "submit_catalog_order(uuid,uuid,text,text,jsonb)",
+    "submit_catalog_order_v2(uuid,uuid,text,text,jsonb,jsonb)",
+  ]) {
+    assert.equal((await db.query("select has_function_privilege('anon',$1,'EXECUTE') as allowed",[signature])).rows[0].allowed,false);
+    assert.equal((await db.query("select has_function_privilege('authenticated',$1,'EXECUTE') as allowed",[signature])).rows[0].allowed,false);
+  }
+  await db.exec("reset role; set role service_role");
+  assert.equal((await db.query("select has_function_privilege('service_role','submit_catalog_order_v2(uuid,uuid,text,text,jsonb,jsonb)','EXECUTE') as allowed")).rows[0].allowed,true);
+  await assert.rejects(order("online"), /permission denied/);
   await db.exec("reset role");
   await db.query("update stores set sales_mode='storefront' where id=$1", [shop]);
   await db.exec("set role anon");
   assert.equal((await read()).rows[0].catalog.sales_mode, "storefront");
+  await db.exec("reset role");
   await assert.rejects(order("whatsapp"), /Sacola indisponível/);
   await assert.rejects(order("online"), /Sacola indisponível/);
   await db.exec("reset role");
@@ -187,12 +199,36 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   )).rows[0].id;
   assert.deepEqual((await db.query("select channel,status,total_cents::integer from orders")).rows,[{channel:"online",status:"pending",total_cents:6000}]);
   await db.query("update products set cost_cents=1100 where id=$1", [product]);
-  const whats = await db.query("select submit_order($1,$2,'whatsapp','Cliente Teste',$3) as id",
-    [shop, "50000000-0000-4000-8000-000000000002", JSON.stringify([{variant_id:variant, quantity:2}])]);
+  await db.exec("set role service_role");
+  const submitCatalog = () => db.query("select submit_catalog_order_v2($1,$2,'Cliente Teste','11999999999',$3,$4) as id", [
+    shop, "50000000-0000-4000-8000-000000000002", JSON.stringify([{variant_id:variant, quantity:2}]),
+    JSON.stringify({ payment:"pix", fulfillment:"pickup" }),
+  ]);
+  const whats = await submitCatalog();
+  assert.equal((await submitCatalog()).rows[0].id,whats.rows[0].id);
+  const mediaQuota = async (id, bytes) => (await db.query("select reserve_media_upload($1,$2) as allowed",[id,bytes])).rows[0].allowed;
+  assert.equal(await mediaQuota(shop,5242880),true);
+  assert.equal(await mediaQuota(shop,5242881),false);
+  await db.exec("reset role");
+  await db.query("update control_private.media_upload_usage set accepted_bytes=5368709120 where store_id=$1",[shop]);
+  await db.exec("set role service_role");
+  assert.equal(await mediaQuota(shop,1),false);
+  assert.equal(await mediaQuota(second,1),true);
+  await db.exec("reset role");
   const message = (await db.query("select catalog_order_message($1,$2,$3) as message",
     [shop,whats.rows[0].id,"50000000-0000-4000-8000-000000000002"])).rows[0].message;
   assert.match(message, /2 × Vaso/i);
   assert.doesNotMatch(message, /R\$/);
+  const receiptArgs=[shop,whats.rows[0].id,"50000000-0000-4000-8000-000000000002"];
+  const receipt=async()=>(await db.query("select catalog_order_receipt($1,$2,$3) as receipt",receiptArgs)).rows[0].receipt;
+  const hiddenReceipt=await receipt();
+  assert.equal(hiddenReceipt.total_cents,undefined);
+  assert.equal(hiddenReceipt.items[0].price_cents,undefined);
+  await db.query("update stores set published=jsonb_set(published,'{settings,showPrice}','true') where id=$1",[shop]);
+  const visibleReceipt=await receipt();
+  assert.equal(visibleReceipt.total_cents,6000);
+  assert.equal(visibleReceipt.items[0].price_cents,3000);
+  await db.query("update stores set published=jsonb_set(published,'{settings,showPrice}','false') where id=$1",[shop]);
   const cancel = id => db.query("select cancel_whatsapp_order($1,$2)", [shop, id]);
   const confirm = id => db.query("select confirm_whatsapp_order($1,$2)", [shop, id]);
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`);
@@ -280,14 +316,16 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[other]);
   const protectedPreview=(await db.query("select control_delete_preview($1) as preview",[owner])).rows[0].preview;
   assert.equal(protectedPreview.allowed,false);assert.ok(protectedPreview.blockers.some(b=>b.relation==="public.products"));
+  assert.equal((await db.query("select control_delete_preview($1) as preview",[noStore])).rows[0].preview.allowed,true);
+  await db.exec("reset role");
+  await db.query("update ai_trial_grants set remaining_units=grant_units-1 where owner_id=$1",[noStore]);
+  await db.exec("set role authenticated");
   const trialPreview=(await db.query("select control_delete_preview($1) as preview",[noStore])).rows[0].preview;
   assert.equal(trialPreview.allowed,false);
   assert.deepEqual(trialPreview.blockers,[{relation:"public.ai_trial_grants",count:1}]);
-  // Model an account with no commercial dependencies for the empty-store deletion below.
   await db.exec("reset role");
-  await db.query("delete from ai_trial_grants where owner_id=$1",[noStore]);
+  await db.query("update ai_trial_grants set remaining_units=grant_units where owner_id=$1",[noStore]);
   await db.exec("set role authenticated");
-  assert.equal((await db.query("select control_delete_preview($1) as preview",[noStore])).rows[0].preview.allowed,true);
   await assert.rejects(db.query("select control_change_admin($1,$2,true,\'Teste permissão\')",[other,noStore]),/permission denied/);
   await assert.rejects(db.query("select control_delete_empty_store($1,$2,\'Teste exclusão\')",[owner,shop]),/Vínculos protegidos/);
   await db.exec("reset role; update auth.users set email_confirmed_at=now()");

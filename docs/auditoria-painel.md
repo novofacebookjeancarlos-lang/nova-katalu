@@ -190,3 +190,9 @@ Ordem sugerida para o modo Catálogo: validar papéis e isolamento, completar co
 - TypeScript, build, 15 testes focados e 705 comparações de validação de frete passaram localmente. Um Worker local abriu credenciais no formato anterior e no atual e rejeitou a leitura com o provedor incorreto.
 - A suíte completa apresentou quatro falhas antes das alterações e três no reteste. As três recorrentes envolveram a ausência de `auth.users.email_confirmed_at` no banco de teste e a resolução de um import do módulo OAuth pelo Node.
 - As falhas recorrentes foram corrigidas ao alinhar o schema de Auth dos testes, verificar o bloqueio de exclusão para contas com crédito de IA vinculado e explicitar a extensão do import usado pelo Melhor Envio. Após o ajuste, a suíte passou com 154 testes, e o Semgrep continuou com zero achados.
+
+### Proteções complementares verificadas em 04/12/2026
+
+- PED-06. O pedido público do catálogo passa pelo Worker e tem limite de 30 pedidos por dez minutos por IP e loja, com IP armazenado como HMAC. A revogação dos RPCs anônimos é aplicada depois que a nova rota estiver disponível no Worker.
+- SEG-07 e SEG-08. Cotação, checkout, pedido do catálogo e webhook do Mercado Pago leem até 64 KiB de JSON. Cotação e checkout consultam o limitador antes de carregar o carrinho. O envio manual de mídia mantém o máximo de 5 MiB por arquivo e reserva por loja até 300 envios por janela de dez minutos e 5 GiB por mês UTC. A reserva anterior à gravação também cobre tentativas de gravação com resultado incerto.
+- SEG-07 e SEG-12. Comprovantes públicos omitem preços e troco calculado quando a loja oculta os preços. O Control permite que o crédito promocional intacto seja removido por cascata na exclusão elegível, preservando bloqueios para uso, histórico financeiro e demais vínculos.

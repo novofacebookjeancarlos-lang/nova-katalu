@@ -81,8 +81,17 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     }
     if(popup)popup.opener=null;
     try {
-      const {data,error}=await db.rpc("submit_catalog_order_v2",{checkout:{payment:form.get("payment"),fulfillment:form.get("fulfillment"),needs_change:form.has("needs_change"),tender_cents:form.has("needs_change")?Math.round(Number(form.get("tender"))*100):null,address:Object.fromEntries(["street","number","district","city","state","zip","complement"].map(key=>[key,String(form.get(key)??"")]))},shop:catalog.id,request_key:id,customer_name:form.get("buyer"),customer_phone:phone,basket:Object.entries(cart).map(([variant_id,quantity])=>({variant_id,quantity}))});
-      if(error||!data){popup?.close();setMessage(orderErrorMessage(error));return;}
+      const response=await fetch("/api/storefront/catalog-order",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          slug:catalog.slug,requestKey:id,name:form.get("buyer"),phone,
+          basket:Object.entries(cart).map(([variant_id,quantity])=>({variant_id,quantity})),
+          checkout:{payment:form.get("payment"),fulfillment:form.get("fulfillment"),needs_change:form.has("needs_change"),tender_cents:form.has("needs_change")?Math.round(Number(form.get("tender"))*100):null,address:Object.fromEntries(["street","number","district","city","state","zip","complement"].map(key=>[key,String(form.get(key)??"")]))},
+        }),
+      });
+      const result=await response.json().catch(()=>null);
+      const data=result?.orderId;
+      if(!response.ok||typeof data!=="string"){popup?.close();setMessage(result?.message??orderErrorMessage());return;}
       if (contact) {
         const result=await db.rpc("catalog_order_receipt",{shop:catalog.id,order_id:data,request_key:id});
         if(result.error||!result.data?.code){popup?.close();setMessage("Pedido registrado. Não foi possível preparar a mensagem. Tente registrar novamente para recuperar o mesmo pedido.");return;}
