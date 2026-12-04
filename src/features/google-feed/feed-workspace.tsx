@@ -2,11 +2,12 @@ import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {Copy,RefreshCw,ExternalLink} from "lucide-react";
 import {aiToken} from "../merchant-ai/client";
+import { googleVerificationToken } from "./site-verification";
 import type {VariantMeta} from "./feed-format";
 import "./feed-workspace.css";
 type Product={id:string;name:string;variants:{id:string;label:string;google_feed_variant_meta:VariantMeta|null|VariantMeta[]}[]};
 type Config={enabled:boolean;verified_host:string|null;revision:number;published_revision:number|null;last_generated_at:string|null;status:string;url:string;tsvUrl:string;diagnostics:{count?:number;invalid?:number;remaining?:number;message?:string;issues?:{variantId:string;product:string;reason:string}[]}};
-type State={available:boolean;host:string;mode:string;config:Config|null;products:Product[];page:number};
+type State={available:boolean;host:string;mode:string;verificationToken:string|null;config:Config|null;products:Product[];page:number};
 const states:Record<string,string>={pending:"Aguardando geração",ready:"Arquivo gerado",blocked:"Acesso ou checkout indisponível",verify_host:"Confirme o domínio no Merchant Center",checking_images:"Validando imagens",invalid:"Dados inválidos",disabled:"Desativado"};
 function VariantEditor({variant,save,busy}:{variant:Product["variants"][number];save:(body:object)=>Promise<boolean>;busy:boolean}){
  const m=Array.isArray(variant.google_feed_variant_meta)?variant.google_feed_variant_meta[0]:variant.google_feed_variant_meta;
@@ -28,6 +29,8 @@ function VariantEditor({variant,save,busy}:{variant:Product["variants"][number];
 }
 export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
  const [state,setState]=useState<State|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[failed,setFailed]=useState(false),[confirmed,setConfirmed]=useState(false),[change,setChange]=useState<"rotate"|"disable"|null>(null);
+ const [verificationDraft,setVerificationDraft]=useState<string|null>(null);
+ const [verificationError,setVerificationError]=useState("");
  const call=useCallback(async(body?:object,page=0)=>{
   const res=await fetch("/api/billing/account?google_feed=1&page="+page,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+await aiToken(db),"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
   const result=await res.json();if(!res.ok)throw Error(result.message||"Não foi possível consultar o feed.");return result as State;
@@ -39,6 +42,17 @@ export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
   catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Operação indisponível.");return false;}finally{setBusy(false);}
  }
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setMessage("URL copiada.");setFailed(false);}catch{setMessage("Selecione a URL e copie manualmente.");setFailed(true);}}
+ async function saveVerification(value:string){
+  setVerificationError("");
+  if(value.trim()&&!googleVerificationToken(value)){
+   setVerificationError("Cole a tag HTML de verificação do Google ou somente o código do campo content.");
+   return;
+  }
+  if(await action({op:"verification",value})){
+   setVerificationDraft(null);
+   setMessage(value.trim()?"Tag salva. Volte ao Merchant Center e clique em Verificar.":"Tag de verificação removida.");
+  }
+ }
  const c=state?.config;
  return <section className="card google-feed"><header><h2>Fonte de produtos do Google</h2><p>Gere um arquivo de produtos por variação para importar no Merchant Center. Não cria anúncios nem garante aprovação.</p></header>
  {message&&<p role={failed?"alert":"status"}>{message}</p>}
@@ -47,6 +61,20 @@ export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
   {state.mode!=="storefront"&&<p>Este piloto exige loja virtual com checkout online. O catálogo exclusivamente por WhatsApp não está habilitado.</p>}
   <div className="google-feed-address"><h3>Endereço da loja</h3><p>https://{state.host}</p><p>Confirme e reivindique este endereço no Merchant Center. A Katálu registra sua confirmação, mas não verifica a conta Google automaticamente.</p>
    <a href="https://merchants.google.com/" target="_blank" rel="noopener noreferrer">Abrir Merchant Center <ExternalLink size={14}/></a>
+   {state.available&&state.mode==="storefront"&&<form onSubmit={event=>{event.preventDefault();void saveVerification(verificationDraft??state.verificationToken??"");}}>
+    <label>Tag HTML de verificação do Google
+     <input value={verificationDraft??state.verificationToken??""} maxLength={512}
+      placeholder='<meta name="google-site-verification" content="…">'
+      onChange={event=>{setVerificationDraft(event.target.value);setVerificationError("");}}
+      aria-invalid={!!verificationError} aria-describedby={verificationError?"google-verification-help google-verification-error":"google-verification-help"}/>
+    </label>
+    <p id="google-verification-help">No Merchant Center, selecione Adicionar uma tag HTML. Cole a tag aqui, salve e volte ao Google para verificar a loja.</p>
+    {verificationError&&<p id="google-verification-error" role="alert">{verificationError}</p>}
+    <div className="row">
+     <button className="button" type="submit" disabled={busy||!(verificationDraft??state.verificationToken??"").trim()}>Salvar tag de verificação</button>
+     {state.verificationToken&&<button className="kat-outline" type="button" disabled={busy} onClick={()=>void saveVerification("")}>Remover tag</button>}
+    </div>
+   </form>}
    {state.available&&state.mode==="storefront"&&(!c?.enabled||c.verified_host!==state.host)&&<>
     <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Confirmei a propriedade do endereço no Merchant Center.</label>
     <button className="button" type="button" disabled={busy||!confirmed} onClick={()=>void action({op:"enable",host:state.host,confirmed:true})}>Habilitar fonte de produtos</button></>}

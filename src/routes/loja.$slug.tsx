@@ -1,3 +1,4 @@
+import { googleVerificationMeta } from "../features/google-feed/site-verification";
 import { BrandLink } from "../components/brand-link";
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -24,6 +25,10 @@ export const Route = createFileRoute("/loja/$slug")({
     const { data, error } = await db.rpc("public_catalog", { shop_slug: params.slug });
     if (error) throw new Error("Não foi possível carregar a loja.");
     return data;
+  },
+  head: ({ loaderData }) => {
+    const meta = googleVerificationMeta(loaderData?.google_site_verification);
+    return meta ? { meta: [meta] } : {};
   },
   pendingComponent: () => <main className="shell"><BrandLink /><p role="status">Carregando vitrine…</p></main>,
   errorComponent: ({ reset }) => <main className="shell">
