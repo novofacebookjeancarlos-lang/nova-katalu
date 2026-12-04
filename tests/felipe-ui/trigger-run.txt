@@ -1,1 +1,1 @@
-M09 final four-resolution screenshot regression after deleting unreferenced CSS Modules and consolidating workspace mobile table header CSS; preserve approved production UI.
+M09 after static analyzer false-negative: preserve DetailSlots import type, delete only unused layout renderers; replay 390/768/1440/1920 UI.
