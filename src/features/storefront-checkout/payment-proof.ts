@@ -38,7 +38,9 @@ export function verifyPaymentProof(v:PaymentProofInput):ProofResult {
   if(!idRx.test(paymentId))return fail("payment_id");
   if(p.external_reference!==v.orderId)return fail("order_reference");
   if(!v.merchantId||String(p.collector_id)!==v.merchantId)return fail("merchant");
-  if(p.live_mode!==undefined&&p.live_mode!==(v.environment==="production"))return fail("environment");
+  // An absent live_mode is not positive proof of provider environment.
+  if(typeof p.live_mode!=="boolean"||p.live_mode!==(v.environment==="production"))
+    return fail("environment");
   if(p.currency_id!=="BRL")return fail("currency");
   if(!Number.isSafeInteger(v.totalCents)||v.totalCents<=0||!Number.isFinite(p.transaction_amount)||
      Math.round(p.transaction_amount*100)!==v.totalCents||
@@ -52,7 +54,7 @@ export function verifyPaymentProof(v:PaymentProofInput):ProofResult {
     const order=v.merchantOrder;
     if(!p.order?.id||!order||String(p.order.id)!==String(order.id)||
        order.preference_id!==a.preference_id ||
-       (order.external_reference!=null&&order.external_reference!==v.orderId))
+       order.external_reference!==v.orderId)
       return fail("merchant_order");
     if(!order.payments?.some(x=>String(x.id)===paymentId))return fail("payment_not_in_order");
     return {valid:true,paymentId,mode};
