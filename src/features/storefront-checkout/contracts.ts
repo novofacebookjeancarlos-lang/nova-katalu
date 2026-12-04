@@ -55,6 +55,12 @@ export function canonicalBasket(items: BasketLine[]) {
   return [...items].sort((a,b) => a.variant_id.localeCompare(b.variant_id));
 }
 
+/** Compare provider-stored baskets only after validating canonical item identity and quantity. */
+export function sameCanonicalBasket(actual: unknown, expected: unknown): boolean {
+  const parsed = basketSchema.safeParse(actual);
+  return parsed.success && JSON.stringify(canonicalBasket(parsed.data)) === JSON.stringify(expected);
+}
+
 /** Provider prices must be exact 2-decimal BRL, never float input from buyer. */
 export function brlToCents(value: unknown): number {
   const raw = typeof value === "number" && Number.isFinite(value) ? value.toFixed(2) : value;
