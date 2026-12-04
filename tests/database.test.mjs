@@ -327,12 +327,38 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
   assert.equal(activity.outcomes.find(row=>row.operation==="shipping_quote").outcome,"error");
   assert.equal(activity.quotaWarningCount,1);
   assert.equal(activity.quotaWarnings[0].id,shop);
+  const queue=async(filter)=>(await db.query("select control_billing_reconciliation(1,$1) as queue",[filter])).rows[0].queue;
+  await assert.rejects(db.query("select track_asaas_webhook_retry('production','pay_test',now(),false)"),/permission denied/);
+  await db.exec("reset role");
+  await db.query(`insert into billing_charges(provider_payment_id,store_id,amount_cents,due_on,status,observed_at,entitlement_id)
+   select 'pay_reconciliation_fixture',store_id,monthly_cents,current_date-2,'pending',now(),id from subscriptions where store_id=$1 and kind='plan'`,[shop]);
+  await db.exec("set role service_role");
+  await db.query("select track_asaas_webhook_retry('production','pay_test',now()+interval '2 seconds',false)");
+  await db.query("select track_asaas_webhook_retry('production','pay_missing',now(),false)");
+  await db.query("select track_asaas_webhook_retry('sandbox','pay_sandbox',now(),false)");
+  await db.query("select track_asaas_webhook_retry('production','pay_test',now(),true)");
+  await db.exec("reset role; set role authenticated");
+  const overdue=await queue("pending");
+  assert.ok(overdue.rows.some(row=>row.payment_id==="pay_reconciliation_fixture"&&row.can_reconcile));
+  const failedHooks=await queue("webhook");
+  assert.equal(failedHooks.rows.find(row=>row.payment_id==="pay_test").can_reconcile,true);
+  assert.equal(failedHooks.rows.find(row=>row.payment_id==="pay_missing").can_reconcile,false);
+  assert.ok(!failedHooks.rows.some(row=>row.payment_id==="pay_sandbox"));
+  await db.exec("reset role; set role service_role");
+  await db.query("select track_asaas_webhook_retry('production','pay_test',now()+interval '4 seconds',true)");
+  await db.query("select track_asaas_webhook_retry('production','pay_test',now()+interval '3 seconds',false)");
+  await db.exec("reset role");
+  await db.exec("delete from billing_charges where provider_payment_id='pay_reconciliation_fixture'");
+  await db.exec("set role authenticated");
+  assert.ok(!(await queue("webhook")).rows.some(row=>row.payment_id==="pay_test"));
+
 
   await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[owner]);
   await assert.rejects(db.query("select control_support_store($1)",[shop]),/privilege/i);
   await assert.rejects(db.query("select control_operations_overview()"),/privilege/i);
   await assert.rejects(matches(),/privilege/i);
   await assert.rejects(alerts(),/privilege/i);
+  await assert.rejects(queue("all"),/privilege/i);
   await db.query("select set_config(\'request.jwt.claim.sub\',$1,false)",[other]);
   const protectedPreview=(await db.query("select control_delete_preview($1) as preview",[owner])).rows[0].preview;
   assert.equal(protectedPreview.allowed,false);assert.ok(protectedPreview.blockers.some(b=>b.relation==="public.products"));

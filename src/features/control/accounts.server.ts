@@ -1,4 +1,5 @@
-import {adminDb,asaas,asaasEnvironment,settle,type Charge} from "../../lib/asaas.server";
+import {trackAsaasRetry} from "../platform-subscription/reconciliation-tracking.server";
+import {adminDb,asaas,asaasEnvironment,mapStatus,settle,type Charge} from "../../lib/asaas.server";
 import {publicDb} from "../../lib/supabase";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
 import {accountOperation} from "./accounts-contracts";
@@ -30,10 +31,12 @@ export async function controlAccounts(request:Request){
    const payment=await asaas<Charge>(`/payments/${encodeURIComponent(op.payment)}`);
    if(payment.id!==local.provider_payment_id||payment.subscription!==contract.provider_id)return reply({message:"Vínculo da cobrança divergente."},409);
    if(op.op==="reconcile_payment"){
+    if(!mapStatus(payment.status))return reply({message:"O status no Asaas precisa de revisão antes de conciliar."},409);
     const audit=await scoped.rpc("control_account_log",{target:local.store_id,operation:op.op,reason:op.reason,outcome:"requested"});
     if(audit.error)return reply({message:"Não foi possível registrar a operação."},503);
     try{await settle(`control:${payment.id}:${payment.status}`,payment,observedAt);}
     catch{await scoped.rpc("control_account_log",{target:local.store_id,operation:op.op,reason:op.reason,outcome:"failed"});return reply({message:"Não foi possível conciliar. Consulte o Asaas."},409);}
+    await trackAsaasRetry(payment.id,observedAt,true);
     const done=await scoped.rpc("control_account_log",{target:local.store_id,operation:op.op,reason:op.reason,outcome:"completed"});
     if(done.error)return reply({message:"Consulta aplicada; registro final da auditoria não confirmado."},503);
    }
