@@ -191,3 +191,5 @@ jobs:
 # M09: correct dollar-quoted isolated session test fixture.
 
 # M09: verify both delimiters in isolated SQL fixture.
+
+# M09: simulate the existing shipping CAS contract, preserving revision and published theme isolation.

@@ -116,6 +116,22 @@ async function ready() {
           Object.assign(store,{draft,onboarding_step:p_onboarding,draft_revision:(store.draft_revision??0)+1});
           return route.fulfill({json:{draft,revision:store.draft_revision}});
         }
+        if (key === "save_store_shipping_settings_cas") {
+          const {shop,origin_postal_code,allow_pickup,p_expected_origin,p_expected_pickup}=route.request().postDataJSON();
+          const store=fixtures.stores.find(item=>item.id===shop);
+          assert.ok(store&&store.sales_mode==="storefront","shipping RPC must target its fixture storefront");
+          const current=store.draft.settings??{};
+          if((current.originPostalCode??"")!==(p_expected_origin??"")||(current.allowPickup??false)!==(p_expected_pickup??false))
+            return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+          assert.ok(typeof origin_postal_code==="string"&&typeof allow_pickup==="boolean");
+          assert.ok(/^\d{8}$/.test(origin_postal_code)||(origin_postal_code===""&&allow_pickup));
+          const settings={originPostalCode:origin_postal_code,allowPickup:allow_pickup};
+          store.draft.settings={...current,...settings};
+          store.draft_revision=(store.draft_revision??0)+1;
+          const active=!!store.published&&store.onboarding_step>=7;
+          if(active)store.published.settings={...store.published.settings,...settings};
+          return route.fulfill({json:{...settings,active}});
+        }
         if (key === "publish_store_if_revision") {
           const {p_store,p_expected_revision}=route.request().postDataJSON();
           const store=fixtures.stores.find(item=>item.id===p_store);
