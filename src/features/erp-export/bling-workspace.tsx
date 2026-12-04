@@ -8,13 +8,13 @@ import {aiToken} from "../merchant-ai/client";
 const callbackErrors = {
  error:"A autorização do Bling não foi concluída. Você pode tentar conectar novamente.",
  credentials:"O Bling recusou as credenciais do aplicativo. Entre em contato com o suporte da Katálu.",
- rate_limited:"O Bling limitou as autorizações por alguns instantes. Aguarde um minuto antes de tentar novamente.",
+ rate_limited:"O Bling limitou as autorizações. O painel informa quando é possível tentar novamente.",
  oauth_rejected:"O Bling não confirmou a troca da autorização. Tente conectar novamente.",
  storage_error:"O Bling respondeu, mas a Katálu não conseguiu salvar a conexão. Entre em contato com o suporte.",
 } as const;
 type Item={id:string;name:string;sku:string;priceCents:number;eligible:boolean};
 type ConnectionState={
- allowed:boolean;connection:string;syncAvailable?:boolean;ordersToReview?:number;
+ allowed:boolean;connection:string;retryAt?:string;syncAvailable?:boolean;ordersToReview?:number;
  sync?:{enabled:boolean;contact:string|null;lastSuccess:string|null;lastError:string|null}|null;
 };
 type Preview={preview:string;items:Item[];page:number;hasMore:boolean};
@@ -70,6 +70,7 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
        <span className="integration-status" data-active={!!connected} role="status">{connectionLabel}</span>
      </div>
      {!loading && !state && <div className="integration-actions"><button type="button" className="upgrade-secondary" onClick={() => { setLoading(true); setFailed(false); setShowCallback(false); setMessage(""); void reload(); }}><RefreshCw size={16} aria-hidden="true"/>Consultar novamente</button></div>}
+     {state?.retryAt && <p role="status">Nova tentativa a partir de {new Date(state.retryAt).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})} (horário de Brasília).</p>}
      {state?.allowed && !connected && <div className="integration-actions">
        <button className="upgrade-primary" type="button" disabled={busy} onClick={() => void action("connect")}>{busy ? "Aguarde…" : state.connection === "reconnect" ? "Reconectar Bling" : "Autorizar no Bling"}<ArrowRight size={16} aria-hidden="true"/></button>
        <p>Você vai entrar no Bling, autorizar a Katálu e voltar para esta tela.</p>

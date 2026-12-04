@@ -10,6 +10,7 @@ export function blingAuthorize(clientId:string,state:string){
 export class BlingTokenError extends Error {
  readonly status: number;
  readonly providerCode?: string;
+ retryAt?: string;
  readonly stage: "http" | "transport" | "redirect" | "invalid_response" | "timeout";
  constructor(status: number, providerCode?: string, stage: BlingTokenError["stage"] = "http") {
   super(status===429?"BLING_LIMIT":"BLING_TOKEN");
@@ -17,6 +18,11 @@ export class BlingTokenError extends Error {
   this.providerCode=providerCode;
   this.stage=stage;
  }
+}
+export function blingRetryAt(header:string|null, now=Date.now()){
+ const value=header?.trim();
+ const retryAt=value&&/^\d{1,9}$/.test(value)?now+Number(value)*1000:Date.parse(value??"");
+ return new Date(Number.isFinite(retryAt)&&retryAt>now?retryAt:now+3_600_000).toISOString();
 }
 const oauthErrors = new Set(["invalid_client","invalid_grant","invalid_request","unauthorized_client","unsupported_grant_type","invalid_scope"]);
 const tokenSchema=z.object({access_token:z.string().min(1).max(24000),refresh_token:z.string().min(1).max(24000),expires_in:z.number().int().positive().max(86400*31)});
@@ -30,7 +36,11 @@ export async function blingToken(grant:"authorization_code"|"refresh_token",valu
   throw new BlingTokenError(0, undefined, error instanceof Error && error.name==="TimeoutError" ? "timeout" : "transport");
  }
  if(response.status>=300&&response.status<400)throw new BlingTokenError(response.status,undefined,"redirect");
- if(response.status===429)throw new BlingTokenError(429);
+ if(response.status===429){
+  const error=new BlingTokenError(429);
+  error.retryAt=blingRetryAt(response.headers.get("retry-after"));
+  throw error;
+ }
  if(!response.ok){
   const payload=await response.json().catch(()=>null);
   const code=payload?.error?.type??payload?.error;
