@@ -1,12 +1,12 @@
-import { observeOperation } from "../features/control/operation-outcomes.server";
-import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
-import { adminDb } from "../lib/asaas.server";
-import { basketSchema, canonicalBasket, checkoutRequestSchema } from "../features/storefront-checkout/contracts";
-import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
-import { PublicRateLimitExceeded, requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
-import { cardMerchant,startEmbeddedCard,transparentCardEnabled } from "../features/storefront-checkout/embedded-card.server";
-import { startEmbeddedPix, embeddedPixStatus } from "../features/storefront-checkout/embedded-pix.server";
-import { transparentPixEnabled, createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, MercadoPagoPreparationError, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
+import { observeOperation } from "../control/operation-outcomes.server";
+import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
+import { adminDb } from "../../lib/asaas.server";
+import { basketSchema, canonicalBasket, checkoutRequestSchema } from "./contracts";
+import { resolveStorefrontBasket } from "./repository.server";
+import { PublicRateLimitExceeded, requirePublicRateLimit } from "./rate.server";
+import { cardMerchant,startEmbeddedCard,transparentCardEnabled } from "./embedded-card.server";
+import { startEmbeddedPix, embeddedPixStatus } from "./embedded-pix.server";
+import { transparentPixEnabled, createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, MercadoPagoPreparationError, storefrontFeatureEnabled } from "./mercadopago.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
 function sameBasket(actual:unknown,expected:unknown){
