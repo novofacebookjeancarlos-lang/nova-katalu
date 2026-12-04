@@ -7,6 +7,7 @@ export function domainConfig(env:NodeJS.ProcessEnv=process.env){
  return {zone,target,token};
 }
 type Config=NonNullable<ReturnType<typeof domainConfig>>;
+const hostnameIdPattern=/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
 export function cloudflareDomains(config:Config,request:typeof fetch=fetch){
  const api=async<T>(path:string,init?:RequestInit)=>{
   const response=await request("https://api.cloudflare.com/client/v4/zones/"+config.zone+"/custom_hostnames"+path,{
@@ -17,7 +18,7 @@ export function cloudflareDomains(config:Config,request:typeof fetch=fetch){
   return data;
  };
  const verify=(item:CfHostname,host:string,id?:string)=>{
-  if(!/^[a-f0-9]{32}$/i.test(item.id)||item.hostname!==host||(id&&item.id!==id))throw Error("Hostname Cloudflare divergente.");
+  if(!hostnameIdPattern.test(item.id)||item.hostname!==host||(id&&item.id!==id))throw Error("Hostname Cloudflare divergente.");
   return item;
  };
  return {
@@ -31,7 +32,7 @@ export function cloudflareDomains(config:Config,request:typeof fetch=fetch){
    const r=await api<CfHostname>("",{method:"POST",body:JSON.stringify({hostname:host,ssl:{method:"txt",type:"dv",settings:{min_tls_version:"1.2"}}})});
    return verify(r.result,host);
   },
-  async get(host:string,id:string){if(!/^[a-f0-9]{32}$/i.test(id))throw Error("ID inválido.");return verify((await api<CfHostname>("/"+id)).result,host,id);}
+  async get(host:string,id:string){if(!hostnameIdPattern.test(id))throw Error("ID inválido.");return verify((await api<CfHostname>("/"+id)).result,host,id);}
  };
 }
 export function verificationDetails(item:CfHostname){

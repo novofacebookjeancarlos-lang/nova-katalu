@@ -45,3 +45,17 @@ test("Cloudflare usa hostname exato, método TXT e registros de validação, sem
  assert.equal(verificationDetails(item).certificates[0].name,"_acme-challenge."+host);
  await assert.rejects(cf.get("www.outra.com.br",id),/divergente/);
 });
+
+test("Cloudflare reconciles custom hostnames with hyphenated UUIDs",async()=>{
+ const id="a1b2c3d4-1234-4567-8abc-0123456789ab";
+ const item={id,hostname:host,status:"active"};
+ const cf=cloudflareDomains({zone:"b".repeat(32),target,token:"fixture"},async(url,init)=>{
+  if(url.includes("?"))return Response.json({success:true,result:[item],result_info:{total_pages:1}});
+  assert.ok(init?.method==="POST"||url.endsWith("/"+id));
+  return Response.json({success:true,result:item});
+ });
+ assert.equal((await cf.lookup(host)).id,id);
+ assert.equal((await cf.create(host)).id,id);
+ assert.equal((await cf.get(host,id)).id,id);
+ await assert.rejects(cf.get(host,"../fallback_origin"),/ID inválido/);
+});
