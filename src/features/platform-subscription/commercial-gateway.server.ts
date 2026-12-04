@@ -8,6 +8,10 @@ import { ensureUpgradeProvider, type UpgradeContract } from "./upgrade-provider.
 import { enqueueObservationIfDurable } from "./billing-observation.server.ts";
 import { processReservedTopup } from "../merchant-ai/topups.server.ts";
 import { type BillingIdentity, validBillingIdentity } from "./billing-document.ts";
+import { loadPixPayment } from "./pix-payment.server.ts";
+import { topupStatus } from "../merchant-ai/topups.server.ts";
+import { centsFromAsaas } from "./asaas-snapshot.ts";
+import type { PixPayment } from "./pix-payment.ts";
 
 type Scope = { storeId: string; actorId: string; provider: { environment: AsaasEnvironment; accountId: string } };
 type Intent = Scope & {
@@ -167,4 +171,66 @@ export function createCommercialBillingGateway(db:SupabaseClient,identity?:Billi
    return data as Evidence[];
   },
  };
+}
+
+const uuidPattern=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+function quoteIdentity(value:unknown):string {
+ if(typeof value!=="string"||!uuidPattern.test(value))throw Error("BILLING_QUOTE_INVALID");
+ return value;
+}
+function canAcceptQuote(environment:AsaasEnvironment){
+ return environment==="sandbox"&&process.env.BILLING_COMMERCIAL_GATEWAY_ENABLED==="true"&&billingControls().newContracts;
+}
+
+async function loadQuotePix(db:SupabaseClient,target:Target):Promise<PixPayment|null>{
+ if(target.topup)return (await topupStatus(db,target.storeId,target.topup.id)).pix;
+ const row=target.contract;
+ const provider=row?.provider_id;
+ if(!row||!provider)return null;
+ const page=await asaas<{data:Charge[];hasMore:boolean}>("/subscriptions/"+encodeURIComponent(provider)+"/payments?limit=100");
+ if(!Array.isArray(page.data)||page.hasMore!==false)throw Error("BILLING_QUOTE_PAYMENT_SCOPE");
+ if(page.data.some(p=>p.subscription!==provider||p.customer!==row.customer_ref))throw Error("BILLING_QUOTE_PAYMENT_SCOPE");
+ const matching=page.data.filter(p=>p.dueDate===row.first_due_on&&["PENDING","OVERDUE"].includes(p.status)
+   &&centsFromAsaas(p.value)===target.amountCents);
+ if(matching.length>1)throw Error("BILLING_QUOTE_PAYMENT_SCOPE");
+ return matching.length===1?loadPixPayment(matching[0].id,provider,target.amountCents):null;
+}
+
+/** Existing authenticated checkout transport. Adão owns quote acceptance and reservation.
+ * The provider receives only a persisted scoped intent. Recovery cannot create a payment.
+ */
+export async function startCommercialQuote(db:SupabaseClient,environment:AsaasEnvironment,shop:string,
+ actor:{id:string;email:string},body:Record<string,unknown>){
+ const accept=body.action==="acceptQuote";
+ if(!accept&&body.action!=="recoverQuote")throw Error("BILLING_QUOTE_INVALID");
+ if(accept&&!canAcceptQuote(environment))throw Error("BILLING_QUOTE_CREATION_DISABLED");
+ if(environment!==asaasEnvironment())throw Error("BILLING_QUOTE_SCOPE");
+ const accountId=await accountContext(db,environment,true);
+ const scope:Scope={storeId:shop,actorId:actor.id,provider:{environment,accountId}};
+ let operationId=quoteIdentity(body.operationId);
+ let quoteId:string|undefined;
+ const identity=typeof body.billingName==="string"&&typeof body.cpfCnpj==="string"
+   ?{name:body.billingName,cpfCnpj:body.cpfCnpj,email:actor.email}:undefined;
+ if(identity&&!validBillingIdentity(identity))throw Error("BILLING_QUOTE_IDENTITY");
+ if(accept){
+   quoteId=quoteIdentity(body.quoteId);
+   if(body.confirmed!==true||typeof body.priceVersion!=="string"||body.priceVersion.length>80||
+     typeof body.expectedTotalCents!=="number"||!Number.isSafeInteger(body.expectedTotalCents)||
+     body.expectedTotalCents<1||body.expectedTotalCents>2147483647)throw Error("BILLING_QUOTE_INVALID");
+   const accepted=await db.rpc("commercial_accept_quote",{...scopeArgs(scope,operationId),
+     p_quote:quoteId,p_price_version:body.priceVersion,p_expected_cents:body.expectedTotalCents,p_at:new Date().toISOString()});
+   if(accepted.error||accepted.data?.quoteId!==quoteId)throw Error("BILLING_QUOTE_UNAVAILABLE");
+   operationId=quoteIdentity(accepted.data.operationId);
+ }
+ const persisted=await db.rpc("commercial_read_operation",scopeArgs(scope,operationId));
+ if(persisted.error||!persisted.data?.intent)throw Error("BILLING_QUOTE_UNAVAILABLE");
+ const intent=persisted.data.intent as Intent;
+ if(intent.operationId!==operationId||intent.storeId!==shop||intent.actorId!==actor.id||
+   intent.provider?.environment!==environment||intent.provider?.accountId!==accountId||
+   (quoteId!==undefined&&intent.quoteId!==quoteId))throw Error("BILLING_QUOTE_SCOPE");
+ const gateway=createCommercialBillingGateway(db,identity);
+ const recovered=await gateway.recover(intent);
+ const result=recovered??(accept?await gateway.prepare(intent):{operationId,state:"reconciling" as const});
+ const pix=result.state==="pending"?await loadQuotePix(db,await targetFor(db,intent,false)):null;
+ return {...result,pix};
 }

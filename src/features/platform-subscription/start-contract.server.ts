@@ -1,3 +1,4 @@
+import {startCommercialQuote} from "./commercial-gateway.server.ts";
 import {upgradeErrorMessage} from "./personalized-pricing/upgrade-errors";
 import {schedulePaidUpgrade,expectedPixCents} from "./personalized-pricing/paid-upgrade.server";
 import { confirmTrial } from "./personalized-pricing/unified-plan.server";
@@ -22,6 +23,10 @@ type ConfirmedUser = User & { email: string };
 export async function startContract(db: SupabaseClient, environment: AsaasEnvironment, shop: Shop,
  user: ConfirmedUser, body: Record<string, unknown>) {
  const { billingName, cpfCnpj } = body;
+  if(body.action==="acceptQuote"||body.action==="recoverQuote"){
+    try{return Response.json(await startCommercialQuote(db,environment,shop.id,user,body),{headers:{"Cache-Control":"no-store"}});}
+    catch{return respond(409,"Cotação indisponível ou em conciliação. Consulte a contratação antes de tentar novamente.");}
+  }
   if(body.action==="upgradePaid"){
     try{return Response.json(await schedulePaidUpgrade(db,shop.id,user.id,body),{headers:{"Cache-Control":"no-store"}});}catch(cause){return respond(409,upgradeErrorMessage(cause));}
   }

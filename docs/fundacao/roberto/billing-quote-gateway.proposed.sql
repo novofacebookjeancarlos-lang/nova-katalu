@@ -4,6 +4,10 @@
 begin;
 set local lock_timeout='5s';
 
+-- Acceptance is INSERT-only. Confirmation belongs only to the fenced observation trigger.
+-- Adão must not use the former service-role transition to confirm independently.
+revoke update on commercial_private.operations from service_role;
+revoke execute on function public.commercial_transition_operation(uuid,uuid,text,text,uuid,text,text) from service_role;
 alter table commercial_private.operations add column topup_id uuid references public.ai_topups(id);
 alter table commercial_private.operations add constraint commercial_operation_target_exclusive
  check(num_nonnulls(contract_id,topup_id)<=1);
@@ -117,7 +121,9 @@ begin
    and ((new.contract_id is not null and x.contract_id=new.contract_id) or (new.topup_id is not null and x.topup_id=new.topup_id))
    and x.state in ('pending','reconciling') for update;
  if not found then return new;end if;
- if not exists(select 1 from commercial_private.quotes q where q.id=op.quote_id and q.total_cents=new.amount_cents)
+ if not exists(select 1 from commercial_private.quotes q where q.id=op.quote_id and q.total_cents=new.amount_cents
+     and (new.contract_id is null or exists(select 1 from public.subscriptions s where s.id=new.contract_id
+       and s.store_id=op.store_id and s.first_due_on=new.due_on)))
  then return new;end if;
  if new.contract_id is not null then
    if not exists(select 1 from commercial_private.financial_observations f join commercial_private.coverage c on c.id=f.coverage_id
