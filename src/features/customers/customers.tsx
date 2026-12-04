@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -87,8 +88,8 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
       <button className="vt-secondary" type="button" disabled={busy} onClick={() => void download()}>Exportar CSV</button>
       <button type="button" onClick={() => { setEditing(undefined); setError(""); setFormOpen(true); }}>Novo cliente</button>
     </div></header>
-    <p role="status">{notice}</p>
-    {!formOpen && !deletion && error && <p role="alert">{error}</p>}
+    <ActionFeedback kind="success" message={notice}/>
+    {!formOpen && !deletion && <ActionFeedback kind="error" message={error}/>}
     <div className="vt-list">
       <form className="vt-toolbar" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
         <label>Buscar por nome<input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label>
@@ -115,7 +116,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
         <label>Nome<input name="name" required maxLength={120} defaultValue={editing?.name} /></label>
         <label>Telefone<input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone ?? ""} /></label>
         <label>E-mail<input name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></label>
-        {error && <p role="alert">{error}</p>}
+        <ActionFeedback kind="error" message={error}/>
         <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</button>
           <button disabled={busy}>Salvar cliente</button></footer>
       </form>
@@ -130,7 +131,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
     </WorkspaceDrawer>}
     {deletion && <WorkspaceDrawer title="Excluir cliente" description={deletion.name} busy={busy} onClose={() => setDeletion(undefined)}>
       <p>Confirme a exclusão desse contato da lista da loja.</p>
-      {error && <p role="alert">{error}</p>}
+      <ActionFeedback kind="error" message={error}/>
       <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setDeletion(undefined)}>Cancelar</button>
         <button type="button" className="vt-danger" disabled={busy} onClick={() => void remove(deletion)}>{busy ? "Excluindo…" : "Excluir contato"}</button></footer>
     </WorkspaceDrawer>}

@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import type {AccountRow} from "./accounts-contracts";
@@ -20,6 +21,6 @@ export function AdvancedAccountActions({db,account,onDone}:{db:SupabaseClient;ac
    <button type="submit" className="vt-danger" disabled={busy||reason.trim().length<5||(mode==="delete"&&email!==account.email)}>{busy?"Executando…":"Confirmar "+(mode==="delete"?"exclusão":mode==="grant"?"permissão":"revogação")}</button>
    <button type="button" className="vt-secondary" disabled={busy} onClick={()=>{setMode(undefined);setMessage("");}}>Cancelar</button>
   </form>}
-  {message&&<p role="alert">{message}</p>}
+  <ActionFeedback kind="error" message={message}/>
  </section>;
 }

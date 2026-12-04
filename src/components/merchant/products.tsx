@@ -1,3 +1,4 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import type { MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../lib/product-photo";
@@ -19,6 +20,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   loading?: boolean; onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
+  const toast=useActionNotification();
   const [editor, setEditor] = useState<{ product?: MerchantProduct; copy?: boolean } | undefined>(startNew ? {} : undefined);
   function closeEditor() {
     setEditor(undefined);
@@ -50,12 +52,12 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     setSaving(true);
     try {
       const { error } = await db.from("products").update({ visible }).eq("store_id", shop).in("id", ids);
-      if (error) { notify(userErrorMessage(error, "Não foi possível atualizar a visibilidade. Atualize a lista e tente novamente.")); return; }
+      if (error) { toast("error",userErrorMessage(error, "Não foi possível atualizar a visibilidade. Atualize a lista e tente novamente.")); return; }
       if (bulk) setSelection([]);
       notify(bulk ? "Visibilidade atualizada." : visible ? "Produto visível." : "Produto ocultado.");
       await refresh();
     } catch {
-      notify("Não foi possível sincronizar a lista. Atualize a página para conferir a visibilidade.");
+      toast("error","Não foi possível sincronizar a lista. Atualize a página para conferir a visibilidade.");
     } finally {
       setSaving(false);
     }

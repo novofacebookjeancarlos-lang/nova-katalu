@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
@@ -96,7 +97,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
           </div>
           <label>Motivo<input name="reason" required maxLength={160} /></label>
         </fieldset>
-        {error && <p role="alert" className="vt-error">{error}</p>}
+        <ActionFeedback kind="error" className="vt-error" message={error}/>
         <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
           <button disabled={busy}>{busy ? "Registrando…" : "Registrar movimentação"}</button></footer>
       </form>

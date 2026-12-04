@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useEffect,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {UsersRound,UserRound,Store,ShieldOff,Search} from "lucide-react";
@@ -68,7 +69,7 @@ export function Accounts({db,mode="users"}:{db:SupabaseClient;mode?:Mode}){
     }}>Limpar</button>
    </div>
   </form>
-  {notice&&<p role="status">{notice}</p>}{error&&<div role="alert">{error} <button type="button" className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>}
+  <ActionFeedback kind="info" message={notice}/>{error&&<div role="alert">{error} <button type="button" className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>}
   {loading?<LoadingState label="Consultando contas"/>:data&&<Registry pagination={{page,total:data.total,onPageChange:setPage}} key={term+"|"+filter+"|"+page} pageSize={30} columns={["Usuário","Loja","Conta","Assinatura","Vencimento","Sessões","Ações"]} empty="Nenhum usuário encontrado." rows={data.rows.map(u=>({id:u.id,sortValues:[u.email,u.slug??"",accountLabel(u),accountStatus[u.store_status]??"",u.paid_until??"",u.sessions,""],cells:[<div><strong>{u.name||u.email}</strong><small className="account-meta">{u.email}{u.administrator?" · Administrador":""}</small></div>,u.slug?<a href={detailHref(u.slug)}>{u.slug}</a>:"Sem loja",<span className="control-badge" data-status={u.blocked?"suspended":u.confirmed?"active":"pending"}>{accountLabel(u)}</span>,<div>{accountStatus[u.store_status]??"Pendente"}<small className="account-meta">{u.subscription?subscriptionLabel[u.subscription]??"Não identificada":"Sem assinatura"}{u.monthly_cents!=null?" · "+money(u.monthly_cents):""}</small></div>,due(u.paid_until),u.sessions,<button type="button" className="control-secondary" onClick={()=>select(u)}>Gerenciar</button>]}))}/>}
   {(selected||action==="invite")&&<WorkspaceDrawer title={action?operationsLabel[action]:"Detalhes da conta"} description={selected?.email??"Envie um convite para o novo usuário."} busy={busy} onClose={close}>
    {selected&&<dl className="control-detail-list account-details"><div><dt>Nome</dt><dd>{selected.name||"Não informado"}</dd></div><div><dt>Conta</dt><dd>{accountLabel(selected)}</dd></div><div><dt>Cadastro</dt><dd>{dt(selected.created_at)}</dd></div><div><dt>Último acesso</dt><dd>{dt(selected.last_sign_in_at)}</dd></div><div><dt>Loja</dt><dd>{selected.slug?<a href={detailHref(selected.slug)}>{selected.slug}</a>:"Sem loja vinculada"}</dd></div><div><dt>Vencimento</dt><dd>{due(selected.paid_until)}</dd></div><div><dt>Sessões registradas</dt><dd>{selected.sessions}</dd></div>{selected.block_reason&&<div><dt>Motivo da suspensão</dt><dd>{selected.block_reason}</dd></div>}</dl>}
@@ -81,7 +82,7 @@ export function Accounts({db,mode="users"}:{db:SupabaseClient;mode?:Mode}){
     {action==="suspend"&&<p>Bloqueia o acesso e encerra sessões. O e-mail continuará reservado e os dados serão preservados.</p>}
     {action==="delete"&&<><p>Exclusão definitiva da autenticação. O e-mail ficará livre para um novo cadastro.</p><label>Digite o e-mail para confirmar<input name="confirmation" required autoComplete="off"/></label></>}
     <label>Motivo<textarea name="reason" required minLength={5} maxLength={300} rows={3} placeholder="Motivo administrativo (não inclua senhas)"/></label>
-    {problem&&<p role="alert" className="ctrl-error">{problem}</p>}
+    <ActionFeedback kind="error" className="ctrl-error" message={problem}/>
     <footer><button type="button" className="vt-secondary" disabled={busy} onClick={()=>selected?setAction(undefined):close()}>Voltar</button><button type="submit" disabled={busy} className={action==="delete"||action==="suspend"?"vt-danger":undefined}>{busy?"Executando…":"Confirmar "+operationsLabel[action].toLocaleLowerCase("pt-BR")}</button></footer>
    </form>}
   </WorkspaceDrawer>}

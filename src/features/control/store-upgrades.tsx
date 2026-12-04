@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {formatBillingDate,formatBillingMoney} from "../platform-subscription/plan-account";
@@ -28,7 +29,7 @@ export function StoreUpgrades({db,shop}:{db:SupabaseClient;shop:string}){
  }
  return <section className="kd-panel control-report-summary">
  <h3>Upgrades da loja</h3>
- {message&&<p role={failed?"alert":"status"}>{message}</p>}
+ <ActionFeedback kind={failed?"error":"success"} message={message}/>
  {!items?<button className="control-secondary" onClick={()=>void reload()}>Consultar novamente</button>:<>
  <dl className="control-detail-list">{items.map(item=><div key={item.kind}><dt>{item.name}</dt><dd>{item.allowed?"Acesso liberado":item.status??"Não contratado"} · {formatBillingMoney(item.contractCents??item.monthlyCents)}{item.renewalDue&&" · Vence "+formatBillingDate(item.renewalDue)}{item.pilotExpiresAt&&" · Piloto até "+new Date(item.pilotExpiresAt).toLocaleDateString("pt-BR")}{!item.featureEnabled&&" · Flag desligada"}</dd></div>)}</dl>
  <form onSubmit={e=>{e.preventDefault();void save();}}>

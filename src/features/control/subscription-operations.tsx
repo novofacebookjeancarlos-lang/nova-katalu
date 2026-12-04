@@ -1,3 +1,4 @@
+import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {PlanContractDetail} from "./plan-contract-detail";
 import {minimumForUsage} from "../platform-subscription/personalized-pricing/usage";
 import {useEffect,useState} from "react";
@@ -19,7 +20,7 @@ export function SubscriptionOperations({db,shop,mode}:{db:SupabaseClient;shop:st
  async function save(revoke=false){if(busy)return;setBusy(true);setError(false);setMessage("");try{const result=await db.rpc("control_set_store_courtesy",{shop,until_on:revoke?null:until,reason});if(result.error)throw Error("Prazo inválido, loja suspensa ou sem termos ativos compatíveis.");setMessage(revoke?"Cortesia revogada.":"Cortesia concedida sem alterar a cobrança.");setReason("");setRetry(n=>n+1);}catch(e){setError(true);setMessage(e instanceof Error?e.message:"Operação indisponível.");}finally{setBusy(false);}}
  async function upgrade(){if(busy||!confirmed)return;setBusy(true);setError(false);setMessage("");try{const result=await runAccountOperation(db,{op:"schedule_upgrade",shop,selection:encodeSelection(selection),expectedTotalCents:quote.total,priceVersion:quote.priceTableVersion,confirmed:true,reason:upgradeReason});setMessage(result.message+" Vigência prevista: "+formatBillingDate(result.effectiveOn));setConfirmed(false);setUpgradeReason("");setRetry(n=>n+1);}catch(e){setError(true);setMessage(e instanceof Error?e.message:"Upgrade indisponível.");}finally{setBusy(false);}}
  return <section className="kd-panel control-report-summary">
-  <h3>Plano, limites e acesso de cortesia</h3>{message&&<p role={error?"alert":"status"}>{message}</p>}
+  <h3>Plano, limites e acesso de cortesia</h3><ActionFeedback kind={error?"error":"info"} message={message}/>
   {!data?<button className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Consultar termos</button>:<>
   <PlanContractDetail data={data}/>
   <dl className="control-detail-list"><div><dt>Limite contratado</dt><dd>{data.products??"—"} produtos · {data.photos??"—"} fotos por produto</dd></div><div><dt>Mensalidade contratada</dt><dd>{formatBillingMoney(data.monthly_cents)}</dd></div><div><dt>Vigência financeira</dt><dd>{formatBillingDate(data.paid_until)}</dd></div><div><dt>Cortesia</dt><dd>{data.active?"Ativa até "+formatBillingDate(data.valid_until):"Sem cortesia ativa"}</dd></div></dl>

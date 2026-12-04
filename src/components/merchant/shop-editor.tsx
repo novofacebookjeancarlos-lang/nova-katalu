@@ -1,3 +1,4 @@
+import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { Purchases } from "../../features/purchases/index";
 import { Marketing } from "../../features/marketing/index";
 import { userErrorMessage } from "../../lib/user-errors";
@@ -53,6 +54,9 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const [limits,setLimits]=useState<MerchantLimits>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [status, setStatus] = useState("");
+  const toast=useActionNotification();
+  function showSuccess(message:string){setStatus(message);toast("success",message);}
+  function showError(message:string){setStatus(message);toast("error",message);}
   const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
@@ -72,10 +76,10 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     setStatus("");
     try {
       const { error } = await db.rpc("choose_store_sales_mode", { shop: store.id, mode: next });
-      if (error) setStatus(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
-      else setSalesMode(next);
+      if (error) showError(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
+      else {setSalesMode(next);showSuccess("Modalidade da loja atualizada.");}
     } catch {
-      setStatus("Não foi possível atualizar a modalidade. Tente novamente.");
+      showError("Não foi possível atualizar a modalidade. Tente novamente.");
     } finally {
       setSavingMode(false);
     }
@@ -86,10 +90,10 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     setStatus("");
     try {
       const { error } = await db.from("stores").update({ draft: nextTheme, onboarding_step: next }).eq("id", store.id);
-      if (error) setStatus(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
-      else { setTheme(nextTheme); onSaved(nextTheme, next); setStatus("Configuração salva."); return true; }
+      if (error) showError(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
+      else { setTheme(nextTheme); onSaved(nextTheme, next); showSuccess("Configuração salva."); return true; }
     } catch {
-      setStatus("Não foi possível salvar a etapa. Tente novamente.");
+      showError("Não foi possível salvar a etapa. Tente novamente.");
     } finally {
       setSavingStep(false);
     }
@@ -102,12 +106,12 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     setStatus("");
     try {
       const saved = await db.from("stores").update({ draft: theme, onboarding_step: Math.max(6, step) }).eq("id", store.id);
-      if (saved.error) { setStatus(userErrorMessage(saved.error, "Não foi possível salvar as configurações da loja. Tente novamente.")); return false; }
+      if (saved.error) { showError(userErrorMessage(saved.error, "Não foi possível salvar as configurações da loja. Tente novamente.")); return false; }
       const { error } = await db.rpc("publish_store", { shop: store.id });
-      if (error) { setStatus(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente.")); return false; }
-      onSaved(theme, 7); setStatus("Loja publicada."); return true;
+      if (error) { showError(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente.")); return false; }
+      onSaved(theme, 7); showSuccess("Alterações publicadas com sucesso."); return true;
     } catch {
-      setStatus("Não foi possível publicar a loja. Tente novamente."); return false;
+      showError("Não foi possível publicar a loja. Tente novamente."); return false;
     } finally { publishInFlight.current=false;setSavingStep(false); }
   }
 
@@ -148,7 +152,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "produtos" && dataReady && !loadFailed && limits && <>
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
-        db={db} shop={store.id} products={products} categories={categories} limits={limits} refresh={refresh} notify={setStatus} />
+        db={db} shop={store.id} products={products} categories={categories} limits={limits} refresh={refresh} notify={showSuccess} />
       {step === 6 && !creatingProduct && <div className="onboarding-finish-actions">
         {!products.some(product => product.visible) && <p>Cadastre um produto visível para publicar sua vitrine.</p>}
         <button disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
@@ -157,7 +161,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       </div>}
     </>}
     {panelOpen && section === "categorias" &&
-      <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={setStatus} />}
+      <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={showSuccess} />}
     {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
     {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
     {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}
@@ -166,11 +170,11 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={updateTheme}/>:<ModeNotice/>)}
     {panelOpen && section === "contas-pagar" && <CatalogFinance db={db} shop={store.id}/>}
     {panelOpen && section === "importar" && limits && !loadFailed && <CatalogImport db={db} shop={store.id} limits={limits} refresh={refresh} />}
-    {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={setStatus} />}
+    {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={showSuccess} />}
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
     {panelOpen && (section === "pedidos" || section === "catalogo-pedidos" || section === "loja-pedidos") &&
-      <Orders key={section} db={db} shop={store.id} orders={section==="catalogo-pedidos"?orders.filter(o=>o.channel==="whatsapp"):section==="loja-pedidos"?orders.filter(o=>o.channel==="online"):orders} loading={!dataReady} refresh={refresh} notify={setStatus} />}
+      <Orders key={section} db={db} shop={store.id} orders={section==="catalogo-pedidos"?orders.filter(o=>o.channel==="whatsapp"):section==="loja-pedidos"?orders.filter(o=>o.channel==="online"):orders} loading={!dataReady} refresh={refresh} notify={showSuccess} />}
   </>;
 }
 

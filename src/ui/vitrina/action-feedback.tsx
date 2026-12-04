@@ -58,7 +58,7 @@ export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
 export function ActionFeedback({ message, kind, className }: { message: string; kind: Kind; className?: string }) {
   const notify = useActionNotification();
   useEffect(() => { if (message) notify(kind, message); }, [message, kind, notify]);
-  return message ? <p className={className} data-error={kind === "error"}>{message}</p> : null;
+  return message ? <p className={className} data-error={kind === "error"} role={kind==="error"?"alert":"status"}>{message}</p> : null;
 }
 
 export function postalCodeError(value: string, required = true): string {
