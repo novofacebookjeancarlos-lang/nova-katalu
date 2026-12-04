@@ -17,7 +17,7 @@ export type PurchaseRecord = {
 export type MercadoPagoPayment = {
   id: string | number; external_reference: string | null;
   status: string; transaction_amount: number; collector_id: number | string;
-  currency_id?: string; live_mode?: boolean; date_last_updated?: string; payment_method_id?: string;
+  currency_id?: string; live_mode?: boolean; date_last_updated?: string; payment_method_id?: string; payment_type_id?: string; status_detail?:string; three_ds_info?:{external_resource_url?:string;creq?:string};
 };
 
 export type MpMode = "sandbox" | "production";
@@ -57,7 +57,7 @@ export class MercadoPagoPreparationError extends Error {
   constructor(stage:MercadoPagoPreparationError["stage"]){super("Falha ao preparar Mercado Pago: "+stage);this.stage=stage;}
 }
 
-async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Promise<T> {
+export async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Promise<T> {
   let token:string;try{token=await getMerchantProviderToken(storeId,"mercadopago");}catch{throw new MercadoPagoPreparationError("credentials");}
   let response:Response;
   try{response=await mercadoPagoFetch(path,token,init);}catch{throw new MercadoPagoPreparationError("network");}
@@ -185,14 +185,14 @@ export function transparentPixEnabled() {
 
 type PixProviderPayment = MercadoPagoPayment & Parameters<typeof pendingPixDisplay>[0];
 /** Recover an uncertain creation by read only; never submit another payment. */
-export async function recoverStorefrontPix(order: Pick<PurchaseRecord,"store_id"|"id"|"total_cents">, merchantUserId: string) {
+export async function recoverStorefrontPix(order: Pick<PurchaseRecord,"store_id"|"id"|"total_cents">, merchantUserId: string, method:"pix"|"card"="pix") {
   const query = new URLSearchParams({external_reference:order.id, limit:"2"});
   const result = await mpRequest<{results?: {id?:string|number}[];paging?:{total?:number}}>(order.store_id,"/v1/payments/search?"+query);
   if(result.paging?.total!==1 || result.results?.length!==1) return null;
   const id=String(result.results[0].id??"");
   if(!/^\d{1,24}$/.test(id))return null;
   const payment=await mpRequest<PixProviderPayment>(order.store_id,"/v1/payments/"+id);
-  if(String(payment.id)!==id || payment.payment_method_id!=="pix")return null;
+  if(String(payment.id)!==id || (method==="pix"?payment.payment_method_id!=="pix":!["credit_card","debit_card","prepaid_card"].includes(payment.payment_type_id??"")))return null;
   confirmMerchantPayment(payment,order,merchantUserId,mpMode());
   return payment;
 }
