@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {mpRequest,readMerchantPayment,confirmMerchantPayment,recoverStorefrontPix,
-  recoverStorefrontPreference,type MercadoPagoPayment,type PurchaseRecord}
+  recoverStorefrontPreference,MercadoPagoHttpError,MercadoPagoPreparationError,
+  type MercadoPagoPayment,type PurchaseRecord}
   from "./mercadopago.server";
 import {mapMercadoPagoPaymentStatus} from "./webhook-security.server";
 import {verifyPaymentProof,type AttemptEvidence,type MerchantOrderEvidence,
@@ -29,6 +30,7 @@ async function activeProviderConnection(db:SupabaseClient,merchantId:string,
     .eq("provider_user_id",merchantId).eq("environment",environment).limit(2);
   if(error)issue("retry","connection_read");
   if(!data?.length)issue("waiting_authorization","seller_disconnected");
+  if(data.length!==1)issue("quarantined","ambiguous_merchant_connection");
   return data[0];
 }
 async function accountHistoryValid(db:SupabaseClient,storeId:string,row:InboxRow){
@@ -86,7 +88,23 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"done"|"retry"
   const connection=await activeProviderConnection(db,row.merchant_id,row.environment);
   let payment:MercadoPagoPayment;
   try{payment=await readMerchantPayment(connection.store_id,row.payment_id);}
-  catch{issue("waiting_authorization","provider_read_or_authorization");}
+  catch(error){
+    if(error instanceof MercadoPagoHttpError){
+      if(error.status===401||error.status===403)
+        issue("waiting_authorization","merchant_oauth_revoked");
+      if(error.status===404)
+        issue(row.attempts>=4?"quarantined":"retry","payment_not_found");
+      if(error.status===429||error.status>=500)
+        issue("retry","mercadopago_rate_or_outage");
+      issue("quarantined","mercadopago_payment_http_error");
+    }
+    if(error instanceof MercadoPagoPreparationError){
+      issue(error.stage==="credentials"?"waiting_authorization":"retry",
+        error.stage==="credentials"?"merchant_oauth_expired":"provider_network_or_response");
+    }
+    issue("retry","provider_unknown_error");
+  }
+  if(String(payment.id)!==row.payment_id)issue("quarantined","provider_payment_id_mismatch");
   if(String(payment.collector_id)!==row.merchant_id)issue("quarantined","collector_mismatch");
   const orderId=String(payment.external_reference??"");
   if(!uuid.test(orderId))issue("quarantined","order_reference_invalid");
@@ -133,9 +151,24 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"done"|"retry"
     if(error instanceof CommerceReconcileIssue)throw error;
     issue("retry","payment_evidence_provider");
   }
-  if(!proof.valid)issue("quarantined","proof_"+proof.reason);
+  if(!proof.valid){
+    // Confirmed provider money with a second payment ID is never discarded.
+    // Record for supervised reconciliation without changing inventory or orders.
+    if(["unbound_payment","payment_not_in_order"].includes(proof.reason) &&
+       ["approved","refunded","charged_back"].includes(payment.status)){
+      const {error:unmatchedError}=await db.rpc("storefront_mp_record_unmatched",{
+        p_environment:row.environment,p_merchant_id:row.merchant_id,
+        p_payment_id:row.payment_id,p_store_id:order.store_id,
+        p_order_id:order.id,p_amount:Number(order.total_cents),
+        p_status:payment.status,p_reason:proof.reason,
+      });
+      if(unmatchedError)issue("retry","unmatched_payment_persistence");
+    }
+    issue("quarantined","proof_"+proof.reason);
+  }
   {
     const {data:linked,error:linkError}=await db.rpc("storefront_mp_bind_payment",{
+      p_job:row.id,p_lease:row.lease_token,
       p_store_id:order.store_id,p_order_id:order.id,
       p_payment_id:proof.paymentId,p_mode:attempt.payment_mode,
     });
@@ -150,12 +183,16 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"done"|"retry"
     proof.paymentId,payment.status,payment.date_last_updated??"",String(payment.transaction_amount)
   ].join("|")).digest("hex");
   const {data:applied,error:applyError}=await db.rpc("storefront_mp_apply_verified",{
+    p_job:row.id,p_lease:row.lease_token,
     p_environment:row.environment,p_merchant_id:row.merchant_id,p_payment_id:proof.paymentId,
     p_store_id:order.store_id,p_order_id:order.id,p_amount:amount,
+    p_provider_updated_at:payment.date_last_updated??null,
     p_outcome:outcome,p_event_key:eventKey,
   });
   if(applyError||typeof applied!=="string")issue("retry","economic_effect_retry");
-  // Keep pending payments in the retry queue until the provider reports terminal state.
+  if(applied==="lease_lost")issue("retry","lease_lost");
+  // Atomic SQL apply closes the lease on durable financial states.
+  // Pending observations remain queued for another provider GET.
   return outcome==="pending"?"retry":"done";
 }
 export async function reconcileMerchantPaymentNotifications(
