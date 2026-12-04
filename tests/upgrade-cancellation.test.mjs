@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cancelVerifiedProvider} from "../src/features/platform-subscription/upgrade-cancellation.server.ts";
+import {cancelVerifiedProvider} from "../src/features/platform-subscription/upgrade-cancellation-provider.ts";
 import {upgradeReference} from "../src/features/platform-subscription/upgrade-provider.server.ts";
 const contract={id:"10000000-0000-4000-8000-000000000001",store_id:"20000000-0000-4000-8000-000000000001",customer_ref:"cus_fixture",provider_id:"sub_fixture",monthly_cents:499};
 const remote={id:contract.provider_id,customer:contract.customer_ref,externalReference:upgradeReference(contract.id),value:4.99};
