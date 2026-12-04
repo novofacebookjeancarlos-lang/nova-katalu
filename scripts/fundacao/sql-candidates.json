@@ -4,96 +4,158 @@
     "owner": "eva",
     "path": "docs/fundacao/eva/proposed-control-session-media.sql",
     "blob": "7e282fb1795be542571d9fdc7a313686ee208c13",
-    "requires": []
+    "requires": [],
+    "sourceSha": "9376a2d8e59276844f4fc027e3e9952fd1ad7f04"
   },
   {
     "id": 2,
     "owner": "roberto",
     "path": "docs/fundacao/roberto/billing-durable.proposed.sql",
-    "blob": "021b36c8380421337ccea64c81222bb333305a10",
+    "blob": "3dc3d1dd4d6b419c42911e0f3570f9d28ade0d41",
     "requires": [
       1
-    ]
+    ],
+    "sourceSha": "66d8075e405dfdd4027d36c62502cfcac8db2be3"
   },
   {
     "id": 3,
     "owner": "roberto",
-    "path": "docs/fundacao/roberto/billing-reconciliation.proposed.sql",
-    "blob": "f1b172e8612008679b42f246e33a946e31b26ab3",
+    "path": "docs/fundacao/roberto/billing-ai-adjustments.proposed.sql",
+    "blob": "e85c0ac484cf1110fc90eff68c36d69c5c80f3c7",
     "requires": [
       2
-    ]
+    ],
+    "sourceSha": "66d8075e405dfdd4027d36c62502cfcac8db2be3"
   },
   {
     "id": 4,
     "owner": "roberto",
-    "path": "docs/fundacao/roberto/billing-control.proposed.sql",
-    "blob": "c323cb601288bee76f53b0e71ab7f6b99ed047a5",
+    "path": "docs/fundacao/roberto/billing-reconciliation.proposed.sql",
+    "blob": "1e2c7d3b32506cb85f387898000c7202bbe313bc",
     "requires": [
-      3
-    ]
+      2
+    ],
+    "sourceSha": "66d8075e405dfdd4027d36c62502cfcac8db2be3"
   },
   {
     "id": 5,
+    "owner": "roberto",
+    "path": "docs/fundacao/roberto/billing-control.proposed.sql",
+    "blob": "337698044e515ecdd2566fb85e30766fd19f897f",
+    "requires": [
+      2,
+      4
+    ],
+    "sourceSha": "66d8075e405dfdd4027d36c62502cfcac8db2be3"
+  },
+  {
+    "id": 6,
+    "owner": "roberto",
+    "path": "docs/fundacao/roberto/billing-cancellation.proposed.sql",
+    "blob": "d9a101e19df841083d55d5df8e982b57e6c1b632",
+    "requires": [
+      2,
+      4
+    ],
+    "sourceSha": "66d8075e405dfdd4027d36c62502cfcac8db2be3"
+  },
+  {
+    "id": 7,
     "owner": "adao",
     "path": "docs/fundacao/adao/07-commercial-core.pg17.candidate.sql",
     "blob": "fbb8b2ac93b5b28e1fb13bf009f1ceadd75b15c3",
     "requires": [
-      4
-    ]
+      2
+    ],
+    "sourceSha": "9462c2b7e3f550588fc497ef53afb02b009727ba"
   },
   {
-    "id": 6,
+    "id": 8,
     "owner": "adao",
     "path": "docs/fundacao/adao/09-subscriptions-index-replacement.candidate.sql",
     "blob": "da1dc0909f349a1b4711a26d38bea8f1306c1c14",
     "requires": [
-      5
-    ]
-  },
-  {
-    "id": 7,
-    "owner": "felipe",
-    "path": "docs/fundacao/felipe/2026-12-04_orders_returns_channels.proposed.sql",
-    "blob": "febb8a86446454e8dfb53b5a057728059bde3326",
-    "requires": [
-      6
-    ]
-  },
-  {
-    "id": 8,
-    "owner": "felipe",
-    "path": "docs/fundacao/felipe/2026-12-04_stock_authority.proposed.sql",
-    "blob": "1b0e2debc590e97a907ded60e8f69f6a4f3f3f74",
-    "requires": [
       7
-    ]
+    ],
+    "sourceSha": "9462c2b7e3f550588fc497ef53afb02b009727ba"
   },
   {
     "id": 9,
-    "owner": "felipe",
-    "path": "docs/fundacao/felipe/2026-12-04_payment_webhook_closed_checkout.proposed.sql",
-    "blob": "84f57ab4765334625d996dc8668517304b5f7572",
+    "owner": "adao",
+    "path": "docs/fundacao/adao/11-commercial-finalization.candidate.sql",
+    "blob": "f9c8cb6db471bf9a2e1d06e5266a50afd11eed8c",
     "requires": [
+      2,
+      7,
       8
-    ]
+    ],
+    "sourceSha": "9462c2b7e3f550588fc497ef53afb02b009727ba"
   },
   {
     "id": 10,
     "owner": "felipe",
-    "path": "docs/fundacao/felipe/2026-12-04_mp_inbox_and_binding.proposed.sql",
-    "blob": "07f4023075947e496dfe03b0d8ade06f7178e859",
+    "path": "docs/fundacao/felipe/2026-12-04_orders_returns_channels.proposed.sql",
+    "blob": "febb8a86446454e8dfb53b5a057728059bde3326",
     "requires": [
-      9
-    ]
+      1
+    ],
+    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
   },
   {
     "id": 11,
     "owner": "felipe",
-    "path": "docs/fundacao/felipe/2026-12-04_atomic_shipping_settings.proposed.sql",
-    "blob": "62cd475f22392924e4139d17374f88918070bb92",
+    "path": "docs/fundacao/felipe/2026-12-04_stock_authority.proposed.sql",
+    "blob": "8cad4c2a3313197f505bbabc0a1bf5891c2f056e",
     "requires": [
       10
-    ]
+    ],
+    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+  },
+  {
+    "id": 12,
+    "owner": "felipe",
+    "path": "docs/fundacao/felipe/2026-12-04_payment_webhook_closed_checkout.proposed.sql",
+    "blob": "84f57ab4765334625d996dc8668517304b5f7572",
+    "requires": [
+      11
+    ],
+    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+  },
+  {
+    "id": 13,
+    "owner": "felipe",
+    "path": "docs/fundacao/felipe/2026-12-04_mp_inbox_and_binding.proposed.sql",
+    "blob": "07f4023075947e496dfe03b0d8ade06f7178e859",
+    "requires": [
+      12
+    ],
+    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+  },
+  {
+    "id": 14,
+    "owner": "felipe",
+    "path": "docs/fundacao/felipe/2026-12-04_atomic_shipping_settings.proposed.sql",
+    "blob": "2f3218a526e8c9d7b0c91f73537ac9afc8b0538d",
+    "requires": [
+      13
+    ],
+    "sourceSha": "ee0df23e8ea398c27e3ff1f252ebeb1ddadd42d6"
+  },
+  {
+    "id": 15,
+    "owner": "roberto",
+    "path": "docs/fundacao/roberto/billing-commercial-integration.proposed.sql",
+    "blob": "f0aef14a05fb8a5da6e7d06494fc3ad9d413d718",
+    "requires": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "sourceSha": "66d8075e405dfdd4027d36c62502cfcac8db2be3"
   }
 ]
