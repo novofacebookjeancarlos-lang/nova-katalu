@@ -72,7 +72,19 @@ jobs:
         run: pipx install semgrep==1.188.0
       - name: Semgrep integrated
         if: always() && steps.semgrep.outcome == 'success'
+        env:
+          EVA_SEMGREP_EVIDENCE_DIR: eva-semgrep
         run: bash scripts/fundacao/semgrep.sh .
+      - name: Semgrep classification and evidence
+        if: always() && steps.semgrep.outcome == 'success'
+        run: node scripts/fundacao/semgrep-review.mjs eva-semgrep
+      - name: Upload Semgrep review
+        if: always() && steps.semgrep.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-semgrep-${{ github.sha }}
+          path: eva-semgrep/
+          if-no-files-found: error
       - name: Diagnose parser without weakening original scanner
         if: always() && steps.semgrep.outcome == 'success'
         run: bash scripts/fundacao/semgrep-parser-probe.sh
