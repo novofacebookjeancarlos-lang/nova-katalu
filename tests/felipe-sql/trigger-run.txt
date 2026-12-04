@@ -5,3 +5,5 @@ Rerun after PL/pgSQL delimiter correction; six candidates with synthetic Postgre
 Regression: after sale, submit stale stock=10 through save_catalog_product and verify balance stays 8, PostgreSQL 17 disposable fixture.
 
 Rerun with sale(-2) + manual restock(+3): stale editor sends +2 and must not change physical balance.
+
+PG17 rerun: metadata-only edit must not invoke Adão commit; all stock operations lock store before SKU; AI cancel cannot fake a return.
