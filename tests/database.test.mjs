@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { historicalMigrationFiles } from "./fixtures/historical-migrations.mjs";
 import { PGlite } from "@electric-sql/pglite";
 
 test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local", async () => {
@@ -25,7 +26,7 @@ test("isolamento, catálogo, pedido e estados da mensalidade em Postgres local",
     grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
     grant execute on function auth.jwt() to authenticated;
     insert into auth.users(id,email) values ('${owner}','owner@example.invalid'),('${other}','other@example.invalid');`);
-  for (const file of (await readdir("supabase/migrations")).sort()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+  for (const file of await historicalMigrationFiles()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   await db.exec("set role anon");
   assert.equal((await db.query("select katalu_release_marker() as marker")).rows[0].marker,
     "paid-20261202120007");

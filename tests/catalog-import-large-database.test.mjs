@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { historicalMigrationFiles } from "./fixtures/historical-migrations.mjs";
 import { PGlite } from "@electric-sql/pglite";
 
 test("importa 41 fotos e 44 variações, preserva isolamento e idempotência", async () => {
@@ -19,7 +20,7 @@ test("importa 41 fotos e 44 variações, preserva isolamento e idempotência", a
  grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
  grant execute on function auth.jwt() to authenticated;
  insert into auth.users(id,email) values ('${owner}','owner@example.invalid'),('${other}','other@example.invalid');`);
- for(const file of (await readdir("supabase/migrations")).sort()) await db.exec(await readFile("supabase/migrations/"+file,"utf8"));
+ for(const file of await historicalMigrationFiles()) await db.exec(await readFile("supabase/migrations/"+file,"utf8"));
  await db.exec(`insert into stores(id,owner_id,slug) values ('${shop}','${owner}','teste-a'),('${second}','${other}','teste-b');
  set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false);`);
  const photos=Array.from({length:41},(_,i)=>"https://example.invalid/api/media?key=vitrina-media%2F"+shop+"%2Fproduct%2F"+String(i).padStart(8,"0")+"-0000-4000-8000-000000000000.webp");

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { historicalMigrationFiles } from "../fixtures/historical-migrations.mjs";
 import { PGlite } from "@electric-sql/pglite";
 
 test("EVA: isolamento negativo de dois tenants e acesso Control em PGlite", async () => {
@@ -25,7 +26,7 @@ test("EVA: isolamento negativo de dois tenants e acesso Control em PGlite", asyn
     grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
     grant execute on function auth.jwt() to authenticated;
     insert into auth.users(id,email) values ('${owner}','owner@example.invalid'),('${other}','other@example.invalid');`);
-  for (const file of (await readdir("supabase/migrations")).sort()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+  for (const file of await historicalMigrationFiles()) await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   try {
     const viewer = '10000000-0000-4000-8000-000000000003';
     const admin = '10000000-0000-4000-8000-000000000004';
