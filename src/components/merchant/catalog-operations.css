@@ -132,3 +132,39 @@
   .vt-pagination { justify-content: center; }
   .vt-pagination small { width: 100%; margin: 0; text-align: center; }
 }
+
+
+/* A purpose-built mobile inventory view: don't shrink wide warehouse tables. */
+.vt-stock-mobile-list{display:none;list-style:none}
+@media(max-width:610px){
+  .vt-stock .vt-stock-desktop-table{display:none}
+  .vt-stock .vt-stock-mobile-list{display:grid;gap:10px;padding:12px;margin:0}
+  .vt-stock-mobile-card{
+    min-width:0;display:grid;gap:12px;padding:14px;
+    border:1px solid var(--vt-line,#e6ebf2);border-radius:12px;
+    background:var(--vt-surface,#fff);
+    box-shadow:0 2px 9px rgba(20,36,65,.035);
+  }
+  .vt-stock-mobile-card .product-thumbnail-label{
+    display:flex;gap:11px;align-items:center;min-width:0;overflow-wrap:anywhere
+  }
+  .vt-stock-mobile-card .product-thumbnail{flex:none}
+  .vt-stock-mobile-card .product-thumbnail-text{
+    min-width:0;font-size:14px;font-weight:650;line-height:1.4;color:var(--vt-ink,#1f2937);
+  }
+  .vt-stock-mobile-meta{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding-top:11px;border-top:1px solid var(--vt-line,#e6ebf2)
+  }
+  .vt-stock-mobile-meta>div{display:grid;gap:2px}
+  .vt-stock-mobile-meta>div span{font-size:12px;color:var(--vt-muted,#637187)}
+  .vt-stock-mobile-meta>div strong{font-size:18px;font-variant-numeric:tabular-nums}
+  .vt-stock-mobile-meta .vt-stage{font-size:12px}
+  .vt-stock-history-card{gap:11px}
+  .vt-stock-history-card time{font-size:12px;color:var(--vt-muted,#637187)}
+  .vt-stock-history-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--vt-line,#e6ebf2);padding-top:11px}
+  .vt-stock-history-facts span{display:grid;gap:3px;font-size:12px;color:var(--vt-muted,#637187)}
+  .vt-stock-history-facts strong{color:var(--vt-ink,#1f2937);font-size:15px;font-variant-numeric:tabular-nums}
+  .vt-stock-history-facts strong[data-positive=true]{color:var(--vt-success,#167849)}
+  .vt-stock-history-card .vt-stock-history-reason{margin:0;padding:0;font-size:12px;line-height:1.5;color:var(--vt-muted,#637187)}
+}
