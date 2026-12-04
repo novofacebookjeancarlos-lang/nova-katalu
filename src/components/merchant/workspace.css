@@ -262,7 +262,7 @@
   .overview-orders .overview-order-labels { display: none; }
   .merchant-recent .overview-orders li { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .product-table-panel .merchant-table :is(tbody, tr) { display: block; }
-  .product-table-panel .merchant-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .product-table-panel .merchant-table thead, 
   .product-table-panel .merchant-table tr { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding: .7rem 1rem; border-top: 1px solid var(--line); }
   .product-table-panel .merchant-table :is(th,td) { border: 0; padding: 0; }
   .product-table-panel .merchant-table th, .product-row-actions { width: 100%; }
