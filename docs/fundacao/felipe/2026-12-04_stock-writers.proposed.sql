@@ -263,9 +263,5 @@ BEGIN
      uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,boolean)
      FROM PUBLIC,anon,authenticated,service_role;
  END IF;
- IF to_regprocedure('public.commercial_save_catalog_product_cost(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)') IS NOT NULL THEN
-   REVOKE ALL ON FUNCTION public.commercial_save_catalog_product_cost(
-     uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)
-     FROM PUBLIC,anon,authenticated,service_role;
- END IF;
+
 END $guard$;
