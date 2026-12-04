@@ -62,6 +62,29 @@ REVOKE ALL ON FUNCTION public.save_store_shipping_settings(uuid,text,boolean)
 GRANT EXECUTE ON FUNCTION public.save_store_shipping_settings(uuid,text,boolean)
  TO authenticated;
 
+-- Optimistic CAS for shipping settings across merchant tabs; the pre-existing
+-- 3-argument function remains temporarily for compatibility with old clients.
+CREATE OR REPLACE FUNCTION public.save_store_shipping_settings_cas(
+ shop uuid,origin_postal_code text,allow_pickup boolean,
+ p_expected_origin text,p_expected_pickup boolean
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
+DECLARE st public.stores%rowtype;current_origin text;current_pickup boolean;
+BEGIN
+ SELECT * INTO st FROM public.stores WHERE id=shop FOR UPDATE;
+ IF NOT FOUND OR st.suspended_at IS NOT NULL THEN
+   RAISE EXCEPTION 'Loja indisponível'; END IF;
+ current_origin:=coalesce(st.draft->'settings'->>'originPostalCode','');
+ current_pickup:=coalesce((st.draft->'settings'->>'allowPickup')::boolean,false);
+ IF current_origin IS DISTINCT FROM coalesce(p_expected_origin,'') OR
+   current_pickup IS DISTINCT FROM coalesce(p_expected_pickup,false) THEN
+   RAISE EXCEPTION 'STORE_CONCURRENT_EDIT'; END IF;
+ RETURN public.save_store_shipping_settings(shop,origin_postal_code,allow_pickup);
+END $function$;
+REVOKE ALL ON FUNCTION public.save_store_shipping_settings_cas(uuid,text,boolean,text,boolean)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.save_store_shipping_settings_cas(uuid,text,boolean,text,boolean)
+ TO authenticated;
+
 -- Merchant theme keys use compare-and-swap against the last actually saved
 -- values. Unrelated shipping updates are merged, not overwritten by stale editors.
 CREATE OR REPLACE FUNCTION public.save_store_theme_patch(
