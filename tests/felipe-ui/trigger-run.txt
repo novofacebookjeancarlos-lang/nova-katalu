@@ -1,1 +1,1 @@
-M08 visual tablet breakpoint: actual integrated sidebar at 768px must show compact, readable cards; keep approved focus and design at 390, 1440, 1920.
+M09 final four-resolution screenshot regression after deleting unreferenced CSS Modules and consolidating workspace mobile table header CSS; preserve approved production UI.
