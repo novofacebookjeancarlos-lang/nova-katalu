@@ -24,7 +24,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
-      - name: Capture actual application with synthetic fixtures
+      - name: Capture rendered application with synthetic fixtures and reinjected axe
         run: |
           version="$(node -p 'require("./node_modules/playwright/package.json").version')"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
