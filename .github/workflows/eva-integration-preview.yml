@@ -181,3 +181,5 @@ jobs:
 # M09: enforce exact effective privileges of the individually reviewed billing boundaries.
 
 # M09: test actual revision-CAS fixture and current onboarding plan selection.
+
+# M09: private media requires the existing live owner-session authority.

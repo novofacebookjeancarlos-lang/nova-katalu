@@ -34,12 +34,10 @@ export function catalogReferencesMedia(catalog:unknown,reference:MediaReference)
  const row=catalog as {id?:unknown;theme?:unknown;products?:unknown};
  return row.id===reference.shop&&(containsMedia(row.theme,reference.key)||containsMedia(row.products,reference.key));
 }
-export async function canReadMedia(reference:MediaReference,anonymous:SupabaseClient|null,owner:SupabaseClient|null,token:string|undefined,lookupStore:(id:string)=>Promise<{slug:string;suspended_at:string|null;published?:unknown}|null>,publishedReference?:(reference:MediaReference,store:{slug:string;suspended_at:string|null;published?:unknown})=>Promise<boolean|null>):Promise<boolean>{
- // Private previews require a verified bearer and ownership, not merely a guessed key.
- if(owner&&token){
-  const {data:{user},error}=await owner.auth.getUser(token);
-  if(!error&&user){const check=await owner.rpc("owns_store",{store:reference.shop});if(!check.error&&check.data===true){const store=await lookupStore(reference.shop);if(store&&store.suspended_at===null)return true;}}
- }
+type MediaStoreState={slug:string;suspended_at:string|null;published?:unknown};
+export async function canReadMedia(reference:MediaReference,anonymous:SupabaseClient|null,verifyOwner:(()=>Promise<boolean>)|null,lookupStore:(id:string)=>Promise<MediaStoreState|null>,publishedReference?:(reference:MediaReference,store:MediaStoreState)=>Promise<boolean|null>):Promise<boolean>{
+ // The server adapter must verify the bearer AND current session against the existing owner-session RPC.
+ if(verifyOwner&&await verifyOwner())return true;
  if(!anonymous)return false;
  const store=await lookupStore(reference.shop);
  if(!store||store.suspended_at!==null)return false;

@@ -5,6 +5,18 @@ import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/
 
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
 import { parseMediaReference, canReadMedia, containsMedia } from "../security-foundation/media-read-policy";
+import { verifiedTokenSessionId } from "../storefront-checkout/session-identity.server";
+
+async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
+ const db=adminDb();
+ const {data,error}=await db.auth.getUser(token);
+ if(error||!data.user)return false;
+ const sessionId=verifiedTokenSessionId(token,data.user.id);
+ if(!sessionId)return false;
+ const checked=await db.rpc("storefront_verify_owner_session",{p_store:shop,p_user:data.user.id,p_session:sessionId});
+ return !checked.error&&checked.data===true;
+}
+
 
 
 // For exact public references use narrow queries; canonical public_catalog is
@@ -35,7 +47,7 @@ export async function getMedia(request:Request):Promise<Response> {
       if(!reference)return fail(404,"Imagem não encontrada.");
       const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
       try {
-        const allowed=await canReadMedia(reference,publicDb(),token?publicDb(token):null,token,async id=>{
+        const allowed=await canReadMedia(reference,publicDb(),token?()=>verifyMediaOwner(token,reference.shop):null,async id=>{
           const {data,error}=await adminDb().from("stores").select("slug,suspended_at,published").eq("id",id).maybeSingle();
           return error||!data?null:data;
         },(ref,store)=>publishedReference(request,ref,store));
@@ -72,10 +84,9 @@ export async function postMedia(request:Request):Promise<Response> {
       return fail(400, "Use JPG, PNG, WebP ou AVIF de até 5 MB.");
     }
 
-    const { data: { user } } = await db.auth.getUser(token);
-    if (!user) return fail(401, "Entre para enviar imagens.");
-    const { data: owns } = await db.rpc("owns_store", { store: shop });
-    if (!owns) return fail(403, "Loja indisponível.");
+    try {
+      if(!await verifyMediaOwner(token,shop))return fail(403,"Loja indisponível ou sessão encerrada.");
+    }catch{return fail(503,"Não foi possível confirmar sua sessão.");}
 
     const object = mediaStore();
     if (!object) return fail(503, "Armazenamento de imagens indisponível.");

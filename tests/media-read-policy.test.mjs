@@ -13,24 +13,27 @@ test("only exact published references of the same tenant permit anonymous reads"
  assert.equal(catalogReferencesMedia(catalog,ref),true);
  assert.equal(catalogReferencesMedia({...catalog,id:other},ref),false);
  assert.equal(catalogReferencesMedia({id:shop,products:[{photos:[url+"x"]}]},ref),false);
- assert.equal(await canReadMedia(ref,anon(catalog),null,undefined,lookup),true);
- assert.equal(await canReadMedia(ref,anon(null),null,undefined,lookup),false);
- assert.equal(await canReadMedia(ref,anon(catalog),null,undefined,async()=>({slug:"test",suspended_at:"now"})),false);
- assert.equal(await canReadMedia(ref,anon(catalog,new Error("denied")),null,undefined,lookup),false);
+ assert.equal(await canReadMedia(ref,anon(catalog),null,lookup),true);
+ assert.equal(await canReadMedia(ref,anon(null),null,lookup),false);
+ assert.equal(await canReadMedia(ref,anon(catalog),null,async()=>({slug:"test",suspended_at:"now"})),false);
+ assert.equal(await canReadMedia(ref,anon(catalog,new Error("denied")),null,lookup),false);
 });
 test("unpublished references require verified same-tenant ownership",async()=>{
- const owner=allowed=>({auth:{getUser:async()=>({data:{user:{id:"owner"}},error:null})},rpc:async()=>({data:allowed,error:null})});
- assert.equal(await canReadMedia(ref,anon(null),owner(true),"fixture",lookup),true);
- assert.equal(await canReadMedia(ref,anon(null),owner(false),"fixture",lookup),false);
- assert.equal(await canReadMedia(ref,anon(null),owner(true),"fixture",async()=>null),false);
+ const owner=allowed=>async()=>allowed;
+ assert.equal(await canReadMedia(ref,anon(null),owner(true),lookup),true);
+ assert.equal(await canReadMedia(ref,anon(null),owner(false),lookup),false);
+ // A still-valid bearer whose session no longer exists must not authorize private media.
+ assert.equal(await canReadMedia(ref,anon(null),async()=>false,async()=>null),false);
+ // Published objects remain available anonymously even after logout.
+ assert.equal(await canReadMedia(ref,anon(catalog),owner(false),lookup),true);
 });
 
 test("exact published reference fast path avoids loading entire catalog; explicit denial never falls back",async()=>{
  let calls=0;const db={rpc:async()=>{calls++;return {data:catalog,error:null};}};
- assert.equal(await canReadMedia(ref,db,null,undefined,lookup,async()=>true),true);
- assert.equal(await canReadMedia(ref,db,null,undefined,lookup,async()=>false),false);
+ assert.equal(await canReadMedia(ref,db,null,lookup,async()=>true),true);
+ assert.equal(await canReadMedia(ref,db,null,lookup,async()=>false),false);
  assert.equal(calls,0);
- assert.equal(await canReadMedia(ref,db,null,undefined,lookup,async()=>null),true);
+ assert.equal(await canReadMedia(ref,db,null,lookup,async()=>null),true);
  assert.equal(calls,1);
 });
 
