@@ -86,12 +86,15 @@ BEGIN
  IF NOT FOUND OR st.owner_id IS DISTINCT FROM actor OR st.suspended_at IS NOT NULL
  THEN RAISE EXCEPTION 'STORE_OWNER_DENIED'; END IF;
  IF jsonb_typeof(p_expected)<>'object' OR jsonb_typeof(p_patch)<>'object'
-    OR p_onboarding NOT BETWEEN 1 AND 7 OR jsonb_object_length(p_patch)>80
+    OR p_onboarding NOT BETWEEN 1 AND 7 OR (SELECT count(*) FROM jsonb_each(p_patch))>80
  THEN RAISE EXCEPTION 'STORE_PATCH_INVALID'; END IF;
  current_draft:=coalesce(st.draft,'{}'::jsonb);
  FOR k,v IN SELECT key,value FROM jsonb_each(p_patch) LOOP
    IF k='settings' THEN
      IF jsonb_typeof(v)<>'object' THEN RAISE EXCEPTION 'STORE_PATCH_INVALID'; END IF;
+     IF jsonb_typeof(current_draft->'settings') IS DISTINCT FROM 'object' THEN
+       current_draft:=jsonb_set(current_draft,'{settings}','{}'::jsonb,true);
+     END IF;
      FOR setting_key,setting_value IN SELECT key,value FROM jsonb_each(v) LOOP
        IF setting_key IN ('originPostalCode','allowPickup') THEN
          RAISE EXCEPTION 'STORE_SETTINGS_USE_SHIPPING_RPC';
