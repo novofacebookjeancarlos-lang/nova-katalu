@@ -88,3 +88,5 @@ jobs:
 # Wait for the final PG17 listener before testing; same frozen candidate manifest.
 
 # Coordinator-approved Felipe 5c3e3fd; other two frozen deliveries unchanged.
+
+# Coordinated corrections: session-bound Control, backup MFA, finance UX, architecture evidence.
