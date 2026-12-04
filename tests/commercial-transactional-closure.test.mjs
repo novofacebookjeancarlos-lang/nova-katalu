@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {createRobertoFinancePort} from '../src/features/commercial-core/roberto-compat.server.ts';
 import {recoverCommercialOperation} from '../src/features/commercial-core/use-cases.ts';
 const sql=readFileSync(new URL('../docs/fundacao/adao/11-commercial-finalization.candidate.sql',import.meta.url),'utf8');
+const shop='20000000-0000-4000-8000-000000000001';
+const actor='10000000-0000-4000-8000-000000000001';
 const operation='b0000000-0000-4000-8000-000000000099';
 test('source job is explicit, required, unique and linked to Roberto financial observation',()=>{
  assert.match(sql,/ADD COLUMN source_job_id bigint NOT NULL/);
