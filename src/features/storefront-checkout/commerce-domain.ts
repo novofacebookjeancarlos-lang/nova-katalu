@@ -2,7 +2,14 @@
  * Commerce-only domain contracts; NO marketplace API and NO second inventory store.
  * variants.stock is the current authoritative on-hand quantity.
  */
-export type SalesChannelCode="kataluu"|"tiktok_shop"|"mercado_livre"|"shopee";
+/** Extensible code, validated against the DB registry at persistence boundary. */
+export type SalesChannelCode="kataluu"|"whatsapp"|(string&{});
+export function databaseChannelCode(channel:SalesChannelCode):string {
+  if(channel==="kataluu"||channel==="online")return "online";
+  if(typeof channel!=="string"||!(/^[a-z][a-z0-9_]{1,47}$/.test(channel)))
+    throw new Error("Canal inválido.");
+  return channel;
+}
 export type FinancialState="pending"|"paid"|"partially_refunded"|"refunded"|"disputed"|"failed";
 export type FulfillmentState="pending"|"ready"|"blocked"|"shipped"|"delivered"|"returned";
 export type StockMovementCause="sale"|"release"|"return_received"|"purchase"|"adjustment";
@@ -40,7 +47,7 @@ export function channelOrderKey(identity:ChannelOrderIdentity):string {
   for (const value of [identity.storeId,identity.channel,identity.externalAccountId,identity.externalOrderId]) {
     if(!value||value.length>200)throw new Error("Identidade externa inválida.");
   }
-  return [identity.storeId,identity.channel,identity.externalAccountId,identity.externalOrderId]
+  return [identity.storeId,databaseChannelCode(identity.channel),identity.externalAccountId,identity.externalOrderId]
     .map(encodeURIComponent).join(":");
 }
 /** Aggregation is required even if the current browser rejects duplicate variations. */
@@ -75,4 +82,12 @@ export function requiresOperationalReview(
   paymentReceived:boolean,available:boolean,fulfillment:FulfillmentState,
 ):boolean {
   return paymentReceived&&(!available||fulfillment==="blocked");
+}
+
+/** Provider adapter contract; no real marketplace API introduced by this foundation. */
+export interface ChannelOrderImporter {
+  readonly code:SalesChannelCode;
+  observe(accountId:string,cursor:string|null):Promise<{orders:ReadonlyArray<ChannelOrder>;nextCursor:string|null}>;
+  resolveVariant(storeId:string,externalListingId:string,sku:string):Promise<string|null>;
+  acknowledge(order:ChannelOrderIdentity,eventId:string):Promise<void>;
 }
