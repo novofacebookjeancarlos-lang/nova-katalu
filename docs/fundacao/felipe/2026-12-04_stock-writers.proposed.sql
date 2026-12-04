@@ -221,11 +221,16 @@ begin
          (previous->>'confirmed_at')::timestamptz is distinct from order_row.confirmed_at or
          (previous->>'total_cents')::bigint is distinct from order_row.total_cents then raise exception 'AI_STALE'; end if;
       if action_name='confirm_order' and order_row.confirmed_at is not null then raise exception 'AI_STALE'; end if;
-      if action_name='confirm_order' or order_row.confirmed_at is not null then
+      -- Confirmed/fulfilled merchandise is not a physical return. Cancellation may
+      -- only stop an unconfirmed order; restock requires inspected RMA approval.
+      if action_name='cancel_order' and order_row.confirmed_at is not null then
+        raise exception 'AI_PHYSICAL_RETURN_REQUIRES_INSPECTION';
+      end if;
+      if action_name='confirm_order' then
         if exists(select 1 from jsonb_to_recordset(order_row.items) as line(variant uuid,quantity integer)
           where line.variant is null or line.quantity is null or line.quantity<=0) then raise exception 'AI_INPUT'; end if;
         effect_result:=public.commerce_apply_stock_operation(shop,'whatsapp','ai:order:'||req::text,
-          case when action_name='confirm_order' then 'sale' else 'receive' end,
+          'sale',
           (select jsonb_agg(jsonb_build_object('variant_id',line.variant,'quantity',line.quantity))
              from jsonb_to_recordset(order_row.items) as line(variant uuid,quantity integer)),target);
         if effect_result<>'applied' then raise exception 'AI_TARGET'; end if;
