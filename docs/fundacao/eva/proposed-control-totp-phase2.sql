@@ -10,7 +10,10 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
           ELSE false END
  AND EXISTS (
    SELECT 1 FROM auth.sessions s JOIN auth.mfa_factors f ON f.id=s.factor_id AND f.user_id=s.user_id
+   JOIN auth.users u ON u.id=s.user_id
    WHERE s.id::text=(SELECT auth.jwt()->>'session_id') AND s.user_id=(SELECT auth.uid())
+     AND u.deleted_at IS NULL AND NOT coalesce(u.is_anonymous,false)
+     AND u.email_confirmed_at IS NOT NULL AND (u.banned_until IS NULL OR u.banned_until<=statement_timestamp())
      AND s.aal::text='aal2' AND (s.not_after IS NULL OR s.not_after>statement_timestamp())
      AND f.factor_type::text='totp' AND f.status::text='verified'
  )
