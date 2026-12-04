@@ -77,3 +77,23 @@ export async function reserveCommercialUsage(context:TrustedCommercialContext,de
     requestedQuantity:input.requestedQuantity,limit:decision.limit};
   return port.reserveAtomic(reservation);
 }
+
+/** Server-side quote issuance; SQL loads current version and independently
+ * rechecks ownership, feature switches and money. No amount accepted from client.
+ */
+export async function issueCommercialQuote(context:TrustedCommercialContext,input:{offerId:string;quantity:number;expiresOn:string},
+ write:CommercialWritePort){
+ assertTrustedContext(context);assertUuid(input.offerId);
+ if(!write.createQuoteAtomic)throw Error('COMMERCIAL_QUOTE_PERSISTENCE_UNAVAILABLE');
+ return write.createQuoteAtomic(context,input.offerId,input.quantity,input.expiresOn);
+}
+/** A status refresh never issues a new Asaas payment and never alters contracts. */
+export async function recoverCommercialOperation(context:TrustedCommercialContext,operationId:string,
+ write:CommercialWritePort,finance:CommercialFinancePort){
+ assertTrustedContext(context);assertUuid(operationId);
+ const operation=await write.findAcceptedByIdempotency(context,operationId);
+ if(!operation)return null;
+ if(operation.storeId!==context.storeId||operation.actorId!==context.actorId||
+  !sameProvider(operation.provider,context.provider))throw Error('COMMERCIAL_OPERATION_SCOPE_MISMATCH');
+ return {operation,financial:await finance.prepareIntent(operation.intent)};
+}

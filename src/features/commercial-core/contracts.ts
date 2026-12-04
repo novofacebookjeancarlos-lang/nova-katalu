@@ -114,6 +114,10 @@ export interface CommercialReadPort {
 /** Transactions, uniqueness, lock and recovery belong to persistent adapters. */
 export interface CommercialWritePort {
   findAcceptedByIdempotency(context: TrustedCommercialContext, idempotencyKey: string): Promise<AcceptedOperation | null>;
+  /** Persist quote in ONE transaction using server-owned offer price and current availability. */
+  createQuoteAtomic?(context: TrustedCommercialContext, offerId: string, quantity: number, expiresOn: IsoDay): Promise<CommercialQuote>;
+  /** No state advance without verified finance evidence and locked SQL record. */
+  transitionOperationAtomic?(context: TrustedCommercialContext, operationId: string, expected: AcceptedOperation["state"], next: AcceptedOperation["state"], evidenceId: string | null): Promise<AcceptedOperation>;
   /** ONE DB transaction: unique (environment, account, store, idempotencyKey),
    * plus one live recurring contract per (environment, account, store, service).
    * Return existing for equal fingerprint; throw IDEMPOTENCY_CONFLICT otherwise. */
@@ -137,6 +141,6 @@ export interface CommercialUsagePort {
   /** Re-read entitlement, coverage, grants, suspension, meter and outstanding reservations
    * under an advisory/row lock. The limit in input is a hint, never authoritative. */
   reserveAtomic(input: UsageReservation): Promise<{reservationId: string; usedAfter: number; reused: boolean}>;
-  commitAtomic(reservationId: string, operationId: string): Promise<void>;
+  commitAtomic(reservationId: string, operationId: string, resourceId?: string): Promise<void>;
   releaseAtomic(reservationId: string, operationId: string): Promise<void>;
 }

@@ -28,8 +28,7 @@ CREATE TABLE commercial_private.offers (
  CHECK(max_quantity>=min_quantity AND (cycle<>'MONTHLY' OR (min_quantity=1 AND max_quantity=1))),
  CHECK(unit_cents::bigint*max_quantity::bigint<=2147483647)
 );
-CREATE UNIQUE INDEX commercial_offer_sellable_per_service ON commercial_private.offers(service_code)
- WHERE sellable AND feature_enabled;
+-- Sales status is moved to offer_availability in candidate 11, not the immutable offer.
 
 CREATE TABLE commercial_private.quotes (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -207,7 +206,8 @@ BEGIN
  WHERE id=p_operation OR (store_id=p_store AND environment=p_environment AND account_id=p_account AND idempotency_key=p_operation);
  IF FOUND THEN RAISE EXCEPTION 'COMMERCIAL_IDEMPOTENCY_CONFLICT'; END IF;
  SELECT * INTO o FROM commercial_private.offers WHERE id=q.offer_id;
- IF NOT FOUND OR NOT o.sellable OR NOT o.feature_enabled OR o.price_version<>q.price_version OR
+ IF NOT FOUND OR NOT EXISTS(SELECT 1 FROM commercial_private.offer_availability pol
+   WHERE pol.service_code=o.service_code AND pol.current_offer_id=o.id AND pol.sales_enabled AND pol.feature_enabled) OR o.price_version<>q.price_version OR
    o.service_code<>q.service_code OR o.cycle<>q.cycle OR o.unit_cents<>q.unit_cents OR
    o.limits<>q.limits OR q.issued_on> (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date OR
    q.expires_on < (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date

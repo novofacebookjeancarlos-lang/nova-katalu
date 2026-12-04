@@ -7,3 +7,6 @@ export * from './accounting.ts';
 export * from './use-cases.ts';
 export * from './persistence.server.ts';
 export * from './compatibility-shadow.ts';
+export * from './roberto-compat.server.ts';
+export * from './compatibility-shadow.server.ts';
+export * from './merchant-view.ts';

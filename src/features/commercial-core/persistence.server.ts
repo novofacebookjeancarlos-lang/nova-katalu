@@ -1,162 +1,210 @@
-/** Commercial persistence adapter. Inject a SERVER-ONLY Supabase service-role client.
- * SQL objects in docs/fundacao/adao/07-commercial-core.pg17.candidate.sql are NOT deployed.
- * Fail closed until the approved SQL marker and caller authorization are available.
+/** Server-only PostgreSQL adapters. RPC names require the APPROVED candidate SQL.
+ * These adapters never read from the browser, call Asaas or mutate billing_charges.
+ * Security and atomicity are enforced by SQL; this module validates the boundary.
  */
 import type {AcceptedOperation,AccessGrant,CommercialFinancePort,CommercialIntent,CommercialOffer,CommercialQuote,
  CommercialReadPort,CommercialUsagePort,CommercialWritePort,ContractSnapshot,CoveragePeriod,
  ProviderScope,QuoteAcceptance,ResourceUsage,TrustedCommercialContext,UsageReservation} from './contracts.ts';
-import {assertTrustedContext,assertUuid,sameProvider,validateOffer,validateQuote} from './offers.ts';
+import {assertTrustedContext,assertUuid,assertDay,sameProvider,validateOffer,validateQuote} from './offers.ts';
 import type {FinancialObservation} from './coverage.ts';
 
 type DbResult<T>=Readonly<{data:T|null;error:{message:string}|null}>;
-type QueryBuilder={select(columns:string):QueryBuilder;eq(column:string,value:string|number|boolean):QueryBuilder;
-  maybeSingle():Promise<DbResult<Record<string,unknown>>>;then<TResult1=DbResult<unknown>,TResult2=never>(
-  onfulfilled?:((value:DbResult<unknown>)=>TResult1|PromiseLike<TResult1>)|null,
-  onrejected?:((reason:unknown)=>TResult2|PromiseLike<TResult2>)|null):Promise<TResult1|TResult2>};
 export interface CommercialDbClient {
-  from(name:string):QueryBuilder;
-  rpc<T=unknown>(name:string,params:Record<string,unknown>):Promise<DbResult<T>>;
+ rpc<T=unknown>(name:string,params:Record<string,unknown>):Promise<DbResult<T>>;
 }
-function requireData<T>(result:DbResult<T>,errorCode:string):T {
- if(result.error||result.data===null)throw Error(errorCode);return result.data;
+function requireData<T>(result:DbResult<T>,code:string):T {
+ if(result.error||result.data===null)throw Error(code);return result.data;
 }
-function verifyRow(row:Record<string,unknown>,storeId:string,provider:ProviderScope){
- if(row.store_id!==storeId||row.provider_environment!==provider.environment)throw Error('COMMERCIAL_TENANT_SCOPE_MISMATCH');
+function object(value:unknown):Record<string,unknown>{
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('COMMERCIAL_RESPONSE_INVALID');
+ return value as Record<string,unknown>;
 }
-function record(x:unknown):Record<string,unknown> {if(!x||typeof x!=='object'||Array.isArray(x))throw Error('COMMERCIAL_ROW_INVALID');return x as Record<string,unknown>;}
-function rows(x:unknown):Record<string,unknown>[] {if(!Array.isArray(x))throw Error('COMMERCIAL_ROWS_INVALID');return x.map(record);}
-
-/** All tenant identity is taken from authorized server context, never request body. */
+function array(value:unknown):Record<string,unknown>[] {
+ if(!Array.isArray(value))throw Error('COMMERCIAL_RESPONSE_INVALID');return value.map(object);
+}
+function scoped(storeId:string,provider:ProviderScope,row:Record<string,unknown>){
+ const p=object(row.provider);
+ if(row.storeId!==storeId||!sameProvider(p as ProviderScope,provider))throw Error('COMMERCIAL_RESPONSE_SCOPE_MISMATCH');
+}
+function readOffer(row:Record<string,unknown>):CommercialOffer{
+ return validateOffer({id:row.id as string,serviceCode:row.service_code as string,priceVersion:row.price_version as string,
+  name:row.label as string,currency:row.currency as 'BRL',cycle:row.cycle as CommercialOffer['cycle'],
+  unitCents:row.unit_cents as number,minQuantity:row.min_quantity as number,maxQuantity:row.max_quantity as number,
+  sellable:row.sellable===true,featureEnabled:row.feature_enabled===true,limits:row.limits as CommercialOffer['limits']});
+}
+/** Caller provides a trusted, tenant-authorized server context; SQL authenticates it again. */
 export class CommercialPostgresReadAdapter implements CommercialReadPort {
- constructor(db:CommercialDbClient,provider:ProviderScope){this.db=db;this.provider=provider;}
  private readonly db:CommercialDbClient;private readonly provider:ProviderScope;
+ constructor(db:CommercialDbClient,provider:ProviderScope){this.db=db;this.provider=provider;}
  async loadOfferById(offerId:string):Promise<CommercialOffer|null>{
   assertUuid(offerId);
   const r=await this.db.rpc<Record<string,unknown>>('commercial_read_offer',{p_offer:offerId});
-  if(r.error)throw Error('COMMERCIAL_OFFER_READ_FAILED');
-  if(!r.data)return null;
-  const x=r.data;
-  return validateOffer({id:String(x.id),serviceCode:String(x.service_code),priceVersion:String(x.price_version),
-    name:String(x.label),currency:x.currency as 'BRL',cycle:x.cycle as CommercialOffer['cycle'],
-    unitCents:Number(x.unit_cents),minQuantity:Number(x.min_quantity),maxQuantity:Number(x.max_quantity),
-    sellable:x.sellable===true,featureEnabled:x.feature_enabled===true,
-    limits:x.limits as CommercialOffer['limits']});
+  if(r.error)throw Error('COMMERCIAL_OFFER_READ_FAILED');return r.data?readOffer(object(r.data)):null;
  }
  async loadQuoteById(ctx:TrustedCommercialContext,id:string):Promise<{quote:CommercialQuote;integrityVerified:true}|null>{
-  assertTrustedContext(ctx);assertUuid(id);
-  if(!sameProvider(ctx.provider,this.provider))throw Error('COMMERCIAL_PROVIDER_SCOPE_MISMATCH');
-  const r=await this.db.rpc<Record<string,unknown>>('commercial_read_quote',{p_quote:id,p_store:ctx.storeId,
-    p_actor:ctx.actorId,p_environment:ctx.provider.environment,p_account:ctx.provider.accountId});
+  assertTrustedContext(ctx);assertUuid(id);this.assertProvider(ctx.provider);
+  const r=await this.db.rpc<Record<string,unknown>>('commercial_read_quote',{
+   p_quote:id,p_store:ctx.storeId,p_actor:ctx.actorId,p_environment:ctx.provider.environment,p_account:ctx.provider.accountId});
   if(r.error)throw Error('COMMERCIAL_QUOTE_READ_FAILED');if(!r.data)return null;
-  const x=r.data;
-  const q=validateQuote({id:String(x.id),storeId:String(x.store_id),actorId:String(x.actor_id),
-    offerId:String(x.offer_id),provider:ctx.provider,serviceCode:String(x.service_code),priceVersion:String(x.price_version),
-    currency:x.currency as 'BRL',cycle:x.cycle as CommercialQuote['cycle'],quantity:Number(x.quantity),
-    unitCents:Number(x.unit_cents),totalCents:Number(x.total_cents),issuedOn:String(x.issued_on),
-    expiresOn:String(x.expires_on),limits:x.limits as CommercialQuote['limits']});
+  const x=object(r.data);
+  const q=validateQuote({id:x.id as string,storeId:x.store_id as string,actorId:x.actor_id as string,
+   offerId:x.offer_id as string,provider:ctx.provider,serviceCode:x.service_code as string,
+   priceVersion:x.price_version as string,currency:x.currency as 'BRL',cycle:x.cycle as CommercialQuote['cycle'],
+   quantity:x.quantity as number,unitCents:x.unit_cents as number,totalCents:x.total_cents as number,
+   issuedOn:x.issued_on as string,expiresOn:x.expires_on as string,limits:x.limits as CommercialQuote['limits']});
+  if(q.storeId!==ctx.storeId||q.actorId!==ctx.actorId||q.id!==id)throw Error('COMMERCIAL_QUOTE_SCOPE_MISMATCH');
+  // Read the immutable offer version, not merely a current price. Availability may change independently.
   const offer=await this.loadOfferById(q.offerId);
-  if(!offer||offer.serviceCode!==q.serviceCode||offer.priceVersion!==q.priceVersion||offer.unitCents!==q.unitCents||
-   JSON.stringify(offer.limits,Object.keys(offer.limits).sort())!==JSON.stringify(q.limits,Object.keys(q.limits).sort()))throw Error('COMMERCIAL_QUOTE_INTEGRITY_FAILED');
+  if(!offer||offer.serviceCode!==q.serviceCode||offer.priceVersion!==q.priceVersion||
+   offer.currency!==q.currency||offer.cycle!==q.cycle||offer.unitCents!==q.unitCents||
+   JSON.stringify(Object.entries(offer.limits).sort())!==JSON.stringify(Object.entries(q.limits).sort()))
+    throw Error('COMMERCIAL_QUOTE_INTEGRITY_FAILED');
   return {quote:q,integrityVerified:true};
  }
+ private assertProvider(provider:ProviderScope){if(!sameProvider(provider,this.provider))throw Error('COMMERCIAL_PROVIDER_SCOPE_MISMATCH');}
  async loadContracts(storeId:string,provider:ProviderScope):Promise<readonly ContractSnapshot[]>{
-  if(!sameProvider(provider,this.provider))throw Error('COMMERCIAL_PROVIDER_SCOPE_MISMATCH');
-  const account=requireData(await this.db.rpc<boolean>('commercial_verify_account',{
-    p_environment:provider.environment,p_account:provider.accountId}),'COMMERCIAL_ACCOUNT_UNVERIFIED');
-  if(account!==true)throw Error('COMMERCIAL_ACCOUNT_UNVERIFIED');
-  const r=await this.db.from('subscriptions').select('*').eq('store_id',storeId).eq('provider_environment',provider.environment);
-  const records=rows(requireData(r,'COMMERCIAL_CONTRACT_READ_FAILED'));
-  return records.map(x=>{
-   verifyRow(x,storeId,provider);
-   // This account has been checked against Roberto's authoritative (environment,account) registry.
-   // The existing subscriptions row has only provider_environment; never fabricate account_id.
-   return {id:String(x.id),storeId,serviceCode:String(x.kind),provider,status:x.status as ContractSnapshot['status'],
-    financialState:(x.financial_state??'pending') as ContractSnapshot['financialState'],cycle:x.cycle as ContractSnapshot['cycle'],
-    contractedCents:Number(x.monthly_cents),priceVersion:String(x.price_version??'legacy-unverified'),
-    providerId:x.provider_id?String(x.provider_id):null,paidUntil:x.paid_until?String(x.paid_until):null,
-    cancellationRequestedAt:x.cancellation_requested_at?String(x.cancellation_requested_at):null,
-    renewalDisabledAt:x.cancel_at_period_end?String(x.cancellation_requested_at??'legacy'):null,
-    cancellationEffectiveOn:x.canceled_at?String(x.canceled_at).slice(0,10):null,
-    administrativeSuspended:x.administrative_suspended===true,delinquent:x.status==='late',
-    graceThrough:x.grace_until?String(x.grace_until):null,renewalDueOn:x.renewal_due_on?String(x.renewal_due_on):null,
-    limits: {} /* hydrated only from reconciled terms via future adapter; never guessed */};
+  this.assertProvider(provider);assertUuid(storeId);
+  const r=await this.db.rpc<ContractSnapshot[]>('commercial_read_contracts',{
+   p_store:storeId,p_environment:provider.environment,p_account:provider.accountId});
+  const contracts=array(requireData(r,'COMMERCIAL_CONTRACT_READ_FAILED'));
+  return contracts.map(row=>{
+   scoped(storeId,provider,row);
+   const c=row as unknown as ContractSnapshot;
+   assertUuid(c.id);if(!c.serviceCode||!c.status||!c.cycle||!c.limits)throw Error('COMMERCIAL_CONTRACT_INVALID');
+   return c;
   });
  }
  async loadCoverage(storeId:string,provider:ProviderScope):Promise<readonly CoveragePeriod[]>{
-  if(!sameProvider(provider,this.provider))throw Error('COMMERCIAL_PROVIDER_SCOPE_MISMATCH');
-  const r=await this.db.rpc<Record<string,unknown>[]>('commercial_read_coverage',{
-    p_store:storeId,p_environment:provider.environment,p_account:provider.accountId});
-  return rows(requireData(r,'COMMERCIAL_COVERAGE_READ_FAILED')).map(x=>({contractId:String(x.contract_id),storeId,provider,
-   chargeId:String(x.charge_id),startOn:String(x.start_on),endExclusive:String(x.end_exclusive),
-   financialState:'pending',disposition:'review',evidenceVerified:false}));
+  this.assertProvider(provider);assertUuid(storeId);
+  const r=await this.db.rpc<CoveragePeriod[]>('commercial_read_coverage',{
+   p_store:storeId,p_environment:provider.environment,p_account:provider.accountId});
+  return array(requireData(r,'COMMERCIAL_COVERAGE_READ_FAILED')).map(row=>{
+   scoped(storeId,provider,row);
+   const p=row as unknown as CoveragePeriod;
+   if(p.evidenceVerified!==true||!p.chargeId||!p.contractId)throw Error('COMMERCIAL_COVERAGE_UNVERIFIED');
+   assertDay(p.startOn);assertDay(p.endExclusive);
+   return p;
+  });
  }
  async loadFinancialObservations(storeId:string,provider:ProviderScope):Promise<readonly FinancialObservation[]>{
-  // SQL read projection requires a tenant-scoped RPC joining coverage and latest observations;
-  // the SQL candidate intentionally denies access until the authoritative finance adapter exists.
-  if(!sameProvider(provider,this.provider))throw Error('COMMERCIAL_PROVIDER_SCOPE_MISMATCH');
-  return requireData(await this.db.rpc<FinancialObservation[]>('commercial_read_observations',{
-    p_store:storeId,p_environment:provider.environment,p_account:provider.accountId}),
-   'COMMERCIAL_FINANCE_PROJECTION_UNAVAILABLE');
+  this.assertProvider(provider);assertUuid(storeId);
+  const r=await this.db.rpc<FinancialObservation[]>('commercial_read_observations',{
+   p_store:storeId,p_environment:provider.environment,p_account:provider.accountId});
+  return array(requireData(r,'COMMERCIAL_FINANCE_PROJECTION_UNAVAILABLE')).map(row=>{
+   scoped(storeId,provider,row);if(row.evidenceVerified!==true)throw Error('COMMERCIAL_FINANCE_UNVERIFIED');
+   return row as unknown as FinancialObservation;
+  });
  }
- async verifyLegacyPaidUntil():Promise<boolean>{return false;}
+ async verifyLegacyPaidUntil(storeId:string,contractId:string,provider:ProviderScope):Promise<boolean>{
+  this.assertProvider(provider);assertUuid(storeId);assertUuid(contractId);
+  const result=await this.db.rpc<boolean>('commercial_verify_legacy_contract',{
+   p_store:storeId,p_contract:contractId,p_environment:provider.environment,p_account:provider.accountId});
+  if(result.error)throw Error('COMMERCIAL_LEGACY_VERIFICATION_FAILED');return result.data===true;
+ }
  async loadGrants(storeId:string,provider:ProviderScope):Promise<readonly AccessGrant[]>{
-  if(!sameProvider(provider,this.provider))throw Error('COMMERCIAL_PROVIDER_SCOPE_MISMATCH');
-  return requireData(await this.db.rpc<AccessGrant[]>('commercial_read_grants',{
-    p_store:storeId,p_environment:provider.environment,p_account:provider.accountId}),
-   'COMMERCIAL_GRANTS_UNAVAILABLE');
+  this.assertProvider(provider);assertUuid(storeId);
+  const r=await this.db.rpc<AccessGrant[]>('commercial_read_grants',{
+   p_store:storeId,p_environment:provider.environment,p_account:provider.accountId});
+  return array(requireData(r,'COMMERCIAL_GRANTS_UNAVAILABLE')).map(row=>{
+   scoped(storeId,provider,row);return row as unknown as AccessGrant;
+  });
  }
  async loadUsage(storeId:string,provider:ProviderScope):Promise<readonly ResourceUsage[]>{
-  if(!sameProvider(provider,this.provider))throw Error('COMMERCIAL_PROVIDER_SCOPE_MISMATCH');
-  return requireData(await this.db.rpc<ResourceUsage[]>('commercial_read_usage',{
-    p_store:storeId,p_environment:provider.environment,p_account:provider.accountId}),
-   'COMMERCIAL_METER_UNAVAILABLE');
+  this.assertProvider(provider);assertUuid(storeId);
+  const r=await this.db.rpc<ResourceUsage[]>('commercial_read_usage',{
+   p_store:storeId,p_environment:provider.environment,p_account:provider.accountId});
+  return array(requireData(r,'COMMERCIAL_METER_UNAVAILABLE')).map(row=>{
+   scoped(storeId,provider,row);
+   if(!Number.isSafeInteger(row.used)||Number(row.used)<0||typeof row.version!=='string')throw Error('COMMERCIAL_METER_INVALID');
+   return row as unknown as ResourceUsage;
+  });
  }
 }
 
-/** Writes are a single SQL RPC; never split quote acceptance into JS reads/writes. */
+/** Mutations are ONE database RPC each. The SQL serializes the quote/operation row and rechecks auth. */
 export class CommercialPostgresWriteAdapter implements CommercialWritePort {
- constructor(db:CommercialDbClient){this.db=db;}
  private readonly db:CommercialDbClient;
+ constructor(db:CommercialDbClient){this.db=db;}
+ async createQuoteAtomic(ctx:TrustedCommercialContext,offerId:string,quantity:number,expiresOn:string):Promise<CommercialQuote>{
+  assertTrustedContext(ctx);assertUuid(offerId);assertDay(expiresOn);
+  if(!Number.isSafeInteger(quantity)||quantity<1||quantity>10000)throw Error('COMMERCIAL_QUANTITY_INVALID');
+  const row=requireData(await this.db.rpc<{quoteId:string}>('commercial_create_quote',{
+   p_store:ctx.storeId,p_actor:ctx.actorId,p_environment:ctx.provider.environment,
+   p_account:ctx.provider.accountId,p_offer:offerId,p_quantity:quantity,p_expires_on:expiresOn}),
+   'COMMERCIAL_QUOTE_CREATE_FAILED');
+  assertUuid(row.quoteId);
+  const read=new CommercialPostgresReadAdapter(this.db,ctx.provider);
+  const stored=await read.loadQuoteById(ctx,row.quoteId);
+  if(!stored||stored.quote.offerId!==offerId||stored.quote.quantity!==quantity)throw Error('COMMERCIAL_QUOTE_CREATE_INCONSISTENT');
+  return stored.quote;
+ }
  async acceptQuoteAtomic(ctx:TrustedCommercialContext,input:QuoteAcceptance,at:string):Promise<AcceptedOperation>{
   assertTrustedContext(ctx);assertUuid(input.operationId);assertUuid(input.quoteId);
-  const result=requireData(await this.db.rpc<{operationId:string;reused:boolean;state:AcceptedOperation['state'];quoteId:string}>(
-   'commercial_accept_quote', {p_store:ctx.storeId,p_actor:ctx.actorId,p_environment:ctx.provider.environment,
-    p_account:ctx.provider.accountId,p_quote:input.quoteId,p_operation:input.operationId,p_price_version:input.expectedPriceVersion,
-    p_expected_cents:input.expectedTotalCents,p_at:at}), 'COMMERCIAL_ACCEPT_FAILED');
-  // A server-only post-transaction read maps the immutable quote/operation to financial intent.
-  const data=requireData(await this.db.rpc<AcceptedOperation>('commercial_read_operation',{
-    p_store:ctx.storeId,p_actor:ctx.actorId,p_environment:ctx.provider.environment,
-    p_account:ctx.provider.accountId,p_operation:result.operationId}), 'COMMERCIAL_OPERATION_UNAVAILABLE');
-  if(data.operationId!==result.operationId||data.storeId!==ctx.storeId||data.actorId!==ctx.actorId||
-   !sameProvider(data.provider,ctx.provider)||data.intent.quoteId!==input.quoteId)throw Error('COMMERCIAL_OPERATION_SCOPE_MISMATCH');
-  return data;
+  const result=requireData(await this.db.rpc<{operationId:string;reused:boolean}>('commercial_accept_quote',{
+   p_store:ctx.storeId,p_actor:ctx.actorId,p_environment:ctx.provider.environment,
+   p_account:ctx.provider.accountId,p_quote:input.quoteId,p_operation:input.operationId,
+   p_price_version:input.expectedPriceVersion,p_expected_cents:input.expectedTotalCents,p_at:at}),
+   'COMMERCIAL_ACCEPT_FAILED');
+  return this.mustReadOperation(ctx,result.operationId,input.quoteId);
+ }
+ private async mustReadOperation(ctx:TrustedCommercialContext,id:string,quoteId?:string):Promise<AcceptedOperation>{
+  assertUuid(id);
+  const op=requireData(await this.db.rpc<AcceptedOperation>('commercial_read_operation',{
+   p_store:ctx.storeId,p_actor:ctx.actorId,p_environment:ctx.provider.environment,
+   p_account:ctx.provider.accountId,p_operation:id}),'COMMERCIAL_OPERATION_UNAVAILABLE');
+  if(op.operationId!==id||op.storeId!==ctx.storeId||op.actorId!==ctx.actorId||
+   !sameProvider(op.provider,ctx.provider)||(quoteId!==undefined&&op.intent.quoteId!==quoteId))
+   throw Error('COMMERCIAL_OPERATION_SCOPE_MISMATCH');
+  return op;
  }
  async findAcceptedByIdempotency(ctx:TrustedCommercialContext,key:string):Promise<AcceptedOperation|null>{
   assertTrustedContext(ctx);assertUuid(key);
-  const result=await this.db.rpc<AcceptedOperation|null>('commercial_read_operation',{
+  const result=await this.db.rpc<AcceptedOperation>('commercial_read_operation',{
    p_store:ctx.storeId,p_actor:ctx.actorId,p_environment:ctx.provider.environment,
    p_account:ctx.provider.accountId,p_operation:key});
-  if(result.error)throw Error('COMMERCIAL_OPERATION_READ_FAILED');return result.data;
+  if(result.error)throw Error('COMMERCIAL_OPERATION_READ_FAILED');
+  return result.data?this.mustReadOperation(ctx,result.data.operationId):null;
+ }
+ async transitionOperationAtomic(ctx:TrustedCommercialContext,id:string,expected:AcceptedOperation['state'],
+  next:AcceptedOperation['state'],evidenceId:string|null):Promise<AcceptedOperation>{
+  assertTrustedContext(ctx);assertUuid(id);
+  const status=requireData(await this.db.rpc<boolean>('commercial_transition_operation',{
+   p_store:ctx.storeId,p_actor:ctx.actorId,p_environment:ctx.provider.environment,p_account:ctx.provider.accountId,
+   p_operation:id,p_expected:expected,p_next:next,p_evidence:evidenceId}), 'COMMERCIAL_OPERATION_TRANSITION_FAILED');
+  if(status!==true)throw Error('COMMERCIAL_OPERATION_TRANSITION_REJECTED');
+  return this.mustReadOperation(ctx,id);
  }
  async reserveAcceptedOperation():Promise<AcceptedOperation>{throw Error('USE_ATOMIC_ACCEPT_QUOTE');}
 }
 
-/** No independent Asaas client: Roberto provides this adapter after contract alignment. */
+/** Roberto owns verified remote payment creation, reconciling and evidence. Never import an Asaas client. */
 export function bridgeRobertoFinance(finance:CommercialFinancePort):CommercialFinancePort{return finance;}
 
 export class CommercialPostgresUsageAdapter implements CommercialUsagePort {
- constructor(db:CommercialDbClient,actorId:string){this.db=db;this.actorId=actorId;}
  private readonly db:CommercialDbClient;private readonly actorId:string;
+ constructor(db:CommercialDbClient,actorId:string){this.db=db;this.actorId=actorId;}
  async reserveAtomic(input:UsageReservation){
   assertUuid(this.actorId);assertUuid(input.operationId);
   if(input.resource!=='products'||!input.contractId)throw Error('COMMERCIAL_METER_NOT_INTEGRATED');
-  const result=requireData(await this.db.rpc<{reservationId:string;usedAfter:number;reused:boolean}>(
-   'commercial_reserve_product_creation',{
-    p_store:input.storeId,p_actor:this.actorId,p_environment:input.provider.environment,
-    p_account:input.provider.accountId,p_operation:input.operationId,p_quantity:input.requestedQuantity}),
+  return requireData(await this.db.rpc<{reservationId:string;usedAfter:number;reused:boolean}>('commercial_reserve_product_creation',{
+   p_store:input.storeId,p_actor:this.actorId,p_environment:input.provider.environment,
+   p_account:input.provider.accountId,p_operation:input.operationId,p_quantity:input.requestedQuantity}),
    'COMMERCIAL_USAGE_RESERVE_FAILED');
-  return result;
  }
- async commitAtomic():Promise<void>{throw Error('COMMIT_WITH_RESOURCE_TRANSACTION_REQUIRED');}
- async releaseAtomic():Promise<void>{throw Error('RELEASE_REQUIRES_APPROVED_TRANSACTION');}
+ /** Felipe must call this in THE SAME SQL transaction as the resource creation; standalone HTTP cannot guarantee that. */
+ async commitAtomic(reservationId:string,operationId:string,resourceId?:string):Promise<void>{
+  if(!resourceId)throw Error('COMMIT_WITH_RESOURCE_TRANSACTION_REQUIRED');
+  assertUuid(reservationId);assertUuid(operationId);assertUuid(resourceId);
+  const data=requireData(await this.db.rpc<boolean>('commercial_commit_product_usage',{
+   p_reservation:reservationId,p_operation:operationId,p_product:resourceId,p_actor:this.actorId}),
+   'COMMERCIAL_USAGE_COMMIT_FAILED');
+  if(data!==true)throw Error('COMMERCIAL_USAGE_COMMIT_REJECTED');
+ }
+ async releaseAtomic(reservationId:string,operationId:string):Promise<void>{
+  assertUuid(reservationId);assertUuid(operationId);
+  const data=requireData(await this.db.rpc<boolean>('commercial_release_usage',{
+   p_reservation:reservationId,p_operation:operationId,p_actor:this.actorId}),
+   'COMMERCIAL_USAGE_RELEASE_FAILED');
+  if(data!==true)throw Error('COMMERCIAL_USAGE_RELEASE_REJECTED');
+ }
 }
