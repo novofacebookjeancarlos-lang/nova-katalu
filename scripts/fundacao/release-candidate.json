@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "release": "M08",
+  "agents": [
+    {
+      "owner": "eva",
+      "branch": "fundacao/eva-security-infrastructure",
+      "sha": "a4d84d6d6c8bbbfdd50f68eca1abc158824d9c3e",
+      "tree": "c7882e4f5019ceb43f2ad86340cf6baea09a242a"
+    },
+    {
+      "owner": "roberto",
+      "branch": "fundacao/roberto-billing",
+      "sha": "9290f33b2c9c2176ab400b85587a9ab7dc3e45b3",
+      "tree": "28fe2113decf91ee4558562f2aaf7c0667c82432"
+    },
+    {
+      "owner": "adao",
+      "branch": "fundacao/adao-commercial-core",
+      "sha": "45bd4fe7ec86bddd8936aa559adcccd440ed45f8",
+      "tree": "8883f0501a08d16b92742f3f4191319215cb8df2"
+    },
+    {
+      "owner": "felipe",
+      "branch": "fundacao/felipe-commerce",
+      "sha": "630012315f46c0c49bb25871a26dd803a0b91cac",
+      "tree": "574e91d64a427b96d6da3cbce6f91ae73d54eee2"
+    }
+  ],
+  "controllerParent": "4b40596c7c56c4ff3d7103e3410816184c156ec9",
+  "proposals": [
+    {
+      "id": 1,
+      "owner": "eva",
+      "path": "docs/fundacao/eva/proposed-control-session-media.sql",
+      "blob": "7e282fb1795be542571d9fdc7a313686ee208c13",
+      "requires": [],
+      "sourceSha": "a4d84d6d6c8bbbfdd50f68eca1abc158824d9c3e"
+    },
+    {
+      "id": 2,
+      "owner": "roberto",
+      "path": "docs/fundacao/roberto/billing-durable.proposed.sql",
+      "blob": "3236339307233fccc5c98c81c8755cf742a0cbcc",
+      "requires": [
+        1
+      ],
+      "sourceSha": "9290f33b2c9c2176ab400b85587a9ab7dc3e45b3"
+    },
+    {
+      "id": 3,
+      "owner": "roberto",
+      "path": "docs/fundacao/roberto/billing-ai-adjustments.proposed.sql",
+      "blob": "e85c0ac484cf1110fc90eff68c36d69c5c80f3c7",
+      "requires": [
+        2
+      ],
+      "sourceSha": "9290f33b2c9c2176ab400b85587a9ab7dc3e45b3"
+    },
+    {
+      "id": 4,
+      "owner": "roberto",
+      "path": "docs/fundacao/roberto/billing-reconciliation.proposed.sql",
+      "blob": "1e2c7d3b32506cb85f387898000c7202bbe313bc",
+      "requires": [
+        2
+      ],
+      "sourceSha": "9290f33b2c9c2176ab400b85587a9ab7dc3e45b3"
+    },
+    {
+      "id": 5,
+      "owner": "roberto",
+      "path": "docs/fundacao/roberto/billing-control.proposed.sql",
+      "blob": "3a7323bdb7144a686624ae1f28150329969ab547",
+      "requires": [
+        2,
+        4
+      ],
+      "sourceSha": "9290f33b2c9c2176ab400b85587a9ab7dc3e45b3"
+    },
+    {
+      "id": 6,
+      "owner": "roberto",
+      "path": "docs/fundacao/roberto/billing-cancellation.proposed.sql",
+      "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a",
+      "requires": [
+        2,
+        4
+      ],
+      "sourceSha": "9290f33b2c9c2176ab400b85587a9ab7dc3e45b3"
+    },
+    {
+      "id": 7,
+      "owner": "adao",
+      "path": "docs/fundacao/adao/07-commercial-core.pg17.candidate.sql",
+      "blob": "8c6a0c4a1f67604398b36834f3eb981e1b40e11b",
+      "requires": [
+        2
+      ],
+      "sourceSha": "45bd4fe7ec86bddd8936aa559adcccd440ed45f8"
+    },
+    {
+      "id": 8,
+      "owner": "adao",
+      "path": "docs/fundacao/adao/09-subscriptions-index-replacement.candidate.sql",
+      "blob": "2194cf5ee46c4df076eee9152c0828b954f23d80",
+      "requires": [
+        7
+      ],
+      "sourceSha": "45bd4fe7ec86bddd8936aa559adcccd440ed45f8"
+    },
+    {
+      "id": 9,
+      "owner": "adao",
+      "path": "docs/fundacao/adao/11-commercial-finalization.candidate.sql",
+      "blob": "884a4452939dba55881df2cd83611007880dbed0",
+      "requires": [
+        2,
+        7,
+        8
+      ],
+      "sourceSha": "45bd4fe7ec86bddd8936aa559adcccd440ed45f8"
+    },
+    {
+      "id": 10,
+      "owner": "felipe",
+      "path": "docs/fundacao/felipe/2026-12-04_orders_returns_channels.proposed.sql",
+      "blob": "febb8a86446454e8dfb53b5a057728059bde3326",
+      "requires": [
+        1
+      ],
+      "sourceSha": "630012315f46c0c49bb25871a26dd803a0b91cac"
+    },
+    {
+      "id": 11,
+      "owner": "felipe",
+      "path": "docs/fundacao/felipe/2026-12-04_stock_authority.proposed.sql",
+      "blob": "086d89f067fc50df7ac4759bb9439489d5376de4",
+      "requires": [
+        10
+      ],
+      "sourceSha": "630012315f46c0c49bb25871a26dd803a0b91cac"
+    },
+    {
+      "id": 12,
+      "owner": "felipe",
+      "path": "docs/fundacao/felipe/2026-12-04_payment_webhook_closed_checkout.proposed.sql",
+      "blob": "84f57ab4765334625d996dc8668517304b5f7572",
+      "requires": [
+        11
+      ],
+      "sourceSha": "630012315f46c0c49bb25871a26dd803a0b91cac"
+    },
+    {
+      "id": 13,
+      "owner": "felipe",
+      "path": "docs/fundacao/felipe/2026-12-04_mp_inbox_and_binding.proposed.sql",
+      "blob": "07f4023075947e496dfe03b0d8ade06f7178e859",
+      "requires": [
+        12
+      ],
+      "sourceSha": "630012315f46c0c49bb25871a26dd803a0b91cac"
+    },
+    {
+      "id": 14,
+      "owner": "felipe",
+      "path": "docs/fundacao/felipe/2026-12-04_atomic_shipping_settings.proposed.sql",
+      "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351",
+      "requires": [
+        13
+      ],
+      "sourceSha": "630012315f46c0c49bb25871a26dd803a0b91cac"
+    },
+    {
+      "id": 15,
+      "owner": "roberto",
+      "path": "docs/fundacao/roberto/billing-commercial-integration.proposed.sql",
+      "blob": "c4d9d32ebc4122fc819c2c14c1d5c00e9a6805c2",
+      "requires": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "sourceSha": "9290f33b2c9c2176ab400b85587a9ab7dc3e45b3"
+    },
+    {
+      "id": 16,
+      "owner": "roberto",
+      "path": "docs/fundacao/roberto/billing-quote-gateway.proposed.sql",
+      "blob": "b56af9ce2670f670c568807d9db4e210e40a1a07",
+      "requires": [
+        15
+      ],
+      "sourceSha": "9290f33b2c9c2176ab400b85587a9ab7dc3e45b3"
+    },
+    {
+      "id": 17,
+      "owner": "felipe",
+      "path": "docs/fundacao/felipe/2026-12-04_stock-writers.proposed.sql",
+      "blob": "9840fbf0c2a0d8f62a6998a76195c2b77efb019c",
+      "requires": [
+        9,
+        11,
+        14,
+        16
+      ],
+      "sourceSha": "630012315f46c0c49bb25871a26dd803a0b91cac"
+    }
+  ],
+  "phase2": {
+    "owner": "eva",
+    "path": "docs/fundacao/eva/proposed-control-totp-phase2.sql",
+    "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+    "sourceSha": "a4d84d6d6c8bbbfdd50f68eca1abc158824d9c3e"
+  },
+  "policy": "NO_GO_UNTIL_SAME_TREE_GATES_AND_COORDINATOR_APPROVAL"
+}

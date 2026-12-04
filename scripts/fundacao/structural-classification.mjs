@@ -2,11 +2,11 @@
 import fs from 'node:fs';
 const report=JSON.parse(fs.readFileSync(process.argv[2]||'eva-structure.json','utf8'));
 const owner=f=>{
- if(/(?:control|security-foundation|admin-shell|workspace-drawer|vitrina\/dashboard|scripts\/fundacao|tests\/eva-|tests\/ui-control)/.test(f))return 'EVA';
+ if(/(?:control|security-foundation|admin-shell|workspace-drawer|api\\.media|vitrina\/dashboard|scripts\/fundacao|tests\/eva-|tests\/ui-control)/.test(f))return 'EVA';
  if(/(?:platform-subscription|merchant-ai|bulk-ai|asaas|billing|upgrade-cancellation)/.test(f))return 'Roberto';
  if(/(?:commercial-core|commercial-|personalized-pricing|personalized-|upgrade-marketplace)/.test(f))return 'Adão';
  if(/(?:storefront|shipping|commerce|merchant\/|variant-editor|api\.media|erp-export|stock|ui-orders)/.test(f))return 'Felipe';
- return 'Coordenador (atribuir antes de editar)';
+ return 'EVA (núcleo compartilhado; revisão com responsável do domínio)';
 };
 const rows=[];
 function add(kind,file,line,category,evidence,action,additional={}){rows.push({kind,file,line,owner:owner(file),category,evidence,action,review:'pending independent review',...additional})}

@@ -4,6 +4,8 @@ set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 echo "Controller SHA $(git rev-parse HEAD)"
+node scripts/fundacao/verify-release-candidate.mjs
+authorized_manifest="$(git hash-object scripts/fundacao/release-candidate.json)"
 git -C "$root" switch --detach
 git -C "$root" config user.name "EVA ephemeral CI"
 git -C "$root" config user.email "eva-ci@example.invalid"
@@ -19,7 +21,7 @@ while read -r branch sha; do
     # Only this exact test-only conflict is authorized by the combined harness.
     # Keep all Felipe assertions (axe/overflow) and EVA's fourth viewport.
     conflict="$(git diff --name-only --diff-filter=U)"
-    if [[ "$branch" = fundacao/felipe-commerce && "$sha" = 303de45abbb1dc48c14d0baab4e3ccc3eeffc13a && "$conflict" = tests/ui-storefront-transparent.cjs && "$(git rev-parse :2:tests/ui-storefront-transparent.cjs)" = f614b85f48acb5a75da828db053f22eee1f38192 && "$(git rev-parse :3:tests/ui-storefront-transparent.cjs)" = 06e3fac5ed22b7189d4a9b4fdda47599dce34ec5 ]]; then
+    if [[ "$branch" = fundacao/felipe-commerce && "$sha" = 630012315f46c0c49bb25871a26dd803a0b91cac && "$conflict" = tests/ui-storefront-transparent.cjs && "$(git rev-parse :2:tests/ui-storefront-transparent.cjs)" = f614b85f48acb5a75da828db053f22eee1f38192 && "$(git rev-parse :3:tests/ui-storefront-transparent.cjs)" = 06e3fac5ed22b7189d4a9b4fdda47599dce34ec5 ]]; then
       git show :3:tests/ui-storefront-transparent.cjs > tests/ui-storefront-transparent.cjs
       python3 - <<'PY'
 from pathlib import Path
@@ -43,5 +45,7 @@ done < "$RUNNER_TEMP/eva-shas"
 if git grep -n -E 'ControlCode|control/access-code|\./access-code' -- src; then
   echo 'Retired ControlCode has an application consumer'; exit 1
 fi
+test "$(git hash-object scripts/fundacao/release-candidate.json)" = "$authorized_manifest"
+node scripts/fundacao/verify-release-candidate.mjs integrated
 sha256sum package-lock.json
 echo "Ephemeral combined tree $(git -C "$root" rev-parse 'HEAD^{tree}'); no branch refs or push"

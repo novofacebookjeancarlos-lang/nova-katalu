@@ -112,3 +112,5 @@ jobs:
 # New formal source-job and stock handoffs; mandatory candidate restore and product journey.
 
 # M07 formal finance and stock freeze; exact Control adapter patch; corrected claim and visual tests.
+
+# M08: canonical freeze; verify source trees and every proposed SQL blob before and after merge.
