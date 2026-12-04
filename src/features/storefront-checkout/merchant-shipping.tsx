@@ -36,6 +36,7 @@ export function MerchantShipping({db,catalog,update}:{
     enabled:boolean;deliveryReady:boolean;blockers:string[];notices:string[];
   }|null>(null);
   const [readinessError,setReadinessError]=useState("");
+  const [draftSaved,setDraftSaved]=useState(false);
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -88,43 +89,46 @@ export function MerchantShipping({db,catalog,update}:{
     const validation=postalCodeError(normalized,!pickup);
     setOriginError(validation);
     if(validation){notify("error",validation);return;}
-    setBusy(true);setMessage("");setFailed(false);setReadiness(null);
+    setBusy(true);setReadiness(null);setDraftSaved(false);
     try{
-      // Read the current draft first: sending a stale catalog.theme would overwrite
-      // unrelated changes (including other onboarding settings) made after page load.
-      // A future atomic JSONB RPC is proposed in docs/fundacao/felipe/.
-      const {data:current,error:readError}=await db.from("stores")
-        .select("draft").eq("id",catalog.id).single();
-      if(readError||!current?.draft||typeof current.draft!=="object")
-        throw new Error("Não foi possível consultar a configuração atual.");
-      const fresh=current.draft as Theme;
-      const theme:Theme={...fresh,settings:{
-        ...fresh.settings,originPostalCode:normalized,allowPickup:pickup,
-      }};
-      const {data:updated,error:saveError}=await db.from("stores")
-        .update({draft:theme}).eq("id",catalog.id).select("draft").single();
-      if(saveError||!updated?.draft)throw new Error("Não foi possível salvar as opções de entrega.");
-      const draftSettings=(updated.draft as Theme).settings;
-      if(draftSettings?.originPostalCode!==normalized||draftSettings?.allowPickup!==pickup)
+      // The RPC updates only two JSONB paths under a tenant row lock.
+      // It NEVER publishes unrelated draft changes automatically.
+      const {data,error}=await db.rpc("save_store_shipping_settings",{
+        shop:catalog.id,origin_postal_code:normalized,allow_pickup:pickup,
+      });
+      const saved=data as {originPostalCode?:unknown;allowPickup?:unknown}|null;
+      if(error||!saved||saved.originPostalCode!==normalized||saved.allowPickup!==pickup)
         throw new Error("Não foi possível confirmar o rascunho salvo.");
-      const {error:publishError}=await db.rpc("publish_store",{shop:catalog.id});
-      if(publishError){
-        // The draft is persisted, but never tell the merchant the live shop changed.
-        update({settings:theme.settings});
-        notify("info","Opções salvas como rascunho. Para ativar na loja, conclua a publicação e confira o plano.");
-        return;
-      }
-      const {data:confirmed,error:confirmError}=await db.from("stores").select("published").eq("id",catalog.id).single();
-      const saved=confirmed?.published?.settings;
-      if(confirmError||!saved||String(saved.originPostalCode??"")!==normalized||saved.allowPickup!==pickup)
-        throw new Error("Não foi possível confirmar a publicação das opções de entrega.");
-      update({settings:theme.settings});
-      if(normalized)notify("success","CEP de origem e opções de entrega publicados. Recalcule o frete na vitrine.");
-      else notify("info","Retirada publicada. Informe o CEP de origem para habilitar o cálculo de frete.");
+      setDraftSaved(true);
+      notify("success","Frete e retirada salvos no rascunho. Publique as alterações para atualizar a loja.");
     }catch{
-      notify("error","Não foi possível salvar as opções de entrega. Confira se o plano permite publicar e tente novamente.");
+      notify("error","Não foi possível confirmar o salvamento. Confira a conta e tente novamente.");
     }finally{setBusy(false);}
   }
+
+  async function publishSettings(){
+    if(busy||!draftSaved)return;
+    setBusy(true);setReadiness(null);
+    try{
+      // Explicit merchant action: publish_store may publish other pending
+      // draft changes too, so the UI warns before invoking this RPC.
+      const {error:publishError}=await db.rpc("publish_store",{shop:catalog.id});
+      if(publishError)throw publishError;
+      const {data:confirmed,error:confirmError}=await db.from("stores")
+        .select("published").eq("id",catalog.id).single();
+      const saved=confirmed?.published?.settings;
+      const normalized=origin.replace(/\D/g,"");
+      if(confirmError||!saved||saved.originPostalCode!==normalized||
+        saved.allowPickup!==pickup)throw new Error("Publicação não confirmada.");
+      update({settings:{...catalog.theme.settings,
+        originPostalCode:normalized,allowPickup:pickup}});
+      setDraftSaved(false);
+      notify("success","Configuração de entrega publicada e confirmada na loja.");
+    }catch{
+      notify("error","Não foi possível publicar. Verifique as condições do plano, da loja e dos produtos.");
+    }finally{setBusy(false);}
+  }
+
   function updateDimension(productId:string,field:keyof Omit<Dimensions,"product_id">,value:string){
     setDimensions(current=>({
       ...current,[productId]:{
@@ -178,10 +182,17 @@ export function MerchantShipping({db,catalog,update}:{
     </section>
     <form className="shipping-surface shipping-origin" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
       <h3><MapPin size={17}/> Origem dos pedidos</h3>
-      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
+      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");setDraftSaved(false);}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
       {!origin&&<p className="shipping-feedback" role="status">Sem CEP de origem, o Melhor Envio não calcula frete. Informe os 8 números do CEP de onde os pedidos realmente serão enviados.</p>}
-      <MotionSwitch checked={pickup} disabled={busy} onChange={value=>{setPickup(value);setOriginError("");}}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
-      <footer><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton></footer>
+      <MotionSwitch checked={pickup} disabled={busy} onChange={value=>{setPickup(value);setOriginError("");setDraftSaved(false);}}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
+      <p className="shipping-feedback" role="status">
+        Salvar mantém a alteração como rascunho. Publicar pode ativar também outras mudanças pendentes na loja.
+      </p>
+      <footer>
+        <button className="vt-secondary" type="button" disabled={busy||!draftSaved}
+          onClick={()=>void publishSettings()}>{busy&&draftSaved?"Publicando…":"Publicar rascunho"}</button>
+        <RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton>
+      </footer>
     </form>
     <section className="shipping-surface">
       <div className="shipping-list-head"><div><h3><Ruler size={17}/> Dimensões dos produtos publicados</h3><p>Edite as medidas de cada produto para calcular o frete corretamente.</p></div><span>{catalog.products.length} produtos</span></div>
