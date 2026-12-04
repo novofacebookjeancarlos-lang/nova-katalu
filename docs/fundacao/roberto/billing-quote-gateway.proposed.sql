@@ -7,7 +7,7 @@ set local lock_timeout='5s';
 -- Acceptance is INSERT-only. Confirmation belongs only to the fenced observation trigger.
 -- Adão must not use the former service-role transition to confirm independently.
 revoke update on commercial_private.operations from service_role;
-revoke execute on function public.commercial_transition_operation(uuid,uuid,text,text,uuid,text,text) from service_role;
+revoke execute on function public.commercial_transition_operation(uuid,uuid,text,text,uuid,text,text,text) from service_role;
 alter table commercial_private.operations add column topup_id uuid references public.ai_topups(id);
 alter table commercial_private.operations add constraint commercial_operation_target_exclusive
  check(num_nonnulls(contract_id,topup_id)<=1);
