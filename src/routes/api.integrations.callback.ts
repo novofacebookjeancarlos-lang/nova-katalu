@@ -1,3 +1,4 @@
+import { oauthNonceName, oauthNonceCookie, oauthCallbackAction, oauthAppCallback } from "../features/commerce/oauth-hosts";
 import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
@@ -12,7 +13,7 @@ const back = (request: Request, successful = false, failure:OAuthFailure="expire
     Location: new URL(successful ? "/painel?secao=loja-integracoes&conexao=ok" : "/painel?secao=loja-integracoes&conexao=erro&motivo="+failure, request.url).toString(),
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
-    "Set-Cookie": "kat_oauth_nonce=; Path=/api/integrations/callback; HttpOnly; SameSite=Lax; Max-Age=0",
+    "Set-Cookie": oauthNonceCookie("",0),
   },
 });
 
@@ -26,9 +27,8 @@ export const Route = createFileRoute("/api/integrations/callback")({
     if (!/^[\w-]{30,200}$/.test(state) || !code || code.length > 2048)
       return back(request);
     const nonce = request.headers.get("cookie")?.split(";")
-      .map(part => part.trim()).find(part => part.startsWith("kat_oauth_nonce="))
-      ?.slice("kat_oauth_nonce=".length) ?? "";
-    if (!/^[\w-]{30,200}$/.test(nonce)) return back(request);
+      .map(part => part.trim()).find(part => part.startsWith(oauthNonceName+"="))
+      ?.slice(oauthNonceName.length+1) ?? "";
 
     const db = adminDb();
     const { data: attempt, error } = await db.from("commerce_oauth_attempts")
@@ -38,13 +38,15 @@ export const Route = createFileRoute("/api/integrations/callback")({
         new Date(attempt.expires_at).getTime() <= Date.now()) return back(request);
     const digest = Buffer.from(stateDigest(nonce), "hex");
     const stored = Buffer.from(attempt.nonce_hash, "hex");
-    if (digest.length !== stored.length || !timingSafeEqual(digest, stored)) return back(request);
+    const nonceMatches=/^[\w-]{30,200}$/.test(nonce)&&digest.length===stored.length&&timingSafeEqual(digest,stored);
 
     let phase:OAuthFailure="config";
     try {
       const provider = attempt.provider as CommerceProvider;
       const config = providerConfig(provider);
-      if (new URL(config.redirectUri).origin !== url.origin) return back(request);
+      const action=oauthCallbackAction(url.origin,new URL(config.redirectUri).origin,nonceMatches);
+      if(action==="bridge")return new Response(null,{status:303,headers:{Location:oauthAppCallback(url).toString(),"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
+      if(action!=="finish"){console.warn("commerce_oauth_callback_rejected",{provider,stage:"nonce_or_origin"});return back(request);}
       const { data: claimed, error: claimError } = await db.from("commerce_oauth_attempts")
         .update({ claimed_at: new Date().toISOString() })
         .eq("state_hash", stateDigest(state)).is("claimed_at", null)

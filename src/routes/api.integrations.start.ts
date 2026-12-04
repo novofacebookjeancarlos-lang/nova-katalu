@@ -1,9 +1,10 @@
+import { allowedOAuthStart, oauthNonceCookie } from "../features/commerce/oauth-hosts";
 import {verifyConnection} from "../features/commerce/connection-check.server";
 import {providerEnvironment} from "../features/commerce/oauth-providers.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
 import { commerceProviders, randomState, seal, stateDigest } from "../features/commerce/oauth-crypto.server";
-import { authorizationUrl } from "../features/commerce/oauth-providers.server";
+import { authorizationUrl, providerConfig } from "../features/commerce/oauth-providers.server";
 
 const reply = (status: number, message: string) =>
   Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/api/integrations/start")({
         const checked=await verifyConnection(store.id,provider,connection.provider_user_id);
         return Response.json({connected:true,...checked},{headers:{"Cache-Control":"no-store"}});
       }
+      if(!allowedOAuthStart(new URL(request.url).origin,new URL(providerConfig(provider).redirectUri).origin))return reply(400,"Abra o painel oficial da Katálu para conectar sua conta.");
       const state = randomState();
       const nonce = randomState();
       const verifier = randomState();
@@ -48,11 +50,7 @@ export const Route = createFileRoute("/api/integrations/start")({
         expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
       });
       if (saveError) throw saveError;
-      const cookie = [
-        `kat_oauth_nonce=${nonce}`, "HttpOnly", "SameSite=Lax",
-        "Path=/api/integrations/callback", "Max-Age=600",
-        ...(new URL(request.url).protocol === "https:" ? ["Secure"] : []),
-      ].join("; ");
+      const cookie=oauthNonceCookie(nonce,600);
       return Response.json({ authorizeUrl: url }, {
         headers: { "Cache-Control": "no-store", "Set-Cookie": cookie },
       });
