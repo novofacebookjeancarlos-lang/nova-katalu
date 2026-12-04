@@ -1,0 +1,57 @@
+name: Miguel — qualidade isolada
+
+on:
+  push:
+    branches:
+      - fundacao/miguel-product-quality
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miguel-product-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout only Miguel branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Node 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npm run check
+      - name: Navigation and sanitized errors
+        run: node --experimental-strip-types --test tests/merchant-navigation.test.mjs tests/user-errors.test.mjs
+      - name: Unit regression
+        run: npm test
+      - name: Production build (no deploy)
+        run: npm run build
+      - name: Install isolated browser
+        run: npx playwright install --with-deps chromium
+      - run: mkdir -p artifacts/screenshots
+      - name: Four-width panel navigation and overflow
+        run: node tests/ui-panel-layout.cjs
+        env:
+          EVA_VIEWPORTS: 390,768,1440,1920
+          MIGUEL_SCREENSHOTS: artifacts/screenshots
+      - name: Form and navigation journeys
+        run: npm run check:ui
+        env:
+          UI_SCREENSHOTS: artifacts/screenshots
+      - name: Keep isolated screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: miguel-product-quality-${{ github.run_id }}
+          path: artifacts/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
