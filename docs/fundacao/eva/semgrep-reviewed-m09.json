@@ -838,5 +838,385 @@
     "reviewer": "EVA",
     "reason": "Editor valida propriedade, loja e identidade do produto, opções limitadas, trava loja, reserva/commit quota para criação e não sobrescreve estoque existente.",
     "evidence": "Consumido por save_catalog_product_cost e wrappers do editor; grant authenticated, anon negado; jornada PG17 verifica criação/estoque/concorrência/rollback e edição obsoleta. A ACL é verificada de modo independente."
+  },
+  {
+    "path": "supabase/migrations/20261202193000_control_fixed_code_session_authorization.sql",
+    "line": 20,
+    "blob": "d4c997d2faa8245bca85beb1343a13aad95c96c3",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de unlock_control_code(text), anteriormente autorizava por código compartilhado. Não é autoridade ativa em M09: a fase 2 substitui a mesma assinatura por SECURITY INVOKER SELECT false, revoga os grants anteriores e mantém apenas a compatibilidade de chamada autenticada.",
+    "evidence": "Fase 2 blob b674a192f30cb0ba083e72f5f824dc0a980168be; assinatura ausente do inventário SECURITY DEFINER, teste autenticado exige false. CI 47427888705, artefato 15892162335 eva-m09-privileged.tsv e pg-totp-negative.sql; mesmo blob SQL na árvore atual."
+  },
+  {
+    "path": "supabase/migrations/20261204180100_control_code_outcomes.sql",
+    "line": 7,
+    "blob": "86ab44d30dc5c840ce5c5d6d406d57e8e1bfd5bd",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Revisão histórica de unlock_control_code(text) acrescentava contadores de recusas. Também substituída integralmente por SECURITY INVOKER SELECT false na fase 2; a emissão de código não autoriza mais sessão administrativa.",
+    "evidence": "Fase 2 blob b674a192f30cb0ba083e72f5f824dc0a980168be; assinatura ausente do inventário SECURITY DEFINER, pg-totp-negative.sql verifica código rejeitado e sessão TOTP válida. CI 47427888705, artefato 15892162335 eva-m09-privileged.tsv e pg-totp-negative.sql; mesmo blob SQL na árvore atual."
+  },
+  {
+    "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+    "line": 67,
+    "blob": "51ba28a8428ee2d42e20752e5fd751bffdeb6814",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Predicado original is_platform_admin() consultava apenas a própria pertinência de admin. Substituído na mesma assinatura pela fase 2, que exige pertinência, AAL2, claims válidos, sessão viva vinculada ao ator, fator TOTP verificado e ausência de bloqueio ou revogação.",
+    "evidence": "public.is_platform_admin() instalado: postgres, search_path vazio, anon=false authenticated=true service_role=false, hash a03a6fdd34195e969b4cf8b8d6b9a6764bee1121bd48455d25f7ed811629c381. CI 47427888705, artefato 15892162335 eva-m09-privileged.tsv e pg-totp-negative.sql; mesmo blob SQL na árvore atual."
+  },
+  {
+    "path": "supabase/migrations/20261202120003_control_mfa.sql",
+    "line": 14,
+    "blob": "f44ba0d05cee7613c6fd2f028d2d2a96dd9a067c",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Predicado is_platform_admin() histórico com AAL2 de JWT e pertinência. A versão da fase 2 na mesma assinatura acrescenta sessão e fator verificados no banco e expiração; a versão antiga não permanece ativa.",
+    "evidence": "public.is_platform_admin() instalado: postgres, search_path vazio, anon=false authenticated=true service_role=false, hash a03a6fdd34195e969b4cf8b8d6b9a6764bee1121bd48455d25f7ed811629c381; testes rejeitam sessão apagada, fator não verificado e AAL1. CI 47427888705, artefato 15892162335 eva-m09-privileged.tsv e pg-totp-negative.sql; mesmo blob SQL na árvore atual."
+  },
+  {
+    "path": "supabase/migrations/20261202193000_control_fixed_code_session_authorization.sql",
+    "line": 56,
+    "blob": "d4c997d2faa8245bca85beb1343a13aad95c96c3",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Predicado histórico is_platform_admin() aceitava AAL2 ou sessão de código. A fase 2 remove integralmente o ramo de código e delega à prova de sessão TOTP privada. Não aceitar o comportamento histórico isoladamente como seguro.",
+    "evidence": "public.is_platform_admin() instalado: postgres, search_path vazio, anon=false authenticated=true service_role=false, hash a03a6fdd34195e969b4cf8b8d6b9a6764bee1121bd48455d25f7ed811629c381; pg-totp-negative.sql nega código, sessão revogada e ator incompatível. CI 47427888705, artefato 15892162335 eva-m09-privileged.tsv e pg-totp-negative.sql; mesmo blob SQL na árvore atual."
+  },
+  {
+    "path": "supabase/migrations/20261130192202_202611300005_media.sql",
+    "line": 6,
+    "blob": "52a206b27e141c9efdcbe777d4ec9413d3de44e7",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "owns_media_path(text) original é predicado de políticas de objetos Storage, compara auth.uid, primeira parte do caminho e tipos logo/product. Substituído pela fase 1 que exige também control_account_allowed; não retorna registros de outras lojas.",
+    "evidence": "Fase 1 blob 7e282fb1795be542571d9fdc7a313686ee208c13; hash instalado c5fc7d9d5ce72a92bb0cf84e1f427735a56028e4f506b8d7028127a670db5593; postgres, search_path vazio, anon=false authenticated=true service_role=false. pg-proposed-security.sql verifica proprietário, outra loja e bloqueio. CI 47427888705 PG17 PASS."
+  },
+  {
+    "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+    "line": 64,
+    "blob": "51ba28a8428ee2d42e20752e5fd751bffdeb6814",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "owns_store(uuid) original consulta somente a relação store/owner derivada de auth.uid, necessário às políticas RLS. Revisão P0 mantém a assinatura e acrescenta control_account_allowed; não concede papéis nem escreve dados.",
+    "evidence": "P0 blob 235184cd59ae87f9be86e42fa9156d19d6218331; instalado postgres, search_path vazio, anon=false authenticated=true service_role=false, hash 8712afcd77745bdf8e1d9ce7c4b716857f560910cd3ef12cf3e65406da690921; teste tenant.test.mjs e PG17 verificam isolamento de proprietários, bloqueio e revogação."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 31,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "owns_store(uuid) combina guard de conta e relação proprietário/loja; usado pelas políticas RLS e funções do lojista; não confia em ator fornecido nem permite alterar loja. Privilegiada para evitar recursão RLS da tabela stores.",
+    "evidence": "Inventário instalado postgres, search_path vazio, anon=false authenticated=true service_role=false, hash 8712afcd77745bdf8e1d9ce7c4b716857f560910cd3ef12cf3e65406da690921; tenant.test.mjs alterna proprietário, outro lojista, viewer e suspensão; CI 47427888705 PG17 PASS."
+  },
+  {
+    "path": "supabase/migrations/20261201203033_store_members_foundation.sql",
+    "line": 22,
+    "blob": "af15d16f606734b36c2f34e8c26d71b1ef5d9d74",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "has_store_role(uuid,text[]) lê exclusivamente o vínculo da identidade auth.uid com a loja e os papéis pedidos. A versão P0 conserva essa assinatura, acrescenta o guard de conta; não promove nem grava papéis.",
+    "evidence": "P0 blob 235184cd59ae87f9be86e42fa9156d19d6218331; instalado postgres, search_path vazio, anon=false authenticated=true service_role=false, hash 83bb548825ee6bd145f3956e17af8a13fa2e3de20d76ae766fb53cc9cfc6730b; teste tenant.test.mjs demonstra viewer permitido somente para viewer e bloqueado para owner/manager."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 34,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "has_store_role(uuid,text[]) aplica guard de conta e papel sobre a própria identidade; é um predicado booleano, não autoridade de concessão. A tabela store_members não aceita mutações diretas de lojista pelo contrato de RLS.",
+    "evidence": "Instalado postgres, search_path vazio, anon=false authenticated=true service_role=false, hash 83bb548825ee6bd145f3956e17af8a13fa2e3de20d76ae766fb53cc9cfc6730b; tenant.test.mjs verifica papel viewer e recusa edição de produto."
+  },
+  {
+    "path": "supabase/migrations/20261202120003_control_mfa.sql",
+    "line": 4,
+    "blob": "f44ba0d05cee7613c6fd2f028d2d2a96dd9a067c",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "has_platform_admin_membership() retorna apenas pertinência do próprio auth.uid, sem lista de administradores e sem mutação. P0 acrescenta guard de conta; a fase 2 ainda exige prova TOTP e sessão viva para is_platform_admin.",
+    "evidence": "P0 blob 235184cd59ae87f9be86e42fa9156d19d6218331; hash instalado b0b3e6ebff734ac80d71c7420d994586d254f413c835b86f261a6ac340788111, postgres, search_path vazio, anon=false authenticated=true service_role=false. pg-totp-negative.sql rejeita administrador removido."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 37,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "has_platform_admin_membership() consulta apenas o próprio auth.uid após guard da conta; não substitui is_platform_admin() nem habilita operação administrativa sem TOTP. Necessária leitura protegida da tabela platform_admins.",
+    "evidence": "Hash instalado b0b3e6ebff734ac80d71c7420d994586d254f413c835b86f261a6ac340788111, postgres, search_path vazio, anon=false authenticated=true service_role=false; pg-totp-negative.sql rejeita banido, removido, AAL1 e sessão revogada."
+  },
+  {
+    "path": "supabase/migrations/20261201203033_store_members_foundation.sql",
+    "line": 36,
+    "blob": "af15d16f606734b36c2f34e8c26d71b1ef5d9d74",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "provision_store_owner() é trigger AFTER INSERT em stores. Insere apenas NEW.id e NEW.owner_id com papel owner, protegido por FK e índice de um owner; não aceita parâmetros de ator externos nem permite chamada RPC direta.",
+    "evidence": "Fonte define trigger provision_store_owner_after_insert e revoke EXECUTE. Inventário instalado postgres, search_path vazio, anon=false authenticated=false service_role=false, hash a96cef9f3dc6161cafa9279d65c1f45f2fff6a4323fa76f14011148a7b7df58a; fixture cria lojas e verifica papéis/isolamento no CI 47427888705."
+  },
+  {
+    "path": "supabase/migrations/20261130185454_202611300004_product_editor.sql",
+    "line": 4,
+    "blob": "c2d7f57fb3bd97d1593fc250ac12ee9eff60e397",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Editor valida propriedade, loja e identidade do produto, opções limitadas, trava loja, reserva/commit quota para criação e não sobrescreve estoque existente.",
+    "evidence": "supabase/migrations/20261204200016_m09_felipe_17.sql:36, blob 5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, hash instalado 09bc82608d79c9d1d8e4e532a0e924fb0ac667fe6d274f9317fa7ab1bbd33ddc. Revisão efetiva: Consumido por save_catalog_product_cost e wrappers do editor; grant authenticated, anon negado; jornada PG17 verifica criação/estoque/concorrência/rollback e edição obsoleta. A ACL é verificada de modo independente."
+  },
+  {
+    "path": "supabase/migrations/20261130210708_202611300007_variant_media.sql",
+    "line": 7,
+    "blob": "4de3713d0f3931dfd8bf30204a51f8274080bbd0",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Editor valida propriedade, loja e identidade do produto, opções limitadas, trava loja, reserva/commit quota para criação e não sobrescreve estoque existente.",
+    "evidence": "supabase/migrations/20261204200016_m09_felipe_17.sql:36, blob 5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, hash instalado 09bc82608d79c9d1d8e4e532a0e924fb0ac667fe6d274f9317fa7ab1bbd33ddc. Revisão efetiva: Consumido por save_catalog_product_cost e wrappers do editor; grant authenticated, anon negado; jornada PG17 verifica criação/estoque/concorrência/rollback e edição obsoleta. A ACL é verificada de modo independente."
+  },
+  {
+    "path": "supabase/migrations/20261130221402_202611300008_product_identifiers.sql",
+    "line": 47,
+    "blob": "ed6b2ad56f64145365660a1083557737597866da",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de adjust_catalog_stock(uuid,uuid,integer,text) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Compatibilidade RPC antiga delega a versão com UUID; não introduz autoridade de escrita separada.",
+    "evidence": "supabase/migrations/20261204200010_m09_felipe_11.sql:308, blob 086d89f067fc50df7ac4759bb9439489d5376de4; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, hash instalado 8f7f3f184ce7ae83b8692446c248469f7c75d7d2c299bdcaeb171609e83121ab. Revisão efetiva: Chamado por cliente antigo; preserva propriedade e validação da função delegada. Retry antigo não é idempotente entre requisições; UI usa operation_id estável. ACL authenticated, anon negado."
+  },
+  {
+    "path": "supabase/migrations/20261202120005_billing_runtime_guard.sql",
+    "line": 17,
+    "blob": "9cac672762879329c088687253e1a3a87c0b2015",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de store_access_allowed(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Projeção booleana de acesso público; grace_panel não libera a vitrine e legacy exige pagamento efetivo.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:116, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado e1212a392ea476a8320327de6badc90a3c7ec68c5d32488017d5a5de8d608f76. Revisão efetiva: Consumido por media-service e checkout público; service_role apenas; teste PG17 de publicação/paridade e primeiro ciclo. ACL efetiva exigida em pg-m09-privileged.sql: public.store_access_allowed(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261202120005_billing_runtime_guard.sql",
+    "line": 70,
+    "blob": "9cac672762879329c088687253e1a3a87c0b2015",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de merchant_paid_access(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Combina propriedade derivada do ator autenticado com direito ao painel, sem confiar em ator fornecido pelo cliente.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:138, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/t, hash instalado d6c98432048e7d36f93f3ea92e4201a29566c130a734593c5672b6364c20c1ea. Revisão efetiva: Consumido por painel e merchant_plan_limits; authenticated/service_role, anon negado; jornada e ACL negativa. ACL efetiva exigida em pg-m09-privileged.sql: public.merchant_paid_access(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261202120010_storefront_payment_state.sql",
+    "line": 6,
+    "blob": "2b89ef6380c32413557e7cb4bf10598b7c4fadb0",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de record_storefront_payment(uuid,uuid,text,integer,text,text) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Aplicação transacional de efeito econômico por pedido online e tenant exatos, total conferido, evento deduplicado e estoque delegado; reversão financeira não devolve mercadoria despachada.",
+    "evidence": "supabase/migrations/20261204200011_m09_felipe_12.sql:17, blob 84f57ab4765334625d996dc8668517304b5f7572; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado 379db687e185bb3c7b30a707f18033b923f5adc8fec351e4922c12ba84a1729b. Revisão efetiva: Consumidor storefront_mp_apply_verified, serviço após prova do provedor; somente service_role; PG17 cobre checkout e recuperação, ACL efetiva exigida. Não aceitar chamada anônima/autenticada."
+  },
+  {
+    "path": "supabase/migrations/20261202120015_expand_product_limits.sql",
+    "line": 4,
+    "blob": "f65e706b8704f6869c6a16de4d00865152c32435",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Editor valida propriedade, loja e identidade do produto, opções limitadas, trava loja, reserva/commit quota para criação e não sobrescreve estoque existente.",
+    "evidence": "supabase/migrations/20261204200016_m09_felipe_17.sql:36, blob 5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, hash instalado 09bc82608d79c9d1d8e4e532a0e924fb0ac667fe6d274f9317fa7ab1bbd33ddc. Revisão efetiva: Consumido por save_catalog_product_cost e wrappers do editor; grant authenticated, anon negado; jornada PG17 verifica criação/estoque/concorrência/rollback e edição obsoleta. A ACL é verificada de modo independente."
+  },
+  {
+    "path": "supabase/migrations/20261203121000_billing_contract_identity.sql",
+    "line": 124,
+    "blob": "7e04bbc7138e4ed66fae9c19976979334495f6bf",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de store_access_allowed(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Projeção booleana de acesso público; grace_panel não libera a vitrine e legacy exige pagamento efetivo.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:116, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado e1212a392ea476a8320327de6badc90a3c7ec68c5d32488017d5a5de8d608f76. Revisão efetiva: Consumido por media-service e checkout público; service_role apenas; teste PG17 de publicação/paridade e primeiro ciclo. ACL efetiva exigida em pg-m09-privileged.sql: public.store_access_allowed(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+    "line": 54,
+    "blob": "ddd85caa594b89fa58e3014eb092d93537e971d0",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de current_limits(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Lê limites do contrato ativo ou da concessão específica; nega estado inválido e termos ausentes; sem escrita.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:158, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, hash instalado 983dc2234c0d030232dee4c3af45c279d69d6a1410079008f340b63bfaf53d0b. Revisão efetiva: Chamado por reserva comercial e merchant_plan_limits; privado, testes de quota PG17. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.current_limits(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+    "line": 302,
+    "blob": "ddd85caa594b89fa58e3014eb092d93537e971d0",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de personalized_trial_access(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Cortesia temporária só autoriza quando contrato plano, loja, ator, cobrança pronta, provider e ambiente correspondem e período vigente.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:42, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado c7b33c87beec59e804a614136a27fb0da56620253f1f7ea297a48df91de3401d. Revisão efetiva: Chamado por billing_state e reserva comercial; somente service_role fora do owner SQL; jornada M09 inclui início e revogação. ACL efetiva exigida em pg-m09-privileged.sql: public.personalized_trial_access(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+    "line": 314,
+    "blob": "ddd85caa594b89fa58e3014eb092d93537e971d0",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de store_access_allowed(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Projeção booleana de acesso público; grace_panel não libera a vitrine e legacy exige pagamento efetivo.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:116, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado e1212a392ea476a8320327de6badc90a3c7ec68c5d32488017d5a5de8d608f76. Revisão efetiva: Consumido por media-service e checkout público; service_role apenas; teste PG17 de publicação/paridade e primeiro ciclo. ACL efetiva exigida em pg-m09-privileged.sql: public.store_access_allowed(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+    "line": 331,
+    "blob": "ddd85caa594b89fa58e3014eb092d93537e971d0",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de current_limits(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Lê limites do contrato ativo ou da concessão específica; nega estado inválido e termos ausentes; sem escrita.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:158, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, hash instalado 983dc2234c0d030232dee4c3af45c279d69d6a1410079008f340b63bfaf53d0b. Revisão efetiva: Chamado por reserva comercial e merchant_plan_limits; privado, testes de quota PG17. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.current_limits(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 48,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de store_access_allowed(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Projeção booleana de acesso público; grace_panel não libera a vitrine e legacy exige pagamento efetivo.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:116, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado e1212a392ea476a8320327de6badc90a3c7ec68c5d32488017d5a5de8d608f76. Revisão efetiva: Consumido por media-service e checkout público; service_role apenas; teste PG17 de publicação/paridade e primeiro ciclo. ACL efetiva exigida em pg-m09-privileged.sql: public.store_access_allowed(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 21,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de store_access_allowed(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Projeção booleana de acesso público; grace_panel não libera a vitrine e legacy exige pagamento efetivo.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:116, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado e1212a392ea476a8320327de6badc90a3c7ec68c5d32488017d5a5de8d608f76. Revisão efetiva: Consumido por media-service e checkout público; service_role apenas; teste PG17 de publicação/paridade e primeiro ciclo. ACL efetiva exigida em pg-m09-privileged.sql: public.store_access_allowed(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 37,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de current_limits(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Lê limites do contrato ativo ou da concessão específica; nega estado inválido e termos ausentes; sem escrita.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:158, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, hash instalado 983dc2234c0d030232dee4c3af45c279d69d6a1410079008f340b63bfaf53d0b. Revisão efetiva: Chamado por reserva comercial e merchant_plan_limits; privado, testes de quota PG17. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.current_limits(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 12,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de billing_state(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Fonte única de estado derivada de loja, bloqueios, contrato e cobrança paga; não substitui paid_until por first_due_on.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:62, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, hash instalado 66eb6c832a563a7b287322885f3cf2ea6f9657322dda43b3907fc706ad557fc6. Revisão efetiva: Chamado por control_account_allowed, store_access_allowed, panel_entitled e limites; privado; jornada valida primeira cobrança e grace period. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.billing_state(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 65,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de mark_support_lock(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Lock privado do tenant antes de gravar bloqueio, exige estado support_locked e ciclo pago compatível; não cria pagamento.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:223, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, hash instalado e2d88c24883d0b8dabedf31f96f28a74ddd8a4e3ae0d609ce9cf45e2ec48ea93. Revisão efetiva: Chamado somente pelo expirar em lote; nenhum EXECUTE dos três papéis externos; SQL privado com lock de loja. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.mark_support_lock(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 76,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de expire_personalized_plans(integer) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Lote limitado de planos cujo ciclo pago expirou e estado exige suporte; delega lock privado por loja.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:245, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado 31736224fe4f24854da5c03c2c247e108282ade148c0fbfe5171240a79c5efc1. Revisão efetiva: Chamado pelo reconciliador; service_role somente; não altera cobrança ou cobertura. ACL efetiva exigida em pg-m09-privileged.sql: public.expire_personalized_plans(integer)."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 108,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de store_access_allowed(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Projeção booleana de acesso público; grace_panel não libera a vitrine e legacy exige pagamento efetivo.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:116, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado e1212a392ea476a8320327de6badc90a3c7ec68c5d32488017d5a5de8d608f76. Revisão efetiva: Consumido por media-service e checkout público; service_role apenas; teste PG17 de publicação/paridade e primeiro ciclo. ACL efetiva exigida em pg-m09-privileged.sql: public.store_access_allowed(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 127,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de merchant_paid_access(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Combina propriedade derivada do ator autenticado com direito ao painel, sem confiar em ator fornecido pelo cliente.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:138, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/t, hash instalado d6c98432048e7d36f93f3ea92e4201a29566c130a734593c5672b6364c20c1ea. Revisão efetiva: Consumido por painel e merchant_plan_limits; authenticated/service_role, anon negado; jornada e ACL negativa. ACL efetiva exigida em pg-m09-privileged.sql: public.merchant_paid_access(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 216,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de current_limits(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Lê limites do contrato ativo ou da concessão específica; nega estado inválido e termos ausentes; sem escrita.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:158, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, hash instalado 983dc2234c0d030232dee4c3af45c279d69d6a1410079008f340b63bfaf53d0b. Revisão efetiva: Chamado por reserva comercial e merchant_plan_limits; privado, testes de quota PG17. ACL efetiva exigida em pg-m09-privileged.sql: personalized_private.current_limits(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 412,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de merchant_plan_limits(uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Leitura dos limites e contador da própria loja, precedida de merchant_paid_access; nega contador obrigatório ausente.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:194, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, hash instalado 01c0d53ea0a93a35f01c82a6e095b0bfc7a14f233cd20d90df6151a74831072f. Revisão efetiva: Consumidor do painel; authenticated, anon negado, PG17 prova limite e acesso. ACL efetiva exigida em pg-m09-privileged.sql: public.merchant_plan_limits(uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261203220000_ai_personalized_access.sql",
+    "line": 4,
+    "blob": "06f2c1ff84d9f013cad61795606c779f305956f7",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de merchant_access(uuid,uuid) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Validação privada de loja/ator com email confirmado, etapa de onboarding e direito ao painel.",
+    "evidence": "supabase/migrations/20261204200017_m09_adao_18.sql:145, blob d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado 29f69a411baca8eda0f73bf6c2e92aa6d115d6dcae2bf33cd9466654d4adabf4. Revisão efetiva: Chamado pelas rotinas de IA; acesso direto apenas service_role; a função não altera dados. ACL efetiva exigida em pg-m09-privileged.sql: ai_private.merchant_access(uuid,uuid)."
+  },
+  {
+    "path": "supabase/migrations/20261204170000_control_billing_reconciliation_queue.sql",
+    "line": 30,
+    "blob": "75967ea3a483a491aff619bbaa53c20860cd15ec",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de control_billing_reconciliation(integer,text) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: control_billing_reconciliation exige admin e, no fluxo durável, require_replay_admin; valida página e filtro, consulta observação atual por conta/pagamento e contratos no ambiente atual, retorna página limitada a 30. Sem mutação.",
+    "evidence": "supabase/migrations/20261204200004_m09_roberto_05.sql:160, blob 2dd7199724207f636280775d2ea6bb207fe71e28; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, hash instalado bbf9e0460714993388798fc6886ace9ecf50af3622be34255b6b2536f6e364e2. Revisão efetiva: Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "supabase/migrations/20261204180000_storefront_payment_attempt_integrity.sql",
+    "line": 20,
+    "blob": "2979058cdf8042dedba4d3a795e8f543d2bc8cd0",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica de record_storefront_payment(uuid,uuid,text,integer,text,text) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Aplicação transacional de efeito econômico por pedido online e tenant exatos, total conferido, evento deduplicado e estoque delegado; reversão financeira não devolve mercadoria despachada.",
+    "evidence": "supabase/migrations/20261204200011_m09_felipe_12.sql:17, blob 84f57ab4765334625d996dc8668517304b5f7572; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado 379db687e185bb3c7b30a707f18033b923f5adc8fec351e4922c12ba84a1729b. Revisão efetiva: Consumidor storefront_mp_apply_verified, serviço após prova do provedor; somente service_role; PG17 cobre checkout e recuperação, ACL efetiva exigida. Não aceitar chamada anônima/autenticada."
   }
 ]
