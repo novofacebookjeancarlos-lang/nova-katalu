@@ -2,6 +2,7 @@ import { mercadoPagoFetch } from "../commerce/mercadopago-http.server.ts";
 import { discountedLines } from "../../lib/discount-allocation.ts";
 import { getMerchantProviderToken } from "../commerce/provider-token.server.ts";
 import { brlToCents, validMercadoPagoCheckoutUrl } from "./contracts.ts";
+import { pixPaymentPayload, pendingPixDisplay, type PixDocument } from "./pix-contract.ts";
 
 export type CheckoutLine = {
   variant: string; product: string; name: string; label: string;
@@ -159,4 +160,21 @@ export function confirmMerchantPayment(payment: MercadoPagoPayment,order: Pick<P
   const cents=brlToCents(String(payment.transaction_amount));
   if (cents!==order.total_cents) throw new Error("Valor confirmado é diferente do pedido.");
   return cents;
+}
+
+/** Foundation for embedded Pix. Not reachable from public routes until a durable attempt
+ *  is claimed with exclusive payment mode and stock expiry reconciliation. */
+export async function createStorefrontPix(order: PurchaseRecord, document: PixDocument, merchantUserId: string) {
+  if (process.env.STOREFRONT_TRANSPARENT_PIX_ENABLED !== "true" || !storefrontFeatureEnabled())
+    throw new Error("Checkout Pix em homologação.");
+  const mode = mpMode();
+  const payload = pixPaymentPayload(order, document, appBaseUrl());
+  const payment = await mpRequest<MercadoPagoPayment & Parameters<typeof pendingPixDisplay>[0]>(
+    order.store_id, "/v1/payments", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      headers: { "X-Idempotency-Key": order.id + "-pix" },
+    });
+  confirmMerchantPayment(payment, order, merchantUserId, mode);
+  return pendingPixDisplay(payment);
 }
