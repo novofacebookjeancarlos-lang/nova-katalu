@@ -10,6 +10,12 @@ test("OAuth Bling usa state, Basic, form-urlencoded e JWT",async()=>{
  assert.equal(result.expires_in,3600);
  await assert.rejects(blingToken("authorization_code","fixture","fixture","fixture",async()=>Response.json({error:{type:"invalid_client",description:"sensitive fixture"}},{status:401})),error=>error.status===401&&error.providerCode==="invalid_client"&&!error.message.includes("fixture"));
  await assert.rejects(blingToken("refresh_token","fixture","fixture","fixture",async()=>new Response(null,{status:429})),/BLING_LIMIT/);
+ await assert.rejects(blingToken("authorization_code","fixture","fixture","fixture",async(_,init)=>{
+  assert.equal(init.redirect,"manual");
+  return Response.redirect("https://example.com");
+ }),error=>error.stage==="redirect"&&error.status===302);
+ await assert.rejects(blingToken("authorization_code","fixture","fixture","fixture",async()=>Response.json({unexpected:true})),error=>error.stage==="invalid_response"&&error.status===200);
+ await assert.rejects(blingToken("authorization_code","fixture","fixture","fixture",async()=>{throw new TypeError("sensitive fixture");}),error=>error.stage==="transport"&&!error.message.includes("fixture"));
 });
 test("prévia importa apenas produto físico simples ativo, sem inventar estoque",async()=>{
  const p={id:123,nome:"Produto",codigo:"sku",tipo:"P",situacao:"A",formato:"S",preco:12.34};
