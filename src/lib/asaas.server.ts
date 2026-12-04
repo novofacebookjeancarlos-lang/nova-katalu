@@ -2,8 +2,9 @@ import {syncGoogleFeed,feedEnabled} from "../features/google-feed/feed-storage.s
 import {syncDomainRoute} from "../features/custom-domain/domain-routing.server.ts";
 import { createClient } from "@supabase/supabase-js";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server.ts";
+import { mapAsaasStatus, subscriptionSnapshot } from "../features/platform-subscription/asaas-snapshot.ts";
 
-export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string };
+export type Charge = { id: string; subscription?: string; status: string; value: number; dueDate: string; billingType?: string; invoiceUrl?: string; customer?: string; externalReference?: string; currency?: string; deleted?: boolean };
 export function adminDb() {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Banco da Katálu indisponível.");
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -45,15 +46,10 @@ export async function asaas<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-const outcomes: Record<string, string> = {
-  PENDING: "pending", AWAITING_RISK_ANALYSIS: "pending", OVERDUE: "late",
-  RECEIVED: "paid", CONFIRMED: "paid", RECEIVED_IN_CASH: "paid",
-  REFUNDED: "reversed", CHARGEBACK_REQUESTED: "reversed", CHARGEBACK_DISPUTE: "reversed", DELETED: "canceled",
-};
 export async function isPlatformCharge(subscription: string): Promise<boolean> {
   const db = adminDb();
   const { data, error } = await db.from("subscriptions").select("store_id")
-    .eq("provider_id", subscription).maybeSingle();
+    .eq("provider_id", subscription).eq("provider_environment", asaasEnvironment()).maybeSingle();
   if (error) throw error;
   if (data) return true;
 
@@ -66,36 +62,38 @@ export async function isPlatformCharge(subscription: string): Promise<boolean> {
       .select("provider_id,provider_environment").eq("id", upgradeReference[1])
       .neq("kind","plan").eq("customer_ref",remote.customer).maybeSingle();
     if (contractError) throw contractError;
-    if (!contract || contract.provider_environment !== asaasEnvironment()) return false;
+    if (!contract || contract.provider_environment !== asaasEnvironment()) throw new Error("Upgrade sem vínculo neste ambiente.");
     if (!contract.provider_id) throw new Error("Upgrade do Asaas aguardando vínculo.");
-    return contract.provider_id === subscription;
+    if (contract.provider_id !== subscription) throw new Error("Upgrade com vínculo divergente.");
+    return true;
   }
   const reference = /^vitrina-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(remote.externalReference ?? "");
   if (!reference || !remote.customer) return false;
   const { data: local, error: localError } = await db.from("subscriptions").select("provider_id")
-    .eq("store_id", reference[1]).eq("kind","plan").eq("customer_ref", remote.customer).maybeSingle();
+    .eq("store_id", reference[1]).eq("kind","plan").eq("customer_ref", remote.customer)
+    .eq("provider_environment", asaasEnvironment()).maybeSingle();
   if (localError) throw localError;
   // An event can arrive before checkout saves the Asaas subscription ID. Retry that event.
   if (local && !local.provider_id) throw new Error("Assinatura do Asaas aguardando vínculo.");
-  return local?.provider_id === subscription;
+  if (local?.provider_id !== subscription) throw new Error("Assinatura sem vínculo neste ambiente.");
+  return true;
 }
 
 export function mapStatus(status: string) {
-  return outcomes[status];
+  return mapAsaasStatus(status);
 }
 
 export async function settle(event: string, charge: Charge, observedAt: string) {
-  const outcome = mapStatus(charge.status);
-  if (!charge.subscription || !outcome) return;
-  const amount = Math.round(charge.value * 100);
-  if (!Number.isSafeInteger(amount) || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(charge.dueDate)) throw new Error("Cobrança inválida.");
+  if (!charge.subscription) throw new Error("Cobrança sem assinatura.");
   const db = adminDb();
   const environment = asaasEnvironment();
   await assertBillingEnvironment(db,environment);
   const { data: linked, error: linkError } = await db.from("subscriptions")
-    .select("provider_environment,store_id").eq("provider_id",charge.subscription).maybeSingle();
+    .select("provider_environment,store_id,customer_ref").eq("provider_id",charge.subscription)
+    .eq("provider_environment",environment).maybeSingle();
   if (linkError || !linked || linked.provider_environment !== environment)
     throw new Error("Cobrança pertence a outra assinatura ou ambiente.");
+  const { amount, outcome } = subscriptionSnapshot(charge, linked, environment);
   const { data, error } = await db.rpc("apply_billing_snapshot", {
     event_key: event, subscription_key: charge.subscription, payment_key: charge.id,
     amount, due: charge.dueDate, outcome, observation: observedAt,

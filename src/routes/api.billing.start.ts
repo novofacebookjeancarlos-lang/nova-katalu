@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import {upgradeErrorMessage} from "../features/platform-subscription/personalized-pricing/upgrade-errors";
 import {schedulePaidUpgrade,expectedPixCents} from "../features/platform-subscription/personalized-pricing/paid-upgrade.server";
 import { confirmTrial } from "../features/platform-subscription/personalized-pricing/unified-plan.server";
@@ -28,7 +29,12 @@ export const Route = createFileRoute("/api/billing/start")({
         return respond(403, "Confirme seu endereço de e-mail antes de contratar.");
       const guard=await publicDb(token)?.rpc("control_account_allowed");
       if(guard?.error||guard?.data!==true)return respond(403,"Acesso bloqueado. Fale com o suporte.");
-      const body = await request.json().catch(() => null);
+      let body: Record<string,unknown>;
+      try {
+        const parsed=await readBoundedJson(request);
+        if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return respond(400,"Dados de contratação inválidos.");
+        body=parsed as Record<string,unknown>;
+      } catch(error){return respond(error instanceof RequestBodyTooLarge?413:400,"Dados de contratação inválidos.");}
       const { slug, billingName, cpfCnpj } = body ?? {};
       if (typeof slug !== "string") return respond(400, "Informe seu catálogo.");
       const { data: shop } = await db.from("stores").select("id,onboarding_step,sales_mode,suspended_at")
@@ -73,7 +79,7 @@ export const Route = createFileRoute("/api/billing/start")({
           cents = amountForSalesMode(shop.sales_mode);
         }
       } catch (cause) {
-        return respond(409, cause instanceof Error ? cause.message : "Plano indisponível.");
+        return respond(409, "Plano indisponível ou em conciliação.");
       }
       const { error: upsertError } = await db.rpc("ensure_plan_contract", { shop: shop.id, amount: cents });
       if (upsertError) throw upsertError;

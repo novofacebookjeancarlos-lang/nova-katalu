@@ -1,0 +1,50 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { receiveAsaasWebhook, parseAsaasEvent } from "../src/features/platform-subscription/asaas-webhook-contract.ts";
+import { centsFromAsaas, subscriptionSnapshot, mapAsaasStatus } from "../src/features/platform-subscription/asaas-snapshot.ts";
+const token="test-asaas-secret-at-least-24-characters";
+const event={id:"evt_test&1",event:"PAYMENT_RECEIVED",payment:{id:"pay_test",value:0.01,status:"RECEIVED"}};
+const req=(body=event,key=token)=>new Request("https://example.test/webhook",{method:"POST",headers:{"asaas-access-token":key},body:JSON.stringify(body)});
+const read=r=>r.json();
+test("ACK exatamente 200 após aceite; estado e preço do payload não são repassados",async()=>{
+ let accepted;
+ const response=await receiveAsaasWebhook(req(),token,read,async e=>{accepted=e;});
+ assert.equal(response.status,200);
+ assert.deepEqual(accepted,{id:"evt_test&1",event:"PAYMENT_RECEIVED",paymentId:"pay_test"});
+});
+test("webhook falso, inválido, grande e falha de persistência nunca recebem ACK",async()=>{
+ let calls=0;const accept=async()=>{calls++;};
+ assert.equal((await receiveAsaasWebhook(req(event,"wrong"),token,read,accept)).status,401);
+ assert.equal((await receiveAsaasWebhook(req({...event,id:""}),token,read,accept)).status,400);
+ assert.equal((await receiveAsaasWebhook(req(),token,async()=>{throw Error("large")},accept,()=>true)).status,413);
+ assert.equal(calls,0);
+ assert.equal((await receiveAsaasWebhook(req(),token,read,async()=>{throw Error("secret") })).status,503);
+});
+test("evento não financeiro é ignorado sem invocar liquidação",async()=>{
+ assert.equal((await receiveAsaasWebhook(req({id:"evt_2",event:"ACCOUNT_UPDATED"}),token,read,async()=>{assert.fail()})).status,200);
+ assert.throws(()=>parseAsaasEvent({...event,id:"reconcile:pay_test:RECEIVED"}));
+});
+const linked={customer_ref:"cus_test",provider_environment:"production"};
+const charge={id:"pay_test",subscription:"sub_test",customer:"cus_test",billingType:"PIX",currency:"BRL",value:22.9,dueDate:"2026-12-04",status:"RECEIVED"};
+const snap=(patch={},environment="production")=>subscriptionSnapshot({...charge,...patch},linked,environment);
+test("snapshot confirmado, recebido, pendente, vencido, cancelado e estornado",()=>{
+ for(const [status,outcome] of Object.entries({CONFIRMED:"paid",RECEIVED:"paid",PENDING:"pending",OVERDUE:"late",DELETED:"canceled",REFUNDED:"reversed",CHARGEBACK_REQUESTED:"reversed",CHARGEBACK_DISPUTE:"reversed",AWAITING_CHARGEBACK_REVERSAL:"reversed"}))
+   assert.deepEqual(snap({status}),{amount:2290,outcome});
+ assert.equal(snap({status:"PENDING",deleted:true}).outcome,"canceled");
+ assert.throws(()=>snap({status:"RECEIVED",deleted:true}));
+ assert.equal(mapAsaasStatus("toString"),undefined);
+});
+test("rejeita cliente, ambiente, moeda, método, data, centavos e estado não modelado",()=>{
+ for(const patch of [{customer:"cus_other"},{currency:"USD"},{billingType:"CREDIT_CARD"},{dueDate:"2026-02-30"},{value:1.001},{value:"22.90"},{status:"PARTIALLY_REFUNDED"},{status:"REFUND_IN_PROGRESS"}])
+   assert.throws(()=>snap(patch));
+ assert.throws(()=>snap({},"sandbox"));
+ for(const value of [NaN,Infinity,-1,0,21474836.48])assert.throws(()=>centsFromAsaas(value));
+});
+test("ACK duplicado só após o repositório idempotente aceitar; retentativa após falha",async()=>{
+ const persisted=new Set();let effects=0,fail=true;
+ const accept=async e=>{if(fail){fail=false;throw Error("db down")}if(!persisted.has(e.id)){persisted.add(e.id);effects++;}};
+ assert.equal((await receiveAsaasWebhook(req(),token,read,accept)).status,503);
+ assert.equal((await receiveAsaasWebhook(req(),token,read,accept)).status,200);
+ assert.equal((await receiveAsaasWebhook(req(),token,read,accept)).status,200);
+ assert.equal(effects,1);
+});

@@ -5,6 +5,7 @@ import {sendUpgradeEmails} from "../features/platform-subscription/upgrade-email
 import {refreshDomainRoutes} from "../features/custom-domain/domain-routing.server";
 import { reconcileUpgradeCancellations } from "../features/platform-subscription/upgrade-cancellation.server";
 import { assertBillingEnvironment } from "../features/platform-subscription/billing-environment.server";
+import { reconcileAITopups } from "../features/merchant-ai/topups.server.ts";
 
 const PAGE = 200;
 const MAX_SUBSCRIPTIONS = 10000;
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/api/billing/reconcile")({
     if(holds.error)return Response.json({error:"Bloqueios de mensalidade em conciliação."},{status:503});
     let checked = 0;
     let failures = environment==="sandbox" ? await reconcileUpgradeCancellations(db).catch(()=>1) : 0;
+    failures+=await reconcileAITopups(db,environment).catch(()=>1);
     failures+=await refreshDomainRoutes(db).catch(()=>1);
     failures+=await sendUpgradeEmails(db,environment).catch(()=>1);
     for (let from = 0; from < MAX_SUBSCRIPTIONS; from += PAGE) {
@@ -48,7 +50,7 @@ export const Route = createFileRoute("/api/billing/reconcile")({
             const page = await asaas<{ data: Charge[]; hasMore: boolean }>(
               `/subscriptions/${encodeURIComponent(row.provider_id)}/payments?limit=100&offset=${offset}`,
             );
-            if (!Array.isArray(page.data) || (page.hasMore && page.data.length === 0))
+            if (!Array.isArray(page.data) || typeof page.hasMore !== "boolean" || (page.hasMore && page.data.length === 0))
               throw new Error("Paginação inconsistente no Asaas.");
             for (const charge of page.data) {
               if (charge.subscription !== row.provider_id) throw new Error("Assinatura divergente.");

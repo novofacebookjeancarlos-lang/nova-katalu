@@ -4,24 +4,31 @@ import {assertBillingEnvironment} from "../platform-subscription/billing-environ
 import {saoPauloDate} from "../platform-subscription/access-status";
 import {pixExpiresAt,type PixPayment} from "../platform-subscription/pix-payment";
 import {uuid} from "./contracts";
+import {centsFromAsaas} from "../platform-subscription/asaas-snapshot.ts";
 type Topup={id:string;store_id:string;amount_cents:number;customer_ref:string;provider_environment:string;provider_id:string|null;attempted_at:string|null;state:string};
 type PixCharge=Charge & {customer?:string;externalReference?:string;deleted?:boolean};
 const reference=(id:string)=>"katalu-ai-"+id;
 function verify(charge:PixCharge,row:Topup){
- if(!/^pay_[a-zA-Z0-9_]+$/.test(charge.id)||charge.subscription||charge.billingType!=="PIX"||charge.externalReference!==reference(row.id)||charge.customer!==row.customer_ref||Math.round(charge.value*100)!==row.amount_cents||(row.provider_id&&row.provider_id!==charge.id))throw Error("AI_TOPUP_MISMATCH");
+ if(!/^pay_[a-zA-Z0-9_]+$/.test(charge.id)||charge.subscription||charge.billingType!=="PIX"||charge.externalReference!==reference(row.id)||charge.customer!==row.customer_ref||(charge.currency!==undefined&&charge.currency!=="BRL")||centsFromAsaas(charge.value)!==row.amount_cents||(row.provider_id&&row.provider_id!==charge.id))throw Error("AI_TOPUP_MISMATCH");
 }
 async function observe(db:SupabaseClient,row:Topup,charge:PixCharge){
  verify(charge,row);
  const env=asaasEnvironment();if(row.provider_environment!==env)throw Error("AI_TOPUP_MISMATCH");
+ const status=charge.deleted===true?"DELETED":charge.status;
+ if(!["PENDING","OVERDUE","AWAITING_RISK_ANALYSIS","CONFIRMED","RECEIVED","DELETED","REFUNDED","REFUND_REQUESTED","REFUND_IN_PROGRESS","PARTIALLY_REFUNDED","CHARGEBACK_REQUESTED","CHARGEBACK_DISPUTE","AWAITING_CHARGEBACK_REVERSAL"].includes(status))throw Error("AI_TOPUP_STATUS_REVIEW");
  const {data,error}=await db.rpc("ai_observe_topup",{topup:row.id,payment:charge.id,customer:charge.customer,cents:row.amount_cents,environment:env,provider_status:charge.deleted===true?"DELETED":charge.status});
  if(error)throw error;
  return String(data);
 }
-async function findOrCreate(db:SupabaseClient,row:Topup){
+async function findExisting(row:Topup):Promise<PixCharge|null>{
  if(row.provider_id)return asaas<PixCharge>("/payments/"+encodeURIComponent(row.provider_id));
  const found=await asaas<{data:PixCharge[];hasMore?:boolean}>("/payments?externalReference="+encodeURIComponent(reference(row.id))+"&customer="+encodeURIComponent(row.customer_ref)+"&limit=100");
- if(found.hasMore||found.data.length>1)throw Error("AI_RECONCILE");
- if(found.data[0])return found.data[0];
+ if(found.hasMore!==false||!Array.isArray(found.data)||found.data.length>1)throw Error("AI_RECONCILE");
+ return found.data[0]??null;
+}
+async function findOrCreate(db:SupabaseClient,row:Topup){
+ const existing=await findExisting(row);
+ if(existing)return existing;
  const {data:claim,error}=await db.from("ai_topups").update({attempted_at:new Date().toISOString()}).eq("id",row.id).eq("store_id",row.store_id).is("attempted_at",null).is("provider_id",null).eq("state","creating").select("id").maybeSingle();
  if(error||!claim)throw Error("AI_RECONCILE");
  // Ambiguous POST stays claimed. Subsequent calls search by reference only.
@@ -49,8 +56,8 @@ export async function topupStatus(db:SupabaseClient,shop:string,id:string){
  const {data,error}=await db.from("ai_topups").select("*").eq("store_id",shop).eq("id",id).maybeSingle();
  if(error||!data)throw Error("AI_TOPUP_NOT_FOUND");
  const row=data as Topup;if(row.provider_environment!==env)throw Error("AI_TOPUP_MISMATCH");
- if(!row.provider_id)return {id,amount_cents:row.amount_cents,state:row.state,pix:null};
- const charge=await asaas<PixCharge>("/payments/"+encodeURIComponent(row.provider_id));
+ const charge=row.provider_id||row.attempted_at?await findExisting(row):null;
+ if(!charge)return {id,amount_cents:row.amount_cents,state:row.state,pix:null};
  const state=await observe(db,row,charge);
  return {id,amount_cents:row.amount_cents,state,pix:state==="pending"&&["PENDING","OVERDUE"].includes(charge.status)?await loadQr(charge,row):null};
 }
@@ -63,4 +70,27 @@ export async function handleAITopup(charge:PixCharge){
  if(error||!data)throw Error("AI_TOPUP_NOT_FOUND");
  await observe(db,data as Topup,charge);
  return true;
+}
+
+/** Reconcile existing payments only. Never POST or release an ambiguous creation claim. */
+export async function reconcileAITopups(db:SupabaseClient,environment:"sandbox"|"production"){
+ await assertBillingEnvironment(db,environment);
+ const {data,error}=await db.from("ai_topups").select("id,store_id,amount_cents,customer_ref,provider_environment,provider_id,attempted_at,state,updated_at")
+  .eq("provider_environment",environment).in("state",["creating","pending","received"])
+  .or("attempted_at.not.is.null,provider_id.not.is.null").order("updated_at").order("id").limit(10);
+ if(error)throw error;
+ const results=await Promise.allSettled((data??[]).map(async raw=>{
+  const row=raw as Topup&{updated_at:string};
+  try{
+   const charge=await findExisting(row);
+   if(!charge)throw Error("AI_RECONCILE");
+   await observe(db,row,charge);
+  }finally{
+   // Rotate even a failed item; never overwrite a concurrent observation or financial state.
+   const {error:touchError}=await db.from("ai_topups").update({updated_at:new Date().toISOString()})
+    .eq("id",row.id).eq("store_id",row.store_id).eq("provider_environment",environment).eq("updated_at",row.updated_at);
+   if(touchError)throw Error("AI_RECONCILE_CURSOR");
+  }
+ }));
+ return results.filter(r=>r.status==="rejected").length;
 }
