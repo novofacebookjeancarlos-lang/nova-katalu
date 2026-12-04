@@ -15,22 +15,17 @@ INSERT INTO public.variants(id,store_id,product_id,label,stock)
 VALUES('40000000-0000-4000-8000-000000000002',
  '20000000-0000-4000-8000-000000000001',
  '30000000-0000-4000-8000-000000000001','Commerce variant',10);
-INSERT INTO public.orders(id,store_id,channel,status,buyer,total_cents,items,request_id)
+INSERT INTO public.orders(id,store_id,channel,status,buyer,total_cents,items,request_id,channel_account_id,external_order_id)
 VALUES
 ('a0000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','online','pending','Buyer A',3000,
- '[{"variant":"40000000-0000-4000-8000-000000000001","quantity":1}]','b0000000-0000-4000-8000-000000000001'),
+ '[{"variant":"40000000-0000-4000-8000-000000000001","quantity":1}]','b0000000-0000-4000-8000-000000000001',NULL,NULL),
 ('a0000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','online','pending','Buyer B',3000,
- '[{"variant":"40000000-0000-4000-8000-000000000001","quantity":1}]','b0000000-0000-4000-8000-000000000002'),
+ '[{"variant":"40000000-0000-4000-8000-000000000001","quantity":1}]','b0000000-0000-4000-8000-000000000002',NULL,NULL),
 ('a0000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001','online','pending','Buyer C',6000,
  '[{"variant":"40000000-0000-4000-8000-000000000002","quantity":1},{"variant":"40000000-0000-4000-8000-000000000002","quantity":1}]',
- 'b0000000-0000-4000-8000-000000000003'),
+ 'b0000000-0000-4000-8000-000000000003',NULL,NULL),
 ('a0000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000001','amazon','pending','External buyer',3000,
- '[{"variant":"40000000-0000-4000-8000-000000000002","quantity":1}]','b0000000-0000-4000-8000-000000000004');
--- External orders require explicit account and provider order ID; no ghost listing.
--- Update the just-created test order within its own transaction.
-UPDATE public.orders SET channel_account_id='amazon-test-account',external_order_id='AMZN-0001'
- WHERE id='a0000000-0000-4000-8000-000000000004';
-
+ '[{"variant":"40000000-0000-4000-8000-000000000002","quantity":1}]','b0000000-0000-4000-8000-000000000004','amazon-test-account','AMZN-0001');
 DO $assert$
 DECLARE before_stock integer; res text; bad boolean;
 BEGIN
