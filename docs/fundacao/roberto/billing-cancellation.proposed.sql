@@ -109,7 +109,8 @@ begin
    select o0.* into o from billing_private.observations o0 join billing_private.jobs j on j.id=o0.job_id
     where o0.contract_id=s.id and o0.payment_id=item->>'paymentId' and j.environment=p_environment and j.account_id=p_account
     order by o0.observation_sequence desc limit 1;
-   if not found or o.result<>'applied' or o.provider_status is distinct from item->>'status'
+   if not found or o.result not in ('applied','observed') or o.adjudication_code is not null
+      or o.provider_status is distinct from item->>'status'
       or o.amount_cents is distinct from (item->>'amountCents')::integer or o.due_on is distinct from (item->>'dueDate')::date
       or o.refund_done_cents is distinct from (item->>'refundDoneCents')::integer
       or o.observed_at<s.cancellation_requested_at then return false; end if;
