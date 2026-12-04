@@ -421,13 +421,14 @@ BEGIN
      provider_payment_id,provider_refund_id,amount_cents,provider_status)
    VALUES(p_environment,p_merchant_id,p_store_id,p_order_id,p_payment_id,
      refund_item->>'id',(refund_item->>'amountCents')::integer,refund_item->>'status')
-   ON CONFLICT(provider,environment,merchant_id,provider_payment_id,provider_refund_id)
+   ON CONFLICT(provider,environment,merchant_id,provider_payment_id,provider_refund_id,provider_status)
      DO NOTHING;
-   IF NOT EXISTS(SELECT 1 FROM public.storefront_refund_events
-     WHERE environment=p_environment AND merchant_id=p_merchant_id
-       AND provider_payment_id=p_payment_id AND provider_refund_id=refund_item->>'id'
-       AND store_id=p_store_id AND order_id=p_order_id
-       AND amount_cents=(refund_item->>'amountCents')::integer)
+   -- A provider refund ID cannot silently change amount/order on another fact.
+   IF EXISTS(SELECT 1 FROM public.storefront_refund_events e
+     WHERE e.environment=p_environment AND e.merchant_id=p_merchant_id
+       AND e.provider_payment_id=p_payment_id AND e.provider_refund_id=refund_item->>'id'
+       AND (e.store_id,e.order_id,e.amount_cents) IS DISTINCT FROM
+         (p_store_id,p_order_id,(refund_item->>'amountCents')::integer))
    THEN RAISE EXCEPTION 'MP_REFUND_FACT_COLLISION'; END IF;
  END LOOP;
 
