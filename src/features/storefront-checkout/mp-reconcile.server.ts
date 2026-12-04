@@ -8,8 +8,8 @@ import {verifyPaymentProof,type AttemptEvidence,type MerchantOrderEvidence,
   type UniqueProviderRecovery} from "./payment-proof";
 
 type InboxRow={
-  id:number;environment:"sandbox"|"production";merchant_id:string;payment_id:string;
-  attempts:number;
+  id:number;lease_token:string;environment:"sandbox"|"production";
+  merchant_id:string;payment_id:string;attempts:number;
 };
 type Connection={store_id:string;provider_user_id:string};
 class CommerceReconcileIssue extends Error {
@@ -174,7 +174,7 @@ export async function reconcileMerchantPaymentNotifications(
       else{state="retry";reason="unexpected_error";}
     }
     const {data:saved,error:finishError}=await db.rpc("storefront_mp_finish",{
-      p_id:row.id,p_state:state,p_reason:reason??null,
+      p_id:row.id,p_token:row.lease_token,p_state:state,p_reason:reason??null,
     });
     if(finishError||saved!==true)throw new Error("Não foi possível persistir o resultado da conciliação.");
     if(state==="waiting_authorization")result.waitingAuthorization++;
