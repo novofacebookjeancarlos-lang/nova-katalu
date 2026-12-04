@@ -11,6 +11,6 @@ test("rotas financeiras não acessam banco ou provedor diretamente",async()=>{
 });
 test("ativação mantém a admissão e bloqueia serviços não homologados",async()=>{
  const source=await readFile("src/features/platform-subscription/commercial-gateway.server.ts","utf8");
- assert.match(source,/environment==="sandbox"/);
- assert.match(source,/BILLING_COMMERCIAL_GATEWAY_ENABLED/);
+ assert.match(source,/await accountContext\(db,scope.provider.environment,true\)/);
+ assert.match(source,/canCreateCommercialQuote/);
 });

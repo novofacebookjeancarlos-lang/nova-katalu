@@ -78,6 +78,10 @@ media_fail=0
 if [ "$journey_fail" = 0 ]; then
  if db < scripts/fundacao/pg-m09-media-public.sql; then echo "M09 public media parity PASS"; else media_fail=1; echo "M09 public media parity FAIL"; fi
 else media_fail=1; echo "M09 public media parity BLOCKED by journey"; fi
+followup="$(node scripts/fundacao/verify-m09-migration-package.mjs release-followup)"
+db --single-transaction --file=- < "$followup"
+db -At -c 'select public.katalu_upgrades_release_marker()' | grep -qx 'upgrades-20261203131000'
+db -At -c 'select not exists(select 1 from billing_private.accounts where production_sales_approved)' | grep -qx t
 db -At -F '|' < scripts/fundacao/m09-installed-schema.sql > "${RUNNER_TEMP:?}/eva-m09-schema.tsv"
 db -At -F '|' < scripts/fundacao/m09-privileged-inventory.sql > "$RUNNER_TEMP/eva-m09-privileged.tsv"
 recovery_fail=0

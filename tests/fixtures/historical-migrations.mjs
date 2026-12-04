@@ -14,7 +14,7 @@ export async function historicalMigrationFiles() {
  const actual=(await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort();
  assert.equal(historical.length,104);
  assert.equal(candidate.length,19);
- const expected=baselineOnly?ledger.migrations:[...ledger.migrations,...pack.entries];
+ const expected=baselineOnly?ledger.migrations:[...ledger.migrations,...pack.entries,...(pack.releaseFollowup?[pack.releaseFollowup]:[])];
  assert.deepEqual(actual,expected.map(x=>x.file).sort());
  for(const entry of expected){
   const bytes=await readFile("supabase/migrations/"+entry.file);

@@ -27,3 +27,10 @@ for(const [i,p] of pack.entries.entries()){
 assert.deepEqual(fs.readdirSync(root).filter(x=>/^\d{14}_m09_.*\.sql$/.test(x)).sort(),pack.entries.map(x=>x.file).sort());
 
 assert.equal(fs.readdirSync(manifestRoot).filter(x=>x.endsWith('.sql')).length,0,'staged SQL copies must not survive');
+
+
+const followup=pack.releaseFollowup;
+assert.equal(followup.version,"20261204200019");
+assert.equal(followup.file,"20261204200019_release_gate_asaas_production.sql");
+assert.equal(execFileSync("git",["hash-object",root+"/"+followup.file],{encoding:"utf8"}).trim(),followup.blob);
+if(process.argv[2]==="release-followup")console.log(root+"/"+followup.file);

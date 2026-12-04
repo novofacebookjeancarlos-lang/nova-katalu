@@ -227,5 +227,10 @@
     }
   ],
   "location": "supabase/migrations",
-  "materializedFromTree": "fcc2dce279598ac91e9fdb3bcaf93f5d4b655fc6"
+  "materializedFromTree": "fcc2dce279598ac91e9fdb3bcaf93f5d4b655fc6",
+  "releaseFollowup": {
+    "version": "20261204200019",
+    "file": "20261204200019_release_gate_asaas_production.sql",
+    "blob": "bde3b5ac2b263519c2ca1a582d2a1d22425113c9"
+  }
 }
