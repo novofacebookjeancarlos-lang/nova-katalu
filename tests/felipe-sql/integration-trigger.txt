@@ -1,1 +1,1 @@
-M09 final source tree has preserved DetailSlots and removed only inactive wrappers; validate full merged TS, regression, PG17 with real finance projection, no artificial grants.
+M09 after integrated ERP/Bling owner auth consolidation, media/readiness/catalog order/quote handlers and corrected CSS inventory; prove real provider-evidence journey with last Adão/Roberto SHAs and structural gate.
