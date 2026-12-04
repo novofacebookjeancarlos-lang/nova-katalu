@@ -49,10 +49,25 @@ export function previewProduct(value:unknown){
 }
 export async function blingProducts(access:string,page:number,request:typeof fetch=fetch){
  if(!Number.isInteger(page)||page<1||page>1000)throw Error("BLING_INPUT");
- const response=await request(blingApi+"/produtos?pagina="+page+"&limite=50",{redirect:"error",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+access,"enable-jwt":"1",Accept:"application/json"}});
- if(response.status===429)throw Error("BLING_LIMIT");if(response.status===401)throw Error("BLING_RECONNECT");if(!response.ok)throw Error("BLING_PROVIDER");
- const data=await response.json() as {data?:unknown[]};
- if(!Array.isArray(data.data)||data.data.length>50)throw Error("BLING_PROVIDER");
+ let response: Response;
+ try {
+  response=await request(blingApi+"/produtos?pagina="+page+"&limite=50",{redirect:"manual",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+access,"enable-jwt":"1",Accept:"application/json"}});
+ } catch {
+  console.warn("Bling products request failed",{stage:"transport"});
+  throw Error("BLING_PROVIDER");
+ }
+ if(response.status===429)throw Error("BLING_LIMIT");
+ if(response.status===401)throw Error("BLING_RECONNECT");
+ if(response.status===403)throw Error("BLING_PRODUCTS_SCOPE");
+ if(!response.ok){
+  console.warn("Bling products request failed",{stage:"http",status:response.status});
+  throw Error("BLING_PROVIDER");
+ }
+ const data=await response.json().catch(()=>null) as {data?:unknown[]}|null;
+ if(!Array.isArray(data?.data)||data.data.length>50){
+  console.warn("Bling products request failed",{stage:"invalid_response",status:response.status});
+  throw Error("BLING_PROVIDER");
+ }
  const items=data.data.map(previewProduct);if(new Set(items.map(p=>p.id)).size!==items.length)throw Error("BLING_PROVIDER");
  return items;
 }
