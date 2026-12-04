@@ -13,7 +13,7 @@ END $assert$;
 
 -- Structural guarantees of all three formerly direct stock writers.
 DO $stock_writers$
-DECLARE product_fn text;erp_fn text;ai_fn text;
+DECLARE product_fn text;erp_fn text;ai_fn text; older_wrapper text;
 BEGIN
   product_fn:=pg_get_functiondef(
      'public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb)'::regprocedure);
@@ -28,6 +28,16 @@ BEGIN
      OR ai_fn !~ 'commerce_apply_stock_operation'
      OR ai_fn ~* 'update[[:space:]]+public[.]variants[[:space:]]+set[[:space:]]+stock'
   THEN RAISE EXCEPTION 'Uncentralized legacy stock writer remains'; END IF;
+  -- AI may not lock a variant or a WhatsApp order ahead of the store:
+  -- checkout takes store first. Check both paths before PG17 races.
+  IF position('perform 1 from public.stores where id=shop and owner_id=actor for update' in ai_fn)=0
+     OR position('perform 1 from public.stores where id=shop and owner_id=actor for update' in ai_fn)>
+        position('select * into variant_row from public.variants' in ai_fn)
+  THEN RAISE EXCEPTION 'AI lock order inverts checkout'; END IF;
+  IF to_regprocedure('public.commercial_save_catalog_product_cost(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)') IS NOT NULL
+     AND has_function_privilege('service_role',
+       'public.commercial_save_catalog_product_cost(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)','EXECUTE')
+  THEN RAISE EXCEPTION 'Adão outer wrapper still allows double reservation'; END IF;
   IF has_function_privilege('authenticated',
     'public.commerce_reserve_product_creation(uuid,uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'Usage reservation must not be directly exposed to merchant'; END IF;
