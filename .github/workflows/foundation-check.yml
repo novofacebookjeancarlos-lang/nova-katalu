@@ -1,0 +1,15 @@
+# Authorized Felipe-only launcher copied from Eva's reviewed example.
+# No credentials, no deployment, no production Supabase.
+name: Felipe - isolated foundation CI
+on:
+  push:
+    branches: [fundacao/felipe-commerce]
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: novofacebookjeancarlos-lang/nova-katalu/.github/workflows/eva-validate-reusable.yml@0d6d797de18f2b698813107dbb23a344cffe6d45
+    with:
+      branch: ${{ github.ref_name }}
+      sha: ${{ github.sha }}
+      controller_sha: 0d6d797de18f2b698813107dbb23a344cffe6d45
