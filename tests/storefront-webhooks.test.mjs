@@ -69,7 +69,8 @@ test("Mercado Pago payment must belong to a durable mode-specific attempt",async
   assert.equal(paymentMatchesAttempt({...base,creation_started_at:null},paymentId,{payment_method_id:"pix"}),false);
   assert.equal(paymentMatchesAttempt({...base,payment_mode:"card"},paymentId,{payment_type_id:"credit_card"}),true);
   assert.equal(paymentMatchesAttempt({...base,payment_mode:"card",card_payment_id:"999"},paymentId,{payment_type_id:"credit_card"}),false);
-  assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro"},paymentId,{}),false);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro"},paymentId,{}),true);
+  assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro",creation_started_at:null},paymentId,{}),false);
   assert.equal(paymentMatchesAttempt({...base,payment_mode:"pro",preference_id:"pref123"},paymentId,{}),true);
   assert.equal(paymentMatchesAttempt({...base,payment_mode:"other"},paymentId,{}),false);
   assert.equal(paymentMatchesAttempt(base,"fake",{}),false);
