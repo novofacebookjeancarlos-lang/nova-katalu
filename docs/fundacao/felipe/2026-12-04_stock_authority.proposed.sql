@@ -23,9 +23,31 @@ CREATE TABLE public.commerce_stock_effects (
 );
 CREATE INDEX commerce_stock_effects_order ON public.commerce_stock_effects(store_id,order_id)
  WHERE order_id IS NOT NULL;
+-- Economic identity comes from the purchased order, NOT caller-supplied event keys.
+-- A second attempt to debit the same purchase fails closed before duplicate stock is committed.
+CREATE UNIQUE INDEX commerce_stock_one_completed_sale ON public.commerce_stock_effects(store_id,order_id)
+ WHERE action='sale' AND order_id IS NOT NULL AND result='applied';
 ALTER TABLE public.commerce_stock_effects ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.commerce_stock_effects FROM PUBLIC,anon,authenticated;
 GRANT SELECT,INSERT,UPDATE ON public.commerce_stock_effects TO service_role;
+
+-- A physical inventory loss may invalidate customer reservations. Track affected
+-- holds for remediation rather than falsifying the on-hand physical count.
+CREATE TABLE public.commerce_stock_reservation_incidents (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ store_id uuid NOT NULL,
+ order_id uuid NOT NULL,
+ variant_id uuid NOT NULL,
+ source_event_id uuid NOT NULL REFERENCES public.commerce_stock_effects(id),
+ reported_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ state text NOT NULL DEFAULT 'needs_review' CHECK(state IN ('needs_review','resolved')),
+ UNIQUE(source_event_id,store_id,order_id,variant_id),
+ FOREIGN KEY(store_id,order_id) REFERENCES public.orders(store_id,id),
+ FOREIGN KEY(store_id,variant_id) REFERENCES public.variants(store_id,id)
+);
+ALTER TABLE public.commerce_stock_reservation_incidents ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.commerce_stock_reservation_incidents FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT,UPDATE ON public.commerce_stock_reservation_incidents TO service_role;
 
 CREATE TABLE public.commerce_stock_effect_items (
  effect_id uuid NOT NULL REFERENCES public.commerce_stock_effects(id),
@@ -127,9 +149,8 @@ BEGIN
    IF p_action IN ('reserve','sale') AND
       variant_row.stock::bigint-held-variant_row.safety_stock < line.qty THEN
      current_result:='insufficient';
-   ELSIF p_action='loss' AND
-      variant_row.stock::bigint-held-variant_row.safety_stock < line.qty THEN
-     current_result:='insufficient';
+   ELSIF p_action='loss' AND variant_row.stock < line.qty THEN
+     current_result:='insufficient'; -- physical shortage only; reserved units tracked below
    ELSIF p_action='adjust' AND
       variant_row.stock::bigint+line.qty < held+variant_row.safety_stock THEN
      current_result:='insufficient';
@@ -176,6 +197,7 @@ BEGIN
      WHEN 'erp_set' THEN line.qty-current_stock
      ELSE 0 END;
    IF p_action='reserve' THEN
+     IF line.qty>999 THEN RAISE EXCEPTION 'STOCK_RESERVATION_QUANTITY_TOO_HIGH'; END IF;
      INSERT INTO public.storefront_stock_reservations(
        store_id,order_id,variant_id,quantity,held_until)
      VALUES(p_shop,p_order,line.variant_id,line.qty::integer,p_held_until)
@@ -203,11 +225,21 @@ BEGIN
        WHERE return_id=p_return AND store_id=p_shop AND order_id=p_order
          AND variant_id=line.variant_id;
      END IF;
+     IF p_action='loss' THEN
+       INSERT INTO public.commerce_stock_reservation_incidents(
+          store_id,order_id,variant_id,source_event_id)
+       SELECT r.store_id,r.order_id,r.variant_id,prior.id
+       FROM public.storefront_stock_reservations r
+       WHERE r.store_id=p_shop AND r.variant_id=line.variant_id
+         AND r.held_until>clock_timestamp()
+         AND r.consumed_at IS NULL AND r.released_at IS NULL
+       ON CONFLICT DO NOTHING;
+     END IF;
      IF expected_delta<>0 THEN
        INSERT INTO public.stock_adjustments(
          store_id,variant_id,delta,balance,reason,origin_channel,origin_event_key)
        VALUES(p_shop,line.variant_id,expected_delta::integer,current_stock,
-         left(p_action||' '||p_event_key,180),p_channel,p_event_key);
+         left(p_action||' '||p_event_key,160),p_channel,p_event_key);
      END IF;
    END IF;
    INSERT INTO public.commerce_stock_effect_items(
