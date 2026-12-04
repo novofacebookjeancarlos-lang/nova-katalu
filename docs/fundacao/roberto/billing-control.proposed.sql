@@ -128,7 +128,7 @@ begin
   and kind='payment' and payment_id=p_payment and state in ('queued','processing') order by id limit 1;
  if job is null then
   insert into billing_private.jobs(environment,account_id,kind,job_key,event_type,payment_id)
-  values(cfg.environment,cfg.account_id,'control-v3:'||gen_random_uuid()::text,'PAYMENT_RECONCILE',p_payment)
+  values(cfg.environment,cfg.account_id,'payment','control-v3:'||gen_random_uuid()::text,'PAYMENT_RECONCILE',p_payment)
   returning id into job;
  end if;
  perform public.control_account_log(shop,'reconcile_payment',trim(p_reason),'requested');
