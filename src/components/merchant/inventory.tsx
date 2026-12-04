@@ -2,7 +2,7 @@ import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
@@ -24,6 +24,9 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   const [availability, setAvailability] = useState("all");
   const [historyError, setHistoryError] = useState("");
   const [selectedVariant, setSelectedVariant] = useState("");
+  // Keep the idempotency key across a lost network response or retry of
+  // identical form values, rotate it when the merchant changes the operation.
+  const pendingAdjustment = useRef<{signature:string;operationId:string}|null>(null);
   const variants = products.flatMap(product => product.variants.map(variant => ({
     ...variant, thumbnail: productPhoto(product, variant), title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
   })));
@@ -46,15 +49,30 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     const form = event.currentTarget;
     const values = new FormData(form);
     const quantity = Number(values.get("quantity")) * (values.get("direction") === "out" ? -1 : 1);
+    const variation=String(values.get("variant")??"");
+    const reason=String(values.get("reason")??"").trim();
+    if(!variation||!Number.isSafeInteger(quantity)||quantity===0||!reason){
+      setError("Escolha uma variação, uma quantidade inteira e informe o motivo.");
+      return;
+    }
+    const signature=JSON.stringify([shop,variation,quantity,reason]);
+    if(pendingAdjustment.current?.signature!==signature){
+      pendingAdjustment.current={signature,operationId:crypto.randomUUID()};
+    }
+    const operationId=pendingAdjustment.current.operationId;
     setBusy(true);
     setError("");
     try {
-      const { error } = await db.rpc("adjust_catalog_stock", {
-        shop, variation: values.get("variant"), quantity, reason: values.get("reason"),
+      const { data:confirmed,error } = await db.rpc("adjust_catalog_stock_with_operation", {
+        shop, variation, quantity, reason, operation_id:operationId,
       });
-      if (error) { setError(userErrorMessage(error, "Não foi possível registrar a movimentação. Confira os dados e tente novamente.")); return; }
+      if (error || !Number.isSafeInteger(confirmed) || confirmed<0) {
+        setError(userErrorMessage(error,"Não foi possível confirmar a movimentação. Você pode tentar novamente sem duplicar a baixa."));
+        return;
+      }
+      pendingAdjustment.current=null;
       setOpen(false);
-      notify("Movimentação registrada.");
+      notify("Movimentação registrada e saldo confirmado.");
       await refresh();
     } catch {
       setError("Não foi possível registrar a movimentação.");
