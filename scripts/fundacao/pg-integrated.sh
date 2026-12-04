@@ -59,6 +59,8 @@ db < scripts/fundacao/pg-proposed-security.sql
 echo 'INTEGRATED NEGATIVE TESTS PASS'
 functional_fail=0
 (source scripts/fundacao/pg-functional-04.sh) || functional_fail=1
+journey_fail=0
+if bash scripts/fundacao/pg-commercial-journey.sh "$name" "$work"; then echo "Commercial journey PASS"; else journey_fail=1; echo "Commercial journey FAIL"; fi
 db < scripts/fundacao/pg-totp-fixture.sql
 test "$(git hash-object docs/fundacao/eva/proposed-control-totp-phase2.sql)" = b674a192f30cb0ba083e72f5f824dc0a980168be
 echo "INSTALL phase2 b674a192f30cb0ba083e72f5f824dc0a980168be"
@@ -67,4 +69,4 @@ db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
 recovery_fail=0
 if bash scripts/fundacao/pg-integrated-recovery.sh "$name" "$work"; then echo 'Full candidate recovery PASS'; else recovery_fail=1; echo 'Full candidate recovery FAIL'; fi
-[ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ]
+[ "$proposal_fail" = 0 ] && [ "$rpc_fail" = 0 ] && [ "$functional_fail" = 0 ] && [ "$recovery_fail" = 0 ] && [ "$journey_fail" = 0 ]
