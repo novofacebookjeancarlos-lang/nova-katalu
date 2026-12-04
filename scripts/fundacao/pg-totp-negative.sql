@@ -49,3 +49,45 @@ INSERT INTO public.platform_admins(user_id) VALUES('10000000-0000-4000-8000-0000
 SET ROLE authenticated;
 DO $$ BEGIN IF NOT public.is_platform_admin() THEN RAISE EXCEPTION 'recovered valid admin denied'; END IF; END $$;
 RESET ROLE;
+
+-- Prove the old service-role entry points cannot bypass the session-bound wrappers.
+SET ROLE service_role;
+DO $$
+DECLARE actor uuid:='10000000-0000-4000-8000-000000000003';
+        sid uuid:='60000000-0000-4000-8000-000000000003';
+        target uuid:='10000000-0000-4000-8000-000000000001';
+BEGIN
+ IF has_function_privilege(current_user,'public.control_change_admin(uuid,uuid,boolean,text)','EXECUTE')
+ OR has_function_privilege(current_user,'public.control_refund_reserve(uuid,text,uuid,int,text)','EXECUTE')
+ OR has_function_privilege(current_user,'public.control_refund_update(uuid,text,text)','EXECUTE')
+ THEN RAISE EXCEPTION 'legacy service-role grants remain'; END IF;
+ BEGIN
+  PERFORM public.control_change_admin_verified(actor,sid,1,target,true,'Synthetic expired test');
+  RAISE EXCEPTION 'expired service-role proof accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+  PERFORM public.control_refund_reserve_verified(actor,'60000000-0000-4000-8000-000000000099',extract(epoch from now())::bigint+3600,'synthetic',target,100,'Synthetic test');
+  RAISE EXCEPTION 'unrelated service-role session accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+  PERFORM public.control_refund_update_verified(target,sid,extract(epoch from now())::bigint+3600,'synthetic','confirmed');
+  RAISE EXCEPTION 'other actor accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
+SET ROLE authenticated;
+DO $$ BEGIN
+ IF public.unlock_control_code('synthetic') THEN RAISE EXCEPTION 'shared code still accepted'; END IF;
+ IF NOT public.control_verified_admin_session() THEN RAISE EXCEPTION 'valid verified session denied'; END IF;
+ IF has_function_privilege(current_user,'public.control_change_admin_verified(uuid,uuid,bigint,uuid,boolean,text)','EXECUTE') THEN RAISE EXCEPTION 'browser can invoke service-role wrapper'; END IF;
+END $$;
+RESET ROLE;
+DELETE FROM auth.sessions WHERE id='60000000-0000-4000-8000-000000000003';
+SET ROLE service_role;
+DO $$ BEGIN
+ BEGIN
+  PERFORM public.control_refund_update_verified('10000000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000003',extract(epoch from now())::bigint+3600,'synthetic','confirmed');
+  RAISE EXCEPTION 'revoked session accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET ROLE;
