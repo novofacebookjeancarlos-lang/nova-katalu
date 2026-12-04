@@ -448,5 +448,145 @@
     "reviewer": "EVA",
     "reason": "billing_quote_target aceita identidades, verifica ambiente/conta e proprietário confirmado não suspenso, vincula operação/cotação/ator/loja, valor imutável e disponibilidade; alocação só em sandbox e operação reservada, locks e writers já existentes; não permite preço ou ID de cobrança arbitrário do browser.",
     "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200005_m09_roberto_06.sql",
+    "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a",
+    "line": 40,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Wrapper legado de solicitação: rejeita contas duráveis antes de delegar à função privada sem EXECUTE externo.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200005_m09_roberto_06.sql",
+    "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a",
+    "line": 48,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Wrapper legado de confirmação: rejeita contas duráveis, delega exclusivamente à função privada com ACL revogada.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200005_m09_roberto_06.sql",
+    "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a",
+    "line": 58,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Solicitação v3 exige política habilitada e conta/ambiente vinculados; trava contrato da loja não-plan, exige provider_id, não cancela cobertura paga imediatamente.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200005_m09_roberto_06.sql",
+    "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a",
+    "line": 77,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Claim v3 exige política, contrato solicitado e não confirmado, lock e vínculo ambiente/conta/provider; lease exclusivo temporário, sem cancelamento financeiro.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200005_m09_roberto_06.sql",
+    "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a",
+    "line": 98,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Ready v3 exige lease válido, vínculo do contrato, evidências recentes consistentes para todas as faturas e lista limitada/sem duplicatas; invalida prova anterior e rejeita histórico faltante.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200005_m09_roberto_06.sql",
+    "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a",
+    "line": 134,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Confirmação v3 exige contrato e provider vinculados, lease vigente e prova ready posterior à solicitação; finaliza lease e atualiza cobertura por rotina existente; server-only.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200013_m09_felipe_14.sql",
+    "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351",
+    "line": 12,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Frete operacional exige auth.uid, conta permitida, sessão existente, proprietário, loja storefront não suspensa; valida CEP/retirada e atualiza somente settings operacionais, lock e revisão.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200013_m09_felipe_14.sql",
+    "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351",
+    "line": 70,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "CAS de frete exige proprietário/conta, lock e comparação de ambos settings; delega à função de frete que revalida sessão; não publica tema.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200013_m09_felipe_14.sql",
+    "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351",
+    "line": 96,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Patch do editor exige ator, conta e sessão; lock do próprio tenant; limita patch, CAS por chave, rejeita alterações de frete e retorna revisão de rascunho.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200013_m09_felipe_14.sql",
+    "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351",
+    "line": 157,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Publicação exige ator, conta, sessão e propriedade de loja não suspensa; compara revisão sob lock e usa public.publish_store existente; não cria acesso pago.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200013_m09_felipe_14.sql",
+    "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351",
+    "line": 187,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Verificador server-only cruza tenant, proprietário e auth.sessions, rejeita usuário excluído/banido/anônimo e bloqueio de conta; retorna booleano. Consumidor de mídia mantém também owns_store.",
+    "evidence": "Fonte exata inspecionada. PG17 47420863549: cancelamento fenced, cobertura, stale edit, ACL negativa, jornada e recuperação aprovados; ACL efetiva adicional em pg-m09-privileged.sql. Decisão limitada a esta ocorrência."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200006_m09_adao_07.sql",
+    "blob": "8c6a0c4a1f67604398b36834f3eb981e1b40e11b",
+    "line": 288,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Comentário sobre SECURITY DEFINER; declaração subsequente usa SECURITY INVOKER, não é um definer.",
+    "evidence": "Fonte exata: ocorrência em comentário, não declaração executável."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200006_m09_adao_07.sql",
+    "blob": "8c6a0c4a1f67604398b36834f3eb981e1b40e11b",
+    "line": 356,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Comentário descreve explicitamente wrappers SECURITY INVOKER; não declara autoridade privilegiada.",
+    "evidence": "Fonte exata: ocorrência em comentário, não declaração executável."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200008_m09_adao_09.sql",
+    "blob": "884a4452939dba55881df2cd83611007880dbed0",
+    "line": 413,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Comentário identifica escritor de Felipe; não é declaração SECURITY DEFINER.",
+    "evidence": "Fonte exata: ocorrência em comentário, não declaração executável."
   }
 ]

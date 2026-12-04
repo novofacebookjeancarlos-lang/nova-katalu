@@ -75,3 +75,32 @@ BEGIN
   END LOOP;
  END LOOP;
 END $$;
+
+-- Exact ACLs for inspected cancellation and merchant mutation boundaries.
+DO $$
+DECLARE sig text; fid regprocedure; role_name text;
+BEGIN
+ FOR sig IN SELECT unnest(ARRAY[
+ 'public.request_upgrade_cancellation(uuid,uuid)',
+ 'public.confirm_upgrade_cancellation(uuid,text)',
+ 'public.billing_request_cancellation_v3(uuid,uuid,text,uuid)',
+ 'public.billing_claim_cancellation_v3(uuid,text,uuid)',
+ 'public.billing_cancellation_ready_v3(uuid,text,uuid,uuid,jsonb)',
+ 'public.billing_confirm_cancellation_v3(uuid,text,uuid,uuid,text,boolean)',
+ 'public.storefront_verify_owner_session(uuid,uuid,uuid)'])
+ LOOP
+  fid:=to_regprocedure(sig);
+  IF fid IS NULL OR NOT has_function_privilege('service_role',fid,'EXECUTE') OR has_function_privilege('anon',fid,'EXECUTE') OR has_function_privilege('authenticated',fid,'EXECUTE') OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=fid AND p.prosecdef AND 'search_path=""'=ANY(p.proconfig)) THEN RAISE EXCEPTION 'service boundary mismatch: %',sig; END IF;
+ END LOOP;
+ FOR sig IN SELECT unnest(ARRAY['public.save_store_shipping_settings(uuid,text,boolean)','public.save_store_shipping_settings_cas(uuid,text,boolean,text,boolean)','public.save_store_theme_patch(uuid,jsonb,jsonb,integer)','public.publish_store_if_revision(uuid,bigint)'])
+ LOOP
+  fid:=to_regprocedure(sig);
+  IF fid IS NULL OR NOT has_function_privilege('authenticated',fid,'EXECUTE') OR has_function_privilege('anon',fid,'EXECUTE') OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=fid AND p.prosecdef AND 'search_path=""'=ANY(p.proconfig)) THEN RAISE EXCEPTION 'merchant boundary mismatch: %',sig; END IF;
+ END LOOP;
+ FOR sig IN SELECT unnest(ARRAY['billing_private.request_upgrade_cancellation(uuid,uuid)','billing_private.confirm_upgrade_cancellation(uuid,text)']) LOOP
+  fid:=to_regprocedure(sig); IF fid IS NULL THEN RAISE EXCEPTION 'private cancellation absent: %',sig; END IF;
+  FOREACH role_name IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+   IF has_function_privilege(role_name,fid,'EXECUTE') THEN RAISE EXCEPTION 'private cancellation exposed: % %',sig,role_name; END IF;
+  END LOOP;
+ END LOOP;
+END $$;

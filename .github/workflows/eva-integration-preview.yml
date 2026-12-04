@@ -185,3 +185,5 @@ jobs:
 # M09: private media requires the existing live owner-session authority.
 
 # M09: assert real zero-stock defaults and preserve both existing owner/session guards; verify deleted session in PG17.
+
+# M09: verify exact cancellation and merchant privilege reviews against effective installed ACLs.
