@@ -13,7 +13,7 @@ permissions:
 jobs:
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 38
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -30,6 +30,12 @@ jobs:
       - name: Install locked dependencies
         working-directory: target
         run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
+      - name: Validate TypeScript, regression tests and production build
+        working-directory: target
+        run: |
+          npm run check
+          npm test
+          npm run build
       - name: Install isolated browser image
         run: |
           version="$(node -p 'require("./target/node_modules/playwright/package.json").version')"
@@ -38,7 +44,7 @@ jobs:
           docker pull "mcr.microsoft.com/playwright:v$version-noble"
       - name: Offline native rebuild
         run: bash controller/scripts/fundacao/offline-node.sh target npm rebuild --offline
-      - name: Rendered checkout, WCAG axe and screenshots at 1440/768/390
+      - name: Rendered checkout, WCAG axe and screenshots at 1920/1440/768/390
         run: |
           mkdir -p target/artifacts/commerce
           bash controller/scripts/fundacao/offline-node.sh target node -e 'process.env.UI_SCREENSHOTS="artifacts/commerce";require("./tests/ui-storefront-transparent.cjs")'
