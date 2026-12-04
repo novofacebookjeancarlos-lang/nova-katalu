@@ -56,8 +56,12 @@ export function paymentMatchesAttempt(
   attempt: PaymentAttempt | null, paymentId: string, payment: PaymentMethod,
 ): boolean {
   if (!attempt || !/^\d{1,24}$/.test(paymentId)) return false;
+  // In-flight Checkout Pro preferences can have been created by MP before
+  // our database received the preference ID. Preserve recovery for these
+  // attempts: the webhook still validates provider collector, order and total.
   if (attempt.payment_mode === "pro")
-    return typeof attempt.preference_id === "string" && attempt.preference_id.length > 0;
+    return (typeof attempt.preference_id === "string" && attempt.preference_id.length > 0) ||
+      !!attempt.creation_started_at;
   if (!attempt.creation_started_at) return false;
   if (attempt.payment_mode === "pix")
     return payment.payment_method_id === "pix" &&
