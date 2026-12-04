@@ -45,6 +45,25 @@ jobs:
           npm run check
           npm test
           npm run build
+      - name: Real integrated merchant focus and keyboard journeys in four viewports
+        run: |
+          version="$(node -p 'require("./integrated/node_modules/playwright/package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "EVA_NODE_IMAGE=mcr.microsoft.com/playwright:v$version-noble" >> "$GITHUB_ENV"
+          docker pull "mcr.microsoft.com/playwright:v$version-noble"
+      - name: Integrated offline browser (390/768/1440/1920), axe and focus
+        run: |
+          bash integrated/scripts/fundacao/offline-node.sh integrated npm rebuild --offline
+          mkdir -p integrated/artifacts/commerce
+          bash integrated/scripts/fundacao/offline-node.sh integrated node -e 'process.env.UI_SCREENSHOTS="artifacts/commerce";require("./tests/ui-commerce-merchant.cjs")'
+      - name: Save integrated browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: felipe-integrated-focus-${{ github.sha }}
+          path: integrated/artifacts/commerce/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: 'Integrated Eva PG17 - canonical history, finance, quota and stock contracts'
         working-directory: integrated
         run: bash scripts/fundacao/pg-integrated.sh
