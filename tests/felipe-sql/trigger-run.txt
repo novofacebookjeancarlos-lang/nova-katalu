@@ -1,1 +1,1 @@
-Mission 04 PG17 isolated iteration 2: complete Auth fixture plus theme CAS proposal; do not contact official Supabase.
+Mission 04 isolated PostgreSQL17 iteration 3: manual stock idempotent adapter, concurrent theme shipping patch and revoked session checks.
