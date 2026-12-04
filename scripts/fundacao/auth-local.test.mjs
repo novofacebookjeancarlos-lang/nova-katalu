@@ -43,3 +43,14 @@ requireOk(await request('/logout?scope=global',{method:'POST',token:verified.acc
 assert.equal((await request('/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:refreshed}})).ok,false,'revoked refresh accepted');
 const postLogout=await request('/user',{token:verified.access_token});
 console.log('GoTrue global logout/refresh revocation: PASS; old access token HTTP '+postLogout.status+' (application session guard still required)');
+
+const replacement='Fixture-Rotated-'+randomBytes(24).toString('hex');
+const reLogin=requireOk(await request('/token?grant_type=password',{method:'POST',body:{email,password}}),'reauth after logout');
+assert.equal(claims(reLogin.access_token).aal,'aal1');
+const secondChallenge=requireOk(await request('/factors/'+factor.id+'/challenge',{method:'POST',token:reLogin.access_token,body:{}}),'challenge after reauth');
+const secondVerified=requireOk(await request('/factors/'+factor.id+'/verify',{method:'POST',token:reLogin.access_token,body:{challenge_id:secondChallenge.id,code:totp(factor.totp.secret)}}),'verify after reauth');
+requireOk(await request('/user',{method:'PUT',token:secondVerified.access_token,body:{password:replacement}}),'rotate password');
+assert.equal((await request('/token?grant_type=password',{method:'POST',body:{email,password}})).ok,false,'old password still valid');
+let rotated=requireOk(await request('/token?grant_type=password',{method:'POST',body:{email,password:replacement}}),'login rotated password');
+assert.equal(claims(rotated.access_token).aal,'aal1');
+console.log('GoTrue reauthentication and password rotation: PASS');
