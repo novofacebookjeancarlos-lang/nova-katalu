@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {aggregateVariantQuantities,availableQuantity,canRestockAfterRefund,
-  channelOrderKey,requiresOperationalReview} from "../src/features/storefront-checkout/commerce-domain.ts";
+  channelOrderKey,databaseChannelCode,requiresOperationalReview} from "../src/features/storefront-checkout/commerce-domain.ts";
 
 test("duplicate historic variants are summed before transactional stock validation",()=>{
  assert.deepEqual(aggregateVariantQuantities([
@@ -44,4 +44,14 @@ test("three simulated sales channels use the same stock authority and idempotenc
  assert.equal(reserve("tiktok_shop","user-t","t1",1),"already_reserved");
  assert.equal(stock.get("sku-41"),0);
  // Only one authoritative ledger was used; this is a pure simulation, not a DB concurrency test.
+});
+
+test("future channels require no domain-code redeploy and Katáluu maps to online",()=>{
+ assert.equal(databaseChannelCode("kataluu"),"online");
+ assert.equal(databaseChannelCode("online"),"online");
+ assert.equal(databaseChannelCode("amazon"),"amazon");
+ assert.equal(databaseChannelCode("meta"),"meta");
+ assert.throws(()=>databaseChannelCode("shop/other"));
+ const identity={storeId:"shop",channel:"kataluu",externalAccountId:"a",externalOrderId:"b",originEventId:"evt"};
+ assert.equal(channelOrderKey(identity),channelOrderKey({...identity,channel:"online"}));
 });
