@@ -37,7 +37,6 @@ export function MerchantShipping({db,catalog,update}:{
     providerChecks:Array<{provider:"mercadopago"|"melhorenvio";state:string;message:string}>;
   }|null>(null);
   const [readinessError,setReadinessError]=useState("");
-  const [draftSaved,setDraftSaved]=useState(false);
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -94,43 +93,28 @@ export function MerchantShipping({db,catalog,update}:{
     const validation=postalCodeError(normalized,!pickup);
     setOriginError(validation);
     if(validation){notify("error",validation);return;}
-    setBusy(true);setReadiness(null);setDraftSaved(false);
+    setBusy(true);setReadiness(null);
     try{
-      // The RPC updates only two JSONB paths under a tenant row lock.
-      // It NEVER publishes unrelated draft changes automatically.
+      // Atomic RPC touches only originPostalCode/allowPickup under a store-row lock.
+      // It updates published.settings only for a shop that is already published;
+      // unrelated draft banners/themes are NEVER published by this operation.
       const {data,error}=await db.rpc("save_store_shipping_settings",{
         shop:catalog.id,origin_postal_code:normalized,allow_pickup:pickup,
       });
-      const saved=data as {originPostalCode?:unknown;allowPickup?:unknown}|null;
-      if(error||!saved||saved.originPostalCode!==normalized||saved.allowPickup!==pickup)
-        throw new Error("Não foi possível confirmar o rascunho salvo.");
-      setDraftSaved(true);
-      notify("success","Frete e retirada salvos no rascunho. Publique as alterações para atualizar a loja.");
+      const saved=data as {originPostalCode?:unknown;allowPickup?:unknown;active?:unknown}|null;
+      if(error||!saved||saved.originPostalCode!==normalized||saved.allowPickup!==pickup
+         ||typeof saved.active!=="boolean")
+        throw new Error("Não foi possível confirmar a configuração salva.");
+      if(saved.active){
+        // No full draft publish: local preview only receives updated operational keys.
+        update({settings:{...catalog.theme.settings,
+          originPostalCode:normalized,allowPickup:pickup}});
+        notify("success","Entrega e retirada salvas e ativadas na loja.");
+      }else{
+        notify("success","Entrega e retirada salvas. A loja ainda precisa ser publicada.");
+      }
     }catch{
-      notify("error","Não foi possível confirmar o salvamento. Confira a conta e tente novamente.");
-    }finally{setBusy(false);}
-  }
-
-  async function publishSettings(){
-    if(busy||!draftSaved)return;
-    setBusy(true);setReadiness(null);
-    try{
-      // Explicit merchant action: publish_store may publish other pending
-      // draft changes too, so the UI warns before invoking this RPC.
-      const {error:publishError}=await db.rpc("publish_store",{shop:catalog.id});
-      if(publishError)throw publishError;
-      const {data:confirmed,error:confirmError}=await db.from("stores")
-        .select("published").eq("id",catalog.id).single();
-      const saved=confirmed?.published?.settings;
-      const normalized=origin.replace(/\D/g,"");
-      if(confirmError||!saved||saved.originPostalCode!==normalized||
-        saved.allowPickup!==pickup)throw new Error("Publicação não confirmada.");
-      update({settings:{...catalog.theme.settings,
-        originPostalCode:normalized,allowPickup:pickup}});
-      setDraftSaved(false);
-      notify("success","Configuração de entrega publicada e confirmada na loja.");
-    }catch{
-      notify("error","Não foi possível publicar. Verifique as condições do plano, da loja e dos produtos.");
+      notify("error","Não foi possível confirmar o salvamento. Verifique a sessão e tente novamente.");
     }finally{setBusy(false);}
   }
 
@@ -190,15 +174,13 @@ export function MerchantShipping({db,catalog,update}:{
     </section>
     <form className="shipping-surface shipping-origin" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
       <h3><MapPin size={17}/> Origem dos pedidos</h3>
-      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");setDraftSaved(false);}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
+      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
       {!origin&&<p className="shipping-feedback" role="status">Sem CEP de origem, o Melhor Envio não calcula frete. Informe os 8 números do CEP de onde os pedidos realmente serão enviados.</p>}
-      <MotionSwitch checked={pickup} disabled={busy} onChange={value=>{setPickup(value);setOriginError("");setDraftSaved(false);}}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
+      <MotionSwitch checked={pickup} disabled={busy} onChange={value=>{setPickup(value);setOriginError("");}}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
       <p className="shipping-feedback" role="status">
-        Salvar mantém a alteração como rascunho. Publicar pode ativar também outras mudanças pendentes na loja.
+        Em uma loja já publicada, as opções de entrega entram em vigor ao salvar, sem publicar temas ou banners pendentes.
       </p>
       <footer>
-        <button className="vt-secondary" type="button" disabled={busy||!draftSaved}
-          onClick={()=>void publishSettings()}>{busy&&draftSaved?"Publicando…":"Publicar rascunho"}</button>
         <RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton>
       </footer>
     </form>
