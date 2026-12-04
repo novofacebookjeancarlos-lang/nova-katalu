@@ -101,7 +101,17 @@ jobs:
         run: node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json
       - name: PostgreSQL 17 proposals, TOTP and independent transactions
         if: always() && steps.merge.outcome == 'success'
-        run: bash scripts/fundacao/pg-integrated.sh
+        run: |
+          # Add the sample to the disposable runner only; keep every shared gate.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/fundacao/pg-integrated.sh')
+          s=p.read_text()
+          anchor='(source scripts/fundacao/pg-functional-04.sh) || functional_fail=1'
+          assert s.count(anchor)==1
+          p.write_text(s.replace(anchor,anchor+'\nif bash tests/roberto-queue-volume.pg17.sh "$name" "$work"; then echo "Roberto volume PASS"; else functional_fail=1; echo "Roberto volume FAIL"; fi'))
+          PY
+          bash scripts/fundacao/pg-integrated.sh
       - name: Dependency audit integrated
         if: always() && steps.merge.outcome == 'success'
         run: npm audit --audit-level=high
