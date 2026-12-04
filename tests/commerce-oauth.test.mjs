@@ -45,7 +45,7 @@ test("OAuth: autorização por provedor e troca de código usam callback estáti
     const mp = new URL(authorizationUrl("mercadopago", state, verifier));
     assert.equal(mp.host, "auth.mercadopago.com");
     assert.equal(mp.searchParams.get("state"), state);
-    assert.equal(mp.searchParams.get("scope"), "offline_access");
+    assert.deepEqual(new Set(mp.searchParams.get("scope")?.split(" ")),new Set(["read","write","offline_access"]));
     assert.equal(mp.searchParams.get("code_challenge"), challenge(verifier));
     const me = new URL(authorizationUrl("melhorenvio", state, verifier));
     assert.equal(me.host, "sandbox.melhorenvio.com.br");

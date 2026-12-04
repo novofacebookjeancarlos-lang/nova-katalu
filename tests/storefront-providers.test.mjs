@@ -130,3 +130,13 @@ test("Mercado Pago: recuperação só aceita a referência, conta, moeda e total
  assert.equal(recoveredPreferenceMatches({...p,shipments:{cost:17}},order,"123"),false);
  assert.equal(recoveredPreferenceMatches({...p,items:[{currency_id:"USD",quantity:2,unit_price:50}]},order,"123"),false);
 });
+
+import { safePreferenceErrorCode } from "../src/features/storefront-checkout/mercadopago.server.ts";
+import { paymentProviderMessage } from "../src/features/storefront/shared/order-errors.ts";
+test("Mercado Pago: diagnóstico seguro distingue autorização e restrição da conta",()=>{
+ assert.equal(safePreferenceErrorCode({error:"collector_does_not_comply_with_current_regulation"}),"collector_does_not_comply_with_current_regulation");
+ assert.equal(safePreferenceErrorCode({cause:[{code:"invalid_access_token"}]}),"invalid_access_token");
+ assert.equal(safePreferenceErrorCode({error:"segredo de teste",message:"email de teste"}),undefined);
+ assert.match(paymentProviderMessage("MP_AUTHORIZATION",403),/renovada.*HTTP 403/);
+ assert.equal(paymentProviderMessage("unknown"),undefined);
+});

@@ -29,3 +29,21 @@ export function onlineCheckoutError(operation: "quote" | "pay", status?: number)
   if (status === 409) return "Não foi possível confirmar o pedido para pagamento. Confira a sacola e a cotação antes de tentar novamente. Se já iniciou o pagamento, aguarde a confirmação.";
   return "Não conseguimos abrir o pagamento agora. Se já iniciou o pagamento, aguarde a confirmação antes de tentar novamente.";
 }
+
+const paymentProviderMessages:Record<string,string>={
+ MP_ACCOUNT_REVIEW:"A conta Mercado Pago da loja precisa concluir a verificação cadastral. Fale com a loja antes de tentar pagar.",
+ MP_AUTHORIZATION:"A autorização do Mercado Pago da loja precisa ser renovada. Fale com a loja para reconectar a conta.",
+ MP_CONFIGURATION:"O pagamento da loja está com a configuração incompleta. Fale com a loja.",
+ MP_ORDER_DATA:"Não foi possível validar os valores do pedido. Fale com a loja.",
+ MP_REDIRECT:"O Mercado Pago retornou um link de pagamento inválido. Fale com a loja para recuperar seu pedido.",
+ MP_RESPONSE:"O Mercado Pago não confirmou o link de pagamento. Não inicie outro pedido; fale com a loja.",
+ MP_NETWORK:"A comunicação com o Mercado Pago falhou. Não inicie outro pedido; fale com a loja.",
+ MP_REJECTED:"O Mercado Pago recusou a preparação do pagamento. Fale com a loja para verificar a integração.",
+ MP_UNAVAILABLE:"O Mercado Pago está temporariamente indisponível. Não inicie outro pedido; fale com a loja.",
+ MP_SAVE:"O link de pagamento não pôde ser registrado. Não inicie outro pedido; fale com a loja.",
+ MP_PREPARE:"Não foi possível preparar o pagamento. Fale com a loja antes de tentar novamente."
+};
+export function paymentProviderMessage(code?:string,status?:number):string|undefined {
+ if(!code||!Object.hasOwn(paymentProviderMessages,code))return;
+ return paymentProviderMessages[code]+" (Código: "+code+(Number.isInteger(status)&&status!>=400&&status!<=599?" / HTTP "+status:"")+")";
+}

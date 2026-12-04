@@ -5,7 +5,7 @@ import { adminDb } from "../lib/asaas.server";
 import { basketSchema, canonicalBasket, checkoutRequestSchema } from "../features/storefront-checkout/contracts";
 import { resolveStorefrontBasket } from "../features/storefront-checkout/repository.server";
 import { PublicRateLimitExceeded, requirePublicRateLimit } from "../features/storefront-checkout/rate.server";
-import { createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
+import { createStorefrontPreference, recoverStorefrontPreference, MercadoPagoHttpError, MercadoPagoPreparationError, storefrontFeatureEnabled } from "../features/storefront-checkout/mercadopago.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
 function sameBasket(actual:unknown,expected:unknown){
@@ -108,8 +108,17 @@ export const Route=createFileRoute("/api/storefront/checkout")({
         {headers:{"Cache-Control":"no-store"}});
     } catch (error) {
       if(error instanceof PublicRateLimitExceeded)return reply(429,error.message);
-      console.warn("storefront_checkout_failed",{stage,orderId:operationOrderId,providerStatus:error instanceof MercadoPagoHttpError?error.status:undefined});
-      return reply(503,"Não foi possível preparar o pagamento. O pedido não será cobrado novamente automaticamente.");
+      const providerStatus=error instanceof MercadoPagoHttpError?error.status:undefined;
+      const providerCode=error instanceof MercadoPagoHttpError?error.code:undefined;
+      const preparation=error instanceof MercadoPagoPreparationError?error.stage:undefined;
+      const code=providerCode==="collector_does_not_comply_with_current_regulation"?"MP_ACCOUNT_REVIEW":
+        preparation==="credentials"||providerStatus===401||providerStatus===403||providerCode==="invalid_access_token"||providerCode==="insufficient_scope"?"MP_AUTHORIZATION":
+        preparation==="configuration"?"MP_CONFIGURATION":preparation==="payload"?"MP_ORDER_DATA":
+        preparation==="redirect"?"MP_REDIRECT":preparation==="response"?"MP_RESPONSE":
+        preparation==="network"?"MP_NETWORK":providerStatus&&providerStatus>=400&&providerStatus<500?"MP_REJECTED":
+        providerStatus&&providerStatus>=500?"MP_UNAVAILABLE":stage==="save_preference"?"MP_SAVE":"MP_PREPARE";
+      console.warn("storefront_checkout_failed",{stage,orderId:operationOrderId,providerStatus,providerCode,preparation,code});
+      return Response.json({message:"Não foi possível preparar o pagamento. O pedido não será cobrado novamente automaticamente.",code,...(providerStatus?{providerStatus}:{})},{status:503,headers:{"Cache-Control":"no-store"}});
     }
     });
   }}},

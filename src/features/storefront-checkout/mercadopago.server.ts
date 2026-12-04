@@ -38,14 +38,27 @@ export function storefrontFeatureEnabled(env: NodeJS.ProcessEnv = process.env) {
     env.STOREFRONT_CHECKOUT_ENABLED === "true";
 }
 
+const knownPreferenceErrors=new Set(["collector_does_not_comply_with_current_regulation","invalid_collector_id","invalid_access_token","invalid_items","invalid_back_urls","invalid_payment_methods","invalid_shipments","invalid_marketplace_fee","invalid_auto_return","invalid_total_amount","insufficient_scope","forbidden","unauthorized"]);
+export function safePreferenceErrorCode(body:unknown):string|undefined {
+  if(!body||typeof body!=="object")return;
+  const value=body as {error?:unknown;cause?:unknown;code?:unknown};
+  const candidates=[value.error,value.code,...(Array.isArray(value.cause)?value.cause.slice(0,5).map(c=>c?.code):[])];
+  return candidates.find((c):c is string=>typeof c==="string"&&knownPreferenceErrors.has(c));
+}
 export class MercadoPagoHttpError extends Error {
   readonly status:number;
-  constructor(status:number){super("Mercado Pago indisponível (HTTP "+status+").");this.name="MercadoPagoHttpError";this.status=status;}
+  readonly code:string|undefined;
+  constructor(status:number,code?:string){super("Mercado Pago indisponível (HTTP "+status+").");this.name="MercadoPagoHttpError";this.status=status;this.code=code;}
+}
+export class MercadoPagoPreparationError extends Error {
+  readonly stage:"credentials"|"configuration"|"payload"|"network"|"response"|"redirect";
+  constructor(stage:MercadoPagoPreparationError["stage"]){super("Falha ao preparar Mercado Pago: "+stage);this.stage=stage;}
 }
 
 async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Promise<T> {
-  const token=await getMerchantProviderToken(storeId,"mercadopago");
-  const response=await fetch("https://api.mercadopago.com"+path,{
+  let token:string;try{token=await getMerchantProviderToken(storeId,"mercadopago");}catch{throw new MercadoPagoPreparationError("credentials");}
+  let response:Response;
+  try{response=await fetch("https://api.mercadopago.com"+path,{
     ...init,
     redirect: "error",
     signal: AbortSignal.timeout(15_000),
@@ -54,9 +67,9 @@ async function mpRequest<T>(storeId: string,path: string,init?: RequestInit): Pr
       "Content-Type":"application/json",
       ...(init?.headers ?? {}),
     },
-  });
-  if (!response.ok) throw new MercadoPagoHttpError(response.status);
-  return response.json() as Promise<T>;
+  });}catch{throw new MercadoPagoPreparationError("network");}
+  if (!response.ok){let code:string|undefined;try{code=safePreferenceErrorCode(await response.json());}catch{}throw new MercadoPagoHttpError(response.status,code);}
+  try{return await response.json() as T;}catch{throw new MercadoPagoPreparationError("response");}
 }
 
 export function preferencePayload(order: PurchaseRecord,base: string) {
@@ -124,16 +137,16 @@ export async function recoverStorefrontPreference(order:PurchaseRecord,merchantI
 }
 
 export async function createStorefrontPreference(order: PurchaseRecord): Promise<{id:string;url:string}> {
-  const base=appBaseUrl();
-  const mode=mpMode();
+  let base:string,mode:MpMode;try{base=appBaseUrl();mode=mpMode();}catch{throw new MercadoPagoPreparationError("configuration");}
+  let payload:ReturnType<typeof preferencePayload>;try{payload=preferencePayload(order,base);}catch{throw new MercadoPagoPreparationError("payload");}
   const response=await mpRequest<MPPreference>(order.store_id,"/checkout/preferences",{
     method:"POST",
-    body:JSON.stringify(preferencePayload(order,base)),
+    body:JSON.stringify(payload),
     headers:{"X-Idempotency-Key":order.id},
   });
-  if (!response.id) throw new Error("Mercado Pago não devolveu o identificador da preferência.");
+  if (!response.id) throw new MercadoPagoPreparationError("response");
   const candidate=mode==="sandbox" ? response.sandbox_init_point : response.init_point;
-  return {id:response.id,url:validMercadoPagoCheckoutUrl(candidate)};
+  try{return {id:response.id,url:validMercadoPagoCheckoutUrl(candidate)};}catch{throw new MercadoPagoPreparationError("redirect");}
 }
 
 export async function readMerchantPayment(storeId:string,paymentId:string): Promise<MercadoPagoPayment> {

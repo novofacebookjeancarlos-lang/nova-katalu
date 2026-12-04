@@ -5,14 +5,14 @@ import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { useEffect, useState, type FormEvent } from "react";
 import { money } from "../../lib/brand";
 import type { Catalog } from "../../lib/catalog";
-import { onlineCheckoutError } from "../storefront/shared/order-errors";
+import { onlineCheckoutError, paymentProviderMessage } from "../storefront/shared/order-errors";
 import { validMercadoPagoCheckoutUrl } from "./contracts";
 
 type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string;discountCents?:number};
 type BasketLine={variant_id:string;quantity:number};
 type ApiProblem={message?:string};
 type QuotesResponse=ApiProblem & {quotes?:Quote[]};
-type CheckoutResponse=ApiProblem & {checkoutUrl?:string};
+type CheckoutResponse=ApiProblem & {checkoutUrl?:string;code?:string;providerStatus?:number};
 
 function basketItems(cart:Record<string,number>):BasketLine[]{
   return Object.entries(cart).filter(([,qty])=>qty>0)
@@ -110,7 +110,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal}:{
       });
       const payload=await response.json() as CheckoutResponse;
       if(!response.ok || !payload.checkoutUrl)
-        { setError(true); setMessage(payload.message==="Pagamento em preparação ou conciliação. Não repita a cobrança."?"Não foi possível recuperar o link deste pedido. Não faça outro pagamento; consulte a loja.":onlineCheckoutError("pay", response.status)); setBusy(false);setOperation(undefined);return; }
+        { setError(true); const feedback=paymentProviderMessage(payload.code,payload.providerStatus)??(payload.message==="Pagamento em preparação ou conciliação. Não repita a cobrança."?"Não foi possível recuperar o link deste pedido. Não faça outro pagamento; consulte a loja.":onlineCheckoutError("pay", response.status));setMessage(feedback);notify("error",feedback); setBusy(false);setOperation(undefined);return; }
       window.location.assign(validMercadoPagoCheckoutUrl(payload.checkoutUrl));
     }catch{
       setError(true);
