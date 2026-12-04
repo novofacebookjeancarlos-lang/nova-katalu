@@ -21,18 +21,21 @@ jobs:
           const settings=await fetch(base+'/scripts/nova-katalu/settings',{headers});
           const sj=await settings.json();
           const bindings=sj.result?.bindings??[];
-          console.log('Settings HTTP',settings.status);
+          console.log('Settings HTTP',settings.status,'observability',JSON.stringify(sj.result?.observability??null));
           for(const name of ['PUBLIC_APP_URL','MP_MODE','MP_PRODUCTION_ENABLED','INTEGRATIONS_ENCRYPTION_KEY']) {
             const b=bindings.find(x=>x.name===name);
             console.log(name,!!b,name==='PUBLIC_APP_URL'&&b?.type==='plain_text'?(()=>{try{return new URL(b.text).protocol==='https:'?'HTTPS':'non-HTTPS'}catch{return 'invalid'}})():undefined);
           }
-          const response=await fetch(base+'/observability/telemetry/query',{method:'POST',headers,body:JSON.stringify({queryId:'checkout-diagnostic',dry:true,view:'events',limit:20,timeframe:{from:Date.parse('2026-12-04T13:50:00Z'),to:Date.parse('2026-12-04T14:05:00Z')},parameters:{datasets:['cloudflare-workers'],filterCombination:'and',filters:[{key:'$metadata.service',operation:'eq',type:'string',value:'nova-katalu'},{key:'$metadata.message',operation:'includes',type:'string',value:'storefront_checkout_failed'}]}})});
+          const response=await fetch(base+'/observability/telemetry/query',{method:'POST',headers,body:JSON.stringify({queryId:'checkout-diagnostic',dry:true,view:'events',limit:100,timeframe:{from:Date.parse('2026-12-04T13:54:45Z'),to:Date.parse('2026-12-04T13:55:15Z')},parameters:{datasets:['cloudflare-workers'],filterCombination:'and',filters:[{key:'$metadata.service',operation:'eq',type:'string',value:'nova-katalu'}]}})});
           const j=await response.json();
           console.log('Telemetry HTTP',response.status,'success',j.success,'errors',(j.errors??[]).map(x=>x.code));
           const events=j.result?.events?.events??[];
-          console.log('Matched',events.length);
+          console.log('Result keys',Object.keys(j.result??{}),'events keys',Object.keys(j.result?.events??{}));
+          console.log('Matched',events.length,'count',j.result?.events?.count);
           for(const event of events){
             const raw=JSON.stringify(event);
+            if(!raw.includes('storefront_checkout_failed')&&!raw.includes('/api/storefront/checkout'))continue;
+            console.log('matching event fields',Object.keys(event),'metadata level',event.$metadata?.level,'response status',event.$workers?.event?.response?.status);
             const stage=raw.match(/provider_create|provider_recover|save_preference|load_order|rate_limit|attempt/);
             const status=raw.match(/providerStatus["\\]*\s*:\s*(\d{3})/);
             console.log('checkout failure stage',stage?.[0]??'unknown','provider HTTP',status?.[1]??'unknown');
