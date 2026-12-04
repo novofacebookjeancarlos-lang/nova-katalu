@@ -177,3 +177,5 @@ jobs:
 # M09: fix tablet grid overflow confirmed in 768px checkout evidence; retain pointer click.
 
 # M09: verify current Moda breadcrumb and exact structural decisions in the same candidate.
+
+# M09: enforce exact effective privileges of the individually reviewed billing boundaries.

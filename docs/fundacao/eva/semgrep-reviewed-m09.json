@@ -338,5 +338,115 @@
     "reviewer": "EVA",
     "reason": "Writes scanner JSON into CLI-selected evidence directory, not shell execution.",
     "evidence": "Workflow invokes fixed eva-semgrep; evidence consists of scanner occurrences and code hashes, no request input."
+  },
+  {
+    "path": "scripts/felipe/workspace-css-usage.mjs",
+    "blob": "734fe154763214a8852d1ec09c2c96c790c8ce17",
+    "line": 15,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Escrita do inventário CSS em caminho de relatório CLI; não executa conteúdo nem shell.",
+    "evidence": "Script integral inspecionado: git ls-files com argv fixo, readFileSync de fontes rastreadas, JSON de referências estáticas; não é handler HTTP."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200001_m09_roberto_02.sql",
+    "blob": "3236339307233fccc5c98c81c8755cf742a0cbcc",
+    "line": 309,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "apply_billing_snapshot: wrapper transitório service-only; rejeita qualquer conta durável antes de delegar ao escritor privado revogado, sem execução por anon/authenticated.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200001_m09_roberto_02.sql",
+    "blob": "3236339307233fccc5c98c81c8755cf742a0cbcc",
+    "line": 318,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "ai_observe_topup: wrapper transitório service-only; mesmo bloqueio de conta durável antes da delegação privada; não concede crédito por chamada de cliente.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200001_m09_roberto_02.sql",
+    "blob": "3236339307233fccc5c98c81c8755cf742a0cbcc",
+    "line": 354,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_apply_fenced_payment: serviço verifica ambiente, conta, lease vigente, job, identidade do pagamento, cliente, moeda, PIX, valores e reembolso; trava contrato/topup e persiste evidência e resultado atomicamente, rechecando lease antes do commit. Não é RPC de browser.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200004_m09_roberto_05.sql",
+    "blob": "2dd7199724207f636280775d2ea6bb207fe71e28",
+    "line": 28,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_request_replay deriva ator de require_replay_admin (AAL2, sessão viva, conta e admin); valida razão, operação idempotente e limite por ator; apenas job de pagamento em quarentena e ambiente atual; audit e enqueue atômicos.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200004_m09_roberto_05.sql",
+    "blob": "2dd7199724207f636280775d2ea6bb207fe71e28",
+    "line": 57,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_queue_health exige admin MFA/sessão e só retorna agregados de jobs no ambiente configurado; sem mutação.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200004_m09_roberto_05.sql",
+    "blob": "2dd7199724207f636280775d2ea6bb207fe71e28",
+    "line": 73,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_finance_overview_v3 exige admin MFA/sessão; agrega última observação por conta/pagamento e contratos/cobranças no ambiente atual; sem mutação ou payload sensível.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200004_m09_roberto_05.sql",
+    "blob": "2dd7199724207f636280775d2ea6bb207fe71e28",
+    "line": 112,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_control_request_observation exige admin MFA/sessão, valida pagamento/razão, resolve loja pelo contrato do ambiente atual, trava e coalesce jobs, limita por ator e audita. Não aceita status ou valor financeiro.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200004_m09_roberto_05.sql",
+    "blob": "2dd7199724207f636280775d2ea6bb207fe71e28",
+    "line": 142,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_control_refund_applied exige admin MFA/sessão; consulta somente prova de reversão integral aplicada, cruzando contrato, loja, ambiente e conta. Retorna booleano; não efetua estorno.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200004_m09_roberto_05.sql",
+    "blob": "2dd7199724207f636280775d2ea6bb207fe71e28",
+    "line": 160,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "control_billing_reconciliation exige admin e, no fluxo durável, require_replay_admin; valida página e filtro, consulta observação atual por conta/pagamento e contratos no ambiente atual, retorna página limitada a 30. Sem mutação.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
+  },
+  {
+    "path": "docs/fundacao/eva/release-m09-migrations/20261204200015_m09_roberto_16.sql",
+    "blob": "b56af9ce2670f670c568807d9db4e210e40a1a07",
+    "line": 20,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_quote_target aceita identidades, verifica ambiente/conta e proprietário confirmado não suspenso, vincula operação/cotação/ator/loja, valor imutável e disponibilidade; alocação só em sandbox e operação reservada, locks e writers já existentes; não permite preço ou ID de cobrança arbitrário do browser.",
+    "evidence": "Fonte exata inspecionada; search_path vazio, ACL específica reforçada em pg-m09-privileged.sql. PG17 47418941701: jornada econômica, ACL negativa, HTTP real com transporte sintético e restauração aprovados. Não constitui aprovação do restante do arquivo."
   }
 ]
