@@ -225,14 +225,21 @@ BEGIN
  IF personalized_private.billing_state('20000000-0000-4000-8000-000000000001')<>'unavailable'
  THEN RAISE EXCEPTION 'CANCELLED_RENEWAL_GRACE_ALLOWED'; END IF;
 END $check$;
--- A previously settled invoice from one environment never authorizes the other.
-UPDATE public.subscriptions SET cancel_at_period_end=false,
- provider_environment=CASE
- WHEN (SELECT environment FROM public.platform_billing_environment WHERE singleton)='sandbox'
- THEN 'production' ELSE 'sandbox' END
-WHERE store_id='20000000-0000-4000-8000-000000000001' AND kind='plan';
+-- Cross-environment requests cannot reuse the store's paid proof.
 DO $check$
+DECLARE p_env text; wrong_env text;
 BEGIN
- IF personalized_private.billing_state('20000000-0000-4000-8000-000000000001')<>'unavailable'
- THEN RAISE EXCEPTION 'CROSS_ENVIRONMENT_RENEWAL_ALLOWED';END IF;
+ SELECT environment INTO p_env FROM public.platform_billing_environment WHERE singleton;
+ wrong_env:=CASE WHEN p_env='sandbox' THEN 'production' ELSE 'sandbox' END;
+ BEGIN
+  PERFORM commercial_private.reserve_product_creation(
+   '20000000-0000-4000-8000-000000000001',
+   '10000000-0000-4000-8000-000000000001',
+   wrong_env,'90000000-0000-4000-8000-000000000001',
+   'b0000000-0000-4000-8000-000000000097',1);
+  RAISE EXCEPTION 'CROSS_ENVIRONMENT_USAGE_ALLOWED';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT IN ('COMMERCIAL_ACCOUNT_UNVERIFIED','COMMERCIAL_ENTITLEMENT_DENIED')
+  THEN RAISE;END IF;
+ END;
 END $check$;
