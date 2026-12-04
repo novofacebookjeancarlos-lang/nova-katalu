@@ -25,6 +25,8 @@ declare
   fulfillable boolean := true;
   stock_after integer;
   can_restore boolean;
+  stock_result text;
+  normalized_lines jsonb;
 begin
   if payment_key is null or length(payment_key) not between 1 and 130
      or event_key is null or length(event_key) not between 8 and 150
@@ -34,7 +36,7 @@ begin
     where id=order_ref and store_id=shop and channel='online' for update;
   if not found or selected.total_cents<>amount then
      raise exception 'Valor ou referência de pagamento divergente'; end if;
-  if selected.payment_status in ('paid','refunded','disputed')
+  if selected.payment_status in ('paid','partially_refunded','refunded','disputed')
      and selected.payment_reference is distinct from payment_key then
     if outcome in ('pending','failed') then return selected.payment_status;end if;
     raise exception 'Pagamento diferente de uma tentativa já vinculada';
@@ -50,15 +52,22 @@ begin
     update public.orders set payment_reference=payment_key where id=order_ref;
   end if;
 
+  -- Normalize historical order lines into one central stock-authority contract.
+  select coalesce(jsonb_agg(jsonb_build_object('variant_id',line.variant,
+      'quantity',line.quantity)), '[]'::jsonb) into normalized_lines
+  from jsonb_to_recordset(selected.items)
+     as line(variant uuid,quantity integer);
+  if jsonb_array_length(normalized_lines)=0 then
+    raise exception 'Pedido histórico sem variantes'; end if;
+
   if outcome='pending' then return selected.payment_status; end if;
 
   if outcome='failed' then
     if selected.payment_status in ('paid','refunded','disputed') then return selected.payment_status; end if;
     update public.orders set payment_status='failed',status='canceled'
       where id=order_ref;
-    update public.storefront_stock_reservations set released_at=now()
-      where store_id=shop and order_id=order_ref and released_at is null
-        and consumed_at is null;
+    perform public.commerce_apply_stock_operation(shop,'online',
+      'mp:release-failed:'||order_ref::text,'release',normalized_lines,order_ref);
     return 'failed';
   end if;
 
@@ -67,8 +76,8 @@ begin
     update public.orders set payment_status='disputed',
       fulfillment_status=case when fulfillment_status in ('shipped','delivered') then fulfillment_status else 'blocked' end
     where id=order_ref;
-    update public.storefront_stock_reservations set released_at=now()
-      where store_id=shop and order_id=order_ref and released_at is null and consumed_at is null;
+    perform public.commerce_apply_stock_operation(shop,'online',
+      'mp:release-dispute:'||order_ref::text,'release',normalized_lines,order_ref);
     return 'disputed';
   end if;
 
@@ -79,99 +88,41 @@ begin
     can_restore:=selected.stock_debited_at is not null
       and selected.fulfillment_status not in ('shipped','delivered');
     if can_restore then
-      for item in
-        select variant,sum(quantity)::bigint as quantity
-        from jsonb_to_recordset(selected.items) as line(variant uuid,quantity integer)
-        group by variant order by variant
-      loop
-        if item.variant is null or item.quantity is null or
-           item.quantity<=0 or item.quantity>2147483647 then
-          raise exception 'Quantidade histórica inválida';
-        end if;
-        update public.variants set stock=stock+item.quantity::integer
-          where store_id=shop and id=item.variant
-            and stock::bigint+item.quantity<=2147483647
-        returning stock into stock_after;
-        if not found then raise exception 'Reposição de estoque indisponível'; end if;
-        insert into public.stock_adjustments(store_id,variant_id,delta,balance,reason)
-        values(shop,item.variant,item.quantity::integer,stock_after,
-          'Estorno financeiro sem envio '||order_ref::text);
-      end loop;
+      -- Before dispatch, reverse the committed physical debit exactly once.
+      stock_result:=public.commerce_apply_stock_operation(shop,'online',
+        'mp:unshipped-refund:'||order_ref::text,'receive',normalized_lines,order_ref);
+      if stock_result<>'applied' then raise exception 'Stock refund operation pending review'; end if;
     end if;
     update public.orders set payment_status='refunded',status='canceled',
       fulfillment_status=CASE WHEN fulfillment_status in ('shipped','delivered')
         THEN fulfillment_status ELSE 'pending' END,
       stock_debited_at=CASE WHEN can_restore THEN NULL ELSE stock_debited_at END
     where id=order_ref;
-    update public.storefront_stock_reservations set released_at=now()
-      where store_id=shop and order_id=order_ref and consumed_at is null
-        and released_at is null;
+    perform public.commerce_apply_stock_operation(shop,'online',
+      'mp:release-refund:'||order_ref::text,'release',normalized_lines,order_ref);
     return 'refunded';
   end if;
 
-  -- outcome='paid': pagamento confirmado. Nenhum evento fora de ordem reverte
-  -- estado; reserva é verificada sob lock de cada variante.
+  -- The one transactional stock authority aggregates variants and takes stable
+  -- locks. Insufficient inventory NEVER erases verified money: dispatch blocked.
   if selected.payment_status in ('refunded','disputed') then return selected.payment_status; end if;
   if selected.stock_debited_at is not null then return 'paid'; end if;
-
-  for item in
-    select variant,sum(quantity)::bigint as quantity
-    from jsonb_to_recordset(selected.items) as line(variant uuid,quantity integer)
-    group by variant order by variant
-  loop
-    if item.variant is null or item.quantity is null or
-       item.quantity<=0 or item.quantity>2147483647 then
-      raise exception 'Quantidade histórica inválida';
-    end if;
-    select * into variant_row from public.variants
-      where store_id=shop and id=item.variant for update;
-    if not found or variant_row.stock<item.quantity then
-      fulfillable := false;
-    else
-      select coalesce(sum(r.quantity),0) into other_holds
-        from public.storefront_stock_reservations r
-        where r.store_id=shop and r.variant_id=item.variant
-          and r.order_id<>order_ref and r.held_until>now()
-          and r.consumed_at is null and r.released_at is null;
-      if variant_row.stock - other_holds < item.quantity then
-        fulfillable := false;
-      end if;
-    end if;
-  end loop;
-
-  if not fulfillable then
-    -- Dinheiro recebido, mas estoque não disponível: NÃO fingir que
-    -- fulfillment aconteceu. O Control precisa resolver/estornar.
+  stock_result:=public.commerce_apply_stock_operation(shop,'online',
+    'mp:checkout-sale:'||order_ref::text,'sale',normalized_lines,order_ref);
+  if stock_result='insufficient' then
     update public.orders set payment_status='paid',fulfillment_status='blocked',
-      paid_at=coalesce(paid_at,now()) where id=order_ref;
-    update public.storefront_stock_reservations set released_at=now()
-      where store_id=shop and order_id=order_ref
-        and consumed_at is null and released_at is null;
+      paid_at=coalesce(paid_at,clock_timestamp())
+    where id=order_ref AND store_id=shop;
+    perform public.commerce_apply_stock_operation(shop,'online',
+      'mp:release-no-stock:'||order_ref::text,'release',normalized_lines,order_ref);
     return 'paid_needs_review';
   end if;
-
-  for item in
-    select variant,sum(quantity)::bigint as quantity
-    from jsonb_to_recordset(selected.items) as line(variant uuid,quantity integer)
-    group by variant order by variant
-  loop
-    if item.variant is null or item.quantity is null or
-       item.quantity<=0 or item.quantity>2147483647 then
-      raise exception 'Quantidade histórica inválida';
-    end if;
-    update public.variants set stock=stock-item.quantity::integer
-      where store_id=shop and id=item.variant and stock::bigint>=item.quantity
-    returning stock into stock_after;
-    if not found then raise exception 'Saldo mudou durante a confirmação'; end if;
-    insert into public.stock_adjustments(store_id,variant_id,delta,balance,reason)
-    values(shop,item.variant,-item.quantity::integer,stock_after,
-      'Compra online '||order_ref::text);
-  end loop;
+  if stock_result not in ('applied') then
+    raise exception 'Movimentação de estoque não confirmada';
+  end if;
   update public.orders set status='paid',payment_status='paid',
     paid_at=coalesce(paid_at,now()),stock_debited_at=now(),
     fulfillment_status='ready' where id=order_ref;
-  update public.storefront_stock_reservations set consumed_at=now()
-    where store_id=shop and order_id=order_ref and consumed_at is null;
   return 'paid';
 end $function$
 ;
