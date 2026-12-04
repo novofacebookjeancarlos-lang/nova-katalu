@@ -43,23 +43,20 @@ async function accountHistoryValid(db:SupabaseClient,storeId:string,row:InboxRow
   if(error)issue("retry","account_history_read");
   if(!data)issue("quarantined","historical_merchant_missing");
 }
-async function recoverBoundPreference(db:SupabaseClient,order:PurchaseRecord,
+async function recoverBoundPreference(db:SupabaseClient,row:InboxRow,order:PurchaseRecord,
   attempt:AttemptEvidence,merchantId:string):Promise<AttemptEvidence>{
   if(attempt.preference_id)return attempt;
   if(!attempt.creation_started_at)issue("quarantined","preference_not_created");
   const recovered=await recoverStorefrontPreference(order,merchantId);
   if(recovered===null)
     throw new CommerceReconcileIssue("retry","preference_not_yet_recovered");
-  const {data,error}=await db.from("storefront_payment_attempts")
-    .update({preference_id:recovered.id,checkout_url:recovered.url})
-    .eq("store_id",order.store_id).eq("order_id",order.id).eq("payment_mode","pro")
-    .eq("merchant_user_id",merchantId)
-    .is("preference_id",null).select("preference_id").maybeSingle();
-  if(error)issue("retry","preference_write");
-  if(data?.preference_id===recovered.id)return {...attempt,preference_id:recovered.id};
-  const {data:current,error:readError}=await db.from("storefront_payment_attempts")
-    .select("preference_id").eq("store_id",order.store_id).eq("order_id",order.id).single();
-  if(readError||current?.preference_id!==recovered.id)issue("quarantined","preference_conflict");
+  const {data:bound,error}=await db.rpc("storefront_mp_bind_preference",{
+    p_job:row.id,p_lease:row.lease_token,
+    p_store:order.store_id,p_order:order.id,p_merchant:merchantId,
+    p_preference:recovered.id,p_checkout_url:recovered.url,
+  });
+  if(error)throw new CommerceReconcileIssue("retry","preference_write");
+  if(bound!==true)throw new CommerceReconcileIssue("retry","preference_lease_or_conflict");
   return {...attempt,preference_id:recovered.id};
 }
 async function evidenceForPayment(db:SupabaseClient,row:InboxRow,
@@ -145,7 +142,7 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
   try{amount=confirmMerchantPayment(payment,purchase,row.merchant_id,row.environment);}
   catch{throw new CommerceReconcileIssue("quarantined","merchant_amount_or_environment_mismatch");}
   if(attempt.payment_mode==="pro"){
-    try{attempt=await recoverBoundPreference(db,purchase,attempt,row.merchant_id);}
+    try{attempt=await recoverBoundPreference(db,row,purchase,attempt,row.merchant_id);}
     catch(error){
       if(error instanceof CommerceReconcileIssue)throw error;
       issue("retry","preference_recovery_error");
@@ -166,13 +163,15 @@ async function processOne(db:SupabaseClient,row:InboxRow):Promise<"applied"|"pen
     // Record for supervised reconciliation without changing inventory or orders.
     if(["unbound_payment","payment_not_in_order"].includes(proof.reason) &&
        ["approved","partially_refunded","refunded","charged_back"].includes(payment.status)){
-      const {error:unmatchedError}=await db.rpc("storefront_mp_record_unmatched",{
+      const {data:unmatched,error:unmatchedError}=await db.rpc("storefront_mp_record_unmatched",{
+        p_job:row.id,p_lease:row.lease_token,
         p_environment:row.environment,p_merchant_id:row.merchant_id,
         p_payment_id:row.payment_id,p_store_id:order.store_id,
         p_order_id:order.id,p_amount:Number(order.total_cents),
         p_status:payment.status,p_reason:proof.reason,
       });
-      if(unmatchedError)issue("retry","unmatched_payment_persistence");
+      if(unmatchedError||unmatched!==true)
+        throw new CommerceReconcileIssue("retry","unmatched_payment_fencing");
     }
     throw new CommerceReconcileIssue("quarantined","proof_"+proof.reason);
   }
