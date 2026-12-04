@@ -20,6 +20,7 @@ type Props = {
   photoLimit?: number;
   onUploadChange?: (busy: boolean) => void;
   onChange: Dispatch<SetStateAction<Variant[]>>;
+  stockEditable?: boolean;
 };
 
 const values = (input: string) => [...new Set(input.split(",").map(value => value.trim()).filter(Boolean))];
@@ -35,7 +36,7 @@ function ColorDot({ value }: { value: string }) {
   return color ? <span className="variant-color-dot" aria-hidden="true" style={{ backgroundColor: color }} /> : null;
 }
 
-export function VariantEditor({ db, shop, options, onChange, onUploadChange, cover, basePhotos=[], photoLimit=100 }: Props) {
+export function VariantEditor({ db, shop, options, onChange, onUploadChange, cover, basePhotos=[], photoLimit=100, stockEditable=true }: Props) {
   const reduce=useReducedMotion();
   const [pickerOpen,setPickerOpen]=useState(false);
   const [query,setQuery]=useState("");
@@ -106,7 +107,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
   }
 
   function applyStockToAll() {
-    if (!canApplyStock) return;
+    if (!stockEditable || !canApplyStock) return;
     onChange(current => current.map(option => ({ ...option, stock: batchQuantity })));
     setMessage(`Estoque aplicado a ${options.length} variações.`);
   }
@@ -143,7 +144,8 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
 
     <p role="status">{message}</p>
     {options.length > 0 && <h3>Combinações ({options.length}) · Estoque total: {options.reduce((sum, item) => sum + item.stock, 0)}</h3>}
-    {options.length > 0 && <div className="variant-stock-batch">
+    {!stockEditable && <p className="variant-stock-guidance" role="note">Os saldos existentes são apenas informativos nesta edição. Para ajustar quantidades, utilize a página Estoque, que registra cada movimentação.</p>}
+    {options.length > 0 && stockEditable && <div className="variant-stock-batch">
       <label>Estoque por variação <input type="number" min="0" max="2147483647" step="1"
         value={batchStock} onChange={event => setBatchStock(event.target.value)} onKeyDown={event => {
           if (event.key !== "Enter") return;
@@ -170,8 +172,8 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
             {!option.photo && <ProductThumbnail src={cover} size={36} />}
             {countDistinctPhotos(basePhotos,options.filter(v=>v.id!==option.id))<photoLimit?<MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />:<small>Limite de fotos atingido</small>}
           </td>
-          <td><input aria-label={`Estoque de ${option.label}`} type="number" min="0" max="2147483647" step="1" value={option.stock || ""}
-            onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></td>
+          <td><input aria-label={`Estoque de ${option.label}`} type="number" min="0" max="2147483647" step="1" value={option.stock}
+            disabled={!stockEditable} onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></td>
           <td><input aria-label={`Preço de ${option.label}`} type="number" min="0" max="21474836.47" step="0.01"
             value={option.price_cents == null ? "" : option.price_cents / 100}
             onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : Math.round(event.target.valueAsNumber * 100) })} /></td>
