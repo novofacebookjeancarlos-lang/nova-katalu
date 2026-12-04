@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import {readFile} from "node:fs/promises";
+import {historicalMigrationFiles} from "./fixtures/historical-migrations.mjs";
 import { PGlite } from "@electric-sql/pglite";
 
 const a = "20000000-0000-4000-8000-000000000001";
@@ -19,7 +20,7 @@ async function setup(db) {
     create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $$;
     grant usage on schema auth to authenticated; grant execute on function auth.uid(),auth.jwt() to authenticated;
     insert into auth.users(id,email) values ('${owner}','a@example.invalid'),('${other}','b@example.invalid');`);
-  for (const file of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort())
+  for (const file of await historicalMigrationFiles())
     await db.exec(await readFile("supabase/migrations/" + file,"utf8"));
   await db.query("insert into stores(id,owner_id,slug,onboarding_step) values($1,$2,'loja-a',6),($3,$4,'loja-b',6)",[a,owner,b,other]);
   await db.query("select ensure_plan_contract($1,500)",[a]);

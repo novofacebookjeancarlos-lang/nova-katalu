@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFile,readdir} from "node:fs/promises";
+import {readFile} from "node:fs/promises";
+import {historicalMigrationFiles} from "./fixtures/historical-migrations.mjs";
 import {PGlite} from "@electric-sql/pglite";
 
 // Actual repository migrations, not surrogate economic functions. This is disposable PGlite,
@@ -19,7 +20,7 @@ test("v2 proposal over reconstructed schema: fencing, reversals, account isolati
     create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true)) $$;
     grant usage on schema auth to authenticated; grant execute on function auth.uid(),auth.jwt() to authenticated;`);
-  for(const file of (await readdir("supabase/migrations")).filter(f=>f.endsWith(".sql")).sort())
+  for(const file of await historicalMigrationFiles())
     await db.exec(await readFile("supabase/migrations/"+file,"utf8"));
   for(const file of ["billing-durable.proposed.sql","billing-reconciliation.proposed.sql","billing-control.proposed.sql","billing-ai-adjustments.proposed.sql","billing-cancellation.proposed.sql"])
     await db.exec(await readFile("docs/fundacao/roberto/"+file,"utf8"));

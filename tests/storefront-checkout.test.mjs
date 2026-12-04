@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import {readFile} from "node:fs/promises";
+import {historicalMigrationFiles} from "./fixtures/historical-migrations.mjs";
 import { PGlite } from "@electric-sql/pglite";
 
 const owner = "10000000-0000-4000-8000-000000000011";
@@ -28,7 +29,7 @@ async function preparedDatabase() {
     "grant select,insert,delete on storage.objects to authenticated;",
   ].join("\n"));
   await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'owner@example.test',now())",[owner]);
-  for(const migration of (await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql")).sort())
+  for(const migration of await historicalMigrationFiles())
     await db.exec(await readFile("supabase/migrations/"+migration,"utf8"));
   await db.query("insert into stores(id,owner_id,slug,draft,published,onboarding_step,sales_mode) values($1,$2,'virtual-real','{}','{\"name\":\"Virtual Real\"}',7,'storefront')",[shop,owner]);
   await db.query("insert into subscriptions(store_id,provider_id,provider_environment,status,paid_until) values($1,'sub_demo','production','active',(now() at time zone 'America/Sao_Paulo')::date+30)",[shop]);
