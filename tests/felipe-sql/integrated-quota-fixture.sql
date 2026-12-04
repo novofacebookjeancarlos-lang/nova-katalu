@@ -37,6 +37,6 @@ BEGIN
        AND initialized_at IS NOT NULL AND product_count=1)<>1
  THEN RAISE EXCEPTION 'SYNTHETIC_COUNTER_NOT_INITIALIZED'; END IF;
  IF has_function_privilege('service_role',
-  'public.commercial_save_catalog_product_cost(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,uuid)',
-  'EXECUTE') THEN RAISE EXCEPTION 'DUPLICATE_ADAO_WRITER_STILL_EXECUTABLE'; END IF;
+  'public.commercial_save_catalog_product_atomic(uuid,uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer,uuid,boolean)',
+  'EXECUTE') THEN RAISE EXCEPTION 'DUPLICATE_ADAO_ATOMIC_WRITER_STILL_EXECUTABLE'; END IF;
 END $test$;
