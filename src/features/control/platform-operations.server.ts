@@ -2,9 +2,9 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {adminDb,asaasConfig,asaasEnvironment} from "../../lib/asaas.server";
 import {mediaBucketList,mediaStore} from "../../lib/r2.server";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
-import {aggregateR2,parseR2List,type InventoryEntry} from "./r2-inventory";
+import {aggregateR2,catalogMediaKey,parseR2List,unreferencedMedia,type InventoryEntry} from "./r2-inventory";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-export async function platformOperation(scoped:SupabaseClient,op:"platform_status"|"storage_inventory"){
+export async function platformOperation(scoped:SupabaseClient,op:"platform_status"|"storage_inventory",cursor?:string){
  if(op==="platform_status"){
   let billing=false,configured=false;
   try{asaasConfig();configured=true;await assertBillingEnvironment(adminDb(),asaasEnvironment());billing=true;}catch{}
@@ -22,7 +22,7 @@ export async function platformOperation(scoped:SupabaseClient,op:"platform_statu
  const list=mediaBucketList();
  if(!list)return reply({message:"Armazenamento R2 não configurado."},503);
  try{
-  const entries:InventoryEntry[]=[],seen=new Set<string>();let next:string|null=null,pages=0,complete=false;
+  const entries:InventoryEntry[]=[],seen=new Set<string>();let next:string|null=cursor??null,pages=0,complete=false;
   for(let i=0;i<5;i++){
    const params=new URLSearchParams({"list-type":"2",prefix:"vitrina-media/","max-keys":"1000","encoding-type":"url"});
    if(next)params.set("continuation-token",next);
@@ -35,9 +35,21 @@ export async function platformOperation(scoped:SupabaseClient,op:"platform_statu
    next=page.next;
   }
   const result=aggregateR2(entries);
+  const keys=entries.map(item=>item.key).filter(key=>catalogMediaKey.test(key));
+  const referenced=new Set<string>();
+  for(let i=0;i<keys.length;i+=1000){
+   const {data,error}=await scoped.rpc("control_r2_matches",{object_keys:keys.slice(i,i+1000)});
+   if(error||!Array.isArray(data))throw Error("REFERENCES");
+   for(const row of data)referenced.add(row.object_key);
+  }
+  const candidates=aggregateR2(unreferencedMedia(entries,referenced,Date.now()));
+  const byGroup=new Map(candidates.groups.map(group=>[group.id,group]));
   const registry=new Map<string,{slug:string;product_urls:number}>();
   const ids=result.groups.map(g=>g.id).filter(id=>id!=="unknown");
   for(let i=0;i<ids.length;i+=500){const {data,error}=await scoped.rpc("control_r2_reference_counts",{shop_ids:ids.slice(i,i+500)});if(error||!Array.isArray(data))throw Error("REGISTRY");for(const row of data)registry.set(row.store_id,row);}
-  return reply({checkedAt:new Date().toISOString(),complete,pages,objects:result.objects,bytes:result.bytes,rows:result.groups.map(g=>({id:g.id,objects:g.objects,bytes:g.bytes,slug:registry.get(g.id)?.slug??null,productUrls:registry.get(g.id)?.product_urls??null}))});
+  return reply({checkedAt:new Date().toISOString(),complete,cursor:complete?null:next,pages,objects:result.objects,bytes:result.bytes,rows:result.groups.map(g=>({
+   id:g.id,objects:g.objects,bytes:g.bytes,slug:registry.get(g.id)?.slug??null,productUrls:registry.get(g.id)?.product_urls??null,
+   candidateObjects:byGroup.get(g.id)?.objects??0,candidateBytes:byGroup.get(g.id)?.bytes??0,
+  }))});
  }catch{return reply({message:"Não foi possível concluir a leitura do R2. Confira as credenciais e a permissão de listar objetos. Nenhum objeto foi alterado."},503);}
 }

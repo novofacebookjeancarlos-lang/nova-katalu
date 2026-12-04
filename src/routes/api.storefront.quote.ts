@@ -1,3 +1,4 @@
+import { observeOperation, recordOperationOutcome } from "../features/control/operation-outcomes.server";
 import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { adminDb } from "../lib/asaas.server";
@@ -15,6 +16,7 @@ const unavailable=() => Response.json({ message:"Frete ainda não disponível ne
 export const Route=createFileRoute("/api/storefront/quote")({
   server:{handlers:{POST:async({request})=>{
     if(!storefrontFeatureEnabled()) return unavailable();
+    return observeOperation("shipping_quote", async()=>{
     let json: unknown;
     try { json=await readBoundedJson(request); } catch (error) {
       const status=error instanceof RequestBodyTooLarge?413:400;
@@ -64,6 +66,7 @@ export const Route=createFileRoute("/api/storefront/quote")({
           }
         } catch {
           if(!rates.length) throw new Error("Melhor Envio indisponível.");
+          await recordOperationOutcome("shipping_quote","error");
         }
       }
       if(!rates.length) return Response.json({
@@ -94,5 +97,6 @@ export const Route=createFileRoute("/api/storefront/quote")({
       if(error instanceof PublicRateLimitExceeded)return Response.json({message:error.message},{status:429});
       return unavailable();
     }
+    });
   }}},
 });

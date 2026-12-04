@@ -1,3 +1,4 @@
+import { observeOperation } from "../features/control/operation-outcomes.server";
 import { readBoundedJson, RequestBodyTooLarge } from "../lib/bounded-json.server";
 import { createHash } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
@@ -14,6 +15,7 @@ const reply=(status:number)=>new Response(null,{status,headers:{"Cache-Control":
 export const Route=createFileRoute("/api/storefront/mp-webhook")({
   server:{handlers:{POST:async({request})=>{
     if(!storefrontFeatureEnabled()) return reply(503);
+    return observeOperation("mercadopago_webhook", async()=>{
     const url=new URL(request.url);
     const signature=request.headers.get("x-signature");
     const requestId=request.headers.get("x-request-id");
@@ -61,5 +63,6 @@ export const Route=createFileRoute("/api/storefront/mp-webhook")({
       if(recordError || typeof state!=="string") return reply(503);
       return reply(204);
     }catch{return reply(503);}
+    });
   }}},
 });

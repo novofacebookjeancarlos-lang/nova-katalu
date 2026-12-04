@@ -1,3 +1,4 @@
+import { observeOperation } from "../features/control/operation-outcomes.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { adminDb } from "../lib/asaas.server";
@@ -25,6 +26,7 @@ const reply = (status: number, message: string) =>
 
 export const Route = createFileRoute("/api/storefront/catalog-order")({
   server: { handlers: { POST: async ({ request }) => {
+    return observeOperation("catalog_order", async()=>{
     let json: unknown;
     try { json = await readBoundedJson(request); }
     catch (error) { return reply(error instanceof RequestBodyTooLarge ? 413 : 400, "Dados do pedido inválidos."); }
@@ -48,5 +50,6 @@ export const Route = createFileRoute("/api/storefront/catalog-order")({
       if (error instanceof PublicRateLimitExceeded) return reply(429, error.message);
       return reply(503, "Não foi possível registrar o pedido. Tente novamente.");
     }
+    });
   } } },
 });

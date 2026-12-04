@@ -5,7 +5,7 @@ const payment=z.string().regex(/^pay_[A-Za-z0-9_]{1,120}$/);
 export const advancedOperation=z.discriminatedUnion("op",[
  z.object({op:z.literal("owner_status")}).strict(),
  z.object({op:z.literal("platform_status")}).strict(),
- z.object({op:z.literal("storage_inventory")}).strict(),
+ z.object({op:z.literal("storage_inventory"),cursor:z.string().min(1).max(4096).optional()}).strict(),
  z.object({op:z.literal("grant_admin"),target,reason}).strict(),
  z.object({op:z.literal("revoke_admin"),target,reason}).strict(),
  z.object({op:z.literal("delete_with_store"),target,shop,email:z.string().email().max(254),reason}).strict(),

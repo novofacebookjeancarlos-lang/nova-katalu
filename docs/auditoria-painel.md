@@ -196,3 +196,9 @@ Ordem sugerida para o modo Catálogo: validar papéis e isolamento, completar co
 - PED-06. O pedido público do catálogo passa pelo Worker e tem limite de 30 pedidos por dez minutos por IP e loja, com IP armazenado como HMAC. A revogação dos RPCs anônimos é aplicada depois que a nova rota estiver disponível no Worker.
 - SEG-07 e SEG-08. Cotação, checkout, pedido do catálogo e webhook do Mercado Pago leem até 64 KiB de JSON. Cotação e checkout consultam o limitador antes de carregar o carrinho. O envio manual de mídia mantém o máximo de 5 MiB por arquivo e reserva por loja até 300 envios por janela de dez minutos e 5 GiB por mês UTC. A reserva anterior à gravação também cobre tentativas de gravação com resultado incerto.
 - SEG-07 e SEG-12. Comprovantes públicos omitem preços e troco calculado quando a loja oculta os preços. O Control permite que o crédito promocional intacto seja removido por cascata na exclusão elegível, preservando bloqueios para uso, histórico financeiro e demais vínculos.
+
+### Ocorrências operacionais e inventário de mídia
+
+- SEG-02 e SEG-12. O Control registra respostas de recusa, limite e falha dos pedidos de catálogo, checkout, cotação e webhooks. A contagem agrega por hora, com janela de 24 horas e sem dados do comprador. O painel também destaca lojas a partir de 80% da cota mensal de uploads manuais.
+- SEG-02. O inventário lê o prefixo `vitrina-media/` em lotes com continuação, soma bytes por loja e aponta candidatos com mais de 24 horas sem referências em produtos, variações, categorias, rascunho ou tema publicado. A análise é somente leitura.
+- A estimativa de Standard aplica US$ 0,015 por GB/mês ao volume medido. A franquia e as operações pertencem ao faturamento da conta, separado desta estimativa.
