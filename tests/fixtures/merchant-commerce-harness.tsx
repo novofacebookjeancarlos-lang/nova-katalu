@@ -10,6 +10,7 @@ import {MerchantIntegrations} from "../../src/features/commerce/merchant-integra
 import "../../src/styles.css";
 import "../../src/styles/remote-workspace.css";
 import "../../src/styles/remote-merchant-components.css";
+import "./merchant-commerce-harness.css";
 
 const shop="20000000-0000-4000-8000-000000000001";
 const product="30000000-0000-4000-8000-000000000001";
@@ -33,6 +34,7 @@ const exposed={get savedCount(){return savedCount},get stock(){return available}
   failNext(){failNext=true;},get history(){return history.slice();}};
 (window as Window&{__commerceHarness?:typeof exposed}).__commerceHarness=exposed;
 const db={
+  auth:{async getSession(){return {data:{session:{access_token:"synthetic-test-only"}}};}},
   from(table:string){
     const chain={
       select(_fields:string){return chain;},eq(_field:string,_value:string){return chain;},
@@ -52,7 +54,9 @@ const db={
     if(failNext){failNext=false;return {data:null,error:{message:"Simulação de erro de rede"}};}
     if(name==="commerce_connection_status"){
       await new Promise(resolve=>setTimeout(resolve,150));
-      return {data:[],error:null};
+      return {data:window.location.search.includes("integrations=connected")
+        ?[{provider:"mercadopago",connected_at:new Date().toISOString(),expires_at:new Date(Date.now()+3600000).toISOString()}]
+        :[],error:null};
     }
     if(name==="save_store_shipping_settings_cas"){
       if(args.p_expected_origin!==shipping.originPostalCode||
@@ -89,18 +93,22 @@ function Harness(){
   };
   return <ActionFeedbackProvider>
     <div className="merchant-content" style={{margin:"auto",maxWidth:1080,padding:"clamp(14px,3vw,32px)",minHeight:"100dvh",background:"#f3f5f9"}}>
-      <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:24}}>
-        <div><h1 style={{margin:0,fontSize:24,color:"#18305a"}}>Operação comercial</h1>
-          <p style={{margin:"6px 0 0",color:"#637187"}}>Configurações de venda, frete e estoque da loja</p></div>
-        <div role="group" aria-label="Área do painel" style={{display:"flex",gap:8}}>
-          <button type="button" className="vt-secondary" aria-pressed={tab==="frete"}
-             onClick={()=>setTab("frete")}>Frete e retirada</button>
-          <button type="button" className="vt-secondary" aria-pressed={tab==="estoque"}
-             onClick={()=>setTab("estoque")}>Estoque</button>
-          <button type="button" className="vt-secondary" aria-pressed={tab==="integracoes"}
-             onClick={()=>setTab("integracoes")}>Integrações</button>
+      <header className="commerce-harness-header">
+        <div>
+          <h1>Operação comercial</h1>
+          <p>Configure pagamentos, entregas e o estoque da sua loja.</p>
         </div>
       </header>
+      <nav className="commerce-harness-nav" aria-label="Seções da operação comercial">
+        {([
+          ["frete","Frete e retirada"],
+          ["estoque","Estoque"],
+          ["integracoes","Integrações"],
+        ] as const).map(([id,label])=>
+          <button key={id} type="button" aria-current={tab===id?"page":undefined}
+            aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>
+        )}
+      </nav>
       {tab==="frete"?
         <MerchantShipping db={db} catalog={catalog} update={values=>setCatalog(c=>({...c,theme:{...c.theme,...values}}))}/>:
         tab==="integracoes"?<MerchantIntegrations db={db} storeId={shop}/>:
