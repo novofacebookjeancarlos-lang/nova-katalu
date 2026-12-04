@@ -1,1 +1,1 @@
-M09 isolated PG17 final candidates and canonical inventory proof, no extra entitlements or production resources.
+M09 final: verify PG17 canonical shop inventory and no obsolete Adão atomic writer, independent networkless database.
