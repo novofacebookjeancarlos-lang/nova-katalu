@@ -5,6 +5,7 @@ import { verifyConnection } from "../features/commerce/connection-check.server";
 import { mpMode } from "../features/storefront-checkout/mercadopago.server";
 import { providerEnvironment } from "../features/commerce/oauth-providers.server";
 import { requirePublicRateLimit,PublicRateLimitExceeded } from "../features/storefront-checkout/rate.server";
+import {verifiedTokenSessionId} from "../features/storefront-checkout/session-identity.server";
 
 const reply=(status:number,message:string)=>Response.json({message},{
   status,headers:{"Cache-Control":"private, no-store"},
@@ -29,10 +30,17 @@ export const Route=createFileRoute("/api/storefront/readiness")({
       const db=adminDb();
       const {data:auth,error:authError}=await db.auth.getUser(token);
       if(authError||!auth.user)return reply(401,"Sessão inválida.");
+      const sessionId=verifiedTokenSessionId(token,auth.user.id);
+      if(!sessionId)return reply(401,"Sessão inválida ou encerrada.");
       const {data:store,error}=await db.from("stores")
         .select("id,published,sales_mode,suspended_at")
         .eq("id",storeId).eq("owner_id",auth.user.id).maybeSingle();
       if(error||!store)return reply(403,"Esta loja não pertence à sua conta.");
+      const {data:sessionAllowed,error:sessionError}=await db.rpc("storefront_verify_owner_session",{
+        p_store:storeId,p_user:auth.user.id,p_session:sessionId,
+      });
+      if(sessionError)return reply(503,"Não foi possível confirmar sua sessão.");
+      if(sessionAllowed!==true)return reply(403,"Conta ou loja suspensa, sessão encerrada ou acesso revogado.");
       try{await requirePublicRateLimit(db,request,"owner-readiness:"+store.id,"quote");}
       catch(error){
         return reply(error instanceof PublicRateLimitExceeded?429:503,
