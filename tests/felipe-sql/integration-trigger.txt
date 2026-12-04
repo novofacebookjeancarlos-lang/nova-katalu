@@ -1,1 +1,1 @@
-M08 integrated final screenshot/regression: 768px sidebar responsive width and Eva original 390/768/1440/1920 focus; no production or economic waivers.
+M09 structural cleanup + final Adão 45bd4f and Roberto 9290f3: enforce canonical product admission absence of double writer, real Eva verified payment journey, checkout quote and provider error refactor, compare structural gate. Never production.
