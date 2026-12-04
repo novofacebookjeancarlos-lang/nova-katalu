@@ -262,7 +262,7 @@
   .overview-orders .overview-order-labels { display: none; }
   .merchant-recent .overview-orders li { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .product-table-panel .merchant-table :is(tbody, tr) { display: block; }
-  .product-table-panel .merchant-table thead, 
+  .product-table-panel .merchant-table thead, .variant-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
   .product-table-panel .merchant-table tr { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding: .7rem 1rem; border-top: 1px solid var(--line); }
   .product-table-panel .merchant-table :is(th,td) { border: 0; padding: 0; }
   .product-table-panel .merchant-table th, .product-row-actions { width: 100%; }
@@ -341,7 +341,6 @@
   .product-editor-layout { grid-template-columns: minmax(0,1fr); }
   .product-photo-upload { grid-column: 1 / -1; }
   .variant-table :is(tbody, tr) { display: block; }
-  .variant-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
   .variant-table tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-bottom: 1px solid var(--line); }
   .variant-table :is(th,td) { border: 0; }
   .variant-table tbody th, .variant-table tbody td:first-of-type { grid-column: 1/-1; }
