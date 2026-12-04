@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" = true && -z "${DATABASE_URL:-}${PGHOST:-}${SUPABASE_DB_URL:-}" ]] || exit 2
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+name="eva-integrated-pg-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
+work="$(mktemp -d)"; chmod 700 "$work"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+docker run -d --rm --network none --name "$name" -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=eva_fixture postgres:17-bookworm >/dev/null
+for i in $(seq 1 60); do docker exec "$name" pg_isready -U postgres -d eva_fixture >/dev/null 2>&1 && break; sleep 1; done
+db(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d eva_fixture "$@"; }
+db -At -c 'show server_version'
+db -At -c "select current_setting('server_version_num')::int between 170000 and 179999" | grep -qx t
+db < scripts/fundacao/pg-bootstrap.sql
+db -At -c 'select id from eva_isolated.marker' | grep -qx synthetic-only
+node scripts/fundacao/ledger.mjs . docs/fundacao/eva/canonical-ledger.json order > "$work/history"
+while IFS= read -r file; do
+ db --single-transaction --file=- < "supabase/migrations/$file" > "$work/log" 2>&1 || { echo "BASELINE_FAIL $file"; grep -E 'ERROR:|psql:.*:[0-9]+:' "$work/log" | cut -c1-240; exit 1; }
+done < "$work/history"
+echo 'BASELINE PASS'
+node --input-type=module -e 'import fs from "node:fs";import crypto from "node:crypto";let m=JSON.parse(fs.readFileSync("scripts/fundacao/sql-candidates.json"));let ids=new Set();for(let x of m){if(!/^docs\/fundacao\/(eva|roberto|adao|felipe)\/[a-zA-Z0-9_.-]+\.sql$/.test(x.path)||ids.has(x.id)||!x.requires.every(i=>ids.has(i)))throw Error("invalid manifest");let b=fs.readFileSync(x.path);let hash=crypto.createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");if(hash!==x.blob)throw Error("proposal changed "+x.path);ids.add(x.id);console.log(x.path+" "+x.blob);}' > "$work/proposals"
+while read -r file blob; do
+ echo "INSTALL $file $blob"
+ db --single-transaction --file=- < "$file" > "$work/log" 2>&1 || { echo "PROPOSAL_FAIL $file $blob"; grep -E 'ERROR:|psql:.*:[0-9]+:' "$work/log" | cut -c1-240; exit 1; }
+done < "$work/proposals"
+echo 'ALL PROPOSALS INSTALLED'
+db -At -c "select n.nspname,count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','billing_private','commercial_private','control_private','legal_private','personalized_private') group by n.nspname order by 1"
+db -At -c "select n.nspname||'.'||c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('billing_private','commercial_private','public') and not c.relrowsecurity"
+db -At -c "select count(*) from pg_constraint where not convalidated and connamespace in (select oid from pg_namespace where nspname in ('public','billing_private','commercial_private'))"
+db < scripts/fundacao/pg-fixture.sql
+# Test strict isolation after all proposal installations. Current baseline probe is expected false after session patch.
+db -At < scripts/fundacao/pg-negative.sql > "$work/negative"
+grep -qx 'revoked_session_admin_allowed=false' "$work/negative"
+db < scripts/fundacao/pg-proposed-security.sql
+echo 'INTEGRATED NEGATIVE TESTS PASS'
