@@ -1,1 +1,1 @@
-M08 visual: canonical loading focus and four responsive browser captures; no production.
+M08 visual tablet breakpoint: actual integrated sidebar at 768px must show compact, readable cards; keep approved focus and design at 390, 1440, 1920.
