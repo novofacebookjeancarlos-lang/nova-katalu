@@ -25,6 +25,7 @@ export function mapMercadoPagoPaymentStatus(status: unknown,detail?:unknown): MP
   switch (status) {
     case "approved": return detail==="partially_refunded"?"partially_refunded":"paid";
     case "refunded": return "refunded";
+    case "partially_refunded": return "partially_refunded";
     case "charged_back": return "disputed";
     case "rejected":
     case "cancelled": return "failed";
