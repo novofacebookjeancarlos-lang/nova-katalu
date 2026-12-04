@@ -21,7 +21,7 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of [1920, 1440, 1024, 768, 390]) {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [1920, 1440, 1024, 768, 390])) {
       const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
@@ -76,6 +76,7 @@ async function ready() {
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if(key==="control_account_allowed")return route.fulfill({json:true});
+        if(key==="merchant_plan_limits")return route.fulfill({json:{maxProducts:150,maxPhotos:5,productCount:fixtures.products.length}});
         if (key === "stores" && route.request().method() === "POST") {
           const payload = route.request().postDataJSON();
           fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
