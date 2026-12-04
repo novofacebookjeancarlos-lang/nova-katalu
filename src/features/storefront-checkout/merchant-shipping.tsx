@@ -63,12 +63,16 @@ export function MerchantShipping({db,catalog,update}:{
         ...catalog.theme.settings,originPostalCode:normalized,allowPickup:pickup,
       }};
       const {error:saveError}=await db.from("stores")
-        .update({draft:theme}).eq("id",catalog.id);
+        .update({draft:theme}).eq("id",catalog.id).select("id").single();
       if(saveError)throw saveError;
       const {error:publishError}=await db.rpc("publish_store",{shop:catalog.id});
       if(publishError)throw publishError;
+      const {data:confirmed,error:confirmError}=await db.from("stores").select("published").eq("id",catalog.id).single();
+      const saved=confirmed?.published?.settings;
+      if(confirmError||!saved||String(saved.originPostalCode??"")!==normalized||saved.allowPickup!==pickup)throw new Error("Não foi possível confirmar a publicação das opções de entrega.");
       update({settings:theme.settings});
-      notify("success","Retirada e CEP de origem publicados na loja.");
+      if(normalized)notify("success","CEP de origem e opções de entrega salvos. Recalcule o frete na vitrine.");
+      else notify("info","Retirada salva. Informe o CEP de origem para habilitar o cálculo de frete.");
     }catch{
       notify("error","Não foi possível salvar as opções de entrega. Confira se o plano permite publicar e tente novamente.");
     }finally{setBusy(false);}
@@ -106,7 +110,8 @@ export function MerchantShipping({db,catalog,update}:{
     <header className="shipping-heading"><span><Truck size={23}/></span><div><h2 id="merchant-shipping-title">Frete e retirada</h2><p>Configure a origem e as medidas utilizadas na cotação do Melhor Envio.</p></div></header>
     <form className="shipping-surface shipping-origin" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
       <h3><MapPin size={17}/> Origem dos pedidos</h3>
-      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={8} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
+      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
+      {!origin&&<p className="shipping-feedback" role="status">Sem CEP de origem, o Melhor Envio não calcula frete. Informe os 8 números do CEP de onde os pedidos realmente serão enviados.</p>}
       <MotionSwitch checked={pickup} disabled={busy} onChange={value=>{setPickup(value);setOriginError("");}}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
       <footer><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton></footer>
     </form>
