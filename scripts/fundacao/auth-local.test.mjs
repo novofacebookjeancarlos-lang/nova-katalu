@@ -54,4 +54,18 @@ assert.equal((await request('/token?grant_type=password',{method:'POST',body:{em
 let rotated=requireOk(await request('/token?grant_type=password',{method:'POST',body:{email,password:replacement}}),'login rotated password');
 assert.equal(claims(rotated.access_token).aal,'aal1');
 console.log('GoTrue reauthentication and password rotation: PASS');
-requireOk(await request('/logout?scope=global',{method:'POST',token:rotated.access_token}),'final fixture logout');
+const primaryChallenge=requireOk(await request('/factors/'+factor.id+'/challenge',{method:'POST',token:rotated.access_token,body:{}}),'primary challenge');
+const primary=requireOk(await request('/factors/'+factor.id+'/verify',{method:'POST',token:rotated.access_token,body:{challenge_id:primaryChallenge.id,code:totp(factor.totp.secret)}}),'primary verification');
+const backup=requireOk(await request('/factors',{method:'POST',token:primary.access_token,body:{factor_type:'totp',friendly_name:'backup fixture'}}),'enroll independent backup factor');
+const bc=requireOk(await request('/factors/'+backup.id+'/challenge',{method:'POST',token:primary.access_token,body:{}}),'backup enrollment challenge');
+const bv=requireOk(await request('/factors/'+backup.id+'/verify',{method:'POST',token:primary.access_token,body:{challenge_id:bc.id,code:totp(backup.totp.secret)}}),'backup enrollment verification');
+requireOk(await request('/logout?scope=global',{method:'POST',token:bv.access_token}),'logout before backup recovery');
+const recovery=requireOk(await request('/token?grant_type=password',{method:'POST',body:{email,password:replacement}}),'recovery login');
+assert.equal(claims(recovery.access_token).aal,'aal1');
+const rc=requireOk(await request('/factors/'+backup.id+'/challenge',{method:'POST',token:recovery.access_token,body:{}}),'backup recovery challenge');
+const rv=requireOk(await request('/factors/'+backup.id+'/verify',{method:'POST',token:recovery.access_token,body:{challenge_id:rc.id,code:totp(backup.totp.secret)}}),'backup recovery verification');
+assert.equal(claims(rv.access_token).aal,'aal2');
+console.log('GoTrue recovery with independent previously verified TOTP factor: PASS');
+// Leave only this ephemeral session to validate the actual auth.sessions.factor_id in SQL.
+// The enclosing shell destroys the entire database immediately afterwards.
+
