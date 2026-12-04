@@ -101,9 +101,13 @@ export async function blingAccount(request:Request){
    if(!current||current.generation!==conn.generation||current.state!=="connected")throw Error("BLING_RECONNECT");
    await db.from("bling_import_previews").delete().eq("store_id",shop).lt("expires_at",new Date().toISOString());
    const {data,error}=await db.from("bling_import_previews").insert({store_id:shop,generation:conn.generation,items}).select("id").single();
-   if(error)throw error;return reply(200,{preview:data.id,items,page:v.page,hasMore:items.length===50});
+   if(error){
+    console.warn("Bling product preview storage failed",{code:error.code});
+    throw Error("BLING_PREVIEW_STORAGE");
+   }
+   return reply(200,{preview:data.id,items,page:v.page,hasMore:items.length===50});
   }
   const results=await rpc(db,"bling_import_simple",{shop,actor,preview_id:v.preview,external_ids:v.products});
   return reply(200,{results});
- }catch(e){const messages:Record<string,string>={BLING_LIMIT:"Limite temporário do Bling. Aguarde e tente novamente.",BLING_RECONNECT:"Conexão precisa ser renovada. Desconecte e autorize novamente.",BLING_PREVIEW:"Prévia expirada. Consulte novamente.",BLING_PRODUCT:"Produto incompatível com este piloto."};return reply(409,{message:e instanceof Error?messages[e.message]??"Operação Bling em conciliação.": "Operação indisponível."});}
+ }catch(e){const messages:Record<string,string>={BLING_LIMIT:"Limite temporário do Bling. Aguarde e tente novamente.",BLING_RECONNECT:"Conexão precisa ser renovada. Desconecte e autorize novamente.",BLING_PREVIEW:"Prévia expirada. Consulte novamente.",BLING_PRODUCT:"O Bling retornou um produto fora do formato aceito pelo piloto.",BLING_PRODUCTS_SCOPE:"O Bling não autorizou a leitura dos produtos. Confira a permissão de Produtos no aplicativo Bling e reconecte a conta.",BLING_PROVIDER:"A consulta de produtos ao Bling falhou. Tente novamente em instantes.",BLING_PREVIEW_STORAGE:"A Katálu não conseguiu salvar a prévia dos produtos. Tente novamente."};return reply(409,{message:e instanceof Error?messages[e.message]??"Operação Bling em conciliação.": "Operação indisponível."});}
 }
