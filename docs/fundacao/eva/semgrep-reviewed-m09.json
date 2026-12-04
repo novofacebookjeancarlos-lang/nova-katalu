@@ -1218,5 +1218,495 @@
     "reviewer": "EVA",
     "reason": "Declaração histórica de record_storefront_payment(uuid,uuid,text,integer,text,text) substituída integralmente pela definição M09 da mesma assinatura; não autoriza executar a versão antiga isoladamente. Definição efetiva: Aplicação transacional de efeito econômico por pedido online e tenant exatos, total conferido, evento deduplicado e estoque delegado; reversão financeira não devolve mercadoria despachada.",
     "evidence": "supabase/migrations/20261204200011_m09_felipe_12.sql:17, blob 84f57ab4765334625d996dc8668517304b5f7572; inventário PG17 da árvore integrada, owner postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, hash instalado 379db687e185bb3c7b30a707f18033b923f5adc8fec351e4922c12ba84a1729b. Revisão efetiva: Consumidor storefront_mp_apply_verified, serviço após prova do provedor; somente service_role; PG17 cobre checkout e recuperação, ACL efetiva exigida. Não aceitar chamada anônima/autenticada."
+  },
+  {
+    "path": "supabase/migrations/20261130192756_202611300006_control.sql",
+    "line": 27,
+    "blob": "dc0d25f2572c2c8f98306a5420b2cc83f170f89d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Diretório administrativo de lojas, emails e plano base, ambiente incompatível não aparece ativo; exige is_platform_admin, sem tokens.",
+    "evidence": "public.control_stores(); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:51, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=0a3cd3e1fa33bdfb5ae9883b74c4213f953bcda83443965d1e765507e23a9f21. Consumidor e prova: control/repository.ts:18. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261130192756_202611300006_control.sql",
+    "line": 37,
+    "blob": "dc0d25f2572c2c8f98306a5420b2cc83f170f89d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP, operação booleana de suspensão por loja explícita, motivo limitado, atualização apenas quando estado muda, evento auditado com auth.uid; não altera cobrança.",
+    "evidence": "public.control_store_status(uuid,boolean,text); definição efetiva supabase/migrations/20261130192756_202611300006_control.sql:37, blob dc0d25f2572c2c8f98306a5420b2cc83f170f89d; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=80440718a6831d446fd1892c0e5aef048d2fdbe81ad46f90a87da806d5c5d620. Consumidor e prova: control/repository.ts:31. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261201202234_control_metrics.sql",
+    "line": 10,
+    "blob": "94c5501f0fb93110741d2142dca6968d8a0594c9",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Admin TOTP; agregados de lojas, assinaturas base e cobranças pagas de 30 dias correlacionadas por entitlement/loja/ambiente; não autoriza cobertura.",
+    "evidence": "public.control_metrics(); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:8, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=8254228fde92036944e36b3ff9f2cf72e484cc230749a6c0e32234c7aa1c58da. Consumidor e prova: control/repository.ts:20; tenant.test.mjs testa negativa de admin AAL1. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261202120006_control_environment.sql",
+    "line": 6,
+    "blob": "a55b3d9a95edc4476666944786047ec6fddfeb99",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Admin TOTP; agregados de lojas, assinaturas base e cobranças pagas de 30 dias correlacionadas por entitlement/loja/ambiente; não autoriza cobertura.",
+    "evidence": "public.control_metrics(); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:8, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=8254228fde92036944e36b3ff9f2cf72e484cc230749a6c0e32234c7aa1c58da. Consumidor e prova: control/repository.ts:20; tenant.test.mjs testa negativa de admin AAL1. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261202120006_control_environment.sql",
+    "line": 33,
+    "blob": "a55b3d9a95edc4476666944786047ec6fddfeb99",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Leitura administrativa de no máximo 200 cobranças com vínculo contrato/loja e ambiente ativo; exige TOTP e não aplica status.",
+    "evidence": "public.control_charges(); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:34, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=ac17915643c4190125c8b46492296fd6d31a3605496fe1e46a1c778a618b0ea0. Consumidor e prova: RPC histórica do Control; projeção financeira somente leitura. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261202120006_control_environment.sql",
+    "line": 51,
+    "blob": "a55b3d9a95edc4476666944786047ec6fddfeb99",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Diretório administrativo de lojas, emails e plano base, ambiente incompatível não aparece ativo; exige is_platform_admin, sem tokens.",
+    "evidence": "public.control_stores(); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:51, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=0a3cd3e1fa33bdfb5ae9883b74c4213f953bcda83443965d1e765507e23a9f21. Consumidor e prova: control/repository.ts:18. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261202195000_control_analytics.sql",
+    "line": 30,
+    "blob": "56e28ba84d30e05b09044346192b51568519ac10",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP; contagens e top 20 por produtos/fotos, helper de uso correlaciona tenant; sem mutações.",
+    "evidence": "public.control_usage(); definição efetiva supabase/migrations/20261202195000_control_analytics.sql:30, blob 56e28ba84d30e05b09044346192b51568519ac10; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=d74fc67423ff6269cf4cf88fd42fc7f96af88227f6111cd1981c3232a1139826. Consumidor e prova: insights.tsx:26. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261202195000_control_analytics.sql",
+    "line": 57,
+    "blob": "56e28ba84d30e05b09044346192b51568519ac10",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Admin TOTP; resolve slug a UUID, limita cobranças/eventos a 50 e produtos a 100, filtra todas as subconsultas pelo mesmo target; thumbnail de variante também exige loja. Sem mutação.",
+    "evidence": "public.control_store_detail(text); definição efetiva supabase/migrations/20261203135200_control_thumbnail_plan_scope.sql:3, blob eb42dc0b68b4a514121bc727604f1d6ba915fe86; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=4e48a5e5a2c7589549adac2028baaed29a44e1997597512278c15d74ae3726bd. Consumidor e prova: store-detail.tsx:38. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261202195000_control_analytics.sql",
+    "line": 81,
+    "blob": "56e28ba84d30e05b09044346192b51568519ac10",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Admin TOTP; período máximo 366 dias, página limitada a 30, joins de contrato/loja/ambiente e totais somente leitura; não altera fato financeiro.",
+    "evidence": "public.control_finance(date,date,text,text,integer); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:93, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=97e95c9462e6dc7d29355c44395975a7202ee8a19a0fc51a23f896a2f922e47f. Consumidor e prova: finance.tsx:41. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+    "line": 8,
+    "blob": "1af494254c33a6471486a3c8f814bbaa6985b263",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP; agregados de lojas, assinaturas base e cobranças pagas de 30 dias correlacionadas por entitlement/loja/ambiente; não autoriza cobertura.",
+    "evidence": "public.control_metrics(); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:8, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=8254228fde92036944e36b3ff9f2cf72e484cc230749a6c0e32234c7aa1c58da. Consumidor e prova: control/repository.ts:20; tenant.test.mjs testa negativa de admin AAL1. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+    "line": 34,
+    "blob": "1af494254c33a6471486a3c8f814bbaa6985b263",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Leitura administrativa de no máximo 200 cobranças com vínculo contrato/loja e ambiente ativo; exige TOTP e não aplica status.",
+    "evidence": "public.control_charges(); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:34, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=ac17915643c4190125c8b46492296fd6d31a3605496fe1e46a1c778a618b0ea0. Consumidor e prova: RPC histórica do Control; projeção financeira somente leitura. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+    "line": 51,
+    "blob": "1af494254c33a6471486a3c8f814bbaa6985b263",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Diretório administrativo de lojas, emails e plano base, ambiente incompatível não aparece ativo; exige is_platform_admin, sem tokens.",
+    "evidence": "public.control_stores(); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:51, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=0a3cd3e1fa33bdfb5ae9883b74c4213f953bcda83443965d1e765507e23a9f21. Consumidor e prova: control/repository.ts:18. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+    "line": 68,
+    "blob": "1af494254c33a6471486a3c8f814bbaa6985b263",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Admin TOTP; resolve slug a UUID, limita cobranças/eventos a 50 e produtos a 100, filtra todas as subconsultas pelo mesmo target; thumbnail de variante também exige loja. Sem mutação.",
+    "evidence": "public.control_store_detail(text); definição efetiva supabase/migrations/20261203135200_control_thumbnail_plan_scope.sql:3, blob eb42dc0b68b4a514121bc727604f1d6ba915fe86; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=4e48a5e5a2c7589549adac2028baaed29a44e1997597512278c15d74ae3726bd. Consumidor e prova: store-detail.tsx:38. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+    "line": 93,
+    "blob": "1af494254c33a6471486a3c8f814bbaa6985b263",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP; período máximo 366 dias, página limitada a 30, joins de contrato/loja/ambiente e totais somente leitura; não altera fato financeiro.",
+    "evidence": "public.control_finance(date,date,text,text,integer); definição efetiva supabase/migrations/20261203121200_billing_plan_scope_control.sql:93, blob 1af494254c33a6471486a3c8f814bbaa6985b263; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=97e95c9462e6dc7d29355c44395975a7202ee8a19a0fc51a23f896a2f922e47f. Consumidor e prova: finance.tsx:41. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203121600_billing_cancel_and_pilots.sql",
+    "line": 29,
+    "blob": "dd9559701e422024feed1f2c5131235b8bc7e2ee",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP, loja existente, consulta ofertas/contratos/pilotos por mesma loja; allowed delegado ao predicado de entitlement, sem mutação.",
+    "evidence": "public.control_upgrade_overview(uuid); definição efetiva supabase/migrations/20261203121600_billing_cancel_and_pilots.sql:29, blob dd9559701e422024feed1f2c5131235b8bc7e2ee; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=a204ff64e60a95472b217323fecf58c18dca4e73853273259a52937bf6305aa9. Consumidor e prova: store-upgrades.tsx:15. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203121600_billing_cancel_and_pilots.sql",
+    "line": 48,
+    "blob": "dd9559701e422024feed1f2c5131235b8bc7e2ee",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP, ator auth.uid, motivo e prazo 0–30, upgrade válido, plano base elegível e feature habilitada antes de conceder piloto; 0 revoga; audita sem liquidar cobrança.",
+    "evidence": "public.control_upgrade_pilot(uuid,text,integer,text); definição efetiva supabase/migrations/20261203121600_billing_cancel_and_pilots.sql:48, blob dd9559701e422024feed1f2c5131235b8bc7e2ee; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=eff0ce422975a8ceca4abcb05df8bd8bbb6563cd919e1924e739e7ad6d438137. Consumidor e prova: store-upgrades.tsx:24. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203130002_control_product_thumbnail.sql",
+    "line": 3,
+    "blob": "e0c875148670c1fe80713f3267e8b551348f1411",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Admin TOTP; resolve slug a UUID, limita cobranças/eventos a 50 e produtos a 100, filtra todas as subconsultas pelo mesmo target; thumbnail de variante também exige loja. Sem mutação.",
+    "evidence": "public.control_store_detail(text); definição efetiva supabase/migrations/20261203135200_control_thumbnail_plan_scope.sql:3, blob eb42dc0b68b4a514121bc727604f1d6ba915fe86; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=4e48a5e5a2c7589549adac2028baaed29a44e1997597512278c15d74ae3726bd. Consumidor e prova: store-detail.tsx:38. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203135200_control_thumbnail_plan_scope.sql",
+    "line": 3,
+    "blob": "eb42dc0b68b4a514121bc727604f1d6ba915fe86",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP; resolve slug a UUID, limita cobranças/eventos a 50 e produtos a 100, filtra todas as subconsultas pelo mesmo target; thumbnail de variante também exige loja. Sem mutação.",
+    "evidence": "public.control_store_detail(text); definição efetiva supabase/migrations/20261203135200_control_thumbnail_plan_scope.sql:3, blob eb42dc0b68b4a514121bc727604f1d6ba915fe86; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=4e48a5e5a2c7589549adac2028baaed29a44e1997597512278c15d74ae3726bd. Consumidor e prova: store-detail.tsx:38. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 23,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Predicado booleano da própria auth.uid; nega bloqueio de suporte, bloqueio administrativo, ban e sessão revogada. Não concede TOTP por si só.",
+    "evidence": "public.control_account_allowed(); definição efetiva supabase/migrations/20261203164000_personalized_trial_lifecycle.sql:132, blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/t, SHA256 pg_get_functiondef=8067221ccdd791a82327f4cb679472bd9234e62c2a666825eee256e13e018895. Consumidor e prova: Políticas RLS control_account_guard e owns_store; tenant.test.mjs; pg-totp-negative.sql. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 64,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Diretório global apenas para is_platform_admin (sessão TOTP M09), valida filtros e pagina 30; metadados de usuário são nome de exibição, não decisão de autoridade.",
+    "evidence": "public.control_accounts(text,text,integer); definição efetiva supabase/migrations/20261203164000_personalized_trial_lifecycle.sql:143, blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=cf0a299fe7f840ece142de70f600dcb50459344294ead74f80a7af4d4a8f0512. Consumidor e prova: accounts.tsx:23; tenant.test.mjs e pg-totp-negative.sql. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 96,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Predicado administrativo exige sessão verificada, recusa o próprio ator e outros admins, exige conta existente e opcionalmente ausência de loja. Não muta.",
+    "evidence": "public.control_assert_account(uuid,boolean); definição efetiva supabase/migrations/20261203160000_control_p0_accounts.sql:96, blob 235184cd59ae87f9be86e42fa9156d19d6218331; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=cc0311af230e9571ea0af90847be618c02a419868b653117ae47967cf1e32656. Consumidor e prova: account-mutations.server.ts:10,28; control_delete_preview e control_account_security. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 110,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Suspensão, reativação ou revogação explicitamente limitadas, ator vinculado pelo control_assert_account; revoga sessões da conta alvo e registra a ação; release_support_lock é separado da cobrança.",
+    "evidence": "public.control_account_security(uuid,text,text); definição efetiva supabase/migrations/20261203164000_personalized_trial_lifecycle.sql:176, blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=0d921ec4b6ce4ebeb31233961e1de504a8787282e4eff7d164b3c8d34b08169c. Consumidor e prova: account-mutations.server.ts:20, account-administration.server.ts:28; teste tenant e TOTP. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 127,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Histórico administrativo somente leitura, exige is_platform_admin, limita filtro/página a 30, lista operações e eventos de loja sem tokens.",
+    "evidence": "public.control_account_history(text,integer); definição efetiva supabase/migrations/20261203160000_control_p0_accounts.sql:127, blob 235184cd59ae87f9be86e42fa9156d19d6218331; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=60c4ca8edc6a6b191ad5b8cde29540aaf9799a47c22b3036fb84dd35e76fb47d. Consumidor e prova: account-audit.tsx:10. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+    "line": 141,
+    "blob": "235184cd59ae87f9be86e42fa9156d19d6218331",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP, limites de nome/motivo, altera apenas name de draft e published da loja explícita, audita. Não altera proprietário ou plano.",
+    "evidence": "public.control_edit_store(uuid,text,text); definição efetiva supabase/migrations/20261203160000_control_p0_accounts.sql:141, blob 235184cd59ae87f9be86e42fa9156d19d6218331; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=04ca2b6e114216c0a2d3044eb9d4d4a2bb1fea0f974925fb91660369cee79bcd. Consumidor e prova: store-detail.tsx:54. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 11,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Predicado privado de cortesia vigente, não revogada, com termos ativos vinculados a loja, modo, contrato e ambiente; exclui suspenso e bloqueado/banido. Nenhuma mutação ou acesso direto externo.",
+    "evidence": "control_private.courtesy_active(uuid); definição efetiva supabase/migrations/20261203163100_control_p0_dependency_fix.sql:18, blob f32a4c160635a6f35aa80158ba57dc999317a146; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=c8473e0bc8f5c355e2ae0789b7c9de89d5b7af6f1c3976f47a98733862f3b573. Consumidor e prova: personalized_private.billing_state/current_limits, control_store_courtesy; PG17 integrado. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 64,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Leitura administrativa da cortesia e termos/uso da loja selecionada, com contrato plan, termos e modo correlacionados; sessão TOTP exigida; não cria pagamento.",
+    "evidence": "public.control_store_courtesy(uuid); definição efetiva supabase/migrations/20261203171000_plan_usage_control_details.sql:11, blob 750a8fd70010432b74d607b810d0d85b0dbadf25; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=9cd078c8ef2a9b1d2a6792bd2dfc6b5ad66492c732ec2cd126c6ef471bc67936. Consumidor e prova: subscription-operations.tsx:19. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 78,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Concessão/revogação explícita de cortesia por admin TOTP, motivo obrigatório, lock por loja e prazo máximo 90 dias, valida termos da mesma loja/ambiente e conta elegível; audita sem alterar liquidação.",
+    "evidence": "public.control_set_store_courtesy(uuid,date,text); definição efetiva supabase/migrations/20261203163000_control_p0_completion.sql:78, blob 5849df10e3bd9dcf8e29e9305b8aeca880b4b617; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=a19c9aba3752f9cd8fee7250fa31f87bd60248200316a81996ebc7b48cb8dbc2. Consumidor e prova: subscription-operations.tsx:20; cortesia separada da cobertura financeira. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 106,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Escritor interno antigo com lock serial, conta exclusiva e confirmada, recusa ator=alvo e último admin, revoga sessões. M09 revoga todos os EXECUTE externos; somente wrapper verified valida prova TOTP na mesma transação.",
+    "evidence": "public.control_change_admin(uuid,uuid,boolean,text); definição efetiva supabase/migrations/20261203163000_control_p0_completion.sql:106, blob 5849df10e3bd9dcf8e29e9305b8aeca880b4b617; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=fcc634163a2acff809b1efadc151108c105d43f04c993f90e0e609fc94baa0e9. Consumidor e prova: account-administration.server.ts:15 usa control_change_admin_verified; pg-m09-privileged.sql e pg-totp-negative.sql. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 130,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Helper privado inventaria FKs ao alvo, SQL dinâmico usa format %I para schema/tabela/coluna e parâmetro USING target; retorna nomes/contagens, não dados. Chamadores fixam parent e exceções.",
+    "evidence": "control_private.deletion_dependencies(regclass,uuid,text[]); definição efetiva supabase/migrations/20261203163100_control_p0_dependency_fix.sql:1, blob f32a4c160635a6f35aa80158ba57dc999317a146; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=b38c81459afa1c50aa334c4214c99276002741dc1315553c7cce74d1149047c3. Consumidor e prova: control_delete_preview; todos os papéis externos sem EXECUTE. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 148,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Declaração histórica da mesma assinatura; revisão da fronteira instalada, não autorização da versão antiga isolada. Consulta de exclusão usa control_assert_account para admin TOTP e alvo não administrativo, conta dependências, loja publicada e mídia; crédito inicial só ignorado se integralmente intacto. Sem exclusão.",
+    "evidence": "public.control_delete_preview(uuid); definição efetiva supabase/migrations/20261204150000_public_order_and_media_guards.sql:74, blob 154373065ca34c86fe878a2eba774c96d0f6c3b1; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=69106786d96e9b92ba7a54bad6c6c8152d4077b601f7322327dad1479e016c0b. Consumidor e prova: advanced-account-actions.tsx:10, account-administration.server.ts:23; control_delete_empty_store repete a consulta. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 161,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Mutação condicionada a control_assert_account, motivo, lock de loja/usuário, relação proprietário/loja e nova conferência de dependências. Recusa vínculos protegidos; audita alvo.",
+    "evidence": "public.control_delete_empty_store(uuid,uuid,text); definição efetiva supabase/migrations/20261203163000_control_p0_completion.sql:161, blob 5849df10e3bd9dcf8e29e9305b8aeca880b4b617; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=c61fee9c495a7ee33519ec3f2f6dd1502ec606074b9868d3e95dad113c1c99ea. Consumidor e prova: account-administration.server.ts:30; preview repete autorização/isolamento. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 184,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Escritor interno de reserva única por payment_id, valida admin, cobrança paga da mesma loja/contrato/ambiente e valor exato. M09 remove EXECUTE direto e wrapper verified prova sessão/ator antes da chamada.",
+    "evidence": "public.control_refund_reserve(uuid,text,uuid,integer,text); definição efetiva supabase/migrations/20261203163000_control_p0_completion.sql:184, blob 5849df10e3bd9dcf8e29e9305b8aeca880b4b617; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=0784905e3ec35ad4fd3f312c255d19ee471f3f10b84b6db7265cdb8ffb6faac2. Consumidor e prova: financial-administration.server.ts:60; pg-m09-privileged.sql e pg-totp-negative.sql. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 195,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Atualiza estado de reserva de estorno sem alterar liquidação, preserva confirmado, registra ator/motivo. Sem EXECUTE direto após M09; wrapper verified exige sessão TOTP do ator.",
+    "evidence": "public.control_refund_update(uuid,text,text); definição efetiva supabase/migrations/20261203163000_control_p0_completion.sql:195, blob 5849df10e3bd9dcf8e29e9305b8aeca880b4b617; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=81744a1bffa0efe5266961550adf7a2f8cba4b539f1c4f1652f0f88037de7991. Consumidor e prova: financial-administration.server.ts:52,68,72; pg-totp-negative.sql. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+    "line": 203,
+    "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Leitura de estado de solicitação por pagamento, exige is_platform_admin, retorna apenas estado; não é prova econômica nem dispara estorno.",
+    "evidence": "public.control_refund_state(text); definição efetiva supabase/migrations/20261203163000_control_p0_completion.sql:203, blob 5849df10e3bd9dcf8e29e9305b8aeca880b4b617; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=99fc19c4d2f307677086894b4bb8b5e2546d261c74ab6831177ab1a2017fb135. Consumidor e prova: financial-administration.server.ts:44. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163100_control_p0_dependency_fix.sql",
+    "line": 1,
+    "blob": "f32a4c160635a6f35aa80158ba57dc999317a146",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Helper privado inventaria FKs ao alvo, SQL dinâmico usa format %I para schema/tabela/coluna e parâmetro USING target; retorna nomes/contagens, não dados. Chamadores fixam parent e exceções.",
+    "evidence": "control_private.deletion_dependencies(regclass,uuid,text[]); definição efetiva supabase/migrations/20261203163100_control_p0_dependency_fix.sql:1, blob f32a4c160635a6f35aa80158ba57dc999317a146; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=b38c81459afa1c50aa334c4214c99276002741dc1315553c7cce74d1149047c3. Consumidor e prova: control_delete_preview; todos os papéis externos sem EXECUTE. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203163100_control_p0_dependency_fix.sql",
+    "line": 18,
+    "blob": "f32a4c160635a6f35aa80158ba57dc999317a146",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Predicado privado de cortesia vigente, não revogada, com termos ativos vinculados a loja, modo, contrato e ambiente; exclui suspenso e bloqueado/banido. Nenhuma mutação ou acesso direto externo.",
+    "evidence": "control_private.courtesy_active(uuid); definição efetiva supabase/migrations/20261203163100_control_p0_dependency_fix.sql:18, blob f32a4c160635a6f35aa80158ba57dc999317a146; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/f, SHA256 pg_get_functiondef=c8473e0bc8f5c355e2ae0789b7c9de89d5b7af6f1c3976f47a98733862f3b573. Consumidor e prova: personalized_private.billing_state/current_limits, control_store_courtesy; PG17 integrado. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 132,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Predicado booleano da própria auth.uid; nega bloqueio de suporte, bloqueio administrativo, ban e sessão revogada. Não concede TOTP por si só.",
+    "evidence": "public.control_account_allowed(); definição efetiva supabase/migrations/20261203164000_personalized_trial_lifecycle.sql:132, blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/t, SHA256 pg_get_functiondef=8067221ccdd791a82327f4cb679472bd9234e62c2a666825eee256e13e018895. Consumidor e prova: Políticas RLS control_account_guard e owns_store; tenant.test.mjs; pg-totp-negative.sql. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 143,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Diretório global apenas para is_platform_admin (sessão TOTP M09), valida filtros e pagina 30; metadados de usuário são nome de exibição, não decisão de autoridade.",
+    "evidence": "public.control_accounts(text,text,integer); definição efetiva supabase/migrations/20261203164000_personalized_trial_lifecycle.sql:143, blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=cf0a299fe7f840ece142de70f600dcb50459344294ead74f80a7af4d4a8f0512. Consumidor e prova: accounts.tsx:23; tenant.test.mjs e pg-totp-negative.sql. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+    "line": 176,
+    "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Suspensão, reativação ou revogação explicitamente limitadas, ator vinculado pelo control_assert_account; revoga sessões da conta alvo e registra a ação; release_support_lock é separado da cobrança.",
+    "evidence": "public.control_account_security(uuid,text,text); definição efetiva supabase/migrations/20261203164000_personalized_trial_lifecycle.sql:176, blob 62c2730197a75dbe917d3fde07bdfb28dc7fbf0d; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=0d921ec4b6ce4ebeb31233961e1de504a8787282e4eff7d164b3c8d34b08169c. Consumidor e prova: account-mutations.server.ts:20, account-administration.server.ts:28; teste tenant e TOTP. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203170000_control_p1_operations.sql",
+    "line": 3,
+    "blob": "cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Leitura de agregados operacionais da plataforma sob is_platform_admin; sem payload, segredos ou mutações; globais deliberadamente para superadmin.",
+    "evidence": "public.control_operations_overview(); definição efetiva supabase/migrations/20261203170000_control_p1_operations.sql:3, blob cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=52c7adcda349f00b55e151d09467b4052f741577e65f2a04e3f0de2d8ba9e690. Consumidor e prova: platform-monitor.tsx:37. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203170000_control_p1_operations.sql",
+    "line": 30,
+    "blob": "cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Diagnóstico global autorizado apenas por TOTP, escopo loja escolhida, pagamentos limitados a 10 e notas 30; projeção explícita de metadados de conexão, não tokens.",
+    "evidence": "public.control_support_store(uuid); definição efetiva supabase/migrations/20261203170000_control_p1_operations.sql:30, blob cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=83f29ee894115315e1adf5a318771f24fb011f6b936a202faab4b3af6725958f. Consumidor e prova: support-console.tsx:15. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203170000_control_p1_operations.sql",
+    "line": 52,
+    "blob": "cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP, texto limitado 5–300, loja existente, inserção de nota com auth.uid; não altera cobrança nem sessão de lojista.",
+    "evidence": "public.control_support_note(uuid,text); definição efetiva supabase/migrations/20261203170000_control_p1_operations.sql:52, blob cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=1cb23ab908370d92c1c8eac53c5751616ef66a2eeeb813d1f67a6a475f74ca8d. Consumidor e prova: support-console.tsx:16. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203170000_control_p1_operations.sql",
+    "line": 61,
+    "blob": "cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP, limite 500 lojas, retorna somente contagem distinta de URLs por loja correlacionada; sem objetos ou credenciais.",
+    "evidence": "public.control_r2_reference_counts(uuid[]); definição efetiva supabase/migrations/20261203170000_control_p1_operations.sql:61, blob cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=0c4c83fb31789d78940cd1812170ba451536e3d33b1dc79a019b746047590313. Consumidor e prova: platform-operations.server.ts:49. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203171000_plan_usage_control_details.sql",
+    "line": 4,
+    "blob": "750a8fd70010432b74d607b810d0d85b0dbadf25",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Agregado de quantidade de produtos e máximo de fotos para a loja, service-only, sem mutação; Control usa pelo wrapper autorizado control_store_courtesy.",
+    "evidence": "public.personalized_plan_usage(uuid); definição efetiva supabase/migrations/20261203171000_plan_usage_control_details.sql:4, blob 750a8fd70010432b74d607b810d0d85b0dbadf25; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=c7443777ed55141a2d0486a67c5bcf37acc1a34ff4b3126fe5e0909f93f673e7. Consumidor e prova: control_store_courtesy na mesma migração; preflight de quotas. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261203171000_plan_usage_control_details.sql",
+    "line": 11,
+    "blob": "750a8fd70010432b74d607b810d0d85b0dbadf25",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Leitura administrativa da cortesia e termos/uso da loja selecionada, com contrato plan, termos e modo correlacionados; sessão TOTP exigida; não cria pagamento.",
+    "evidence": "public.control_store_courtesy(uuid); definição efetiva supabase/migrations/20261203171000_plan_usage_control_details.sql:11, blob 750a8fd70010432b74d607b810d0d85b0dbadf25; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=9cd078c8ef2a9b1d2a6792bd2dfc6b5ad66492c732ec2cd126c6ef471bc67936. Consumidor e prova: subscription-operations.tsx:19. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
+    "line": 74,
+    "blob": "154373065ca34c86fe878a2eba774c96d0f6c3b1",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Consulta de exclusão usa control_assert_account para admin TOTP e alvo não administrativo, conta dependências, loja publicada e mídia; crédito inicial só ignorado se integralmente intacto. Sem exclusão.",
+    "evidence": "public.control_delete_preview(uuid); definição efetiva supabase/migrations/20261204150000_public_order_and_media_guards.sql:74, blob 154373065ca34c86fe878a2eba774c96d0f6c3b1; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=69106786d96e9b92ba7a54bad6c6c8152d4077b601f7322327dad1479e016c0b. Consumidor e prova: advanced-account-actions.tsx:10, account-administration.server.ts:23; control_delete_empty_store repete a consulta. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261204160000_control_operational_media_insights.sql",
+    "line": 13,
+    "blob": "3870250e4575edb19b4da1b0b30aeda435e395fc",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Contador agregado em janela horária; tipos de operação/outcome restritos por CHECK, retenção 7 dias, sem IDs/payload; somente serviço.",
+    "evidence": "public.record_control_outcome(text,text); definição efetiva supabase/migrations/20261204160000_control_operational_media_insights.sql:13, blob 3870250e4575edb19b4da1b0b30aeda435e395fc; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/f/t, SHA256 pg_get_functiondef=aad7f2ddd24d7597a320cf09a6f15ab9c4d56d22cb1e3a3e96c3c91ede9ce88a. Consumidor e prova: operation-outcomes.server.ts:7. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261204160000_control_operational_media_insights.sql",
+    "line": 29,
+    "blob": "3870250e4575edb19b4da1b0b30aeda435e395fc",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP; agregados das últimas 24h e alertas quota mensal limitados a 100, sem conteúdo de objetos; somente leitura.",
+    "evidence": "public.control_operation_alerts(); definição efetiva supabase/migrations/20261204160000_control_operational_media_insights.sql:29, blob 3870250e4575edb19b4da1b0b30aeda435e395fc; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=9ec424a9d5e0ee6fb12e9f2fdf93aa3a604bfa87a7dfd23308db7c2f83c1e0ee. Consumidor e prova: platform-monitor.tsx:39. CI 47432118165, migrações inalteradas."
+  },
+  {
+    "path": "supabase/migrations/20261204160000_control_operational_media_insights.sql",
+    "line": 61,
+    "blob": "3870250e4575edb19b4da1b0b30aeda435e395fc",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "Definição instalada. Admin TOTP, até 1000 chaves, regex fixa, UUID da chave e referência persistida vinculados à mesma loja; retorna somente chaves de entrada que correspondem, sem acesso R2.",
+    "evidence": "public.control_r2_matches(text[]); definição efetiva supabase/migrations/20261204160000_control_operational_media_insights.sql:61, blob 3870250e4575edb19b4da1b0b30aeda435e395fc; inventário PG17 homologado: postgres, search_path vazio, EXECUTE anon/authenticated/service_role=f/t/f, SHA256 pg_get_functiondef=35ddc388557833cfa3553ca0e627cd560410adea39ccce6c178515a7af27182c. Consumidor e prova: platform-operations.server.ts:41. CI 47432118165, migrações inalteradas."
   }
 ]
