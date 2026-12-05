@@ -7,6 +7,7 @@ import {PublicPlans} from "../features/platform-subscription/public-plans";
 import {RemoteSettingsShell} from "../components/remote-settings-shell";
 import {ActionButton,InlineStatus,Panel,StatusBadge} from "../ui/vitrina/primitives";
 import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState} from "../features/commercial-ui/client";
+import {OperationPayment} from "../features/commercial-ui/operation-payment";
 import {money,shortDate,type CommercialOffer,type CommercialQuote,type CommercialState} from "../features/commercial-ui/contracts";
 import "../features/commercial-ui/commercial-ui.css";
 
@@ -24,11 +25,13 @@ function SubscriptionCheckout(){
  const operation=useRef<string>("");
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[pending,setPending]=useState(false);
+ const [acceptedId,setAcceptedId]=useState<string|null>(null);
  const reload=useCallback(async()=>{
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
   setLoading(true);setError("");
   try{const [items,current,auth]=await Promise.all([catalog(db),requestState(db),db.auth.getSession()]);
    setOffers(items.filter(x=>x.kind==="base"));setRights(current);
+   if(current.allowed){setAcceptedId(null);setPending(false);}
    const desired=auth.data.session?.user.user_metadata?.signup_plan;
    if(desired==="catalog"||desired==="storefront")setSelected(existing=>existing||items.find(x=>x.kind==="base"&&x.mode===desired&&x.state==="available")?.offerId||"");
   }catch(cause){setError(commercialError(cause));}
@@ -51,7 +54,7 @@ function SubscriptionCheckout(){
   setBusy(true);setError("");
   try{await acceptQuote(db,quote,operation.current);
    // Accepted operation is NOT evidence of settled payment or activated entitlement.
-   setPending(true);setQuote(null);await reload();
+   setPending(true);setAcceptedId(operation.current);setQuote(null);await reload();
   }catch(cause){setError(commercialError(cause));}
   finally{setBusy(false);}
  }
@@ -73,7 +76,8 @@ function SubscriptionCheckout(){
      {rights.allowed?<InlineStatus tone="success"><CheckCircle2 size={17}/>Seu acesso está vigente. Configure sua loja progressivamente no painel. <a href="/painel">Ir para o painel</a></InlineStatus>:null}
      {pending&&<InlineStatus tone="warning">Solicitação registrada para conciliação. Isso não significa pagamento confirmado. Consulte a situação antes de tentar outra contratação.</InlineStatus>}
     </Panel>
-    {!rights.allowed&&!pending&&<Panel title="Escolha seu plano" description="A confirmação de e-mail antecede a contratação. Layout, produtos e imagens podem ser configurados depois.">
+    {db&&(rights.pendingOperations?.length||acceptedId)?<>{(rights.pendingOperations?.length?rights.pendingOperations:[{operationId:acceptedId!,kind:"initial",state:"pending",scheduledFor:null,validUntil:null}]).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={op.kind==="initial"} onRefresh={()=>void reload()}/>)}</>:null}
+    {!rights.allowed&&!pending&&!rights.pendingOperations?.length&&<Panel title="Escolha seu plano" description="A confirmação de e-mail antecede a contratação. Layout, produtos e imagens podem ser configurados depois.">
      <div className="commercial-plan-options">{offers.map(item=><label key={item.code} className="commercial-choice" data-active={selected===item.offerId}>
       <input type="radio" name="plan" value={item.offerId??""} checked={selected===item.offerId} disabled={item.state!=="available"||!item.offerId||busy||!!quote} onChange={()=>{setSelected(item.offerId??"");setError("");}}/>
       <span><strong>{item.name}</strong><small>{item.products} produtos · {item.photosPerProduct} fotos por produto</small></span>
@@ -84,7 +88,7 @@ function SubscriptionCheckout(){
     </Panel>}
     {quote&&<Panel title="Confira sua contratação" description="Esta cotação foi emitida pelo servidor e não é um comprovante de pagamento.">
       <ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}><span>{row.code} · {row.quantity} unidade</span><strong>{money(row.lineCents)}</strong></li>)}</ul>
-      <div className="commercial-summary"><div><span>Mensalidade consolidada</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Cotação válida até</span><strong>{shortDate(quote.expiresOn)}</strong></div><div><span>Pagamento agora</span><strong>A confirmar no financeiro</strong></div></div>
+      <div className="commercial-summary"><div><span>Mensalidade consolidada</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Cotação válida até</span><strong>{shortDate(quote.expiresOn)}</strong></div><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div></div>
       <p>Ao confirmar, você solicita a contratação nos termos exibidos. O acesso dependerá da confirmação financeira ou da concessão legítima de cortesia.</p>
       <div className="commercial-action-bar"><ActionButton busy={busy} onClick={()=>void confirmQuote()}><ShieldCheck size={16}/> Confirmar contratação</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelected("");operation.current="";}}>Alterar seleção</ActionButton></div>
     </Panel>}

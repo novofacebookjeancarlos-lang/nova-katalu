@@ -39,6 +39,7 @@ export function parseControlCommercialCatalog(payload:unknown):ControlCommercial
 }
 export function controlOfferStatus(offer:ControlCommercialOffer){
  if(offer.status==="draft")return {label:"Rascunho",tone:"neutral" as const};
+ if(offer.kind==="consumption"&&offer.status==="available")return {label:"Consumo habilitado",tone:"success" as const};
  if(offer.status==="archived")return {label:"Arquivado",tone:"neutral" as const};
  if(offer.status!=="available"||!offer.featureEnabled||!offer.salesEnabled||!offer.publishedOfferId)
   return {label:"Não disponível",tone:"warning" as const};
@@ -49,9 +50,13 @@ export type CommercialState={
  reason:string;source:string;mode:"catalog"|"storefront"|null;
  subscriptionId?:string;monthlyTotalCents?:number;productsUsed?:number;
  limits?:{products:number;photos_per_product:number}|null;
+ projectedItems?:Array<{code:string;kind:string;quantity:number;priceVersion:string;monthlyUnitCents:number;offerId?:string}>;
+ pendingOperations?:Array<{operationId:string;kind:string;state:string;scheduledFor:string|null;validUntil:string|null}>;
  services?:string[];nextDueOn?:string|null;activeUntilExclusive?:string|null;
 };
+export type FinancialTerms={quoteId:string;operationKind:"initial"|"pix_proportional"|"next_renewal";chargeCents:number;activationOn?:string;renewalOn?:string;requiresExplicitSchedule?:boolean};
 export type CommercialQuote={
+ terms:FinancialTerms;
  quoteId:string;quoteHash:string;monthlyTotalCents:number;currency:"BRL";
  mode:"catalog"|"storefront";expiresOn:string;
  items:Array<{offerId:string;code:string;version:string;quantity:number;unitCents:number;lineCents:number;kind:string}>;
@@ -83,13 +88,28 @@ export function parseCommercialState(payload:unknown):CommercialState{
 }
 export function parseQuote(payload:unknown):CommercialQuote{
  const q=object(payload)?payload.quote:undefined;
+ const terms=object(payload)?payload.terms:undefined;
+ if(object(payload)&&payload.requiresExplicitSchedule===true)throw Error("COMMERCIAL_EXPLICIT_SCHEDULE_REQUIRED");
  if(!object(q)||!validUuid.test(String(q.quoteId))||
   !/^[a-f0-9]{64}$/i.test(String(q.quoteHash))||
   !Number.isSafeInteger(q.monthlyTotalCents)||Number(q.monthlyTotalCents)<1||
   q.currency!=="BRL"||typeof q.expiresOn!=="string"||!Array.isArray(q.items)||
   q.items.length<1||!q.items.every(x=>object(x)&&Number.isSafeInteger(x.lineCents)))
   throw new Error("COMMERCIAL_QUOTE_INVALID");
- return q as CommercialQuote;
+ if(!object(terms)||terms.quoteId!==q.quoteId||
+  !["initial","pix_proportional","next_renewal"].includes(String(terms.operationKind))||
+  !Number.isSafeInteger(terms.chargeCents)||Number(terms.chargeCents)<0||
+  (terms.operationKind==="initial"&&terms.chargeCents!==q.monthlyTotalCents)||
+  (terms.operationKind==="next_renewal"&&terms.chargeCents!==0)||
+  (terms.operationKind==="pix_proportional"&&Number(terms.chargeCents)<500))
+  throw Error("COMMERCIAL_FINANCIAL_TERMS_INVALID");
+ return {...q,terms} as CommercialQuote;
 }
 export const money=(value:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value/100);
 export const shortDate=(value?:string|null)=>value&&/^\d{4}-\d{2}-\d{2}/.test(value)?value.slice(8,10)+"/"+value.slice(5,7)+"/"+value.slice(0,4):"A confirmar";
+
+export type CanonicalInvoice={payment_id:string;provider_status:string;result:string;amount_cents:number;refund_done_cents:number;due_on:string|null;lines:Array<{offerCode:string;quantity:number;allocatedCents:number}>};
+export function parseInvoices(value:unknown):CanonicalInvoice[]{
+ if(!Array.isArray(value)||!value.every(x=>object(x)&&typeof x.payment_id==="string"&&typeof x.provider_status==="string"&&typeof x.result==="string"&&Number.isSafeInteger(x.amount_cents)&&Number.isSafeInteger(x.refund_done_cents)&&Array.isArray(x.lines)&&x.lines.every(y=>object(y)&&typeof y.offerCode==="string"&&Number.isSafeInteger(y.quantity)&&Number.isSafeInteger(y.allocatedCents))))throw Error("COMMERCIAL_INVOICE_INVALID");
+ return value as CanonicalInvoice[];
+}

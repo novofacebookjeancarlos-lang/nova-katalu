@@ -59,11 +59,12 @@ export function CommercialControl({db}:{db:SupabaseClient}){
   if(success){setShowForm(false);setCode("");setName("");setProducts("");setPhotos("");setMaxQuantity("");setPrivateStore("");setService("");setDependencies("");}
  }
  async function makeAvailable(offer:ControlCommercialOffer){
+  const next=offer.kind==="consumption"&&offer.status==="available"?"paused":"available";
   const result=await execute({action:"define",code:offer.code,name:offer.name,kind:offer.kind,mode:offer.mode,
     products:offer.products,photos:offer.photosPerProduct,service:offer.service,
-    dependencies:offer.dependencies,maxQuantity:offer.maxQuantity,privateStoreId:offer.privateStoreId,status:"available"},
-   "Recurso preparado. Ele só poderá ser contratado depois de publicar uma versão de preço e habilitar a venda.",r=>r.code===offer.code);
-  if(result)setPublishing(offer);
+    dependencies:offer.dependencies,maxQuantity:offer.maxQuantity,privateStoreId:offer.privateStoreId,status:next},
+   offer.kind==="consumption"?"Disponibilidade de consumo atualizada, sem mensalidade.":"Recurso preparado. Ele só poderá ser contratado depois de publicar uma versão de preço e habilitar a venda.",r=>r.code===offer.code);
+  if(result&&offer.kind!=="consumption")setPublishing(offer);
  }
  async function publish(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!publishing)return;
@@ -108,9 +109,9 @@ export function CommercialControl({db}:{db:SupabaseClient}){
    </form></Panel>}
   <Panel title="Ofertas e versões" description="Vendas novas só são possíveis após habilitação explícita. Rascunhos e preços ausentes não são oferecidos publicamente.">
    <DataTable label="Ofertas comerciais do Control"><thead><tr><th>Recurso</th><th>Tipo</th><th>Modalidade</th><th>Versão</th><th>Mensalidade</th><th>Situação</th><th>Ações</th></tr></thead>
-    <tbody>{offers.map(o=><tr key={o.code}><th scope="row"><strong>{o.name}</strong><small style={{display:"block"}}>{o.code}</small></th><td>{o.kind}</td><td>{o.mode}</td><td>{o.publishedVersion??"—"}</td><td>{o.monthlyUnitCents!==null?money(o.monthlyUnitCents):"Não definido"}</td><td><StatusBadge tone={controlOfferStatus(o).tone}>{controlOfferStatus(o).label}</StatusBadge></td>
-     <td><div className="commercial-action-bar">{o.status==="draft"||o.status==="paused"?<ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>void makeAvailable(o)}>Preparar recurso</ActionButton>:null}
-     {o.status==="available"?<ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>{setPublishing(o);setPrice("");setVersion("");}}>Publicar versão</ActionButton>:null}
+    <tbody>{offers.map(o=><tr key={o.code}><th scope="row"><strong>{o.name}</strong><small style={{display:"block"}}>{o.code}</small></th><td>{o.kind}</td><td>{o.mode}</td><td>{o.publishedVersion??"—"}</td><td>{o.kind==="consumption"?"Consumo":o.monthlyUnitCents!==null?money(o.monthlyUnitCents):"Não definido"}</td><td><StatusBadge tone={controlOfferStatus(o).tone}>{controlOfferStatus(o).label}</StatusBadge></td>
+     <td><div className="commercial-action-bar">{o.status==="draft"||o.status==="paused"||(o.kind==="consumption"&&o.status==="available")?<ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>void makeAvailable(o)}>{o.kind==="consumption"?(o.status==="available"?"Pausar consumo":"Habilitar consumo"):"Preparar recurso"}</ActionButton>:null}
+     {o.status==="available"&&o.kind!=="consumption"?<ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>{setPublishing(o);setPrice("");setVersion("");}}>Publicar versão</ActionButton>:null}
      {o.status==="available"&&o.publishedOfferId?<ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>void toggleSales(o)}>{o.salesEnabled?<><PauseCircle size={15}/> Pausar vendas</>:<><CheckCircle2 size={15}/> Habilitar vendas</>}</ActionButton>:null}</div></td></tr>)}</tbody>
    </DataTable>
    {!loading&&!offers.length&&<InlineStatus tone="warning"><BookOpen size={17}/> Nenhuma definição comercial cadastrada até agora.</InlineStatus>}

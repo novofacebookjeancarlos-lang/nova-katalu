@@ -43,13 +43,13 @@ async function ready(){for(let i=0;i<100;i++){
     assert.deepEqual(body.items,[{offerId:offer.offerId,quantity:1}],"browser requests only server offer identifiers");
     return route.fulfill({json:{quote:{quoteId:"33333333-3333-4333-8333-333333333333",quoteHash:"a".repeat(64),
       monthlyTotalCents:1490,currency:"BRL",mode:"catalog",expiresOn:"2099-01-01",
-      items:[{offerId:offer.offerId,code:offer.code,version:"1",quantity:1,unitCents:1490,lineCents:1490,kind:"base"}]}}});
+      items:[{offerId:offer.offerId,code:offer.code,version:"1",quantity:1,unitCents:1490,lineCents:1490,kind:"base"}]},terms:{quoteId:"33333333-3333-4333-8333-333333333333",operationKind:"initial",chargeCents:1490}}});
    }
    if(body.action==="accept"){
     assert.equal(body.confirmed,true);
     assert.equal(body.expectedHash,"a".repeat(64));
     assert.match(body.operationId,/^[0-9a-f-]{36}$/i);
-    return route.fulfill({status:202,json:{finance:"awaiting_verified_provider_observation",accepted:{state:"pending"}}});
+    return route.fulfill({status:202,json:{finance:"awaiting_verified_provider_observation",accepted:{operationId:body.operationId,state:"pending"}}});
    }
    return route.fulfill({status:410,json:{message:"Fluxo antigo descontinuado."}});
   });
@@ -74,6 +74,8 @@ async function ready(){for(let i=0;i<100;i++){
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
   assert.equal(await page.getByText("Seu acesso está vigente").count(),0);
   assert.deepEqual(sent.map(x=>x.action),["quote","accept"]);
+  assert.equal(await page.getByRole("button",{name:"Gerar Pix da operação"}).isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"Consultar cobrança existente"}).count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   console.log(`${width}px: contrato canônico, aceite idempotente pendente e nenhuma concessão sintética`);
   await page.close();
