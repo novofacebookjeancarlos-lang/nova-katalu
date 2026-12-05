@@ -35,7 +35,7 @@ db --single-transaction --file=- < "$root/$phase2" >/dev/null
 followup="$(node "$root/scripts/fundacao/verify-m09-migration-package.mjs" release-followup)"
 db --single-transaction --file=- < "$root/$followup" >/dev/null
 echo 'PG17 canonical installed M09 schema: PASS'
-for n in 01-commercial-canonical-schema 02-commercial-quote-contract 03-commercial-authority 04-commercial-control; do
+for n in 01-commercial-canonical-schema 02-commercial-quote-contract 03-commercial-authority 04-commercial-control 05-retire-legacy-commercial; do
   echo "Compile Adão definitive: $n"
   db --single-transaction --file=- < "$root/docs/reconstrucao/adao/$n.pg17.sql" >/dev/null
 done
