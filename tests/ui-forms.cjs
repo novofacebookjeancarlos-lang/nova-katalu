@@ -265,7 +265,8 @@ async function ready() {
       const existingSubscriptions = fixtures.subscriptions;
       fixtures.stores[0].onboarding_step = 2;
       fixtures.subscriptions = [];
-      await page.reload();
+      // Reopen the legacy editor explicitly: the preceding contract-first journey stays at /checkout.
+      await page.goto(base + "/painel");
       await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
       if (width === 390) {
         assert.equal(await page.getByRole("button", { name: "Menu", exact: true }).count(), 0);
