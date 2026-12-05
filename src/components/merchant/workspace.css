@@ -1,23 +1,29 @@
-/* Merchant workspace: one layout authority, independent of Control privileges. */
-.merchant-workspace{display:grid;grid-template-columns:234px minmax(0,1fr);min-height:100dvh;background:var(--vt-canvas);color:var(--vt-ink);font:14px/1.5 var(--vt-font)}
-.merchant-sidebar{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;min-width:0;overflow:auto;background:#fff;border-right:1px solid var(--vt-line);padding:0 10px 15px}
-.merchant-sidebar-header{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 7px;border-bottom:1px solid var(--vt-line)}
-.merchant-navigation{display:flex;flex:1;flex-direction:column;gap:12px;padding-top:12px}.merchant-navigation nav{display:grid;gap:2px}.merchant-sidebar .merchant-account-nav{margin-top:auto;padding-top:10px;border-top:1px solid var(--vt-line)}
-.merchant-sidebar nav :is(a,button){display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:8px;color:var(--vt-muted);background:transparent;font:570 12.5px/1.35 var(--vt-font);text-decoration:none;text-align:left}
-.merchant-sidebar nav :is(a,button):hover{background:var(--vt-surface-alt);color:var(--vt-ink)}.merchant-sidebar nav [aria-current=page]{background:var(--vt-blue-tint);color:var(--vt-blue);font-weight:700}
-.merchant-sidebar nav svg{width:17px;height:17px;flex:none}.merchant-nav-label{font-size:10px;color:var(--vt-subtle);font-weight:700;letter-spacing:.05em;padding:7px 10px}
-.merchant-menu{display:none}.merchant-content{min-width:0;background:var(--vt-canvas)}.merchant-content .merchant-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px var(--vt-page-gutter);background:#fff;border-bottom:1px solid var(--vt-line)}
+/* Content-only merchant styling. The sole panel layout and navigation live in
+   src/ui/vitrina/admin-shell.css and AdminShell; never branch on subscription
+   or onboarding step to mount a different sidebar. */
+.merchant-content{min-width:0;background:var(--vt-canvas)}
+.merchant-content .merchant-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px var(--vt-page-gutter);background:#fff;border-bottom:1px solid var(--vt-line)}
 .merchant-content .merchant-content-inner{max-width:1570px;margin:0 auto;padding:var(--vt-page-gutter);min-width:0}
-.merchant-identity{display:flex;align-items:center;gap:9px;min-width:0}.merchant-identity :is(strong,small){display:block}.merchant-identity strong{font-size:13px}.merchant-identity small{font-size:11px;color:var(--vt-muted)}
+.merchant-identity{display:flex;align-items:center;gap:9px;min-width:0}
+.merchant-identity :is(strong,small){display:block}
+.merchant-identity strong{font-size:13px}
+.merchant-identity small{font-size:11px;color:var(--vt-muted)}
 .merchant-store-avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:8px;background:var(--vt-blue-tint);color:var(--vt-blue)}
 .merchant-page-title{font-size:clamp(23px,2.4vw,29px);letter-spacing:-.035em;line-height:1.2;margin:0 0 16px}
-.merchant-mobile-nav{display:none}.merchant-content .kat-outline{background:white;color:var(--vt-ink);border-color:var(--vt-line)}
-.shop-settings{max-width:1100px}.variant-picker-actions,.variant-chips{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:9px 0}.variant-picker-actions :is(button,a){background:#fff;color:var(--vt-ink);border:1px solid var(--vt-line)}
-.variant-axis{padding:11px;margin-bottom:11px;border-radius:9px;background:var(--vt-surface-alt)}.variant-table-wrap{max-width:100%;overflow-x:auto}.variant-table{width:100%;border-collapse:collapse;text-align:left;min-width:600px;font-size:12px}.variant-table :is(th,td){padding:9px 10px;border-bottom:1px solid var(--vt-line)}.variant-table thead{background:var(--vt-surface-alt);color:var(--vt-muted)}.variant-table input{width:100%;min-width:62px}.variant-table input[type=file]{min-width:128px}.variant-photo{display:flex;align-items:center;gap:5px}.variant-color-dot{width:17px;height:17px;border:1px solid rgb(24 38 59 /.2);border-radius:50%}
-/* Progressive preparation still uses the protected store model, but no visual step is a payment authorization. */
-.remote-onboard-rail{display:none}.merchant-workspace[data-onboarding=true]{grid-template-columns:234px minmax(0,1fr)}
-.merchant-workspace[data-onboarding=true] .merchant-sidebar{background:var(--vt-rail);color:white;border-color:transparent}.merchant-workspace[data-onboarding=true] .merchant-sidebar-header{border-color:rgb(255 255 255 /.2)}
-.merchant-workspace[data-onboarding=true] .merchant-sidebar nav :is(a,button){color:#e7edfa}.merchant-workspace[data-onboarding=true] .merchant-sidebar nav [aria-current=page]{background:rgb(255 255 255 /.14);color:#fff}
-.merchant-workspace[data-onboarding=true] .remote-onboard-rail{display:grid;gap:12px;padding:20px 12px}.remote-onboard-rail h2{font-size:17px;line-height:1.35;color:white;font-weight:700}.remote-onboard-steps{display:grid;gap:10px}.remote-onboard-step{display:flex;align-items:center;gap:10px;font-size:12px;color:#d2def6}.remote-onboard-step span{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #a5b9e3;border-radius:50%;font-weight:700}.remote-onboard-step[data-current=true]{color:#fff;font-weight:700}.remote-onboard-step[data-done=true] span{background:rgb(255 255 255 /.18)}
-.merchant-workspace[data-onboarding=true] .merchant-content-inner{max-width:940px}.merchant-workspace[data-onboarding=true] .shop-settings{max-width:640px;margin:0 auto}
-@media(max-width:760px){.merchant-workspace,.merchant-workspace[data-onboarding=true]{display:block}.merchant-sidebar{position:static;height:auto;overflow:visible;padding:0 14px}.merchant-sidebar-header{min-height:60px}.merchant-menu{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px;border:1px solid var(--vt-line);border-radius:7px;background:var(--vt-surface-alt);color:var(--vt-ink)}.merchant-navigation{padding:10px 0;gap:8px}.merchant-navigation[data-expanded=false]{display:none}.merchant-content .merchant-content-inner{padding:16px 14px 82px}.merchant-mobile-nav{position:fixed;bottom:0;left:0;right:0;z-index:70;display:flex;justify-content:space-around;gap:4px;padding:5px 6px max(5px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--vt-line)}.merchant-mobile-nav a{display:grid;justify-items:center;align-content:center;gap:3px;min-width:57px;min-height:48px;font-size:11px;color:var(--vt-muted);text-decoration:none}.merchant-mobile-nav a[aria-current=page]{color:var(--vt-blue);font-weight:700}.merchant-content .merchant-topbar{min-height:52px;padding:8px 14px}.remote-onboard-rail{display:none!important}.merchant-workspace[data-onboarding=true] .merchant-sidebar{background:var(--vt-rail)}}
+.merchant-content .kat-outline{background:white;color:var(--vt-ink);border-color:var(--vt-line)}
+.shop-settings{max-width:1100px}
+.variant-picker-actions,.variant-chips{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:9px 0}
+.variant-picker-actions :is(button,a){background:#fff;color:var(--vt-ink);border:1px solid var(--vt-line)}
+.variant-axis{padding:11px;margin-bottom:11px;border-radius:9px;background:var(--vt-surface-alt)}
+.variant-table-wrap{max-width:100%;overflow-x:auto}
+.variant-table{width:100%;border-collapse:collapse;text-align:left;min-width:600px;font-size:12px}
+.variant-table :is(th,td){padding:9px 10px;border-bottom:1px solid var(--vt-line)}
+.variant-table thead{background:var(--vt-surface-alt);color:var(--vt-muted)}
+.variant-table input{width:100%;min-width:62px}
+.variant-table input[type=file]{min-width:128px}
+.variant-photo{display:flex;align-items:center;gap:5px}
+.variant-color-dot{width:17px;height:17px;border:1px solid rgb(24 38 59 /.2);border-radius:50%}
+@media(max-width:760px){
+ .merchant-content .merchant-topbar{min-height:52px;padding:8px 14px}
+ .merchant-content .merchant-content-inner{padding:16px 14px 24px}
+}
