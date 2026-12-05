@@ -29,6 +29,7 @@ db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operat
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql" >/dev/null
+db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-product-authority.proposed.sql" >/dev/null
 echo 'Compiling Roberto single webhook admission (not new billing writer)'
 db --single-transaction --file=- < "$ROBERTO_ROOT/docs/reconstrucao/roberto/webhook-admission.candidate.sql" >/dev/null
 db -At -c 'SELECT public.billing_single_admission_ready()' | grep -qx t
