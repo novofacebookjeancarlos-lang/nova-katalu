@@ -37,6 +37,16 @@ db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operat
 echo 'Compiling Roberto single webhook admission (not new billing writer)'
 db --single-transaction --file=- < "$ROBERTO_ROOT/docs/reconstrucao/roberto/webhook-admission.candidate.sql" >/dev/null
 db -At -c 'SELECT public.billing_single_admission_ready()' | grep -qx t
+# Roberto owns monetary AI admission/settlement. Compile and verify his new
+# candidate in the same throwaway PG17 schema, without granting test credits.
+db --single-transaction --file=- < "$ROBERTO_ROOT/docs/reconstrucao/roberto/ai-finance.candidate.sql" >/dev/null
+db -At -c "SELECT to_regprocedure('public.finance_ai_reserve_operation(uuid,uuid,uuid,uuid,text,text,text,integer,integer)') IS NOT NULL" | grep -qx t
+db -At -c "SELECT to_regprocedure('public.finance_ai_settle_operation(uuid,uuid,boolean,text,jsonb,text,text,jsonb)') IS NOT NULL" | grep -qx t
+db -At -c "SELECT to_regprocedure('public.finance_ai_bulk_reserve(uuid,uuid,uuid,text,text,uuid[],integer,text)') IS NOT NULL" | grep -qx t
+db -At -c "SELECT NOT has_function_privilege('authenticated','public.finance_ai_reserve_operation(uuid,uuid,uuid,uuid,text,text,text,integer,integer)','EXECUTE')" | grep -qx t
+db -At -c "SELECT NOT has_function_privilege('authenticated','public.finance_ai_settle_operation(uuid,uuid,boolean,text,jsonb,text,text,jsonb)','EXECUTE')" | grep -qx t
+db -At -c "SELECT public.ai_trial_remaining((SELECT id FROM public.stores WHERE slug='nova-rebuild'))" | grep -qx 0
+echo 'PG17 Roberto canonical paid AI authority, RPC signatures and no-free ACL: PASS'
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe.pg17.sql"
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-media.pg17.sql"
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-mp.pg17.sql"
