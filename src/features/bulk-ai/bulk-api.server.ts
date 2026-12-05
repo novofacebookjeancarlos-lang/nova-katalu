@@ -3,7 +3,7 @@ import {z} from "zod";
 import {adminDb} from "../../lib/asaas.server";
 import {mediaStore} from "../../lib/r2.server";
 import {catalogPhotoKey} from "../merchant-ai/catalog-image";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 import {bulkEnabled,runBulkItem,approveBulkItem,maintainBulkQueue,privateKey,type Batch} from "./bulk-worker.server";
 const id=z.string().uuid();
 const kind=z.enum(["photo","description"]);
