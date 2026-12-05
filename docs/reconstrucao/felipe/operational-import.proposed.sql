@@ -29,6 +29,8 @@ BEGIN
     OR jsonb_array_length(category_photos)>100 THEN
     RAISE EXCEPTION 'OPERATION_IMPORT_INVALID' USING errcode='22023'; END IF;
 
+  -- Match Adão/Roberto lock order: advisory shop mutex BEFORE row locks.
+  PERFORM personalized_private.lock_shop(shop);
   -- All competing product writers must observe the same tenant lock ordering.
   PERFORM 1 FROM public.stores WHERE id=shop AND owner_id=auth.uid()
     AND suspended_at IS NULL FOR UPDATE;
