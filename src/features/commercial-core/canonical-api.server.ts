@@ -157,8 +157,8 @@ export async function commercialPost(request:Request):Promise<Response>{
     p_consent:true});
    return reply(200,{trial:result,finance:"no_fake_payment_or_addon_subscription"});
   }
-  if(action==="cancel"){
-   if(!isUuid(body.operationId)||!text(body.reason,8,240))
+  if(action==="cancel"||action==="cancelPlan"){
+   if(!isUuid(body.operationId)||!text(body.reason,8,240)||body.confirmed!==true)
     return reply(400,{message:"Informe o motivo e identificador da solicitação."});
    const requestResult=await rpc<unknown>(session.db,"commercial_request_cancellation",{
     p_store:shop,p_actor:session.actor,p_operation:body.operationId,p_reason:body.reason});

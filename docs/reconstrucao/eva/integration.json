@@ -115,7 +115,7 @@
         "20261204200019_release_gate_asaas_production.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
-      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
     },
     {
       "file": "20261205130002_reconstruction_adao_commercial_canonical_schema.sql",
@@ -170,139 +170,149 @@
     {
       "file": "20261205130007_reconstruction_roberto_bundle_financial_terms.sql",
       "owner": "roberto",
-      "blob": "150f6174feac5af715271f7f18a9c7308ed7b034",
+      "blob": "3abf60ae8a3a048234b4aa7772c2371fb5c91c41",
       "requires": [
         "20261205130006_reconstruction_adao_retire_legacy_commercial.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
-      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
     },
     {
       "file": "20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
       "owner": "roberto",
-      "blob": "dec3012a7d995053d483b8193704d559471b1685",
+      "blob": "acb10fc7c606303886479e172a9e9e963361b6c7",
       "requires": [
         "20261205130007_reconstruction_roberto_bundle_financial_terms.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
-      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
     },
     {
-      "file": "20261205130009_reconstruction_roberto_bundle_fenced_writer.sql",
+      "file": "20261205130009_reconstruction_roberto_bundle_group_activation.sql",
       "owner": "roberto",
-      "blob": "38c874412b87a56aaf27fbd0f94707c6ff5f2293",
+      "blob": "3035f97fae8ce44f566493ef5744b0a083e57068",
       "requires": [
         "20261205130008_reconstruction_roberto_bundle_provider_intent.sql"
       ],
-      "sourcePath": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
-      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+      "sourcePath": "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
+      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
     },
     {
-      "file": "20261205130010_reconstruction_roberto_bundle_recurrence.sql",
+      "file": "20261205130010_reconstruction_roberto_bundle_fenced_writer.sql",
       "owner": "roberto",
-      "blob": "d94298580208fb6d4b37213fb0c72f2d821a1302",
+      "blob": "6166ef4609d0a420ef17ae2d3caf579ca48fa9b1",
       "requires": [
-        "20261205130009_reconstruction_roberto_bundle_fenced_writer.sql"
+        "20261205130009_reconstruction_roberto_bundle_group_activation.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+    },
+    {
+      "file": "20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+      "owner": "roberto",
+      "blob": "d9d616d52d96e7f3ac5fecbe751065486ac89018",
+      "requires": [
+        "20261205130010_reconstruction_roberto_bundle_fenced_writer.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
-      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
     },
     {
-      "file": "20261205130011_reconstruction_roberto_bundle_control.sql",
+      "file": "20261205130012_reconstruction_roberto_bundle_control.sql",
       "owner": "roberto",
-      "blob": "5948d51d8b6d8d6531b11f4ea4619f221a6d45ca",
+      "blob": "a1d947e45389d21bda8e479722f2c8e34c7ebc22",
       "requires": [
-        "20261205130010_reconstruction_roberto_bundle_recurrence.sql"
+        "20261205130011_reconstruction_roberto_bundle_recurrence.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
-      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
     },
     {
-      "file": "20261205130012_reconstruction_roberto_ai_finance.sql",
+      "file": "20261205130013_reconstruction_roberto_ai_finance.sql",
       "owner": "roberto",
       "blob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0",
       "requires": [
-        "20261205130011_reconstruction_roberto_bundle_control.sql"
+        "20261205130012_reconstruction_roberto_bundle_control.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
-      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
     },
     {
-      "file": "20261205130013_reconstruction_felipe_operational_access_adao_adapter.sql",
+      "file": "20261205130014_reconstruction_felipe_operational_access_adao_adapter.sql",
       "owner": "felipe",
       "blob": "a02778b8babe2e5e35647782a33a8bc6064ecf94",
       "requires": [
-        "20261205130012_reconstruction_roberto_ai_finance.sql"
+        "20261205130013_reconstruction_roberto_ai_finance.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
       "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
-      "file": "20261205130014_reconstruction_felipe_operational_import.sql",
+      "file": "20261205130015_reconstruction_felipe_operational_import.sql",
       "owner": "felipe",
       "blob": "b59c6b6f49c5455e295f78f49f4181ee94883f82",
       "requires": [
-        "20261205130013_reconstruction_felipe_operational_access_adao_adapter.sql"
+        "20261205130014_reconstruction_felipe_operational_access_adao_adapter.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-import.proposed.sql",
       "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
-      "file": "20261205130015_reconstruction_felipe_operational_stock_mutex.sql",
+      "file": "20261205130016_reconstruction_felipe_operational_stock_mutex.sql",
       "owner": "felipe",
       "blob": "552dabb327926bdd16daa9dbec57d765dab1592f",
       "requires": [
-        "20261205130014_reconstruction_felipe_operational_import.sql"
+        "20261205130015_reconstruction_felipe_operational_import.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql",
       "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
-      "file": "20261205130016_reconstruction_felipe_operational_media_temporary.sql",
+      "file": "20261205130017_reconstruction_felipe_operational_media_temporary.sql",
       "owner": "felipe",
       "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
       "requires": [
-        "20261205130015_reconstruction_felipe_operational_stock_mutex.sql"
+        "20261205130016_reconstruction_felipe_operational_stock_mutex.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-media-temporary.proposed.sql",
       "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
-      "file": "20261205130017_reconstruction_felipe_refund_no_automatic_restock.sql",
+      "file": "20261205130018_reconstruction_felipe_refund_no_automatic_restock.sql",
       "owner": "felipe",
       "blob": "90dfcd58ae153087a58ab02329127f92526fe397",
       "requires": [
-        "20261205130016_reconstruction_felipe_operational_media_temporary.sql"
+        "20261205130017_reconstruction_felipe_operational_media_temporary.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
       "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
-      "file": "20261205130018_reconstruction_felipe_unshipped_inventory_confirmation.sql",
+      "file": "20261205130019_reconstruction_felipe_unshipped_inventory_confirmation.sql",
       "owner": "felipe",
       "blob": "7aca8e5bf03b0cbe2cb0f158cb903382f40df488",
       "requires": [
-        "20261205130017_reconstruction_felipe_refund_no_automatic_restock.sql"
+        "20261205130018_reconstruction_felipe_refund_no_automatic_restock.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql",
       "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
-      "file": "20261205130019_reconstruction_felipe_operational_category_single_writer.sql",
+      "file": "20261205130020_reconstruction_felipe_operational_category_single_writer.sql",
       "owner": "felipe",
       "blob": "4359dbffd0251d46f591bb8b2315be720a8aecb2",
       "requires": [
-        "20261205130018_reconstruction_felipe_unshipped_inventory_confirmation.sql"
+        "20261205130019_reconstruction_felipe_unshipped_inventory_confirmation.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql",
       "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
-      "file": "20261205130020_reconstruction_felipe_operational_product_authority.sql",
+      "file": "20261205130021_reconstruction_felipe_operational_product_authority.sql",
       "owner": "felipe",
       "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753",
       "requires": [
-        "20261205130019_reconstruction_felipe_operational_category_single_writer.sql"
+        "20261205130020_reconstruction_felipe_operational_category_single_writer.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-product-authority.proposed.sql",
       "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
@@ -405,6 +415,10 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/recurrence-single-subscription.test.mjs"
       }
     ],
     "individual_refund": [
@@ -490,6 +504,34 @@
       }
     ],
     "privilege_isolation": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "cancel_at_period_end": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/plan-cancellation-provider.test.mjs"
+      }
+    ],
+    "capacity_reduction": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "refund": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "concurrent_product_writes": [
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
@@ -658,11 +700,11 @@
       "previewMergeTree": "4e1eb61cf4495c33f87a11ff6f2b41cc7262b31e"
     },
     "roberto": {
-      "sha": "36423e24b6307e8672d129ae04a5439489fd2746",
-      "tree": "b7b4b379f9e1bc63f93f1b33b92bc2e0de727939",
-      "status": "approved_base_runtime_semantic_merge_in_progress",
+      "sha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0",
+      "tree": "38e8cbffb0466730dd7c3d061fba6a195f7d23f9",
+      "status": "CI_approved_group_and_cancellation_candidate_handoff_refresh_pending",
       "codeSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
-      "ci": 47523873993,
+      "ci": 47525801343,
       "incorporatedPaths": [
         "src/features/platform-subscription/asaas-verified-payment.ts",
         "src/features/platform-subscription/billing-control.server.ts",
@@ -709,7 +751,7 @@
   },
   "observedDomainHeads": {
     "adao": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
-    "roberto": "36423e24b6307e8672d129ae04a5439489fd2746",
+    "roberto": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0",
     "felipe": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
     "miguel": "6bc05ea459e41e5623d2b771762162b10d7bfca0"
   },
@@ -793,15 +835,15 @@
     "finalPostflight": "pending"
   },
   "jointPreview": {
-    "status": "materialized_candidate_pending_complete_replay_and_runtime_merge",
+    "status": "repinned_approved_financial_group_and_cancellation_pending_joint_replay",
     "sources": {
       "adao": {
         "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
         "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2"
       },
       "roberto": {
-        "sha": "36423e24b6307e8672d129ae04a5439489fd2746",
-        "tree": "b7b4b379f9e1bc63f93f1b33b92bc2e0de727939"
+        "sha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0",
+        "tree": "38e8cbffb0466730dd7c3d061fba6a195f7d23f9"
       },
       "felipe": {
         "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
@@ -842,27 +884,32 @@
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
-        "blob": "150f6174feac5af715271f7f18a9c7308ed7b034"
+        "blob": "3abf60ae8a3a048234b4aa7772c2371fb5c91c41"
       },
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
-        "blob": "dec3012a7d995053d483b8193704d559471b1685"
+        "blob": "acb10fc7c606303886479e172a9e9e963361b6c7"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
+        "blob": "3035f97fae8ce44f566493ef5744b0a083e57068"
       },
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
-        "blob": "38c874412b87a56aaf27fbd0f94707c6ff5f2293"
+        "blob": "6166ef4609d0a420ef17ae2d3caf579ca48fa9b1"
       },
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
-        "blob": "d94298580208fb6d4b37213fb0c72f2d821a1302"
+        "blob": "d9d616d52d96e7f3ac5fecbe751065486ac89018"
       },
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
-        "blob": "5948d51d8b6d8d6531b11f4ea4619f221a6d45ca"
+        "blob": "a1d947e45389d21bda8e479722f2c8e34c7ebc22"
       },
       {
         "owner": "roberto",
@@ -920,6 +967,16 @@
         "owner": "roberto",
         "path": "tests/roberto-ai-paid.pg17.sql",
         "blob": "a61ae346f6bfae4ebc9676ebcddffbe18e257086"
+      },
+      {
+        "owner": "roberto",
+        "path": "tests/roberto-renewal-group.pg17.sql",
+        "blob": "15dd602016ecd2c6a02208bf95f0ec80cfe78ec0"
+      },
+      {
+        "owner": "roberto",
+        "path": "tests/roberto-plan-cancellation.pg17.sql",
+        "blob": "9ee46819422d598cba29c7dde5390b061634c0eb"
       }
     ],
     "operationsTests": [
@@ -995,6 +1052,12 @@
       "financeTests": "PASS",
       "operationalConcurrency": "PASS",
       "limitation": "Runner stdin consumed trailing test plan entries; stock, unshipped and categories must execute in corrected runner."
+    },
+    "previousEvidence": {
+      "run": 47525239124,
+      "job": 145690244563,
+      "sha": "4d0be90142b3165962fc87a1324a879e5db2579c",
+      "scope": "previous exact 20-migration assembly; do not transfer PASS to new migration set"
     }
   },
   "protectedTransition": {
@@ -1084,9 +1147,9 @@
       "status": "source_incorporated_final_invariants_pending"
     },
     "roberto": {
-      "sha": "36423e24b6307e8672d129ae04a5439489fd2746",
-      "codeSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
-      "status": "approved_base_runtime_incorporated_pending_validation_and_cancellation"
+      "sha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0",
+      "previousHandoff": "36423e24b6307e8672d129ae04a5439489fd2746",
+      "status": "new_approved_code_incorporated_handoff_refresh_required"
     },
     "felipe": {
       "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
@@ -1099,6 +1162,6 @@
   },
   "scenarioTestReview": {
     "status": "partial_registered_not_passed",
-    "note": "References are executable suites; no final scenario PASS recorded. UI, actual cancellation, equal-value/dispute/renewal scheduling, security and integration-specific HTTP coverage still need review. No provider live evidence inferred."
+    "note": "Registered paths execute real PG17 synthetic scenarios. Final evidence of updated combined schedule and cancellation pending; MP checkout full HTTP, identical-value/dispute/retry and other missing scenarios remain open."
   }
 }

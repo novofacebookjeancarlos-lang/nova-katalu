@@ -120,6 +120,8 @@ CREATE TRIGGER zzz_roberto_recurrence AFTER INSERT ON billing_private.observatio
 CREATE FUNCTION billing_private.request_scheduled_recurrence() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
+ IF EXISTS(SELECT 1 FROM public.subscriptions s WHERE s.id=NEW.contract_id AND s.cancel_at_period_end)
+ THEN RAISE EXCEPTION 'BILLING_CANCELLATION_PENDING';END IF;
  IF EXISTS(SELECT 1 FROM commercial_private.financial_quotes f WHERE f.quote_id=NEW.quote_id AND f.mode='next_renewal') THEN
   PERFORM billing_private.enqueue_recurrence(NEW.environment,NEW.account_id::uuid,NEW.store_id,'scheduled:'||NEW.id::text);
  END IF;
@@ -132,12 +134,19 @@ CREATE TRIGGER roberto_scheduled_recurrence AFTER INSERT ON commercial_private.o
 CREATE FUNCTION public.billing_recurrence_target(p_environment text,p_account uuid,p_job bigint,p_lease uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE j billing_private.jobs%ROWTYPE;s public.subscriptions%ROWTYPE;i billing_private.recurrence_intents%ROWTYPE;
- due date; next_total bigint; scheduled_count integer; scheduled_op uuid; paid_base boolean;
+ due date; next_total bigint; scheduled_count integer; scheduled_op uuid; paid_base boolean; cancel_row billing_private.plan_cancellations%ROWTYPE;
 BEGIN
  SELECT * INTO STRICT j FROM billing_private.jobs WHERE id=p_job AND environment=p_environment AND account_id=p_account
  AND kind='recurrence' AND state='processing' AND lease_id=p_lease AND lease_until>clock_timestamp() FOR UPDATE;
  PERFORM personalized_private.lock_shop(j.store_id);
  SELECT * INTO STRICT s FROM public.subscriptions WHERE store_id=j.store_id AND kind='plan' AND provider_environment=p_environment FOR UPDATE;
+ SELECT * INTO cancel_row FROM billing_private.plan_cancellations WHERE subscription_id=s.id;
+ IF FOUND THEN
+  IF NOT s.cancel_at_period_end OR cancel_row.store_id<>j.store_id OR cancel_row.environment<>p_environment OR cancel_row.account_id<>p_account
+   OR cancel_row.provider_id<>s.provider_id OR cancel_row.customer_id<>s.customer_ref THEN RAISE EXCEPTION 'BILLING_CANCELLATION_SCOPE';END IF;
+  RETURN jsonb_build_object('action','cancel','subscriptionId',cancel_row.provider_id,'customerId',cancel_row.customer_id,'shopId',s.store_id,
+    'dueOn',cancel_row.cutoff,'operationId',cancel_row.operation_id,'verified',cancel_row.verified_at IS NOT NULL);
+ END IF;
  IF s.provider_id IS NULL OR s.customer_ref IS NULL OR s.canceled_at IS NOT NULL OR s.cancel_at_period_end THEN RAISE EXCEPTION 'BILLING_RECURRENCE_UNAVAILABLE';END IF;
  SELECT * INTO i FROM billing_private.recurrence_intents WHERE job_id=j.id;
  IF NOT FOUND THEN
@@ -146,21 +155,7 @@ BEGIN
   SELECT EXISTS(SELECT 1 FROM commercial_private.subscription_items si WHERE si.subscription_id=s.id
     AND si.offer_code LIKE 'plan.%' AND commercial_private.item_paid_at(si.id,due-1)) INTO paid_base;
   IF NOT paid_base THEN RAISE EXCEPTION 'BILLING_RECURRENCE_BASE_NOT_PAID';END IF;
-  SELECT count(*),min(op.id::text)::uuid INTO scheduled_count,scheduled_op
-   FROM commercial_private.operations op JOIN commercial_private.financial_quotes f ON f.quote_id=op.quote_id
-   WHERE op.contract_id=s.id AND op.environment=p_environment AND op.account_id=p_account::text
-   AND op.state IN ('reserved','pending','reconciling') AND f.mode='next_renewal' AND op.scheduled_for=due;
-  IF scheduled_count>1 THEN RAISE EXCEPTION 'BILLING_SCHEDULED_RENEWAL_REVIEW';END IF;
-  IF scheduled_count=1 THEN
-   -- A full scheduled basket must not include unpaid proportional changes.
-   IF EXISTS(SELECT 1 FROM commercial_private.operations op JOIN commercial_private.financial_quotes f ON f.quote_id=op.quote_id
-     WHERE op.contract_id=s.id AND op.state IN ('reserved','pending','reconciling') AND f.mode='pix_proportional')
-   THEN RAISE EXCEPTION 'BILLING_SCHEDULED_DEPENDENCY_PENDING';END IF;
-   SELECT q.bundle_monthly_cents INTO STRICT next_total FROM commercial_private.operations op JOIN commercial_private.quotes q ON q.id=op.quote_id WHERE op.id=scheduled_op;
-  ELSE
-   SELECT coalesce(sum(si.monthly_line_cents),0) INTO next_total FROM commercial_private.subscription_items si
-    WHERE si.subscription_id=s.id AND si.store_id=s.store_id AND commercial_private.item_paid_at(si.id,due-1);
-  END IF;
+  SELECT coalesce(sum(l.line_cents),0) INTO next_total FROM billing_private.renewal_lines(s.id,p_environment,p_account,due) l;
   IF next_total<500 OR next_total>2147483647 THEN RAISE EXCEPTION 'BILLING_RECURRENCE_AMOUNT';END IF;
   INSERT INTO billing_private.recurrence_intents(job_id,subscription_id,provider_id,customer_id,due_on,previous_cents,next_cents)
   VALUES(j.id,s.id,s.provider_id,s.customer_ref,due,s.monthly_cents,next_total) RETURNING * INTO i;
@@ -193,4 +188,72 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.billing_complete_recurrence(text,uuid,bigint,uuid,integer,date) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.billing_complete_recurrence(text,uuid,bigint,uuid,integer,date) TO service_role;
+
+-- Replace Adão's audit-only command at its existing public identity.
+CREATE OR REPLACE FUNCTION public.commercial_request_cancellation(p_store uuid,p_actor uuid,p_operation uuid,p_reason text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE s public.subscriptions%ROWTYPE; c billing_private.plan_cancellations%ROWTYPE; a uuid;
+ today date:=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date; cutoff_on date; op record;
+BEGIN
+ IF p_operation IS NULL OR NOT commercial_private.owner_verified(p_store,p_actor)
+ OR coalesce(length(trim(p_reason)),0) NOT BETWEEN 8 AND 240 THEN RAISE EXCEPTION 'COMMERCIAL_CANCEL_DENIED' USING ERRCODE='42501';END IF;
+ PERFORM personalized_private.lock_shop(p_store);
+ SELECT * INTO STRICT s FROM public.subscriptions WHERE store_id=p_store AND kind='plan' FOR UPDATE;
+ SELECT * INTO c FROM billing_private.plan_cancellations WHERE subscription_id=s.id;
+ IF FOUND THEN
+  IF c.operation_id<>p_operation OR c.actor_id<>p_actor OR c.reason<>trim(p_reason) THEN RAISE EXCEPTION 'COMMERCIAL_CANCEL_ALREADY_REQUESTED';END IF;
+  RETURN jsonb_build_object('operationId',c.operation_id,'subscriptionId',s.id,'state',CASE WHEN c.verified_at IS NULL THEN 'requested' ELSE 'scheduled' END,'effectiveOn',c.cutoff,'requiresProviderConfirmation',c.verified_at IS NULL);
+ END IF;
+ SELECT cb.account_id INTO STRICT a FROM commercial_private.contract_bindings cb WHERE cb.contract_id=s.id AND cb.store_id=p_store AND cb.environment=s.provider_environment;
+ IF NOT public.commercial_verify_account(s.provider_environment,a::text) OR s.provider_id IS NULL OR s.customer_ref IS NULL
+ OR s.canceled_at IS NOT NULL OR s.cancel_at_period_end OR commercial_private.rights(p_store)->>'source' IS DISTINCT FROM 'paid'
+ THEN RAISE EXCEPTION 'COMMERCIAL_CANCEL_UNAVAILABLE';END IF;
+ cutoff_on:=s.renewal_due_on;
+ IF cutoff_on IS NULL OR cutoff_on<=today OR NOT EXISTS(SELECT 1 FROM commercial_private.subscription_items si
+ JOIN commercial_private.offer_definitions d ON d.code=si.offer_code AND d.kind='base'
+ WHERE si.subscription_id=s.id AND commercial_private.item_paid_at(si.id,cutoff_on-1))
+ THEN RAISE EXCEPTION 'COMMERCIAL_CANCEL_COVERAGE';END IF;
+ INSERT INTO billing_private.plan_cancellations(subscription_id,operation_id,store_id,actor_id,environment,account_id,provider_id,customer_id,cutoff,reason)
+ VALUES(s.id,p_operation,p_store,p_actor,s.provider_environment,a,s.provider_id,s.customer_ref,cutoff_on,trim(p_reason)) RETURNING * INTO c;
+ UPDATE public.subscriptions SET cancel_at_period_end=true,commercial_revision=commercial_revision+1 WHERE id=s.id;
+ -- Pending unfulfilled changes cannot renew a canceled plan. A late Pix is
+ -- still handled by the existing fenced payment writer and reconciled.
+ FOR op IN UPDATE commercial_private.operations SET state='failed',updated_at=clock_timestamp()
+  WHERE contract_id=s.id AND state IN ('reserved','pending','reconciling') RETURNING id LOOP
+  INSERT INTO commercial_private.audit(store_id,operation_id,event_type,details)
+  VALUES(p_store,op.id,'cancellation_superseded_operation',jsonb_build_object('cancelOperationId',p_operation));
+ END LOOP;
+ INSERT INTO commercial_private.audit(store_id,operation_id,event_type,details)
+ VALUES(p_store,p_operation,'cancellation_requested',jsonb_build_object('subscriptionId',s.id,'actor',p_actor,'effectiveOn',cutoff_on,'reason',trim(p_reason)));
+ PERFORM billing_private.enqueue_recurrence(s.provider_environment,a,p_store,'cancel:'||p_operation::text);
+ RETURN jsonb_build_object('operationId',p_operation,'subscriptionId',s.id,'state','requested','effectiveOn',cutoff_on,'requiresProviderConfirmation',true);
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_request_cancellation(uuid,uuid,uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_request_cancellation(uuid,uuid,uuid,text) TO service_role;
+
+CREATE FUNCTION public.billing_complete_plan_cancellation(p_environment text,p_account uuid,p_job bigint,p_lease uuid,p_operation uuid,p_provider text,p_cutoff date)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE j billing_private.jobs%ROWTYPE;c billing_private.plan_cancellations%ROWTYPE;s public.subscriptions%ROWTYPE;
+BEGIN
+ SELECT * INTO j FROM billing_private.jobs WHERE id=p_job AND environment=p_environment AND account_id=p_account AND kind='recurrence'
+ AND state='processing' AND lease_id=p_lease AND lease_until>clock_timestamp() FOR UPDATE;
+ IF NOT FOUND THEN RETURN false;END IF;
+ PERFORM personalized_private.lock_shop(j.store_id);
+ SELECT * INTO STRICT c FROM billing_private.plan_cancellations WHERE store_id=j.store_id AND environment=p_environment AND account_id=p_account AND operation_id=p_operation FOR UPDATE;
+ SELECT * INTO STRICT s FROM public.subscriptions WHERE id=c.subscription_id AND store_id=j.store_id AND kind='plan' FOR UPDATE;
+ IF c.provider_id IS DISTINCT FROM p_provider OR s.provider_id IS DISTINCT FROM c.provider_id OR s.customer_ref IS DISTINCT FROM c.customer_id
+ OR c.cutoff IS DISTINCT FROM p_cutoff OR NOT s.cancel_at_period_end OR j.lease_until<=clock_timestamp() THEN RETURN false;END IF;
+ IF c.verified_at IS NULL THEN
+  UPDATE billing_private.plan_cancellations SET verified_at=clock_timestamp(),verified_job_id=j.id WHERE subscription_id=s.id;
+  INSERT INTO commercial_private.audit(store_id,operation_id,event_type,details)
+  VALUES(s.store_id,c.operation_id,'cancellation_provider_verified',jsonb_build_object('sourceJobId',j.id,'effectiveOn',c.cutoff,'subscriptionId',s.id));
+ END IF;
+ -- No canceled_at/status mutation here: paid item coverage expires naturally at
+ -- the recorded cutoff. Store, products and all paid history are preserved.
+ UPDATE billing_private.jobs SET state='done',finished_at=clock_timestamp(),lease_id=NULL,lease_until=NULL,last_error_code=NULL WHERE id=j.id;
+ RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION public.billing_complete_plan_cancellation(text,uuid,bigint,uuid,uuid,text,date) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.billing_complete_plan_cancellation(text,uuid,bigint,uuid,uuid,text,date) TO service_role;
+
 COMMIT;

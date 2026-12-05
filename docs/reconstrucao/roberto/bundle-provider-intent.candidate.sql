@@ -85,6 +85,75 @@ GRANT EXECUTE ON FUNCTION public.billing_claim_bundle_pix(uuid,uuid,text,uuid,uu
 
 -- The following function is called inside the ONE fenced financial transaction.
 -- Exact operation or subscription+cycle identity, never first pending operation by value.
+
+-- A renewal binds one payment to all accepted, disjoint operations at the
+-- same anchor. This table is provenance, not a second entitlement ledger.
+CREATE TABLE commercial_private.renewal_binding_operations(
+ binding_id uuid NOT NULL REFERENCES commercial_private.operation_payment_bindings(id),
+ operation_id uuid NOT NULL UNIQUE REFERENCES commercial_private.operations(id),
+ PRIMARY KEY(binding_id,operation_id)
+);
+ALTER TABLE commercial_private.renewal_binding_operations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON commercial_private.renewal_binding_operations FROM PUBLIC,anon,authenticated,service_role;
+
+-- The existing subscription owns one irreversible cancellation request.
+-- Persist the paid cutoff independently of provider deletion and lease retries.
+CREATE TABLE billing_private.plan_cancellations(
+ subscription_id uuid PRIMARY KEY REFERENCES public.subscriptions(id),
+ operation_id uuid NOT NULL UNIQUE, store_id uuid NOT NULL REFERENCES public.stores(id),
+ actor_id uuid NOT NULL, environment text NOT NULL, account_id uuid NOT NULL,
+ provider_id text NOT NULL, customer_id text NOT NULL, cutoff date NOT NULL,
+ reason text NOT NULL, requested_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ verified_at timestamptz, verified_job_id bigint REFERENCES billing_private.jobs(id),
+ FOREIGN KEY(subscription_id,store_id) REFERENCES public.subscriptions(id,store_id)
+);
+ALTER TABLE billing_private.plan_cancellations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON billing_private.plan_cancellations FROM PUBLIC,anon,authenticated,service_role;
+ALTER TABLE commercial_private.operation_payment_bindings ADD COLUMN non_entitling boolean NOT NULL DEFAULT false;
+ALTER TABLE commercial_private.operation_payment_bindings ADD CONSTRAINT billing_excluded_renewal_scope
+ CHECK(NOT non_entitling OR (kind='renewal' AND operation_id IS NULL AND quote_id IS NULL AND financial_quote_id IS NULL));
+
+CREATE FUNCTION billing_private.scheduled_operations(p_contract uuid,p_environment text,p_account uuid,p_due date)
+RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT o.id FROM commercial_private.operations o JOIN commercial_private.financial_quotes f ON f.quote_id=o.quote_id
+ JOIN public.subscriptions s ON s.id=o.contract_id AND s.store_id=o.store_id
+ WHERE s.id=p_contract AND s.provider_environment=p_environment AND o.environment=p_environment AND o.account_id=p_account::text
+ AND f.subscription_id=s.id AND f.store_id=s.store_id AND f.environment=o.environment AND f.account_id=o.account_id
+ AND o.state IN ('reserved','pending','reconciling') AND o.scheduled_for=p_due AND f.mode='next_renewal' AND f.renewal_on=p_due
+$$;
+REVOKE ALL ON FUNCTION billing_private.scheduled_operations(uuid,text,uuid,date) FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION billing_private.renewal_lines(p_contract uuid,p_environment text,p_account uuid,p_due date)
+RETURNS TABLE(item_id uuid,operation_id uuid,offer_id uuid,offer_code text,price_version text,quantity integer,unit_cents integer,line_cents bigint)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE ops uuid[]; shop uuid;
+BEGIN
+ SELECT s.store_id INTO STRICT shop FROM public.subscriptions s WHERE s.id=p_contract AND s.kind='plan' AND s.provider_environment=p_environment;
+ SELECT coalesce(array_agg(x),'{}'::uuid[]) INTO ops FROM billing_private.scheduled_operations(p_contract,p_environment,p_account,p_due) x;
+ IF cardinality(ops)>0 THEN
+  IF EXISTS(SELECT 1 FROM commercial_private.operations o JOIN commercial_private.financial_quotes f ON f.quote_id=o.quote_id
+    WHERE o.contract_id=p_contract AND o.state IN ('reserved','pending','reconciling') AND f.mode='pix_proportional')
+  THEN RAISE EXCEPTION 'BILLING_SCHEDULED_DEPENDENCY_PENDING';END IF;
+  IF EXISTS(SELECT 1 FROM commercial_private.operation_changes d WHERE d.operation_id=ANY(ops) GROUP BY d.offer_code HAVING count(*)>1)
+  THEN RAISE EXCEPTION 'BILLING_SCHEDULED_CONFLICT';END IF;
+  -- Each delta must still apply to the paid quantity it was accepted against.
+  IF EXISTS(SELECT 1 FROM commercial_private.operation_changes d WHERE d.operation_id=ANY(ops)
+   AND d.prior_quantity<>(SELECT coalesce(sum(i.quantity),0) FROM commercial_private.subscription_items i
+    WHERE i.subscription_id=p_contract AND i.store_id=shop AND i.offer_code=d.offer_code AND commercial_private.item_paid_at(i.id,p_due-1)))
+  THEN RAISE EXCEPTION 'BILLING_SCHEDULED_BASE_CHANGED';END IF;
+ END IF;
+ RETURN QUERY
+ SELECT i.id,NULL::uuid,i.offer_id,i.offer_code,i.price_version,i.quantity,i.monthly_unit_cents,i.monthly_line_cents::bigint
+ FROM commercial_private.subscription_items i
+ WHERE i.subscription_id=p_contract AND i.store_id=shop AND commercial_private.item_paid_at(i.id,p_due-1)
+ AND NOT EXISTS(SELECT 1 FROM commercial_private.operation_changes d WHERE d.operation_id=ANY(ops) AND d.offer_code=i.offer_code)
+ UNION ALL
+ SELECT NULL::uuid,o.id,q.offer_id,q.offer_code,q.price_version,q.quantity,q.monthly_unit_cents,q.monthly_line_cents::bigint
+ FROM commercial_private.operations o JOIN commercial_private.operation_changes d ON d.operation_id=o.id
+ JOIN commercial_private.quote_items q ON q.quote_id=o.quote_id AND q.offer_code=d.offer_code
+ WHERE o.id=ANY(ops) AND d.next_quantity>0 AND q.quantity=d.next_quantity AND q.price_version=d.price_version AND q.monthly_unit_cents=d.unit_cents;
+END $$;
+REVOKE ALL ON FUNCTION billing_private.renewal_lines(uuid,text,uuid,date) FROM PUBLIC,anon,authenticated,service_role;
+
 CREATE FUNCTION billing_private.bind_bundle_payment(p_environment text,p_account uuid,p_contract uuid,p_snapshot jsonb)
 RETURNS commercial_private.operation_payment_bindings LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE b commercial_private.operation_payment_bindings%ROWTYPE; s public.subscriptions%ROWTYPE;
@@ -103,6 +172,10 @@ BEGIN
    OR (b.kind='proportional' AND (provider_sub IS NOT NULL OR ref IS DISTINCT FROM 'katalu-commercial-'||b.operation_id::text))
    OR (b.kind<>'proportional' AND provider_sub IS DISTINCT FROM s.provider_id)
   THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
+  IF b.kind='renewal' AND NOT b.non_entitling AND EXISTS(SELECT 1 FROM billing_private.plan_cancellations pc WHERE pc.subscription_id=s.id AND pc.cutoff<=due) THEN
+   IF b.operation_id IS NOT NULL OR EXISTS(SELECT 1 FROM commercial_private.coverage c WHERE c.charge_id=payment) THEN RAISE EXCEPTION 'BILLING_CANCELLATION_BOUND_COVERAGE';END IF;
+   UPDATE commercial_private.operation_payment_bindings SET non_entitling=true WHERE id=b.id RETURNING * INTO b;
+  END IF;
   RETURN b;
  END IF;
  IF provider_sub IS NULL THEN
@@ -124,6 +197,15 @@ BEGIN
   THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
   end_on:=(date_trunc('month',due)+interval '1 month')::date
     +least(anchor,extract(day from (date_trunc('month',due)+interval '2 months - 1 day'))::integer)-1;
+  -- A charge after cancellation is actual monetary evidence for Control/refund,
+  -- not a renewal. Its amount is observed, never quoted or used to grant rights.
+  IF EXISTS(SELECT 1 FROM billing_private.plan_cancellations pc WHERE pc.subscription_id=s.id AND pc.store_id=s.store_id
+      AND pc.environment=p_environment AND pc.account_id=p_account AND pc.provider_id=provider_sub AND pc.customer_id=s.customer_ref AND pc.cutoff<=due) THEN
+   INSERT INTO commercial_private.operation_payment_bindings(subscription_id,store_id,environment,account_id,provider_payment_id,
+    charge_cents,coverage_from,coverage_until_exclusive,kind,non_entitling)
+   VALUES(s.id,s.store_id,p_environment,p_account::text,payment,amount,due,end_on,'renewal',true) RETURNING * INTO b;
+   RETURN b;
+  END IF;
   IF EXISTS(SELECT 1 FROM commercial_private.operation_payment_bindings
      WHERE subscription_id=s.id AND kind IN ('initial','renewal') AND coverage_from=due)
   THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
@@ -135,33 +217,20 @@ BEGIN
    expected:=q.bundle_monthly_cents;kind_value:='initial';
   ELSE
    kind_value:='renewal';
-   SELECT count(*) INTO count_ops FROM commercial_private.operations x JOIN commercial_private.financial_quotes t ON t.quote_id=x.quote_id
-    WHERE x.contract_id=s.id AND x.environment=p_environment AND x.account_id=p_account::text
-      AND x.state IN ('reserved','pending','reconciling') AND x.scheduled_for=due AND t.mode='next_renewal';
-   IF count_ops>1 THEN RAISE EXCEPTION 'BILLING_SCHEDULED_RENEWAL_REVIEW';END IF;
-   IF count_ops=1 THEN
-    SELECT x.* INTO STRICT op FROM commercial_private.operations x JOIN commercial_private.financial_quotes t ON t.quote_id=x.quote_id
-     WHERE x.contract_id=s.id AND x.environment=p_environment AND x.account_id=p_account::text
-       AND x.state IN ('reserved','pending','reconciling') AND x.scheduled_for=due AND t.mode='next_renewal';
-    SELECT * INTO STRICT q FROM commercial_private.quotes WHERE id=op.quote_id;
-    SELECT * INTO STRICT fq FROM commercial_private.financial_quotes WHERE quote_id=q.id AND subscription_id=s.id
-      AND environment=p_environment AND account_id=p_account::text AND mode='next_renewal';
-    expected:=q.bundle_monthly_cents;
-   ELSE
-    SELECT coalesce(sum(i.monthly_line_cents),0) INTO expected FROM commercial_private.subscription_items i
-     WHERE i.subscription_id=s.id AND i.store_id=s.store_id AND commercial_private.item_paid_at(i.id,due-1);
-   END IF;
+   SELECT coalesce(sum(l.line_cents),0) INTO expected FROM billing_private.renewal_lines(s.id,p_environment,p_account,due) l;
+
   END IF;
   IF expected<>amount OR expected<500 THEN RAISE EXCEPTION 'BILLING_INVALID_AMOUNT';END IF;
  END IF;
  INSERT INTO commercial_private.operation_payment_bindings(operation_id,quote_id,subscription_id,store_id,environment,account_id,
    provider_payment_id,charge_cents,coverage_from,coverage_until_exclusive,kind,financial_quote_id)
  VALUES(op.id,q.id,s.id,s.store_id,p_environment,p_account::text,payment,amount,due,end_on,kind_value,fq.id) RETURNING * INTO b;
- IF kind_value='renewal' AND op.id IS NULL THEN
+ IF kind_value='renewal' THEN
+  INSERT INTO commercial_private.renewal_binding_operations(binding_id,operation_id)
+   SELECT b.id,x FROM billing_private.scheduled_operations(s.id,p_environment,p_account,due) x;
   INSERT INTO commercial_private.payment_binding_lines(binding_id,subscription_item_id,allocated_cents)
-   SELECT b.id,i.id,i.monthly_line_cents FROM commercial_private.subscription_items i
-   WHERE i.subscription_id=s.id AND i.store_id=s.store_id AND commercial_private.item_paid_at(i.id,due-1);
-  IF (SELECT coalesce(sum(l.allocated_cents),0) FROM commercial_private.payment_binding_lines l WHERE binding_id=b.id)<>amount
+   SELECT b.id,l.item_id,l.line_cents::integer FROM billing_private.renewal_lines(s.id,p_environment,p_account,due) l WHERE l.item_id IS NOT NULL;
+  IF (SELECT coalesce(sum(l.line_cents),0) FROM billing_private.renewal_lines(s.id,p_environment,p_account,due) l)<>amount
    THEN RAISE EXCEPTION 'BILLING_ALLOCATION_SUM';END IF;
  END IF;
  RETURN b;

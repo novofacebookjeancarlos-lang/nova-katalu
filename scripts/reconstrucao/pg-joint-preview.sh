@@ -17,7 +17,7 @@ for(const n of ['adao','roberto','felipe']){
  assert.match(s.sha,/^[a-f0-9]{40}$/);assert.match(s.tree,/^[a-f0-9]{40}$/);
  assert.equal(git(dir,'rev-parse','HEAD'),s.sha);assert.equal(git(dir,'rev-parse','HEAD^{tree}'),s.tree);
 }
-assert.equal(p.installOrder.length,20);
+assert.equal(p.installOrder.length,21);
 assert.equal(j.transition.length,p.installOrder.length);
 for(const [i,f] of p.installOrder.entries()){
  const m=j.transition[i];assert.equal(m.sourcePath,f.path);assert.equal(m.sourceSha,p.sources[f.owner].sha);assert.equal(m.blob,f.blob);
@@ -36,7 +36,7 @@ for(const kind of ['installOrder','financeTests','operationsTests','additionalTe
 }
 NODE
  db -Atqc 'select public.billing_commercial_release_marker()' | grep -qx roberto-adao-atomic-v3
- echo 'JOINT PREVIEW 20 canonical migration blobs verified against pinned proposals'
+ echo 'JOINT PREVIEW 21 canonical migration blobs verified against pinned proposals'
 }
 joint_tests(){
  # Clone the same installed schema before any synthetic financial fixture.

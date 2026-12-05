@@ -22,10 +22,10 @@ BEGIN
   AND ch.entitlement_id=s.id AND ch.amount_cents=amount AND ch.due_on=due)
  THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
  -- Proportional receipts never extend or fabricate BASE coverage.
- IF b.kind<>'proportional' THEN
+ IF b.kind<>'proportional' AND NOT b.non_entitling THEN
   SELECT max(pb.coverage_until_exclusive)-1 INTO coverage FROM commercial_private.operation_payment_bindings pb
    JOIN public.billing_charges ch ON ch.provider_payment_id=pb.provider_payment_id AND ch.status='paid'
-   WHERE pb.subscription_id=s.id AND pb.kind IN ('initial','renewal');
+   WHERE pb.subscription_id=s.id AND pb.kind IN ('initial','renewal') AND NOT pb.non_entitling;
   renewal:=CASE WHEN coverage IS NOT NULL THEN coverage+1 ELSE s.first_due_on END;
   UPDATE public.subscriptions SET paid_until=coverage,renewal_due_on=renewal,
     status=CASE WHEN canceled_at IS NOT NULL THEN 'canceled'
@@ -161,6 +161,10 @@ begin
       VALUES(b.store_id,b.operation_id,'late_payment_review',jsonb_build_object('paymentId',j.payment_id,'sourceJobId',j.id,'reason','payment_date_outside_terms'));
      END IF;
    END IF;
+   IF b.non_entitling AND outcome='paid' THEN
+    INSERT INTO commercial_private.audit(store_id,event_type,details)
+    VALUES(sub.store_id,'late_payment_review',jsonb_build_object('paymentId',j.payment_id,'sourceJobId',j.id,'reason','renewal_after_cancellation'));
+   END IF;
    if outcome is not null and b.id is not null then
      if not billing_private.apply_billing_snapshot(evt,sub.provider_id,j.payment_id,amount,
        (p_snapshot->>'dueDate')::date,outcome,observed) then raise exception 'BILLING_SNAPSHOT_REJECTED'; end if;
@@ -209,6 +213,7 @@ begin
  if not found then return new; end if; -- no manufactured invoice
  select * into strict b from commercial_private.operation_payment_bindings where provider_payment_id=new.payment_id
   and subscription_id=s.id and store_id=s.store_id and environment=j.environment and account_id=j.account_id::text;
+ if b.non_entitling then return new;end if;
  if new.result='applied' then
    perform commercial_private.bind_verified_contract(s.id,new.job_id);
  end if;

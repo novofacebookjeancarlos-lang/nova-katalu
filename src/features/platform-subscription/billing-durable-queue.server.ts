@@ -1,4 +1,4 @@
-import { synchronizeRecurrence, type RecurrenceIntent } from "./recurrence-provider.server.ts";
+import { synchronizeRecurrence, synchronizePlanCancellation, type PlanCancellationIntent, type RecurrenceIntent } from "./recurrence-provider.server.ts";
 import { billingTrace, observeBillingStep, providerFailureOutcome, reportBillingStep, type BillingTrace } from "./billing-diagnostics.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment } from "../../lib/asaas.server.ts";
@@ -91,17 +91,27 @@ async function applyRecurrenceJob(db:SupabaseClient,environment:AsaasEnvironment
  const read=async()=>{
   const {data,error}=await db.rpc("billing_recurrence_target",args);
   if(error||!data)throw Error("BILLING_RECURRENCE_UNAVAILABLE");
-  return data as RecurrenceIntent;
+  return data as RecurrenceIntent | PlanCancellationIntent;
  };
  const intent=await read();
  if(intent.shopId!==job.storeId)throw Error("BILLING_RECURRENCE_IDENTITY");
- const result=await synchronizeRecurrence(async<T>(path:string,init?:RequestInit)=>{
-  if(init?.method==="PUT"){
+ const guarded=async<T>(path:string,init?:RequestInit)=>{
+  if(init?.method==="PUT"||init?.method==="DELETE"){
    const check=await read();
    if(JSON.stringify(check)!==JSON.stringify(intent))throw Error("BILLING_RECURRENCE_STALE");
   }
   return asaas<T>(path,init);
- },intent);
+ };
+ if("action" in intent&&intent.action==="cancel"){
+  const result=await synchronizePlanCancellation(guarded,intent,async(paymentId)=>{
+   const admission=await db.rpc("billing_admit_asaas",{p_environment:environment,p_account:account,p_event_key:"cancel-observe:"+job.id+":"+paymentId,p_event_type:"PAYMENT_UPDATED",p_payment_id:paymentId});
+   if(admission.error)throw Error("BILLING_CANCEL_OBSERVATION");
+  });
+  const completed=await db.rpc("billing_complete_plan_cancellation",{...args,p_operation:result.operationId,p_provider:result.providerId,p_cutoff:result.effectiveOn});
+  if(completed.error||completed.data!==true)throw Error("BILLING_LEASE_LOST");
+  return "done";
+ }
+ const result=await synchronizeRecurrence(guarded,intent as RecurrenceIntent);
  const {data,error}=await db.rpc("billing_complete_recurrence",{...args,p_verified_cents:result.verifiedCents,p_due_on:result.effectiveOn});
  if(error||data!==true)throw Error("BILLING_LEASE_LOST");
  return "done";
@@ -136,7 +146,7 @@ export async function drainBillingQueue(db:SupabaseClient,environment:AsaasEnvir
  const concurrency=boundedInteger(process.env.BILLING_DRAIN_CONCURRENCY,4,1,8);
  const maxJobs=boundedInteger(process.env.BILLING_DRAIN_BATCH,40,1,100);
  const financial=await runBoundedWorkers({concurrency,maxJobs,budgetMs:45000},()=>step(db,environment,account,"payment",trace));
- // Drain already-admitted recurrence work even when new sales are paused.
+ // Financial jobs already admitted must remain drainable even with sales paused.
  const recurrence=await runBoundedWorkers({concurrency:2,maxJobs:10,budgetMs:45000},()=>step(db,environment,account,"recurrence",trace));
  if(!controls.effects)return financial.failed+recurrence.failed;
  const kinds:BillingJobKind[]=[];
