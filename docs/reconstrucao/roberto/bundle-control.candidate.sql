@@ -22,6 +22,12 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  FROM bound b JOIN commercial_private.payment_binding_lines l ON l.binding_id=b.id
  JOIN commercial_private.subscription_items i ON i.id=l.subscription_item_id
  WHERE b.kind='renewal' AND b.operation_id IS NULL
+ UNION ALL
+ SELECT qi.offer_code,qi.price_version,qi.quantity,qi.monthly_unit_cents,qi.monthly_line_cents
+ FROM bound b JOIN commercial_private.renewal_binding_operations g ON g.binding_id=b.id
+ JOIN commercial_private.operations op ON op.id=g.operation_id
+ JOIN commercial_private.operation_changes d ON d.operation_id=op.id AND d.next_quantity>0
+ JOIN commercial_private.quote_items qi ON qi.quote_id=op.quote_id AND qi.offer_code=d.offer_code
  ), lines AS (
  SELECT * FROM paid UNION ALL SELECT * FROM pending WHERE NOT EXISTS(SELECT 1 FROM paid)
  )
@@ -41,7 +47,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  ORDER BY o.payment_id,o.observation_sequence DESC
  ), rows AS (
  SELECT l.payment_id,l.provider_status,l.result,l.adjudication_code,l.amount_cents,l.refund_done_cents,l.due_on,l.observed_at,
-  coalesce(b.store_id,t.store_id,s.store_id) AS store_id,b.operation_id,b.kind,b.coverage_from,b.coverage_until_exclusive,l.topup_id,
+  coalesce(b.store_id,t.store_id,s.store_id) AS store_id,b.operation_id,b.kind,b.non_entitling,ARRAY(SELECT g.operation_id FROM commercial_private.renewal_binding_operations g WHERE g.binding_id=b.id ORDER BY g.operation_id) AS renewal_operation_ids,b.coverage_from,b.coverage_until_exclusive,l.topup_id,
   billing_private.canonical_invoice_lines(l.payment_id) AS lines
  FROM latest l LEFT JOIN commercial_private.operation_payment_bindings b ON b.provider_payment_id=l.payment_id AND b.environment=l.environment AND b.account_id=l.account_id::text
  LEFT JOIN public.ai_topups t ON t.id=l.topup_id AND t.provider_environment=l.environment
@@ -67,18 +73,25 @@ GRANT EXECUTE ON FUNCTION public.billing_canonical_invoices(uuid,integer,integer
 
 CREATE FUNCTION public.billing_merchant_snapshot(p_store uuid,p_actor uuid,p_environment text,p_account uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE s public.subscriptions%ROWTYPE; rights jsonb; commands jsonb;
+DECLARE s public.subscriptions%ROWTYPE; rights jsonb; commands jsonb; cancel_row billing_private.plan_cancellations%ROWTYPE; current_total bigint;
 BEGIN
  IF NOT commercial_private.owner_verified(p_store,p_actor) OR NOT public.commercial_verify_account(p_environment,p_account::text)
  THEN RAISE EXCEPTION 'BILLING_MERCHANT_SCOPE' USING ERRCODE='42501';END IF;
  SELECT * INTO s FROM public.subscriptions WHERE store_id=p_store AND kind='plan' AND provider_environment=p_environment;
  rights:=commercial_private.rights(p_store);
+ SELECT * INTO cancel_row FROM billing_private.plan_cancellations WHERE subscription_id=s.id;
+ SELECT coalesce(sum((x->>'quantity')::bigint*(x->>'monthlyUnitCents')::bigint),0) INTO current_total
+ FROM jsonb_array_elements(coalesce(rights->'activeItems','[]'::jsonb)) x;
  SELECT coalesce(jsonb_agg(jsonb_build_object('operationId',o.id,'state',o.state,'kind',o.operation_kind,'scheduledFor',o.scheduled_for,
   'amountCents',f.charge_cents,'renewalOn',f.renewal_on,'validUntil',o.valid_until) ORDER BY o.created_at),'[]'::jsonb) INTO commands
  FROM commercial_private.operations o LEFT JOIN commercial_private.financial_quotes f ON f.quote_id=o.quote_id
  WHERE o.store_id=p_store AND o.actor_id=p_actor AND o.environment=p_environment AND o.account_id=p_account::text AND o.state IN ('reserved','pending','reconciling');
  RETURN jsonb_build_object('rights',rights,'subscriptionId',s.id,'verifiedMonthlyCents',s.monthly_cents,'nextDueOn',s.renewal_due_on,
-  'financialStatus',s.status,'cancelAtPeriodEnd',s.cancel_at_period_end,'revision',s.commercial_revision,'operations',commands,
+  'financialStatus',CASE WHEN cancel_row.cutoff<=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date THEN 'canceled' ELSE s.status END,
+  'cancelAtPeriodEnd',s.cancel_at_period_end,'currentMonthlyCents',current_total,
+  'futureMonthlyCents',CASE WHEN cancel_row.subscription_id IS NOT NULL THEN 0 ELSE s.commercial_target_cents END,
+  'cancellation',CASE WHEN cancel_row.subscription_id IS NULL THEN NULL ELSE jsonb_build_object('operationId',cancel_row.operation_id,
+    'effectiveOn',cancel_row.cutoff,'providerVerified',cancel_row.verified_at IS NOT NULL) END,'revision',s.commercial_revision,'operations',commands,
   'recurrencePending',EXISTS(SELECT 1 FROM billing_private.jobs j WHERE j.store_id=p_store AND j.environment=p_environment AND j.account_id=p_account AND j.kind='recurrence' AND j.state IN ('queued','processing','quarantined')),
   'invoices',billing_private.canonical_invoice_page(p_store,30,0));
 END $$;

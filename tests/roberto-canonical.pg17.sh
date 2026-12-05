@@ -40,4 +40,5 @@ db -At -c 'select public.billing_commercial_release_marker()' | grep -qx 'robert
 db < tests/roberto-canonical.pg17.sql
 db < tests/roberto-ai-paid.pg17.sql
 db < tests/roberto-renewal-group.pg17.sql
+db < tests/roberto-plan-cancellation.pg17.sql
 echo 'CANONICAL FINANCIAL PG17 PASS'

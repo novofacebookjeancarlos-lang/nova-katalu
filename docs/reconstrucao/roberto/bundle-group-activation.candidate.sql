@@ -23,7 +23,7 @@ BEGIN
    AND pb.subscription_id=NEW.contract_id AND pb.environment=j.environment
    AND pb.account_id=j.account_id::text
  FOR UPDATE;
- IF NOT FOUND THEN RETURN NEW;END IF;
+ IF NOT FOUND OR b.non_entitling THEN RETURN NEW;END IF;
  PERFORM personalized_private.lock_shop(b.store_id);
  SELECT * INTO s FROM public.subscriptions
  WHERE id=b.subscription_id AND store_id=b.store_id AND kind='plan'

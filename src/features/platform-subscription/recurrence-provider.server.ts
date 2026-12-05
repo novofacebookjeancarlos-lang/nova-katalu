@@ -71,3 +71,44 @@ export async function synchronizeRecurrence(request:Requester,intent:RecurrenceI
  if(verified.nextDueDate!==intent.dueOn&&!final)throw Error("BILLING_CYCLE_CHANGED");
  return {verifiedCents:intent.nextCents,effectiveOn:intent.dueOn};
 }
+
+export type PlanCancellationIntent={action:"cancel";subscriptionId:string;customerId:string;shopId:string;dueOn:string;operationId:string;verified:boolean};
+type CancelRemote={id:string;customer:string;externalReference:string;cycle:string;billingType:string;deleted?:boolean};
+function verifyCancellationIdentity(item:CancelRemote,intent:PlanCancellationIntent){
+ if(item.id!==intent.subscriptionId||item.customer!==intent.customerId||item.externalReference!=="vitrina-"+intent.shopId||
+ item.cycle!=="MONTHLY"||item.billingType!=="PIX")throw Error("BILLING_CANCEL_IDENTITY");
+}
+async function readCancellation(request:Requester,intent:PlanCancellationIntent){
+ const q=new URLSearchParams({customer:intent.customerId,externalReference:"vitrina-"+intent.shopId,includeDeleted:"true",limit:"100"});
+ const page=await request<{data:CancelRemote[];hasMore:boolean}>("/subscriptions?"+q);
+ if(page.hasMore!==false||!Array.isArray(page.data)||page.data.length!==1)throw Error("BILLING_CANCEL_REVIEW");
+ const item=page.data[0];verifyCancellationIdentity(item,intent);return item;
+}
+/** DELETE ends recurring collection, not locally purchased coverage. Re-read
+ * exact deleted identity after a lost response. No DELETE for an unknown ID. */
+export async function synchronizePlanCancellation(request:Requester,intent:PlanCancellationIntent,observe:(paymentId:string)=>Promise<void>){
+ if(!/^sub_[a-zA-Z0-9_]+$/.test(intent.subscriptionId)||!/^cus_[a-zA-Z0-9_]+$/.test(intent.customerId)||
+ !/^\d{4}-\d{2}-\d{2}$/.test(intent.dueOn))throw Error("BILLING_CANCEL_INTENT");
+ const remote=await readCancellation(request,intent);
+ const scope={...intent,previousCents:500,nextCents:500};
+ const before=await invoices(request,scope);
+ for(const i of before){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(i.dueDate))throw Error("BILLING_INVOICE_DATE");
+  // Never silently erase an earlier unpaid invoice. Escalate the divergence.
+  if(i.dueDate<intent.dueOn&&["PENDING","OVERDUE","AWAITING_RISK_ANALYSIS"].includes(i.status))throw Error("BILLING_CANCEL_PRIOR_INVOICE_OPEN");
+  if(i.dueDate>=intent.dueOn)await observe(i.id);
+ }
+ if(remote.deleted!==true){
+  const result=await request<{id:string;deleted:boolean}>("/subscriptions/"+encodeURIComponent(intent.subscriptionId),{method:"DELETE"});
+  if(result.id!==intent.subscriptionId||result.deleted!==true)throw Error("BILLING_CANCEL_UNCONFIRMED");
+ }
+ if((await readCancellation(request,intent)).deleted!==true)throw Error("BILLING_CANCEL_UNCONFIRMED");
+ const after=await invoices(request,scope);
+ for(const i of after){
+  if(i.dueDate>=intent.dueOn){
+   await observe(i.id);
+   if(["PENDING","OVERDUE","AWAITING_RISK_ANALYSIS"].includes(i.status))throw Error("BILLING_CANCEL_FUTURE_INVOICE_OPEN");
+  }
+ }
+ return {effectiveOn:intent.dueOn,operationId:intent.operationId,providerId:intent.subscriptionId};
+}

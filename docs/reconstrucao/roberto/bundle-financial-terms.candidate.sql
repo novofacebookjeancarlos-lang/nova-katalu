@@ -144,6 +144,7 @@ BEGIN
  AND environment=p_environment AND account_id=p_account::text FOR SHARE;
  IF q.change_kind='initial' THEN RETURN jsonb_build_object('quoteId',q.id,'operationKind','initial','chargeCents',q.bundle_monthly_cents);END IF;
  SELECT * INTO STRICT s FROM public.subscriptions WHERE store_id=p_store AND kind='plan' AND provider_environment=p_environment FOR UPDATE;
+ IF s.cancel_at_period_end OR s.canceled_at IS NOT NULL THEN RAISE EXCEPTION 'BILLING_CANCELLATION_PENDING';END IF;
  WITH old AS (SELECT x->>'code' offer_code,sum((x->>'quantity')::integer)::integer quantity FROM jsonb_array_elements(q.previous_items) x GROUP BY x->>'code')
  SELECT coalesce(jsonb_agg(jsonb_build_object('offerId',qi.offer_id,'code',qi.offer_code,'version',qi.price_version,
  'quantity',qi.quantity-coalesce(o.quantity,0),'unitCents',qi.monthly_unit_cents,

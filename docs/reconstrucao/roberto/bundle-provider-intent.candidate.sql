@@ -95,18 +95,36 @@ CREATE TABLE commercial_private.renewal_binding_operations(
 );
 ALTER TABLE commercial_private.renewal_binding_operations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON commercial_private.renewal_binding_operations FROM PUBLIC,anon,authenticated,service_role;
+
+-- The existing subscription owns one irreversible cancellation request.
+-- Persist the paid cutoff independently of provider deletion and lease retries.
+CREATE TABLE billing_private.plan_cancellations(
+ subscription_id uuid PRIMARY KEY REFERENCES public.subscriptions(id),
+ operation_id uuid NOT NULL UNIQUE, store_id uuid NOT NULL REFERENCES public.stores(id),
+ actor_id uuid NOT NULL, environment text NOT NULL, account_id uuid NOT NULL,
+ provider_id text NOT NULL, customer_id text NOT NULL, cutoff date NOT NULL,
+ reason text NOT NULL, requested_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ verified_at timestamptz, verified_job_id bigint REFERENCES billing_private.jobs(id),
+ FOREIGN KEY(subscription_id,store_id) REFERENCES public.subscriptions(id,store_id)
+);
+ALTER TABLE billing_private.plan_cancellations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON billing_private.plan_cancellations FROM PUBLIC,anon,authenticated,service_role;
+ALTER TABLE commercial_private.operation_payment_bindings ADD COLUMN non_entitling boolean NOT NULL DEFAULT false;
+ALTER TABLE commercial_private.operation_payment_bindings ADD CONSTRAINT billing_excluded_renewal_scope
+ CHECK(NOT non_entitling OR (kind='renewal' AND operation_id IS NULL AND quote_id IS NULL AND financial_quote_id IS NULL));
+
 CREATE FUNCTION billing_private.scheduled_operations(p_contract uuid,p_environment text,p_account uuid,p_due date)
-RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $
+RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT o.id FROM commercial_private.operations o JOIN commercial_private.financial_quotes f ON f.quote_id=o.quote_id
  JOIN public.subscriptions s ON s.id=o.contract_id AND s.store_id=o.store_id
  WHERE s.id=p_contract AND s.provider_environment=p_environment AND o.environment=p_environment AND o.account_id=p_account::text
  AND f.subscription_id=s.id AND f.store_id=s.store_id AND f.environment=o.environment AND f.account_id=o.account_id
  AND o.state IN ('reserved','pending','reconciling') AND o.scheduled_for=p_due AND f.mode='next_renewal' AND f.renewal_on=p_due
-$;
+$$;
 REVOKE ALL ON FUNCTION billing_private.scheduled_operations(uuid,text,uuid,date) FROM PUBLIC,anon,authenticated,service_role;
 CREATE FUNCTION billing_private.renewal_lines(p_contract uuid,p_environment text,p_account uuid,p_due date)
 RETURNS TABLE(item_id uuid,operation_id uuid,offer_id uuid,offer_code text,price_version text,quantity integer,unit_cents integer,line_cents bigint)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE ops uuid[]; shop uuid;
 BEGIN
  SELECT s.store_id INTO STRICT shop FROM public.subscriptions s WHERE s.id=p_contract AND s.kind='plan' AND s.provider_environment=p_environment;
@@ -154,6 +172,10 @@ BEGIN
    OR (b.kind='proportional' AND (provider_sub IS NOT NULL OR ref IS DISTINCT FROM 'katalu-commercial-'||b.operation_id::text))
    OR (b.kind<>'proportional' AND provider_sub IS DISTINCT FROM s.provider_id)
   THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
+  IF b.kind='renewal' AND NOT b.non_entitling AND EXISTS(SELECT 1 FROM billing_private.plan_cancellations pc WHERE pc.subscription_id=s.id AND pc.cutoff<=due) THEN
+   IF b.operation_id IS NOT NULL OR EXISTS(SELECT 1 FROM commercial_private.coverage c WHERE c.charge_id=payment) THEN RAISE EXCEPTION 'BILLING_CANCELLATION_BOUND_COVERAGE';END IF;
+   UPDATE commercial_private.operation_payment_bindings SET non_entitling=true WHERE id=b.id RETURNING * INTO b;
+  END IF;
   RETURN b;
  END IF;
  IF provider_sub IS NULL THEN
@@ -175,6 +197,15 @@ BEGIN
   THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
   end_on:=(date_trunc('month',due)+interval '1 month')::date
     +least(anchor,extract(day from (date_trunc('month',due)+interval '2 months - 1 day'))::integer)-1;
+  -- A charge after cancellation is actual monetary evidence for Control/refund,
+  -- not a renewal. Its amount is observed, never quoted or used to grant rights.
+  IF EXISTS(SELECT 1 FROM billing_private.plan_cancellations pc WHERE pc.subscription_id=s.id AND pc.store_id=s.store_id
+      AND pc.environment=p_environment AND pc.account_id=p_account AND pc.provider_id=provider_sub AND pc.customer_id=s.customer_ref AND pc.cutoff<=due) THEN
+   INSERT INTO commercial_private.operation_payment_bindings(subscription_id,store_id,environment,account_id,provider_payment_id,
+    charge_cents,coverage_from,coverage_until_exclusive,kind,non_entitling)
+   VALUES(s.id,s.store_id,p_environment,p_account::text,payment,amount,due,end_on,'renewal',true) RETURNING * INTO b;
+   RETURN b;
+  END IF;
   IF EXISTS(SELECT 1 FROM commercial_private.operation_payment_bindings
      WHERE subscription_id=s.id AND kind IN ('initial','renewal') AND coverage_from=due)
   THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
