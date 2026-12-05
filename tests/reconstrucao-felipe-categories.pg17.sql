@@ -4,7 +4,9 @@ SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004'
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 
 DO $category$
-DECLARE shop uuid; one uuid; grant_id uuid; admin uuid:='10000000-0000-4000-8000-000000000003';
+DECLARE shop uuid; one uuid; grant_id uuid; product_ref uuid; variant_ref uuid;
+ actor uuid:='10000000-0000-4000-8000-000000000004';
+ admin uuid:='10000000-0000-4000-8000-000000000003';
 BEGIN
  SELECT id INTO shop FROM public.stores WHERE slug='nova-rebuild';
  IF has_table_privilege('authenticated','public.categories','INSERT')
@@ -36,4 +38,29 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
  IF EXISTS(SELECT 1 FROM public.categories WHERE id=one)
  THEN RAISE EXCEPTION 'CATEGORY_DOWNGRADE_DELETE_PERSISTED';END IF;
+
+ -- A paid limit reduction or cancellation never blocks hiding existing goods;
+ -- showing them again still follows Adão publicAllowed.
+ SELECT id INTO product_ref FROM public.products WHERE store_id=shop ORDER BY id LIMIT 1;
+ IF public.commercial_set_product_visibility(shop,actor,ARRAY[product_ref],false)<>1
+ THEN RAISE EXCEPTION 'FELIPE_DOWNGRADE_HIDE_BLOCKED';END IF;
+ IF (SELECT visible FROM public.products WHERE id=product_ref)
+ THEN RAISE EXCEPTION 'FELIPE_DOWNGRADE_HIDING_NOT_COMMITTED';END IF;
+ BEGIN
+  PERFORM public.commercial_set_product_visibility(shop,actor,ARRAY[product_ref],true);
+  RAISE EXCEPTION 'FELIPE_DOWNGRADE_PUBLICATION_BYPASS';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ IF has_table_privilege('authenticated','public.products','UPDATE')
+  OR has_table_privilege('authenticated','public.variants','UPDATE')
+ THEN RAISE EXCEPTION 'FELIPE_DIRECT_CATALOG_DML_OPEN';END IF;
+
+ -- The MP webhook must still process sales started before cancellation.
+ -- Stock-only updates via the ONE shared movement writer are not a paid
+ -- metadata edit and cannot be blocked by an expired commercial right.
+ SELECT id INTO variant_ref FROM public.variants
+ WHERE store_id=shop AND product_id=product_ref ORDER BY id LIMIT 1;
+ IF public.commerce_apply_stock_operation(shop,'online',
+   'felipe:post-contract-stock:'||variant_ref::text,'adjust',
+   jsonb_build_array(jsonb_build_object('variant_id',variant_ref,'quantity',1)))<>'applied'
+ THEN RAISE EXCEPTION 'FELIPE_PAID_EVENT_STOCK_BLOCKED_AFTER_EXPIRY';END IF;
 END $category$;
