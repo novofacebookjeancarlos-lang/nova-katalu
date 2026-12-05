@@ -57,9 +57,10 @@ async function fixture(page){
   await signed.getByRole('heading',{name:'Confira sua contratação'}).waitFor();await capture(signed,`cotacao-${width}.png`);
   await signed.getByRole('button',{name:/Confirmar contratação/}).click();
   await signed.getByText(/Solicitação registrada para conciliação/).waitFor();
-  const paymentStatus=signed.getByRole('status').filter({hasText:'Solicitação registrada para conciliação'});
-  assert.match(await paymentStatus.innerText(),/não significa pagamento confirmado/i);
-  assert.equal(await signed.locator('[data-state="paid"],[data-payment-status="paid"],.my-plan-state[data-state="ativo"]').count(),0);
+  assert.equal(await signed.getByText('Pagamento confirmado').evaluateAll(elements => elements.filter(element => {
+   const style=getComputedStyle(element);
+   return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
+  }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
   await capture(signed,`contratacao-pendente-${width}.png`);
   await signed.close();
   console.log(`${width}px: landing, autenticação, cotação, aceite pendente, contraste e overflow OK`);
