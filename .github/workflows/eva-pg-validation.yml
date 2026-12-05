@@ -2,7 +2,7 @@ name: EVA - PostgreSQL recovery validation
 on:
   push:
     branches: [fundacao/eva-security-infrastructure]
-    paths: ['.github/workflows/eva-pg-validation.yml', '.github/workflows/eva-integration-preview.yml']
+    paths: ['.github/workflows/eva-pg-validation.yml', '.github/workflows/eva-integration-preview.yml', 'scripts/fundacao/pg-totp-negative.sql', 'scripts/fundacao/pg-m09-privileged.sql', 'scripts/fundacao/pg-integrated.sh']
 permissions:
   contents: read
 jobs:
@@ -45,7 +45,7 @@ jobs:
       - name: Install, upgrade, economic and HTTP journeys and recovery
         run: |
           set -o pipefail
-          bash scripts/fundacao/pg-integrated.sh | tee "$RUNNER_TEMP/m09-pg-synthetic.log"
+          bash scripts/fundacao/pg-integrated.sh 2>&1 | tee "$RUNNER_TEMP/m09-pg-synthetic.log"
       - name: Upload synthetic proof only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

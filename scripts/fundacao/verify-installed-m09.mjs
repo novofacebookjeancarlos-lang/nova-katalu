@@ -31,6 +31,8 @@ function query(sql){
 const pack=JSON.parse(fs.readFileSync("docs/fundacao/eva/release-m09-migrations/manifest.json","utf8"));
 assert.equal(pack.entries.length,19);
 const versions=pack.entries.map(x=>{assert.match(x.version,/^\d{14}$/);return x.version;});
+assert.equal(pack.releaseFollowup.version,"20261204200019");
+versions.push(pack.releaseFollowup.version);
 const snapshot=query(schemaSessionStart+"\nSELECT version FROM supabase_migrations.schema_migrations WHERE version IN ("+versions.map(v=>"'"+v+"'").join(",")+") ORDER BY version;\nSELECT 'M09_SCHEMA_BOUNDARY';\n"+fs.readFileSync("scripts/fundacao/m09-installed-schema.sql","utf8")+"\nSELECT 'M09_PRIVILEGED_BOUNDARY';\n"+fs.readFileSync("scripts/fundacao/m09-privileged-inventory.sql","utf8")+"\nCOMMIT;");
 const [installed,metadata,...extra]=snapshot.split("\nM09_SCHEMA_BOUNDARY\n");
 assert.equal(extra.length,0);
@@ -43,4 +45,4 @@ const expected=fs.readFileSync(only("eva-m09-schema.tsv"),"utf8").trim();
 assert(expected.length>100&&actual===expected,"installed schema differs from homologated M09 catalog; release blocked");
 const expectedPrivileged=fs.readFileSync(only("eva-m09-privileged.tsv"),"utf8").trim();
 assert(expectedPrivileged.length>100&&privileged===expectedPrivileged,"installed privileged owners, signatures, settings or grants differ from homologated M09; release blocked");
-console.log("M09 installed schema PASS: 19 ledger versions and exact homologated metadata, privileged ownership and ACL fingerprints");
+console.log("M09 installed schema PASS: 19 M09 ledger versions plus release follow-up and exact homologated metadata, privileged ownership and ACL fingerprints");

@@ -7,7 +7,7 @@
       "version": "20261204200000",
       "file": "20261204200000_m09_eva_01.sql",
       "source": "docs/fundacao/eva/proposed-control-session-media.sql",
-      "sourceSha": "bbd4f53fc7dd5296717faa776a69bb22a52c0b22",
+      "sourceSha": "c33278f79b0938fe8712b369abb9061a9f62facb",
       "blob": "7e282fb1795be542571d9fdc7a313686ee208c13",
       "requires": []
     },
@@ -219,13 +219,18 @@
       "version": "20261204200018",
       "file": "20261204200018_m09_eva_19.sql",
       "source": "docs/fundacao/eva/proposed-control-totp-phase2.sql",
-      "sourceSha": "bbd4f53fc7dd5296717faa776a69bb22a52c0b22",
-      "blob": "b674a192f30cb0ba083e72f5f824dc0a980168be",
+      "sourceSha": "c33278f79b0938fe8712b369abb9061a9f62facb",
+      "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c",
       "requires": [
         18
       ]
     }
   ],
   "location": "supabase/migrations",
-  "materializedFromTree": "fcc2dce279598ac91e9fdb3bcaf93f5d4b655fc6"
+  "materializedFromTree": "fcc2dce279598ac91e9fdb3bcaf93f5d4b655fc6",
+  "releaseFollowup": {
+    "version": "20261204200019",
+    "file": "20261204200019_release_gate_asaas_production.sql",
+    "blob": "bde3b5ac2b263519c2ca1a582d2a1d22425113c9"
+  }
 }

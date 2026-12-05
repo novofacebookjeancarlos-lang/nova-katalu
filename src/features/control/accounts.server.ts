@@ -20,7 +20,7 @@ export async function controlAccounts(request:Request){
   const input=accountOperation.safeParse(body);
   if(!input.success)return reply({message:"Confira os dados, o motivo e a senha mínima de 12 caracteres."},400);
   const op=input.data;
-  if(op.op==="payment"||op.op==="reconcile_payment")return await controlPayment(scoped,op);
-  return await mutateAccount(scoped,op);
+  if(op.op==="payment"||op.op==="reconcile_payment")return await controlPayment(scoped,verified.session,op);
+  return await mutateAccount(scoped,verified.session,op);
  }catch{return reply({message:"Serviço administrativo indisponível. Tente novamente."},503);}
 }

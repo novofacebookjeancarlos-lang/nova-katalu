@@ -1,6 +1,6 @@
 # M09 — pacote versionado para homologação, sem autorização de produção
 
-19 arquivos SQL: 18 propostas de origem congelada, seguidas de TOTP fase 2. São cópias byte a byte dos blobs do manifesto, não novas regras financeiras. O runner integrado instala estes arquivos e valida a restauração. Não mover para supabase/migrations, aplicar via Supabase CLI, repair ou executar no banco oficial sem aprovação explícita.
+19 arquivos SQL: 18 propostas de origem congelada, seguidas de TOTP fase 2 e proteção da integridade de auditoria na mesma proposta EVA19 ainda não aplicada. São cópias byte a byte dos blobs do manifesto, não novas regras financeiras. O runner integrado instala estes arquivos e valida a restauração. Não mover para supabase/migrations, aplicar via Supabase CLI, repair ou executar no banco oficial sem aprovação explícita.
 
 ## Gates
 - Validar 104 migrações históricas via ledger, não modificar aliases antigos.

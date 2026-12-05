@@ -1,3 +1,4 @@
+import {auditAccountOutcome} from "./audit-outcome.server";
 import {billingControls} from "../platform-subscription/billing-durable-policy.ts";
 import {upgradeErrorMessage} from "../platform-subscription/personalized-pricing/upgrade-errors";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -8,18 +9,18 @@ import {schedulePaidUpgrade} from "../platform-subscription/personalized-pricing
 import {fullPixRefundEligible} from "./refund-policy";
 import type {AdvancedOperation} from "./operations-contracts";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-export async function scheduleControlUpgrade(scoped:SupabaseClient,input:Extract<AdvancedOperation,{op:"schedule_upgrade"}>){
+export async function scheduleControlUpgrade(session:VerifiedControlSession,input:Extract<AdvancedOperation,{op:"schedule_upgrade"}>){
  const db=adminDb();
   const {data:store,error}=await db.from("stores").select("id,owner_id,suspended_at").eq("id",input.shop).maybeSingle();
   if(error||!store||store.suspended_at)return reply({message:"Loja não elegível."},409);
-  const audit=await scoped.rpc("control_account_log",{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"requested"});
+  const audit=await auditAccountOutcome(db,session,{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"requested"});
   if(audit.error)return reply({message:"Auditoria indisponível."},503);
   try{
    const result=await schedulePaidUpgrade(db,store.id,store.owner_id,{...input,confirmed:true});
-   const log=await scoped.rpc("control_account_log",{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"completed"});
+   const log=await auditAccountOutcome(db,session,{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"completed"});
    return log.error?reply({message:"Upgrade agendado; auditoria final não confirmada. Consulte o contrato antes de repetir."},503):reply({...result,message:"Upgrade agendado para a próxima cobrança confirmada."});
   }catch(cause){
-   await scoped.rpc("control_account_log",{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"failed"});
+   await auditAccountOutcome(db,session,{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"failed"});
    return reply({message:upgradeErrorMessage(cause)},409);
   }
 }

@@ -92,4 +92,10 @@ const blocked=oversized.filter(r=>!approved(r.file,r.sha256,'size'));
 const complex=report.functions.filter(r=>(r.lines>50||r.complexity>15)&&!approved(r.file,records.find(x=>x.file===r.file)?.sha256,'complexity',r));
 const summary={tree:report.tree,files:records.length,oversized:oversized.length,unreviewedOversized:blocked.length,longOrComplexFunctions:functions.length,unreviewedFunctionFindings:complex.length,cycles:cycles.length,clonePairs:pairs.size,cssDuplicateGroups:report.cssDuplicateCandidates.length,unreachableCandidates:report.unreachableCandidates.length,routeEffects:routeEffects.length,crossFeatureImports:cross.length,largest:oversized.slice(0,20),complexity:functions.slice(0,20),cycleExamples:cycles.slice(0,10)};
 console.log(JSON.stringify(summary,null,2));
-if(blocked.length||complex.length||cycles.length)process.exitCode=1;
+// Owner decision 2026-12-04: size/CC alone are advisory, not security or behavioral proof.
+// Retain exact metrics and unreviewed counts; do not mint approvals for recommendations.
+const policy=JSON.parse(read('docs/fundacao/eva/architecture-release-policy.json'));
+if(policy.version!==1||policy.metricDisposition!=='maintenance_recommendation'||!policy.ticket||!policy.evidence?.integratedRun||!Array.isArray(policy.criticalDefects))throw Error('Missing objective structural release policy');
+const openCritical=policy.criticalDefects.filter(d=>d.status!=='fixed'||!d.evidence||!d.file||!d.reason);
+console.log(JSON.stringify({structuralPolicy:policy.decision,maintenanceSize:blocked.length,maintenanceFunctions:complex.length,criticalDefects:openCritical,cycles:cycles.length,securityAndBehavior:'Independent mandatory gates; no exemption from scanner, ACL, RLS, financial or functional validation'}));
+if(openCritical.length||cycles.length)process.exitCode=1;

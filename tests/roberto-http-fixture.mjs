@@ -71,7 +71,7 @@ export function fixtureTransport(sql){
   assert.equal(req.headers.get("access_token"),"fixture-asaas-key");
   const path=u.pathname.replace(/^\/v3/,""),method=req.method;
   if(method==="GET"){
-   if(path==="/wallets/")return json({walletId:wallet});
+   if(path==="/wallets/")return json({object:"list",totalCount:1,hasMore:false,data:[{object:"wallet",id:wallet}]});
    if(path==="/customers")return page(customer?[customer]:[]);
    if(path==="/customers/cus_http")return json(customer);
    if(path==="/subscriptions")return page(subscription?[subscription]:[]);

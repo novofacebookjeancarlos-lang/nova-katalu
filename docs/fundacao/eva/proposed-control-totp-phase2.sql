@@ -83,3 +83,20 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.control_bootstrap_verified(uuid,uuid,bigint,text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.control_bootstrap_verified(uuid,uuid,bigint,text) TO service_role;
+
+-- SEG-12: only actual internal operations or the verified server may attest outcomes.
+REVOKE ALL ON FUNCTION public.control_account_log(uuid,text,text,text) FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION public.control_account_log_verified(actor uuid,session_id uuid,token_exp bigint,target uuid,operation text,reason text,outcome text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF control_private.verified_admin_session(actor,session_id,token_exp) IS NOT TRUE
+ OR operation IS NULL OR operation NOT IN ('invite','edit_name','edit_email','reset_password','suspend','reactivate','revoke_sessions','delete','reconcile_payment','edit_store')
+ OR outcome IS NULL OR outcome NOT IN ('requested','completed','failed')
+ OR coalesce(length(trim(reason)),0) NOT BETWEEN 5 AND 300
+ OR (target IS NULL AND (operation<>'invite' OR outcome='completed'))
+ THEN RAISE insufficient_privilege; END IF;
+ INSERT INTO control_private.account_operations(actor_id,target_id,action,reason,outcome)
+ VALUES(actor,target,operation,trim(reason),outcome);
+END $$;
+REVOKE ALL ON FUNCTION public.control_account_log_verified(uuid,uuid,bigint,uuid,text,text,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.control_account_log_verified(uuid,uuid,bigint,uuid,text,text,text) TO service_role;
