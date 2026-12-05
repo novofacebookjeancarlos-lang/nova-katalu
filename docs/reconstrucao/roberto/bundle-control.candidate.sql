@@ -135,4 +135,69 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.billing_finance_overview_v3() FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.billing_finance_overview_v3() TO authenticated;
+
+-- Scoped provider identity for Control payment/refund actions. No browser
+-- can supply a payment status, a tenant id or a refundable amount.
+CREATE FUNCTION public.billing_control_payment_identity(p_payment text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE result jsonb;
+BEGIN
+ PERFORM billing_private.require_replay_admin();
+ SELECT jsonb_build_object('storeId',b.store_id,'amountCents',b.charge_cents,
+ 'customerId',s.customer_ref,'subscriptionId',CASE WHEN b.kind='proportional' THEN NULL ELSE s.provider_id END,
+ 'reference',CASE WHEN b.kind='proportional' THEN 'katalu-commercial-'||b.operation_id::text ELSE NULL END,
+ 'status',c.status,'environment',b.environment,'dueOn',b.coverage_from)
+ INTO result FROM commercial_private.operation_payment_bindings b
+ JOIN public.subscriptions s ON s.id=b.subscription_id AND s.store_id=b.store_id AND s.provider_environment=b.environment
+ JOIN public.billing_charges c ON c.provider_payment_id=b.provider_payment_id AND c.entitlement_id=s.id AND c.store_id=s.store_id
+ JOIN billing_private.accounts a ON a.environment=b.environment AND a.account_id::text=b.account_id
+ JOIN public.platform_billing_environment cfg ON cfg.singleton AND cfg.environment=a.environment
+ WHERE b.provider_payment_id=p_payment;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION public.billing_control_payment_identity(text) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.billing_control_payment_identity(text) TO authenticated;
+
+-- Preserve the original reviewed administrative reservation and MFA proof,
+-- but remove the ability to attest a completed refund without fenced evidence.
+CREATE OR REPLACE FUNCTION public.control_refund_update_verified(actor uuid,session_id uuid,token_exp bigint,payment text,new_state text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF control_private.verified_admin_session(actor,session_id,token_exp) IS NOT TRUE THEN RAISE insufficient_privilege;END IF;
+ IF new_state='confirmed' AND NOT EXISTS(
+  SELECT 1 FROM control_private.refund_requests rr
+  JOIN commercial_private.operation_payment_bindings b ON b.provider_payment_id=rr.payment_id AND b.store_id=rr.store_id AND b.charge_cents=rr.amount_cents
+  JOIN public.billing_charges c ON c.provider_payment_id=b.provider_payment_id AND c.entitlement_id=b.subscription_id AND c.status='reversed'
+  JOIN LATERAL (SELECT o.* FROM billing_private.observations o JOIN billing_private.jobs j ON j.id=o.job_id
+    WHERE o.payment_id=b.provider_payment_id AND o.contract_id=b.subscription_id AND j.environment=b.environment AND j.account_id::text=b.account_id
+    ORDER BY o.observation_sequence DESC LIMIT 1) evidence ON true
+  WHERE rr.payment_id=payment AND evidence.result='applied' AND evidence.provider_status='REFUNDED'
+    AND evidence.refund_done_cents=rr.amount_cents AND evidence.adjudication_code IS NULL
+ ) THEN RAISE EXCEPTION 'BILLING_REFUND_NOT_VERIFIED';END IF;
+ PERFORM public.control_refund_update(actor,payment,new_state);
+END $$;
+REVOKE ALL ON FUNCTION public.control_refund_update_verified(uuid,uuid,bigint,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.control_refund_update_verified(uuid,uuid,bigint,text,text) TO service_role;
+
+-- A provider-confirmed refund finishes an existing administrative request
+-- without requiring its original admin to remain online.
+CREATE FUNCTION billing_private.finalize_control_refund() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE rr control_private.refund_requests%ROWTYPE;
+BEGIN
+ IF NEW.result<>'applied' OR NEW.provider_status<>'REFUNDED' OR NEW.refund_done_cents IS DISTINCT FROM NEW.amount_cents OR NEW.adjudication_code IS NOT NULL THEN RETURN NEW;END IF;
+ UPDATE control_private.refund_requests r SET state='confirmed',updated_at=clock_timestamp()
+ WHERE r.payment_id=NEW.payment_id AND r.state<>'confirmed' AND r.amount_cents=NEW.amount_cents
+ AND EXISTS(SELECT 1 FROM commercial_private.operation_payment_bindings b
+ JOIN billing_private.jobs j ON j.id=NEW.job_id AND j.environment=b.environment AND j.account_id::text=b.account_id
+ JOIN public.billing_charges c ON c.provider_payment_id=b.provider_payment_id AND c.status='reversed' AND c.entitlement_id=b.subscription_id
+ WHERE b.provider_payment_id=r.payment_id AND b.subscription_id=NEW.contract_id AND b.store_id=r.store_id)
+ RETURNING * INTO rr;
+ IF FOUND THEN INSERT INTO control_private.account_operations(actor_id,target_id,action,reason,outcome)
+ VALUES(rr.actor_id,rr.store_id,'refund',rr.reason,'completed');END IF;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION billing_private.finalize_control_refund() FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER zzzz_roberto_control_refund AFTER INSERT ON billing_private.observations
+ FOR EACH ROW EXECUTE FUNCTION billing_private.finalize_control_refund();
 COMMIT;
