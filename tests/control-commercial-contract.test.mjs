@@ -19,3 +19,13 @@ test("Public catalogue has a separate shape and cannot be confused with a Contro
 test("Control rejects partial data rather than silently inventing price or publication",()=>{
  assert.throws(()=>parseControlCommercialCatalog({offers:[{...base,status:"available",publishedOfferId:null}]}),/CONTROL_CATALOG_CONTRACT_INVALID/);
 });
+
+test('BRL input is converted to transport cents, never quote or prorata',async()=>{
+ const {parseEnteredMonthlyPrice}=await import('../src/features/control/offer-input.ts');
+ assert.equal(parseEnteredMonthlyPrice('14,90'),1490);
+ assert.equal(parseEnteredMonthlyPrice('19,90'),1990);
+ assert.equal(parseEnteredMonthlyPrice('0,00'),null);
+ assert.equal(parseEnteredMonthlyPrice('-1,00'),null);
+ assert.equal(parseEnteredMonthlyPrice('1,234'),null);
+ assert.equal(parseEnteredMonthlyPrice('1000000000,00'),null);
+});

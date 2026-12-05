@@ -93,3 +93,9 @@ Workflow `.github/workflows/reconstruction-miguel-ui.yml`: `npm ci`, `npm run ch
 - O teste antigo `tests/ui-control.cjs` foi reconstruído para as telas canônicas e inclui regressões de **MFA inválido, bloqueio de administrador, autenticação incorreta**, isolamento das leituras e axe em quatro larguras. O teste paralelo redundante `tests/ui-reconstruction-control.cjs` foi removido.
 - Screenshots foram configurados em viewport fixo com animações desabilitadas para evitar capturar frames inconclusos ou páginas extremamente longas. Cada seção gera PNG individual por resolução.
 - Dependências das autoridades permanecem explícitas: Adão/Eva precisam entregar as RPCs definitivas no ambiente integrado, Roberto deve definir dados de mensalidades e alterações sem autorização sintética, Felipe deve verificar operações reais e Eva é a única autorizada a integrar/publicar.
+
+## 6. Edição administrativa de preços, sem cálculos locais
+
+O Control agora implementa a sequência server-authoritative: **definir recurso em rascunho → preparar definição autorizada → publicar versão imutável com vendas inicialmente pausadas → habilitar venda mediante confirmação explícita**. A interface nunca cria direitos ou faturas. O valor inserido em reais é apenas codificado como centavos para transporte, sem pró-rata, desconto, precificação ou cálculo de mensalidade no frontend. Somente o proprietário habilitado pelo Control poderá executar as ações, protegidas pelas funções canônicas do Adão. Ofertas podem ter dependências e loja exclusiva.
+
+O teste `tests/ui-control.cjs` exerce publicação versionada, impossibilidade de ativação automática, ativação explícita, MFA inválido e acesso negado com fixtures isoladas. A compra pelo lojista de adicionais continua bloqueada até disponibilização do DTO financeiro de Roberto.

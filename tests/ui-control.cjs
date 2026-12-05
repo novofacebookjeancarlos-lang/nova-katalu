@@ -79,7 +79,23 @@ async function ready() {
         products:100,photosPerProduct:5,service:null,dependencies:[],maxQuantity:1,
         privateStoreId:null,status:"available",publishedOfferId:"11111111-1111-4111-8111-111111111111",
         publishedVersion:"v1",monthlyUnitCents:1490,salesEnabled:true,featureEnabled:true}];
-      await page.route("**/api/control/commercial**",route=>route.fulfill({json:{offers,state:null}}));
+      const requests=[];
+      await page.route("**/api/control/commercial**",route=>{
+       if(route.request().method()==="GET")return route.fulfill({json:{offers,state:null}});
+       const body=route.request().postDataJSON();requests.push(body);
+       if(body.action==="publish"){
+        assert.equal(body.code,"plan.catalog.base");assert.equal(body.monthlyCents,1990);
+        assert.equal(body.salesEnabled,false,"Publicar preço não pode abrir vendas automaticamente");
+        offers[0]={...offers[0],publishedVersion:body.version,monthlyUnitCents:body.monthlyCents,salesEnabled:false};
+        return route.fulfill({json:{offerId:"11111111-1111-4111-8111-111111111111"}});
+       }
+       if(body.action==="availability"){
+        assert.equal(body.code,"plan.catalog.base");
+        offers[0]={...offers[0],salesEnabled:body.salesEnabled,featureEnabled:body.featureEnabled};
+        return route.fulfill({json:{ok:true}});
+       }
+       return route.fulfill({status:409,json:{message:"Operação não prevista no cenário"}});
+      });
       const screens=[
        ["resumo","Visão geral"],["usuarios","Usuários cadastrados"],["lojas","Lojas e proprietários"],
        ["configuracoes","Planos e configurações"],["cobrancas","Financeiro"],["seguranca","Segurança e sessões"],
@@ -92,6 +108,19 @@ async function ready() {
         await page.getByRole("rowheader",{name:/Catálogo/}).waitFor();
         await page.getByText(/14,90/).waitFor();
         await page.getByText("Disponível",{exact:true}).waitFor();
+        if(width===390){
+         await page.getByRole("button",{name:"Publicar versão"}).click();
+         await page.getByLabel("Nova versão").fill("v2");
+         await page.getByLabel("Valor mensal (R$)").fill("19,90");
+         await page.getByRole("button",{name:"Publicar versão com vendas pausadas"}).click();
+         await page.getByText(/Revisão do preço registrada no servidor/).waitFor();
+         await page.getByText(/19,90/).waitFor();
+         await page.getByText("Não disponível",{exact:true}).waitFor();
+         page.once("dialog",async dialog=>dialog.accept());
+         await page.getByRole("button",{name:"Habilitar vendas"}).click();
+         await page.getByText("Contratação habilitada pelo Control.").waitFor();
+         assert.deepEqual(requests.map(x=>x.action),["publish","availability"]);
+        }
        }
        if(area==="cobrancas"){
         await page.getByText(/A apresentação de mensalidades, reconciliação/).waitFor();
