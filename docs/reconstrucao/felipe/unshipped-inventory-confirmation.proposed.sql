@@ -56,7 +56,8 @@ BEGIN
   OR NOT commercial_private.owner_verified(shop,actor)
  THEN RAISE EXCEPTION 'STOCK_CONFIRMATION_DENIED' USING errcode='42501'; END IF;
 
- -- Same store→order→SKU lock order as catalog and payment writers.
+ -- First acquire Adão/Roberto shared advisory lock, then store→order→SKU.
+ PERFORM personalized_private.lock_shop(shop);
  PERFORM 1 FROM public.stores WHERE id=shop FOR UPDATE;
  SELECT * INTO order_row FROM public.orders
  WHERE id=order_ref AND store_id=shop AND channel='online' FOR UPDATE;
