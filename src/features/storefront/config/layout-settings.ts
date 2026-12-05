@@ -12,7 +12,7 @@ export const sectionNames: Record<SectionId, string> = {
 };
 
 export const layoutSettings: Record<LayoutId, { columns: number; max: number; sections: SectionId[]; bag: "side" | "page" | "bottom" }> = {
-  geral: { columns: 5, max: 6, sections: ["categories", "banner", "products"], bag: "side" },
+  geral: { columns: 5, max: 5, sections: ["categories", "banner", "products"], bag: "side" },
   colecoes: { columns: 3, max: 5, sections: ["banner", "categories", "products"], bag: "page" },
   fitness: { columns: 4, max: 5, sections: ["banner", "categories", "products"], bag: "side" },
   sneakers: { columns: 3, max: 5, sections: ["banner", "categories", "products"], bag: "page" },
