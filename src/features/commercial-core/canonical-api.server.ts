@@ -141,8 +141,16 @@ export async function commercialControl(request:Request):Promise<Response>{
  if(!check.ok)return reply(check.status,{message:"Control não autorizado."});
  const actor=check.session.user.id, db=adminDb();
  if(request.method==="GET"){
-  try{return reply(200,{offers:await rpc<unknown>(db,"commercial_control_catalog",{actor})});}
-  catch{return reply(503,{message:"Catálogo do Control indisponível."});}
+  try{
+   const store=new URL(request.url).searchParams.get("store");
+   if(store!==null&&!isUuid(store))return reply(400,{message:"Loja inválida."});
+   const [offers,state]=await Promise.all([
+    rpc<unknown>(db,"commercial_control_catalog",{actor}),
+    store?rpc<unknown>(db,"commercial_control_store_snapshot",
+     {p_actor:actor,p_store:store}):Promise.resolve(null),
+   ]);
+   return reply(200,{offers,state});
+  }catch{return reply(503,{message:"Catálogo do Control indisponível."});}
  }
  let body:MapObject|null;
  try{body=await readBody(request);}catch(e){return apiError(e);}
