@@ -4,8 +4,10 @@ import { publicDb } from "../../lib/supabase";
 import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/image-types";
 
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
+import {discardUnpublishedUpload} from "./media-cleanup.server.ts";
 import { parseMediaReference, canReadMedia, containsMedia } from "../security-foundation/media-read-policy";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
+import {checkCommercialOperation,operationalDecision} from "./operational-authority.server.ts";
 
 async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
  const db=adminDb();
@@ -20,8 +22,8 @@ async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
 async function publishedReference(request:Request,reference:NonNullable<ReturnType<typeof parseMediaReference>>,store:{published?:unknown;suspended_at:string|null}):Promise<boolean|null>{
  const db=adminDb(),shop=reference.shop;
  if(store.suspended_at!==null||!store.published)return false;
- const [access,entitlement]=await Promise.all([db.rpc("shop_available",{store:shop}),db.rpc("store_access_allowed",{shop})]);
- if(access.error||entitlement.error||access.data!==true||entitlement.data!==true)return null;
+ const commercial=await operationalDecision(db,shop,"catalog.publish");
+ if(!commercial.allowed)return false;
  if(containsMedia(store.published,reference.key))return true;
  const url=new URL("/api/media",request.url);url.searchParams.set("key",reference.key);
  const urls=[url.href,url.pathname+url.search,url.origin+"/api/media?key="+reference.key,"https://img.kataluu.com.br/"+reference.key];
@@ -84,6 +86,8 @@ export async function postMedia(request:Request):Promise<Response> {
       if(!await verifyMediaOwner(token,shop))return fail(403,"Loja indisponível ou sessão encerrada.");
     }catch{return fail(503,"Não foi possível confirmar sua sessão.");}
 
+    const commercial=await checkCommercialOperation(adminDb(),shop,"media.upload");
+    if(commercial)return commercial;
     const object = mediaStore();
     if (!object) return fail(503, "Armazenamento de imagens indisponível.");
 
@@ -104,17 +108,23 @@ export async function postMedia(request:Request):Promise<Response> {
     if (!matchesImageSignature(type, bytes.subarray(0,length))) return fail(415, "Conteúdo inválido para o formato de imagem.");
 
     const key = `vitrina-media/${shop}/${area}/${crypto.randomUUID()}.${extension}`;
+    let uploadAttempted=false;
     try {
       const { data: accepted, error } = await adminDb().rpc("reserve_media_upload", { shop, bytes: length });
       if (error) return fail(503, "Não foi possível verificar o limite de envio.");
       if (accepted !== true) return fail(429, "Limite de envio de imagens da loja atingido. Tente novamente mais tarde.");
+      uploadAttempted=true;
       const result = await object(key, {
         method: "PUT",
         body: bytes.buffer.slice(0, length),
         headers: mediaResponseHeaders(type),
       });
-      if (!result.ok) return fail(502, "Falha ao gravar imagem. Tente novamente.");
+      if (!result.ok) {
+        await discardUnpublishedUpload(object,key);
+        return fail(502, "Falha ao gravar imagem. Tente novamente.");
+      }
     } catch {
+      if(uploadAttempted)await discardUnpublishedUpload(object,key);
       return fail(502, "Falha ao gravar imagem. Tente novamente.");
     }
     const url = new URL("/api/media", request.url);

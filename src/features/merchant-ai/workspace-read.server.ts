@@ -8,7 +8,7 @@ export async function historyPage({admin,store}:Pick<Access,"admin"|"store">,bef
  const {data,error}=await query.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(101);
  if(error)throw Error("AI_DB");
  const rows=data??[];
- return {history_has_more:rows.length>100,turns:rows.slice(0,100).map(({image_key,usage,free_credits,paid_credits,...turn})=>({...turn,credits_used:turn.state==="complete"?(turn.reserved_credits?free_credits+paid_credits:turn.charge_cents*10):0,free_credits_used:free_credits,paid_credits_used:turn.reserved_credits?paid_credits:turn.state==="complete"?turn.charge_cents*10:0,has_image:!!image_key,attachment_count:attachmentManifest(usage).length})).reverse()};
+ return {history_has_more:rows.length>100,turns:rows.slice(0,100).map(({image_key,usage,free_credits,paid_credits,...turn})=>({...turn,credits_used:turn.state!=="reserved"&&turn.reserved_credits?free_credits+paid_credits:turn.state==="complete"?turn.charge_cents*10:0,free_credits_used:free_credits,paid_credits_used:turn.reserved_credits?paid_credits:turn.state==="complete"?turn.charge_cents*10:0,has_image:!!image_key,attachment_count:attachmentManifest(usage).length})).reverse()};
 }
 export async function statementPage({admin,store}:Access,offset:number):Promise<StatementPage>{
  const [turns,topups,config]=await Promise.all([
@@ -20,7 +20,7 @@ export async function statementPage({admin,store}:Access,offset:number):Promise<
  const entries:StatementEntry[]=[];
  for(const t of (turns.data??[]).slice(0,50)){
   const label=t.mode==="studio"?({banner:"Criação de banner",category:"Imagem de categoria",product:"Imagem de produto",logo:"Criação de logo"} as Record<string,string>)[t.purpose]??"Imagem":t.proposal?.action==="create_product"?"Cadastro de produto":t.proposal?.action==="create_category"?"Cadastro de categoria":"Conversa ou consulta";
-  entries.push({id:t.id,kind:"consumption",label,original_unit:!t.pricing_version?.startsWith("v4-"),created_at:t.created_at,state:t.state,paid_credits:t.state==="complete"?(t.reserved_credits?t.paid_credits:t.charge_cents*10):0,free_credits:t.state==="complete"?t.free_credits:0,reserved_credits:t.state==="reserved"?(t.reserved_credits||t.charge_cents*10):0});
+  entries.push({id:t.id,kind:"consumption",label,original_unit:!t.pricing_version?.startsWith("v4-"),created_at:t.created_at,state:t.state,paid_credits:t.state!=="reserved"&&t.reserved_credits?t.paid_credits:t.state==="complete"?t.charge_cents*10:0,free_credits:t.state==="complete"?t.free_credits:0,reserved_credits:t.state==="reserved"?(t.reserved_credits||t.charge_cents*10):0});
  }
  for(const t of (topups.data??[]).slice(0,50))entries.push({id:t.id,kind:"topup",label:"Recarga Pix",original_unit:Date.parse(t.credited_at??t.created_at)<Date.parse(config.data.credit_display_started_at),created_at:t.credited_at??t.created_at,state:t.state,paid_credits:t.state==="received"?t.amount_cents*10:0,free_credits:0,reserved_credits:0});
  return {entries:entries.sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id)),has_more:(turns.data?.length??0)>50||(topups.data?.length??0)>50};

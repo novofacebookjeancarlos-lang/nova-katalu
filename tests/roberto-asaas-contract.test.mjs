@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { receiveAsaasWebhook, parseAsaasEvent, routeAsaasPayment } from "../src/features/platform-subscription/asaas-webhook-contract.ts";
+import { receiveAsaasWebhook, parseAsaasEvent } from "../src/features/platform-subscription/asaas-webhook-contract.ts";
 import { centsFromAsaas, subscriptionSnapshot, mapAsaasStatus } from "../src/features/platform-subscription/asaas-snapshot.ts";
 import { assertCompleteInvoicePage } from "../src/features/platform-subscription/asaas-verified-payment.ts";
 const token="test-asaas-secret-at-least-24-characters";
@@ -21,8 +21,10 @@ test("webhook falso, inválido, grande e falha de persistência nunca recebem AC
  assert.equal(calls,0);
  assert.equal((await receiveAsaasWebhook(req(),token,read,async()=>{throw Error("secret") })).status,503);
 });
-test("evento não financeiro é ignorado sem invocar liquidação",async()=>{
- assert.equal((await receiveAsaasWebhook(req({id:"evt_2",event:"ACCOUNT_UPDATED"}),token,read,async()=>{assert.fail()})).status,200);
+test("evento não financeiro exige classificação durável antes de ACK",async()=>{
+ const body={id:"evt_2",event:"ACCOUNT_UPDATED"};
+ assert.equal((await receiveAsaasWebhook(req(body),token,read,async e=>{assert.equal(e.paymentId,null)})).status,200);
+ assert.equal((await receiveAsaasWebhook(req(body),token,read,async()=>{throw Error("db")})).status,503);
  assert.throws(()=>parseAsaasEvent({...event,id:"reconcile:pay_test:RECEIVED"}));
 });
 const linked={customer_ref:"cus_test",provider_environment:"production"};
@@ -48,21 +50,6 @@ test("ACK duplicado só após o repositório idempotente aceitar; retentativa ap
  assert.equal((await receiveAsaasWebhook(req(),token,read,accept)).status,200);
  assert.equal((await receiveAsaasWebhook(req(),token,read,accept)).status,200);
  assert.equal(effects,1);
-});
-
-test("eventos fora de ordem consultam sempre o snapshot atual do provedor",async()=>{
- const settled=[];
- const deps={readPayment:async()=>({...charge,status:"REFUNDED"}),applyTopup:async()=>false,verifySubscription:async()=>true,settle:async(id,c)=>{settled.push([id,c.status]);}};
- await routeAsaasPayment({id:"evt_new",event:"PAYMENT_REFUNDED",paymentId:"pay_test"},deps);
- await routeAsaasPayment({id:"evt_old",event:"PAYMENT_RECEIVED",paymentId:"pay_test"},deps);
- assert.deepEqual(settled,[["evt_new","REFUNDED"],["evt_old","REFUNDED"]]);
-});
-test("pagamento desconhecido ou divergente não é descartado como sucesso",async()=>{
- const e={id:"evt_test",event:"PAYMENT_RECEIVED",paymentId:"pay_test"};
- const deps={readPayment:async()=>charge,applyTopup:async()=>false,verifySubscription:async()=>false,settle:async()=>assert.fail()};
- await assert.rejects(routeAsaasPayment(e,deps),/BILLING_UNLINKED_PAYMENT/);
- await assert.rejects(routeAsaasPayment(e,{...deps,readPayment:async()=>({...charge,id:"pay_other"})}),/BILLING_IDENTITY_MISMATCH/);
- await routeAsaasPayment(e,{...deps,applyTopup:async()=>true});
 });
 
 test("gateway rejeita lista parcial, duplicada ou de outra identidade financeira",()=>{

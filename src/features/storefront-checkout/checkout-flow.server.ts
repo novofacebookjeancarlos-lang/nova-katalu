@@ -1,4 +1,5 @@
 import { observeOperation } from "../control/operation-outcomes.server";
+import {checkCommercialOperation} from "../commerce/operational-authority.server.ts";
 import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
 import { adminDb } from "../../lib/asaas.server";
 import { sameCanonicalBasket, checkoutRequestSchema } from "./contracts";
@@ -76,6 +77,8 @@ export async function handleStorefrontCheckout(request:Request):Promise<Response
       await requirePublicRateLimit(db,request,input.slug,"checkout");
       stage="basket";
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
+      const denied=await checkCommercialOperation(db,basket.storeId,"storefront.checkout");
+      if(denied)return denied;
       if(input.card&&(!await cardMerchant(db,basket.storeId)||input.card.installments>(basket.maxInstallments??1)))return reply(400,"Cartão ou parcelamento indisponível.");
       stage="quote";
       const {data:quote,error:quoteError}=await db.from("storefront_shipping_quotes")

@@ -1,59 +1,86 @@
 import {useCallback,useEffect,useState} from "react";
-import {Link} from "@tanstack/react-router";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {ArrowRight,Check,RefreshCw,Search,ShieldCheck,PackagePlus} from "lucide-react";
-import {PageHeading,LoadingState,EmptyState} from "../../ui/vitrina/dashboard";
-import {UpgradeMark} from "./upgrade-mark";
-import {upgrades,upgradeState,type UpgradeOverview,type UpgradeSummary,type UpgradeInfo} from "./upgrade-catalog";
-import type {UpgradeKind} from "./upgrade-policy";
-import {formatBillingMoney} from "./plan-account";
-import {UpgradeDetail} from "./upgrade-screen";
-import "./upgrade-marketplace.css";
-export type UpgradeRequest=(url:string,init?:RequestInit)=>Promise<Response>;
-export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:UpgradeKind}){
- const [data,setData]=useState<UpgradeOverview|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(false);
- const [filter,setFilter]=useState<"all"|"active">("all"),[query,setQuery]=useState("");
- const authorized=useCallback<UpgradeRequest>(async(url,init)=>{
-  const {data}=await db.auth.getSession();if(!data.session)throw Error("Sessão expirada.");
-  const headers=new Headers(init?.headers);headers.set("Authorization","Bearer "+data.session.access_token);
-  return fetch(url,{...init,headers});
- },[db]);
- const reload=useCallback(async()=>{
-  setLoading(true);setError(false);
-  try{
-   const res=await authorized("/api/billing/account?upgrades=1");if(!res.ok)throw Error();
-   const payload=await res.json() as UpgradeOverview;
-   if(!Array.isArray(payload.upgrades)||upgrades.some(info=>!payload.upgrades.find(row=>row.kind===info.kind)))throw Error();
-   setData(payload);return true;
-  }catch{setError(true);return false;}finally{setLoading(false);}
- },[authorized]);
+import {RefreshCw,ArrowUpRight,PackagePlus} from "lucide-react";
+import {ActionButton,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/primitives";
+import {catalog,commercialError,state as commercialState,quote as requestQuote,accept,merchantFinance} from "../commercial-ui/client";
+import {OperationPayment} from "../commercial-ui/operation-payment";
+import {money,shortDate,type CommercialOffer,type CommercialState,type CommercialQuote,type MerchantFinance,isScheduledOperation} from "../commercial-ui/contracts";
+import "../commercial-ui/commercial-ui.css";
+/** Turbine always reads Adão's published catalog and signed access. No old addon invoices. */
+export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
+ const [offers,setOffers]=useState<CommercialOffer[]>([]),[rights,setRights]=useState<CommercialState|null>(null);
+ const [busy,setBusy]=useState(false),[quote,setQuote]=useState<CommercialQuote|null>(null),[schedule,setSchedule]=useState(false),[selection,setSelection]=useState<CommercialOffer|null>(null),[quantity,setQuantity]=useState(1),[acceptedId,setAcceptedId]=useState<string|null>(null),[operationId,setOperationId]=useState("");
+ const [finance,setFinance]=useState<MerchantFinance|null>(null);
+ const [changes,setChanges]=useState<Record<string,{offer:CommercialOffer;quantity:number}>>({});
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[query,setQuery]=useState("");
+ const reload=useCallback(async()=>{setLoading(true);setError("");try{
+  const [items,access]=await Promise.all([catalog(db),commercialState(db)]);
+  setOffers(items);setRights(access);
+  setFinance(null);
+  if(access.subscriptionId){const snapshot=await merchantFinance(db);if(snapshot.subscriptionId!==access.subscriptionId)throw Error('COMMERCIAL_FINANCE_SCOPE');setFinance(snapshot);}
+ }catch(e){setError(commercialError(e));}finally{setLoading(false);}},[db]);
  useEffect(()=>{void reload();},[reload]);
- const chosen=selected?upgrades.find(x=>x.kind===selected):undefined;
- const activeCount=data?.upgrades.filter(x=>x.allowed||x.status!==null).length??0;
- const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
- const shown=upgrades.filter(info=>(filter==="all"||data?.upgrades.some(x=>x.kind===info.kind&&(x.allowed||x.status!==null)))&&normalize(info.title+" "+info.category+" "+info.publisher).includes(normalize(query.trim())));
- return <div className="upgrade-market">
-  {chosen?<><Link className="upgrade-back" to="/painel" search={{secao:"upgrades"}}>← Voltar para todos os upgrades</Link>
-   {data&&<UpgradeDetail key={chosen.kind} db={db} info={chosen} summary={data.upgrades.find(row=>row.kind===chosen.kind)!} sandbox={data.sandbox} stale={error||loading} authorized={authorized} reload={reload}/>}</>:<>
-   <PageHeading title="Upgrades" description="Escolha os recursos que fazem sentido para sua loja." actions={<button type="button" className="upgrade-secondary" onClick={()=>void reload()} disabled={loading}><RefreshCw size={16} aria-hidden="true"/> Atualizar</button>}/>
-   <section className="upgrade-intro" aria-label="Central de upgrades"><div><span className="upgrade-intro-label">Sua loja, do seu jeito</span><h2>Mais possibilidades para o seu negócio</h2><p>Adicione ferramentas de vendas, produtividade e gestão quando precisar, sem mudar seu plano principal.</p></div><span className="upgrade-intro-art"><PackagePlus size={56} strokeWidth={1.5} aria-hidden="true"/></span></section>
-   <div className="upgrade-toolbar"><div className="upgrade-tabs" role="group" aria-label="Filtrar upgrades"><button type="button" aria-pressed={filter==="all"} onClick={()=>setFilter("all")}>Todos <span>{upgrades.length}</span></button><button type="button" aria-pressed={filter==="active"} onClick={()=>setFilter("active")}>Meus upgrades <span>{activeCount}</span></button></div><label className="upgrade-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label="Buscar upgrade" placeholder="Buscar upgrade" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
-   {data&&<div className="upgrade-grid" aria-label="Catálogo de upgrades">{shown.map(info=><UpgradeCard key={info.kind} info={info} summary={data.upgrades.find(row=>row.kind===info.kind)!}/>)}</div>}
-   {data&&!shown.length&&<div className="upgrade-surface"><EmptyState title={filter==="active"?"Nenhum upgrade contratado ou liberado":"Nenhum upgrade encontrado"} description="Explore os serviços disponíveis na central." action={<button type="button" className="upgrade-secondary" onClick={()=>{setFilter("all");setQuery("");}}>Ver todos</button>}/></div>}
-   <footer className="upgrade-footer"><ShieldCheck size={21} aria-hidden="true"/><div><strong>Você escolhe o que adicionar</strong><p>Assinaturas independentes do plano principal. Nenhum valor é cobrado sem sua confirmação.</p></div></footer>
+ const shown=offers.filter(o=>o.kind!=="base").filter(o=>(o.name+" "+o.code).toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
+ async function makeQuote(){
+  if(!rights||!selection||busy||!rights.projectedItems?.length)return;
+  setBusy(true);setError("");setQuote(null);
+  try{
+   const basket=new Map<string,{offerId:string;quantity:number}>();
+   for(const item of rights.projectedItems){
+    if(item.code===selection.code||changes[item.code])continue;
+    const published=offers.find(o=>o.code===item.code&&o.offerId&&o.state==="available"&&o.version===item.priceVersion);
+    if(!published?.offerId)throw Error("COMMERCIAL_EXISTING_PRICE_UNAVAILABLE");
+    basket.set(item.code,{offerId:published.offerId,quantity:(basket.get(item.code)?.quantity??0)+item.quantity});
+   }
+   for(const [code,c] of Object.entries(changes))if(code!==selection.code&&c.quantity>0&&c.offer.offerId)basket.set(code,{offerId:c.offer.offerId,quantity:c.quantity});
+   if(quantity>0&&selection.offerId)basket.set(selection.code,{offerId:selection.offerId,quantity});
+   const result=await requestQuote(db,[...basket.values()],schedule?"next_renewal":"immediate");
+   setQuote(result);setOperationId(crypto.randomUUID());
+  }catch(e){setError(commercialError(e));}finally{setBusy(false);}
+ }
+ async function confirm(){
+  if(!quote||busy||!operationId)return;setBusy(true);setError("");
+  try{await accept(db,quote,operationId);setAcceptedId(quote.terms.chargeCents>0?operationId:null);setQuote(null);setSelection(null);setChanges({});await reload();}
+  catch(e){setError(commercialError(e));}finally{setBusy(false);}
+ }
+ return <section className="commercial-account" aria-label="Turbine seu plano">
+  <header className="commercial-account-head"><h1>Turbine seu plano</h1><p>Mais capacidade e ferramentas, com uma única mensalidade consolidada. Nenhum valor é cobrado nesta página sem a confirmação do contrato.</p></header>
+  <div className="commercial-action-bar"><ActionButton variant="secondary" disabled={loading} onClick={()=>void reload()}><RefreshCw size={15}/> Atualizar</ActionButton><a className="vt-button" data-variant="secondary" href="/checkout">Ver meu plano <ArrowUpRight size={15}/></a></div>
+  {loading&&<p className="vt-loading-block" role="status">Consultando recursos contratados…</p>}
+  {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
+  {!loading&&rights&&<>
+   <div className="commercial-summary" aria-label="Resumo da assinatura">
+    <div><span>Plano vigente</span><strong>{rights.mode==="catalog"?"Catálogo":rights.mode==="storefront"?"Loja virtual":"Não contratado"}</strong></div>
+    <div><span>Mensalidade consolidada</span><strong>{typeof rights.monthlyTotalCents==="number"?money(rights.monthlyTotalCents):"A confirmar"}</strong></div>
+    <div><span>Próximo vencimento</span><strong>{shortDate(rights.nextDueOn)}</strong></div>
+   </div>
+   <Panel title="Recursos e consumo" description="Os direitos são definidos pelo núcleo comercial, não pelas configurações desta tela.">
+    <div className="commercial-summary"><div><span>Produtos</span><strong>{rights.productsUsed??"—"} / {rights.limits?.products??"—"}</strong></div>
+     <div><span>Fotos por produto</span><strong>{rights.limits?.photos_per_product??"—"}</strong></div>
+     <div><span>Serviços ativos</span><strong>{rights.services?.length??0}</strong></div></div>
+    <div className="commercial-action-bar"><StatusBadge tone={rights.allowed?"success":"warning"}>{rights.allowed?"Contrato vigente":"Sem acesso comercial"}</StatusBadge></div>
+   </Panel>
+   <Panel title="Adicionais disponíveis" description="Os preços e a disponibilidade são publicados no Control. Um adicional sem preço não pode ser contratado.">
+    <label className="vt-field">Buscar recurso<input type="search" placeholder="Produtos, fotos, domínio, Google Shopping, Bling…" value={query} onChange={event=>setQuery(event.target.value)}/></label>
+    <div className="commercial-turbine-grid">{shown.map(item=><article key={item.code} className="commercial-turbine-item">
+      <header><h3>{item.name}</h3><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Oferta publicada":"Aguardando Control"}</StatusBadge></header>
+      <p>{item.kind==="expansion"?"Amplie os recursos contratados.":item.kind==="consumption"?"Serviço por consumo.":"Integração ou serviço para sua loja."}</p>
+      <strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" por unidade / mês":"Preço não configurado"}</strong>
+      {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="secondary" disabled={busy||!!quote||!finance||!!finance.cancellation||rights.source!=="paid"||item.state!=="available"||!item.offerId||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection)setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade</ActionButton>}
+     </article>)}</div>
+     {!shown.length&&<p role="status">Nenhum recurso corresponde à sua busca.</p>}
+   </Panel>
+   {rights.source==="trial"&&<InlineStatus tone="info">A cortesia do plano-base permanece vigente. A contratação de adicionais durante a cortesia depende das condições comerciais.</InlineStatus>}
+   {selection&&<Panel title={"Alterar "+selection.name} description="Quantidade total desejada. Zero remove o adicional na próxima renovação. Selecione outros adicionais para combinar uma única cotação.">
+     <div className="form-grid"><label>Quantidade<input type="number" min={0} max={selection.maxQuantity} value={quantity} disabled={!!quote} onChange={e=>setQuantity(Number(e.target.value))}/></label><label><input type="checkbox" checked={schedule} disabled={!!quote} onChange={e=>setSchedule(e.target.checked)}/> Agendar para a próxima renovação</label></div>
+     {Object.values(changes).filter(c=>c.offer.code!==selection.code).map(c=><p key={c.offer.code}>{c.offer.name}: {c.quantity} un.</p>)}
+     {!quote&&<ActionButton busy={busy} disabled={!Number.isSafeInteger(quantity)||quantity<0||quantity>selection.maxQuantity} onClick={()=>void makeQuote()}>Conferir cotação</ActionButton>}
+     {quote&&<><ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}>{row.code} · {row.quantity} <strong>{money(row.lineCents)}</strong></li>)}</ul><div className="commercial-summary"><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div><div><span>Nova mensalidade</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Ativação</span><strong>{shortDate(quote.terms.activationOn)}</strong></div></div><ActionButton busy={busy} onClick={()=>void confirm()}>Confirmar alteração</ActionButton></>}
+     <ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelection(null);setChanges({});}}>Voltar</ActionButton>
+   </Panel>}
+   {(finance?.operations??[]).filter(op=>op.kind!=="initial"&&!isScheduledOperation(op)).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={false} onRefresh={()=>void reload()}/>)}
+   {acceptedId&&(!finance||finance.operations.some(x=>x.operationId===acceptedId))&&!finance?.operations.some(x=>x.operationId===acceptedId)&&<OperationPayment db={db} operationId={acceptedId} initial={false} onRefresh={()=>void reload()}/>}
+   {(finance?.operations??[]).filter(isScheduledOperation).map(op=><InlineStatus key={op.operationId} tone="info">Alteração agendada: {shortDate(op.scheduledFor)}. Direitos sujeitos à confirmação financeira.</InlineStatus>)}
   </>}
-  {!data&&loading&&<LoadingState label="Carregando catálogo de upgrades"/>}
-  {error&&<div className="upgrade-error" role="alert"><p>Não foi possível consultar os upgrades. Nenhuma alteração foi realizada.</p><button type="button" className="upgrade-secondary" onClick={()=>void reload()}>Tentar novamente</button></div>}
- </div>;
-}
-function UpgradeCard({info,summary}:{info:UpgradeInfo;summary:UpgradeSummary}){
- const status=upgradeState(summary);
- const action=summary.allowed||summary.canInvoice||summary.canCancel?"Gerenciar":summary.canContract?"Ativar upgrade":"Ver detalhes";
- return <article className="upgrade-card" data-kind={info.kind}>
-  <div className="upgrade-card-top"><UpgradeMark kind={info.kind}/><span className="kd-status" data-tone={status.tone}>{status.label}</span></div>
-  <div className="upgrade-card-title"><span>{info.category} · {info.publisher}</span><h2>{info.title}</h2><p>{info.description}</p></div>
-  <ul className="upgrade-features">{info.features.map(feature=><li key={feature}><Check size={16} aria-hidden="true"/>{feature}</li>)}</ul>
-  <div className="upgrade-card-bottom"><div className="upgrade-price">{summary.monthlyCents!==null?<><strong>{formatBillingMoney(summary.monthlyCents)}</strong><small>/ mês</small></>:<strong className="upgrade-price-unset">Preço a definir</strong>}</div>
-   <Link className={summary.canContract||summary.allowed?"upgrade-primary":"upgrade-secondary"} to="/painel" search={{secao:"upgrades",upgrade:info.kind}} aria-label={action+": "+info.title}>{action}<ArrowRight size={16} aria-hidden="true"/></Link></div>
- </article>;
+ </section>;
 }

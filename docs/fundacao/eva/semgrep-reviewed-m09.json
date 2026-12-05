@@ -2768,5 +2768,85 @@
     "reviewer": "Codex — revisão independente do follow-up",
     "reason": "Marcador de upgrades retorna apenas o estado fixo. Mantém as quatro tabelas de domínio e a trava de venda pública de adicionais; exige dois índices únicos ativos em subscriptions e a ausência do índice legado.",
     "evidence": "Revisão independente do marcador e do consumidor release. CREATE OR REPLACE preserva owner e ACL de execute; o fingerprint verifica as definições e predicados exatos dos índices."
+  },
+  {
+    "path": "scripts/reconstrucao/cutover-manifest.mjs",
+    "blob": "eec1dc67bdd0dd356ae82586d93e673cc323664f",
+    "line": 13,
+    "rule": "eva.sensitive-logging",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Logs somente identificadores públicos de projeto, worker, domínio, SHA, tree, versões, blobs e caminhos de migração, nunca DSN ou token.",
+    "evidence": "Script exige SHA/tree homologados; nenhuma conexão externa ou segredo entra no objeto JSON."
+  },
+  {
+    "path": "scripts/reconstrucao/verify-official-schema.mjs",
+    "blob": "efbc4161c5610b9e74f3d0791127e92e44a82a88",
+    "line": 31,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "spawnSync executa psql fixo com argv fixo, não shell; SQL usa nomes validados por allowlist e regex.",
+    "evidence": "DSN via schemaConnectionEnv; transação read-only e TLS; saída não inclui stderr/DSN."
+  },
+  {
+    "path": "scripts/reconstrucao/verify-official-schema.mjs",
+    "blob": "efbc4161c5610b9e74f3d0791127e92e44a82a88",
+    "line": 46,
+    "rule": "eva.sensitive-logging",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Log final contém exclusivamente mode, SHA, tree, projeto e contagens.",
+    "evidence": "Nenhum DSN/CA/output SQL é incluído no objeto de log."
+  },
+  {
+    "path": "scripts/reconstrucao/verify-protected-transition.mjs",
+    "blob": "c1eac77838fa48715eeb3c3853601f6a0d2a45b3",
+    "line": 12,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Comparação exata de texto e gravação em arquivo de prova local; não executa SQL ou shell.",
+    "evidence": "Chamador pg-replay fornece caminho RUNNER_TEMP, compara byte a byte o dump esperado; execução isolada."
+  },
+  {
+    "path": "src/features/commerce/media-temp-keys.ts",
+    "blob": "8d9ec6f1c3d59168cddf6bafcd82a1781cee4b07",
+    "line": 10,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec sobre chave R2, não execução de arquivo.",
+    "evidence": "Regex ancorada exige UUIDs e extensão enumerada; retorno reconstrói a chave canônica."
+  },
+  {
+    "path": "src/features/control/offer-input.ts",
+    "blob": "d74c3d27103b1b66de08a32db92ca3f5324387e7",
+    "line": 3,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec de entrada BRL, não shell.",
+    "evidence": "Regex numérica ancorada e limite inteiro de centavos; servidor mantém autoridade."
+  },
+  {
+    "path": "src/features/erp-export/bling-api.server.ts",
+    "blob": "3b91bc0d6aef4eefafa235e0ad30efa2bc0f7c5d",
+    "line": 71,
+    "rule": "eva.sensitive-logging",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "console.warn contém somente mensagem literal sem variável ou objeto Error.",
+    "evidence": "Falha de unseal interrompe fluxo com BLING_TOKEN_STORAGE; credenciais não são impressas."
+  },
+  {
+    "path": "src/features/google-feed/feed-storage.server.ts",
+    "blob": "ec46c5564719abb93ef1c46699a1e0d9a4225c63",
+    "line": 111,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "RegExp.exec em pathname de feed, não shell.",
+    "evidence": "Token hexadecimal de 64 caracteres, extensão xml/tsv, hostname e método verificados antes de ler R2."
   }
 ]

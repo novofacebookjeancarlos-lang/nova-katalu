@@ -1,8 +1,0 @@
-/* Account and subscription page structure; shared navigation belongs to AdminShell. */
-.ka-settings{max-width:1180px;margin:auto;padding:clamp(16px,3vw,40px)}
-.ka-settings-body{display:grid;gap:16px;min-width:0}
-.ka-settings-body .card{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);padding:clamp(16px,3vw,30px);margin:0}
-.ka-settings-body label{font-size:13px;font-weight:600;color:var(--vt-muted)}
-.ka-settings-body input:not([type=checkbox],[type=radio],[type=color]){min-height:44px;width:100%;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm);padding:10px 12px;background:var(--vt-surface);color:var(--vt-ink)}
-.ka-settings-body .settings-panel{margin:0}
-.ka-settings-body .settings-panel :is(a.settings-primary,a.settings-outline){font-size:14px}

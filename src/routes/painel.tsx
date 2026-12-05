@@ -7,8 +7,7 @@ import { oauthFailure,type OAuthFailure } from "../features/commerce/oauth-feedb
 import {readBlingReturn,type BlingReturn} from "../features/erp-export/bling-return";
 import { useSession } from "../lib/session";
 import "../components/merchant/workspace.css";
-import "../styles/remote-workspace.css";
-import "../styles/remote-merchant-components.css";
+
 
 export const Route = createFileRoute("/painel")({
   component: Panel,

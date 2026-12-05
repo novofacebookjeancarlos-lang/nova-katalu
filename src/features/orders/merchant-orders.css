@@ -1,4 +1,3 @@
-@import "../../ui/vitrina/tokens.css";
 
 .orders-workspace,.order-drawer { color:var(--vt-ink);font-family:var(--vt-font); }
 .orders-workspace { display:grid;gap:20px;min-width:0; }

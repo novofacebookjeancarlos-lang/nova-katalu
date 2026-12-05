@@ -1,5 +1,8 @@
 import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { countDistinctPhotos } from "../../features/platform-subscription/merchant-limits";
+import {permittedPhotoEdit} from "../../features/commerce/photo-capacity.ts";
+import {readOperationalDecision} from "../../features/commerce/operational-authority";
+import {commercialMessages} from "../../features/commerce/operation-contract";
 import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
 import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
@@ -7,7 +10,7 @@ import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import "./catalog-operations.css";
 import { money } from "../../lib/brand";
-import { useState, useLayoutEffect, useRef, type FormEvent } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, type FormEvent } from "react";
 import { ArrowLeft, Camera, ClipboardList, Eye, Layers, Tag, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MediaField } from "../media-field";
@@ -27,9 +30,7 @@ type Section = (typeof sections)[number][0];
 type ProductDraftViolation = {section: Section; message: string};
 
 /** Pure validation; navigation and focus stay in the editor, and no RPC is issued on failure. */
-function productDraftViolation(form: FormData, photoCount: number, photoLimit: number, needsOptions: boolean, optionCount: number): ProductDraftViolation | null {
-  if (photoCount > photoLimit)
-    return {section:"photos",message:`Seu plano permite ${photoLimit} fotos por produto, incluindo variações. Remova fotos ou aumente o limite.`};
+function productDraftViolation(form: FormData, needsOptions: boolean, optionCount: number): ProductDraftViolation | null {
   if (needsOptions && optionCount === 0)
     return {section:"stock",message:"Gere ao menos uma variação ou desative as opções na seção Informações."};
   if (form.get("promotion") !== "" && Number(form.get("promotion")) >= Number(form.get("price")))
@@ -50,7 +51,19 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const { draft, change, clear, changed } = useProductDraft(shop, product, !!copying, simpleVariant);
   const { id, defaultVariantId, section, withOptions, name, price, promotion, category, photos, options } = draft;
   const photoCount=countDistinctPhotos(photos,withOptions?options:[]);
-  const remainingPhotos=Math.max(0,photoLimit-photoCount);
+  const originalPhotoCount=editingExisting&&product?countDistinctPhotos(product.photos,product.variants):0;
+  const [currentPhotoLimit,setCurrentPhotoLimit]=useState(photoLimit);
+  const remainingPhotos=Math.max(0,currentPhotoLimit-photoCount);
+  // Current capabilities are never cached across a new operation; this is only
+  // the UI preview. The canonical writer rechecks rights and quotas in SQL.
+  useEffect(()=>{
+    let active=true;
+    const refresh=()=>{void readOperationalDecision(db,shop,"catalog.product.write").then(right=>{
+      if(active&&right.allowed&&right.limits)setCurrentPhotoLimit(right.limits.maxPhotosPerProduct);
+    });};
+    refresh();window.addEventListener("focus",refresh);
+    return ()=>{active=false;window.removeEventListener("focus",refresh);};
+  },[db,shop]);
   const nextSection = productSections[productSections.indexOf(section) + 1];
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -91,7 +104,9 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       return;
     }
     const form = new FormData(event.currentTarget);
-    const violation = productDraftViolation(form, photoCount, photoLimit, withOptions, options.length);
+    // Local checks are advisory; paid upgrades and races are decided by a fresh
+    // commercial authority read and the atomic database writer.
+    const violation = productDraftViolation(form, withOptions, options.length);
     if (violation) {
       navigateSection(violation.section);
       setError(violation.message);
@@ -100,6 +115,12 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     setBusy(true);
     setError("");
     try {
+      const right=await readOperationalDecision(db,shop,"catalog.product.write");
+      if(!right.allowed||!right.limits){setError(commercialMessages[right.code??"COMMERCIAL_NOT_READY"]);return;}
+      if(!permittedPhotoEdit(photoCount,originalPhotoCount,right.limits.maxPhotosPerProduct,editingExisting)){
+        setError("O novo limite não permite aumentar as fotos. Você pode manter ou reduzir as existentes.");return;
+      }
+      if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
       const result = await db.rpc("save_catalog_product_cost", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),
@@ -158,7 +179,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
         <legend>Fotos do produto</legend>
-        <p>A primeira foto é a capa. {photoCount} / {photoLimit} fotos utilizadas, incluindo variações.</p>
+        <p>A primeira foto é a capa. {photoCount} / {currentPhotoLimit} fotos utilizadas, incluindo variações.</p>
         <div className="vt-photos"><AnimatePresence initial={false}>{photos.map((url, index) => <motion.div layout={!reduce&&photos.length<=30} initial={reduce?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0}} className="vt-photo" key={url}>
           <PreviewImage src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
           {index === 0 && <span className="vt-photo-cover">✓ Capa</span>}
@@ -194,7 +215,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         {editingExisting && <p className="variant-stock-guidance" role="note">A edição de nome, preço, descrição e fotos não altera o estoque. Movimente os saldos na página Estoque para registrar o histórico.</p>}
         <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
           <legend>Combinações</legend>
-          <VariantEditor basePhotos={photos} photoLimit={photoLimit} cover={photos[0]} db={db} shop={shop} options={options} stockEditable={!editingExisting} onChange={value => change("options", value)} onUploadChange={updateUploads} />
+          <VariantEditor basePhotos={photos} photoLimit={currentPhotoLimit} cover={photos[0]} db={db} shop={shop} options={options} stockEditable={!editingExisting} onChange={value => change("options", value)} onUploadChange={updateUploads} />
         </fieldset>
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>

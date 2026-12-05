@@ -1,9 +1,8 @@
-import { Activity, CreditCard, Store, ShieldCheck, ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search, ArrowUpRight, Clock3, ShieldOff, CheckCircle2 } from "lucide-react";
+import { Store, ShieldCheck, ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search, ArrowUpRight, Clock3, ShieldOff, History as HistoryIcon } from "lucide-react";
 import { Metric, EmptyState, AnimatedNumber } from "../../ui/vitrina/dashboard";
 import { useMemo,useState, type ReactNode } from "react";
 import {motion,useReducedMotion} from "motion/react";
-import { money } from "../../lib/brand";
-import type { Charge, ControlData } from "./repository";
+import type { ControlData } from "./repository";
 
 type RegistryRow={id:string;cells:ReactNode[];sortValues?: (string|number)[]};
 export function Registry({rows,columns,empty,pageSize=15,pagination}:{rows:RegistryRow[];columns:string[];empty:string;pageSize?:number;pagination?:{page:number;total:number;onPageChange:(page:number)=>void}}){
@@ -31,21 +30,20 @@ export function Registry({rows,columns,empty,pageSize=15,pagination}:{rows:Regis
   </div>;
 }
 
-export function Overview({ stores, metrics, events }: ControlData) {
+export function Overview({ stores, events }: ControlData) {
   const reduce=useReducedMotion();
-  const active=stores.filter(store=>!store.suspended_at&&store.subscription==="active").length;
-  const suspended=stores.filter(store=>!!store.suspended_at).length;
-  const other=stores.length-active-suspended;
-  const distribution=[{label:"Assinatura ativa",value:active,tone:"active"},{label:"Suspensas pelo Control",value:suspended,tone:"suspended"},{label:"Demais situações",value:other,tone:"other"}];
+  const active=stores.filter(store=>!store.suspended_at).length;
+  const suspended=stores.length-active;
+  const distribution=[{label:"Sem suspensão administrativa",value:active,tone:"active"},{label:"Suspensas pelo Control",value:suspended,tone:"suspended"}];
   return <div className="ctrl-overview">
     <div className="ctrl-overview-main">
-      <section className="ctrl-revenue" aria-labelledby="control-revenue-heading"><div className="ctrl-revenue-top"><span className="ctrl-revenue-icon"><CreditCard size={22}/></span><span>Últimos 30 dias</span></div><h2 id="control-revenue-heading">Receita reconhecida</h2><strong><AnimatedNumber value={metrics.paid_revenue_30d_cents} currency/></strong><p>{metrics.paid_charges_30d} cobranças pagas no período</p><a href="/control?secao=cobrancas">Ver financeiro <ArrowUpRight size={16}/></a></section>
+      <section className="ctrl-overview-highlight" aria-labelledby="control-highlight-heading"><div className="ctrl-overview-highlight-top"><span className="ctrl-overview-highlight-icon"><Store size={22}/></span><span>Gestão da plataforma</span></div><h2 id="control-highlight-heading">Lojas sem suspensão administrativa</h2><strong><AnimatedNumber value={active}/></strong><p>O acesso comercial é confirmado individualmente pelo contrato canônico de cada loja.</p><a href="/control?secao=lojas">Acompanhar lojas <ArrowUpRight size={16}/></a></section>
       <section className="ctrl-distribution kd-panel" aria-labelledby="control-distribution-heading"><header className="kd-panel-head"><div><h2 id="control-distribution-heading">Situação das lojas</h2><p>Distribuição dos registros carregados</p></div><a href="/control?secao=lojas">Ver lojas <ArrowUpRight size={15}/></a></header><div className="ctrl-distribution-body"><div className="ctrl-distribution-total"><strong><AnimatedNumber value={stores.length}/></strong><small>lojas na consulta</small></div><div className="ctrl-distribution-bar" aria-hidden="true">{distribution.filter(d=>d.value>0).map(d=><motion.span key={d.tone} data-tone={d.tone} initial={reduce?false:{scaleX:0}} animate={{scaleX:1}} transition={{duration:reduce?0:.65}} style={{width:d.value/Math.max(1,stores.length)*100+"%"}}/>)}</div><dl className="ctrl-distribution-legend">{distribution.map(d=><div key={d.tone}><dt><i data-tone={d.tone}/>{d.label}</dt><dd>{d.value}</dd></div>)}</dl></div></section>
     </div>
     <div className="kd-metrics" data-columns="3">
-      <Metric label="Lojas cadastradas" value={metrics.stores_total} icon={<Store size={18}/>} detail="Total da plataforma" action={<a href="/control?secao=lojas">Ver lojas</a>}/>
-      <Metric label="Assinaturas ativas" value={metrics.subscriptions_active} icon={<ShieldCheck size={18}/>} detail="Confirmadas pelo sistema" action={<a href="/control?secao=lojas">Ver assinaturas</a>}/>
-      <Metric label="Cobranças pagas" value={metrics.paid_charges_30d} icon={<CheckCircle2 size={18}/>} detail="Nos últimos 30 dias" action={<a href="/control?secao=cobrancas">Ver cobranças</a>}/>
+      <Metric label="Lojas cadastradas" value={stores.length} icon={<Store size={18}/>} detail="Registros consultados" action={<a href="/control?secao=lojas">Ver lojas</a>}/>
+      <Metric label="Suspensões administrativas" value={suspended} icon={<ShieldOff size={18}/>} detail="Bloqueios pelo Control" action={<a href="/control?secao=lojas">Ver lojas</a>}/>
+      <Metric label="Eventos administrativos" value={events.length} icon={<HistoryIcon size={18}/>} detail="Registros recentes" action={<a href="/control?secao=auditoria">Ver auditoria</a>}/>
     </div>
     <section className="ctrl-recent kd-panel" aria-labelledby="ctrl-recent-title"><header className="kd-panel-head"><div><h2 id="ctrl-recent-title">Atividade administrativa</h2><p>Últimas alterações registradas no histórico</p></div><a href="/control?secao=auditoria">Ver histórico <ArrowUpRight size={15}/></a></header>
       {events.length?<ul>{events.slice(0,5).map(event=><li key={event.id}><span className="ctrl-event-icon" data-tone={event.action==="suspended"?"danger":"success"}>{event.action==="suspended"?<ShieldOff size={18}/>:<ShieldCheck size={18}/>}</span><div><strong>{eventLabels[event.action]??event.action} · {stores.find(store=>store.id===event.store_id)?.slug??event.store_id}</strong><small>{event.reason}</small></div><time dateTime={event.occurred_at}><Clock3 size={13}/>{timestamp.format(new Date(event.occurred_at))}</time></li>)}</ul>:<EmptyState title="Nenhuma alteração registrada." description="Ações administrativas aparecerão neste histórico."/>}
@@ -54,18 +52,8 @@ export function Overview({ stores, metrics, events }: ControlData) {
 }
 
 const timestamp = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
-const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "UTC" });
-const chargeLabels: Record<string, string> = { paid: "Paga", pending: "Pendente", overdue: "Vencida", late: "Vencida", refunded: "Estornada", reversed: "Estornada", canceled: "Cancelada" };
 const eventLabels: Record<string, string> = { suspended: "Suspensão", reactivated: "Reativação" };
 const storeNames = (stores: ControlData["stores"]) => new Map(stores.map(store => [store.id, store.slug]));
-
-export function Charges({ stores, charges }: { stores: ControlData["stores"]; charges: Charge[] }) {
-  const names = storeNames(stores);
-  return <Registry columns={["Vencimento", "Loja", "Situação", "Valor"]} empty="Nenhuma cobrança registrada."
-    rows={charges.map(charge => ({ id: charge.provider_payment_id,
-      cells: [date.format(new Date(charge.due_on)), names.get(charge.store_id) ?? charge.store_id,
-        chargeLabels[charge.status] ?? charge.status, money(charge.amount_cents)] }))} />;
-}
 
 export function History({ stores, events }: Pick<ControlData, "stores" | "events">) {
   const names = storeNames(stores);

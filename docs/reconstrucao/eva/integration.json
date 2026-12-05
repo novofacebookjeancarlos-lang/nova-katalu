@@ -1,0 +1,1349 @@
+{
+  "version": 1,
+  "base": "de948c1e544663159453e8d522ef903213d4d36c",
+  "stage": "assembling",
+  "owners": {
+    "adao": {
+      "branch": "reconstrucao/adao-comercial",
+      "domains": [
+        "ofertas",
+        "cotações",
+        "contratos e itens",
+        "direitos",
+        "limites"
+      ],
+      "paths": [
+        "src/features/commercial-core/",
+        "docs/reconstrucao/adao/"
+      ]
+    },
+    "roberto": {
+      "branch": "reconstrucao/roberto-financeiro",
+      "domains": [
+        "Asaas",
+        "inbox/fila",
+        "observações",
+        "faturas",
+        "conciliação",
+        "recarga/estorno"
+      ],
+      "paths": [
+        "src/features/platform-subscription/",
+        "src/lib/asaas.server.ts",
+        "src/routes/api.billing.",
+        "docs/reconstrucao/roberto/"
+      ]
+    },
+    "felipe": {
+      "branch": "reconstrucao/felipe-operacoes",
+      "domains": [
+        "Mercado Pago",
+        "estoque",
+        "produtos",
+        "pedidos",
+        "operações e integrações lojista"
+      ],
+      "paths": [
+        "src/features/commerce/",
+        "src/features/storefront-checkout/",
+        "src/features/orders/",
+        "src/features/purchases/",
+        "src/features/shipping/",
+        "src/features/erp-export/",
+        "src/features/google-feed/",
+        "docs/reconstrucao/felipe/"
+      ]
+    },
+    "miguel": {
+      "branch": "reconstrucao/miguel-interface",
+      "domains": [
+        "design system",
+        "UX",
+        "onboarding",
+        "painel",
+        "Control visual",
+        "vitrines"
+      ],
+      "paths": [
+        "src/ui/vitrina/",
+        "src/features/onboarding/",
+        "src/features/store-setup/",
+        "src/features/landing/",
+        "docs/reconstrucao/miguel/"
+      ]
+    },
+    "eva": {
+      "branch": "reconstrucao/eva-integracao",
+      "domains": [
+        "fronteiras",
+        "segurança",
+        "schema integrado",
+        "CI",
+        "corte"
+      ],
+      "paths": [
+        "scripts/reconstrucao/",
+        "docs/reconstrucao/eva/",
+        ".github/workflows/",
+        "src/features/security-foundation/"
+      ]
+    }
+  },
+  "sharedPaths": {
+    "supabase/migrations/": "Eva integra; cada domínio entrega migração própria, ordem/versão reservada, nenhuma edição de arquivo já aplicado",
+    "src/routes/": "dono do domínio da API; rotas visuais Miguel; mudanças em routeTree.gen.ts somente Eva após integração",
+    "src/features/control/": "Eva autorização/auditoria; Adão API comercial; Roberto API financeira; Miguel UI",
+    "src/features/platform-subscription/": "Roberto servidor e provedor; Adão contratos de domínio; Miguel apresentação; concordância prévia em arquivo compartilhado",
+    "src/lib/": "Eva coordena; Roberto Asaas, Felipe adaptadores de operação, Eva Supabase/R2/Auth",
+    "package.json": "Eva integra; agente propõe dependência e justifica",
+    "package-lock.json": "Eva resolve uma vez sobre árvore integrada",
+    "src/styles.css": "Miguel design system, Eva integra",
+    ".github/workflows/": "Eva"
+  },
+  "deliveries": {
+    "adao": null,
+    "roberto": null,
+    "felipe": null,
+    "miguel": null
+  },
+  "transition": [
+    {
+      "file": "20261205130001_reconstruction_roberto_webhook_admission.sql",
+      "owner": "roberto",
+      "blob": "653d6bbc862088069d85791eaa9e9fb0a040c792",
+      "requires": [
+        "20261204200019_release_gate_asaas_production.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
+    },
+    {
+      "file": "20261205130002_reconstruction_adao_commercial_canonical_schema.sql",
+      "owner": "adao",
+      "blob": "f14416f7137a36f3174aa167c28f189d7b01da79",
+      "requires": [
+        "20261205130001_reconstruction_roberto_webhook_admission.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+      "owner": "adao",
+      "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+      "requires": [
+        "20261205130002_reconstruction_adao_commercial_canonical_schema.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130004_reconstruction_adao_commercial_authority.sql",
+      "owner": "adao",
+      "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+      "requires": [
+        "20261205130003_reconstruction_adao_commercial_quote_contract.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130005_reconstruction_adao_commercial_control.sql",
+      "owner": "adao",
+      "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+      "requires": [
+        "20261205130004_reconstruction_adao_commercial_authority.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130006_reconstruction_adao_retire_legacy_commercial.sql",
+      "owner": "adao",
+      "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
+      "requires": [
+        "20261205130005_reconstruction_adao_commercial_control.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130007_reconstruction_roberto_bundle_financial_terms.sql",
+      "owner": "roberto",
+      "blob": "3abf60ae8a3a048234b4aa7772c2371fb5c91c41",
+      "requires": [
+        "20261205130006_reconstruction_adao_retire_legacy_commercial.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
+    },
+    {
+      "file": "20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
+      "owner": "roberto",
+      "blob": "acb10fc7c606303886479e172a9e9e963361b6c7",
+      "requires": [
+        "20261205130007_reconstruction_roberto_bundle_financial_terms.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
+    },
+    {
+      "file": "20261205130009_reconstruction_roberto_bundle_group_activation.sql",
+      "owner": "roberto",
+      "blob": "c13408134d8555b3d8a071b5ed6aca6f5c3b447f",
+      "requires": [
+        "20261205130008_reconstruction_roberto_bundle_provider_intent.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
+    },
+    {
+      "file": "20261205130010_reconstruction_roberto_bundle_fenced_writer.sql",
+      "owner": "roberto",
+      "blob": "6166ef4609d0a420ef17ae2d3caf579ca48fa9b1",
+      "requires": [
+        "20261205130009_reconstruction_roberto_bundle_group_activation.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
+    },
+    {
+      "file": "20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+      "owner": "roberto",
+      "blob": "8647d223734faad9447d169cce55083415af4cfb",
+      "requires": [
+        "20261205130010_reconstruction_roberto_bundle_fenced_writer.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
+    },
+    {
+      "file": "20261205130012_reconstruction_roberto_bundle_control.sql",
+      "owner": "roberto",
+      "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
+      "requires": [
+        "20261205130011_reconstruction_roberto_bundle_recurrence.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
+    },
+    {
+      "file": "20261205130013_reconstruction_roberto_ai_finance.sql",
+      "owner": "roberto",
+      "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+      "requires": [
+        "20261205130012_reconstruction_roberto_bundle_control.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
+    },
+    {
+      "file": "20261205130014_reconstruction_felipe_operational_access_adao_adapter.sql",
+      "owner": "felipe",
+      "blob": "a02778b8babe2e5e35647782a33a8bc6064ecf94",
+      "requires": [
+        "20261205130013_reconstruction_roberto_ai_finance.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
+    },
+    {
+      "file": "20261205130015_reconstruction_felipe_operational_import.sql",
+      "owner": "felipe",
+      "blob": "b59c6b6f49c5455e295f78f49f4181ee94883f82",
+      "requires": [
+        "20261205130014_reconstruction_felipe_operational_access_adao_adapter.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-import.proposed.sql",
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
+    },
+    {
+      "file": "20261205130016_reconstruction_felipe_operational_stock_mutex.sql",
+      "owner": "felipe",
+      "blob": "552dabb327926bdd16daa9dbec57d765dab1592f",
+      "requires": [
+        "20261205130015_reconstruction_felipe_operational_import.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql",
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
+    },
+    {
+      "file": "20261205130017_reconstruction_felipe_operational_media_temporary.sql",
+      "owner": "felipe",
+      "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
+      "requires": [
+        "20261205130016_reconstruction_felipe_operational_stock_mutex.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-media-temporary.proposed.sql",
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
+    },
+    {
+      "file": "20261205130018_reconstruction_felipe_refund_no_automatic_restock.sql",
+      "owner": "felipe",
+      "blob": "90dfcd58ae153087a58ab02329127f92526fe397",
+      "requires": [
+        "20261205130017_reconstruction_felipe_operational_media_temporary.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
+    },
+    {
+      "file": "20261205130019_reconstruction_felipe_unshipped_inventory_confirmation.sql",
+      "owner": "felipe",
+      "blob": "7aca8e5bf03b0cbe2cb0f158cb903382f40df488",
+      "requires": [
+        "20261205130018_reconstruction_felipe_refund_no_automatic_restock.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql",
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
+    },
+    {
+      "file": "20261205130020_reconstruction_felipe_operational_category_single_writer.sql",
+      "owner": "felipe",
+      "blob": "4359dbffd0251d46f591bb8b2315be720a8aecb2",
+      "requires": [
+        "20261205130019_reconstruction_felipe_unshipped_inventory_confirmation.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql",
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
+    },
+    {
+      "file": "20261205130021_reconstruction_felipe_operational_product_authority.sql",
+      "owner": "felipe",
+      "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753",
+      "requires": [
+        "20261205130020_reconstruction_felipe_operational_category_single_writer.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-product-authority.proposed.sql",
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
+    },
+    {
+      "file": "20261205130022_reconstruction_eva_ai_consumption_authority.sql",
+      "owner": "eva",
+      "blob": "83bdf4c4225cc1f9d57633d1e39f3c9f2cf0886c",
+      "requires": [
+        "20261205130021_reconstruction_felipe_operational_product_authority.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/eva/ai-consumption-authority.pg17.sql"
+    },
+    {
+      "file": "20261205130023_reconstruction_eva_control_live_mfa.sql",
+      "owner": "eva",
+      "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+      "requires": [
+        "20261205130022_reconstruction_eva_ai_consumption_authority.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/eva/control-live-mfa.pg17.sql"
+    },
+    {
+      "file": "20261205130024_reconstruction_eva_recurrence_evidence_admission.sql",
+      "owner": "eva",
+      "blob": "bc5c6a7354079a44475ec144c1d00df39990a922",
+      "sourcePath": "docs/reconstrucao/eva/recurrence-evidence-admission.pg17.sql",
+      "requires": [
+        "20261205130023_reconstruction_eva_control_live_mfa.sql"
+      ]
+    }
+  ],
+  "requiredScenarios": [
+    "signup_email_confirmation",
+    "quote_accept_pix",
+    "webhook_queue_activation",
+    "panel_product_quota",
+    "addon_consolidated_renewal",
+    "cancel_at_period_end",
+    "capacity_reduction",
+    "ai_topup",
+    "refund",
+    "integration_failure_isolation",
+    "mp_checkout",
+    "concurrent_stock",
+    "webhook_replay",
+    "unknown_payment",
+    "timeout_retry",
+    "missing_configuration",
+    "privilege_isolation",
+    "no_legacy_fallback",
+    "signup_user",
+    "plan_selection",
+    "minimal_store_provisioning",
+    "legitimate_trial",
+    "addon_prorated_purchase",
+    "products_independent_expansion",
+    "photos_independent_expansion",
+    "simultaneous_addons",
+    "identical_charge_values",
+    "out_of_order_payments",
+    "itemized_renewal",
+    "individual_refund",
+    "dispute_recovery",
+    "ai_reserve_and_settle",
+    "ai_insufficient_balance",
+    "isolated_charge_failure",
+    "concurrent_product_writes",
+    "zip_csv_import",
+    "concurrent_import",
+    "duplicate_import",
+    "whatsapp_order",
+    "cancel_and_confirm_return",
+    "temporary_media_cleanup",
+    "tenant_isolation"
+  ],
+  "scenarioTests": {
+    "minimal_store_provisioning": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "legitimate_trial": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "addon_prorated_purchase": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "products_independent_expansion": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "photos_independent_expansion": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "simultaneous_addons": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "tests/roberto-renewal-race.pg17.sh"
+      }
+    ],
+    "out_of_order_payments": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "itemized_renewal": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "addon_consolidated_renewal": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/recurrence-single-subscription.test.mjs"
+      }
+    ],
+    "individual_refund": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "ai_topup": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "ai_reserve_and_settle": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "ai_insufficient_balance": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "panel_product_quota": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "concurrent_import": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "duplicate_import": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "temporary_media_cleanup": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "signup_user": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-protected-signup.pg17.sql"
+      }
+    ],
+    "plan_selection": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "visual",
+        "path": "tests/ui-trial-lifecycle.cjs"
+      }
+    ],
+    "tenant_isolation": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "concurrent_stock": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "cancel_and_confirm_return": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "privilege_isolation": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-control-live-mfa.pg17.sql"
+      }
+    ],
+    "cancel_at_period_end": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/plan-cancellation-provider.test.mjs"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "capacity_reduction": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "tests/roberto-renewal-race.pg17.sh"
+      }
+    ],
+    "refund": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "concurrent_product_writes": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "signup_email_confirmation": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-protected-signup.pg17.sql"
+      }
+    ],
+    "quote_accept_pix": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/canonical-bundle-provider.test.mjs"
+      },
+      {
+        "runner": "visual",
+        "path": "tests/ui-trial-lifecycle.cjs"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "webhook_queue_activation": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "zip_csv_import": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/operations-csv-import.test.mjs"
+      }
+    ],
+    "whatsapp_order": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "missing_configuration": [
+      {
+        "runner": "unit",
+        "path": "tests/roberto-billing-durable.test.mjs"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "timeout_retry": [
+      {
+        "runner": "unit",
+        "path": "tests/canonical-bundle-provider.test.mjs"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/roberto-billing-durable.test.mjs"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "integration_failure_isolation": [
+      {
+        "runner": "unit",
+        "path": "tests/roberto-billing-durable.test.mjs"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "no_legacy_fallback": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-control-live-mfa.pg17.sql"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "webhook_replay": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "unknown_payment": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "identical_charge_values": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "dispute_recovery": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "isolated_charge_failure": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ]
+  },
+  "legacyFiles": [
+    "src/features/commercial-core/compatibility-shadow.ts",
+    "src/features/commercial-core/compatibility-shadow.server.ts",
+    "src/features/platform-subscription/billing-legacy-reconcile.server.ts",
+    "src/features/platform-subscription/personalized-pricing/pricing.v1.ts",
+    "src/features/platform-subscription/personalized-pricing/pricing.v2.ts",
+    "src/features/storefront-checkout/mp-legacy.server.ts",
+    "src/features/control/finance.tsx",
+    "src/features/control/plan-settings.tsx",
+    "src/features/control/store-upgrades.tsx",
+    "src/features/control/subscription-operations.tsx",
+    "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx",
+    "src/features/platform-subscription/personalized-pricing/plan-builder.css",
+    "src/features/platform-subscription/personalized-pricing/preview-state.ts",
+    "src/features/platform-subscription/personalized-pricing/trial-confirmation.tsx",
+    "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx",
+    "src/features/platform-subscription/plan-sections.tsx",
+    "src/features/platform-subscription/upgrade-mark.tsx",
+    "src/features/platform-subscription/upgrade-marketplace.css",
+    "src/features/platform-subscription/upgrade-screen.tsx",
+    "src/styles/merchant-pix.css",
+    "src/styles/merchant-plan.css",
+    "src/styles/remote-merchant-components.css",
+    "src/styles/remote-reference-control.css",
+    "src/styles/remote-reference-foundation.css",
+    "src/styles/remote-reference-merchant.css",
+    "src/styles/remote-reference-onboarding.css",
+    "src/styles/remote-reference-settings.css",
+    "src/styles/remote-settings.css",
+    "src/styles/remote-workspace.css",
+    "src/features/platform-subscription/asaas-event-processing.server.ts",
+    "src/features/platform-subscription/reconciliation-tracking.server.ts"
+  ],
+  "legacyRuntimeSymbols": [
+    "compareLiveCommercialAuthority",
+    "BILLING_DURABLE_EVENTS_ENABLED",
+    "BILLING_COMMERCIAL_GATEWAY_ENABLED"
+  ],
+  "schemaProof": "reconstruction-proof/schema.sql",
+  "productionAuthorized": false,
+  "assemblySnapshots": {
+    "adao": {
+      "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+      "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2",
+      "previousSnapshot": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15",
+      "updated": [
+        "docs/reconstrucao/adao/CONTRATO-ROBERTO-MIGUEL-EVA.md",
+        "docs/reconstrucao/adao/INVENTARIO-REMOCOES.md",
+        "scripts/reconstrucao/adao-pg17.sh",
+        "src/features/commercial-core/canonical-api.server.ts",
+        "tests/reconstrucao-adao-financial.pg17.sql",
+        "tests/reconstrucao-adao.test.mjs",
+        "docs/reconstrucao/adao/DTO-INTEGRACAO-FELIPE-MIGUEL-EVA.md",
+        "docs/reconstrucao/adao/MATRIZ-HOMOLOGACAO-20-CENARIOS.md",
+        "tests/reconstrucao-adao-changes.pg17.sql",
+        "tests/reconstrucao-adao-refund.pg17.sql"
+      ],
+      "deltaPaths": 16,
+      "status": "incorporated_runtime_and_handoff_pending_final_invariants"
+    },
+    "felipe": {
+      "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
+      "tree": "0c0c40681ba64b9ae88f6add2ae561a9a62e852b",
+      "previousSnapshot": "4d3177c397d2f33d27366840184458a5794738c2",
+      "updated": [
+        ".env.example",
+        "src/components/merchant/catalog-import.tsx",
+        "src/components/merchant/categories.tsx",
+        "src/components/merchant/product-form.tsx",
+        "src/components/merchant/products.tsx",
+        "src/features/commerce/integration-status.server.ts",
+        "src/features/commerce/integration-status.ts",
+        "src/features/commerce/operation-contract.ts",
+        "src/features/platform-subscription/billing-cron.server.ts",
+        "src/features/platform-subscription/billing-diagnostics.ts",
+        "src/lib/catalog-import/spreadsheet.ts",
+        "src/lib/media.ts",
+        "src/lib/r2.server.ts",
+        "src/routes/api.media.ts",
+        "tests/operations-authority.test.mjs",
+        "tests/operations-csv-import.test.mjs",
+        "tests/operations-integration-state.test.mjs",
+        ".github/workflows/felipe-reconstruction-pg17.yml",
+        "scripts/reconstrucao/felipe-integrated-pg17.sh",
+        "src/features/commerce/media-temp-keys.ts",
+        "src/features/commerce/media-temporary.server.ts",
+        "src/features/commerce/photo-capacity.ts",
+        "tests/operations-downgrade.test.mjs",
+        "tests/operations-media-temp.test.mjs"
+      ],
+      "deltaPaths": 41,
+      "status": "final_docs_only_handoff_incorporated",
+      "codeSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
+      "ci": [
+        47524147954,
+        47524147973
+      ]
+    },
+    "miguel": {
+      "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
+      "tree": "ab84bf591316e46a4337abc0be8e10b59e8b1bf0",
+      "visualSha": "039944cb7d91636a28c11f1ec839d6c262caf926",
+      "visualTree": "967523e23d2041b36a08974ce920c49e16af0f21",
+      "status": "merged_preview_handoff_reviewed_integrated_contracts_pending",
+      "ci": [
+        47520788600,
+        47520791717,
+        47520791648,
+        47520791604
+      ],
+      "artifact": {
+        "id": 15933751106,
+        "digest": "sha256:5302b7a3960de3e71418d760bd987797cb4fd1750ba2ab68d728082c77c31987",
+        "expiresAt": "2026-12-12T12:45:56Z",
+        "screenshots": 112,
+        "downloadVerified": {
+          "sizeBytes": 10708546,
+          "pngCount": 112,
+          "zipCrc": "pass",
+          "digest": "match",
+          "retention": "copy downloaded; coordination must retain original archive outside ephemeral GitHub Actions"
+        }
+      },
+      "removedRuntimeFiles": [
+        "src/features/control/finance.tsx",
+        "src/features/control/plan-settings.tsx",
+        "src/features/control/store-upgrades.tsx",
+        "src/features/control/subscription-operations.tsx",
+        "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx",
+        "src/features/platform-subscription/personalized-pricing/plan-builder.css",
+        "src/features/platform-subscription/personalized-pricing/preview-state.ts",
+        "src/features/platform-subscription/personalized-pricing/trial-confirmation.tsx",
+        "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx",
+        "src/features/platform-subscription/plan-sections.tsx",
+        "src/features/platform-subscription/upgrade-mark.tsx",
+        "src/features/platform-subscription/upgrade-marketplace.css",
+        "src/features/platform-subscription/upgrade-screen.tsx",
+        "src/styles/merchant-pix.css",
+        "src/styles/merchant-plan.css",
+        "src/styles/remote-merchant-components.css",
+        "src/styles/remote-reference-control.css",
+        "src/styles/remote-reference-foundation.css",
+        "src/styles/remote-reference-merchant.css",
+        "src/styles/remote-reference-onboarding.css",
+        "src/styles/remote-reference-settings.css",
+        "src/styles/remote-settings.css",
+        "src/styles/remote-workspace.css"
+      ],
+      "conflictResolution": {
+        "src/routes/checkout.tsx": "canonical Miguel presentation replaces retired personalized controls and legacy billing/account writes; financial DTO still pending",
+        "tests/ui-control.cjs": "Miguel canonical Control fixture, MFA denial and viewport tests replace outdated headings; integrated revalidation required",
+        "tests/ui-trial-lifecycle.cjs": "Miguel canonical quote/accept browser regression replaces retired builder assertions; server payment/trial proof still pending",
+        "src/features/control/plan-settings.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
+        "src/features/control/subscription-operations.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
+        "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
+        "src/features/platform-subscription/personalized-pricing/preview-state.ts": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
+        "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API"
+      },
+      "previewMergeSha": "63e69af988e35916e83a3301dd28361c1a56191a",
+      "previewMergeTree": "4e1eb61cf4495c33f87a11ff6f2b41cc7262b31e"
+    },
+    "roberto": {
+      "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+      "tree": "3453f99c0be95b6d4b887bb7cb4bcf998018053d",
+      "codeSha": "adb836ce3db5eaa9336948ec9557fbc639dc15aa",
+      "ci": [
+        47527121949,
+        47527507603
+      ],
+      "status": "handoff_final_incorporated_joint_retest_required"
+    }
+  },
+  "previewProposals": [],
+  "previewSqlTests": [],
+  "coordinationPolicy": {
+    "date": "2026-12-05",
+    "subscription": "public.subscriptions(kind='plan')",
+    "items": "commercial_private.subscription_items",
+    "addonActivation": "verified_prorated_payment",
+    "renewal": "consolidated_single_due_date",
+    "reductions": "end_of_paid_period_no_data_deletion",
+    "belowProviderMinimum": "explicit_bundle_or_next_renewal",
+    "trialAddonPolicy": "pending_explicit_coordination",
+    "productionAuthorized": false
+  },
+  "observedDomainHeads": {
+    "adao": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+    "roberto": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+    "felipe": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
+    "miguel": "6bc05ea459e41e5623d2b771762162b10d7bfca0"
+  },
+  "previewVisualTests": [
+    {
+      "runner": "visual",
+      "path": "tests/ui-reconstruction.cjs"
+    },
+    {
+      "runner": "visual",
+      "path": "tests/ui-panel-layout.cjs"
+    },
+    {
+      "runner": "visual",
+      "path": "tests/ui-control.cjs"
+    },
+    {
+      "runner": "visual",
+      "path": "tests/ui-trial-lifecycle.cjs"
+    }
+  ],
+  "officialBaselineComparison": {
+    "status": "PASS_read_only_metadata_fingerprints",
+    "project": "kzimrbknxnmczssirguu",
+    "postgresVersion": 170012,
+    "ledgerVersions": 107,
+    "sourceSha": "b59a9926b7e5af067f10dccce8b4377c78e5b9ba",
+    "sourceTree": "b51c7b61fc2731dbe25e9f3fd6db6475ff4a55d5",
+    "run": 47528341647,
+    "job": 145699843860,
+    "artifact": 15936590475,
+    "baselineRecords": 1858,
+    "privilegedRecords": 156,
+    "privilegedFingerprint": "8e44c4936d87c9a6b75b369c82cdddb9",
+    "fingerprints": {
+      "column": [
+        116,
+        "a1b087df60b2853cf1477fa531c47a11"
+      ],
+      "column_acl": [
+        116,
+        "57ad651421fd5bd5f13ae46c38b7736c"
+      ],
+      "constraint": [
+        674,
+        "7518ee9058ba0377906fbc2eebe339ef"
+      ],
+      "function": [
+        289,
+        "c484f6968cb1f8a8a3850077a541edf8"
+      ],
+      "index": [
+        290,
+        "be0dadfa149fc751c546c1643954d4be"
+      ],
+      "policy": [
+        100,
+        "478ae7be253158080a7da1ebb3591b2c"
+      ],
+      "schema": [
+        7,
+        "7a3942016deece722e0455c01618c48a"
+      ],
+      "table": [
+        116,
+        "2f509f23af9d9f7709c8f71560e63fb3"
+      ],
+      "table_acl": [
+        116,
+        "121f990c475258bee650ab24e1b18d4a"
+      ],
+      "trigger": [
+        34,
+        "89e48a4480387aa252e9dd714b8f52f5"
+      ]
+    },
+    "scope": "Exact baseline metadata match in seven application schemas, SELECT-only. Recheck official preflight at cutover. No SQL changes or business data access."
+  },
+  "jointPreview": {
+    "status": "final_roberto_handoff_replay_required",
+    "sources": {
+      "adao": {
+        "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+        "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2"
+      },
+      "roberto": {
+        "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+        "tree": "3453f99c0be95b6d4b887bb7cb4bcf998018053d"
+      },
+      "felipe": {
+        "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
+        "tree": "0c0c40681ba64b9ae88f6add2ae561a9a62e852b"
+      }
+    },
+    "installOrder": [
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
+        "blob": "653d6bbc862088069d85791eaa9e9fb0a040c792"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+        "blob": "f14416f7137a36f3174aa167c28f189d7b01da79"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+        "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+        "blob": "35604d863e36032ed954ccea96da28a7b68aebbe"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+        "blob": "e40dab60915812255562f31dfc1bfd67786914f6"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
+        "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
+        "blob": "3abf60ae8a3a048234b4aa7772c2371fb5c91c41"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
+        "blob": "acb10fc7c606303886479e172a9e9e963361b6c7"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
+        "blob": "c13408134d8555b3d8a071b5ed6aca6f5c3b447f"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+        "blob": "6166ef4609d0a420ef17ae2d3caf579ca48fa9b1"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
+        "blob": "8647d223734faad9447d169cce55083415af4cfb"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
+        "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
+        "blob": "ca566d5151b9910117b3b2303a344ba3811fb128"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
+        "blob": "a02778b8babe2e5e35647782a33a8bc6064ecf94"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-import.proposed.sql",
+        "blob": "b59c6b6f49c5455e295f78f49f4181ee94883f82"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql",
+        "blob": "552dabb327926bdd16daa9dbec57d765dab1592f"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-media-temporary.proposed.sql",
+        "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+        "blob": "90dfcd58ae153087a58ab02329127f92526fe397"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql",
+        "blob": "7aca8e5bf03b0cbe2cb0f158cb903382f40df488"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql",
+        "blob": "4359dbffd0251d46f591bb8b2315be720a8aecb2"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-product-authority.proposed.sql",
+        "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753"
+      }
+    ],
+    "financeTests": [
+      {
+        "owner": "roberto",
+        "path": "tests/roberto-canonical.pg17.sql",
+        "blob": "145af64470910226a6f6a3b3eb190c094b926440"
+      },
+      {
+        "owner": "roberto",
+        "path": "tests/roberto-ai-paid.pg17.sql",
+        "blob": "9d1700d1740365309f99518fd105f6d5d3b70e87"
+      },
+      {
+        "owner": "roberto",
+        "path": "tests/roberto-renewal-group.pg17.sql",
+        "blob": "15dd602016ecd2c6a02208bf95f0ec80cfe78ec0"
+      },
+      {
+        "owner": "roberto",
+        "path": "tests/roberto-plan-cancellation.pg17.sql",
+        "blob": "e64cdee239b490367d674e9a81162367300c1dcf"
+      }
+    ],
+    "operationsTests": [
+      {
+        "owner": "adao",
+        "path": "scripts/fundacao/pg-fixture.sql",
+        "blob": "198d03359e57592ab7dc6e562374ce1860fe2f47"
+      },
+      {
+        "owner": "adao",
+        "path": "tests/reconstrucao-adao.pg17.sql",
+        "blob": "a0b6d93160f9e33a0511a8851048c8f18bac4c03"
+      },
+      {
+        "owner": "adao",
+        "path": "tests/reconstrucao-adao-trial.pg17.sql",
+        "blob": "bf7a22f137dfcc970ce239d93bf0650d5f77e115"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe.pg17.sql",
+        "blob": "2dae50404aa57832723e8b0a248e5338edba26f1"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-media.pg17.sql",
+        "blob": "0f1725f26245aadc153c188b93e60ecb9a572cba"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-mp.pg17.sql",
+        "blob": "77df635205c860babf7b0a0ed4eed46a500c290c"
+      },
+      {
+        "owner": "felipe",
+        "path": "scripts/reconstrucao/felipe-concurrency.sh",
+        "blob": "72b8a94c35aa3c96c9c2e085cb1d3df39e4a1447"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-stock.pg17.sql",
+        "blob": "9ac8be4dde7f5f3e5df60922f64655167e182043"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-unshipped.pg17.sql",
+        "blob": "4db739688493df019c70c099ce9cb0125a2a8637"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-categories.pg17.sql",
+        "blob": "ce9103572de9967eb38b39cf3794b0bf89f963c4"
+      }
+    ],
+    "additionalTestInputs": [
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-race-first.pg17.sql",
+        "blob": "b107e8d118fd34131ee49df7eea550213ca16ae1"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-race-second.pg17.sql",
+        "blob": "103bf21a402f32375c22b9faf578cb0033c078ed"
+      }
+    ],
+    "notes": "All 20 SQL proposals on one canonical disposable schema, two independent synthetic data fixtures (finance and operations). No migration or production permission. Exact refs are not accepted handoffs.",
+    "evidence": {
+      "sha": "b59a9926b7e5af067f10dccce8b4377c78e5b9ba",
+      "tree": "b51c7b61fc2731dbe25e9f3fd6db6475ff4a55d5",
+      "run": 47528341647,
+      "job": 145699843860,
+      "artifact": 15936590475,
+      "result": "PASS",
+      "scope": "23 transition migrations, protected schemas, joint finance/operations and two-session renewal race. Subsequent recurrence admission fix requires fresh replay."
+    },
+    "previousEvidence": {
+      "run": 47525239124,
+      "job": 145690244563,
+      "sha": "4d0be90142b3165962fc87a1324a879e5db2579c",
+      "scope": "previous exact 20-migration assembly; do not transfer PASS to new migration set"
+    }
+  },
+  "protectedTransition": {
+    "mode": "exact_single_trigger_removal",
+    "object": "auth.users.ai_trial_on_signup",
+    "source": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
+    "sourceBlob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0",
+    "evidence": {
+      "run": 47523916664,
+      "job": 145686046298,
+      "artifact": 15934031588
+    },
+    "reason": "Retire automatic free AI credits; preserve signup and legal receipt trigger, Auth/Storage/extension definitions, tenant security, and paid-only wallet. Exact original block removed; all remaining bytes compared."
+  },
+  "supersededPreview": {
+    "proposals": [
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+        "blob": "298d2b6e5e9e1ec12fa564b367ec9f81501478cb",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+        "blob": "01b0566705276c44320c0863434063fa6898732a",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+        "blob": "32955b08bdca894066d17cb7b2256193132cab46",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+        "blob": "d3274edb39608aaf9201795a91ae4c57bfd1607f",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
+        "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
+        "blob": "6b6e66b705f64e5564615bef74d31cd18cdfb981",
+        "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2",
+        "integratedPath": "docs/reconstrucao/eva/operational-access.pg17.sql"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-import.proposed.sql",
+        "blob": "495eead666472eecd3072807856ed5cf4ba41980",
+        "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2",
+        "integratedPath": "docs/reconstrucao/eva/operational-import.pg17.sql"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+        "blob": "90dfcd58ae153087a58ab02329127f92526fe397",
+        "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2"
+      }
+    ],
+    "tests": [
+      {
+        "path": "scripts/fundacao/pg-fixture.sql",
+        "blob": "198d03359e57592ab7dc6e562374ce1860fe2f47"
+      },
+      {
+        "path": "tests/reconstrucao-adao.pg17.sql",
+        "blob": "a0b6d93160f9e33a0511a8851048c8f18bac4c03"
+      },
+      {
+        "path": "tests/reconstrucao-adao-financial.pg17.sql",
+        "blob": "8422d5284490ff522aff8ed41b0c1b10d8c5120c"
+      }
+    ],
+    "reason": "Replaced by exact canonical candidate migrations and complete joint-domain suite; historical proof preserved."
+  },
+  "handoffReview": {
+    "adao": {
+      "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+      "status": "source_incorporated_final_invariants_pending"
+    },
+    "roberto": {
+      "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+      "status": "final_handoff_incorporated_pending_joint_replay_and_HTTP"
+    },
+    "felipe": {
+      "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
+      "status": "source_incorporated_final_invariants_pending"
+    },
+    "miguel": {
+      "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
+      "status": "merged_preview_pending_financial_contracts"
+    }
+  },
+  "scenarioTestReview": {
+    "status": "registered_not_final_approval",
+    "note": "41 registered scenarios with real HTTP/PG17 coverage added; execution pending. Full Mercado Pago checkout remains unregistered; MP inbox tests alone are insufficient.",
+    "robertoIndependent": {
+      "sha": "adb836ce3db5eaa9336948ec9557fbc639dc15aa",
+      "run": 47527121949,
+      "job": 145696045621,
+      "result": "PASS canonical HTTP and concurrent renewals, joint reexecution required"
+    },
+    "httpFailure": {
+      "sha": "b59a9926b7e5af067f10dccce8b4377c78e5b9ba",
+      "run": 47528341647,
+      "job": 145699843812,
+      "reason": "BILLING_RECURRENCE_DUE: pending initial receipt enqueued recurring update before paid base.",
+      "fix": "20261205130024_reconstruction_eva_recurrence_evidence_admission.sql"
+    }
+  },
+  "evaIntegrationMigrations": [
+    {
+      "path": "docs/reconstrucao/eva/ai-consumption-authority.pg17.sql",
+      "blob": "83bdf4c4225cc1f9d57633d1e39f3c9f2cf0886c"
+    },
+    {
+      "path": "docs/reconstrucao/eva/control-live-mfa.pg17.sql",
+      "blob": "92a0462c7b2c3220a110142b435829553c4dc711"
+    },
+    {
+      "path": "docs/reconstrucao/eva/recurrence-evidence-admission.pg17.sql",
+      "blob": "bc5c6a7354079a44475ec144c1d00df39990a922"
+    }
+  ],
+  "evaSqlTests": [
+    {
+      "path": "tests/reconstrucao-ai-consumption.pg17.sql",
+      "blob": "a4f5023d2a34d88bc567c8cec2ee0a5e09a305c0",
+      "beforeFinanceTest": "tests/roberto-ai-paid.pg17.sql"
+    }
+  ]
+}

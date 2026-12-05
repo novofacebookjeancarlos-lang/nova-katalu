@@ -41,7 +41,7 @@ export async function submitCredentials(
       }
       const { data, error } = await db.auth.signUp({
         email, password,
-        options: { captchaToken, emailRedirectTo: `${origin}/onboarding`, data: { full_name: fullName, ...(plano ? { signup_plan: plano } : {}),
+        options: { captchaToken, emailRedirectTo: `${origin}/checkout`, data: { full_name: fullName, ...(plano ? { signup_plan: plano } : {}),
           ...(commercialTermsEnabled ? { accepted_terms_version: commercialTermsVersion } : {}) } },
       });
       if (error?.code === "user_already_exists" || error?.code === "email_exists") return failure("Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha.");

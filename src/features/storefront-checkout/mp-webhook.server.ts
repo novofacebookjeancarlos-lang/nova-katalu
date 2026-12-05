@@ -1,21 +1,20 @@
+import type {SupabaseClient} from "@supabase/supabase-js";
 import {adminDb} from "../../lib/asaas.server";
 import {receiveMercadoPagoWebhook} from "./mp-inbox.server";
-import {receiveLegacyMercadoPagoWebhook} from "./mp-legacy.server";
 
-const retry=()=>new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});
+import {receiveWithInstalledInbox} from "./mp-webhook-authority.ts";
+
 /**
- * Explicit reversible schema transition:
- * legacy processes synchronously and ACKs only after DB settlement;
- * durable mode ACKs only after the *installed* inbox commits.
- * Never fall back to legacy if a durable write fails.
+ * One payment writer: signed durable inbox -> fenced reconciliation -> order settlement.
+ * Never route back to synchronous legacy payment confirmation. New checkout may be
+ * disabled while notifications for already-created payments still need an ACK.
+ * No drain feature flag here: acknowledging a committed inbox event is safe even
+ * when the background consumer is temporarily stopped.
  */
+export async function receiveMerchantPaymentEvent(db:SupabaseClient,request:Request):Promise<Response>{
+  return receiveWithInstalledInbox(db,()=>receiveMercadoPagoWebhook(db,request));
+}
 
-export async function handleMpWebhook(request:Request):Promise<Response> {
-   const db=adminDb();
-   if(process.env.MP_DURABLE_EVENTS_ENABLED!=="true")
-     return receiveLegacyMercadoPagoWebhook(db,request);
-   if(process.env.MP_DURABLE_DRAIN_ENABLED!=="true")return retry();
-   const {data:marker,error}=await db.rpc("storefront_mp_schema_marker");
-   if(error||marker!=="felipe-mp-durable-v3")return retry();
-   return receiveMercadoPagoWebhook(db,request);
+export function handleMpWebhook(request:Request):Promise<Response>{
+  return receiveMerchantPaymentEvent(adminDb(),request);
 }
