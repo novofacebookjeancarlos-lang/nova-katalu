@@ -257,7 +257,7 @@ CREATE OR REPLACE FUNCTION public.billing_commercial_release_marker() RETURNS te
   AND to_regprocedure('billing_private.bind_bundle_payment(text,uuid,uuid,jsonb)') IS NOT NULL
   AND to_regprocedure('public.billing_bundle_target(uuid,uuid,text,uuid,uuid,boolean)') IS NOT NULL
   AND to_regprocedure('public.billing_price_bundle(uuid,uuid,text,uuid,uuid)') IS NOT NULL
-  AND NOT has_function_privilege('service_role','public.billing_quote_target(uuid,uuid,text,uuid,boolean)','EXECUTE')
+  AND NOT coalesce(has_function_privilege('service_role',to_regprocedure('public.billing_quote_target(uuid,uuid,text,uuid,boolean)'),'EXECUTE'),false)
   AND NOT has_function_privilege('service_role','billing_private.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)','EXECUTE')
   AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='billing_private.observations'::regclass AND tgname='zz_adao_activate_verified_bundle' AND tgenabled IN ('O','A'))
   THEN 'roberto-adao-atomic-v3' ELSE 'incomplete' END
