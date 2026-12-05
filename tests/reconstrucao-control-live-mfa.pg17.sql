@@ -11,6 +11,15 @@ BEGIN
   PERFORM public.commercial_control_catalog_verified(admin,sess,exp);
   RAISE EXCEPTION 'AAL1_ACCEPTED';
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+
+ -- Every wrapper must reject weak sessions before even validating its payload.
+ -- Invalid payloads deliberately distinguish the authorization check from business validation.
+ BEGIN PERFORM public.commercial_control_define_offer_verified(admin,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,sess,exp); RAISE EXCEPTION 'AAL1_DEFINE_ACCEPTED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.commercial_control_publish_price_verified(admin,NULL,NULL,NULL,NULL,NULL,sess,exp); RAISE EXCEPTION 'AAL1_PRICE_ACCEPTED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.commercial_control_availability_verified(admin,NULL,NULL,NULL,sess,exp); RAISE EXCEPTION 'AAL1_AVAILABILITY_ACCEPTED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.commercial_control_grant_verified(admin,NULL,NULL,NULL,NULL,NULL,NULL,sess,exp); RAISE EXCEPTION 'AAL1_GRANT_ACCEPTED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.commercial_control_revoke_grant_verified(admin,NULL,NULL,NULL,sess,exp); RAISE EXCEPTION 'AAL1_REVOKE_ACCEPTED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.commercial_control_store_snapshot_verified(admin,NULL,sess,exp); RAISE EXCEPTION 'AAL1_SNAPSHOT_ACCEPTED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  UPDATE auth.sessions SET aal='aal2' WHERE id=sess;
  IF jsonb_array_length(public.commercial_control_catalog_verified(admin,sess,exp))<2 THEN RAISE EXCEPTION 'AAL2_CATALOG_DENIED';END IF;
  PERFORM public.commercial_control_define_offer_verified(admin,'service.ai.usage','Uso de IA','consumption','any',0,0,'ai_usage','{}',1,NULL,'available',sess,exp);

@@ -2848,5 +2848,145 @@
     "reviewer": "EVA",
     "reason": "RegExp.exec em pathname de feed, não shell.",
     "evidence": "Token hexadecimal de 64 caracteres, extensão xml/tsv, hostname e método verificados antes de ler R2."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 7,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_catalog: Leitura somente das definições e versões do catálogo Control; nenhum dado de pagamento ou credencial. ACL instalada retira EXECUTE de PUBLIC, anon, authenticated e service_role; invocável somente pelo wrapper verificado/owner. Checagem interna de control_verified e search_path vazio.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130023_reconstruction_eva_control_live_mfa.sql",
+    "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+    "line": 5,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_catalog_verified: Leitura somente das definições e versões do catálogo Control; nenhum dado de pagamento ou credencial. O wrapper exige verified_admin_session(actor,session,exp) IS TRUE antes da operação interna; ACL efetiva só service_role, search_path vazio; o handler commercialControl autentica com GoTrue, verifica claims e sessão viva, deriva ator do token, não do body.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 35,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_define_offer: Trava por código; definição estrutural congelada depois de publicada, alteração auditada por edited_by. ACL instalada retira EXECUTE de PUBLIC, anon, authenticated e service_role; invocável somente pelo wrapper verificado/owner. Checagem interna de control_verified e search_path vazio.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130023_reconstruction_eva_control_live_mfa.sql",
+    "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+    "line": 14,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_define_offer_verified: Trava por código; definição estrutural congelada depois de publicada, alteração auditada por edited_by. O wrapper exige verified_admin_session(actor,session,exp) IS TRUE antes da operação interna; ACL efetiva só service_role, search_path vazio; o handler commercialControl autentica com GoTrue, verifica claims e sessão viva, deriva ator do token, não do body.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 76,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_publish_price: Valida versão, centavos positivos e flags; trava por código; versão existente não pode trocar valor; oferta disponível não-consumption. ACL instalada retira EXECUTE de PUBLIC, anon, authenticated e service_role; invocável somente pelo wrapper verificado/owner. Checagem interna de control_verified e search_path vazio.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130023_reconstruction_eva_control_live_mfa.sql",
+    "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+    "line": 23,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_publish_price_verified: Valida versão, centavos positivos e flags; trava por código; versão existente não pode trocar valor; oferta disponível não-consumption. O wrapper exige verified_admin_session(actor,session,exp) IS TRUE antes da operação interna; ACL efetiva só service_role, search_path vazio; o handler commercialControl autentica com GoTrue, verifica claims e sessão viva, deriva ator do token, não do body.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 122,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_availability: Valida flags e só altera disponibilidade de definição existente disponível; sem mudança de preço contratado. ACL instalada retira EXECUTE de PUBLIC, anon, authenticated e service_role; invocável somente pelo wrapper verificado/owner. Checagem interna de control_verified e search_path vazio.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130023_reconstruction_eva_control_live_mfa.sql",
+    "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+    "line": 32,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_availability_verified: Valida flags e só altera disponibilidade de definição existente disponível; sem mudança de preço contratado. O wrapper exige verified_admin_session(actor,session,exp) IS TRUE antes da operação interna; ACL efetiva só service_role, search_path vazio; o handler commercialControl autentica com GoTrue, verifica claims e sessão viva, deriva ator do token, não do body.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 144,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_grant: Exige decisão administrativa com motivo e operação da mesma loja, quote imutável, período válido e auditoria; não cria fatura. ACL instalada retira EXECUTE de PUBLIC, anon, authenticated e service_role; invocável somente pelo wrapper verificado/owner. Checagem interna de control_verified e search_path vazio.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130023_reconstruction_eva_control_live_mfa.sql",
+    "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+    "line": 41,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_grant_verified: Exige decisão administrativa com motivo e operação da mesma loja, quote imutável, período válido e auditoria; não cria fatura. O wrapper exige verified_admin_session(actor,session,exp) IS TRUE antes da operação interna; ACL efetiva só service_role, search_path vazio; o handler commercialControl autentica com GoTrue, verifica claims e sessão viva, deriva ator do token, não do body.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 181,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_revoke_grant: Busca concessão pelo ID e pela loja sob lock; revogação repetida retorna false; registra ator e motivo. ACL instalada retira EXECUTE de PUBLIC, anon, authenticated e service_role; invocável somente pelo wrapper verificado/owner. Checagem interna de control_verified e search_path vazio.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130023_reconstruction_eva_control_live_mfa.sql",
+    "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+    "line": 50,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_revoke_grant_verified: Busca concessão pelo ID e pela loja sob lock; revogação repetida retorna false; registra ator e motivo. O wrapper exige verified_admin_session(actor,session,exp) IS TRUE antes da operação interna; ACL efetiva só service_role, search_path vazio; o handler commercialControl autentica com GoTrue, verifica claims e sessão viva, deriva ator do token, não do body.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 288,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_store_snapshot: Consulta direitos da loja existente, acesso cross-tenant intencional somente para administrador verificado. ACL instalada retira EXECUTE de PUBLIC, anon, authenticated e service_role; invocável somente pelo wrapper verificado/owner. Checagem interna de control_verified e search_path vazio.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130023_reconstruction_eva_control_live_mfa.sql",
+    "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+    "line": 59,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_control_store_snapshot_verified: Consulta direitos da loja existente, acesso cross-tenant intencional somente para administrador verificado. O wrapper exige verified_admin_session(actor,session,exp) IS TRUE antes da operação interna; ACL efetiva só service_role, search_path vazio; o handler commercialControl autentica com GoTrue, verifica claims e sessão viva, deriva ator do token, não do body.",
+    "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
   }
 ]
