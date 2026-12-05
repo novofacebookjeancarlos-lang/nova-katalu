@@ -66,7 +66,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
 
   if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><section className="card"><h1>Acesso bloqueado</h1><p>Fale com o suporte para regularizar e liberar sua conta.</p><a className="button" href="/checkout">Consultar mensalidade</a></section></Workspace>;
-  if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
+  if (!loading && !store && !message) return <Navigate to="/checkout" replace />;
 
   const showUpgrades = ready && currentSection === "upgrades";
   const showAIWorkspace = ready && currentSection === "ia";

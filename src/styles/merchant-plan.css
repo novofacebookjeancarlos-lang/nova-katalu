@@ -102,3 +102,15 @@
   .my-plan-form-actions>* { width: 100%; }
   .my-plan-option-top { min-height: auto; }
 }
+
+/* Contract-first entry: brand identity, not a visual configuration wizard. */
+.my-plan-brand-step{padding:clamp(1rem,2vw,1.4rem);border-color:#cddcf4}
+.my-plan-brand-step h2{font-size:clamp(1.15rem,2vw,1.45rem);margin:.15rem 0 .4rem}
+.my-plan-brand-step>p:not(.my-plan-eyebrow){max-width:58ch;color:#526174;font-size:.9rem;line-height:1.55}
+.my-plan-brand-form{display:grid;gap:.8rem;max-width:450px;margin-top:1rem}
+.my-plan-brand-form label{display:grid;gap:.38rem;color:#1e304a;font-size:.85rem;font-weight:650}
+.my-plan-brand-form input{width:100%;max-width:100%;min-height:44px;border:1px solid #8c9db6;border-radius:9px;padding:.7rem .8rem;background:#fff;color:#17253d;font:inherit}
+.my-plan-brand-form input:focus-visible{outline:3px solid #c2d7ff;outline-offset:2px;border-color:#2455cf}
+.my-plan-brand-preview{font-size:.79rem;color:#506178;margin:0;overflow-wrap:anywhere}
+.my-plan-brand-form .my-plan-primary{justify-self:start;max-width:100%}
+@media(max-width:480px){.my-plan-brand-form .my-plan-primary{width:100%}.my-plan-brand-step{padding:1rem}}

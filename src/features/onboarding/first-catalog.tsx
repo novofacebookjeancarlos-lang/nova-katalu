@@ -101,6 +101,8 @@ export function FirstCatalog() {
           </label>
           <div className="onboarding-address"><Globe size={20} aria-hidden="true"/><div><small>Seu endereço</small><strong>{slug?storeAddress(slug,import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim()||publicStoreDomain):"suamarca."+publicStoreDomain}</strong><small>{slug&&!validStoreSlug(slug)?"Escolha outro nome: endereço reservado.":"Prévia do endereço, sujeito à disponibilidade."}</small></div></div>
           {error && <p role="alert" className="access-feedback" data-error="true">{error}</p>}
+          <p className="access-feedback">Você também pode contratar primeiro e personalizar tudo depois.</p>
+          <a href="/checkout" className="access-recover">Contratar sem configurar a loja agora</a>
           <RippleButton className="access-submit" type="submit" disabled={busy || existing !== false || slug.length < 3 || !validStoreSlug(slug)}>
             {busy?<><LoaderCircle size={17} className="access-spinner"/> Criando catálogo…</>:<>Escolher layout <ArrowRight size={17} aria-hidden="true"/></>}
           </RippleButton>

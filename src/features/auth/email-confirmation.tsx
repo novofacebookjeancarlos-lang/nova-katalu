@@ -36,7 +36,7 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
     setDeadline(Date.now() + cooldownMilliseconds);
     try {
       const { error } = await db.auth.resend({ type: "signup", email: address.trim(), options: {
-        emailRedirectTo: window.location.origin + "/onboarding", captchaToken: captcha || undefined,
+        emailRedirectTo: window.location.origin + "/checkout", captchaToken: captcha || undefined,
       } });
       setMessage(error ? "Não foi possível reenviar agora. Aguarde um minuto e tente novamente." : "Se houver um cadastro pendente, confira sua caixa de entrada e a pasta de spam.");
     } catch {
