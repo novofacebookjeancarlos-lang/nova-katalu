@@ -133,6 +133,17 @@ async function assertScreenshot(page,section,mode,width){
   assert.deepEqual(options,["1 coluna","2 colunas","3 colunas","4 colunas","5 colunas"]);
   await page.locator("#appearance-columns").selectOption("5");
   assert.equal(await page.locator(".appearance-column-preview i").count(),5);
+  // The selected column count must survive schema parsing and storefront
+  // rendering resolution; a dropdown alone would be a false-positive.
+  const effective=await page.evaluate(async()=>{
+   const {resolveStorefront}=await import("/src/features/storefront/config/resolve.ts");
+   const base={id:"demo",slug:"demo",sales_mode:"catalog",products:[],
+    theme:{name:"Teste",layoutId:"classico",settingsByLayout:{classico:{columns:5}}}};
+   const five=resolveStorefront(base).columns;
+   const one=resolveStorefront({...base,theme:{...base.theme,settingsByLayout:{classico:{columns:1}}}}).columns;
+   return {one,five};
+  });
+  assert.deepEqual(effective,{one:1,five:5},"A vitrine deve realmente renderizar 1 a 5 colunas");
   const publish=page.getByRole("button",{name:"Publicar alterações"});
   assert.equal(await publish.isVisible(),true);
   const bg=await publish.evaluate(el=>getComputedStyle(el).backgroundColor);
