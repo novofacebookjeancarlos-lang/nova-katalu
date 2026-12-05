@@ -3901,8 +3901,8 @@
   },
   {
     "path": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
-    "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
-    "line": 92,
+    "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe",
+    "line": 72,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "Coordenação técnica",
@@ -3911,8 +3911,8 @@
   },
   {
     "path": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
-    "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
-    "line": 115,
+    "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe",
+    "line": 95,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "Coordenação técnica",
@@ -3921,8 +3921,8 @@
   },
   {
     "path": "supabase/migrations/20261205130028_reconstruction_eva_storefront_persistence_media.sql",
-    "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
-    "line": 92,
+    "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe",
+    "line": 72,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "Coordenação técnica",
@@ -3931,8 +3931,8 @@
   },
   {
     "path": "supabase/migrations/20261205130028_reconstruction_eva_storefront_persistence_media.sql",
-    "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
-    "line": 115,
+    "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe",
+    "line": 95,
     "rule": "eva.sql-security-definer-review",
     "disposition": "legitimate_privileged",
     "reviewer": "Coordenação técnica",

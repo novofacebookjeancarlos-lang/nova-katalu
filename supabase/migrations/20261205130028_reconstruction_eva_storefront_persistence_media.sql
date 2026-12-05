@@ -7,19 +7,7 @@ CREATE OR REPLACE FUNCTION public.normalize_storefront_layout_options(value json
  SET search_path TO ''
 AS $function$
  select coalesce(jsonb_object_agg(id, jsonb_strip_nulls(jsonb_build_object(
-    'columns', case when value->id->>'columns' ~ '^[1-6],
-    'showRelated', value->id->'showRelated' is distinct from 'false'::jsonb,
-    'sections', case when jsonb_typeof(value->id->'sections') = 'array' then
-      (select coalesce(jsonb_agg(name order by first_position), '[]'::jsonb)
-       from (select name,min(pos) as first_position
-         from jsonb_array_elements_text(value->id->'sections') with ordinality as items(name,pos)
-         where name in ('banner','categories','products') group by name) distinct_sections)
-    end
- ))), '{}'::jsonb)
- from unnest(array['geral','colecoes','fitness','sneakers','rituais','classico']) as id
- where jsonb_typeof(value->id) = 'object'
-$function$
- then least(5,(value->id->>'columns')::int) end,
+    'columns', case when value->id->>'columns' ~ '^[1-6]$' then least(5,(value->id->>'columns')::int) end,
     'showRelated', value->id->'showRelated' is distinct from 'false'::jsonb,
     'sections', case when jsonb_typeof(value->id->'sections') = 'array' then
       (select coalesce(jsonb_agg(name order by first_position), '[]'::jsonb)
@@ -72,16 +60,8 @@ AS $function$
    'originPostalCode', case when value#>>'{settings,originPostalCode}' ~ '^[0-9]{8}$' then value#>>'{settings,originPostalCode}' end,
    'announcement', left(value#>>'{settings,announcement}',100),
    'addLabel', left(value#>>'{settings,addLabel}',40),
-   'installments',case when value#>>'{settings,installments}' ~ '^([1-9]|1[0-9]|2[0-4])
-  )
- ))
-$function$
- then (value#>>'{settings,installments}')::integer end,
-   'pixPercent',case when value#>>'{settings,pixPercent}' ~ '^[0-9]{1,2}(\.[0-9]{1,4})?
-  )
- ))
-$function$
- and (value#>>'{settings,pixPercent}')::numeric between 0 and 50 then (value#>>'{settings,pixPercent}')::numeric end
+   'installments',case when value#>>'{settings,installments}' ~ '^([1-9]|1[0-9]|2[0-4])$' then (value#>>'{settings,installments}')::integer end,
+   'pixPercent',case when value#>>'{settings,pixPercent}' ~ '^[0-9]{1,2}(\.[0-9]{1,4})?$' then case when (value#>>'{settings,pixPercent}')::numeric between 0 and 50 then (value#>>'{settings,pixPercent}')::numeric end end
   )
  ))
 $function$;

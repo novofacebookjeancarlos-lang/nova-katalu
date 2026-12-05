@@ -394,7 +394,7 @@
     {
       "file": "20261205130028_reconstruction_eva_storefront_persistence_media.sql",
       "owner": "eva",
-      "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
+      "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe",
       "sourcePath": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
       "requires": [
         "20261205130027_reconstruction_eva_unify_product_metadata_writer.sql"
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
-      "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5"
+      "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe"
     }
   ],
   "evaSqlTests": [
