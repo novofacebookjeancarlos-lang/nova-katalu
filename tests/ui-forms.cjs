@@ -654,8 +654,10 @@ async function ready() {
         await page.locator(".my-plan-state").getByText("Ativo").waitFor();
         const nextAfterPayment = page.getByRole("region", { name: "Sua assinatura está ativa" });
         assert.equal(await nextAfterPayment.getByRole("link", { name: "Criar produto" }).getAttribute("href"), "/painel?secao=produtos&novo=true");
-        await nextAfterPayment.getByRole("link", { name: "Continuar para produtos" }).click();
-        await page.getByRole("heading", { name: "Produtos", exact: true }).waitFor();
+        const configureAfterPayment = nextAfterPayment.getByRole("link", { name: "Configurar minha loja" });
+        assert.equal(await configureAfterPayment.getAttribute("href"), "/painel?secao=configurar-loja");
+        await configureAfterPayment.click();
+        await page.getByRole("heading", { name: "Configurar catálogo", exact: true }).waitFor();
         fixtures.stores[0].onboarding_step = 7;
       }
       fixtures.subscriptions[0].hasProvider = false;
