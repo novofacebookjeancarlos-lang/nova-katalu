@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mpMode, storefrontFeatureEnabled } from "./mercadopago.server.ts";
 import { providerEnvironment } from "../commerce/oauth-providers.server.ts";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 
 export type CheckoutStore = {
   id:string; published:Record<string,unknown>|null;
