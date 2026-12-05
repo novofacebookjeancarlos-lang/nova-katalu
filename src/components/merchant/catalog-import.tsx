@@ -9,7 +9,7 @@ import "./catalog-operations.css";
 import { FileArchive, Upload } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { readBackup } from "../../lib/catalog-import/archive";
-import { uploadImage } from "../../lib/media";
+import {uploadImportImage,cancelImportImages} from "../../lib/media";
 
 function ImportProductPreview({name,file}:{name:string;file?:File}) {
   const [src,setSrc]=useState<string>();
@@ -21,6 +21,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
   db: SupabaseClient; shop: string; limits: MerchantLimits; refresh: () => Promise<void>;
 }) {
   const [filename, setFilename] = useState("");
+  const [operation,setOperation]=useState<string|null>(null);
   const [backup, setBackup] = useState<Awaited<ReturnType<typeof readBackup>>>();
   const [uploaded, setUploaded] = useState(new Map<string, string>());
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,8 @@ export function CatalogImport({ db, shop, refresh, limits }: {
     setFilename(file.name);
     setBackup(undefined);
     setUploaded(new Map());
+    if(operation)void cancelImportImages(db,shop,operation).catch(()=>false);
+    setOperation(crypto.randomUUID());
     try {
       if(/\.csv$/i.test(file.name)){
         const {readCsvCatalog}=await import("../../lib/catalog-import/spreadsheet");
@@ -53,7 +56,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
   }
 
   async function run() {
-    if (!backup || busy) return;
+    if (!backup || busy || !operation) return;
     setBusy(true);
     setError("");
     try {
@@ -85,7 +88,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       for (const [path, photo] of backup.photos) {
         if (urls.has(path)) continue;
         setProgress(`Enviando foto ${urls.size + 1} de ${backup.photos.size}…`);
-        urls.set(path, await uploadImage(db, shop, "product", photo));
+        urls.set(path, await uploadImportImage(db,shop,operation,photo));
         setUploaded(new Map(urls));
       }
       setProgress("Gravando catálogo…");
@@ -100,10 +103,15 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       if (error) throw error;
       setProgress(data ? `${backup.products.length} produtos importados.` : "Este arquivo já foi importado nesta loja.");
       setBackup(undefined);
+      void cancelImportImages(db,shop,operation).catch(()=>false);
+      setOperation(null);
       await refresh();
     } catch (problem) {
       setProgress("");
       setError(userErrorMessage(problem, "Não foi possível importar o backup. Confira o arquivo e tente novamente."));
+      // Final images are retained for safe retry; only temporary objects are
+      // cancelled and asynchronously evicted under the database lease.
+      void cancelImportImages(db,shop,operation).catch(()=>false);
     } finally {
       setBusy(false);
     }
@@ -140,7 +148,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
         <ul className="vt-import-products">{backup.products.slice(0, 5).map((product, index) => <li key={index}><ImportProductPreview name={product.name} file={backup.photos.get(product.photos[0] || product.variants.find(v=>v.photo)?.photo || "")} /></li>)}</ul>
         <p>Categorias com o mesmo nome serão reaproveitadas. Fotos existentes serão preservadas.</p>
         <div className="vt-actions">
-          <button type="button" className="vt-secondary" disabled={busy} onClick={() => { setBackup(undefined); setError(""); setProgress(""); }}>Trocar arquivo</button>
+          <button type="button" className="vt-secondary" disabled={busy} onClick={() => { if(operation)void cancelImportImages(db,shop,operation).catch(()=>false);setOperation(null);setBackup(undefined);setUploaded(new Map());setError("");setProgress(""); }}>Trocar arquivo</button>
           <button type="button" disabled={busy} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar catálogo</button>
         </div>
       </>}
