@@ -164,3 +164,17 @@ DO $$ BEGIN
  OR has_table_privilege('authenticated','control_private.account_operations','INSERT,UPDATE,DELETE')
  THEN RAISE EXCEPTION 'browser can mutate administrative audit table'; END IF;
 END $$;
+
+-- Exercise the actual retired RPCs as service_role (even with no account bound).
+BEGIN;
+SET LOCAL ROLE service_role;
+DO $$
+BEGIN
+ BEGIN PERFORM public.apply_billing_snapshot('fixture','sub_fixture','pay_fixture',500,current_date,'paid',now()); RAISE EXCEPTION 'retired settlement callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.ai_observe_topup(gen_random_uuid(),'pay_fixture','cus_fixture',500,'sandbox','RECEIVED'); RAISE EXCEPTION 'retired topup callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.request_upgrade_cancellation(gen_random_uuid(),gen_random_uuid()); RAISE EXCEPTION 'retired cancellation callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.confirm_upgrade_cancellation(gen_random_uuid(),'sub_fixture'); RAISE EXCEPTION 'retired cancellation confirmation callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.billing_enqueue_asaas('sandbox',gen_random_uuid(),'fixture','PAYMENT_RECEIVED','pay_fixture'); RAISE EXCEPTION 'retired admission callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ IF NOT public.billing_single_admission_ready() THEN RAISE EXCEPTION 'single admission not ready'; END IF;
+END $$;
+ROLLBACK;
