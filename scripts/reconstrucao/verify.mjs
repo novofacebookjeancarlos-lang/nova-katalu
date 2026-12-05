@@ -66,7 +66,7 @@ if(final){
  execFileSync('git',['merge-base','--is-ancestor',evidence.sha,'HEAD']);
  for(const k of ['integratedRun','pgJob','securityJob','jointJob','visualRun','visualJob','proofArtifact','jointArtifact','securityArtifact'])assert(Number.isSafeInteger(evidence[k])&&evidence[k]>0,k);
  const external=new Map();
- for(const p of acceptance.releasePrerequisites){assert.match(p.id,/^[a-z_]+$/);assert(!external.has(p.id));assert(p.description.length>20);assert.equal(p.blockingRelease,true);assert(['open','resolved'].includes(p.state));if(p.state==='resolved')assert(typeof p.evidence==='string'&&p.evidence.length>20);external.set(p.id,p);}
+ for(const p of acceptance.releasePrerequisites){assert.match(p.id,/^[a-z][a-z0-9_]*$/);assert(!external.has(p.id));assert(p.description.length>20);assert.equal(p.blockingRelease,true);assert(['open','resolved'].includes(p.state));if(p.state==='resolved')assert(typeof p.evidence==='string'&&p.evidence.length>20);external.set(p.id,p);}
  if([...external.values()].some(p=>p.state==='open'))assert.equal(integration.productionAuthorized,false,'external prerequisites remain open');
  for(const owner of ['adao','roberto','felipe','miguel']){
   const d=integration.deliveries[owner];assert(d&&/^[a-f0-9]{40}$/.test(d.sha)&&/^[a-f0-9]{40}$/.test(d.tree),'missing delivery '+owner);

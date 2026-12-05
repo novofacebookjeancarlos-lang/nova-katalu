@@ -3858,5 +3858,15 @@
     "reviewer": "EVA",
     "reason": "public.media_temp_finish_cleanup — Preserva service_role/claim, loja/chave/estado/token e auditoria, exige lease vigente; worker expirado/token antigo negado.",
     "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; Novo reconstrucao-eva-final-boundaries.pg17.sql e Felipe media."
+  },
+  {
+    "path": "scripts/reconstrucao/verify-results.mjs",
+    "blob": "eb6d345ead69b6b74bb7b56a282101a14bc4cd73",
+    "line": 27,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "Escrita exclusiva do relatório JSON de resultados sintéticos em diretório de prova do CI; não executa arquivo.",
+    "evidence": "verify-results.mjs:27 fs.writeFileSync com nome fixo scenario-results.json e JSON.stringify; o argumento do diretório é fornecido pelo workflow, não por requisição de usuário; SHA/tree e todos os resultados são verificados antes da escrita. Nenhum shell ou execução do conteúdo."
   }
 ]
