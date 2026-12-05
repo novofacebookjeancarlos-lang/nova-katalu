@@ -116,6 +116,19 @@ BEGIN
  THEN RAISE EXCEPTION 'DISJOINT_PENDING_OPERATIONS_BLOCKED';END IF;
  IF (SELECT count(*) FROM public.subscriptions WHERE store_id=shop)<>1
  THEN RAISE EXCEPTION 'SECOND_SUBSCRIPTION_CREATED';END IF;
+ -- M09's single-operation-per-contract index must be replaced, never simply
+ -- discarded with no identity protections. Three accepted changes share ONE
+ -- subscription and have independent quote/operation/idempotency keys.
+ IF to_regclass('commercial_private.commercial_operation_contract_once') IS NOT NULL
+  OR to_regclass('commercial_private.commercial_initial_operation_once') IS NULL
+ THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_INDEX_CUTOVER_INVALID';END IF;
+ IF (SELECT count(DISTINCT id) FROM commercial_private.operations WHERE contract_id=sub_id)<>3
+  OR (SELECT count(DISTINCT quote_id) FROM commercial_private.operations WHERE contract_id=sub_id)<>3
+  OR (SELECT count(DISTINCT idempotency_key) FROM commercial_private.operations WHERE contract_id=sub_id)<>3
+ THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_IDENTITIES_NOT_DISTINCT';END IF;
+ IF (SELECT count(*) FROM commercial_private.operations
+     WHERE contract_id=sub_id AND operation_kind='initial')<>0
+ THEN RAISE EXCEPTION 'ADDITIONAL_OPERATION_MISLABELED_INITIAL';END IF;
  state:=commercial_private.rights(shop);
  IF (state->>'allowed')::boolean IS DISTINCT FROM true
   OR jsonb_array_length(state->'services')<>0

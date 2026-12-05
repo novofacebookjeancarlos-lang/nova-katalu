@@ -159,6 +159,19 @@ ALTER TABLE commercial_private.operations
  ADD COLUMN operation_kind text NOT NULL DEFAULT 'initial'
   CHECK(operation_kind IN ('initial','additional','increase','upgrade','reduction','cancel_addon','renewal'));
 
+-- M09 Roberto 16 created UNIQUE(contract_id) as a ONE-operation-per-contract
+-- safeguard. That is invalid for a single recurring subscription carrying
+-- multiple independent, separately paid commercial additions. Drop only that
+-- superseded index; retain operations PK, UNIQUE(quote_id), scoped idempotency,
+-- and the contract/store FK. Do NOT edit the previously installed M09 migration.
+DROP INDEX IF EXISTS commercial_private.commercial_operation_contract_once;
+-- Exactly one original INITIAL acceptance can exist per subscription; later
+-- changes on this SAME contract are valid. A subscription remains unique per
+-- shop (kind='plan') and commercial_accept_bundle serializes store + contract.
+CREATE UNIQUE INDEX commercial_initial_operation_once
+ ON commercial_private.operations(contract_id)
+ WHERE contract_id IS NOT NULL AND operation_kind='initial';
+
 -- The historical per-base-service pending index blocks a second unrelated
 -- addon operation. Replace with deterministic per-offer conflict checks
 -- serialized on the base subscription row.
