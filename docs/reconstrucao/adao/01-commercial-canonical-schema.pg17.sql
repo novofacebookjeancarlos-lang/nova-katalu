@@ -207,73 +207,7 @@ CREATE TABLE commercial_private.financial_quotes(
  activation_on date NOT NULL,renewal_on date NOT NULL,
  valid_until timestamptz NOT NULL,
  minimum_cents integer NOT NULL CHECK(minimum_cents>=500),
- terms_hash text NOT NULL CHECK(terms_hash ~ '^[a-f0-9]{64}
-
--- Immutable snapshots can never be edited after issuance or acceptance.
-CREATE FUNCTION commercial_private.immutable_quote_guard() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-BEGIN
- RAISE EXCEPTION 'COMMERCIAL_QUOTE_IMMUTABLE' USING ERRCODE='42501';
-END $$;
-REVOKE ALL ON FUNCTION commercial_private.immutable_quote_guard()
- FROM PUBLIC,anon,authenticated,service_role;
-CREATE TRIGGER commercial_quote_immutable
- BEFORE UPDATE OR DELETE ON commercial_private.quotes
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
-CREATE TRIGGER commercial_quote_items_immutable
- BEFORE UPDATE OR DELETE ON commercial_private.quote_items
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
-
--- Financial terms and provider identity cannot be altered after issuance.
-CREATE TRIGGER commercial_finance_quote_immutable
- BEFORE UPDATE OR DELETE ON commercial_private.financial_quotes
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
-CREATE TRIGGER commercial_finance_lines_immutable
- BEFORE UPDATE OR DELETE ON commercial_private.financial_quote_lines
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
-CREATE TRIGGER commercial_operation_binding_immutable
- BEFORE UPDATE OR DELETE ON commercial_private.operation_payment_bindings
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
-CREATE TRIGGER commercial_binding_lines_immutable
- BEFORE UPDATE OR DELETE ON commercial_private.payment_binding_lines
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
-CREATE TRIGGER commercial_operation_changes_immutable
- BEFORE UPDATE OR DELETE ON commercial_private.operation_changes
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
-
-
-INSERT INTO commercial_private.offer_definitions(
- code,display_name,kind,sales_mode,product_units,photo_units,service_key,
- dependencies,max_item_quantity,status)
-VALUES
- ('plan.catalog.base','Catálogo','base','catalog',100,5,NULL,'{}',1,'available'),
- ('plan.storefront.base','Loja virtual','base','storefront',100,5,NULL,'{}',1,'available'),
- ('expansion.products.plus100','Pacote +100 produtos','expansion','any',100,0,NULL,'{}',100,'draft'),
- ('expansion.photos.plus5','Pacote +5 fotos por produto','expansion','any',0,5,NULL,'{}',20,'draft'),
- ('addon.custom_domain','Domínio personalizado','addon','any',0,0,'custom_domain','{}',1,'draft'),
- ('addon.google_shopping','Google Shopping','addon','storefront',0,0,'google_shopping',ARRAY['plan.storefront.base'],1,'draft'),
- ('addon.bling','Bling','addon','any',0,0,'bling','{}',1,'draft'),
- ('addon.tiktok_shop','TikTok Shop','addon','storefront',0,0,'tiktok_shop',ARRAY['plan.storefront.base'],1,'draft'),
- ('service.ai.usage','Uso de IA','consumption','any',0,0,'ai_usage','{}',1,'draft');
--- Only owner-authorized introductory prices. No addon/tier price is invented.
-INSERT INTO commercial_private.offers(
- service_code,price_version,label,currency,cycle,unit_cents,
- min_quantity,max_quantity,limits,sellable,feature_enabled)
-SELECT d.code,'launch-2026-12-v1',d.display_name,'BRL','MONTHLY',
- CASE d.sales_mode WHEN 'catalog' THEN 1490 ELSE 1990 END,
- 1,1,jsonb_build_object('products',d.product_units,
-  'photos_per_product',d.photo_units),true,true
-FROM commercial_private.offer_definitions d WHERE d.kind='base';
-INSERT INTO commercial_private.offer_availability(
- service_code,current_offer_id,sales_enabled,feature_enabled)
-SELECT o.service_code,o.id,true,true
-FROM commercial_private.offers o JOIN commercial_private.offer_definitions d
- ON d.code=o.service_code WHERE d.kind='base';
-
--- All direct money, revisions and grants remain behind SECURITY DEFINER RPCs
--- with authenticated server checks. Adão never grants table writes to clients.
-COMMIT;
-),
+ terms_hash text NOT NULL CHECK(terms_hash ~ '^[a-f0-9]{64}$'),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  FOREIGN KEY(subscription_id,store_id) REFERENCES public.subscriptions(id,store_id),
  CHECK(cycle_start<cycle_end_exclusive AND cycle_end_exclusive=renewal_on),
@@ -375,6 +309,24 @@ CREATE TRIGGER commercial_quote_immutable
 CREATE TRIGGER commercial_quote_items_immutable
  BEFORE UPDATE OR DELETE ON commercial_private.quote_items
  FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+
+-- Immutable finance quote, provider binding and source operation lines.
+CREATE TRIGGER commercial_finance_quote_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.financial_quotes
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_finance_lines_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.financial_quote_lines
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_operation_binding_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.operation_payment_bindings
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_binding_lines_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.payment_binding_lines
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_operation_changes_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.operation_changes
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+
 
 INSERT INTO commercial_private.offer_definitions(
  code,display_name,kind,sales_mode,product_units,photo_units,service_key,
