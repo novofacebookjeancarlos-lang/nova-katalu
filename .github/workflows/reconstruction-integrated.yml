@@ -31,9 +31,9 @@ jobs:
           node --check scripts/reconstrucao/verify-official-schema.mjs
       - run: npm ci --ignore-scripts --no-fund
       - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: bash scripts/fundacao/offline-node.sh . npm run build
       - run: bash scripts/fundacao/offline-node.sh . npm run check
       - run: bash scripts/fundacao/offline-node.sh . npm test
-      - run: bash scripts/fundacao/offline-node.sh . npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npm audit --audit-level=high
       - name: Detect assembly vs final candidate

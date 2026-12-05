@@ -24,6 +24,20 @@ for(const f of added){assert.match(f,/^\d{14}_[a-zA-Z0-9_]+\.sql$/);const versio
 const transition=integration.transition;
 assert.deepEqual(transition.map(x=>x.file),added,'every new migration must be explicitly coordinated');
 for(const x of transition){assert(integration.owners[x.owner],x.file);assert.equal(blob(dirSql+x.file),x.blob,x.file);assert(Array.isArray(x.requires)&&x.requires.every(d=>history.has(d)),x.file+' has missing or later dependency');history.add(x.file)}
+if(process.argv.includes('--preview-order')||process.argv.includes('--preview-tests')){
+ assert.equal(integration.stage,'assembling','preview is not a final transition');
+ const preview=integration.previewProposals??[];
+ for(const x of preview){
+  assert.match(x.path,/^docs\/reconstrucao\/(adao|roberto|felipe)\/[a-zA-Z0-9_.-]+\.sql$/);
+  const snap=integration.assemblySnapshots[x.owner];assert(snap&&snap.sha===x.sourceSha);
+  execFileSync('git',['merge-base','--is-ancestor',x.sourceSha,'HEAD']);
+  assert.equal(git('rev-parse',x.sourceSha+':'+x.path),x.blob);
+  assert.equal(blob(x.path),x.blob);
+ }
+ for(const x of integration.previewSqlTests??[]){assert.match(x.path,/^(tests|scripts\/fundacao)\/[a-zA-Z0-9_.-]+\.sql$/);assert.equal(blob(x.path),x.blob);assert.equal(git('rev-parse','HEAD:'+x.path),x.blob)}
+ console.log((process.argv.includes('--preview-order')?preview:integration.previewSqlTests??[]).map(x=>x.path).join('\n'));process.exit(0);
+}
+if(final)assert(!(integration.previewProposals??[]).length,'review-only proposals must be materialized in coordinated transition');
 if(process.argv.includes('--order')){console.log([...baseline.migrationOrder.map(x=>x.file),...added].join('\n'));process.exit(0)}
 if(final){
  assert.equal(integration.stage,'integrated');

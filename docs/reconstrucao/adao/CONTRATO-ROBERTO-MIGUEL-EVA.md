@@ -17,8 +17,8 @@ O site legado `katalu.com.br` não pertence a este projeto; nenhuma cobrança ou
 |---|---|---|---|---|---|
 | `plan.catalog.base` | base | catalog | 100 produtos, 5 fotos por produto | **1490**/mês | publicável |
 | `plan.storefront.base` | base | storefront | 100 produtos, 5 fotos por produto | **1990**/mês | publicável |
-| `expansion.products.100` | expansion | qualquer | +100 produtos | **não definido** | bloqueado até Control |
-| `expansion.photos.5` | expansion | qualquer | +5 fotos por produto | **não definido** | bloqueado até Control |
+| `expansion.products.plus100` | expansion | qualquer | +100 produtos | **não definido** | bloqueado até Control |
+| `expansion.photos.plus5` | expansion | qualquer | +5 fotos por produto | **não definido** | bloqueado até Control |
 | `addon.custom_domain`, `addon.google_shopping`, `addon.bling`, `addon.tiktok_shop` | recurring | conforme dependências | direito booleano | **não definido** | bloqueados até Control |
 | `service.ai.usage` | consumption | qualquer | unidades de consumo | **não definido** | bloqueado até Control |
 

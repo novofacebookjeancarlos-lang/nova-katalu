@@ -49,6 +49,14 @@ SQL
  count=$((count+1))
  if [[ "$count" = 124 ]]; then protected > "$proof/protected-before.txt"; capture_metadata baseline; fi
 done < "$proof/migration-order.txt"
+if [[ "${1:-}" != --final ]]; then
+ node scripts/reconstrucao/verify.mjs --preview-order > "$proof/preview-order.txt"
+ while IFS= read -r proposal; do
+  [[ -n "$proposal" ]] || continue
+  echo "PREVIEW (not a migration) $proposal"
+  db --single-transaction --file=- < "$proposal"
+ done < "$proof/preview-order.txt"
+fi
 protected > "$proof/protected-after.txt"
 cmp "$proof/protected-before.txt" "$proof/protected-after.txt"
 mapfile -t schemas < <(db -Atqc "select nspname from pg_namespace where nspname not in ('pg_catalog','information_schema','auth','storage','extensions','eva_isolated') and nspname not like 'pg_%' order by nspname")
@@ -61,7 +69,14 @@ git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions unchanged); synthetic only"
-if [[ "${1:-}" == --final ]]; then
+if [[ "${1:-}" != --final ]]; then
+ node scripts/reconstrucao/verify.mjs --preview-tests > "$proof/preview-tests.txt"
+ while IFS= read -r test; do
+  [[ -n "$test" ]] || continue
+  echo "PREVIEW SQL TEST $test"
+  db --file=- < "$test"
+ done < "$proof/preview-tests.txt"
+else
  db < scripts/reconstrucao/schema-invariants.sql
  node scripts/reconstrucao/verify.mjs --final --test-plan > "$proof/test-plan.tsv"
  mkdir -m 700 "$proof/pg-test-work"

@@ -1,0 +1,39 @@
+name: Reconstrucao Adao - commercial PG17 and Node
+on:
+  push:
+    branches: [reconstrucao/adao-comercial]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  commercial-pg17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: PostgreSQL 17 ephemeral full commercial journey
+        run: bash scripts/reconstrucao/adao-pg17.sh
+  code-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
+      - run: npm rebuild
+      - name: Targeted commercial import graph (cutover only)
+        run: |
+          rg -n 'personalized-pricing|pricing[.]v[12]|compatibility-shadow|roberto-compat|start-contract|commercial-gateway|upgrade-api[.]server' src --glob '*.{ts,tsx}' || true
+      # Vite/TanStack regenerates routeTree.gen.ts for newly added file routes.
+      - run: npm run build
+      - run: npm run check
+      - run: node scripts/check-architecture.mjs
+      - run: npm test

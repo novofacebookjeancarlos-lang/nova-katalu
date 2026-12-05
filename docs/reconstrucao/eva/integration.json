@@ -142,5 +142,55 @@
     "BILLING_COMMERCIAL_GATEWAY_ENABLED"
   ],
   "schemaProof": "reconstruction-proof/schema.sql",
-  "productionAuthorized": false
+  "productionAuthorized": false,
+  "assemblySnapshots": {
+    "adao": {
+      "sha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62",
+      "tree": "58419f20bb09a1d8f2ab90696b4e9a260b2eebdd",
+      "ci": 47516246543,
+      "status": "standalone_pass_preview_only"
+    }
+  },
+  "previewProposals": [
+    {
+      "owner": "adao",
+      "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+      "blob": "298d2b6e5e9e1ec12fa564b367ec9f81501478cb",
+      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+    },
+    {
+      "owner": "adao",
+      "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+      "blob": "01b0566705276c44320c0863434063fa6898732a",
+      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+    },
+    {
+      "owner": "adao",
+      "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+      "blob": "5fb4be8d641b7dd5525fa8b4b4b5e81e8b00c863",
+      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+    },
+    {
+      "owner": "adao",
+      "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+      "blob": "d6938607a140957479b435732e589b5d65c917ae",
+      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+    },
+    {
+      "owner": "adao",
+      "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
+      "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
+      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+    }
+  ],
+  "previewSqlTests": [
+    {
+      "path": "scripts/fundacao/pg-fixture.sql",
+      "blob": "198d03359e57592ab7dc6e562374ce1860fe2f47"
+    },
+    {
+      "path": "tests/reconstrucao-adao.pg17.sql",
+      "blob": "a0b6d93160f9e33a0511a8851048c8f18bac4c03"
+    }
+  ]
 }
