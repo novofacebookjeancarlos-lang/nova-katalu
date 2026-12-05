@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   group: felipe-integrated-pg17-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   postgres:
     runs-on: ubuntu-latest
