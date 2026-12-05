@@ -41,11 +41,10 @@ export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
   const account=await accountContext(db,environment,false);
   if(event.accountId!==account)throw Error("BILLING_WEBHOOK_ACCOUNT_MISMATCH");
   // Maintenance pauses sales or workers, never durable receipt. No HTTP 503 solely due to a flag.
-  const {data,error}=await db.rpc("billing_enqueue_asaas",{
+  const {data,error}=await db.rpc("billing_admit_asaas",{
     p_environment:environment,p_account:account,p_event_key:event.id,p_event_type:event.event,p_payment_id:event.paymentId,
   });
-  if(error?.message==="BILLING_EVENT_COLLISION")throw Error("BILLING_EVENT_COLLISION");
-  if(error||data!==true)throw Error("BILLING_INBOX_UNAVAILABLE");
+  if(error||!["queued","classified","collision"].includes(data))throw Error("BILLING_INBOX_UNAVAILABLE");
 }
 
 async function finish(db:SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob,

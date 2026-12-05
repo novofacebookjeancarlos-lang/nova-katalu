@@ -76,6 +76,7 @@ phase2="$(node scripts/fundacao/verify-m09-migration-package.mjs phase2)"
 test "$(git hash-object "$phase2")" = 6eff47a2a938a45dcf5b99983d6329b870ef638c
 echo "INSTALL phase2 $phase2"
 db --single-transaction --file=- < "$phase2"
+db --single-transaction --file=- < docs/reconstrucao/roberto/webhook-admission.candidate.sql
 if node tests/roberto-http-pg17.mjs "$name"; then echo "Roberto HTTP PASS"; else functional_fail=1; echo "Roberto HTTP FAIL"; fi
 db < scripts/fundacao/pg-totp-negative.sql
 echo 'INTEGRATED TOTP PHASE 2 PASS'
