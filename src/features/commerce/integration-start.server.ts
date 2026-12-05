@@ -8,6 +8,7 @@ import {providerEnvironment} from "./oauth-providers.server";
 import { adminDb } from "../../lib/admin-db.server";
 import { randomState, stateDigest } from "./oauth-crypto.server";
 import { authorizationUrl, providerConfig } from "./oauth-providers.server";
+import {checkCommercialOperation} from "./operational-authority.server";
 
 const reply = (status: number, message: string) =>
   Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
@@ -37,6 +38,8 @@ export async function integrationStart(request:Request){
         const checked=await verifyConnection(store.id,provider,connection.provider_user_id);
         return Response.json({connected:true,...checked},{headers:{"Cache-Control":"no-store"}});
       }
+      const commercial=await checkCommercialOperation(db,store.id,provider==="mercadopago"?"integration.mercadopago":"integration.melhorenvio");
+      if(commercial)return commercial;
       if(!allowedOAuthStart(new URL(request.url).origin,new URL(providerConfig(provider).redirectUri).origin))return reply(400,"Abra o painel oficial da Katálu para conectar sua conta.");
       const state = randomState();
       const nonce = randomState();
