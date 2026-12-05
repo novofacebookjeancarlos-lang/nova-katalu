@@ -57,10 +57,12 @@ async function fixture(page){
   await signed.getByRole('heading',{name:'Confira sua contratação'}).waitFor();await capture(signed,`cotacao-${width}.png`);
   await signed.getByRole('button',{name:/Confirmar contratação/}).click();
   await signed.getByText(/Solicitação registrada para conciliação/).waitFor();
-  assert.equal(await signed.getByText('Pagamento confirmado').evaluateAll(elements => elements.filter(element => {
-   const style=getComputedStyle(element);
-   return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
-  }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
+  // The explanatory warning includes the words "pagamento confirmado" in its
+  // NEGATIVE sentence. Inspect the actual status and forbid a paid badge.
+  const pendingNotice=signed.locator('.vt-inline-status[data-tone="warning"]').filter({hasText:'Solicitação registrada para conciliação'});
+  await pendingNotice.waitFor();
+  assert.match(await pendingNotice.innerText(),/não significa pagamento confirmado/i);
+  assert.equal(await signed.locator('[data-state="paid"],[data-payment-status="paid"],.my-plan-state[data-state="ativo"]').count(),0);
   await capture(signed,`contratacao-pendente-${width}.png`);
   await signed.close();
   console.log(`${width}px: landing, autenticação, cotação, aceite pendente, contraste e overflow OK`);
