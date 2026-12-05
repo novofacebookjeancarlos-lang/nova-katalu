@@ -26,6 +26,8 @@ echo 'Compiling Felipe contract derived directly from Adão rights'
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-import.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-media-temporary.proposed.sql" >/dev/null
+db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql" >/dev/null
+db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql" >/dev/null
 echo 'Compiling Roberto single webhook admission (not new billing writer)'
 db --single-transaction --file=- < "$ROBERTO_ROOT/docs/reconstrucao/roberto/webhook-admission.candidate.sql" >/dev/null
 db -At -c 'SELECT public.billing_single_admission_ready()' | grep -qx t
@@ -33,6 +35,7 @@ db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe.pg17.sql"
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-media.pg17.sql"
 source "$FELIPE_ROOT/scripts/reconstrucao/felipe-concurrency.sh"
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-stock.pg17.sql"
+db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-unshipped.pg17.sql"
 """
 path.write_text(source+"\n"+suffix)
 PY
