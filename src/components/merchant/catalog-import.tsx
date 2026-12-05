@@ -1,7 +1,7 @@
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
-import {readOperationalDecision} from "../../features/commerce/operational-authority";
-import {commercialMessages} from "../../features/commerce/operation-contract";
+import {readOperationalDecision} from "../../features/commerce/operational-authority.ts";
+import {commercialMessages} from "../../features/commerce/operation-contract.ts";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState } from "react";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
