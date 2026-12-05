@@ -111,13 +111,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         if: steps.state.outputs.stage == 'assembling'
         with:
-          ref: 8b1a4a13f0f0452d8012620522ce85f2651839b3
+          ref: c10b55d5bc23be2bc232145163e95fdba5c64236
           path: .eva-joint/roberto
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         if: steps.state.outputs.stage == 'assembling'
         with:
-          ref: 0178506b02988b6ac157ce34a1965a4c2803d40b
+          ref: 6de1e34ee31dfa6a6dac804b538067b8941ed778
           path: .eva-joint/felipe
           persist-credentials: false
       - name: All commercial financial and operational proposals on the same PG17 schema
