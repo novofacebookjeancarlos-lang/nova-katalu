@@ -148,6 +148,19 @@ begin
       then if outcome is null then result:='observed'; end if; end if;
    if outcome='reversed' and refunded is distinct from amount then outcome:=null; end if;
    if st='INCONSISTENT_REFUND_HISTORY' then outcome:=null;result:='review'; end if;
+   -- The provider may receive a previously reserved Pix late, even after an
+   -- operation failed. Keep the verified monetary evidence but never activate
+   -- rights for that operation. The canonical activation trigger ignores failed
+   -- operations; Control can reconcile/refund the exact charge.
+   IF outcome='paid' AND b.kind='proportional' AND
+      ((p_snapshot->>'paidOn') IS NULL OR (p_snapshot->>'paidOn')::date IS DISTINCT FROM b.coverage_from) THEN
+     UPDATE commercial_private.operations SET state='failed',updated_at=clock_timestamp()
+      WHERE id=b.operation_id AND state IN ('reserved','pending','reconciling');
+     IF FOUND THEN
+      INSERT INTO commercial_private.audit(store_id,operation_id,event_type,details)
+      VALUES(b.store_id,b.operation_id,'late_payment_review',jsonb_build_object('paymentId',j.payment_id,'sourceJobId',j.id,'reason','payment_date_outside_terms'));
+     END IF;
+   END IF;
    if outcome is not null and b.id is not null then
      if not billing_private.apply_billing_snapshot(evt,sub.provider_id,j.payment_id,amount,
        (p_snapshot->>'dueDate')::date,outcome,observed) then raise exception 'BILLING_SNAPSHOT_REJECTED'; end if;

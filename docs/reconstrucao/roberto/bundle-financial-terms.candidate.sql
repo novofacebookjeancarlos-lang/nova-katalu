@@ -126,7 +126,8 @@ BEGIN
   'proportionalCents',f.proportional_cents,'chargeCents',f.charge_cents,'validUntil',f.valid_until,
   'activationOn',f.activation_on,'renewalOn',f.renewal_on,'cycleStart',f.cycle_start,
   'cycleEndExclusive',f.cycle_end_exclusive,'minimumCents',f.minimum_cents,'termsHash',f.terms_hash,
-  'alternative',CASE WHEN f.mode='next_renewal' THEN 'next_renewal' ELSE NULL END,'lines',lines);
+  'alternative',CASE WHEN f.mode='next_renewal' THEN 'next_renewal' ELSE NULL END,
+  'requiresExplicitSchedule',f.mode='next_renewal' AND q.activation_preference<>'next_renewal','lines',lines);
 END $$;
 REVOKE ALL ON FUNCTION billing_private.quote_terms(uuid,uuid,text,date,date,timestamptz,jsonb)
  FROM PUBLIC,anon,authenticated,service_role;

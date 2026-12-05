@@ -39,8 +39,8 @@ export async function billingStart(request: Request) {
         const account=await accountContext(db,environment,false);
         const priced=await db.rpc("billing_price_bundle",{p_store:shop.id,p_actor:session.user.id,p_environment:environment,p_account:account,p_quote:body.quoteId});
         if(priced.error)return respond(409,"Cotação indisponível. Atualize as condições comerciais.");
-        const terms=priced.data as {operationKind:string;proportionalCents?:number;chargeCents:number};
-        if(terms.operationKind==="next_renewal"){
+        const terms=priced.data as {operationKind:string;proportionalCents?:number;chargeCents:number;requiresExplicitSchedule?:boolean};
+        if(terms.requiresExplicitSchedule===true){
           return Response.json({terms,requiresExplicitSchedule:true},{headers:{"Cache-Control":"no-store"}});
         }
         const details=await db.rpc("commercial_quote_details",{p_store:shop.id,p_actor:session.user.id,p_quote:body.quoteId});

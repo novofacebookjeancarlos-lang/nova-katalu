@@ -103,9 +103,6 @@ BEGIN
    OR (b.kind='proportional' AND (provider_sub IS NOT NULL OR ref IS DISTINCT FROM 'katalu-commercial-'||b.operation_id::text))
    OR (b.kind<>'proportional' AND provider_sub IS DISTINCT FROM s.provider_id)
   THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
-  IF b.kind='proportional' AND p_snapshot->>'status' IN ('RECEIVED','CONFIRMED') AND
-    ((p_snapshot->>'paidOn') IS NULL OR (p_snapshot->>'paidOn')::date>b.coverage_from)
-  THEN RAISE EXCEPTION 'BILLING_LATE_PROPORTIONAL_PAYMENT';END IF;
   RETURN b;
  END IF;
  IF provider_sub IS NULL THEN
@@ -113,13 +110,11 @@ BEGIN
   SELECT * INTO STRICT a FROM billing_private.bundle_provider_attempts WHERE operation_id=substring(ref from 19)::uuid
    AND subscription_id=s.id AND kind='proportional' AND attempted_at IS NOT NULL;
   SELECT * INTO STRICT op FROM commercial_private.operations WHERE id=a.operation_id AND store_id=s.store_id
-   AND contract_id=s.id AND environment=p_environment AND account_id=p_account::text AND state IN ('reserved','pending','reconciling');
+   AND contract_id=s.id AND environment=p_environment AND account_id=p_account::text AND state IN ('reserved','pending','reconciling','failed','confirmed');
   SELECT * INTO STRICT q FROM commercial_private.quotes WHERE id=op.quote_id;
   SELECT * INTO STRICT fq FROM commercial_private.financial_quotes WHERE quote_id=q.id AND subscription_id=s.id AND store_id=s.store_id
    AND mode='pix_proportional' AND environment=p_environment AND account_id=p_account::text;
   IF fq.charge_cents<>amount OR fq.activation_on<>due OR a.due_on<>due OR ref<>op.external_reference
-   OR (p_snapshot->>'status' IN ('RECEIVED','CONFIRMED') AND ((p_snapshot->>'paidOn') IS NULL
-     OR (p_snapshot->>'paidOn')::date>fq.activation_on))
   THEN RAISE EXCEPTION 'BILLING_INVALID_AMOUNT';END IF;
   kind_value:='proportional';end_on:=fq.renewal_on;
  ELSE
@@ -149,6 +144,8 @@ BEGIN
      WHERE x.contract_id=s.id AND x.environment=p_environment AND x.account_id=p_account::text
        AND x.state IN ('reserved','pending','reconciling') AND x.scheduled_for=due AND t.mode='next_renewal';
     SELECT * INTO STRICT q FROM commercial_private.quotes WHERE id=op.quote_id;
+    SELECT * INTO STRICT fq FROM commercial_private.financial_quotes WHERE quote_id=q.id AND subscription_id=s.id
+      AND environment=p_environment AND account_id=p_account::text AND mode='next_renewal';
     expected:=q.bundle_monthly_cents;
    ELSE
     SELECT coalesce(sum(i.monthly_line_cents),0) INTO expected FROM commercial_private.subscription_items i
