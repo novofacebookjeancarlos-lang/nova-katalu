@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# New Katáluu commercial kernel. GitHub disposable PostgreSQL 17 ONLY.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == "true" ]] || { echo 'CI_ONLY'; exit 2; }
+[[ -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}" ]] || { echo 'OFFICIAL_DATABASE_FORBIDDEN'; exit 2; }
+root="$(pwd)"; temp="$(mktemp -d)"; chmod 700 "$temp"
+pg="adao-reconstruction-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
+cleanup(){ docker rm -f "$pg" >/dev/null 2>&1 || :; rm -rf "$temp"; }
+trap cleanup EXIT
+docker run -d --rm --network none --name "$pg" -e POSTGRES_PASSWORD=synthetic-only -e POSTGRES_DB=reconstruction postgres:17-bookworm >/dev/null
+for i in $(seq 1 60); do docker exec "$pg" pg_isready -U postgres -d reconstruction >/dev/null 2>&1 && break; sleep 1; done
+db(){ docker exec -i "$pg" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d reconstruction "$@"; }
+db -At -c "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999" | grep -qx t
+db < "$root/scripts/fundacao/pg-bootstrap.sql"
+db -c 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role'
+node "$root/scripts/fundacao/ledger.mjs" "$root" "$root/docs/fundacao/eva/canonical-ledger.json" order > "$temp/order"
+while IFS= read -r migration; do
+  db --single-transaction --file=- < "$root/supabase/migrations/$migration" >/dev/null
+done < "$temp/order"
+echo 'PG17 canonical installed M09 schema: PASS'
+for n in 01-commercial-canonical-schema 02-commercial-quote-contract 03-commercial-authority 04-commercial-control; do
+  echo "Compile Adão definitive: $n"
+  db --single-transaction --file=- < "$root/docs/reconstrucao/adao/$n.pg17.sql" >/dev/null
+done
+echo 'PG17 definitive commercial schema and RPC compile: PASS'
+db < "$root/scripts/fundacao/pg-fixture.sql"
+db < "$root/tests/reconstrucao-adao.pg17.sql"
+echo 'PG17 canonical priced offers, quote, access and control security: PASS'
