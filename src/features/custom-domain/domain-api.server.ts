@@ -3,7 +3,7 @@ import { publicStoreDomain } from "../../lib/host-routing.ts";
 import {normalizeCustomHostname,checkCustomDns} from "./domain-dns.ts";
 import {domainConfig,cloudflareDomains,verificationDetails} from "./cloudflare-domain.server.ts";
 import {syncDomainRoute} from "./domain-routing.server.ts";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 const reply=(status:number,data:object)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const fields="store_id,hostname,cloudflare_id,creation_started_at,hostname_status,ssl_status,dns_ready,dns_checked_at,details,detached_at";
 async function domainContext(request:Request){
