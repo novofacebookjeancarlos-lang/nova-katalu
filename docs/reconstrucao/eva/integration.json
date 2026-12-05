@@ -145,9 +145,15 @@
   "productionAuthorized": false,
   "assemblySnapshots": {
     "adao": {
-      "sha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62",
-      "tree": "58419f20bb09a1d8f2ab90696b4e9a260b2eebdd",
-      "ci": 47516246543,
+      "sha": "2ecef2733131a3af364e467d4efdef42cbe6e162",
+      "tree": "2fb6053a5e727334b4ddad06cfc82173a60f65e2",
+      "ci": 47517052509,
+      "status": "standalone_pass_preview_only"
+    },
+    "felipe": {
+      "sha": "4d3177c397d2f33d27366840184458a5794738c2",
+      "tree": "6c9d913620e166752f9b0f7f95f9d4d1706a486f",
+      "ci": 47516936286,
       "status": "standalone_pass_preview_only"
     }
   },
@@ -156,31 +162,49 @@
       "owner": "adao",
       "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
       "blob": "298d2b6e5e9e1ec12fa564b367ec9f81501478cb",
-      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
     },
     {
       "owner": "adao",
       "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
       "blob": "01b0566705276c44320c0863434063fa6898732a",
-      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
     },
     {
       "owner": "adao",
       "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
       "blob": "5fb4be8d641b7dd5525fa8b4b4b5e81e8b00c863",
-      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
     },
     {
       "owner": "adao",
       "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
-      "blob": "d6938607a140957479b435732e589b5d65c917ae",
-      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+      "blob": "d3274edb39608aaf9201795a91ae4c57bfd1607f",
+      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
     },
     {
       "owner": "adao",
       "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
       "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
-      "sourceSha": "5de6c7eeabecf9dbe97591dda7dc4b3302f65d62"
+      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
+    },
+    {
+      "owner": "felipe",
+      "path": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
+      "blob": "6b6e66b705f64e5564615bef74d31cd18cdfb981",
+      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2"
+    },
+    {
+      "owner": "felipe",
+      "path": "docs/reconstrucao/felipe/operational-import.proposed.sql",
+      "blob": "495eead666472eecd3072807856ed5cf4ba41980",
+      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2"
+    },
+    {
+      "owner": "felipe",
+      "path": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+      "blob": "90dfcd58ae153087a58ab02329127f92526fe397",
+      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2"
     }
   ],
   "previewSqlTests": [

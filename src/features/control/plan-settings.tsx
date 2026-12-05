@@ -1,20 +1,42 @@
-import { ActionFeedback, useActionNotification } from "../../ui/vitrina/action-feedback";
 import {useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {pricingConfig} from "../platform-subscription/personalized-pricing/pricing.config";
-import {calculatePlan} from "../platform-subscription/personalized-pricing/calculate-plan";
-import {formatBillingMoney} from "../platform-subscription/plan-account";
-import {Registry} from "./views";
-import {LoadingState} from "../../ui/vitrina/dashboard";
-import {timeLabel} from "./platform-operations-types";
-type Campaign={enabled:boolean;eligibleFrom:string;granted:number;active:number};
+import {formatBillingMoney as money} from "../platform-subscription/plan-account";
+
+type Offer={code:string;name:string;kind:string;mode:string;status:string;
+ monthlyUnitCents:number|null;publishedVersion:string|null;products:number;
+ photosPerProduct:number;salesEnabled:boolean;privateStoreId:string|null};
+/** Miguel owns the final UI. This view reads the single SQL-priced Control
+ * catalog; the obsolete tier matrix and trial campaign cannot reappear. */
 export function PlanSettings({db}:{db:SupabaseClient}){
- const notify=useActionNotification();
- const [campaign,setCampaign]=useState<Campaign>(),[desired,setDesired]=useState(false),[reason,setReason]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[retry,setRetry]=useState(0);
- useEffect(()=>{let current=true;setError("");void Promise.resolve(db.rpc("control_personalized_trial_campaign")).then(({data,error})=>{if(error||!data)throw Error();if(current){setCampaign(data);setDesired(data.enabled);}}).catch(()=>{if(current)setError("Não foi possível consultar a campanha.");});return()=>{current=false;};},[db,retry]);
- async function save(){if(busy||!campaign||desired===campaign.enabled)return;setBusy(true);setError("");setMessage("");try{const {error}=await db.rpc("control_set_personalized_trial_campaign",{enable_campaign:desired,reason:reason.trim()});if(error)throw Error();setMessage("Configuração atualizada e auditada.");setReason("");setRetry(n=>n+1);}catch{setError("Não foi possível alterar a campanha. Confira sua permissão e tente novamente.");notify("error","Não foi possível alterar a campanha. Confira sua permissão e tente novamente.");}finally{setBusy(false);}}
- const rows=pricingConfig.catalogo.products.map(t=>({id:String(t.limit),cells:[t.limit,...pricingConfig.catalogo.photos.flatMap(p=>[formatBillingMoney(calculatePlan({tipo:"catalogo",faixaProdutos:t.limit,faixaFotos:p.limit}).total),formatBillingMoney(calculatePlan({tipo:"loja",faixaProdutos:t.limit,faixaFotos:p.limit}).total)])]}));
- return <div className="control-report"><section className="kd-panel control-report-summary"><h2>Configurações comerciais</h2><p>Tabela publicada {pricingConfig.version}. Contratos anteriores conservam sua versão e valores registrados; não altere preços diretamente no banco.</p><dl className="control-detail-list"><div><dt>Catálogo a partir de</dt><dd>{formatBillingMoney(pricingConfig.catalogo.base)}</dd></div><div><dt>Loja virtual a partir de</dt><dd>{formatBillingMoney(pricingConfig.loja.base)}</dd></div><div><dt>Carência financeira</dt><dd>{pricingConfig.graceDays} dias, conforme contrato</dd></div></dl></section>
- <section><h3>Tabela comercial vigente</h3><Registry columns={["Produtos",...pricingConfig.catalogo.photos.flatMap(p=>["Catálogo · "+p.limit+" fotos","Loja · "+p.limit+" fotos"])]} rows={rows} empty="Tabela indisponível."/></section>
- <section className="kd-panel control-report-summary"><h3>Campanha de 30 dias de cortesia</h3><p>A alteração vale para novos elegíveis. Cortesias já concedidas não são revogadas automaticamente.</p>{error&&<p role="alert">{error} <button type="button" className="control-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></p>}<ActionFeedback kind="success" message={message}/>{!campaign&&!error?<LoadingState label="Consultando campanha"/>:campaign&&<><dl className="control-detail-list"><div><dt>Situação</dt><dd>{campaign.enabled?"Habilitada":"Desabilitada"}</dd></div><div><dt>Elegibilidade a partir de</dt><dd>{timeLabel(campaign.eligibleFrom)}</dd></div><div><dt>Cortesias concedidas</dt><dd>{campaign.granted}</dd></div><div><dt>Cortesias vigentes</dt><dd>{campaign.active}</dd></div></dl><form onSubmit={e=>{e.preventDefault();void save();}}><label><input type="checkbox" checked={desired} onChange={e=>setDesired(e.target.checked)}/> Habilitar campanha para novos cadastros elegíveis</label><label>Motivo<textarea required minLength={5} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)}/></label><button type="submit" disabled={busy||desired===campaign.enabled||reason.trim().length<5}>Salvar campanha</button></form></>}</section></div>;
+ const [offers,setOffers]=useState<Offer[]>([]);
+ const [error,setError]=useState(""),[busy,setBusy]=useState(true);
+ useEffect(()=>{
+  let active=true;
+  void db.auth.getSession().then(async ({data})=>{
+   const token=data.session?.access_token;
+   if(!token)throw Error("SESSION_REQUIRED");
+   const response=await fetch("/api/control/commercial",{
+    headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   if(!response.ok)throw Error("CONTROL_UNAVAILABLE");
+   const value:unknown=await response.json();
+   if(!value||typeof value!=="object"||!("offers" in value)||
+    !Array.isArray(value.offers))throw Error("CONTROL_INVALID");
+   if(active)setOffers(value.offers as Offer[]);
+  }).catch(()=>{if(active)setError("Entre no Control com MFA para consultar os preços oficiais.");})
+   .finally(()=>{if(active)setBusy(false);});
+  return()=>{active=false;};
+ },[db]);
+ return <section className="kd-panel control-report-summary">
+  <h2>Catálogo comercial</h2>
+  <p>Planos, adicionais e condições privadas usam revisões de preço e limites publicadas no servidor.
+   Não existe tabela local de preço ou carência configurável no navegador.</p>
+  {busy?<p>Consultando catálogo oficial…</p>:error?<p role="alert">{error}</p>:
+   <table><thead><tr><th>Oferta</th><th>Preço vigente</th><th>Situação</th></tr></thead>
+    <tbody>{offers.map(o=><tr key={o.code}><td>{o.name}<small> {o.code}</small></td>
+     <td>{typeof o.monthlyUnitCents==="number"?money(o.monthlyUnitCents)+"/mês":"Não configurado"}</td>
+     <td>{o.salesEnabled&&o.status==="available"?"Disponível":"Bloqueado"}</td></tr>)}</tbody>
+   </table>}
+  <p>Publicação, cortesias e disponibilidade são administradas por operações auditadas
+   de <code>/api/control/commercial</code>. Miguel integrará os formulários definitivos.</p>
+ </section>;
 }

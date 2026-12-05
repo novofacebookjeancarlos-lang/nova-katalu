@@ -1,5 +1,7 @@
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
+import {readOperationalDecision} from "../../features/commerce/operational-authority.ts";
+import {commercialMessages} from "../../features/commerce/operation-contract.ts";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState } from "react";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
@@ -35,8 +37,13 @@ export function CatalogImport({ db, shop, refresh, limits }: {
     setBackup(undefined);
     setUploaded(new Map());
     try {
-      const { readBackup } = await import("../../lib/catalog-import/archive");
-      setBackup(await readBackup(file));
+      if(/\.csv$/i.test(file.name)){
+        const {readCsvCatalog}=await import("../../lib/catalog-import/spreadsheet");
+        setBackup(await readCsvCatalog(file));
+      } else {
+        const {readBackup}=await import("../../lib/catalog-import/archive");
+        setBackup(await readBackup(file));
+      }
     } catch (problem) {
       setError(userErrorMessage(problem, "Não foi possível ler o arquivo. Confira se o backup está completo e tente novamente."));
     } finally {
@@ -55,8 +62,26 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       if (lookupError) throw lookupError;
       if (previous) { setProgress("Este arquivo já foi importado nesta loja."); return; }
 
-      if(limits.maxProducts!==null && limits.productCount+backup.products.length>limits.maxProducts){setError(`A importação ultrapassa o limite de ${limits.maxProducts} produtos do seu plano.`);return;}
-      if(backup.products.some(p=>countDistinctPhotos(p.photos,p.variants)>limits.maxPhotos)){setError(`A importação contém produtos acima do limite de ${limits.maxPhotos} fotos.`);return;}
+      // This is only an early UI diagnostic. The database must lock the store,
+      // recheck Adão's latest commercial revision and commit the batch atomically.
+      // The limits received when the page loaded are NOT an entitlement cache.
+      const right=await readOperationalDecision(db,shop,"catalog.import");
+      if(!right.allowed||!right.limits){
+        setError(commercialMessages[right.code??"COMMERCIAL_NOT_READY"]);return;
+      }
+      const cap=right.limits;
+      const {count,error:countError}=await db.from("products").select("id",{head:true,count:"exact"}).eq("store_id",shop);
+      if(countError||count===null){setError("Não foi possível conferir o número atual de produtos.");return;}
+      if(count+backup.products.length>cap.maxProducts){
+        setError(`A importação ultrapassa o limite de ${cap.maxProducts} produtos contratado.`);return;
+      }
+      if(backup.products.some(p=>countDistinctPhotos(p.photos,p.variants)>cap.maxPhotosPerProduct)){
+        setError(`A importação contém produtos acima do limite de ${cap.maxPhotosPerProduct} fotos.`);return;
+      }
+      const maxVariants=cap.maxVariantsPerProduct;
+      if(maxVariants!=null && backup.products.some(p=>p.variants.length>maxVariants)){
+        setError("A planilha contém mais variações por produto do que o contrato permite.");return;
+      }
       const urls = new Map(uploaded);
       for (const [path, photo] of backup.photos) {
         if (urls.has(path)) continue;
@@ -65,7 +90,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
         setUploaded(new Map(urls));
       }
       setProgress("Gravando catálogo…");
-      const { data, error } = await db.rpc("import_catalog_backup_with_category_images", {
+      const { data, error } = await db.rpc("commercial_import_catalog_atomic", {
         shop, backup_digest: backup.digest, category_names: backup.categories,
         category_photos: backup.categoryPhotos.map(({ name, photo }) => ({ name, photo: urls.get(photo) })),
         products: backup.products.map(product => ({
@@ -94,7 +119,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       {!backup ? <>
         <FileArchive size={28} aria-hidden="true" />
         <h2>Escolha um backup</h2>
-        <p>Use o ZIP da Katálu com catalogo.json e fotos de produtos, categorias e variações. Até 100 produtos, 100 fotos e 200 variações por produto; ZIP de 25 MB.</p>
+        <p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos, categorias, fotos e variações. ZIP de até 25 MB; CSV de até 2 MB.</p>
         <label className="vt-import-drop" data-dragging={dragging} data-busy={busy}
           onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
           onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
@@ -102,7 +127,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
           <Upload size={21} aria-hidden="true" />
           <strong>Arquivo de backup</strong>
           <small>Arraste o arquivo ou escolha no dispositivo</small>
-          <input type="file" aria-label="Arquivo de backup" accept=".zip,.json" disabled={busy}
+          <input type="file" aria-label="Arquivo de backup" accept=".zip,.json,.csv" disabled={busy}
             onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void select(file); }} />
         </label>
       </> : <>

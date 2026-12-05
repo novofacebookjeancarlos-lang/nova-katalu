@@ -5,7 +5,7 @@ import {actionContext,verifyAction} from "./actions.server";
 import {merchantMetrics} from "./metrics.server";
 import {publishGeneratedImage} from "./apply-image.server";
 import {aiControl} from "./control.server";
-import {topupStart,topupStatus} from "./topups.server";
+import {topupStatus} from "./topups.server";
 import {mediaStore} from "../../lib/r2.server";
 import {requestSchema,uuid} from "./contracts";
 import {aiAvailable,askAssistant,generateImage,assistantBudget,type AssistantInput} from "./provider.server";
@@ -13,7 +13,7 @@ import {selectCatalogReferences,catalogPhotoKey,type ReferenceProduct} from "./c
 import {studioMessages} from "./studio-rules";
 import {attachmentManifest,attachmentKey,parseAttachments,saveAttachments,MAX_MULTIPART_BYTES,type Attachment,type AttachmentType} from "./attachments.server";
 const response=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
-const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Saldo insuficiente. Use seus créditos de degustação disponíveis ou faça uma recarga.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente.",AI_STALE:"Os dados mudaram desde a proposta. Solicite uma nova ação antes de confirmar.",AI_TARGET:"O destino da operação não foi encontrado."};
+const errors:Record<string,string>={AI_ACCESS:"Acesso não autorizado.",AI_DISABLED:"A Katálu IA ainda não foi ativada.",AI_BUSY:"Existe uma solicitação em processamento ou conciliação.",AI_CREDITS:"Saldo financeiro confirmado insuficiente. Consulte os créditos contratados.",AI_LIMIT:"Limite temporário de utilização atingido.",AI_CONFLICT:"Identificador de solicitação inválido.",AI_WALLET_REVIEW:"Saldo bloqueado para conciliação de uma recarga.",AI_CUSTOMER:"Pagador ainda não vinculado à assinatura.",AI_AMOUNT:"Valor da recarga inválido.",AI_RECONCILE:"Recarga em conciliação. Atualize antes de tentar outra.",AI_BANNER_LIMIT:"Limite de banners atingido. Remova um banner antes de aplicar.",AI_PRODUCT_IMAGE_LIMIT:"Produto indisponível ou limite de fotos atingido.",AI_NOT_FOUND:"Imagem ou destino indisponível.",AI_STORAGE:"Não foi possível armazenar a imagem.",AI_CATEGORY:"A categoria não existe mais. Prepare o cadastro novamente.",AI_STALE:"Os dados mudaram desde a proposta. Solicite uma nova ação antes de confirmar.",AI_TARGET:"O destino da operação não foi encontrado."};
 async function readAiPost(request:Request) {
   const type=request.headers.get("content-type")??"";
   const multipart=type.startsWith("multipart/form-data;");
@@ -144,8 +144,10 @@ export async function aiPost(request:Request){
   if(input.op==="history")return response(await historyPage(scope,input.before));
   if(input.op==="statement")return response(await statementPage(scope,input.offset));
   if(input.op!=="topup_status"&&!aiAvailable())return response({message:errors.AI_DISABLED},503);
-  if(input.op==="topup_start"||input.op==="topup_status"){
-   try{return response(input.op==="topup_start"?await topupStart(admin,store.id,actor,input.cents):await topupStatus(admin,store.id,input.id));}
+  if(input.op==="topup_start")
+   return response({code:"FINANCIAL_AUTHORITY_NOT_READY",message:"A recarga está indisponível até a integração financeira definitiva."},503);
+  if(input.op==="topup_status"){
+   try{return response(await topupStatus(admin,store.id,input.id));}
    catch(e){const message=typeof e==="object"&&e&&"message" in e?String(e.message):"";return response({message:errors[message]??"Recarga indisponível ou em conciliação. Atualize o saldo."},409);}
   }
   if(input.op==="apply_image"){

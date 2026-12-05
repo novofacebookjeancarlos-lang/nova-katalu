@@ -4,7 +4,7 @@ import { billingMessages } from "../features/platform-subscription/billing-messa
 import { createFileRoute } from "@tanstack/react-router";
 import { LoadingState } from "../ui/vitrina/dashboard";
 import { AlertCircle, ArrowRight, Plus } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { publicStoreDomain, resolveHost } from "../lib/host-routing";
 import { PublicPlans } from "../features/platform-subscription/public-plans";
@@ -13,12 +13,10 @@ import {
   canChoosePlan, subscriptionLabel,
   type BillingOverview, type PlanId,
 } from "../features/platform-subscription/plan-account";
-import type {BillingDetails} from "../features/platform-subscription/personalized-pricing/trial-confirmation";
 import { UnifiedPlanOptions,type PlanAction } from "../features/platform-subscription/personalized-pricing/unified-plan-options";
-import { calculatePlan,type PlanSelection } from "../features/platform-subscription/personalized-pricing/calculate-plan";
-import { encodeSelection } from "../features/platform-subscription/personalized-pricing/selection";
+import type {PlanSelection} from "../features/platform-subscription/personalized-pricing/selection";
 import { CurrentPlan, AvailablePlans, BillingHistory } from "../features/platform-subscription/plan-sections";
-import { BillingSignup, BillingFeedback } from "../features/platform-subscription/billing-signup";
+import { BillingFeedback } from "../features/platform-subscription/billing-signup";
 import { PixCheckout } from "../features/platform-subscription/pix-checkout";
 import type { PixPayment } from "../features/platform-subscription/pix-payment";
 import "../styles/merchant-plan.css";
@@ -161,41 +159,15 @@ function MerchantPlan() {
     } finally { setBusy(false); }
   }
 
-  async function startBilling(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!overview?.store || busy) return;
-    const form = new FormData(event.currentTarget);
-    setBusy(true); setError(false); setMessage(""); setPix(null);
-    try {
-      const response = await authorized("/api/billing/start", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slug: overview.store.slug, billingName: form.get("billingName"), cpfCnpj: form.get("cpfCnpj"),
-        }),
-      });
-      const payload = await response.json() as { pix?: PixPayment; message?: string };
-      if (!response.ok) throw apiError(response.status, payload.message, billingMessages, "Não foi possível confirmar a cobrança. Consulte sua mensalidade antes de tentar pagar novamente.");
-      setPix(payload.pix ?? null);
-      setMessage(payload.pix ? "" : approvedMessage(billingMessages, payload.message) ?? "Consulte a mensalidade para verificar a cobrança.");
-      await reload(true);
-    } catch (cause) {
-      setError(true);
-      setMessage(userErrorMessage(cause, "Não foi possível abrir o pagamento. Consulte a mensalidade antes de tentar novamente."));
-      await reload(true);
-    } finally { setBusy(false); }
-  }
-
-  async function confirmTrial(selection:PlanSelection,action:PlanAction,details?:BillingDetails){
-    if(!overview?.store||busy)return false;
-    setBusy(true);setError(false);setMessage("");
-    try{const quote=calculatePlan(selection),res=await authorized("/api/billing/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:overview.store.slug,action,selection:encodeSelection(selection),priceVersion:quote.priceTableVersion,expectedTotalCents:quote.total,confirmed:true,...details})});
-      if(!res.ok){const payload=await res.json().catch(()=>null);throw apiError(res.status,payload?.message,billingMessages,"Não foi possível confirmar a escolha.");}const fresh=await reload(true);if(action==="startTrial"||action==="resumeTrial"){if(!fresh?.personalized?.trial?.active)throw new UserError("A ativação ainda está em conciliação. Confira seu plano.");window.location.replace("/painel");return true;}setMessage(action==="upgradePaid"?"Upgrade programado para a próxima mensalidade.":action==="upgradeTrial"?"Upgrade confirmado.":"Plano selecionado. Continue para pagamento.");return true;
-    }catch(cause){setError(true);setMessage(userErrorMessage(cause,"Não foi possível confirmar a escolha. Confira sua assinatura e tente novamente."));await reload(true);return false;}finally{setBusy(false);}
-  }
+  // The old client-priced trial/upgrade action is closed.
+  // Miguel's Turbine must call canonical /api/commercial quote + accept.
+  const confirmTrial=async(_selection:PlanSelection,_action:PlanAction):Promise<boolean>=>{
+    setError(true);
+    setMessage("Fluxo antigo encerrado. Consulte as ofertas atuais e confirme a cotação comercial.");
+    return false;
+  };
   const unified=!!overview?.personalized;
   const selected = overview?.plans.find(plan => plan.id === overview.store?.mode);
-  const canStart = !!overview?.store && overview.store.onboardingStep >= 6 &&
-    (overview.personalized?.terms ? !overview.subscription?.hasProvider && !overview.personalized.trial && overview.personalized.accessState!=="support_locked" : !overview.personalized?.canSelect && !!selected?.available && canChoosePlan(overview)) && !overview.personalized?.trialAvailable;
   return <RemoteSettingsShell title="Meu plano"
     subtitle="Consulte sua assinatura, as mensalidades e as opções disponíveis para sua loja.">
     <div className="my-plan-page">
@@ -228,22 +200,8 @@ function MerchantPlan() {
               <a href="/onboarding" className="my-plan-primary">Criar meu catálogo</a></section>}
           {unified?<UnifiedPlanOptions overview={overview} busy={busy} billingName={billingName} onConfirm={confirmTrial}/>:<AvailablePlans overview={overview} changing={changing} onChoose={id => void choosePlan(id)} />}
           {!!overview.store && overview.store.onboardingStep < 6 && <p className="my-plan-guidance">
-            Finalize a configuração básica para contratar. <a href="/painel">Continuar configuração</a>
+            Você já pode contratar. Configure a vitrine e seus produtos depois da ativação.
           </p>}
-          {!!overview.store && overview.store.onboardingStep >= 6 &&
-            !overview.personalized?.terms && overview.sandbox === false && overview.subscription &&
-            !overview.subscription.hasProvider &&
-            (overview.subscription.status === "active" || overview.subscription.status === "suspended") &&
-            <section className="my-plan-guidance">
-              <h2>Regularizar cadastro para pagamento real</h2>
-              <p>Seu cadastro anterior não possui uma mensalidade vinculada ao Asaas.
-                Os produtos serão preservados; não haverá acesso liberado até o pagamento ser confirmado.</p>
-              <button type="button" disabled={busy} onClick={() => void regularizeExistingStore()}>
-                {busy ? "Conferindo…" : "Regularizar e contratar"}
-              </button>
-            </section>}
-          {canStart && !pix && <BillingSignup name={billingName} onName={setBillingName}
-            busy={busy} sandbox={overview.sandbox} onSubmit={event => void startBilling(event)} />}
           <BillingHistory overview={overview} />
         </> : <div className="my-plan-error" role="alert"><p>{message || "Não foi possível carregar o plano."}</p>
           <button type="button" onClick={() => void reload()}>Tentar novamente</button></div>}
