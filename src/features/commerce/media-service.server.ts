@@ -4,10 +4,10 @@ import { publicDb } from "../../lib/supabase";
 import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/image-types";
 
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
-import {discardUnpublishedUpload} from "./media-cleanup.server";
+import {discardUnpublishedUpload} from "./media-cleanup.server.ts";
 import { parseMediaReference, canReadMedia, containsMedia } from "../security-foundation/media-read-policy";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
-import {checkCommercialOperation,operationalDecision} from "./operational-authority.server";
+import {checkCommercialOperation,operationalDecision} from "./operational-authority.server.ts";
 
 async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
  const db=adminDb();
