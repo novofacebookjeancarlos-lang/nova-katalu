@@ -1,0 +1,43 @@
+name: Miguel - painel unico AdminShell
+on:
+  push:
+    branches: [fix/miguel-adminshell-unico]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: miguel-adminshell-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Visual - 5 estados, 2 modalidades e 4 resolucoes com variante pendente
+        run: node tests/ui-merchant-admin-shell-unified.cjs
+        env:
+          MIGUEL_SHELL_SCREENSHOTS: artifacts/miguel/shell-unico
+      - name: Regressao visual das paginas do painel
+        run: node tests/ui-panel-layout.cjs
+        env:
+          EVA_VIEWPORTS: 390,768,1440,1920
+      - name: Evidencia dos estados, mesmo em falha
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: miguel-adminshell-unico-${{ github.run_id }}
+          path: artifacts/miguel/shell-unico/
+          if-no-files-found: warn
+          retention-days: 7
