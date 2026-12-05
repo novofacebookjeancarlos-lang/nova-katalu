@@ -102,16 +102,26 @@ export async function commercialPost(request:Request):Promise<Response>{
   if(action==="quote"){
    if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50||
       !body.items.every(x=>isRecord(x)&&isUuid(x.offerId)&&Number.isSafeInteger(x.quantity)&&
-      Number(x.quantity)>=1&&Number(x.quantity)<=1000))
+      Number(x.quantity)>=1&&Number(x.quantity)<=1000)||
+      (body.activationPreference!==undefined&&
+       !["immediate","next_renewal"].includes(String(body.activationPreference))))
     return reply(400,{message:"Seleção de ofertas inválida."});
    const provider=await verifiedAccount(session.db);
    const quote=await rpc<unknown>(session.db,"commercial_quote_bundle",{
     p_store:shop,p_actor:session.actor,p_environment:provider.environment,
-    p_account:provider.account,p_items:body.items});
+    p_account:provider.account,p_items:body.items,
+    p_activation_preference:body.activationPreference??"immediate"});
+   return reply(200,{quote});
+  }
+  if(action==="quoteDetails"){
+   if(!isUuid(body.quoteId))return reply(400,{message:"Cotação inválida."});
+   const quote=await rpc<unknown>(session.db,"commercial_quote_details",{
+    p_store:shop,p_actor:session.actor,p_quote:body.quoteId});
    return reply(200,{quote});
   }
   if(action==="accept"){
-   if(!isUuid(body.quoteId)||!isUuid(body.operationId)||!text(body.expectedHash,64,64)||
+   if(!isUuid(body.quoteId)||!isUuid(body.operationId)||
+    typeof body.expectedHash!=="string"||!/^[a-f0-9]{64}$/.test(body.expectedHash)||
     body.confirmed!==true)return reply(400,{message:"Aceite inválido."});
    const provider=await verifiedAccount(session.db);
    const accepted=await rpc<unknown>(session.db,"commercial_accept_bundle",{
