@@ -69,7 +69,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   const showUpgrades = ready && currentSection === "upgrades";
   const showAIWorkspace = ready && currentSection === "ia";
 
-  return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} onboardingStep={!ready && store && !store.suspended_at ? store.onboarding_step : undefined} signOut={() => void db.auth.signOut()}>
+  return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} signOut={() => void db.auth.signOut()}>
     {!showAIWorkspace && <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
