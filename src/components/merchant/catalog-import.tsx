@@ -78,7 +78,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       if(backup.products.some(p=>countDistinctPhotos(p.photos,p.variants)>cap.maxPhotosPerProduct)){
         setError(`A importação contém produtos acima do limite de ${cap.maxPhotosPerProduct} fotos.`);return;
       }
-      if(backup.products.some(p=>p.variants.length>cap.maxVariantsPerProduct)){
+      if(cap.maxVariantsPerProduct!=null && backup.products.some(p=>p.variants.length>cap.maxVariantsPerProduct)){
         setError("A planilha contém mais variações por produto do que o contrato permite.");return;
       }
       const urls = new Map(uploaded);
