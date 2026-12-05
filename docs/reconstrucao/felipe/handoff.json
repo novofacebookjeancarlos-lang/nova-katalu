@@ -1,0 +1,286 @@
+{
+  "base": "de948c1e544663159453e8d522ef903213d4d36c",
+  "owner": "Felipe — reconstrucao/felipe-operacoes — PR #147 (NO MERGE / NO DEPLOY)",
+  "replacements": [
+    {
+      "old": "public.import_catalog_backup(uuid,text,text[],jsonb) and public.import_catalog_backup_with_category_images(uuid,text,text[],jsonb,jsonb) as merchant mutation paths",
+      "new": "public.commercial_import_catalog_atomic(uuid,text,text[],jsonb,jsonb); legacy EXECUTE revoked",
+      "consumers": [
+        "src/components/merchant/catalog-import.tsx",
+        "src/lib/catalog-import/spreadsheet.ts"
+      ],
+      "evidence": [
+        "docs/reconstrucao/felipe/operational-import.proposed.sql",
+        "tests/reconstrucao-felipe.pg17.sql"
+      ]
+    },
+    {
+      "old": "M09 public.save_catalog_product old lock/admission implementation",
+      "new": "same public.save_catalog_product signature with one commercial capacity admission and store/product lock ordering",
+      "consumers": [
+        "src/components/merchant/product-form.tsx"
+      ],
+      "evidence": [
+        "docs/reconstrucao/felipe/operational-product-authority.proposed.sql",
+        "tests/reconstrucao-felipe.pg17.sql"
+      ]
+    },
+    {
+      "old": "M09 public.commerce_apply_stock_operation implementation without common advisory mutex",
+      "new": "same sole stock authority; mutex acquired before store/variant locks, no second stock ledger",
+      "consumers": [
+        "src/components/merchant/inventory.tsx",
+        "src/features/storefront-checkout/checkout-flow.server.ts"
+      ],
+      "evidence": [
+        "docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql",
+        "tests/reconstrucao-felipe-stock.pg17.sql",
+        "scripts/reconstrucao/felipe-concurrency.sh"
+      ]
+    },
+    {
+      "old": "Refund-triggered automatic inventory receive",
+      "new": "refund and physical received/inspected RMA independently evidenced; unshipped confirmation through sole stock writer",
+      "consumers": [
+        "src/features/storefront-checkout/mp-webhook.server.ts"
+      ],
+      "evidence": [
+        "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+        "docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql",
+        "tests/reconstrucao-felipe-unshipped.pg17.sql"
+      ]
+    },
+    {
+      "old": "Merchant category writes via direct table DML",
+      "new": "public.commercial_category_mutation(uuid,text,uuid,text) + revoked direct authenticated DML",
+      "consumers": [
+        "src/components/merchant/categories.tsx"
+      ],
+      "evidence": [
+        "docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql",
+        "tests/reconstrucao-felipe-categories.pg17.sql"
+      ]
+    },
+    {
+      "old": "R2 temporary upload lifecycle without private leased transactional registry",
+      "new": "public.media_temp_* lease RPCs + private R2 temp bucket + 1h expiry and 5min GC",
+      "consumers": [
+        "src/features/commerce/media-temporary.server.ts",
+        "src/features/commerce/media-service.server.ts",
+        "src/features/commerce/media-cleanup.server.ts"
+      ],
+      "evidence": [
+        "docs/reconstrucao/felipe/operational-media-temporary.proposed.sql",
+        "tests/reconstrucao-felipe-media.pg17.sql",
+        "tests/operations-media-temp.test.mjs"
+      ]
+    },
+    {
+      "old": "src/features/storefront-checkout/mp-legacy.server.ts and synchronous checkout payment shortcut",
+      "new": "durable signed MP inbox, reconciler and M09 public.record_storefront_payment (no SaaS billing writer)",
+      "consumers": [
+        "src/features/storefront-checkout/mp-webhook.server.ts",
+        "src/features/storefront-checkout/mp-webhook-authority.ts"
+      ],
+      "evidence": [
+        "tests/reconstrucao-felipe-mp.pg17.sql",
+        "tests/mp-durable-authority.test.mjs"
+      ]
+    },
+    {
+      "old": "Legacy wallet/topup and cached commercial flags as authorization for paid AI operations",
+      "new": "financial-IA RPCs finance_ai_reserve_operation and finance_ai_settle_operation called fail-closed pending Roberto writer",
+      "consumers": [
+        "src/features/merchant-ai/metering.server.ts",
+        "src/features/bulk-ai/bulk-api.server.ts"
+      ],
+      "evidence": [
+        "tests/operations-ai-money.test.mjs"
+      ]
+    }
+  ],
+  "migrations": [
+    {
+      "path": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
+      "status": "candidate_only_NOT_APPLIED",
+      "dependsOn": "Adão commercial_private.rights/owner_verified"
+    },
+    {
+      "path": "docs/reconstrucao/felipe/operational-import.proposed.sql",
+      "status": "candidate_only_NOT_APPLIED",
+      "dependsOn": "operational access + import receipt + M09"
+    },
+    {
+      "path": "docs/reconstrucao/felipe/operational-product-authority.proposed.sql",
+      "status": "candidate_only_NOT_APPLIED",
+      "dependsOn": "Adão capacity lock + M09 product writer"
+    },
+    {
+      "path": "docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql",
+      "status": "candidate_only_NOT_APPLIED",
+      "dependsOn": "M09 sole stock writer + advisory lock"
+    },
+    {
+      "path": "docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql",
+      "status": "candidate_only_NOT_APPLIED",
+      "dependsOn": "operational access + category ACLs"
+    },
+    {
+      "path": "docs/reconstrucao/felipe/operational-media-temporary.proposed.sql",
+      "status": "candidate_only_NOT_APPLIED",
+      "dependsOn": "commercial access + separate private R2 + cron"
+    },
+    {
+      "path": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+      "status": "candidate_only_NOT_APPLIED",
+      "dependsOn": "M09 record_storefront_payment + RMA"
+    },
+    {
+      "path": "docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql",
+      "status": "candidate_only_NOT_APPLIED",
+      "dependsOn": "M09 stock authority + RMA"
+    }
+  ],
+  "sharedChanges": [
+    {
+      "paths": [
+        "src/routeTree.gen.ts",
+        "src/routes/api.integrations.status.ts",
+        "src/features/commerce/integration-status.ts"
+      ],
+      "owner": "Miguel/Eva",
+      "agreement": "Generated route checked in; downstream DTO/status integration review by Eva; no external approval claimed"
+    },
+    {
+      "paths": [
+        "src/features/storefront-checkout/checkout-flow.server.ts",
+        "src/features/storefront-checkout/mp-webhook.server.ts",
+        "src/features/storefront-checkout/mp-webhook-authority.ts"
+      ],
+      "owner": "Felipe/Eva",
+      "agreement": "Merchant MP distinct from SaaS Asaas; reconcile with Eva's integrated checkout and M09 writer"
+    },
+    {
+      "paths": [
+        "src/features/merchant-ai/metering.server.ts",
+        "src/features/bulk-ai/bulk-worker.server.ts"
+      ],
+      "owner": "Roberto/Felipe/Eva",
+      "agreement": "Roberto exclusively owns funded AI reserves/settlements; contracts incomplete; paid calls fail closed"
+    },
+    {
+      "paths": [
+        ".github/workflows/felipe-reconstruction-pg17.yml",
+        "scripts/reconstrucao/felipe-integrated-pg17.sh"
+      ],
+      "owner": "Felipe/Eva",
+      "agreement": "CI is pinned to explicit Adão and Roberto SHAs and uses network-isolated PG17; no production"
+    }
+  ],
+  "tests": [
+    {
+      "path": ".github/workflows/felipe-operacoes-validation.yml",
+      "result": "previous isolated suite passed 398/398 on 4d3177c397d2f33d27366840184458a5794738c2; this is NOT approval of final PG17 integration",
+      "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47516941670"
+    },
+    {
+      "path": ".github/workflows/felipe-reconstruction-pg17.yml",
+      "result": "latest pinned combination Adão 039bc59e / Roberto 5f79a6c blocked upstream in Adão changes test at COMMERCIAL_OPERATION_IDENTITIES_NOT_DISTINCT; Felipe SQL not yet reached",
+      "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47522981312"
+    },
+    {
+      "path": "tests/reconstrucao-felipe-media.pg17.sql",
+      "result": "operation_id SQL ambiguity fixed, full rerun pending; includes temp lease/promotion/GC, tenant denial, idempotent 800 cap, service token/lease checks; synthetic R2 only"
+    },
+    {
+      "path": "tests/reconstrucao-felipe.pg17.sql",
+      "result": "integrated real PG17 execution pending upstream Adão gate"
+    },
+    {
+      "path": "tests/reconstrucao-felipe-race-first.pg17.sql",
+      "result": "two-session last-slot race asserted by scripts/reconstrucao/felipe-concurrency.sh; latest integration pending"
+    },
+    {
+      "path": "tests/reconstrucao-felipe-race-second.pg17.sql",
+      "result": "second writer must fail quota while first commits; latest integration pending"
+    },
+    {
+      "path": "tests/reconstrucao-felipe-stock.pg17.sql",
+      "result": "real PG17 reservation/sale/release and inspected RMA assertions; latest integration pending"
+    },
+    {
+      "path": "tests/reconstrucao-felipe-unshipped.pg17.sql",
+      "result": "unshipped proof and no automatic restock assertions; latest integration pending"
+    },
+    {
+      "path": "tests/reconstrucao-felipe-categories.pg17.sql",
+      "result": "single-writer category assertions; latest integration pending"
+    },
+    {
+      "path": "tests/reconstrucao-felipe-mp.pg17.sql",
+      "result": "durable MP inbox and tenant/environment/account identity; synthetic provider only"
+    }
+  ],
+  "removedRuntimeSymbols": [
+    "src/features/storefront-checkout/mp-legacy.server.ts (deleted)",
+    "merchant_paid_access, store_access_allowed, upgrade_entitlement_allowed as operational fallback entrypoints (retired for new paths)",
+    "legacy topup_start paid AI authorization path (disabled, FINANCIAL_AUTHORITY_NOT_READY)"
+  ],
+  "removedDatabaseObjects": [],
+  "configuration": {
+    "requiredNames": [
+      "R2_ACCOUNT_ID",
+      "R2_BUCKET_NAME",
+      "R2_TEMP_BUCKET_NAME",
+      "R2_ACCESS_KEY_ID",
+      "R2_SECRET_ACCESS_KEY",
+      "MEDIA_TEMP_GC_TOKEN",
+      "SUPABASE_URL",
+      "SUPABASE_SERVICE_ROLE_KEY"
+    ],
+    "optionalProviderNames": [
+      "MP_CLIENT_ID",
+      "MP_CLIENT_SECRET",
+      "MP_WEBHOOK_SECRET",
+      "ME_CLIENT_ID",
+      "ME_CLIENT_SECRET",
+      "BLING_CLIENT_ID",
+      "BLING_CLIENT_SECRET",
+      "INTEGRATIONS_ENCRYPTION_KEY"
+    ],
+    "behaviorOnAbsence": "No private R2 temp bucket or no financial RPC means fail closed; TEMP bucket must differ from definitive bucket. Never copy temporary media to Supabase Storage.",
+    "cron": "Scheduled temp GC every five minutes, one-hour expiry, live operation lease prevents early deletion; deployment/configuration owned by Eva; not installed.",
+    "database": "Proposed functions have explicit search_path, revoked PUBLIC/anon defaults; merchant EXECUTE granted only as specified; service_role only for GC. Exact DROP list empty: legacy import RPCs have EXECUTE revoked, not dropped.",
+    "locking": "Use Adão commercial mutex -> stores row -> product/variant locks. Stock changes exclusively through public.commerce_apply_stock_operation."
+  },
+  "pending": [
+    {
+      "owner": "Adão",
+      "blocker": "Latest commercial candidate 039bc59e PG17 fails COMMERCIAL_OPERATION_IDENTITIES_NOT_DISTINCT before Felipe integration; fix in commercial branch without weakening assertions."
+    },
+    {
+      "owner": "Roberto",
+      "blocker": "Confirm and publish finance_ai_reserve_operation / finance_ai_settle_operation, bulk quote/reserve/settle, topup settlement contracts with fenced financial evidence; no legacy wallet/free credits."
+    },
+    {
+      "owner": "Eva",
+      "blocker": "Integrate and review ALL eight candidate SQLs in ordered new migrations with ACLs, lock discipline and full PG17 gates; no SQL has been applied to official Supabase."
+    },
+    {
+      "owner": "Eva",
+      "blocker": "Configure separate PRIVATE R2 temporary bucket, Worker scheduled GC, credentials, deployment and actual external tests; local simulated R2 does not prove live R2."
+    },
+    {
+      "owner": "Eva",
+      "blocker": "Resolve shared integration changes and execute the authoritative final commit/SHAs in PG17 CI without past green results being reused."
+    },
+    {
+      "owner": "External providers",
+      "blocker": "MP, Melhor Envio, Bling, Google Shopping, TikTok, domain and AI require distinct entitlement/configuration/authentication/external approval/operational evidence; not externally homologated."
+    },
+    {
+      "owner": "Felipe",
+      "blocker": "Wait for integrated green PG17 on current Adão/Roberto SHAs; isolated tests and local transport simulations do not constitute GO."
+    }
+  ]
+}

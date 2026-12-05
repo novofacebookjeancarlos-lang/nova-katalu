@@ -63,6 +63,10 @@ BEGIN
  ('^vitrina-import/'||shop::text||'/'||operation_id::text||'/[0-9a-f-]{36}[.](jpg|png|webp|avif)$')
  THEN RAISE EXCEPTION 'MEDIA_TEMP_INPUT_INVALID' USING errcode='22023';END IF;
  PERFORM 1 FROM public.stores WHERE id=shop FOR UPDATE;
+ -- A replay remains idempotent even after the same operation reaches 800 files.
+ IF EXISTS (SELECT 1 FROM public.media_temp_uploads AS t
+   WHERE t.store_id=shop AND t.object_key=media_temp_reserve.object_key)
+ THEN RETURN false;END IF;
  IF (SELECT count(*) FROM public.media_temp_uploads AS t WHERE t.store_id=shop AND t.operation_id=media_temp_reserve.operation_id)>=800
  THEN RAISE EXCEPTION 'MEDIA_TEMP_TOO_MANY_FILES' USING errcode='22023';END IF;
  INSERT INTO public.media_temp_uploads(store_id,operation_id,object_key,object_bytes,sha256,content_type)

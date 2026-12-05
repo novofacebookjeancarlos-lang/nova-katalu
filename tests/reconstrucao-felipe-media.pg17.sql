@@ -29,6 +29,45 @@ BEGIN
  THEN RAISE EXCEPTION 'MEDIA_TEMP_PROMOTE_RETRY_BROKEN';END IF;
  IF NOT public.media_temp_reserve(shop,op,otherkey,2048,repeat('b',64),'image/webp')
  THEN RAISE EXCEPTION 'MEDIA_TEMP_OTHER_RESERVE_FALSE';END IF;
+ -- An authenticated tenant cannot reserve, promote or cancel another tenant's media.
+ BEGIN
+  PERFORM public.media_temp_reserve(
+   (SELECT id FROM public.stores WHERE slug='eva-b'),op,key,2048,repeat('a',64),'image/webp');
+  RAISE EXCEPTION 'MEDIA_TEMP_CROSS_TENANT_RESERVE';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN
+  PERFORM public.media_temp_claim_promotion(
+   (SELECT id FROM public.stores WHERE slug='eva-b'),key);
+  RAISE EXCEPTION 'MEDIA_TEMP_CROSS_TENANT_CLAIM';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN
+  PERFORM public.media_temp_cancel(
+   (SELECT id FROM public.stores WHERE slug='eva-b'),op);
+  RAISE EXCEPTION 'MEDIA_TEMP_CROSS_TENANT_CANCEL';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ -- Synthetic database-only boundary check. Roll back all inserted quota-fill
+ -- rows in a nested subtransaction: real staged/promoted fixtures are untouched.
+ BEGIN
+  INSERT INTO public.media_temp_uploads(
+   store_id,operation_id,object_key,object_bytes,sha256,content_type)
+  SELECT shop,op,'vitrina-import/'||shop::text||'/'||op::text||'/'||
+   gen_random_uuid()::text||'.webp',2048,repeat('c',64),'image/webp'
+  FROM generate_series(1,798);
+  IF public.media_temp_reserve(shop,op,key,2048,repeat('a',64),'image/webp')
+  THEN RAISE EXCEPTION 'MEDIA_TEMP_CAP_REPLAY_DUPLICATED';END IF;
+  BEGIN
+   PERFORM public.media_temp_reserve(shop,op,
+    'vitrina-import/'||shop::text||'/'||op::text||
+    '/c0000000-0000-4000-8000-000000000005.webp',
+    2048,repeat('a',64),'image/webp');
+   RAISE EXCEPTION 'MEDIA_TEMP_CAP_NOT_ENFORCED';
+  EXCEPTION WHEN invalid_parameter_value THEN
+   IF SQLERRM<>'MEDIA_TEMP_TOO_MANY_FILES' THEN RAISE;END IF;
+  END;
+  RAISE EXCEPTION 'MEDIA_TEMP_CAP_TEST_ROLLBACK';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'MEDIA_TEMP_CAP_TEST_ROLLBACK' THEN RAISE;END IF;
+ END;
  -- A retained live lease and missing expiry keep this staged object protected.
  SELECT count(*) INTO count_rows FROM public.media_temp_uploads
  WHERE store_id=shop AND state='staged';
