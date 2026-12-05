@@ -3,6 +3,7 @@ import { publicStoreDomain } from "../../lib/host-routing.ts";
 import {normalizeCustomHostname,checkCustomDns} from "./domain-dns.ts";
 import {domainConfig,cloudflareDomains,verificationDetails} from "./cloudflare-domain.server.ts";
 import {syncDomainRoute} from "./domain-routing.server.ts";
+import {operationalDecision} from "../commerce/operational-authority.server";
 const reply=(status:number,data:object)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const fields="store_id,hostname,cloudflare_id,creation_started_at,hostname_status,ssl_status,dns_ready,dns_checked_at,details,detached_at";
 async function domainContext(request:Request){
@@ -11,9 +12,8 @@ async function domainContext(request:Request){
  if(error||!auth.user?.email_confirmed_at)return null;
  const {data:shop,error:shopError}=await db.from("stores").select("id,slug").eq("owner_id",auth.user.id).maybeSingle();
  if(shopError)throw shopError;if(!shop)return null;
- const {data:allowed,error:accessError}=await db.rpc("upgrade_entitlement_allowed",{shop:shop.id,requested_kind:"domain"});
- if(accessError)throw accessError;
- return {db,shop,allowed:allowed===true};
+ const right=await operationalDecision(db,shop.id,"integration.custom_domain");
+ return {db,shop,allowed:right.allowed};
 }
 export async function domainAccount(request:Request){
  try{
@@ -31,7 +31,7 @@ export async function domainAccount(request:Request){
    const {error}=await db.from("store_custom_domains").update({detached_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("store_id",shop.id);
    if(error)throw error;await syncDomainRoute(db,shop.id);row=await read();return state();
   }
-  if(!allowed)return reply(403,{message:"Regularize o upgrade antes de conectar o domínio."});
+  if(!allowed)return reply(403,{code:"COMMERCIAL_DENIED",message:"Regularize o contrato antes de conectar o domínio."});
   if(body.action==="reserve"){
    let host:string;try{host=normalizeCustomHostname(body.hostname,process.env.KATALU_SAAS_BASE_DOMAIN||publicStoreDomain);}catch(e){return reply(400,{message:e instanceof Error?e.message:"Domínio inválido."});}
    const {error}=await db.rpc("reserve_custom_domain",{shop:shop.id,host});
@@ -63,6 +63,8 @@ export async function domainAccount(request:Request){
    }
   }
   details={dns,...verificationDetails(item,row.details??{})};
+  if(!(await operationalDecision(db,shop.id,"integration.custom_domain")).allowed)
+   return reply(409,{code:"COMMERCIAL_DENIED",message:"O direito ao domínio mudou durante a verificação. Reconfirme o contrato."});
   const {error}=await db.from("store_custom_domains").update({cloudflare_id:item.id,hostname_status:item.status,ssl_status:item.ssl?.status??"pending",details,detached_at:null,updated_at:new Date().toISOString()}).eq("store_id",shop.id).eq("hostname",host);
   if(error)throw error;
   await syncDomainRoute(db,shop.id);row=await read();return state();
