@@ -169,7 +169,7 @@ async function ready() {
         }
         if (params.get("invoice") === "1") return route.fulfill({json:{pix:pixFixture}});
         const shop = fixtures.stores[0];
-        const subscription = fixtures.subscriptions[0];
+        const subscription = fixtures.subscriptions.find(item => item.store_id === shop?.id);
         return route.fulfill({ json: {
           store: shop ? {id: shop.id,slug: shop.slug,mode: shop.sales_mode ?? "catalog",onboardingStep:shop.onboarding_step} : null,
           subscription: subscription ? {
@@ -255,6 +255,9 @@ async function ready() {
       assert.equal(await page.getByRole("button", { name: "Continuar para contratação" }).isEnabled(), true);
       await page.getByRole("button", { name: "Continuar para contratação" }).click();
       await page.getByText("Sua marca está reservada.").waitFor();
+      assert.equal(await page.getByRole("heading", { name: "Sua assinatura está ativa" }).count(),0,
+        "preparar marca não pode reaproveitar assinatura de outro tenant");
+      await page.waitForTimeout(520);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/contratacao-preparada-${width}.png`,fullPage:true});
       assert.equal(fixtures.stores[0].slug, "atelie-aurora");
       assert.equal(fixtures.stores[0].onboarding_step, 6);
