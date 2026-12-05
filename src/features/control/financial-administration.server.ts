@@ -1,28 +1,16 @@
-import {auditAccountOutcome} from "./audit-outcome.server";
 import {billingControls} from "../platform-subscription/billing-durable-policy.ts";
-import {upgradeErrorMessage} from "../platform-subscription/personalized-pricing/upgrade-errors";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import type {VerifiedControlSession} from "./admin-session.server";
 import {adminDb,asaas,asaasEnvironment,settle,type Charge} from "../../lib/asaas.server";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
-import {schedulePaidUpgrade} from "../platform-subscription/personalized-pricing/paid-upgrade.server";
 import {fullPixRefundEligible} from "./refund-policy";
 import type {AdvancedOperation} from "./operations-contracts";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-export async function scheduleControlUpgrade(session:VerifiedControlSession,input:Extract<AdvancedOperation,{op:"schedule_upgrade"}>){
- const db=adminDb();
-  const {data:store,error}=await db.from("stores").select("id,owner_id,suspended_at").eq("id",input.shop).maybeSingle();
-  if(error||!store||store.suspended_at)return reply({message:"Loja não elegível."},409);
-  const audit=await auditAccountOutcome(db,session,{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"requested"});
-  if(audit.error)return reply({message:"Auditoria indisponível."},503);
-  try{
-   const result=await schedulePaidUpgrade(db,store.id,store.owner_id,{...input,confirmed:true});
-   const log=await auditAccountOutcome(db,session,{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"completed"});
-   return log.error?reply({message:"Upgrade agendado; auditoria final não confirmada. Consulte o contrato antes de repetir."},503):reply({...result,message:"Upgrade agendado para a próxima cobrança confirmada."});
-  }catch(cause){
-   await auditAccountOutcome(db,session,{target:store.id,operation:"edit_store",reason:"Upgrade: "+input.reason.slice(0,290),outcome:"failed"});
-   return reply({message:upgradeErrorMessage(cause)},409);
-  }
+/** Old Control personalized-tier scheduling is retired. Only a consolidated
+ * quote and next-cycle activation via Roberto may change recurring rights. */
+export async function scheduleControlUpgrade(_session:VerifiedControlSession,
+ _input:Extract<AdvancedOperation,{op:"schedule_upgrade"}>){
+ return reply({message:"Upgrade por tabela antiga encerrado. Utilize a cotação consolidada de /api/commercial."},410);
 }
 export async function controlRefund(scoped:SupabaseClient,session:VerifiedControlSession,input:Extract<AdvancedOperation,{op:"refund"|"refund_status"}>,refundsEnabled:boolean){
  const {user,sessionId,expiresAt}=session;
