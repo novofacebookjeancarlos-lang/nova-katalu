@@ -235,7 +235,7 @@
         "20261205130012_reconstruction_roberto_ai_finance.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
-      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
       "file": "20261205130014_reconstruction_felipe_operational_import.sql",
@@ -245,7 +245,7 @@
         "20261205130013_reconstruction_felipe_operational_access_adao_adapter.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-import.proposed.sql",
-      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
       "file": "20261205130015_reconstruction_felipe_operational_stock_mutex.sql",
@@ -255,7 +255,7 @@
         "20261205130014_reconstruction_felipe_operational_import.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql",
-      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
       "file": "20261205130016_reconstruction_felipe_operational_media_temporary.sql",
@@ -265,7 +265,7 @@
         "20261205130015_reconstruction_felipe_operational_stock_mutex.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-media-temporary.proposed.sql",
-      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
       "file": "20261205130017_reconstruction_felipe_refund_no_automatic_restock.sql",
@@ -275,7 +275,7 @@
         "20261205130016_reconstruction_felipe_operational_media_temporary.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
-      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
       "file": "20261205130018_reconstruction_felipe_unshipped_inventory_confirmation.sql",
@@ -285,7 +285,7 @@
         "20261205130017_reconstruction_felipe_refund_no_automatic_restock.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql",
-      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
       "file": "20261205130019_reconstruction_felipe_operational_category_single_writer.sql",
@@ -295,7 +295,7 @@
         "20261205130018_reconstruction_felipe_unshipped_inventory_confirmation.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql",
-      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     },
     {
       "file": "20261205130020_reconstruction_felipe_operational_product_authority.sql",
@@ -305,7 +305,7 @@
         "20261205130019_reconstruction_felipe_operational_category_single_writer.sql"
       ],
       "sourcePath": "docs/reconstrucao/felipe/operational-product-authority.proposed.sql",
-      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+      "sourceSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48"
     }
   ],
   "requiredScenarios": [
@@ -555,8 +555,8 @@
       "status": "incorporated_runtime_and_handoff_pending_final_invariants"
     },
     "felipe": {
-      "sha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
-      "tree": "008ac18b8acb9f84e174b1d08ab05946f7d4de90",
+      "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
+      "tree": "0c0c40681ba64b9ae88f6add2ae561a9a62e852b",
       "previousSnapshot": "4d3177c397d2f33d27366840184458a5794738c2",
       "updated": [
         ".env.example",
@@ -585,7 +585,12 @@
         "tests/operations-media-temp.test.mjs"
       ],
       "deltaPaths": 41,
-      "status": "incorporated_runtime_and_handoff_pending_final_invariants"
+      "status": "final_docs_only_handoff_incorporated",
+      "codeSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
+      "ci": [
+        47524147954,
+        47524147973
+      ]
     },
     "miguel": {
       "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
@@ -667,7 +672,7 @@
   "observedDomainHeads": {
     "adao": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
     "roberto": "36423e24b6307e8672d129ae04a5439489fd2746",
-    "felipe": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
+    "felipe": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
     "miguel": "6bc05ea459e41e5623d2b771762162b10d7bfca0"
   },
   "previewVisualTests": [
@@ -761,8 +766,8 @@
         "tree": "b7b4b379f9e1bc63f93f1b33b92bc2e0de727939"
       },
       "felipe": {
-        "sha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
-        "tree": "008ac18b8acb9f84e174b1d08ab05946f7d4de90"
+        "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
+        "tree": "0c0c40681ba64b9ae88f6add2ae561a9a62e852b"
       }
     },
     "installOrder": [
@@ -1046,7 +1051,7 @@
       "status": "handoff_received_six_blockers"
     },
     "felipe": {
-      "sha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
+      "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
       "status": "source_incorporated_final_invariants_pending"
     },
     "miguel": {

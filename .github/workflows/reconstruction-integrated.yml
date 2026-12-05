@@ -117,7 +117,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         if: steps.state.outputs.stage == 'assembling'
         with:
-          ref: 6de1e34ee31dfa6a6dac804b538067b8941ed778
+          ref: 857e680605ad4e3d67fb8f46f7357a1e1df36c48
           path: .eva-joint/felipe
           persist-credentials: false
       - name: All commercial financial and operational proposals on the same PG17 schema
@@ -132,5 +132,49 @@ jobs:
         with:
           name: reconstruction-joint-preview-${{ github.sha }}
           path: ${{ runner.temp }}/reconstruction-proof/
+          if-no-files-found: error
+          retention-days: 14
+
+  independent-security:
+    # Assembly evidence is useful before all domains have been accepted.
+    # The final candidate job still executes these exact gates again.
+    if: github.ref == 'refs/heads/reconstrucao/eva-integracao'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Establish exact assembly evidence identity
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/independent-proof"
+          git rev-parse HEAD > "$RUNNER_TEMP/independent-proof/sha"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/independent-proof/tree"
+      - name: Independent real GoTrue MFA
+        if: '!cancelled()'
+        run: |
+          set -o pipefail
+          bash scripts/fundacao/auth-local.sh | tee "$RUNNER_TEMP/independent-proof/auth.log"
+      - name: Independent synthetic object recovery
+        if: '!cancelled()'
+        run: |
+          set -o pipefail
+          node scripts/fundacao/object-restore.mjs | tee "$RUNNER_TEMP/independent-proof/object-restore.log"
+      - name: Mandatory scanner rules and review
+        if: '!cancelled()'
+        run: |
+          pipx install semgrep==1.188.0
+          EVA_SEMGREP_EVIDENCE_DIR="$RUNNER_TEMP/independent-proof/semgrep" bash scripts/fundacao/semgrep.sh . || true
+          node scripts/fundacao/semgrep-review.mjs "$RUNNER_TEMP/independent-proof/semgrep" --enforce
+      - name: Upload independent proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-security-${{ github.sha }}
+          path: ${{ runner.temp }}/independent-proof/
           if-no-files-found: error
           retention-days: 14
