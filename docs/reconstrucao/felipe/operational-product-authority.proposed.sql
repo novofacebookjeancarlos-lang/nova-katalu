@@ -9,7 +9,7 @@ SET LOCAL lock_timeout='5s';
 create or replace function public.save_catalog_product(
  shop uuid, product uuid, category uuid, product_name text, product_description text,
  product_price integer, photo_urls text[], options jsonb
-) returns void language plpgsql security definer set search_path='' as $
+) returns void language plpgsql security definer set search_path='' as $$
 declare option record; vid uuid; existing_store uuid; is_new boolean;
   existing_variant uuid; initial_effect text; quota_reservation uuid; new_stock integer;
 begin
@@ -17,7 +17,9 @@ begin
   if product is null or trim(coalesce(product_name,''))='' or product_price is null or product_price<0
     or coalesce(jsonb_typeof(options),'null')<>'array' or jsonb_array_length(options) not between 1 and 200
     or cardinality(photo_urls)>100 then raise exception 'Verifique fotos e variações'; end if;
-  -- Shared economic/product mutex BEFORE store row: same order as Roberto/Adão.\n  perform personalized_private.lock_shop(shop);\n  perform 1 from public.stores where id=shop for update;
+  -- Shared economic/product mutex BEFORE store row: same order as Roberto/Adão.
+  perform personalized_private.lock_shop(shop);
+  perform 1 from public.stores where id=shop for update;
   select store_id into existing_store from public.products where id=product for update;
   is_new:=not found;
   if existing_store is not null and existing_store<>shop then raise exception 'Produto indisponível'; end if;
@@ -64,7 +66,7 @@ begin
     if not public.commercial_commit_product_usage(quota_reservation,product,product,auth.uid())
     then raise exception 'COMMERCIAL_USAGE_COMMIT_DENIED'; end if;
   end if;
-end $;
+end $$;
 revoke all on function public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb)
  from public,anon;
 grant execute on function public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb)
