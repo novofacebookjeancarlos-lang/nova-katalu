@@ -2,10 +2,12 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {checkoutAvailability} from "../src/features/storefront-checkout/availability.server.ts";
 const env={ENABLE_COMMERCE_OAUTH:"true",STOREFRONT_CHECKOUT_ENABLED:"true",MP_MODE:"production",MP_PRODUCTION_ENABLED:"true",ME_MODE:"production",ME_PRODUCTION_ENABLED:"true",ME_FULFILLMENT_ENABLED:"true"};
-const store={id:"shop",published:{settings:{allowPickup:true}},sales_mode:"storefront",suspended_at:null};
+const shopId="12345678-1234-4123-8123-123456789001";
+const limits={maxProducts:100,maxPhotosPerProduct:10,maxCategories:20,maxVariantsPerProduct:100,maxAiImages:5};
+const store={id:shopId,published:{settings:{allowPickup:true}},sales_mode:"storefront",suspended_at:null};
 const connections=[{provider:"mercadopago",environment:"production",provider_user_id:"100"},{provider:"melhorenvio",environment:"production",provider_user_id:"200"}];
 function db({allowed=true,runtime={enabled:true,environment:"production"},providers=connections,error=null}={}){
- return {rpc:async(name,args)=>{assert.equal(name,"store_access_allowed");assert.equal(args.shop,"shop");return {data:allowed,error};},from(name){assert.ok(["storefront_checkout_runtime","commerce_connections"].includes(name));return {select(){return this;},eq(){return this;},single:async()=>({data:runtime,error:null}),then(resolve){return Promise.resolve({data:providers,error:null}).then(resolve);}};}};
+ return {rpc:async(name,args)=>{assert.equal(name,"commercial_operational_access");assert.deepEqual(args,{shop:shopId,operation:"storefront.checkout"});return {data:{version:1,storeId:shopId,operation:"storefront.checkout",allowed,revision:"r1",code:allowed?null:"COMMERCIAL_DENIED",limits:allowed?limits:null},error};},from(name){assert.ok(["storefront_checkout_runtime","commerce_connections"].includes(name));return {select(){return this;},eq(){return this;},single:async()=>({data:runtime,error:null}),then(resolve){return Promise.resolve({data:providers,error:null}).then(resolve);}};}};
 }
 test("checkout uses canonical public entitlement, not legacy active subscription",async()=>{
  assert.deepEqual(await checkoutAvailability(db(),store,env),{enabled:true,deliveryReady:true,pickup:true,shipping:false});

@@ -51,7 +51,13 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     if (!ids.length || saving) return;
     setSaving(true);
     try {
-      const { error } = await db.from("products").update({ visible }).eq("store_id", shop).in("id", ids);
+      const {data:{session}}=await db.auth.getSession();
+      if(!session){toast("error","Entre novamente na conta para alterar a visibilidade.");return;}
+      // Sole tenant-locked publication writer. Hiding is allowed even after
+      // a commercial downgrade; showing consumes Adão's current policy.
+      const {error}=await db.rpc("commercial_set_product_visibility",{
+        shop,actor:session.user.id,product_ids:ids,make_visible:visible,
+      });
       if (error) { toast("error",userErrorMessage(error, "Não foi possível atualizar a visibilidade. Atualize a lista e tente novamente.")); return; }
       if (bulk) setSelection([]);
       notify(bulk ? "Visibilidade atualizada." : visible ? "Produto visível." : "Produto ocultado.");
@@ -64,7 +70,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   }
 
   const full=limits.maxProducts!==null&&limits.productCount>=limits.maxProducts;
-  if (editor && (!full || (editor.product && !editor.copy))) return <ProductForm photoLimit={limits.maxPhotos} onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
+  if (editor) return <ProductForm photoLimit={limits.maxPhotos} onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
     product={editor.product} copying={editor.copy} close={closeEditor}
     onSaved={async () => { closeEditor(); notify("Produto salvo."); await refresh(); }} />;
 
@@ -72,7 +78,10 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   return <section className="vt-catalog vt-product-list">
     <header className="vt-catalog-heading">
       <div><Title>Produtos</Title><p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p></div>
-      {full?<Link to="/checkout" className="button vt-primary">Aumentar limite do plano</Link>:<Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>}
+      <div className="vt-actions">
+        <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
+        {full&&<Link to="/checkout" className="button vt-secondary">Aumentar limite do plano</Link>}
+      </div>
     </header>
     <div className="vt-surface">
     <div className="products-status vitrina-segments" role="group" aria-label="Visibilidade dos produtos">

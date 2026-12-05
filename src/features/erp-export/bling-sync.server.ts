@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { adminDb } from "../../lib/asaas.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 import { blingEnabled } from "./bling-provider";
 import { blingCreateSale, blingPostSaleStock, blingProductSnapshot, blingSalePayload, BlingSyncResponseError, blingStock } from "./bling-sync-provider";
 
@@ -83,6 +84,7 @@ async function exportOrder(db: Db, cfg: Settings, access: string, job: { order_i
 }
 
 async function syncStore(db: Db, cfg: Settings, getToken: Token) {
+  if(!(await operationalDecision(db,cfg.store_id,"integration.bling")).allowed)throw Error("BLING_COMMERCIAL_BLOCKED");
   const conn = await getToken(db, cfg.store_id);
   if (conn.generation !== cfg.generation) throw Error("BLING_SYNC_RECONNECT");
   const { data: links, error } = await db.from("bling_product_links").select("external_id,variant_id")
