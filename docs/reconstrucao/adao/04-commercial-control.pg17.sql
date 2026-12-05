@@ -224,4 +224,19 @@ REVOKE ALL ON FUNCTION public.commercial_request_cancellation(uuid,uuid,uuid,tex
  FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.commercial_request_cancellation(uuid,uuid,uuid,text)
  TO service_role;
+-- Control may inspect another store, but only after verified admin identity.
+CREATE FUNCTION public.commercial_control_store_snapshot(
+ p_actor uuid,p_store uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF NOT commercial_private.control_verified(p_actor)
+ THEN RAISE EXCEPTION 'COMMERCIAL_CONTROL_DENIED' USING errcode='42501';END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.stores WHERE id=p_store)
+ THEN RAISE EXCEPTION 'COMMERCIAL_STORE_NOT_FOUND';END IF;
+ RETURN commercial_private.rights(p_store);
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_control_store_snapshot(uuid,uuid)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_control_store_snapshot(uuid,uuid)
+ TO service_role;
 COMMIT;
