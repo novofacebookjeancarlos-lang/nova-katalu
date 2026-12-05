@@ -4,7 +4,7 @@ import { MultiVariantPicker } from "../../shared/multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
 import {selectedFeedVariant} from "../../../google-feed/feed-format";
 import { ProductPhotoContent, ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
-import { productPhoto } from "../../../../lib/product-photo";
+import { productPhoto,productPhotoSources } from "../../../../lib/product-photo";
 import { BrandIcon, ProductInformation } from "../../shared/store-footer";
 import type { FooterSettings } from "../../config/footer";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -29,8 +29,8 @@ export function getDisplayPrice(product: Product) {
   const amounts = product.variants.filter(v=>v.stock>0).map(v=>v.price_cents ?? original(product)).filter((p):p is number=>p!=null);
   return amounts.length ? Math.min(...amounts) : original(product);
 }
-export function Photo({ src, alt, eager, children }: {src?:string|null;alt:string;eager?:boolean;children?:ReactNode}) {
-  return <span className="seg-photo"><ProductPhotoContent src={src} alt={alt} eager={eager} fallbackSize={40} />{children}</span>;
+export function Photo({ src, sources, alt, eager, children }: {src?:string|null;sources?:readonly string[];alt:string;eager?:boolean;children?:ReactNode}) {
+  return <span className="seg-photo"><ProductPhotoContent src={src} sources={sources} alt={alt} eager={eager} fallbackSize={40} />{children}</span>;
 }
 function Price({ product, settings, demo, exact }: Pick<ItemProps,"product"|"settings"|"demo"> & {exact?:number|null}) {
   const amount=exact ?? getDisplayPrice(product);
@@ -59,7 +59,7 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
 }) {
   const params={slug,product:product.id};
   const available=product.variants.filter(v=>v.stock>0);
-  const photo=<Photo src={productPhoto(product)} alt={product.name}/>;
+  const photo=<Photo sources={productPhotoSources(product)} alt={product.name}/>;
   const name=preview?<button type="button" className="seg-title-button" onClick={open}>{product.name}</button>:
     <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>;
   const buttonText=settings?.addLabel || (segment==="colecoes"?"Escolher":segment==="sneakers"?"Comprar":"Adicionar à sacola");
@@ -119,7 +119,7 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
   });
   return <article className={"seg-detail"+(fashion?" fashion-detail":"")} data-store-detail>
     <div className="seg-gallery">
-      <Photo src={active} alt={product.name} eager>{active&&<ProductPhotoZoom photos={photos} active={active} name={product.name} onSelect={setPhoto}/>}</Photo>
+      <Photo src={active} sources={photos} alt={product.name} eager>{active&&<ProductPhotoZoom photos={photos} active={active} name={product.name} onSelect={setPhoto}/>}</Photo>
       {photos.length>1 && <div className="seg-thumbs" aria-label="Fotos do produto">
         {photos.map((src,i)=><motion.button whileTap={reduce?undefined:{scale:.94}} key={src} type="button" aria-label={"Ver foto "+(i+1)} aria-pressed={src===active} onClick={()=>setPhoto(src)}><PreviewImage src={src} alt=""/></motion.button>)}
       </div>}

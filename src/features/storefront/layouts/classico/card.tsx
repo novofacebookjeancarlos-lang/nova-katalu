@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ShoppingBag } from "lucide-react";
 import type { Product } from "../../../../lib/catalog";
 import { money } from "../../../../lib/brand";
-import { productPhoto } from "../../../../lib/product-photo";
+import { productPhotoSources } from "../../../../lib/product-photo";
 import { ProductImage, type AddProduct } from "../../shared/product";
 import { BrandIcon } from "../../shared/store-footer";
 import { whatsappContact } from "../../shared/contact";
@@ -19,7 +19,7 @@ export function ClassicProductCard({ product, slug, preview, open, onAdd, phone,
   const discount = pricing?.showPromotion !== false && pricing && product.price_cents && amount != null
     ? Math.round(100 * (product.price_cents - amount) / product.price_cents) : 0;
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}.`);
-  const cover = <><ProductImage src={productPhoto(product)} />
+  const cover = <><ProductImage sources={productPhotoSources(product)} alt={product.name}/>
     {!available ? <span className="virtual-stock">Esgotado</span> : discount > 0 && <span className="virtual-sale">{discount}% OFF</span>}</>;
   const label = pricing?.addLabel || "Adicionar";
   return <article className="virtual-product">

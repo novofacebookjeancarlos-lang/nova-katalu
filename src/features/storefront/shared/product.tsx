@@ -2,7 +2,7 @@ import { PreviewImage } from "../../../features/security-foundation/private-prev
 import { MultiVariantPicker } from "./multi-variant-picker";
 import type { AddVariants } from "./multi-variant";
 import { ProductPhotoContent, ProductThumbnail } from "../../../ui/vitrina/product-thumbnail";
-import { productPhoto } from "../../../lib/product-photo";
+import { productPhoto,productPhotoSources } from "../../../lib/product-photo";
 import { BrandIcon } from "./store-footer";
 import { Link } from "@tanstack/react-router";
 import { ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
@@ -15,8 +15,8 @@ import { whatsappContact } from "./contact";
 
 export type AddProduct = (id: string, quantity?: number) => void;
 
-export function ProductImage({ src, alt = "", eager }: { src?: string | null; alt?: string; eager?: boolean }) {
-  return <div className="vs-media"><ProductPhotoContent src={src} alt={alt} eager={eager} /></div>;
+export function ProductImage({ src, sources, alt = "", eager }: { src?: string | null; sources?:readonly string[]; alt?: string; eager?: boolean }) {
+  return <div className="vs-media"><ProductPhotoContent src={src} sources={sources} alt={alt} eager={eager} /></div>;
 }
 
 export function Price({ product, override, pricing, installmentLimit }: { product: Product; override?: number | null; pricing?: StorefrontSettings; installmentLimit?: boolean }) {
@@ -43,7 +43,7 @@ export function ProductTile({ product, slug, preview, onPreview, onAdd, phone, p
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}.`);
   return <article className="vs-tile">
     <div className="vs-tile-image">
-      {preview ? <ProductImage src={productPhoto(product)} /> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver foto e detalhes de ${product.name}`}><ProductImage src={productPhoto(product)} /></Link>}
+      {preview ? <ProductImage sources={productPhotoSources(product)} alt={product.name}/> : <Link to="/loja/$slug/produto/$product" params={params} className="vs-tile-image-link" aria-label={`Ver foto e detalhes de ${product.name}`}><ProductImage sources={productPhotoSources(product)} alt={product.name}/></Link>}
       {!available ? <span className="vs-badge">Esgotado</span> : pricing && pricing.showPromotion !== false && product.sale_price_cents != null && <span className="vs-badge vs-badge-offer">{discount > 0 ? `−${discount}%` : "Oferta"}</span>}
     </div>
     {fitness && product.category && <span className="vs-fitness-card-category">{product.category}</span>}
@@ -79,7 +79,7 @@ export function ProductDetail({ product, onAdd, onAddMany, phone, pricing, optio
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}${variantLabel}.`);
 
   const gallery = <div className="vs-gallery">
-    <ProductImage src={image} alt={product.name} eager />
+    <ProductImage src={image} sources={photos} alt={product.name} eager />
     {photos.length > 1 && <div className="vs-thumbs" role="group" aria-label="Fotos do produto">
       {photos.map((url, index) => <button key={url} type="button" aria-pressed={url === image}
         aria-label={`Ver foto ${index + 1}`} onClick={() => setPhoto(url)}><PreviewImage src={url} alt="" /></button>)}

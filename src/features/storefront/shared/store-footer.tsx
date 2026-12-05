@@ -1,4 +1,5 @@
 import { PreviewImage } from "../../../features/security-foundation/private-preview";
+import { ResilientImage } from "./resilient-image";
 import { Link } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
@@ -43,7 +44,7 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
   return <footer className={"store-footer-v2"+(dark?" footer-dark":"")}>
     <div className="store-footer-grid">
       <div className="store-footer-brand">
-        {theme.logo?<PreviewImage src={theme.logo} alt={theme.name}/>:<strong>{theme.name}</strong>}
+        <ResilientImage sources={theme.logo?[theme.logo]:[]} alt={theme.name} fallback={<strong>{theme.name}</strong>}/>
         {theme.segment&&<p>{theme.segment}</p>}
         {(socials.length>0||contact)&&<div className="store-footer-social">{socials.map(({name,href})=><a key={name} href={href} aria-label={socialLabels[name]} target="_blank" rel="noopener noreferrer"><BrandIcon name={name}/></a>)}{contact&&<a href={contact} aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/></a>}</div>}
       </div>
