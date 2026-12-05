@@ -1,4 +1,5 @@
 import { observeOperation } from "../control/operation-outcomes.server";
+import {checkCommercialOperation} from "../commerce/operational-authority.server";
 import { z } from "zod";
 import { adminDb } from "../../lib/asaas.server";
 import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
@@ -40,6 +41,8 @@ export async function handleCatalogOrder(request:Request):Promise<Response> {
         .select("id").eq("slug", data.slug).eq("sales_mode", "catalog").maybeSingle();
       if (shopError) return reply(503, "Não foi possível consultar a loja.");
       if (!store) return reply(404, "Catálogo indisponível.");
+      const denied=await checkCommercialOperation(db,store.id,"catalog.order");
+      if(denied)return denied;
       const { data: orderId, error } = await db.rpc("submit_catalog_order_v2", {
         shop: store.id, request_key: data.requestKey, customer_name: data.name,
         customer_phone: data.phone, basket: data.basket, checkout: data.checkout,
