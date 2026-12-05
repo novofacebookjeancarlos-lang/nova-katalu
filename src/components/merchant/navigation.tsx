@@ -1,7 +1,6 @@
-import {CreditCard,LogOut,Menu,UserRound,ChevronDown,LayoutDashboard,Package,ShoppingBag,Store} from "lucide-react";
-import {useEffect,useRef,useState,useId,type ReactNode} from "react";
+import {CreditCard,LogOut,UserRound,ChevronDown} from "lucide-react";
+import {useEffect,useState,useId,type ReactNode} from "react";
 import {Link} from "@tanstack/react-router";
-import {BrandLink} from "../brand-link";
 import {AdminShell} from "../../ui/vitrina/admin-shell";
 import type {SalesMode} from "../../lib/catalog";
 import {sections,visibleGroups,primaryNavigationSection,groupFor,sectionLabel,type Section} from "./navigation-model";
@@ -34,22 +33,16 @@ function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Se
   {ready&&<div className="ka-group merchant-nav-group merchant-upgrade-link"><SectionLink id="upgrades" section={current} previewHref={previewHref} onClick={onClick}/></div>}
  </nav>;
 }
-export function Workspace({section,ready,storefrontHref,onboardingStep,signOut,children,mode="catalog"}:{section:Section;ready?:boolean;storefrontHref?:string;onboardingStep?:number;signOut?:()=>void;children:ReactNode;mode?:SalesMode}){
+/** Single visual authority for the merchant panel.
+ * Commercial status gates navigation and actions, never the shell.
+ * Onboarding progress stays in ShopEditor and must not select a second layout. */
+export function Workspace({section,ready,storefrontHref,signOut,children,mode="catalog"}:{
+ section:Section;ready?:boolean;storefrontHref?:string;signOut?:()=>void;children:ReactNode;mode?:SalesMode;
+}){
  const previewHref=storefrontHref??"/painel?secao=previa";
- const [expanded,setExpanded]=useState(false);const main=useRef<HTMLElement>(null);
- function closeMenu(){if(expanded)main.current?.focus();setExpanded(false);}
- if(onboardingStep===undefined)return <AdminShell kind="merchant" immersive={ready&&section==="ia"} title={sectionLabel(section,mode)}
+ return <AdminShell kind="merchant" immersive={ready&&section==="ia"} title={sectionLabel(section,mode)}
   navigation={<MerchantNavigation section={section} ready={ready} mode={mode} previewHref={previewHref}/>}
-  account={<nav aria-label="Conta"><a href="/checkout"><CreditCard aria-hidden="true"/><span className="ka-text">Meu plano</span></a><a href="/conta"><UserRound aria-hidden="true"/><span className="ka-text">Minha conta</span></a>{signOut&&<button type="button" onClick={signOut}><LogOut aria-hidden="true"/><span className="ka-text">Sair da conta</span></button>}</nav>}><div className="merchant-content">{children}</div></AdminShell>;
- return <div className="merchant-workspace" data-onboarding={onboardingStep<7}>
-  <aside className="merchant-sidebar"><div className="merchant-sidebar-header"><BrandLink href="/painel" className="merchant-vitrina-brand" tone={onboardingStep<7?"dark":"light"}/><button className="merchant-menu" type="button" aria-expanded={expanded} aria-controls="merchant-navigation" onClick={()=>setExpanded(!expanded)}><Menu aria-hidden="true"/> Menu</button></div>
-   <div id="merchant-navigation" className="merchant-navigation" data-expanded={expanded}>
-    {onboardingStep<7&&<div className="remote-onboard-rail"><h2>Configure no seu ritmo</h2><p>Você pode voltar a estas etapas depois.</p></div>}
-    <MerchantNavigation section={section} ready={ready} mode={mode} previewHref={previewHref} onClick={closeMenu}/>
-    <nav className="merchant-account-nav" aria-label="Conta"><a href="/checkout"><CreditCard aria-hidden="true"/> Meu plano</a><a href="/conta"><UserRound aria-hidden="true"/> Minha conta</a>{signOut&&<button type="button" onClick={()=>{closeMenu();signOut();}}><LogOut aria-hidden="true"/> Sair da conta</button>}</nav>
-   </div>
-  </aside>
-  {ready&&<nav className="merchant-mobile-nav" aria-label="Navegação rápida">{([{id:"visao-geral",label:"Início",icon:LayoutDashboard},{id:"produtos",label:"Produtos",icon:Package},{id:"pedidos",label:"Pedidos",icon:ShoppingBag},{id:"previa",label:"Vitrine",icon:Store}] as const).map(({id,label,icon:Icon})=>id==="previa"?<a href={previewHref} key={id}><Icon size={18} aria-hidden="true"/>{label}</a>:<Link to="/painel" key={id} search={id==="visao-geral"?{}:{secao:id}} aria-current={section===id?"page":undefined}><Icon size={18} aria-hidden="true"/>{label}</Link>)}</nav>}
-  <main ref={main} tabIndex={-1} className="merchant-content">{children}</main>
- </div>;
+  account={<nav aria-label="Conta"><a href="/checkout"><CreditCard aria-hidden="true"/><span className="ka-text">Meu plano</span></a><a href="/conta"><UserRound aria-hidden="true"/><span className="ka-text">Minha conta</span></a>{signOut&&<button type="button" onClick={signOut}><LogOut aria-hidden="true"/><span className="ka-text">Sair da conta</span></button>}</nav>}>
+  <div className="merchant-content">{children}</div>
+ </AdminShell>;
 }
