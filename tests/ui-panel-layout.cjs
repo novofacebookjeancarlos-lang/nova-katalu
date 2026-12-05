@@ -57,6 +57,9 @@ async function ready() {
         await page.locator(".merchant-content .ka-page, .ka-page .merchant-content").waitFor();
         await page.waitForFunction(() => !document.body.textContent.includes("Carregando lojas"));
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width,section);
+        if (process.env.MIGUEL_SCREENSHOTS && ["visao-geral","produtos","pedidos","loja-integracoes","configuracao"].includes(section)) {
+          await page.screenshot({path: `${process.env.MIGUEL_SCREENSHOTS}/painel-${section}-${width}.png`,fullPage:true});
+        }
         const name = drawers[section];
         if (name) {
           await page.getByRole("button",{name,exact:true}).click();

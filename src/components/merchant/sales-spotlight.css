@@ -32,3 +32,13 @@
   .ss-chart { height:92px; }
 }
 @media(prefers-reduced-motion:reduce) { .ss-column span { animation:none;transition:none; } }
+
+/* Avoid a tall empty chart before the first real confirmed order. */
+.sales-spotlight.ss-empty{grid-template-columns:minmax(200px,.8fr) minmax(0,1.65fr);align-items:stretch}
+.ss-empty .ss-summary{gap:5px}
+.ss-empty .ss-number{font-size:clamp(25px,2.5vw,34px)}
+.ss-empty-guide{display:grid;align-content:center;justify-items:start;gap:5px;padding:16px 22px;min-width:0}
+.ss-empty-guide strong{font-size:14px}
+.ss-empty-guide p{font-size:12px;color:var(--vt-muted);line-height:1.5;margin:0}
+.ss-empty-guide .ss-link{margin-top:6px;padding:0}
+@media(max-width:850px){.sales-spotlight.ss-empty{grid-template-columns:1fr}.ss-empty .ss-summary{border-bottom:1px solid var(--vt-line)}.ss-empty-guide{padding:14px 18px}}

@@ -11,11 +11,9 @@ import { UpgradeMarketplace } from "../features/platform-subscription/upgrade-ma
 import type { UpgradeKind } from "../features/platform-subscription/upgrade-policy";
 
 
-type Subscription = { store_id: string; status: string; paid_until: string | null };
 export function Merchant({ db, user, section, newProduct, upgrade }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean; upgrade?: UpgradeKind }) {
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<Shop[]>([]);
-  const [, setSubscriptions] = useState<Subscription[]>([]);
   const [accountBlocked,setAccountBlocked]=useState(false);
   const [message, setMessage] = useState("");
   const [paidAccess, setPaidAccess] = useState(false);
@@ -23,7 +21,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     const guard=await db.rpc("control_account_allowed");
     if(guard.data===false&&!guard.error){setAccountBlocked(true);setLoading(false);return;}
     setAccountBlocked(false);
-    const [shopList, billing] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until").eq("kind","plan")]);
+    const shopList = await db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).limit(1);
     // A confirmação de pagamento é verificada no Postgres protegido, nunca
     // inferida de um status no navegador ou de uma URL do Asaas.
     const firstStore = shopList.data?.[0];
@@ -35,9 +33,11 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
       accessError = grant.error ? userErrorMessage(grant.error, "Não foi possível verificar o acesso à sua loja. Tente novamente.") : null;
     }
     setPaidAccess(entitled);
-    setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []);
-    if (accessError) setMessage("Não foi possível confirmar a assinatura com o servidor.");
-    if (shopList.error ?? billing.error) setMessage(userErrorMessage(shopList.error ?? billing.error, "Não foi possível carregar os dados da loja. Atualize a página e tente novamente."));
+    setStores(shopList.data ?? []);
+    // Clear stale errors after a successful reload; do not mask access-check failures.
+    setMessage(shopList.error
+      ? userErrorMessage(shopList.error, "Não foi possível carregar os dados da loja. Atualize a página e tente novamente.")
+      : accessError ? "Não foi possível confirmar a assinatura com o servidor." : "");
     setLoading(false);
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);
@@ -66,7 +66,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
 
   if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><section className="card"><h1>Acesso bloqueado</h1><p>Fale com o suporte para regularizar e liberar sua conta.</p><a className="button" href="/checkout">Consultar mensalidade</a></section></Workspace>;
-  if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
+  if (!loading && !store && !message) return <Navigate to="/checkout" replace />;
 
   const showUpgrades = ready && currentSection === "upgrades";
   const showAIWorkspace = ready && currentSection === "ia";

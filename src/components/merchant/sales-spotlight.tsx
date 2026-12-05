@@ -20,6 +20,15 @@ export function SalesSpotlight({orders}:{orders:Order[]}){
  },[orders,period]);
  const total=days.reduce((n,d)=>n+d.value,0),count=days.reduce((n,d)=>n+d.count,0),max=Math.max(1,...days.map(d=>d.value));
  const active=selected===undefined?undefined:days[selected];
+ const hasSales=orders.some(order=>order.status==="paid" || (order.status==="requested" && order.confirmed_at));
+ if(!hasSales)return <section className="sales-spotlight ss-empty" aria-labelledby="spotlight-title">
+   <div className="ss-summary"><h2 id="spotlight-title"><BarChart3 size={17} aria-hidden="true"/> Faturamento</h2>
+     <div className="ss-number"><MoneyTicker value={0}/></div>
+     <p>Nenhuma venda confirmada ainda</p></div>
+   <div className="ss-empty-guide"><strong>Seus resultados aparecem aqui</strong>
+     <p>Assim que uma venda for confirmada, você verá a evolução do faturamento por dia.</p>
+     <Link className="ss-link" to="/painel" search={{secao:"pedidos"}}>Conferir pedidos <ArrowUpRight size={16}/></Link></div>
+ </section>;
  return <section className="sales-spotlight" aria-labelledby="spotlight-title">
  <div className="ss-summary"><h2 id="spotlight-title"><BarChart3 size={17} aria-hidden="true"/> Faturamento</h2><div className="ss-number"><MoneyTicker value={total}/></div><p>{count} venda{count===1?"":"s"} registrada{count===1?"":"s"} nos últimos {period} dias</p><Link className="ss-link" to="/painel" search={{secao:"faturamento"}}>Abrir financeiro <ArrowUpRight size={16}/></Link></div>
  <div className="ss-visual"><div className="ss-head"><div><strong>Receita por dia</strong><small>{active?active.label+" · "+money(active.value):"Vendas confirmadas"}</small></div><div className="ss-period vitrina-segments" role="group" aria-label="Período do gráfico"><AnimatedBackground activeId={String(period)}>{[7,30].map(n=><button type="button" key={n} data-id={String(n)} aria-pressed={period===n} onClick={()=>{setPeriod(n);setSelected(undefined);}}>{n} dias</button>)}</AnimatedBackground></div></div>
