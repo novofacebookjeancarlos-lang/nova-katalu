@@ -1,0 +1,72 @@
+name: Miguel — reconstrução visual isolada
+on:
+  push:
+    branches:
+      - reconstrucao/miguel-interface
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reconstrucao-miguel-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Empacotar fonte versionada (sem segredos, sem deploy)
+        run: git archive --format=tar.gz -o /tmp/kataluu-source.tar.gz HEAD
+      - name: Guardar fonte
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: miguel-reconstruction-source-${{ github.run_id }}
+          path: /tmp/kataluu-source.tar.gz
+          retention-days: 2
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npm run check
+      - name: Unit regression
+        run: npm test
+      - name: Build (no deployment)
+        run: npm run build
+      - name: Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - run: mkdir -p artifacts/miguel/screenshots
+      - name: New canonical commercial and design regression
+        run: node --test tests/reconstruction-design.test.mjs
+      - name: Browser UX reconstruction
+        run: node tests/ui-reconstruction.cjs
+        env:
+          MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots
+      - name: "Loja: todas as áreas e mobile"
+        run: node tests/ui-panel-layout.cjs
+        env:
+          EVA_VIEWPORTS: 390,768,1440,1920
+          MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots
+      - name: "Control: áreas canônicas"
+        run: node tests/ui-control.cjs
+        env:
+          EVA_VIEWPORTS: 390,768,1440,1920
+          MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots
+      - name: Capture UX evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: miguel-reconstruction-evidence-${{ github.run_id }}
+          path: artifacts/miguel/screenshots
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,3 @@
+.ka-settings{padding:var(--vt-page-gutter);min-width:0;max-width:1200px;margin:auto}.ka-settings-body{display:grid;gap:12px}.ka-settings .kd-heading{margin-bottom:17px}
+.ka-settings :is(.my-plan-page,.account-settings){width:100%}
+@media(max-width:600px){.ka-settings{padding:14px}.ka-settings-body{gap:10px}}

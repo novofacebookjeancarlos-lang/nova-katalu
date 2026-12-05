@@ -158,7 +158,30 @@
     "src/features/platform-subscription/billing-legacy-reconcile.server.ts",
     "src/features/platform-subscription/personalized-pricing/pricing.v1.ts",
     "src/features/platform-subscription/personalized-pricing/pricing.v2.ts",
-    "src/features/storefront-checkout/mp-legacy.server.ts"
+    "src/features/storefront-checkout/mp-legacy.server.ts",
+    "src/features/control/finance.tsx",
+    "src/features/control/plan-settings.tsx",
+    "src/features/control/store-upgrades.tsx",
+    "src/features/control/subscription-operations.tsx",
+    "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx",
+    "src/features/platform-subscription/personalized-pricing/plan-builder.css",
+    "src/features/platform-subscription/personalized-pricing/preview-state.ts",
+    "src/features/platform-subscription/personalized-pricing/trial-confirmation.tsx",
+    "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx",
+    "src/features/platform-subscription/plan-sections.tsx",
+    "src/features/platform-subscription/upgrade-mark.tsx",
+    "src/features/platform-subscription/upgrade-marketplace.css",
+    "src/features/platform-subscription/upgrade-screen.tsx",
+    "src/styles/merchant-pix.css",
+    "src/styles/merchant-plan.css",
+    "src/styles/remote-merchant-components.css",
+    "src/styles/remote-reference-control.css",
+    "src/styles/remote-reference-foundation.css",
+    "src/styles/remote-reference-merchant.css",
+    "src/styles/remote-reference-onboarding.css",
+    "src/styles/remote-reference-settings.css",
+    "src/styles/remote-settings.css",
+    "src/styles/remote-workspace.css"
   ],
   "legacyRuntimeSymbols": [
     "compareLiveCommercialAuthority",
@@ -179,6 +202,60 @@
       "tree": "6c9d913620e166752f9b0f7f95f9d4d1706a486f",
       "ci": 47516936286,
       "status": "standalone_pass_preview_only"
+    },
+    "miguel": {
+      "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
+      "tree": "ab84bf591316e46a4337abc0be8e10b59e8b1bf0",
+      "visualSha": "039944cb7d91636a28c11f1ec839d6c262caf926",
+      "visualTree": "967523e23d2041b36a08974ce920c49e16af0f21",
+      "status": "merged_preview_handoff_reviewed_integrated_contracts_pending",
+      "ci": [
+        47520788600,
+        47520791717,
+        47520791648,
+        47520791604
+      ],
+      "artifact": {
+        "id": 15933751106,
+        "digest": "sha256:5302b7a3960de3e71418d760bd987797cb4fd1750ba2ab68d728082c77c31987",
+        "expiresAt": "2026-12-12T12:45:56Z",
+        "screenshots": 112
+      },
+      "removedRuntimeFiles": [
+        "src/features/control/finance.tsx",
+        "src/features/control/plan-settings.tsx",
+        "src/features/control/store-upgrades.tsx",
+        "src/features/control/subscription-operations.tsx",
+        "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx",
+        "src/features/platform-subscription/personalized-pricing/plan-builder.css",
+        "src/features/platform-subscription/personalized-pricing/preview-state.ts",
+        "src/features/platform-subscription/personalized-pricing/trial-confirmation.tsx",
+        "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx",
+        "src/features/platform-subscription/plan-sections.tsx",
+        "src/features/platform-subscription/upgrade-mark.tsx",
+        "src/features/platform-subscription/upgrade-marketplace.css",
+        "src/features/platform-subscription/upgrade-screen.tsx",
+        "src/styles/merchant-pix.css",
+        "src/styles/merchant-plan.css",
+        "src/styles/remote-merchant-components.css",
+        "src/styles/remote-reference-control.css",
+        "src/styles/remote-reference-foundation.css",
+        "src/styles/remote-reference-merchant.css",
+        "src/styles/remote-reference-onboarding.css",
+        "src/styles/remote-reference-settings.css",
+        "src/styles/remote-settings.css",
+        "src/styles/remote-workspace.css"
+      ],
+      "conflictResolution": {
+        "src/routes/checkout.tsx": "canonical Miguel presentation replaces retired personalized controls and legacy billing/account writes; financial DTO still pending",
+        "tests/ui-control.cjs": "Miguel canonical Control fixture, MFA denial and viewport tests replace outdated headings; integrated revalidation required",
+        "tests/ui-trial-lifecycle.cjs": "Miguel canonical quote/accept browser regression replaces retired builder assertions; server payment/trial proof still pending",
+        "src/features/control/plan-settings.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
+        "src/features/control/subscription-operations.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
+        "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
+        "src/features/platform-subscription/personalized-pricing/preview-state.ts": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
+        "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API"
+      }
     }
   },
   "previewProposals": [
@@ -259,9 +336,27 @@
     "productionAuthorized": false
   },
   "observedDomainHeads": {
-    "adao": "4bd194e6e9bbac9ee482037640fc918d26e62633",
-    "roberto": "56ee08e6e41d2a8ce2a8db6c77ec07d8a5a662e1",
-    "felipe": "98674c7b387cc42520870726cc1e0d9457a24908",
-    "miguel": "9318e68a33a9c2210296e194453549b69b34fbd5"
-  }
+    "adao": "692be288ce03303cdba788b596c31b7e439500e4",
+    "roberto": "5f79a6c718a669d1fb32d4c0e90367db0bc1555b",
+    "felipe": "1b496541a31b07819cf6b409df4e6a7e3fbea68d",
+    "miguel": "6bc05ea459e41e5623d2b771762162b10d7bfca0"
+  },
+  "previewVisualTests": [
+    {
+      "runner": "visual",
+      "path": "tests/ui-reconstruction.cjs"
+    },
+    {
+      "runner": "visual",
+      "path": "tests/ui-panel-layout.cjs"
+    },
+    {
+      "runner": "visual",
+      "path": "tests/ui-control.cjs"
+    },
+    {
+      "runner": "visual",
+      "path": "tests/ui-trial-lifecycle.cjs"
+    }
+  ]
 }

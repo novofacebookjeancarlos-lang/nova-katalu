@@ -32,3 +32,13 @@
   .ss-chart { height:92px; }
 }
 @media(prefers-reduced-motion:reduce) { .ss-column span { animation:none;transition:none; } }
+
+/* One compact empty state in the same authoritative component; no legacy overlay. */
+.sales-spotlight.ss-zero{grid-template-columns:minmax(190px,.8fr) minmax(0,1.65fr);align-items:stretch}
+.ss-zero .ss-summary{gap:6px}
+.ss-zero .ss-number{font-size:clamp(26px,2.6vw,35px)}
+.ss-zero-guide{display:grid;align-content:center;justify-items:start;gap:6px;min-width:0;padding:16px 20px}
+.ss-zero-guide strong{color:var(--vt-ink);font-size:14px;line-height:1.35}
+.ss-zero-guide p{margin:0;color:var(--vt-muted);font-size:12px;line-height:1.55;max-width:45ch}
+.ss-zero-guide .ss-link{margin:6px 0 0;padding:0}
+@media(max-width:850px){.sales-spotlight.ss-zero{grid-template-columns:1fr}.ss-zero .ss-summary{border-bottom:1px solid var(--vt-line)}.ss-zero-guide{padding:13px 17px}}
