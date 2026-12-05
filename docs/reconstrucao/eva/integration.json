@@ -381,6 +381,15 @@
       "requires": [
         "20261205130025_reconstruction_eva_final_boundaries.sql"
       ]
+    },
+    {
+      "file": "20261205130027_reconstruction_eva_unify_product_metadata_writer.sql",
+      "owner": "eva",
+      "blob": "aa23c371a5ccbc56f3b380e54bac7fd67e3cc5aa",
+      "sourcePath": "docs/reconstrucao/eva/unify-product-metadata-writer.pg17.sql",
+      "requires": [
+        "20261205130026_reconstruction_eva_retire_unused_video_tables.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -530,6 +539,10 @@
       {
         "runner": "visual",
         "path": "tests/ui-merchant-admin-shell-unified.cjs"
+      },
+      {
+        "runner": "pg-sql",
+        "path": "tests/product-editor-authenticated.pg17.sql"
       }
     ],
     "concurrent_import": [
@@ -1442,6 +1455,10 @@
     {
       "path": "docs/reconstrucao/eva/retire-unused-video-tables.pg17.sql",
       "blob": "b59690cb819490411757ce4f022847160da657a8"
+    },
+    {
+      "path": "docs/reconstrucao/eva/unify-product-metadata-writer.pg17.sql",
+      "blob": "aa23c371a5ccbc56f3b380e54bac7fd67e3cc5aa"
     }
   ],
   "evaSqlTests": [
