@@ -22,6 +22,7 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ApiAiRouteImport } from './routes/api.ai'
+import { Route as ApiCommercialRouteImport } from './routes/api.commercial'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
@@ -33,6 +34,7 @@ import { Route as ApiBillingStartRouteImport } from './routes/api.billing.start'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api.billing.webhook'
 import { Route as ApiControlAccountsRouteImport } from './routes/api.control.accounts'
 import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bootstrap'
+import { Route as ApiControlCommercialRouteImport } from './routes/api.control.commercial'
 import { Route as ApiIntegrationsCallbackRouteImport } from './routes/api.integrations.callback'
 import { Route as ApiIntegrationsDisconnectRouteImport } from './routes/api.integrations.disconnect'
 import { Route as ApiIntegrationsStartRouteImport } from './routes/api.integrations.start'
@@ -111,6 +113,11 @@ const ApiAiRoute = ApiAiRouteImport.update({
   path: '/api/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCommercialRoute = ApiCommercialRouteImport.update({
+  id: '/api/commercial',
+  path: '/api/commercial',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -164,6 +171,11 @@ const ApiControlAccountsRoute = ApiControlAccountsRouteImport.update({
 const ApiControlBootstrapRoute = ApiControlBootstrapRouteImport.update({
   id: '/api/control/bootstrap',
   path: '/api/control/bootstrap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiControlCommercialRoute = ApiControlCommercialRouteImport.update({
+  id: '/api/control/commercial',
+  path: '/api/control/commercial',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIntegrationsCallbackRoute = ApiIntegrationsCallbackRouteImport.update({
@@ -243,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
+  '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
   '/l/$slug': typeof LSlugRoute
@@ -254,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
+  '/api/control/commercial': typeof ApiControlCommercialRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
@@ -281,6 +295,7 @@ export interface FileRoutesByTo {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
+  '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
   '/l/$slug': typeof LSlugRoute
@@ -292,6 +307,7 @@ export interface FileRoutesByTo {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
+  '/api/control/commercial': typeof ApiControlCommercialRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
@@ -320,6 +336,7 @@ export interface FileRoutesById {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
+  '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
   '/l/$slug': typeof LSlugRoute
@@ -331,6 +348,7 @@ export interface FileRoutesById {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
+  '/api/control/commercial': typeof ApiControlCommercialRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
   '/api/integrations/disconnect': typeof ApiIntegrationsDisconnectRoute
   '/api/integrations/start': typeof ApiIntegrationsStartRoute
@@ -360,6 +378,7 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/termos'
     | '/api/ai'
+    | '/api/commercial'
     | '/api/health'
     | '/api/media'
     | '/l/$slug'
@@ -371,6 +390,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
+    | '/api/control/commercial'
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
     | '/api/integrations/start'
@@ -398,6 +418,7 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/termos'
     | '/api/ai'
+    | '/api/commercial'
     | '/api/health'
     | '/api/media'
     | '/l/$slug'
@@ -409,6 +430,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
+    | '/api/control/commercial'
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
     | '/api/integrations/start'
@@ -436,6 +458,7 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/termos'
     | '/api/ai'
+    | '/api/commercial'
     | '/api/health'
     | '/api/media'
     | '/l/$slug'
@@ -447,6 +470,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
+    | '/api/control/commercial'
     | '/api/integrations/callback'
     | '/api/integrations/disconnect'
     | '/api/integrations/start'
@@ -475,6 +499,7 @@ export interface RootRouteChildren {
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   TermosRoute: typeof TermosRoute
   ApiAiRoute: typeof ApiAiRoute
+  ApiCommercialRoute: typeof ApiCommercialRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMediaRoute: typeof ApiMediaRoute
   LSlugRoute: typeof LSlugRoute
@@ -486,6 +511,7 @@ export interface RootRouteChildren {
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiControlAccountsRoute: typeof ApiControlAccountsRoute
   ApiControlBootstrapRoute: typeof ApiControlBootstrapRoute
+  ApiControlCommercialRoute: typeof ApiControlCommercialRoute
   ApiIntegrationsCallbackRoute: typeof ApiIntegrationsCallbackRoute
   ApiIntegrationsDisconnectRoute: typeof ApiIntegrationsDisconnectRoute
   ApiIntegrationsStartRoute: typeof ApiIntegrationsStartRoute
@@ -592,6 +618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/commercial': {
+      id: '/api/commercial'
+      path: '/api/commercial'
+      fullPath: '/api/commercial'
+      preLoaderRoute: typeof ApiCommercialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -667,6 +700,13 @@ declare module '@tanstack/react-router' {
       path: '/api/control/bootstrap'
       fullPath: '/api/control/bootstrap'
       preLoaderRoute: typeof ApiControlBootstrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control/commercial': {
+      id: '/api/control/commercial'
+      path: '/api/control/commercial'
+      fullPath: '/api/control/commercial'
+      preLoaderRoute: typeof ApiControlCommercialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/integrations/callback': {
@@ -782,6 +822,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   TermosRoute: TermosRoute,
   ApiAiRoute: ApiAiRoute,
+  ApiCommercialRoute: ApiCommercialRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiMediaRoute: ApiMediaRoute,
   LSlugRoute: LSlugRoute,
@@ -793,6 +834,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiControlAccountsRoute: ApiControlAccountsRoute,
   ApiControlBootstrapRoute: ApiControlBootstrapRoute,
+  ApiControlCommercialRoute: ApiControlCommercialRoute,
   ApiIntegrationsCallbackRoute: ApiIntegrationsCallbackRoute,
   ApiIntegrationsDisconnectRoute: ApiIntegrationsDisconnectRoute,
   ApiIntegrationsStartRoute: ApiIntegrationsStartRoute,

@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   candidate:
-    if: github.ref == 'refs/heads/reconstrucao/eva-integracao'
+    if: github.ref == 'refs/heads/reconstrucao/eva-integracao' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
