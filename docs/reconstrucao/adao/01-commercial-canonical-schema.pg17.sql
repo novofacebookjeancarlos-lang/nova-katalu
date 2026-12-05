@@ -50,6 +50,9 @@ REVOKE ALL ON commercial_private.offer_definitions FROM PUBLIC,anon,authenticate
 GRANT SELECT ON commercial_private.offer_definitions TO service_role;
 -- Only immutable revisioned price rows may be selected by Control or quotes.
 ALTER TABLE commercial_private.offers
+ ADD CONSTRAINT commercial_offer_priced_revision_unique
+ UNIQUE(id,service_code,price_version,unit_cents);
+ALTER TABLE commercial_private.offers
  ADD CONSTRAINT commercial_offer_definition_fk
  FOREIGN KEY(service_code) REFERENCES commercial_private.offer_definitions(code);
 ALTER TABLE commercial_private.quotes
@@ -68,8 +71,8 @@ CREATE TABLE commercial_private.quote_items(
  monthly_line_cents integer NOT NULL CHECK(monthly_line_cents>0),
  kind text NOT NULL CHECK(kind IN ('base','expansion','addon')),
  PRIMARY KEY(quote_id,offer_code),
- FOREIGN KEY(offer_id,offer_code,price_version)
-  REFERENCES commercial_private.offers(id,service_code,price_version),
+ FOREIGN KEY(offer_id,offer_code,price_version,monthly_unit_cents)
+  REFERENCES commercial_private.offers(id,service_code,price_version,unit_cents),
  CHECK(monthly_line_cents::bigint=quantity::bigint*monthly_unit_cents::bigint)
 );
 ALTER TABLE commercial_private.quote_items ENABLE ROW LEVEL SECURITY;
@@ -94,8 +97,8 @@ CREATE TABLE commercial_private.subscription_items(
  source_job_id bigint NOT NULL REFERENCES billing_private.observations(job_id),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  FOREIGN KEY(subscription_id,store_id) REFERENCES public.subscriptions(id,store_id),
- FOREIGN KEY(offer_id,offer_code,price_version)
-  REFERENCES commercial_private.offers(id,service_code,price_version),
+ FOREIGN KEY(offer_id,offer_code,price_version,monthly_unit_cents)
+  REFERENCES commercial_private.offers(id,service_code,price_version,unit_cents),
  UNIQUE(subscription_id,offer_code,starts_on),
  CHECK(ends_on IS NULL OR starts_on<ends_on),
  CHECK(monthly_line_cents::bigint=quantity::bigint*monthly_unit_cents::bigint)
