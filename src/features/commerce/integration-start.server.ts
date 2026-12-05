@@ -8,7 +8,7 @@ import {providerEnvironment} from "./oauth-providers.server";
 import { adminDb } from "../../lib/admin-db.server";
 import { randomState, stateDigest } from "./oauth-crypto.server";
 import { authorizationUrl, providerConfig } from "./oauth-providers.server";
-import {checkCommercialOperation} from "./operational-authority.server";
+import {checkCommercialOperation} from "./operational-authority.server.ts";
 
 const reply = (status: number, message: string) =>
   Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
