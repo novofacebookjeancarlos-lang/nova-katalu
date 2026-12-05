@@ -43,13 +43,13 @@ test('adicionais somam produtos e fotos separadamente, só após liberação vá
  assert.match(s,/products_count:=products_count\+item\.product_units/);
  assert.match(s,/photos_count:=photos_count\+item\.photo_units/);
  assert.match(s,/commercial_private\.financial_observations/);
- assert.match(s,/f\.disposition='retain'/);
+ assert.match(s,/fo\.disposition='retain'/);
  assert.match(s,/NEW\.amount_cents<>NEW\.original_amount_cents/);
  assert.match(s,/source_job_id=NEW\.job_id/);
 });
 test('primeira fatura não paga nunca gera autorização',async()=>{
  const rights=await sql('03-commercial-authority');
- assert.match(rights,/reason_value:='no_verified_coverage'|no_verified_coverage/);
+ assert.match(rights,/no_verified_item_coverage/);
  assert.match(rights,/sub\.provider_id IS NOT NULL/);
  assert.match(rights,/JOIN public\.billing_charges ch/);
  assert.match(rights,/ch\.status='paid'/);
