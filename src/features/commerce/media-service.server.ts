@@ -5,9 +5,9 @@ import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/
 
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
 import {discardUnpublishedUpload} from "./media-cleanup.server.ts";
-import { parseMediaReference, canReadMedia, containsMedia } from "../security-foundation/media-read-policy";
+import { parseMediaReference } from "../security-foundation/media-read-policy";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
-import {checkCommercialOperation,operationalDecision} from "./operational-authority.server.ts";
+import {checkCommercialOperation} from "./operational-authority.server.ts";
 
 async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
  const db=adminDb();
@@ -16,25 +16,6 @@ async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
 }
 
 
-
-// For exact public references use narrow queries; canonical public_catalog is
-// retained for older URL encodings, categories and query/schema fallback.
-async function publishedReference(request:Request,reference:NonNullable<ReturnType<typeof parseMediaReference>>,store:{published?:unknown;suspended_at:string|null}):Promise<boolean|null>{
- const db=adminDb(),shop=reference.shop;
- if(store.suspended_at!==null||!store.published)return false;
- const commercial=await operationalDecision(db,shop,"catalog.publish");
- if(!commercial.allowed)return false;
- if(containsMedia(store.published,reference.key))return true;
- const url=new URL("/api/media",request.url);url.searchParams.set("key",reference.key);
- const urls=[url.href,url.pathname+url.search,url.origin+"/api/media?key="+reference.key,"https://img.kataluu.com.br/"+reference.key];
- const [product,variant]=await Promise.all([
-  db.from("products").select("id").eq("store_id",shop).eq("visible",true).overlaps("photos",urls).limit(1),
-  db.from("variants").select("id,products!inner(id)").eq("store_id",shop).eq("products.store_id",shop).eq("products.visible",true).in("photo",urls).limit(1),
- ]);
- if(product.error||variant.error)return null;
- if(product.data?.length||variant.data?.length)return true;
- return null;
-}
 
 const fail = (status:number,message:string) => Response.json({message},{status,headers:mediaResponseHeaders()});
 function mediaReadFailure(category:"invalid_key"|"reference_denied"|"reference_error"|"storage_configuration"|"object_missing"|"object_response"|"storage_transport",status:number,message:string){
@@ -49,11 +30,13 @@ export async function getMedia(request:Request):Promise<Response> {
       if(!reference)return mediaReadFailure("invalid_key",404,"Imagem não encontrada.");
       const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
       try {
-        const allowed=await canReadMedia(reference,publicDb(),token?()=>verifyMediaOwner(token,reference.shop):null,async id=>{
-          const {data,error}=await adminDb().from("stores").select("slug,suspended_at,published").eq("id",id).maybeSingle();
-          return error||!data?null:data;
-        },(ref,store)=>publishedReference(request,ref,store));
-        if(!allowed)return mediaReadFailure("reference_denied",404,"Imagem não encontrada.");
+        // One SQL publication authority; private drafts still require a live owner session.
+        const owner=token?await verifyMediaOwner(token,reference.shop):false;
+        if(!owner){
+          const {data,error}=await adminDb().rpc("public_media_reference_allowed",{p_store:reference.shop,p_key:reference.key});
+          if(error)return mediaReadFailure("reference_error",503,"Não foi possível verificar a imagem.");
+          if(data!==true)return mediaReadFailure("reference_denied",404,"Imagem não encontrada.");
+        }
       }catch{return mediaReadFailure("reference_error",404,"Imagem não encontrada.");}
       const object = mediaStore();
       if (!object) return mediaReadFailure("storage_configuration",503,"Armazenamento de imagens indisponível.");
