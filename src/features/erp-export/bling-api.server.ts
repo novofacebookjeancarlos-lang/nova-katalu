@@ -3,7 +3,7 @@ import {blingReturnUrl,type BlingReturn} from "./bling-return";
 import {adminDb} from "../../lib/asaas.server";
 import {seal,unsealBling,randomState,stateDigest} from "../commerce/oauth-crypto.server";
 import {blingEnabled,callbackUrl,blingAuthorize,blingToken,blingProducts,BlingTokenError} from "./bling-provider";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 import {merchantErpSession} from "./merchant-session.server";
 type Db=ReturnType<typeof adminDb>;
 const reply=(status:number,data:object,headers:Record<string,string>={})=>Response.json(data,{status,headers:{"Cache-Control":"private,no-store","Referrer-Policy":"no-referrer",...headers}});
