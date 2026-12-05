@@ -224,6 +224,24 @@ CREATE TRIGGER commercial_quote_items_immutable
  BEFORE UPDATE OR DELETE ON commercial_private.quote_items
  FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
 
+-- Financial terms and provider identity cannot be altered after issuance.
+CREATE TRIGGER commercial_finance_quote_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.financial_quotes
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_finance_lines_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.financial_quote_lines
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_operation_binding_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.operation_payment_bindings
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_binding_lines_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.payment_binding_lines
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_operation_changes_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.operation_changes
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+
+
 INSERT INTO commercial_private.offer_definitions(
  code,display_name,kind,sales_mode,product_units,photo_units,service_key,
  dependencies,max_item_quantity,status)
