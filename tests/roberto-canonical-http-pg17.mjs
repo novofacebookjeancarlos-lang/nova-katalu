@@ -45,7 +45,7 @@ try{
  };
  const checkout=(body,status=200,token=merchant)=>http("/api/billing/start",{slug,...body},token,status);
  const snapshot=()=>http("/api/billing/account?canonical=1",null,merchant,200);
- const event=(id,pay,status=200)=>http("/api/billing/webhook",{id,event:"PAYMENT_RECEIVED",account:{id:account},payment:{id:pay,status:"RECEIVED",value:9999}},null,status,{"asaas-access-token":hook});
+ const event=(id,pay,status=200,eventType="PAYMENT_RECEIVED")=>http("/api/billing/webhook",{id,event:eventType,account:{id:account},payment:{id:pay,status:eventType==="PAYMENT_REFUNDED"?"REFUNDED":"RECEIVED",value:9999}},null,status,{"asaas-access-token":hook});
  const drain=(status=200)=>http("/api/billing/reconcile",{},null,status,{"x-billing-job-token":jobKey});
  const control=(body,status=200,token=adminToken)=>http("/api/control/accounts",body,token,status);
  assert.equal((await checkout({action:"quoteBundleFinance",quoteId:quote.quoteId})).terms.chargeCents,1490);
@@ -85,7 +85,7 @@ try{
  assert.equal((await control({op:"payment",payment:"pay_http_future"})).payment.value,14.9);
  const refund=await control({op:"refund",payment:"pay_http_future",expectedAmountCents:1490,confirmation:"pay_http_future",reason:"Fixture refund late payment"},202);
  assert.equal(refund.state,"submitted");assert.equal(transport.refundCount(),1);
- await drain();assert.equal((await control({op:"refund_status",payment:"pay_http_future"})).state,"confirmed");
+ await event("evt_canonical_http_refund","pay_http_future",200,"PAYMENT_REFUNDED");await drain();assert.equal((await control({op:"refund_status",payment:"pay_http_future"})).state,"confirmed");
  assert.equal(transport.refundCount(),1);assert.equal((await snapshot()).finance.rights.allowed,true);
  sql("delete from auth.sessions where id="+q(adminSession)+";");
  await control({op:"financial_overview"},403);
