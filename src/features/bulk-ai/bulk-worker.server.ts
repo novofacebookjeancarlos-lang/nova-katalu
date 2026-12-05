@@ -3,7 +3,7 @@ import {aiAvailable,askAssistant,assistantBudget,generateImage} from "../merchan
 import {catalogPhotoKey} from "../merchant-ai/catalog-image";
 import {mediaStore} from "../../lib/r2.server";
 import {matchesImageSignature,maxImageBytes} from "../../lib/image-types";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 
 export const bulkEnabled=()=>process.env.KATALU_BULK_AI_ENABLED==="true"&&aiAvailable();
 export type Batch={id:string;store_id:string;actor_id:string;kind:"photo"|"description";prompt:string;cap_each:number};
