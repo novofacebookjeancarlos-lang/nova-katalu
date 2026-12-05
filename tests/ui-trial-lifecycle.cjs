@@ -59,14 +59,14 @@ async function ready(){for(let i=0;i<100;i++){
   await page.getByRole("button",{name:/Conferir valores e condições/}).click();
   await page.getByRole("heading",{name:"Confira sua contratação"}).waitFor();
   await page.getByText(/14,90/).first().waitFor();
-  assert.equal(await page.getByText('Pagamento confirmado').evaluateAll(elements => elements.filter(element => {
+  assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
    const style=getComputedStyle(element);
    return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
   await page.getByRole("button",{name:/Confirmar contratação/}).click();
   await page.getByText(/Solicitação registrada para conciliação/).waitFor();
   assert.equal(await page.getByRole("button",{name:/Confirmar contratação/}).count(),0);
-  assert.equal(await page.getByText('Pagamento confirmado').evaluateAll(elements => elements.filter(element => {
+  assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
    const style=getComputedStyle(element);
    return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
