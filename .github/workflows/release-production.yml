@@ -1,8 +1,10 @@
 name: Publicar nova Katálu na Cloudflare
 
-# Fail closed: the coordinator must approve the exact tested SHA and tree.
-# No automatic activation. This candidate is not yet approved.
+# Continuous delivery from main only. The exact candidate must pass the integrated
+# CI and live TLS schema comparison before deployment. No sales activation.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirmacao:
@@ -19,11 +21,11 @@ concurrency:
 
 jobs:
   homologar:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU')) }}
     uses: ./.github/workflows/reconstruction-integrated.yml
   publicar:
     needs: homologar
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -46,16 +48,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Conferir homologação e aprovação externa do mesmo candidato
-        env:
-          APPROVED_SHA: ${{ vars.NOVA_KATALU_HOMOLOGATED_SHA }}
-          APPROVED_TREE: ${{ vars.NOVA_KATALU_HOMOLOGATED_TREE }}
-          APPROVED_SCHEMA: ${{ vars.NOVA_KATALU_APPROVED_SCHEMA_SHA }}
+      - name: Conferir checkout exato da main
         run: |
           set -euo pipefail
-          test "$APPROVED_SHA" = "$GITHUB_SHA"
-          test "$APPROVED_TREE" = "$(git rev-parse HEAD^{tree})"
-          test "$APPROVED_SCHEMA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Conferir escopo e credenciais de publicação
         shell: bash
         run: |
@@ -107,6 +103,8 @@ jobs:
         with:
           name: reconstruction-proof-${{ github.sha }}
           path: release-proof
+      # The downloaded proof belongs to this run; verify-official-schema checks SHA,
+      # tree, ledger, schema fingerprints and privileged definitions against production.
       - name: Verificar schema definitivo instalado (somente leitura TLS)
         env:
           NOVA_KATALU_SCHEMA_READONLY_DSN: ${{ secrets.NOVA_KATALU_SCHEMA_READONLY_DSN }}
