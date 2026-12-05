@@ -199,9 +199,9 @@ begin
  if new.result='applied' then
    perform commercial_private.bind_verified_contract(s.id,new.job_id);
  end if;
- if not exists(select 1 from commercial_private.contract_bindings b where b.contract_id=s.id
-   and b.store_id=s.store_id and b.environment=j.environment and b.account_id=j.account_id) then
-   if exists(select 1 from commercial_private.contract_bindings b where b.contract_id=s.id)
+ if not exists(select 1 from commercial_private.contract_bindings cb where cb.contract_id=s.id
+   and cb.store_id=s.store_id and cb.environment=j.environment and cb.account_id=j.account_id) then
+   if exists(select 1 from commercial_private.contract_bindings cb where cb.contract_id=s.id)
    then raise exception 'COMMERCIAL_ACCOUNT_IDENTITY_CONFLICT'; end if;
    return new;
  end if;
