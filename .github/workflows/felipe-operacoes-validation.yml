@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Record baseline lockfile consistency (known main mismatch: workerd optional builds)
+      - name: Record baseline lockfile consistency - known workerd lock mismatch
         id: lock
         continue-on-error: true
         run: npm ci --ignore-scripts
