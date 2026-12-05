@@ -24,8 +24,7 @@ BEGIN
 
  current_role:=current_setting('request.jwt.claim.role',true);
  IF current_role IS DISTINCT FROM 'service_role'
-  AND NOT EXISTS(SELECT 1 FROM public.stores s WHERE s.id=shop
-   AND s.owner_id=auth.uid() AND s.suspended_at IS NULL)
+  AND NOT commercial_private.owner_verified(shop,auth.uid())
  THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_SCOPE' USING errcode='42501'; END IF;
 
  state:=commercial_private.rights(shop);
