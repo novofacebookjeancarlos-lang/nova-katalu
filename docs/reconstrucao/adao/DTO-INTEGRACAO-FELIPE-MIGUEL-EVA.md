@@ -20,6 +20,8 @@ consolidar uma nova migração. Há apenas uma assinatura Asaas `kind=plan` por 
 
 `POST /api/commercial` `{action:"cancel",operationId,reason}` registra intenção de cancelamento; só Roberto confirma alteração financeira e Eva integra a política de efetivação. Requisições sem autenticação, titularidade ou preço publicado falham fechado.
 
+`POST /api/commercial` `{action:"trial",operationId,confirmed:true}` é elegível **somente** para a operação de contratação inicial de um proprietário com e-mail confirmado, sem cobrança anterior, estorno ou trial/cortesia prévios. A resposta `{trial:{trialId,startsOn,endsExclusive,reused,paid:false}}` comprova uma concessão auditada de **30 dias** com retries idempotentes, não pagamento nem recorrência separada. Adicionais solicitados durante a cortesia ficam agendados para renovação, conforme contrato financeiro atual de Roberto. Revogar é irreversível para autoatendimento; o Control pode conceder cortesia distinta com auditoria.
+
 ### Control
 `GET /api/control/commercial` retorna ofertas publicadas/privadas; `GET /api/control/commercial?store=uuid` inclui o mesmo snapshot comercial (control MFA). `POST` aceita as operações autenticadas `define`, `publish`, `availability`, `grant`, `revoke` e nunca recebe preço comercial de uma loja. Miguel só implementa a UI.
 
