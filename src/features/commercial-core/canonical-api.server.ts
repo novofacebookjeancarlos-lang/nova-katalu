@@ -131,6 +131,14 @@ export async function commercialPost(request:Request):Promise<Response>{
    // This does NOT collect money: handoff to Roberto's financial writer.
    return reply(202,{accepted,finance:"awaiting_verified_provider_observation"});
   }
+  if(action==="trial"){
+   if(!isUuid(body.operationId)||body.confirmed!==true)
+    return reply(400,{message:"O período de cortesia exige consentimento explícito."});
+   const result=await rpc<unknown>(session.db,"commercial_start_trial",{
+    p_store:shop,p_actor:session.actor,p_operation:body.operationId,
+    p_consent:true});
+   return reply(200,{trial:result,finance:"no_fake_payment_or_addon_subscription"});
+  }
   if(action==="cancel"){
    if(!isUuid(body.operationId)||!text(body.reason,8,240))
     return reply(400,{message:"Informe o motivo e identificador da solicitação."});
