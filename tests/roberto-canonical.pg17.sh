@@ -3,7 +3,7 @@ set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" = true && -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}" ]] || exit 2
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
-test "$(git -C adao-candidate rev-parse HEAD)" = b60da9b339f63ec20ce5bba7755ef1cc9f06e1fc
+test "$(git -C adao-candidate rev-parse HEAD)" = 7ab45a5572efa6885380f1bdc9dd4c3f09683f53
 name="roberto-canonical-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 work="$(mktemp -d)"; chmod 700 "$work"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT

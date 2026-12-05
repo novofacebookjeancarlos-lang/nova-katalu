@@ -201,6 +201,7 @@ create function public.finance_ai_bulk_settle(shop uuid,item_id uuid,ok boolean,
 returns void language plpgsql security definer set search_path='' as $$
 declare item public.ai_bulk_items%rowtype; turn public.ai_turns%rowtype; operation text;
 begin
+ perform personalized_private.lock_shop(shop);
  select * into item from public.ai_bulk_items where id=item_id and store_id=shop for update;
  if not found then raise exception 'AI_NOT_FOUND'; end if;
  if item.state not in ('running','uncertain') then return; end if;
@@ -217,10 +218,10 @@ create or replace function public.ai_bulk_discard(shop uuid,actor uuid,batch uui
 returns void language plpgsql security definer set search_path='' as $$
 declare item public.ai_bulk_items%rowtype;
 begin
+ perform personalized_private.lock_shop(shop);
  if not exists(select 1 from public.stores where id=shop and owner_id=actor) then raise exception 'AI_ACCESS'; end if;
  perform 1 from public.ai_bulk_batches where id=batch and store_id=shop and actor_id=actor for update;
  if not found then raise exception 'AI_NOT_FOUND'; end if;
- perform personalized_private.lock_shop(shop);
  for item in select * from public.ai_bulk_items where store_id=shop and batch_id=batch and (item_id is null or id=item_id) and state in ('queued','review') for update loop
    if item.state='queued' then perform public.finance_ai_settle_operation(shop,item.id,false,null,null,null,null,'{}'::jsonb); end if;
    update public.ai_bulk_items set state='discarded',expires_at=now() where id=item.id;
@@ -247,4 +248,108 @@ GRANT EXECUTE ON FUNCTION public.finance_ai_reserve_operation(uuid,uuid,uuid,uui
  public.finance_ai_bulk_quote(uuid,uuid,text,integer),
  public.finance_ai_bulk_reserve(uuid,uuid,uuid,text,text,uuid[],integer,text),
  public.finance_ai_bulk_settle(uuid,uuid,boolean,text,text,text,jsonb) TO service_role;
+
+-- Replace the existing reservation at the same identity. No onboarding step or paid_until fallback.
+CREATE OR REPLACE FUNCTION public.ai_prepare_topup(shop uuid,actor uuid,cents integer,environment text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE cfg public.ai_config%ROWTYPE; sub public.subscriptions%ROWTYPE; rec public.ai_topups%ROWTYPE; rights jsonb;
+BEGIN
+ PERFORM personalized_private.lock_shop(shop);
+ rights:=commercial_private.rights(shop);
+ IF NOT commercial_private.owner_verified(shop,actor) OR rights->>'allowed' IS DISTINCT FROM 'true'
+ OR rights->>'source' IS DISTINCT FROM 'paid' THEN RAISE EXCEPTION 'AI_ACCESS';END IF;
+ SELECT * INTO cfg FROM public.ai_config WHERE singleton FOR UPDATE;
+ IF NOT FOUND OR NOT cfg.enabled OR NOT cfg.paid_enabled OR NOT cfg.topups_enabled OR NOT cfg.metered_enabled THEN RAISE EXCEPTION 'AI_DISABLED';END IF;
+ IF cfg.pilot_only AND NOT EXISTS(SELECT 1 FROM public.ai_pilot_stores WHERE store_id=shop) THEN RAISE EXCEPTION 'AI_DISABLED';END IF;
+ IF cents IS NULL OR cents<greatest(500,cfg.minimum_topup_cents) OR cents>100000 THEN RAISE EXCEPTION 'AI_AMOUNT';END IF;
+ SELECT * INTO sub FROM public.subscriptions s WHERE s.store_id=shop AND s.kind='plan' AND s.provider_environment=environment FOR UPDATE;
+ IF NOT FOUND OR sub.customer_ref IS NULL OR sub.customer_ref !~ '^cus_[a-zA-Z0-9_]+$'
+ OR NOT EXISTS(SELECT 1 FROM billing_private.accounts a JOIN public.platform_billing_environment e ON e.singleton AND e.environment=a.environment
+  WHERE a.environment=environment AND (a.environment<>'production' OR a.production_sales_approved)) THEN RAISE EXCEPTION 'AI_CUSTOMER';END IF;
+ IF EXISTS(SELECT 1 FROM public.ai_wallets WHERE store_id=shop AND blocked_at IS NOT NULL) THEN RAISE EXCEPTION 'AI_WALLET_REVIEW';END IF;
+ SELECT * INTO rec FROM public.ai_topups WHERE store_id=shop AND state IN ('creating','pending');
+ IF FOUND THEN
+  IF rec.amount_cents<>cents OR rec.provider_environment<>environment OR rec.customer_ref<>sub.customer_ref THEN RAISE EXCEPTION 'AI_RECONCILE';END IF;
+  RETURN to_jsonb(rec);
+ END IF;
+ INSERT INTO public.ai_topups(store_id,amount_cents,customer_ref,provider_environment) VALUES(shop,cents,sub.customer_ref,environment) RETURNING * INTO rec;
+ RETURN to_jsonb(rec);
+END $$;
+REVOKE ALL ON FUNCTION public.ai_prepare_topup(uuid,uuid,integer,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.ai_prepare_topup(uuid,uuid,integer,text) TO service_role;
+
+create or replace function public.ai_bulk_claim(shop uuid,actor uuid,batch uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare item public.ai_bulk_items%rowtype;
+begin
+ perform personalized_private.lock_shop(shop);
+ if not public.ai_bulk_access(shop,actor) then raise exception 'AI_ACCESS'; end if;
+ perform 1 from public.ai_bulk_batches where id=batch and store_id=shop and actor_id=actor for update;
+ if not found then raise exception 'AI_NOT_FOUND'; end if;
+ if exists(select 1 from public.ai_wallets where store_id=shop and blocked_at is not null) then raise exception 'AI_WALLET_REVIEW'; end if;
+ if exists(select 1 from public.ai_bulk_items where store_id=shop and state in ('running','uncertain')) then raise exception 'AI_BUSY'; end if;
+ select * into item from public.ai_bulk_items where batch_id=batch and store_id=shop and state='queued' order by created_at,id limit 1 for update skip locked;
+ if not found then return null; end if;
+ if not exists(select 1 from public.ai_turns t where t.id=item.id and t.store_id=shop and t.actor_id=actor and t.bulk_batch_id=batch
+   and t.state='reserved' and t.reserved_credits>0 and t.reserved_free_credits=0 and t.reserved_paid_credits=t.reserved_credits)
+ then raise exception 'AI_RESERVATION_INVALID'; end if;
+ update public.ai_bulk_items set state='running',started_at=now() where id=item.id;
+ return to_jsonb(item);
+end $$;
+
+-- Finish and settlement in a single transaction using the existing metered ledger.
+
+create or replace function public.ai_financial_report(start_on date,end_on date,filter_shop uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ with filtered as (
+ select t.*,coalesce(t.cost_nano_usd,public.ai_cost_nano(t.model,t.mode,t.usage)) as measured
+ from public.ai_turns t
+ where (filter_shop is null or t.store_id=filter_shop)
+ and (start_on is null or t.created_at>=start_on::timestamp at time zone 'America/Sao_Paulo')
+ and (end_on is null or t.created_at<(end_on+1)::timestamp at time zone 'America/Sao_Paulo')
+ ), totals as (
+ select coalesce(sum(measured) filter(where state<>'reserved'),0) as cost_nano_usd,
+ coalesce(sum(case when state<>'reserved' and reserved_credits>0 then paid_credits when state='complete' then charge_cents*10 else 0 end),0) as paid_credits,
+ coalesce(sum(free_credits),0) as free_credits,
+ count(*) filter(where state<>'reserved' and measured is null and (state='complete' or model is not null)) as unknown_costs,
+ count(*) filter(where metering_review) as review_count,
+ coalesce(sum(case when coalesce(usage->>'input_tokens','')~'^[0-9]{1,8}$' then (usage->>'input_tokens')::bigint else 0 end),0) as input_tokens,
+ coalesce(sum(case when coalesce(usage->>'output_tokens','')~'^[0-9]{1,8}$' then (usage->>'output_tokens')::bigint else 0 end),0) as output_tokens
+ from filtered
+ ), topup_rows as (
+ select t.id,t.store_id,t.amount_cents,t.state,t.created_at,t.credited_at
+ from public.ai_topups t where (filter_shop is null or t.store_id=filter_shop)
+ and (start_on is null or coalesce(t.credited_at,t.created_at)>=start_on::timestamp at time zone 'America/Sao_Paulo')
+ and (end_on is null or coalesce(t.credited_at,t.created_at)<(end_on+1)::timestamp at time zone 'America/Sao_Paulo')
+ ), rank_rows as (
+ select f.store_id,coalesce(nullif(s.draft->>'name',''),s.slug) as store_name,s.slug,
+ count(*) filter(where f.state='complete') as completed,
+ coalesce(sum(f.measured) filter(where f.state<>'reserved'),0) as cost_nano_usd,
+ coalesce(sum(case when f.state<>'reserved' and f.reserved_credits>0 then f.paid_credits when f.state='complete' then f.charge_cents*10 else 0 end),0) as paid_credits,
+ coalesce(sum(f.free_credits),0) as free_credits
+ from filtered f join public.stores s on s.id=f.store_id group by f.store_id,s.draft,s.slug
+ order by cost_nano_usd desc,f.store_id limit 25
+ ), recent as (
+ select t.id,t.store_id,coalesce(nullif(s.draft->>'name',''),s.slug) as store_name,s.slug,t.mode,t.purpose,t.state,t.model,t.created_at,t.charge_cents,t.reserved_credits,
+ case when t.state<>'reserved' and t.reserved_credits>0 then t.paid_credits when t.state='complete' then t.charge_cents*10 else 0 end as paid_credits,
+ t.free_credits,t.metering_review,t.measured as cost_nano_usd,
+ case when t.mode='studio' then t.purpose when t.proposal->>'action' in ('create_product','create_category','update_product','adjust_stock','confirm_order','cancel_order') then t.proposal->>'action' else 'chat' end as operation,
+ t.applied_at is not null as applied
+ from filtered t join public.stores s on s.id=t.store_id order by t.created_at desc,t.id desc limit 100
+ )
+ select jsonb_build_object(
+ 'summary',to_jsonb(totals)||jsonb_build_object('topups_cents',coalesce((select sum(amount_cents) from topup_rows where state='received'),0),
+ 'available_credits',coalesce((select sum(balance_cents*10+credit_remainder) from public.ai_wallets where filter_shop is null or store_id=filter_shop),0),
+ 'reserved_paid_credits',coalesce((select sum(case when reserved_credits>0 then reserved_paid_credits else charge_cents*10 end) from public.ai_turns where state='reserved' and (filter_shop is null or store_id=filter_shop)),0)),
+ 'ranking',coalesce((select jsonb_agg(to_jsonb(r) order by r.cost_nano_usd desc,r.store_id) from rank_rows r),'[]'::jsonb),
+ 'turns',coalesce((select jsonb_agg(to_jsonb(r) order by r.created_at desc,r.id desc) from recent r),'[]'::jsonb),
+ 'topups',coalesce((select jsonb_agg(to_jsonb(r) order by r.created_at desc,r.id desc) from (select * from topup_rows order by created_at desc,id desc limit 100) r),'[]'::jsonb)
+ ) from totals;
+$$;
+
+-- Monetary columns are writable only by the fenced top-up writer and the
+-- scoped SECURITY DEFINER reservation/settlement functions above.
+REVOKE INSERT,UPDATE,DELETE,TRUNCATE ON public.ai_wallets,public.ai_turns FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON public.ai_wallets,public.ai_turns TO service_role;
+GRANT UPDATE(applied_at,applied_id) ON public.ai_turns TO service_role;
 COMMIT;
