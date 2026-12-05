@@ -58,6 +58,8 @@ test("Adão adapter SQL is one complete canonical reader without category/variat
  assert.match(sql,/jsonb_typeof\(state->'limits'->'products'\) IS DISTINCT FROM 'number'/);
  assert.doesNotMatch(sql,/merchant_paid_access\(/);
  assert.doesNotMatch(importer,/maxCategories|maxVariantsPerProduct/);
- assert.match(importer,/IF EXISTS\(SELECT 1 FROM public\.catalog_imports/);
+ assert.match(importer,/SELECT payload_hash INTO receipt_prior FROM public\.catalog_imports/);
+ assert.match(importer,/OPERATION_IMPORT_DIGEST_COLLISION/);
+ assert.match(importer,/REVOKE INSERT,UPDATE,DELETE ON public\.catalog_imports/);
  assert.match(importer,/count\(DISTINCT photo\)/);
 });
