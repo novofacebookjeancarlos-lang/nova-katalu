@@ -61,9 +61,9 @@ export function OrderDetails({ db, shop, order, refresh, action, result, error, 
             <section className="order-detail-block">
               <h3><ShoppingBag size={18} aria-hidden="true" /> Itens do pedido <span>{quantity} un.</span></h3>
               <ul className="order-line-items">{order.items.map((item, index) => <li key={item.variant + index}>
-                <ProductThumbnail src={item.photo} size={44} />
-                <div><strong>{item.name}</strong><small>{item.label !== "Padrão" && item.label + " · "}{item.quantity} × {money(item.price_cents)}</small></div>
-                <b>{money(item.quantity * item.price_cents)}</b>
+                <ProductThumbnail src={item.photo} size={54} />
+                <div className="order-line-summary"><strong>{item.name}</strong><small>{item.label !== "Padrão" && item.label + " · "}{item.quantity} × {money(item.price_cents)}</small></div>
+                <b className="order-line-total">{money(item.quantity * item.price_cents)}</b>
               </li>)}</ul>
             </section>
             {order.channel==="online" && order.status==="paid" && <OrderShipment key={order.id} db={db} shop={shop} orderId={order.id}/>}
