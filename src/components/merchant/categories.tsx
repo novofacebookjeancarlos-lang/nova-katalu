@@ -30,9 +30,7 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
     try {
       const right=await readOperationalDecision(db,shop,"catalog.category.write");
       if(!right.allowed||!right.limits){setError(commercialMessages[right.code??"COMMERCIAL_NOT_READY"]);return;}
-      if(action.type==="new" && right.limits.maxCategories!=null && categories.length>=right.limits.maxCategories){
-        setError(commercialMessages.COMMERCIAL_LIMIT_REACHED);return;
-      }
+
       const table = db.from("categories");
       const { error } = action.type === "new" ? await table.insert({ store_id: shop, name: newName })
         : action.type === "edit" ? await table.update({ name: newName }).eq("store_id", shop).eq("id", action.category.id)
