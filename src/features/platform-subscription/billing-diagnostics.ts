@@ -12,6 +12,7 @@ export const billingTrace = (routine: Routine, candidate?: string | null): Billi
 const known: Readonly<Record<string, Category>> = {
   BILLING_WEBHOOK_CONFIGURATION: "configuration",
   BILLING_ACCOUNT_CONFIGURATION: "configuration",
+  "Ambiente de faturamento divergente: publicação bloqueada.": "environment",
   BILLING_WEBHOOK_ACCOUNT_MISMATCH: "event_account",
   INVALID_ACCOUNT: "event_account",
   BILLING_EVENT_COLLISION: "event_collision",

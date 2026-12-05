@@ -5,6 +5,8 @@ import {adminDb,asaasEnvironment} from "../../lib/asaas.server.ts";
 import {publicDb} from "../../lib/supabase.ts";
 import {readBoundedJson,RequestBodyTooLarge} from "../../lib/bounded-json.server.ts";
 import {accountContext} from "../platform-subscription/billing-durable-queue.server.ts";
+import {startCanonicalBundle} from "../platform-subscription/canonical-bundle-provider.server.ts";
+import {billingCanonicalInvoices} from "../platform-subscription/billing-control.server.ts";
 import {verifyControlSession} from "../control/admin-session.server.ts";
 
 type MapObject = Record<string,unknown>;
@@ -39,7 +41,7 @@ async function merchantSession(request:Request){
  if(!scoped)return null;
  const {data:allowed,error:denied}=await scoped.rpc("control_account_allowed");
  if(denied||allowed!==true)return null;
- return {db,actor:data.user.id,token};
+ return {db,actor:data.user.id,token,email:data.user.email};
 }
 async function storeFor(db:SupabaseClient,actor:string){
  const {data,error}=await db.from("stores").select("id").eq("owner_id",actor).limit(1).maybeSingle();
@@ -111,16 +113,23 @@ export async function commercialPost(request:Request):Promise<Response>{
     p_store:shop,p_actor:session.actor,p_environment:provider.environment,
     p_account:provider.account,p_items:body.items,
     p_activation_preference:body.activationPreference??"immediate"});
-   if(quote.financeQuoteRequired===true){
-    // Roberto alone prices the proportional/next-cycle financial terms.
-    // No browser-calculated cents, financial-write fallback, or implicit payment.
-    if(!isUuid(quote.quoteId)||!isUuid(provider.account))
-     throw new Error("COMMERCIAL_FINANCE_QUOTE_IDENTITY_REQUIRED");
-    await rpc<unknown>(session.db,"billing_price_bundle",{
+   if(!isUuid(quote.quoteId)||!isUuid(provider.account))throw new Error("COMMERCIAL_FINANCE_QUOTE_IDENTITY_REQUIRED");
+   const terms=await rpc<MapObject>(session.db,"billing_price_bundle",{
      p_store:shop,p_actor:session.actor,p_environment:provider.environment,
      p_account:provider.account,p_quote:quote.quoteId});
+   if(terms.requiresExplicitSchedule===true)
+     return reply(200,{quote,terms,requiresExplicitSchedule:true});
+   if(quote.financeQuoteRequired===true){
+     const details=await rpc<MapObject>(session.db,"commercial_quote_details",{p_store:shop,p_actor:session.actor,p_quote:quote.quoteId});
+     if(typeof details.quoteHash!=="string"||!/^[a-f0-9]{64}$/.test(details.quoteHash))throw Error("COMMERCIAL_FINANCE_QUOTE_REQUIRED");
+     quote.quoteHash=details.quoteHash;
    }
-   return reply(200,{quote});
+   return reply(200,{quote,terms});
+  }
+  if(action==="payBundle"||action==="recoverBundle"){
+   if(!isUuid(body.operationId)||!session.email)return reply(400,{message:"Operação financeira inválida."});
+   const result=await startCanonicalBundle(session.db,asaasEnvironment(),shop,{id:session.actor,email:session.email},body);
+   return reply(200,result);
   }
   if(action==="quoteDetails"){
    if(!isUuid(body.quoteId))return reply(400,{message:"Cotação inválida."});
@@ -171,6 +180,11 @@ export async function commercialControl(request:Request):Promise<Response>{
   try{
    const store=new URL(request.url).searchParams.get("store");
    if(store!==null&&!isUuid(store))return reply(400,{message:"Loja inválida."});
+   if(new URL(request.url).searchParams.get("view")==="invoices"){
+    const params=new URL(request.url).searchParams;
+    const invoices=await billingCanonicalInvoices(token,store,Number(params.get("limit")??30),Number(params.get("offset")??0));
+    return reply(200,{invoices});
+   }
    const [offers,state]=await Promise.all([
     rpc<unknown>(db,"commercial_control_catalog",{actor}),
     store?rpc<unknown>(db,"commercial_control_store_snapshot",

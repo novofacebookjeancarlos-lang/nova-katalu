@@ -24,3 +24,10 @@ export async function billingFinanceOverview(token:string){
  if(error||!data||typeof data!=="object"||Array.isArray(data))throw Error("CONTROL_BILLING_UNAVAILABLE");
  return data;
 }
+
+export async function billingCanonicalInvoices(token:string,store:string|null,limit=30,offset=0){
+ if((store!==null&&!uuid.test(store))||!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>100000)throw Error("CONTROL_BILLING_PAGE_INVALID");
+ const {data,error}=await scoped(token).rpc("billing_canonical_invoices",{p_store:store,p_limit:limit,p_offset:offset});
+ if(error||!Array.isArray(data))throw Error("CONTROL_BILLING_UNAVAILABLE");
+ return data;
+}

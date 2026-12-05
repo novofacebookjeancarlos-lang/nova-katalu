@@ -525,7 +525,9 @@
     "src/styles/remote-reference-onboarding.css",
     "src/styles/remote-reference-settings.css",
     "src/styles/remote-settings.css",
-    "src/styles/remote-workspace.css"
+    "src/styles/remote-workspace.css",
+    "src/features/platform-subscription/asaas-event-processing.server.ts",
+    "src/features/platform-subscription/reconciliation-tracking.server.ts"
   ],
   "legacyRuntimeSymbols": [
     "compareLiveCommercialAuthority",
@@ -654,6 +656,42 @@
       },
       "previewMergeSha": "63e69af988e35916e83a3301dd28361c1a56191a",
       "previewMergeTree": "4e1eb61cf4495c33f87a11ff6f2b41cc7262b31e"
+    },
+    "roberto": {
+      "sha": "36423e24b6307e8672d129ae04a5439489fd2746",
+      "tree": "b7b4b379f9e1bc63f93f1b33b92bc2e0de727939",
+      "status": "approved_base_runtime_semantic_merge_in_progress",
+      "codeSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
+      "ci": 47523873993,
+      "incorporatedPaths": [
+        "src/features/platform-subscription/asaas-verified-payment.ts",
+        "src/features/platform-subscription/billing-control.server.ts",
+        "src/features/platform-subscription/billing-environment.server.ts",
+        "src/features/platform-subscription/billing-observation.server.ts",
+        "src/features/platform-subscription/canonical-bundle-provider.server.ts",
+        "src/features/platform-subscription/recurrence-policy.ts",
+        "src/features/platform-subscription/recurrence-provider.server.ts",
+        "src/features/control/refund-policy.ts",
+        "src/features/merchant-ai/workspace-read.server.ts",
+        "src/features/merchant-ai/topups.server.ts",
+        "src/lib/asaas.server.ts",
+        "src/features/platform-subscription/asaas-webhook-contract.ts",
+        "tests/canonical-bundle-provider.test.mjs",
+        "tests/recurrence-single-subscription.test.mjs",
+        "tests/roberto-asaas-contract.test.mjs",
+        "src/features/platform-subscription/billing-durable-policy.ts",
+        "src/features/platform-subscription/billing-durable-queue.server.ts",
+        "src/features/platform-subscription/billing-diagnostics.ts",
+        "src/features/platform-subscription/billing-reconcile-api.server.ts",
+        "src/features/control/financial-administration.server.ts",
+        "src/features/control/payment-administration.server.ts",
+        "src/features/commercial-core/canonical-api.server.ts",
+        "src/features/platform-subscription/billing-account-read.server.ts",
+        "src/features/merchant-ai/service.server.ts",
+        "src/features/platform-subscription/asaas-event-processing.server.ts",
+        "src/features/platform-subscription/billing-legacy-reconcile.server.ts",
+        "src/features/platform-subscription/reconciliation-tracking.server.ts"
+      ]
     }
   },
   "previewProposals": [],
@@ -1048,7 +1086,7 @@
     "roberto": {
       "sha": "36423e24b6307e8672d129ae04a5439489fd2746",
       "codeSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
-      "status": "handoff_received_six_blockers"
+      "status": "approved_base_runtime_incorporated_pending_validation_and_cancellation"
     },
     "felipe": {
       "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",

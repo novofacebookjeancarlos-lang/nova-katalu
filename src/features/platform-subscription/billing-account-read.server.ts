@@ -4,6 +4,7 @@
 import {publicDb} from "../../lib/supabase";
 import {adminDb,asaasEnvironment} from "../../lib/asaas.server";
 import {assertBillingEnvironment} from "./billing-environment.server";
+import {accountContext} from "./billing-durable-queue.server.ts";
 import {findRenewalInvoice,type BillingOverview,type PlanOption} from "./plan-account";
 import {listSubscriptionInvoices} from "./subscription-invoices.server.ts";
 import {loadPixPayment} from "./pix-payment.server";
@@ -57,6 +58,12 @@ export async function readBillingAccount(request:Request){
   if(!store)return reply(200,{
    store:null,subscription:null,pendingCharge:null,charges:[],plans,sandbox:env==="sandbox",
   } satisfies BillingOverview);
+  if(new URL(request.url).searchParams.get("canonical")==="1"){
+   const account=await accountContext(db,env,false);
+   const {data,error}=await db.rpc("billing_merchant_snapshot",{p_store:store.id,p_actor:auth.user.id,p_environment:env,p_account:account});
+   if(error||!data)return reply(503,{message:"Financeiro em conciliação."});
+   return reply(200,{store:{id:store.id,slug:store.slug},finance:data,sandbox:env==="sandbox"});
+  }
   const [{data:sub,error:subError},{data:state,error:stateError}]=await Promise.all([
    db.from("subscriptions").select("id,status,paid_until,monthly_cents,provider_id,customer_ref,provider_environment")
     .eq("store_id",store.id).eq("kind","plan").maybeSingle(),
