@@ -372,6 +372,15 @@
       "requires": [
         "20261205130024_reconstruction_eva_recurrence_evidence_admission.sql"
       ]
+    },
+    {
+      "file": "20261205130026_reconstruction_eva_retire_unused_video_tables.sql",
+      "owner": "eva",
+      "blob": "b59690cb819490411757ce4f022847160da657a8",
+      "sourcePath": "docs/reconstrucao/eva/retire-unused-video-tables.pg17.sql",
+      "requires": [
+        "20261205130025_reconstruction_eva_final_boundaries.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -518,10 +527,10 @@
         "runner": "visual",
         "path": "tests/ui-panel-layout.cjs"
       },
-        {
-          "runner": "visual",
-          "path": "tests/ui-merchant-admin-shell-unified.cjs"
-        }
+      {
+        "runner": "visual",
+        "path": "tests/ui-merchant-admin-shell-unified.cjs"
+      }
     ],
     "concurrent_import": [
       {
@@ -741,6 +750,14 @@
       {
         "runner": "pg-node",
         "path": "tests/roberto-canonical-http-pg17.mjs"
+      },
+      {
+        "runner": "pg-sql",
+        "path": "tests/retired-video-tables.pg17.sql"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/retired-runtime.test.mjs"
       }
     ],
     "webhook_replay": [
@@ -1421,6 +1438,10 @@
     {
       "path": "docs/reconstrucao/eva/final-boundaries.pg17.sql",
       "blob": "78601d51df49a74f11e0e0397bcd4c0f9a4b3f35"
+    },
+    {
+      "path": "docs/reconstrucao/eva/retire-unused-video-tables.pg17.sql",
+      "blob": "b59690cb819490411757ce4f022847160da657a8"
     }
   ],
   "evaSqlTests": [

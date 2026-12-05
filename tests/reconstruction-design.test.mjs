@@ -57,3 +57,11 @@ test('UI-ACTION-01: product editor uses painted canonical actions and semantic p
  assert.match(read('AGENTS.md'),/UI-ACTION-01/);
  assert.match(read('tests/ui-panel-layout.cjs'),/b\.contrast>=4\.5/);
 });
+
+test('retired mandatory onboarding cannot return to the paid merchant panel',()=>{
+ const panel=read('src/components/merchant/shop-editor.tsx');
+ const model=read('src/components/merchant/use-shop-editor-model.ts');
+ assert.ok(!panel.includes('OnboardingSteps')&&!panel.includes('OnboardingFinish'));
+ assert.match(model,/const panelOpen = subscriptionActive;/);
+ assert.ok(!model.includes('subscriptionActive && step >= 6'));
+});

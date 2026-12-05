@@ -7,8 +7,8 @@ import { LoadingState } from "../../ui/vitrina/dashboard";
 import { Overview } from "./overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type SalesMode, type Theme } from "../../lib/catalog";
-import { getThemeId, selectableThemeId } from "../../features/storefront/config/defaults";
-import { OnboardingSteps } from "./onboarding-steps";
+import { getThemeId } from "../../features/storefront/config/defaults";
+import { ActionButton, InlineStatus } from "../../ui/vitrina/primitives";
 import { StorePreview } from "./store-preview";
 import { Products } from "./products";
 import { Orders } from "../../features/orders";
@@ -22,7 +22,6 @@ import { MerchantSettings, SalesSettings } from "./settings";
 import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
 import { MerchantShipping } from "../../features/storefront-checkout/merchant-shipping";
 import { useShopEditorModel } from "./use-shop-editor-model";
-import { OnboardingFinish } from "./onboarding-finish";
 import { BasicStoreSetup } from "../../features/store-setup";
 
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
@@ -31,32 +30,22 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; subscriptionActive: boolean;
   onSaved: (theme: Theme, step: number) => void;
 }) {
-  const {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,savingMode,step,
+  const {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
     panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,setStatus,showSuccess,
-    updateTheme,catalog,refresh,chooseMode,saveTheme,publish}=useShopEditorModel({
+    updateTheme,catalog,refresh,saveTheme,publish}=useShopEditorModel({
       db,store,section,newProduct,subscriptionActive,onSaved,
     });
   return <PrivatePreviewProvider db={db} shop={store.id}>
     <p className="merchant-feedback" role="status">{status}</p>
     {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
-    {!panelOpen && <h1 className="merchant-page-title">Configure sua loja</h1>}
     {panelOpen && section !== "ia" && !dataReady && <LoadingState label="Carregando dados da loja"/>}
     {panelOpen && section !== "ia" && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {panelOpen && section === "visao-geral" && dataReady && !loadFailed &&
       <Overview categories={categories} slug={store.slug} products={products} orders={orders} published={step === 7} />}
-    {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(step,next))} publish={publish}/>}
+    {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(Math.max(6,step),next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
       publish={publish} saving={savingStep} update={values => setTheme(current => ({ ...current, ...values }))} />}
-    {subscriptionActive && step < 6 && <OnboardingSteps theme={theme} saving={savingStep}
-      update={values => setTheme(current => ({ ...current, ...values }))}
-      onNext={async () => {
-        await saveTheme(6,{...theme,layoutId:selectableThemeId(theme.layoutId)});
-      }} />}
-    {subscriptionActive && step === 6 && !panelOpen && <div className="onboarding-final-layout">
-      <OnboardingFinish salesMode={salesMode} saving={savingStep || savingMode}
-        onEdit={() => void saveTheme(5)} onUseCatalog={() => void chooseMode("catalog")} />
-    </div>}
     {panelOpen && section === "ia" && <AIWorkspace products={products} db={db} shop={store.id} onApplied={async purpose=>{
         if(purpose==="banner"){
           const fresh=await db.from("stores").select("draft,onboarding_step").eq("id",store.id).single();
@@ -73,12 +62,12 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} limits={limits} refresh={refresh} notify={showSuccess} />
-      {step === 6 && !creatingProduct && <div className="onboarding-finish-actions">
-        {!products.some(product => product.visible) && <p>Cadastre um produto visível para publicar sua vitrine.</p>}
-        <button disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
+      {step < 7 && !creatingProduct && <section className="vt-surface" aria-label="Publicação da vitrine">
+        <InlineStatus>{products.some(product => product.visible) ? "Sua vitrine pode ser publicada." : "Cadastre um produto visível para publicar sua vitrine."}</InlineStatus>
+        <ActionButton type="button" variant="primary" disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
           {savingStep ? "Publicando…" : "Publicar minha vitrine"}
-        </button>
-      </div>}
+        </ActionButton>
+      </section>}
     </>}
     {panelOpen && section === "categorias" &&
       <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={showSuccess} />}

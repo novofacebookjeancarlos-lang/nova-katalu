@@ -50,9 +50,8 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const savedRevisionRef=useRef<number|null>(null);
   const [savingStep, setSavingStep] = useState(false);
   const [salesMode, setSalesMode] = useState<SalesMode>(store.sales_mode ?? "catalog");
-  const [savingMode, setSavingMode] = useState(false);
   const step = Math.max(2, store.onboarding_step);
-  const panelOpen = subscriptionActive && step >= 6;
+  const panelOpen = subscriptionActive;
   const [products, setProducts] = useState<MerchantProduct[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -75,21 +74,6 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     setDataReady(true);
   }, [db, store.id]);
   useEffect(() => { if (panelOpen) void refresh(); }, [panelOpen, refresh]);
-
-  async function chooseMode(next: SalesMode) {
-    if (savingMode || next === salesMode) return;
-    setSavingMode(true);
-    setStatus("");
-    try {
-      const { error } = await db.rpc("choose_store_sales_mode", { shop: store.id, mode: next });
-      if (error) showError(userErrorMessage(error, "Não foi possível salvar a alteração. Tente novamente."));
-      else {setSalesMode(next);showSuccess("Modalidade da loja atualizada.");}
-    } catch {
-      showError("Não foi possível atualizar a modalidade. Tente novamente.");
-    } finally {
-      setSavingMode(false);
-    }
-  }
 
   async function saveTheme(next:number,nextTheme:Theme=theme):Promise<boolean>{
     if(savingStep)return false;
@@ -150,7 +134,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     }finally{publishInFlight.current=false;}
   }
 
-  return {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,savingMode,step,
+  return {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
     panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,setStatus,showSuccess,
-    updateTheme,catalog,refresh,chooseMode,saveTheme,publish};
+    updateTheme,catalog,refresh,saveTheme,publish};
 }

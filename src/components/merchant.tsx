@@ -60,9 +60,6 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   const store = stores[0];
   const active = !store?.suspended_at && paidAccess;
   const ready = active;
-  // O rascunho do catálogo é configurado antes da assinatura. Publicação
-  // continua condicionada ao pagamento confirmado no banco.
-  const preparing = !!store && active;
   const currentSection = ready ? section : "visao-geral";
   const storefrontHref = ready && store?.onboarding_step === 7
     ? storeAddress(store.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)
@@ -99,7 +96,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     </header>}
     <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
       {loading ? <LoadingState label="Carregando lojas"/> : <>
-        {showUpgrades ? <UpgradeMarketplace db={db} selected={upgrade} /> : (active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
+        {showUpgrades ? <UpgradeMarketplace db={db} selected={upgrade} /> : active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <MerchantStatusCard
