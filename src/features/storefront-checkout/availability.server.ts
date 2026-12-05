@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mpMode, storefrontFeatureEnabled } from "./mercadopago.server.ts";
 import { providerEnvironment } from "../commerce/oauth-providers.server.ts";
+import {operationalDecision} from "../commerce/operational-authority.server";
 
 export type CheckoutStore = {
   id:string; published:Record<string,unknown>|null;
@@ -33,12 +34,11 @@ export async function checkoutDiagnostic(
   catch { return blocked("O ambiente do Mercado Pago não está configurado corretamente."); }
 
   const [access,runtime,connections]=await Promise.all([
-    db.rpc("store_access_allowed",{shop:store.id}),
+    operationalDecision(db,store.id,"storefront.checkout"),
     db.from("storefront_checkout_runtime").select("enabled,environment").eq("singleton",true).single(),
     db.from("commerce_connections").select("provider,environment,provider_user_id").eq("store_id",store.id),
   ]);
-  if(access.error)return blocked("Não foi possível conferir seu plano neste momento.");
-  if(access.data!==true)return blocked("Seu plano ainda não liberou a Loja Virtual. Confira o pagamento do plano.");
+  if(!access.allowed)return blocked("A autoridade comercial ainda não liberou o checkout desta loja.");
   if(runtime.error||!runtime.data)return blocked("Não foi possível consultar a ativação do checkout.");
   if(!runtime.data.enabled)
     return blocked("Novas vendas estão temporariamente desativadas. Pagamentos anteriores continuam em conciliação.");
