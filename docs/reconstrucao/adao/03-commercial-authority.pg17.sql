@@ -408,11 +408,19 @@ BEGIN
    OR op.quoted_revision<>q.quoted_revision
    OR op.operation_kind<>q.change_kind
   THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_MUTATED';END IF;
-  IF op.valid_until IS NOT NULL AND NEW.observed_at>op.valid_until
-   OR today>b.coverage_until_exclusive
+  IF (op.valid_until IS NOT NULL AND NEW.observed_at>op.valid_until)
+    OR today>=b.coverage_until_exclusive
   THEN
-   -- A late/expired payment needs finance reconciliation, not a blind right.
-   RAISE EXCEPTION 'COMMERCIAL_LATE_PAYMENT_REVIEW';
+   -- A delayed finance event MUST remain in Roberto's append-only record,
+   -- while NO commercial right is applied. His reconciliation/refund path
+   -- sees a terminal failed commercial operation with exact payment proof.
+   UPDATE commercial_private.operations
+    SET state='failed',updated_at=clock_timestamp() WHERE id=op.id;
+   INSERT INTO commercial_private.audit(store_id,operation_id,event_type,details)
+   VALUES(s.store_id,op.id,'late_payment_review',
+    jsonb_build_object('paymentId',NEW.payment_id,'sourceJobId',NEW.job_id,
+     'observedAt',NEW.observed_at,'acceptedUntil',op.valid_until));
+   RETURN NEW;
   END IF;
  END IF;
 
