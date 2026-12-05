@@ -3,6 +3,7 @@ import {z} from "zod";
 import {adminDb} from "../../lib/asaas.server";
 import {mediaStore} from "../../lib/r2.server";
 import {catalogPhotoKey} from "../merchant-ai/catalog-image";
+import {operationalDecision} from "../commerce/operational-authority.server";
 import {bulkEnabled,runBulkItem,approveBulkItem,maintainBulkQueue,privateKey,type Batch} from "./bulk-worker.server";
 const id=z.string().uuid();
 const kind=z.enum(["photo","description"]);
@@ -22,9 +23,8 @@ async function context(request:Request){
  if(error||!auth.user?.email_confirmed_at)return null;
  const {data:shop,error:shopError}=await db.from("stores").select("id").eq("owner_id",auth.user.id).maybeSingle();
  if(shopError||!shop)return null;
- const {data:allowed,error:accessError}=await db.rpc("ai_bulk_access",{shop:shop.id,actor:auth.user.id});
- if(accessError)throw accessError;
- return {db,shop:shop.id,actor:auth.user.id,allowed:allowed===true&&bulkEnabled()};
+ const allowed=await operationalDecision(db,shop.id,"ai.bulk");
+ return {db,shop:shop.id,actor:auth.user.id,allowed:allowed.allowed&&bulkEnabled()};
 }
 type Context=NonNullable<Awaited<ReturnType<typeof context>>>;
 async function state(ctx:Context){
@@ -62,8 +62,8 @@ export async function bulkPost(request:Request){
   if(data.op==="quote"||data.op==="reserve"){
    const {data:products,error}=await db.from("products").select("id,photos").eq("store_id",shop).in("id",data.products);
    if(error||products?.length!==data.products.length||data.kind==="photo"&&products.some(p=>p.photos.length>=5||!p.photos.some((u:string)=>catalogPhotoKey(u,shop))))throw Error("AI_TARGET");
-   if(data.op==="quote")return reply(await call("ai_bulk_quote",{shop,actor,operation:data.kind,quantity:data.products.length}));
-   await call("ai_bulk_reserve",{shop,actor,batch:data.batch,operation:data.kind,content:data.prompt,product_ids:data.products,expected_cap:data.capEach,expected_version:data.version});
+   if(data.op==="quote")return reply(await call("finance_ai_bulk_quote",{shop,actor,operation:data.kind,quantity:data.products.length}));
+   await call("finance_ai_bulk_reserve",{shop,actor,batch:data.batch,operation:data.kind,content:data.prompt,product_ids:data.products,expected_cap:data.capEach,expected_version:data.version});
   }
   if(data.op==="process"){
    const {data:batch,error}=await db.from("ai_bulk_batches").select("id,store_id,actor_id,kind,prompt,cap_each").eq("id",data.batch).eq("store_id",shop).eq("actor_id",actor).maybeSingle();
