@@ -1,4 +1,4 @@
-import { usePrivatePreviewSrc } from "../../../features/security-foundation/private-preview";
+import { ResilientImage } from "./resilient-image";
 import { motion,useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
@@ -23,9 +23,8 @@ export function BannerCarousel({urls,title,onCampaignClick}: {urls: string[];tit
     return () => window.clearInterval(timer);
   },[urls.length,paused,hovered,focused,reduced]);
   const go = (delta: number) => {setPaused(true);setIndex((active+delta+urls.length)%urls.length);};
-  const previewSrc=usePrivatePreviewSrc(urls[active]);
   if (!urls.length) return null;
-  const image = <motion.img initial={reduceMotion||active===0?false:{scale:1.025}} animate={{scale:1}} transition={{duration:reduceMotion?0:.65,ease:[.16,1,.3,1]}} key={urls[active]} src={previewSrc} alt={`${title} — banner ${active+1} de ${urls.length}`} fetchPriority={active===0?"high":"auto"} />;
+  const image = <ResilientImage sources={[urls[active]!]} alt={`${title} — banner ${active+1} de ${urls.length}`} fetchPriority={active===0?"high":"auto"} fallback={<div className="shop-banner-fallback"><strong>{title}</strong><span>Explore os produtos da loja</span></div>}/>;
   return <section className="shop-banner-carousel" aria-label="Banners da loja"
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onFocusCapture={() => setFocused(true)} onBlurCapture={e => {if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);}}>

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "../../../../lib/catalog";
+import { ResilientImage,categoryImageSources } from "../../shared/resilient-image";
 
 export function FashionCollections({categories,products,onSelect}:{categories:string[];products:Product[];onSelect:(category:string)=>void}){
   const rail=useRef<HTMLDivElement>(null);
@@ -25,9 +26,9 @@ export function FashionCollections({categories,products,onSelect}:{categories:st
     <div className="fashion-collections-track">
       <div className="fashion-collections-rail" ref={rail}>
         {categories.map(name=>{
-          const src=products.find(product=>product.category===name&&product.photos.length)?.photos[0];
+          const sources=categoryImageSources(products,name);
           return <button type="button" key={name} className="fashion-collection" aria-label={"Ver categoria "+name} onClick={()=>onSelect(name)}>
-            <span className="fashion-collection-image">{src?<img src={src} alt="" loading="lazy"/>:<span className="fashion-collection-initial">{name.charAt(0)}</span>}</span>
+            <span className="fashion-collection-image"><ResilientImage sources={sources} alt="" loading="lazy" fallback={<span className="fashion-collection-initial">{name.charAt(0)}</span>}/></span>
             <span className="fashion-collection-name">{name}</span>
           </button>;
         })}
