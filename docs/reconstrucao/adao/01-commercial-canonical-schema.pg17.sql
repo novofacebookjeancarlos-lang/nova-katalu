@@ -167,6 +167,27 @@ CREATE INDEX commercial_open_operation_by_subscription
  ON commercial_private.operations(contract_id,created_at)
  WHERE state IN ('reserved','pending','reconciling');
 
+-- Immutable effect plan per operation; this is the exact change set, not a
+-- second contracted-item state. A pending operation only blocks another pending
+-- operation touching the SAME offer code.
+CREATE TABLE commercial_private.operation_changes(
+ operation_id uuid NOT NULL REFERENCES commercial_private.operations(id),
+ offer_code text NOT NULL REFERENCES commercial_private.offer_definitions(code),
+ change_kind text NOT NULL CHECK(change_kind IN ('add','increase','upgrade','reduce','remove')),
+ prior_quantity integer NOT NULL CHECK(prior_quantity>=0),
+ next_quantity integer NOT NULL CHECK(next_quantity>=0),
+ price_version text,
+ unit_cents integer CHECK(unit_cents>0),
+ PRIMARY KEY(operation_id,offer_code),
+ CHECK(prior_quantity<>next_quantity OR change_kind='upgrade'),
+ CHECK((next_quantity=0 AND price_version IS NULL AND unit_cents IS NULL)
+  OR (next_quantity>0 AND price_version IS NOT NULL AND unit_cents IS NOT NULL))
+);
+CREATE INDEX commercial_change_by_offer ON commercial_private.operation_changes(offer_code,operation_id);
+ALTER TABLE commercial_private.operation_changes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON commercial_private.operation_changes FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON commercial_private.operation_changes TO service_role;
+
 -- Roberto issues a signed, immutable financial term after the commercial
 -- composition. No client or merchant can insert prorata amounts.
 CREATE TABLE commercial_private.financial_quotes(
