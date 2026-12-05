@@ -262,17 +262,17 @@ BEGIN
  IF NOT FOUND OR NOT cfg.enabled OR NOT cfg.paid_enabled OR NOT cfg.topups_enabled OR NOT cfg.metered_enabled THEN RAISE EXCEPTION 'AI_DISABLED';END IF;
  IF cfg.pilot_only AND NOT EXISTS(SELECT 1 FROM public.ai_pilot_stores WHERE store_id=shop) THEN RAISE EXCEPTION 'AI_DISABLED';END IF;
  IF cents IS NULL OR cents<greatest(500,cfg.minimum_topup_cents) OR cents>100000 THEN RAISE EXCEPTION 'AI_AMOUNT';END IF;
- SELECT * INTO sub FROM public.subscriptions s WHERE s.store_id=shop AND s.kind='plan' AND s.provider_environment=environment FOR UPDATE;
+ SELECT * INTO sub FROM public.subscriptions s WHERE s.store_id=shop AND s.kind='plan' AND s.provider_environment=$4 FOR UPDATE;
  IF NOT FOUND OR sub.customer_ref IS NULL OR sub.customer_ref !~ '^cus_[a-zA-Z0-9_]+$'
  OR NOT EXISTS(SELECT 1 FROM billing_private.accounts a JOIN public.platform_billing_environment e ON e.singleton AND e.environment=a.environment
-  WHERE a.environment=environment AND (a.environment<>'production' OR a.production_sales_approved)) THEN RAISE EXCEPTION 'AI_CUSTOMER';END IF;
+  WHERE a.environment=$4 AND (a.environment<>'production' OR a.production_sales_approved)) THEN RAISE EXCEPTION 'AI_CUSTOMER';END IF;
  IF EXISTS(SELECT 1 FROM public.ai_wallets WHERE store_id=shop AND blocked_at IS NOT NULL) THEN RAISE EXCEPTION 'AI_WALLET_REVIEW';END IF;
  SELECT * INTO rec FROM public.ai_topups WHERE store_id=shop AND state IN ('creating','pending');
  IF FOUND THEN
-  IF rec.amount_cents<>cents OR rec.provider_environment<>environment OR rec.customer_ref<>sub.customer_ref THEN RAISE EXCEPTION 'AI_RECONCILE';END IF;
+  IF rec.amount_cents<>cents OR rec.provider_environment<>$4 OR rec.customer_ref<>sub.customer_ref THEN RAISE EXCEPTION 'AI_RECONCILE';END IF;
   RETURN to_jsonb(rec);
  END IF;
- INSERT INTO public.ai_topups(store_id,amount_cents,customer_ref,provider_environment) VALUES(shop,cents,sub.customer_ref,environment) RETURNING * INTO rec;
+ INSERT INTO public.ai_topups(store_id,amount_cents,customer_ref,provider_environment) VALUES(shop,cents,sub.customer_ref,$4) RETURNING * INTO rec;
  RETURN to_jsonb(rec);
 END $$;
 REVOKE ALL ON FUNCTION public.ai_prepare_topup(uuid,uuid,integer,text) FROM PUBLIC,anon,authenticated;
