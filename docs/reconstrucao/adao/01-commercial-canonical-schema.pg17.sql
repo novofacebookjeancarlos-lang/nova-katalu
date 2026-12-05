@@ -161,8 +161,8 @@ INSERT INTO commercial_private.offer_definitions(
 VALUES
  ('plan.catalog.base','Catálogo','base','catalog',100,5,NULL,'{}',1,'available'),
  ('plan.storefront.base','Loja virtual','base','storefront',100,5,NULL,'{}',1,'available'),
- ('expansion.products.100','Pacote +100 produtos','expansion','any',100,0,NULL,'{}',100,'draft'),
- ('expansion.photos.5','Pacote +5 fotos por produto','expansion','any',0,5,NULL,'{}',20,'draft'),
+ ('expansion.products.plus100','Pacote +100 produtos','expansion','any',100,0,NULL,'{}',100,'draft'),
+ ('expansion.photos.plus5','Pacote +5 fotos por produto','expansion','any',0,5,NULL,'{}',20,'draft'),
  ('addon.custom_domain','Domínio personalizado','addon','any',0,0,'custom_domain','{}',1,'draft'),
  ('addon.google_shopping','Google Shopping','addon','storefront',0,0,'google_shopping',ARRAY['plan.storefront.base'],1,'draft'),
  ('addon.bling','Bling','addon','any',0,0,'bling','{}',1,'draft'),
