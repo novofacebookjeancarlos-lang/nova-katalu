@@ -1,6 +1,6 @@
 import {PlanBuilderCard} from "./plan-builder-card";
 import {selectionForMode,type PlanSelection} from "./selection";
-import type {BillingDetails} from "./trial-confirmation";
+type BillingDetails={billingName:string;cpfCnpj:string};
 import {formatBillingMoney as money,type BillingOverview} from "../plan-account";
 
 /** Read-only compatibility shell while Miguel finishes Turbine. No old
