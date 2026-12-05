@@ -1,6 +1,6 @@
 import type { WebhookFailureStage } from "./asaas-webhook-contract.ts";
 
-type Routine = "asaas-webhook" | "billing" | "bulk-ai" | "google-feed" | "bling" | "accountant";
+type Routine = "asaas-webhook" | "billing" | "bulk-ai" | "google-feed" | "bling" | "accountant" | "media-temp-gc";
 type Result = "ok" | "failed" | "partial";
 type Category = "configuration" | "http" | "transport" | "environment" | "rpc" | "reported_failure" | "exception" | "account_verification" | "schema" | "paused" | "queue" | "pagination" | "authentication" | "payload" | "event_account" | "event_collision";
 type Outcome = { result: Result; category?: Category; httpStatus?: number };
