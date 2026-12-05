@@ -1,7 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createHmac} from "node:crypto";
-import {receiveMerchantPaymentEvent} from "../src/features/storefront-checkout/mp-webhook.server.ts";
+import {receiveWithInstalledInbox} from "../src/features/storefront-checkout/mp-webhook-authority.ts";
+import {receiveMercadoPagoWebhook} from "../src/features/storefront-checkout/mp-inbox.server.ts";
+const receiveMerchantPaymentEvent=(db,request)=>receiveWithInstalledInbox(db,()=>receiveMercadoPagoWebhook(db,request));
 
 const secret="test-mercadopago-webhook-reconciliation-key";
 const paymentId="13994776",requestId="0b010a8c-d17e-4891-9877-885533221100",ts="1764854444000";
