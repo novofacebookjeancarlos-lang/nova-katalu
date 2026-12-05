@@ -32,7 +32,7 @@ CREATE TABLE public.media_temp_uploads(
  CHECK(expires_at>created_at)
 );
 CREATE INDEX media_temp_due ON public.media_temp_uploads(lease_until,expires_at)
- WHERE state IN ('staged','promoted','failed','cancelled');
+ WHERE state IN ('staged','promoting','promoted','failed','cancelled');
 ALTER TABLE public.media_temp_uploads ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.media_temp_uploads FROM PUBLIC,anon,authenticated,service_role;
 GRANT SELECT,INSERT,UPDATE ON public.media_temp_uploads TO service_role;
@@ -88,7 +88,10 @@ DECLARE row public.media_temp_uploads%ROWTYPE; new_token uuid;
  THEN RAISE EXCEPTION 'MEDIA_TEMP_EXPIRED' USING errcode='42501';END IF;
  IF row.state='promoted' AND row.public_key IS NOT NULL
  THEN RETURN jsonb_build_object('state','promoted','finalKey',row.public_key);END IF;
- IF row.state<>'staged'
+ -- A crashed promotion may be reclaimed after the prior lease expires.
+ -- A live lease must NEVER be stolen or deleted.
+ IF row.state NOT IN ('staged','promoting')
+   OR (row.state='promoting' AND row.lease_until>clock_timestamp())
  THEN RAISE EXCEPTION 'MEDIA_TEMP_UNAVAILABLE' USING errcode='42501';END IF;
  IF (public.commercial_operational_access(shop,'catalog.import')->>'allowed')::boolean IS DISTINCT FROM true
  THEN RAISE EXCEPTION 'MEDIA_TEMP_ACCESS_DENIED' USING errcode='42501';END IF;
@@ -136,9 +139,10 @@ BEGIN
  IF auth.uid() IS NULL OR NOT public.owns_store(shop)
  THEN RAISE EXCEPTION 'MEDIA_TEMP_ACCESS_DENIED' USING errcode='42501';END IF;
  UPDATE public.media_temp_uploads SET state='cancelled',cleanup_requested=true,
-  lease_until=clock_timestamp(),updated_at=clock_timestamp()
+  lease_until=CASE WHEN state='promoting' THEN lease_until ELSE clock_timestamp() END,
+  updated_at=clock_timestamp()
  WHERE store_id=shop AND media_temp_uploads.operation_id=media_temp_cancel.operation_id
-   AND state IN ('staged','failed');
+   AND state IN ('staged','promoting','failed');
  GET DIAGNOSTICS n=ROW_COUNT;
  RETURN n;
 END $fn$;
@@ -158,7 +162,7 @@ BEGIN
   RAISE EXCEPTION 'MEDIA_TEMP_CLEANUP_BATCH_INVALID' USING errcode='22023'; END IF;
  WITH due AS(
   SELECT t.store_id,t.object_key FROM public.media_temp_uploads t
-  WHERE t.state IN ('staged','promoted','failed','cancelled')
+  WHERE t.state IN ('staged','promoting','promoted','failed','cancelled')
     AND (t.cleanup_requested OR t.expires_at<=clock_timestamp())
     AND t.lease_until<=clock_timestamp()
     AND t.attempts<100
