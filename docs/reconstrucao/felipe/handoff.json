@@ -180,13 +180,13 @@
   "tests": [
     {
       "path": ".github/workflows/felipe-operacoes-validation.yml",
-      "result": "Most recent complete isolated suite SUCCESS at Felipe b212f4a915900f51e52deb2e97320379ab4cea35, run 47523828867: ops contracts, build/routeTree, TS and full Node regression. New documentation/pin commit will retrigger.",
-      "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523828867"
+      "result": "SUCCESS on Felipe 6de1e34ee31dfa6a6dac804b538067b8941ed778, isolated run 47524147973, contracts, official build, generated route tree, TypeScript and full Node regression.",
+      "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47524147973"
     },
     {
       "path": ".github/workflows/felipe-reconstruction-pg17.yml",
-      "result": "Integrated PG17 real isolated Docker PASS on Felipe b212f4a9 / Adão 7ab45a55 / Roberto 8b1a4a13 in run 47523828888. Re-pin to Roberto c10b55d5 due to updated AI/topup financial RPCs, which passed Roberto isolated CI 47523873993; new joint result pending. No provider or production operations.",
-      "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523828888"
+      "result": "SUCCESS real disposable PostgreSQL 17 on Felipe 6de1e34ee31dfa6a6dac804b538067b8941ed778 + Adão 7ab45a5572efa6885380f1bdc9dd4c3f09683f53 + Roberto c10b55d5bc23be2bc232145163e95fdba5c64236; run 47524147954, confirms canonical financial paid-only AI, operational quota, media, MP inbox, stock, RMA, import race, categories.",
+      "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47524147954"
     },
     {
       "path": "tests/reconstrucao-felipe-media.pg17.sql",
@@ -256,11 +256,11 @@
   "pending": [
     {
       "owner": "Roberto",
-      "blocker": "Financial AI candidate c10b55d5 published (Roberto isolated CI success 47523873993), including updated topup account/environment parameter. Felipe integration now pinned for joint PG17; Eva must verify financial provenance, ACLs and no legacy writers during cutover. No free credits."
+      "blocker": "No Felipe financial-writer blockers: Roberto c10b55d5's paid-only AI/topup authority has isolated success 47523873993 and passed integrated Felipe PG17 47524147954. Eva still owns final payment provisioning/provenance/provider configuration and coordinated migration; no free wallet or alternate writer by Felipe."
     },
     {
       "owner": "Eva",
-      "blocker": "Integrate and review ALL eight candidate SQLs in ordered new migrations with ACLs, lock discipline and full PG17 gates; no SQL has been applied to official Supabase."
+      "blocker": "Review/reconcile/install all eight proposed Felipe SQL candidates as ordered NEW migrations with ACLs (official DB untouched). Tested together with Adão 7ab45a55 and Roberto c10b55d5 in disposable PG17 integrated run 47524147954 SUCCESS; still requires formal integration merge and production authorization."
     },
     {
       "owner": "Eva",
@@ -273,10 +273,6 @@
     {
       "owner": "External providers",
       "blocker": "MP, Melhor Envio, Bling, Google Shopping, TikTok, domain and AI require distinct entitlement/configuration/authentication/external approval/operational evidence; not externally homologated."
-    },
-    {
-      "owner": "Felipe",
-      "blocker": "The exact Felipe b212f4a9 PG17 (47523828888) and isolated (47523828867) both SUCCESS with Adão 7ab45a55 + Roberto 8b1a4a13. Current Roberto latest c10b55d5 modifies financial AI; final joint PG17 on re-pinned combo must pass before GO."
     }
   ],
   "integrationCandidate": {
@@ -286,7 +282,9 @@
     "robertoSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
     "adaoCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523458674",
     "robertoCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993",
-    "felipeJointCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523475030",
-    "jointStatus": "Prior exact-Felipe  b212f4a9 with Adão 7ab45a55 + Roberto 8b1a4a13 PG17 SUCCESS 47523828888 and isolated SUCCESS 47523828867. Candidate Roberto c10b55d5 changes AI and is pinned for new joint PG17; pending gate."
+    "felipeJointCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47524147954",
+    "jointStatus": "SUCCESS: integrated PostgreSQL 17 run 47524147954 at 6de1e34ee31dfa6a6dac804b538067b8941ed778, Adão 7ab45a5572efa6885380f1bdc9dd4c3f09683f53, Roberto c10b55d5bc23be2bc232145163e95fdba5c64236. Isolated build/TS/Node run 47524147973 SUCCESS at same Felipe SHA. No production or provider network.",
+    "felipeIsolatedCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47524147973",
+    "verifiedFelipeSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
   }
 }
