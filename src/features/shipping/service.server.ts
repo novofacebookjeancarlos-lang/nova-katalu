@@ -5,6 +5,7 @@ import { publicDb } from "../../lib/supabase";
 import { getMerchantProviderToken } from "../commerce/provider-token.server";
 import { providerEnvironment } from "../commerce/oauth-providers.server";
 import { meShippingOrigin } from "../storefront-checkout/melhorenvio.server";
+import {checkCommercialOperation} from "../commerce/operational-authority.server";
 import { brlToCents } from "../storefront-checkout/contracts";
 import { shipmentRequest,providerShipmentState,confirmedAction,privatePrintUrl } from "./contracts";
 type RecordRow={order_id:string;store_id:string;provider_id:string|null;provider_account_id:string;environment:string;status:string;pending_action:string|null;provider_status:string|null;price_cents:number|null;tracking:string|null};
@@ -46,6 +47,8 @@ export async function shipmentHandler(request:Request){
   if(readError)throw readError;
   const row=existing as RecordRow|null;
   if(input.action==="status")return result({shipment:summary(row),kind:quote.kind,eligible:quote.kind==="melhorenvio"&&order.payment_status==="paid"&&order.fulfillment_status==="ready"&&process.env.ME_FULFILLMENT_ENABLED==="true",quotedPriceCents:quote.shipping_cents});
+  const commercial=await checkCommercialOperation(db,input.shop,"integration.melhorenvio");
+  if(commercial)return commercial;
   if(process.env.ME_FULFILLMENT_ENABLED!=="true"||process.env.ENABLE_COMMERCE_OAUTH!=="true")return reply(503,"Envios ainda em homologação.");
   if(quote.kind!=="melhorenvio")return reply(409,"Este pedido é para retirada.");
   if(["create","buy","generate"].includes(input.action)&&(order.payment_status!=="paid"||order.fulfillment_status!=="ready"))return reply(409,"Confirme o pagamento e a disponibilidade antes de enviar.");
