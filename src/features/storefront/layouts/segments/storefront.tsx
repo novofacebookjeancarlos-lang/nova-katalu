@@ -45,9 +45,9 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const logo=<ResilientImage sources={theme.logo?[theme.logo]:[]} alt={theme.name} fallback={<strong>{theme.name}</strong>}/>;
   const links=<>{model.categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>chooseCategory(name)}>{name}</button>)}</>;
   const search=settings?.showSearch!==false&&(!currentId||segment==="colecoes")&&<form className="seg-search" onSubmit={event=>{event.preventDefault();backToListing();}}><Search size={20}/><input type="search" aria-label="Buscar produtos" placeholder={preset.search} value={query} onChange={e=>setQuery(e.target.value)}/></form>;
-  const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&(segment==="colecoes"?<FashionCollections categories={model.categories} products={model.products} onSelect={chooseCategory}/>:<section className="seg-categories" aria-label={preset.categoryTitle}>
+  const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&(segment==="colecoes"?<FashionCollections categories={model.categories} products={model.products} covers={catalog.categoryPhotos} onSelect={chooseCategory}/>:<section className="seg-categories" aria-label={preset.categoryTitle}>
     <h2>{preset.categoryTitle}</h2><div className="seg-category-grid">{model.categories.map(name=>{
-      const sources=categoryImageSources(model.products,name);
+      const sources=categoryImageSources(model.products,name,catalog.categoryPhotos?.[name]);
       return <button key={name} type="button" aria-label={"Ver categoria "+name} onClick={()=>chooseCategory(name)}><ResilientImage sources={sources} alt="" loading="lazy" fallback={<span aria-hidden="true">{name.charAt(0)}</span>}/><span>{name}<ArrowRight size={16}/></span></button>;
     })}</div></section>);
   const banner=enabled("banner")&&!browsing&&<section className="seg-banner" data-store-banner>

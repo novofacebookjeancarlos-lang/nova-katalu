@@ -12,3 +12,16 @@ test('retired onboarding files and historical video table runtime references are
   assert.doesNotMatch(source,/from ["'][^"']*onboarding-(steps|finish)["']/,path);
  }
 });
+
+test('obsolete global shell selectors never return',()=>{
+ const cssFiles=scan('src').filter(p=>p.endsWith('.css'));
+ assert.ok(cssFiles.length>0);
+ const css=cssFiles.map(p=>readFileSync(p,'utf8')).join('\n');
+ for(const token of ['kat-workspace','kat-sidebar','kat-topbar','kat-content-inner','workspace-nav','workspace-main']){
+  assert.ok(!new RegExp('\\.'+token+'(?![\\w-])').test(css),token);
+  for(const path of scan('src').filter(p=>/\.[cm]?[jt]sx?$/.test(p))){
+   const source=readFileSync(path,'utf8');
+   assert.ok(!new RegExp('(?:^|[^\\w-])'+token+'(?![\\w-])').test(source),path+': retired shell reference '+token);
+  }
+ }
+});

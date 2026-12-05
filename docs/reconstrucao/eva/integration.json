@@ -390,6 +390,15 @@
       "requires": [
         "20261205130026_reconstruction_eva_retire_unused_video_tables.sql"
       ]
+    },
+    {
+      "file": "20261205130028_reconstruction_eva_storefront_persistence_media.sql",
+      "owner": "eva",
+      "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe",
+      "sourcePath": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
+      "requires": [
+        "20261205130027_reconstruction_eva_unify_product_metadata_writer.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -543,6 +552,10 @@
       {
         "runner": "pg-sql",
         "path": "tests/product-editor-authenticated.pg17.sql"
+      },
+      {
+        "runner": "pg-sql",
+        "path": "tests/storefront-persistence-media.pg17.sql"
       }
     ],
     "concurrent_import": [
@@ -1459,6 +1472,10 @@
     {
       "path": "docs/reconstrucao/eva/unify-product-metadata-writer.pg17.sql",
       "blob": "aa23c371a5ccbc56f3b380e54bac7fd67e3cc5aa"
+    },
+    {
+      "path": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
+      "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe"
     }
   ],
   "evaSqlTests": [

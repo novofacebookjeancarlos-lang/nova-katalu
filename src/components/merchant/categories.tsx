@@ -7,7 +7,7 @@ import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import "../../ui/vitrina/workspace-list.css";
 import type { Category, MerchantProduct } from "./types";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
-import { productPhoto } from "../../lib/product-photo";
+import { productPhotoSources } from "../../lib/product-photo";
 
 export function Categories({ db, shop, categories, products, refresh, notify }: {
   db: SupabaseClient; shop: string; categories: Category[]; products: MerchantProduct[];
@@ -19,17 +19,14 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
   const [error, setError] = useState("");
   const filtered = categories.filter(item => item.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const name = action && "category" in action ? action.category.name : "";
-  // No category-image field exists in the current category DTO. Display a
-  // real photo of a related product, without inventing an image or new API.
   const covers=useMemo(()=>{
-    const photos=new Map<string,string>();
-    for(const product of products){
-      if(!product.category_id||photos.has(product.category_id))continue;
-      const photo=productPhoto(product);
-      if(photo)photos.set(product.category_id,photo);
+    const photos=new Map<string,string[]>();
+    for(const category of categories){
+      const sources=[...(category.photo?[category.photo]:[]),...products.filter(p=>p.category_id===category.id).flatMap(p=>productPhotoSources(p))];
+      if(sources.length)photos.set(category.id,[...new Set(sources)]);
     }
     return photos;
-  },[products]);
+  },[categories,products]);
   const counts=useMemo(()=>{
     const amounts=new Map<string,number>();
     for(const product of products)if(product.category_id)amounts.set(product.category_id,(amounts.get(product.category_id)??0)+1);
@@ -72,7 +69,7 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
       {filtered.length ? <div className="vt-scroll"><table>
         <thead><tr><th scope="col">Categoria</th><th scope="col">Produtos</th><th scope="col">Ações</th></tr></thead>
         <tbody>{filtered.map(category => <tr key={category.id}>
-          <th scope="row"><span className="vt-entity"><ProductThumbnail src={covers.get(category.id)} size={48} kind="category"/><span className="vt-entity-copy"><strong>{category.name}</strong><small>{covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}</small></span></span></th><td>{counts.get(category.id)??0}</td>
+          <th scope="row"><span className="vt-entity"><ProductThumbnail sources={covers.get(category.id)} size={48} kind="category"/><span className="vt-entity-copy"><strong>{category.name}</strong><small>{category.photo?"Foto da categoria":covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}</small></span></span></th><td>{counts.get(category.id)??0}</td>
           <td><Menu.Root>
             <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${category.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
             <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end">

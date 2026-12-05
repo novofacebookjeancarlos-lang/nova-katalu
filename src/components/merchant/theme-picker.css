@@ -79,10 +79,7 @@
 }
 .layout-demo-picker .layout-preview-toolbar button:hover,
 .layout-demo-picker .layout-preview-toolbar button[aria-pressed=true] { color: #1c469f; background: #eaf1ff; }
-.layout-preview-devices { display: none; gap: .15rem; padding: .15rem; border: 1px solid #e2e8f0; border-radius: .7rem; }
-@container theme-picker (min-width: 550px) {
-  .layout-preview-devices { display: flex; }
-}
+.layout-preview-devices { display: flex; gap: .15rem; padding: .15rem; border: 1px solid #e2e8f0; border-radius: .7rem; }
 .layout-preview-stage { min-width: 0; padding: clamp(.5rem, 2vw, 1.15rem); border-top: 1px solid #e2e8f0; background: #f3f5f9; border-radius: 0 0 .9rem .9rem; }
 .layout-preview-stage .appearance-preview-window {
   width: 100%;
@@ -98,4 +95,4 @@
 .layout-preview-stage .appearance-preview-window[data-view=desktop] { max-width: none; }
 .layout-preview-stage .appearance-preview-window:focus-visible { outline: 2px solid var(--vt-blue, #245edb); outline-offset: 3px; }
 
-.layout-preview-devices.vitrina-segments{--vt-segment-fill:#eaf1ff;display:none}.layout-demo-picker .layout-preview-devices button[aria-pressed=true]{background:transparent}@container theme-picker (min-width:550px){.layout-preview-devices.vitrina-segments{display:flex}}
+.layout-preview-devices.vitrina-segments{--vt-segment-fill:#eaf1ff;display:flex}.layout-demo-picker .layout-preview-devices button[aria-pressed=true]{background:transparent}

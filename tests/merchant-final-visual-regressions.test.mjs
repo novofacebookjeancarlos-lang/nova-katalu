@@ -6,16 +6,21 @@ const source=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("shared secure entity thumbnail shows image or stable fallback",()=>{
  const component=source("src/ui/vitrina/product-thumbnail.tsx");
  const style=source("src/ui/vitrina/product-thumbnail.css");
- assert.match(component,/usePrivatePreviewSrc/);
- assert.match(component,/resolved&&failed!==resolved/);
+ assert.match(component,/ResilientImage/);
+ const image=source("src/features/storefront/shared/resilient-image.tsx");
+ assert.match(image,/usePrivatePreviewState/);
+ assert.match(image,/resolved.state==="failed"/);
+ assert.match(image,/onError=\{/);
+ assert.match(image,/index>=sources.length/);
  assert.match(component,/data-kind=\{kind\}/);
  assert.match(style,/object-fit:contain/);
  assert.match(style,/\[data-kind="category"\]>img\{object-fit:cover/);
 });
 
-test("category cover is derived from actual related product without new data writer",()=>{
+test("category uses its own photo first and actual related product alternatives",()=>{
  const body=source("src/components/merchant/categories.tsx");
- assert.match(body,/productPhoto\(product\)/);
+ assert.match(body,/category\.photo/);
+ assert.match(body,/productPhotoSources/);
  assert.match(body,/category_id/);
  assert.match(body,/kind="category"/);
  assert.match(body,/Foto de produto relacionado/);
@@ -78,7 +83,9 @@ test("12 actual type pairings and column selector 1–5",()=>{
  assert.match(types,/font-family:"Playfair Display"/);
  assert.match(picker,/appearance-font-sample/);
  assert.match(layout,/\[1,2,3,4,5\]/);
- assert.match(layout,/appearance-column-preview/);
+ assert.match(layout,/appearance-column-choice/);
+ assert.match(layout,/type="radio"/);
  assert.match(source("src/components/merchant/publish-action.tsx"),/PublishAction/);
- assert.match(source("src/components/merchant/settings.css"),/background:var\(--vt-blue\)/);
+ assert.match(source("src/components/merchant/publish-action.tsx"),/ActionButton/);
+ assert.doesNotMatch(source("src/components/merchant/settings.css"),/\.merchant-content \.ms-save-button\s*\{/);
 });

@@ -129,10 +129,19 @@ async function assertScreenshot(page,section,mode,width){
  if(section==="configuracao"){
   await page.locator(".appearance").waitFor();
   assert.equal(await page.locator('.appearance-font-option input[type="radio"]').count(),12);
-  const options=await page.locator("#appearance-columns option").allTextContents();
-  assert.deepEqual(options,["1 coluna","2 colunas","3 colunas","4 colunas","5 colunas"]);
-  await page.locator("#appearance-columns").selectOption("5");
-  assert.equal(await page.locator(".appearance-column-preview i").count(),5);
+  const choices=page.locator(".appearance-column-choice");
+  assert.equal(await choices.count(),5);
+  const labels=await choices.locator("input").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("aria-label")));
+  assert.deepEqual(labels,["1 coluna","2 colunas","3 colunas","4 colunas","5 colunas"]);
+  await page.locator(".appearance-preview").getByRole("button",{name:"Desktop",exact:true}).click();
+  for(const columns of [1,2,3,4,5]){
+   await choices.nth(columns-1).click();
+   assert.equal(await choices.nth(columns-1).locator("input").isChecked(),true);
+   const grid=page.locator(".appearance-preview .storefront-preview-canvas :is(.seg-grid,.catalog-product-grid)").first();
+   await grid.waitFor();
+   await page.waitForFunction(n=>{const el=document.querySelector(".appearance-preview .storefront-preview-canvas .seg-grid,.appearance-preview .storefront-preview-canvas .catalog-product-grid");return el&&getComputedStyle(el).gridTemplateColumns.split(/\s+/).length===n;},columns);
+   assert.ok(await choices.nth(columns-1).evaluate(el=>el.getBoundingClientRect().height>=44),"column control target");
+  }
   // The selected column count must survive schema parsing and storefront
   // rendering resolution; a dropdown alone would be a false-positive.
   const effective=await page.evaluate(async()=>{

@@ -63,9 +63,9 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   function showSuccess(message:string){setStatus(message);toast("success",message);}
   function showError(message:string){setStatus(message);toast("error",message);}
   const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
-  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, products: products.filter(product => product.visible) };
+  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
   const refresh = useCallback(async () => {
-    const [p, o, c, l] = await Promise.all([loadMerchantProducts(db,store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,payment_status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name").eq("store_id", store.id),db.rpc("merchant_plan_limits",{shop:store.id})]);
+    const [p, o, c, l] = await Promise.all([loadMerchantProducts(db,store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,payment_status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name,photo").eq("store_id", store.id),db.rpc("merchant_plan_limits",{shop:store.id})]);
     setLimits(isMerchantLimits(l.data)?l.data:undefined);
     const loadedProducts = p.data ?? [];
     const images = variantPhotoIndex(loadedProducts);

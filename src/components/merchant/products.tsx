@@ -1,7 +1,7 @@
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import type { MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
-import { productPhoto } from "../../lib/product-photo";
+import { productPhotoSources } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
@@ -123,7 +123,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
             <td className="vt-select-row"><input type="checkbox" aria-label={`Selecionar ${product.name}`} checked={selection.includes(product.id)}
               onChange={event => { const checked = event.target.checked; setSelection(current => checked ? [...current, product.id] : current.filter(id => id !== product.id)); }} /></td>
             <th scope="row"><span className="vt-item-name">
-              <ProductThumbnail src={productPhoto(product)} />
+              <ProductThumbnail sources={productPhotoSources(product)} alt={product.name}/>
               <span>{product.name}{(product.sku || product.variants.length > 1) && <small className="vt-item-meta">{[product.sku, product.variants.length > 1 ? `${product.variants.length} variações` : ""].filter(Boolean).join(" · ")}</small>}</span>
             </span></th>
             <td data-product-column="1">{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
