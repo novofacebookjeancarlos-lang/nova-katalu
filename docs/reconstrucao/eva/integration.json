@@ -145,9 +145,9 @@
   "productionAuthorized": false,
   "assemblySnapshots": {
     "adao": {
-      "sha": "2ecef2733131a3af364e467d4efdef42cbe6e162",
-      "tree": "2fb6053a5e727334b4ddad06cfc82173a60f65e2",
-      "ci": 47517052509,
+      "sha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15",
+      "tree": "0eebdb731163035cbd0e56287a2342c0b4451203",
+      "ci": 47517566471,
       "status": "standalone_pass_preview_only"
     },
     "felipe": {
@@ -162,31 +162,31 @@
       "owner": "adao",
       "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
       "blob": "298d2b6e5e9e1ec12fa564b367ec9f81501478cb",
-      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
+      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
     },
     {
       "owner": "adao",
       "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
       "blob": "01b0566705276c44320c0863434063fa6898732a",
-      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
+      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
     },
     {
       "owner": "adao",
       "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
-      "blob": "5fb4be8d641b7dd5525fa8b4b4b5e81e8b00c863",
-      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
+      "blob": "32955b08bdca894066d17cb7b2256193132cab46",
+      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
     },
     {
       "owner": "adao",
       "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
       "blob": "d3274edb39608aaf9201795a91ae4c57bfd1607f",
-      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
+      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
     },
     {
       "owner": "adao",
       "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
       "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
-      "sourceSha": "2ecef2733131a3af364e467d4efdef42cbe6e162"
+      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
     },
     {
       "owner": "felipe",
@@ -217,6 +217,10 @@
     {
       "path": "tests/reconstrucao-adao.pg17.sql",
       "blob": "a0b6d93160f9e33a0511a8851048c8f18bac4c03"
+    },
+    {
+      "path": "tests/reconstrucao-adao-financial.pg17.sql",
+      "blob": "8422d5284490ff522aff8ed41b0c1b10d8c5120c"
     }
   ]
 }
