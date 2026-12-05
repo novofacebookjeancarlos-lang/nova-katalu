@@ -4,6 +4,7 @@ import {adminDb} from "../../lib/asaas.server";
 import {feedEnabled,syncGoogleFeed,revokeFeedToken,refreshGoogleFeeds} from "./feed-storage.server";
 import {googleVerificationToken} from "./site-verification";
 import {validGtin} from "./feed-format";
+import {operationalDecision} from "../commerce/operational-authority.server";
 const metadata=z.object({variant:z.string().uuid(),brand:z.string().trim().max(70),gtin:z.string().trim().max(14),mpn:z.string().trim().max(70),
  identifierExists:z.boolean(),condition:z.enum(["new","used","refurbished"]),googleCategory:z.string().trim().max(200),
  gender:z.enum(["","male","female","unisex"]),ageGroup:z.enum(["","newborn","infant","toddler","kids","adult"])});
@@ -28,9 +29,8 @@ export async function googleFeedAccount(request:Request){
   if(error||!auth.user?.email_confirmed_at)return reply(401,{message:"Entre na conta."});
   const {data:shop,error:shopError}=await db.from("stores").select("id,slug,sales_mode,google_site_verification").eq("owner_id",auth.user.id).maybeSingle();
   if(shopError||!shop)return reply(403,{message:"Loja indisponível."});
-  const {data:allowed,error:entitlementError}=await db.rpc("upgrade_entitlement_allowed",{shop:shop.id,requested_kind:"google_feed"});
-  if(entitlementError)throw entitlementError;
-  const available=feedEnabled()&&allowed===true;
+  const entitlement=await operationalDecision(db,shop.id,"integration.google_shopping");
+  const available=feedEnabled()&&entitlement.allowed;
   const read=async()=>{const {data,error}=await db.from("google_feed_settings").select("token,enabled,verified_host,revision,published_revision,last_generated_at,last_synced_at,status,diagnostics").eq("store_id",shop.id).maybeSingle();if(error)throw error;return data;};
   let config=await read();
   let verificationToken: string | null = shop.google_site_verification;
