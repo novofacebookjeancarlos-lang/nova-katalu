@@ -1,0 +1,42 @@
+name: Felipe - reconstruction operations (isolated)
+on:
+  push:
+    branches: [reconstrucao/felipe-operacoes]
+  pull_request:
+    paths:
+      - "src/features/commerce/**"
+      - "src/features/storefront-checkout/**"
+      - "src/features/erp-export/**"
+      - "src/features/merchant-ai/**"
+      - "src/components/merchant/**"
+      - "tests/operations-*.test.mjs"
+      - "tests/mp-durable-authority.test.mjs"
+permissions:
+  contents: read
+concurrency:
+  group: felipe-operations-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: ""
+      SUPABASE_DB_URL: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Operations contracts, signed merchant events and quota regressions
+        run: node --experimental-strip-types --test tests/operations-*.test.mjs tests/mp-durable-authority.test.mjs
+      - name: Full TypeScript check
+        run: npm run check
+      - name: Full Node regression
+        run: npm test
+      - name: Production build (build only, never deploy)
+        run: npm run build
