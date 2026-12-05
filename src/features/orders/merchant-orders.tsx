@@ -9,6 +9,7 @@ import { money } from "../../lib/brand";
 import { OrderDetails, OrderStatus } from "./order-details";
 import { OrderDrawer } from "./order-drawer";
 import { orderStatus, orderTone, type Order, type OrderAction } from "./order-model";
+import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import "./merchant-orders.css";
 
 export type { Order } from "./order-model";
@@ -51,7 +52,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
       header: "Pedido", cell: ({ row }) => <><strong>{row.original.order_code ? "#" + row.original.order_code : "Sem código"}</strong><small>{date.format(new Date(row.original.created_at))}</small></>,
     }),
     column.accessor("buyer", {
-      header: "Cliente", cell: ({ row }) => <><strong>{row.original.buyer}</strong><small className="order-phone">{row.original.buyer_phone || "Telefone não informado"}</small><small className="order-mobile-code">{row.original.order_code ? "#" + row.original.order_code : date.format(new Date(row.original.created_at))}</small></>,
+      header: "Cliente", cell: ({ row }) => <span className="order-buyer-identity"><ProductThumbnail src={row.original.items?.find(item=>item.photo)?.photo} size={38}/><span><strong>{row.original.buyer}</strong><small className="order-phone">{row.original.buyer_phone || "Telefone não informado"}</small><small className="order-mobile-code">{row.original.order_code ? "#" + row.original.order_code : date.format(new Date(row.original.created_at))}</small></span></span>,
     }),
     column.accessor("channel", { header: "Canal", cell: ({ getValue }) => getValue() === "whatsapp" ? "WhatsApp" : "Online" }),
     column.accessor("total_cents", { header: "Total", cell: ({ getValue }) => money(getValue()) }),

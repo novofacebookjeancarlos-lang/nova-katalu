@@ -18,13 +18,22 @@ export function LayoutOptions({ theme, update }: { theme: Theme; update: (values
     save({ sections: next });
     setStatus(`${sectionNames[section]} na posição ${index + 1}.`);
   }
-  return <section className="appearance-card">
+  const selectedColumns=saved?.columns??defaults.columns;
+  return <section className="appearance-card appearance-layout-config">
     <h2>Configurações deste layout</h2>
-    <label>Colunas no computador<select value={saved?.columns ?? defaults.columns}
-      onChange={event => save({ columns: Number(event.target.value) })}>
-      {Array.from({ length: defaults.max - 1 }, (_, index) => index + 2)
-        .map(value => <option key={value} value={value}>{value}</option>)}
-    </select></label>
+    <p>Organize a quantidade de produtos por linha e escolha a ordem das seções da página inicial.</p>
+    <div className="appearance-column-control">
+      <label htmlFor="appearance-columns">Colunas no computador
+        <select id="appearance-columns" className="appearance-columns-select" value={selectedColumns}
+          onChange={event=>save({columns:Number(event.target.value)})}>
+          {[1,2,3,4,5].map(value=><option key={value} value={value}>{value} {value===1?"coluna":"colunas"}</option>)}
+        </select>
+      </label>
+      <span className="appearance-column-preview" aria-hidden="true" style={{gridTemplateColumns:`repeat(${selectedColumns}, minmax(0, 1fr))`}}>
+       {Array.from({length:selectedColumns},(_,index)=><i key={index}/>)}
+      </span>
+      <small>Exemplo de distribuição em uma linha no computador.</small>
+    </div>
     <label className="appearance-choice"><input type="checkbox" checked={saved?.showRelated !== false}
       onChange={event => save({ showRelated: event.target.checked })} /> Mostrar produtos relacionados</label>
     <h3>Seções da página inicial</h3>

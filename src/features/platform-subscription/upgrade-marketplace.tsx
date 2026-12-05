@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {RefreshCw,ArrowUpRight,PackagePlus} from "lucide-react";
+import {RefreshCw,ArrowUpRight,ArrowRight} from "lucide-react";
+import { ResourceIcon } from "./resource-icon";
 import {ActionButton,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/primitives";
 import {catalog,commercialError,state as commercialState,quote as requestQuote,accept,merchantFinance} from "../commercial-ui/client";
 import {OperationPayment} from "../commercial-ui/operation-payment";
@@ -63,10 +64,10 @@ export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
    <Panel title="Adicionais disponíveis" description="Os preços e a disponibilidade são publicados no Control. Um adicional sem preço não pode ser contratado.">
     <label className="vt-field">Buscar recurso<input type="search" placeholder="Produtos, fotos, domínio, Google Shopping, Bling…" value={query} onChange={event=>setQuery(event.target.value)}/></label>
     <div className="commercial-turbine-grid">{shown.map(item=><article key={item.code} className="commercial-turbine-item">
-      <header><h3>{item.name}</h3><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Oferta publicada":"Aguardando Control"}</StatusBadge></header>
-      <p>{item.kind==="expansion"?"Amplie os recursos contratados.":item.kind==="consumption"?"Serviço por consumo.":"Integração ou serviço para sua loja."}</p>
-      <strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" por unidade / mês":"Preço não configurado"}</strong>
-      {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="secondary" disabled={busy||!!quote||!finance||!!finance.cancellation||rights.source!=="paid"||item.state!=="available"||!item.offerId||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection)setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade</ActionButton>}
+      <div className="commercial-resource-top"><ResourceIcon code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Oferta publicada":"Aguardando Control"}</StatusBadge></div>
+      <div className="commercial-resource-description"><h3>{item.name}</h3><p>{item.kind==="expansion"?"Amplie os recursos contratados.":item.kind==="consumption"?"Serviço por consumo.":"Integração ou serviço para sua loja."}</p></div>
+      <div className="commercial-resource-price" data-configured={item.kind==="consumption"||item.state==="available"&&item.monthlyUnitCents!==null}><span>Condição comercial</span><strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" por unidade / mês":"Preço não configurado"}</strong></div>
+      {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="primary" disabled={busy||!!quote||!finance||!!finance.cancellation||rights.source!=="paid"||item.state!=="available"||!item.offerId||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection)setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade <ArrowRight size={16} aria-hidden="true"/></ActionButton>}
      </article>)}</div>
      {!shown.length&&<p role="status">Nenhum recurso corresponde à sua busca.</p>}
    </Panel>

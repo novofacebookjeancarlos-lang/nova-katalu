@@ -1,11 +1,13 @@
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Ellipsis, Pencil, Trash2, Tags } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import "../../ui/vitrina/workspace-list.css";
 import type { Category, MerchantProduct } from "./types";
+import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
+import { productPhoto } from "../../lib/product-photo";
 
 export function Categories({ db, shop, categories, products, refresh, notify }: {
   db: SupabaseClient; shop: string; categories: Category[]; products: MerchantProduct[];
@@ -17,6 +19,22 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
   const [error, setError] = useState("");
   const filtered = categories.filter(item => item.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const name = action && "category" in action ? action.category.name : "";
+  // No category-image field exists in the current category DTO. Display a
+  // real photo of a related product, without inventing an image or new API.
+  const covers=useMemo(()=>{
+    const photos=new Map<string,string>();
+    for(const product of products){
+      if(!product.category_id||photos.has(product.category_id))continue;
+      const photo=productPhoto(product);
+      if(photo)photos.set(product.category_id,photo);
+    }
+    return photos;
+  },[products]);
+  const counts=useMemo(()=>{
+    const amounts=new Map<string,number>();
+    for(const product of products)if(product.category_id)amounts.set(product.category_id,(amounts.get(product.category_id)??0)+1);
+    return amounts;
+  },[products]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,19 +65,19 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
     } finally { setBusy(false); }
   }
 
-  return <section className="vt-management" aria-label="Gerenciar categorias">
-    <header><h2>Gerenciar categorias</h2><button type="button" onClick={() => { setError(""); setAction({ type: "new" }); }}>Nova categoria</button></header>
+  return <section className="vt-management vt-categories" aria-label="Gerenciar categorias">
+    <header className="vt-management-heading"><div><h2>Gerenciar categorias</h2><p>Encontre e organize os produtos de cada categoria.</p></div><button type="button" className="vt-management-primary" onClick={() => { setError(""); setAction({ type: "new" }); }}>Nova categoria</button></header>
     <div className="vt-list">
       <div className="vt-toolbar"><label>Buscar categorias<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
       {filtered.length ? <div className="vt-scroll"><table>
         <thead><tr><th scope="col">Categoria</th><th scope="col">Produtos</th><th scope="col">Ações</th></tr></thead>
         <tbody>{filtered.map(category => <tr key={category.id}>
-          <th scope="row">{category.name}</th><td>{products.filter(product => product.category_id === category.id).length}</td>
+          <th scope="row"><span className="vt-entity"><ProductThumbnail src={covers.get(category.id)} size={48} kind="category"/><span className="vt-entity-copy"><strong>{category.name}</strong><small>{covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}</small></span></span></th><td>{counts.get(category.id)??0}</td>
           <td><Menu.Root>
-            <Menu.Trigger className="vt-secondary" aria-label={`Ações de ${category.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
+            <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${category.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
             <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end">
               <Menu.Item onSelect={() => { setError(""); setAction({type:"edit",category}); }}><Pencil size={15} aria-hidden="true"/> Editar</Menu.Item>
-              <Menu.Item onSelect={() => { setError(""); setAction({type:"delete",category}); }}><Trash2 size={15} aria-hidden="true"/> Excluir</Menu.Item>
+              <Menu.Item className="vt-menu-danger" onSelect={() => { setError(""); setAction({type:"delete",category}); }}><Trash2 size={15} aria-hidden="true"/> Excluir</Menu.Item>
             </Menu.Content></Menu.Portal>
           </Menu.Root></td>
         </tr>)}</tbody>

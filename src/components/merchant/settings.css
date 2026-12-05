@@ -11,7 +11,7 @@
 .store-config-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
 .store-config-header h2{margin:0 0 5px;font-size:21px;letter-spacing:-.025em}
 .ms-save{display:grid;justify-items:end;gap:4px;flex:none}.ms-save-feedback{font-size:11px;color:var(--vt-success);min-height:16px}.ms-save-feedback>span{display:flex;align-items:center;gap:4px}.ms-save-feedback .ms-save-error{color:var(--vt-danger)}
-.merchant-content .ms-save-button{min-height:44px;border-radius:8px;font-weight:650;padding:10px 16px}.ms-spin{animation:ms-spin .7s linear infinite}@keyframes ms-spin{to{transform:rotate(360deg)}}
+.merchant-content .ms-save-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 20px;border:1px solid var(--vt-blue);border-radius:9px;background:var(--vt-blue);color:#fff;font-size:13px;font-weight:760;box-shadow:0 4px 12px rgb(31 87 204 / .18)}.merchant-content .ms-save-button:hover:not(:disabled){background:var(--vt-blue-hover);border-color:var(--vt-blue-hover);color:#fff;box-shadow:0 5px 16px rgb(31 87 204 / .22)}.merchant-content .ms-save-button:focus-visible{outline:3px solid var(--vt-focus);outline-offset:3px}.ms-spin{animation:ms-spin .7s linear infinite}@keyframes ms-spin{to{transform:rotate(360deg)}}
 .store-settings-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px}
 .store-settings-sections>.appearance-card{display:grid;gap:12px;min-width:0}
 .store-settings-sections>.appearance-card:last-child{grid-column:1/-1}

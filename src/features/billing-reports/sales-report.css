@@ -1,14 +1,26 @@
-.finance-report header label { margin:0; }
-.finance-report header p { margin:.35rem 0 0; color:var(--vt-muted); }
-.finance-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:1px; background:var(--vt-line); padding:1px; border-radius:1rem; overflow:hidden; margin:0 0 1.25rem; }
-.finance-metrics div { min-width:0; padding:1rem; background:var(--vt-surface); }
-.finance-metrics dt,.finance-note { color:var(--vt-muted); font-size:.875rem; }
-.finance-metrics dd { margin:.35rem 0 0; font-size:clamp(1.2rem,2.4vw,1.75rem); font-weight:720; overflow-wrap:anywhere; }
-.finance-report .vt-toolbar h3 { margin:0; }
-.finance-note { margin-top:1rem; }
-.finance-tabs { flex-wrap:wrap;padding:6px;margin:12px 0;border:1px solid var(--vt-line);border-radius:9px;background:var(--vt-surface); }
-.merchant-content .finance-tabs button { min-height:36px;padding:6px 10px;border:0;border-radius:6px;background:transparent;color:var(--vt-muted);font-weight:650; }
-.merchant-content .finance-tabs button[aria-pressed=true] { color:var(--vt-ink); }
-.catalog-finance .finance-metrics { margin-top:12px; }
-.catalog-drawer .finance-paid-check { display:flex;align-items:center;gap:8px; }
-.catalog-drawer .finance-paid-check input { width:auto; }
+/* Shared financial metric presentation; values are supplied by existing SQL contracts. */
+.finance-report{min-width:0}
+.finance-report-heading{align-items:center;margin-bottom:16px}
+.finance-report-heading>div{flex:1 1 260px}
+.finance-report-heading label{display:grid;gap:6px;min-width:min(100%,190px);font-size:13px}
+.finance-report-heading label select{width:100%;border-color:var(--vt-line-strong);background:var(--vt-surface)}
+.finance-report-heading p{color:var(--vt-muted);font-size:13px;line-height:1.5;margin:5px 0 0}
+.finance-period-controls{display:flex;align-items:end;justify-content:flex-start;gap:10px;flex-wrap:wrap;border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-surface);padding:14px;margin-bottom:16px}
+.finance-period-controls label{flex:1 1 160px;max-width:250px;display:grid;gap:6px;font-size:13px;color:var(--vt-ink)}
+.finance-period-controls input{min-height:44px;border-color:var(--vt-line-strong)}
+.finance-period-controls button{min-height:44px;white-space:nowrap}
+.finance-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px;margin:0 0 20px}
+.finance-metric{display:grid;grid-template-rows:minmax(2.7em,auto) minmax(0,1fr);gap:9px;min-width:0;min-height:154px;padding:17px;border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-surface);box-shadow:var(--vt-shadow-soft)}
+.finance-metric dt{align-self:start;color:var(--vt-muted);font-size:12px;font-weight:650;line-height:1.4}
+.finance-metric dd{display:grid;grid-template-rows:minmax(2em,1fr) auto;align-items:stretch;gap:9px;min-width:0;margin:0;color:var(--vt-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.finance-metric-value{align-self:center;display:block;font-size:clamp(1.1rem,2vw,1.7rem);line-height:1.1;font-weight:780;letter-spacing:-.035em}
+.finance-metric small{align-self:end;color:var(--vt-muted);font-size:11px;font-weight:500;line-height:1.45}
+.finance-report .vt-toolbar h3{margin:0}
+.finance-note{margin-top:16px;color:var(--vt-muted);font-size:13px;line-height:1.55}
+.finance-tabs{flex-wrap:wrap;padding:6px;margin:12px 0;border:1px solid var(--vt-line);border-radius:9px;background:var(--vt-surface)}
+.merchant-content .finance-tabs button{min-height:40px;padding:7px 12px;border:0;border-radius:6px;background:transparent;color:var(--vt-muted);font-weight:650}
+.merchant-content .finance-tabs button[aria-pressed=true]{color:var(--vt-ink)}
+.catalog-drawer .finance-paid-check{display:flex;align-items:center;gap:8px}
+.catalog-drawer .finance-paid-check input{width:auto}
+@media(max-width:1020px){.finance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:610px){.finance-period-controls{align-items:stretch}.finance-period-controls label{max-width:none}.finance-period-controls button{flex:1 1 100%}.finance-metric{min-height:148px;padding:12px;gap:8px}.finance-metric-value{font-size:clamp(1.05rem,4vw,1.35rem)}}
+@media(max-width:360px){.finance-metrics{grid-template-columns:1fr}.finance-metric{min-height:130px}}

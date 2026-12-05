@@ -1,0 +1,56 @@
+name: Miguel — painel lojista UI final
+on:
+  push:
+    branches: [fix/miguel-painel-hierarquia-miniaturas]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: miguel-panel-final-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npm run check
+      - name: Unit and structural regressions
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Capture and validate filled merchant UI, 4 sizes
+        env:
+          MIGUEL_VISUAL_PORT: "4266"
+          MIGUEL_VISUAL_DIR: artifacts/miguel/after
+        run: node tests/ui-merchant-final-visual.cjs
+      - name: Capture before at exact published-main base, same synthetic fixtures
+        env:
+          MIGUEL_VISUAL_DIR: ${{ github.workspace }}/artifacts/miguel/before
+          MIGUEL_VISUAL_BASELINE: "1"
+          MIGUEL_VISUAL_PORT: "4267"
+        run: |
+          git worktree add --detach /tmp/kataluu-visual-before 4252568f0416fac35a8d112bb459a738c6ce97eb
+          cp tests/ui-merchant-final-visual.cjs /tmp/kataluu-visual-before/tests/ui-merchant-final-visual.cjs
+          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/kataluu-visual-before/node_modules
+          cd /tmp/kataluu-visual-before
+          node tests/ui-merchant-final-visual.cjs
+      - name: Publicar provas visuais de antes e depois
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: miguel-panel-final-ui-${{ github.run_id }}
+          path: artifacts/miguel/
+          if-no-files-found: warn
+          retention-days: 7

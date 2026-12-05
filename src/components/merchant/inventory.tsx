@@ -30,7 +30,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   // identical form values, rotate it when the merchant changes the operation.
   const pendingAdjustment = useRef<{signature:string;operationId:string}|null>(null);
   const variants = products.flatMap(product => product.variants.map(variant => ({
-    ...variant, thumbnail: productPhoto(product, variant), title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
+    ...variant, thumbnail: productPhoto(product, variant), productName:product.name, variantName:variant.label, title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
   })));
 
   useEffect(() => {
@@ -102,7 +102,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
       {visible.length ? <>
         <ul className="vt-stock-mobile-list" aria-label="Saldos por variação">
           {visible.map(variant => <li className="vt-stock-mobile-card" key={variant.id}>
-            <ProductThumbnailLabel src={variant.thumbnail}>{variant.title}</ProductThumbnailLabel>
+            <ProductThumbnailLabel src={variant.thumbnail} size={46}><strong>{variant.productName}</strong><small>{[variant.variantName,variant.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel>
             <div className="vt-stock-mobile-meta">
               <div><span>Saldo atual</span><strong>{variant.stock} un.</strong></div>
               <span className="vt-stage" data-visible={variant.stock>0}>
@@ -113,7 +113,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         </ul>
         <div className="vt-table-scroll vt-stock-desktop-table" tabIndex={0} role="region" aria-label="Saldos por variação">
           <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
-            <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail}>{variant.title}</ProductThumbnailLabel></th><td>{variant.stock} un.</td>
+            <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail} size={46}><strong>{variant.productName}</strong><small>{[variant.variantName,variant.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel></th><td>{variant.stock} un.</td>
               <td><span className="vt-stage" data-visible={variant.stock>0}>{variant.stock>0?"Em estoque":"Sem estoque"}</span></td></tr>)}</tbody>
           </table>
         </div>
@@ -126,7 +126,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
             <option value="">Selecione</option>
             {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title} ({variant.stock} em estoque)</option>)}
           </select></label>
-           {selectedVariant && <div className="product-thumbnail-preview"><ProductThumbnailLabel src={variants.find(v => v.id === selectedVariant)?.thumbnail}>{variants.find(v => v.id === selectedVariant)?.title}</ProductThumbnailLabel></div>}
+           {selectedVariant && <div className="product-thumbnail-preview"><ProductThumbnailLabel src={variants.find(v => v.id === selectedVariant)?.thumbnail} size={46}>{variants.find(v => v.id === selectedVariant)?.title}</ProductThumbnailLabel></div>}
            <div className="form-grid">
             <label>Tipo<select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
             <label>Quantidade<input name="quantity" type="number" min="1" max="2147483647" step="1" required /></label>
@@ -145,7 +145,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         {history.map(entry => {
           const variant=variants.find(item=>item.id===entry.variant_id);
           return <li key={entry.id} className="vt-stock-mobile-card vt-stock-history-card">
-            <ProductThumbnailLabel src={variant?.thumbnail}>{variant?.title??"Variação removida"}</ProductThumbnailLabel>
+            <ProductThumbnailLabel src={variant?.thumbnail} size={42}><strong>{variant?.productName??"Variação removida"}</strong><small>{[variant?.variantName,variant?.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel>
             <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</time>
             <div className="vt-stock-history-facts">
               <span>Movimento <strong data-positive={entry.delta>0}>{entry.delta>0?"+":""}{entry.delta} un.</strong></span>
@@ -159,7 +159,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         <table className="vt-table">
           <thead><tr>{["Produto", "Data", "Movimento", "Saldo", "Motivo"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{history.map(entry => <tr key={entry.id}>
-            <th scope="row"><ProductThumbnailLabel src={variants.find(variant => variant.id === entry.variant_id)?.thumbnail}>{variants.find(variant => variant.id === entry.variant_id)?.title ?? "Variação removida"}</ProductThumbnailLabel></th>
+            <th scope="row"><ProductThumbnailLabel src={variants.find(variant => variant.id === entry.variant_id)?.thumbnail} size={42}><strong>{variants.find(variant => variant.id === entry.variant_id)?.productName ?? "Variação removida"}</strong><small>{variants.find(variant => variant.id === entry.variant_id)?.variantName ?? ""}</small></ProductThumbnailLabel></th>
             <td>{new Date(entry.created_at).toLocaleString("pt-BR")}</td>
             <td>{entry.delta > 0 ? "+" : ""}{entry.delta}</td><td>{entry.balance}</td><td>{entry.reason}</td>
           </tr>)}</tbody>

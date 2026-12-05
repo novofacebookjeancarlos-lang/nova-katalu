@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import "./sales-report.css";
 import "../../ui/vitrina/management.css";
 import { money } from "../../lib/brand";
+import { FinanceMetrics } from "./finance-metrics";
 
 type ChannelSummary = { channel: string; order_count: number; total_cents: number; gross_margin_cents: number | null; missing_cost_count: number };
 
@@ -28,18 +29,18 @@ export function SalesReport({ db, shop }: { db: SupabaseClient; shop: string }) 
   const missing = rows?.reduce((sum, row) => sum + row.missing_cost_count, 0) ?? 0;
 
   return <section className="vt-management finance-report">
-    <header><div><h2>Vendas confirmadas</h2><p>Pedidos pagos online e confirmados pelo WhatsApp.</p></div>
+    <header className="vt-management-heading finance-report-heading"><div><h2>Vendas confirmadas</h2><p>Pedidos pagos online e confirmados pelo WhatsApp.</p></div>
       <label>Período <select value={days} onChange={event => setDays(Number(event.target.value))}>
         {[7, 30, 90].map(period => <option key={period} value={period}>Últimos {period} dias</option>)}
       </select></label>
     </header>
     {error ? <p role="alert">Não foi possível carregar o faturamento.</p> : !rows ? <p role="status">Carregando faturamento…</p> : <>
-      <dl className="finance-metrics">
-        <div><dt>Valor bruto</dt><dd>{money(total)}</dd></div>
-        <div><dt>Pedidos confirmados</dt><dd>{count}</dd></div>
-        <div><dt>Ticket médio</dt><dd>{count ? money(Math.round(total / count)) : "—"}</dd></div>
-        <div><dt>Lucro bruto estimado</dt><dd>{count > missing ? money(margin) : "—"}</dd></div>
-      </dl>
+      <FinanceMetrics items={[
+        {label:"Valor bruto",value:money(total),detail:"Receita confirmada"},
+        {label:"Pedidos confirmados",value:count,detail:"Quantidade no período"},
+        {label:"Ticket médio",value:count?money(Math.round(total/count)):"—",detail:"Média por pedido confirmado"},
+        {label:"Lucro bruto estimado",value:count>missing?money(margin):"—",detail:"Antes das despesas e tributos"}
+      ]}/>
       {missing > 0 && <p>{missing} pedido(s) sem custo registrado ficaram fora do cálculo do lucro.</p>}
       <div className="vt-list">
         <div className="vt-toolbar"><h3>Vendas por canal</h3></div>

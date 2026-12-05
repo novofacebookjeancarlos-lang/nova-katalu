@@ -5,6 +5,7 @@ import { money } from "../../lib/brand";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import { ReceiptText } from "lucide-react";
+import { FinanceMetrics } from "./finance-metrics";
 import "../../ui/vitrina/workspace-list.css";
 import "./sales-report.css";
 import "../../ui/vitrina/management.css";
@@ -73,10 +74,17 @@ export function CatalogFinance({db,shop}:{db:SupabaseClient;shop:string}){
    try{const {error}=await db.from("catalog_expenses").update({paid_date:paid?today():null}).eq("store_id",shop).eq("id",row.id).select("id").single();if(error){setError(userErrorMessage(error, "Não foi possível atualizar o pagamento da despesa. Tente novamente."));return;}setPendingPayment(undefined);setNotice(paid?"Conta marcada como paga.":"Conta reaberta.");setRevision(value=>value+1);}catch{setError("Não foi possível verificar se a conta foi atualizada.");}finally{setBusy(false);}
  }
  return <section className="vt-management finance-report catalog-finance">
- <header><div><h2>Financeiro do catálogo</h2><p>Somente vendas realizadas entram no faturamento.</p></div><button type="button" onClick={()=>{setEditing(undefined);setError("");setOpen(true);}}>Nova despesa</button></header>
- <div className="vt-toolbar"><label>Data inicial<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Data final<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button type="button" className="vt-secondary" onClick={()=>{setFrom("2000-01-01");setTo(today());}}>Todo o período</button></div>
+ <header className="vt-management-heading finance-report-heading"><div><h2>Financeiro do catálogo</h2><p>Somente vendas realizadas entram no faturamento.</p></div><button className="vt-management-primary" type="button" onClick={()=>{setEditing(undefined);setError("");setOpen(true);}}>Nova despesa</button></header>
+ <div className="vt-toolbar finance-period-controls"><label>Data inicial<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Data final<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button type="button" className="vt-secondary" onClick={()=>{setFrom("2000-01-01");setTo(today());}}>Todo o período</button></div>
  {loadError&&<p role="alert">{loadError}</p>}<p role="status">{notice}</p>
- {!loading&&!loadError&&summary&&<dl className="finance-metrics"><div><dt>Faturamento total no período</dt><dd>{money(Number(summary.revenue_cents))}</dd></div><div><dt>Vendas realizadas</dt><dd>{summary.sale_count}</dd></div><div><dt>Despesas pagas no período</dt><dd>{money(Number(summary.paid_expenses_cents))}</dd></div><div><dt>Saldo de receitas menos despesas pagas</dt><dd>{money(Number(summary.revenue_cents)-Number(summary.paid_expenses_cents))}</dd></div><div><dt>Contas a pagar (todas)</dt><dd>{money(Number(summary.open_cents))}</dd></div><div><dt>Contas vencidas</dt><dd>{money(Number(summary.overdue_cents))}</dd></div></dl>}
+ {!loading&&!loadError&&summary&&<FinanceMetrics items={[
+ {label:"Faturamento total no período",value:money(Number(summary.revenue_cents)),detail:"Vendas confirmadas"},
+ {label:"Vendas realizadas",value:summary.sale_count,detail:"Quantidade confirmada"},
+ {label:"Despesas pagas no período",value:money(Number(summary.paid_expenses_cents)),detail:"Contas quitadas"},
+ {label:"Saldo de receitas menos despesas pagas",value:money(Number(summary.revenue_cents)-Number(summary.paid_expenses_cents)),detail:"Saldo operacional do período"},
+ {label:"Contas a pagar (todas)",value:money(Number(summary.open_cents)),detail:"Despesas em aberto"},
+ {label:"Contas vencidas",value:money(Number(summary.overdue_cents)),detail:"Valores com prazo vencido"}
+ ]}/>}
  <div className="finance-tabs vitrina-segments" role="group" aria-label="Áreas do financeiro"><AnimatedBackground activeId={tab}>{([["resumo","Todas as despesas"],["contas","Contas a pagar"],["pagas","Contas pagas"]] as const).map(([id,label])=><button type="button" key={id} data-id={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setPage(0);}}>{label}</button>)}</AnimatedBackground></div>
  <div className="vt-list" aria-busy={loading}>{loading ? <div className="products-skeleton" role="status" aria-label="Carregando despesas">
  {Array.from({length:4},(_,i)=><span key={i} aria-hidden="true"/>)}
