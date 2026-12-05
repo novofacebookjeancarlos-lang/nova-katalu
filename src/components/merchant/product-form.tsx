@@ -116,7 +116,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       const right=await readOperationalDecision(db,shop,"catalog.product.write");
       if(!right.allowed||!right.limits){setError(commercialMessages[right.code??"COMMERCIAL_NOT_READY"]);return;}
       if(photoCount>right.limits.maxPhotosPerProduct){setError("A quantidade de fotos excede o limite contratado.");return;}
-      if(withOptions&&right.limits.maxVariantsPerProduct!=null&&options.length>right.limits.maxVariantsPerProduct){setError("A quantidade de variações excede o limite contratado.");return;}
+      if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
       const result = await db.rpc("save_catalog_product_cost", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),
