@@ -49,7 +49,7 @@ export function ThemePicker({ theme, update, catalog }: { theme: Theme; catalog?
         {showPreview && <motion.div className="layout-preview-stage" initial={reduce?false:{y:8}} animate={{y:0}}>
           <div className="appearance-preview-window" data-view={view} role="region" tabIndex={0}
             aria-label={`Prévia do layout ${themeNames[selected]}`}>
-            <StorefrontPreview key={selected} catalog={previewCatalog} />
+            <StorefrontPreview key={selected} catalog={previewCatalog} device={view}/>
           </div>
         </motion.div>}
       </div>

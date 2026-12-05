@@ -64,7 +64,7 @@ export function StorePreview({ catalog }: { catalog: Catalog }) {
           <span className="store-preview-dots"><i /><i /><i /></span>
           <span>{path}</span>
         </div>
-        <StorefrontPreview catalog={catalog} />
+        <StorefrontPreview catalog={catalog} device={device}/>
       </motion.div>
     </div>
   </div>;

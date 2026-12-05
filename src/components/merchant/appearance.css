@@ -54,3 +54,5 @@
 @media(max-width:700px){.appearance-font-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.appearance-font-grid{grid-template-columns:1fr}.appearance-column-choices{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}}
 @media(prefers-reduced-motion:reduce){.appearance-font-option{transition:none}}
+
+.storefront-preview-viewport{width:100%;min-width:0;overflow:hidden}.storefront-preview-canvas{min-width:0;margin-inline:auto}
