@@ -29,9 +29,7 @@ type Section = (typeof sections)[number][0];
 type ProductDraftViolation = {section: Section; message: string};
 
 /** Pure validation; navigation and focus stay in the editor, and no RPC is issued on failure. */
-function productDraftViolation(form: FormData, photoCount: number, photoLimit: number, needsOptions: boolean, optionCount: number): ProductDraftViolation | null {
-  if (photoCount > photoLimit)
-    return {section:"photos",message:`Seu plano permite ${photoLimit} fotos por produto, incluindo variações. Remova fotos ou aumente o limite.`};
+function productDraftViolation(form: FormData, needsOptions: boolean, optionCount: number): ProductDraftViolation | null {
   if (needsOptions && optionCount === 0)
     return {section:"stock",message:"Gere ao menos uma variação ou desative as opções na seção Informações."};
   if (form.get("promotion") !== "" && Number(form.get("promotion")) >= Number(form.get("price")))
@@ -106,7 +104,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     const form = new FormData(event.currentTarget);
     // Local checks are advisory; paid upgrades and races are decided by a fresh
     // commercial authority read and the atomic database writer.
-    const violation = productDraftViolation(form, photoCount, currentPhotoLimit, withOptions, options.length);
+    const violation = productDraftViolation(form, withOptions, options.length);
     if (violation) {
       navigateSection(violation.section);
       setError(violation.message);
