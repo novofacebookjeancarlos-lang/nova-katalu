@@ -1,8 +1,8 @@
 import { userErrorMessage } from "../lib/user-errors";
 import { publicStoreDomain, storeAddress } from "../lib/host-routing";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ExternalLink, Store } from "lucide-react";
+import { CreditCard, ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
 import { LoadingState } from "../ui/vitrina/dashboard";
 import { Workspace, type Section } from "./merchant/navigation";
@@ -10,6 +10,24 @@ import { ShopEditor, type Shop } from "./merchant/shop-editor";
 import { UpgradeMarketplace } from "../features/platform-subscription/upgrade-marketplace";
 import type { UpgradeKind } from "../features/platform-subscription/upgrade-policy";
 
+
+
+/** Shared visual presentation for restricted merchant states; no access decision here. */
+function MerchantStatusCard({ title, description, icon, children }: {
+  title: string;
+  description?: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return <section className="merchant-status-card" aria-labelledby="merchant-status-title">
+    <span className="merchant-status-icon" aria-hidden="true">{icon}</span>
+    <div className="merchant-status-copy">
+      <h1 id="merchant-status-title">{title}</h1>
+      {description && <p>{description}</p>}
+    </div>
+    <div className="merchant-status-actions">{children}</div>
+  </section>;
+}
 
 export function Merchant({ db, user, section, newProduct, upgrade }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean; upgrade?: UpgradeKind }) {
   const [loading, setLoading] = useState(true);
@@ -63,7 +81,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     };
   }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
 
-  if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><section className="card"><h1>Acesso bloqueado</h1><p>Fale com o suporte para regularizar e liberar sua conta.</p><a className="button" href="/checkout">Consultar mensalidade</a></section></Workspace>;
+  if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><MerchantStatusCard title="Acesso bloqueado" description="Fale com o suporte para regularizar e liberar sua conta." icon={<LockKeyhole size={23}/>}><a className="kd-primary" href="/checkout">Consultar mensalidade</a></MerchantStatusCard></Workspace>;
   if (!loading && !store && !message) return <Navigate to="/checkout" replace />;
 
   const showUpgrades = ready && currentSection === "upgrades";
@@ -84,13 +102,16 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
         {showUpgrades ? <UpgradeMarketplace db={db} selected={upgrade} /> : (active || preparing) && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
-          <section className="card">
-            <h1>{store ? "Finalize sua assinatura" : "Seu catálogo ainda não foi criado"}</h1>
-            {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "Pré-configuração salva. Assim que o pagamento for confirmado, seu painel será liberado automaticamente."}</p>
-              <div className="row"><a className="button" href="/checkout">Ver assinatura</a>
-                <button className="kat-outline" onClick={() => void load()}>Atualizar situação</button></div></>}
-            {!store && <a className="button" href="/checkout">Escolher meu plano</a>}
-          </section>}
+          <MerchantStatusCard
+            title={store ? "Finalize sua assinatura" : "Seu catálogo ainda não foi criado"}
+            description={store ? (store.suspended_at ? "Esta loja está suspensa." : "Seu cadastro foi salvo. Após a confirmação do pagamento, o acesso completo ao painel será liberado automaticamente.") : undefined}
+            icon={store?.suspended_at ? <LockKeyhole size={23}/> : <CreditCard size={23}/>}
+          >
+            {store ? <>
+              <a className="kd-primary" href="/checkout">Ver assinatura</a>
+              <button type="button" className="merchant-status-secondary" onClick={() => void load()}><RefreshCw size={16} aria-hidden="true"/> Atualizar situação</button>
+            </> : <a className="kd-primary" href="/checkout">Escolher meu plano</a>}
+          </MerchantStatusCard>}
       </>}
       <p className="merchant-feedback" role="status">{message}</p>
     </div>
