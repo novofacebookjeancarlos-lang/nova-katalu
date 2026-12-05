@@ -6,7 +6,7 @@
   --vt-display-font:var(--vt-font);
   --vt-ink:#18263b;
   --vt-muted:#53637a;
-  --vt-subtle:#69798c;
+  --vt-subtle:#53637a; /* WCAG AA on white at body and 10px rail labels */
   --vt-blue:#1f57cc;
   --vt-blue-hover:#1743a2;
   --vt-blue-tint:#eaf1ff;
