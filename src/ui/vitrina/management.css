@@ -1,4 +1,3 @@
-@import "./tokens.css";
 .vt-management,.vt-dialog{color:var(--vt-ink);font-family:var(--vt-font)}
 .vt-management header,.vt-dialog header,.vt-actions,.vt-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .vt-management header{margin-bottom:18px}.vt-management h2,.vt-dialog h2{margin:0;font-size:1.2rem;font-weight:650;letter-spacing:-.025em}

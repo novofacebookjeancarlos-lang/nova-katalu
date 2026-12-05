@@ -48,13 +48,12 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(step,next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog}
       publish={publish} saving={savingStep} update={values => setTheme(current => ({ ...current, ...values }))} />}
-    {step < 6 && <OnboardingSteps theme={theme} saving={savingStep}
+    {subscriptionActive && step < 6 && <OnboardingSteps theme={theme} saving={savingStep}
       update={values => setTheme(current => ({ ...current, ...values }))}
       onNext={async () => {
-        if (await saveTheme(6,{...theme,layoutId:selectableThemeId(theme.layoutId)}) && !subscriptionActive)
-          await navigate({ to: "/checkout" });
+        await saveTheme(6,{...theme,layoutId:selectableThemeId(theme.layoutId)});
       }} />}
-    {step === 6 && !panelOpen && <div className="onboarding-final-layout">
+    {subscriptionActive && step === 6 && !panelOpen && <div className="onboarding-final-layout">
       <OnboardingFinish salesMode={salesMode} saving={savingStep || savingMode}
         onEdit={() => void saveTheme(5)} onUseCatalog={() => void chooseMode("catalog")} />
     </div>}
@@ -86,7 +85,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
     {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
     {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}
-    {panelOpen && section === "loja-config" && <SalesSettings catalog={catalog} mode="storefront" update={updateTheme} publish={publish} saving={savingStep}/>}
+    {panelOpen && section === "loja-config" && (salesMode==="storefront"?<SalesSettings catalog={catalog} mode="storefront" update={updateTheme} publish={publish} saving={savingStep}/>:<ModeNotice/>)}
     {panelOpen && section === "loja-integracoes" && (salesMode==="storefront"?<MerchantIntegrations db={db} storeId={store.id}/>:<ModeNotice/>)}
     {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={values=>{const persisted={...theme,...values};setTheme(persisted);onSaved(persisted,7);}}/>:<ModeNotice/>)}
     {panelOpen && section === "contas-pagar" && <CatalogFinance db={db} shop={store.id}/>}
@@ -99,4 +98,4 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   </PrivatePreviewProvider>;
 }
 
-function ModeNotice(){return <section className="vt-surface" style={{padding:20}}><h2>Recurso da loja virtual</h2><p>Seu plano atual é Catálogo. Para usar checkout online e frete integrado, consulte o suporte sobre a mudança de modalidade. Nenhum dado do catálogo será alterado aqui.</p><a href="/checkout">Consultar meu plano</a></section>;}
+function ModeNotice(){return <section className="vt-surface" style={{padding:20}}><h2>Recurso da loja virtual</h2><p>Seu plano atual é Catálogo. Para usar checkout online e frete integrado, consulte o suporte sobre a mudança de modalidade. Nenhum dado do catálogo será alterado aqui.</p><a href="/checkout">Ver opções de plano</a></section>;}

@@ -8,7 +8,7 @@
 .classico-store.virtual-store .virtual-masthead,
 .classico-store.virtual-store .virtual-home,
 .classico-store.virtual-store .atelier-main {
-  width: min(1320px, 86%);
+  width: min(1280px, calc(100% - clamp(28px, 5vw, 72px)));
   margin-inline: auto;
 }
 
@@ -18,14 +18,14 @@
 
 .classico-store .virtual-masthead {
   display: grid; grid-template-columns: minmax(230px, 29fr) minmax(0, 59fr) auto;
-  align-items: center; gap: 20px; padding-block: 12px;
+  align-items: center; gap: 14px; padding-block: 9px;
 }
 
 .classico-store .virtual-brand { grid-column: 1; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.15rem; font-weight: 750; }
 
 .classico-store .virtual-brand > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.classico-store .virtual-brand img { width: clamp(76px, 6.25cqi, 112px); height: clamp(76px, 6.25cqi, 112px); object-fit: contain; flex-shrink: 0; }
+.classico-store .virtual-brand img { width: clamp(44px, 5cqi, 66px); height: clamp(44px, 5cqi, 66px); object-fit: contain; flex-shrink: 0; }
 
 .classico-store .virtual-search {
   grid-column: 2; display: flex; min-width: 0; min-height: 46px;
@@ -44,16 +44,16 @@
   border-radius: 8px; font-weight: 650;
 }
 
-.classico-store .virtual-hero { margin: 26px 0 0; overflow: hidden; border-radius: 18px; }
+.classico-store .virtual-hero { margin: 18px 0 0; overflow: hidden; border-radius: 11px; }
 
-.classico-store .virtual-departments { margin-block: 28px 0; }
+.classico-store .virtual-departments { margin-block: 20px 0; }
 
 .classico-store .virtual-departments h2 { margin-bottom: 12px; font-size: 1.125rem; font-weight: 700; }
 
 .classico-store .virtual-departments ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px; }
 
 .classico-store .virtual-departments button {
-  width: 100%; height: 100%; min-height: 54px; padding: 10px; font-size: .75rem; border: 1px solid var(--virtual-line);
+  width: 100%; height: 100%; min-height: 46px; padding: 8px; font-size: .75rem; border: 1px solid var(--virtual-line);
   background: #f6f8fa; border-radius: 8px; font-weight: 650; overflow-wrap: anywhere;
 }
 
@@ -61,7 +61,7 @@
 
 .classico-store.virtual-store .catalog-product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
-.classico-store.virtual-store .atelier-shelf { padding-block: 26px; border-top: 1px solid var(--virtual-line); }
+.classico-store.virtual-store .atelier-shelf { padding-block: 20px; border-top: 1px solid var(--virtual-line); }
 
 .classico-store .virtual-header :is(a, button, input):focus-visible, .classico-store .virtual-home button:focus-visible {
   outline: 2px solid var(--k-primary, #142131); outline-offset: 2px;
@@ -69,7 +69,7 @@
 
 @container classic (width > 680px) { .classico-store.virtual-store .catalog-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
 
-@container classic (min-width: 1050px) { .classico-store.virtual-store .catalog-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; } }
+@container classic (min-width: 1050px) { .classico-store.virtual-store .catalog-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
 
 @container classic (max-width: 850px) {
   .classico-store .virtual-masthead { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
@@ -92,7 +92,7 @@
 
 /* Loja Virtual: product cards and purchase page share the same storefront surfaces. */
 
-.classico-store .virtual-product { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--virtual-line); border-radius: 14px; background: white; }
+.classico-store .virtual-product { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--virtual-line); border-radius: 10px; background: white; }
 
 .classico-store .virtual-product-photo { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 8px; background: #f2f5f8; color: #526176; font-size: .875rem; }
 
