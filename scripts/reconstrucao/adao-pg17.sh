@@ -43,3 +43,5 @@ echo 'PG17 definitive commercial schema and RPC compile: PASS'
 db < "$root/scripts/fundacao/pg-fixture.sql"
 db < "$root/tests/reconstrucao-adao.pg17.sql"
 echo 'PG17 canonical priced offers, quote, access and control security: PASS'
+db < "$root/tests/reconstrucao-adao-financial.pg17.sql"
+echo 'PG17 Roberto fenced payment and atomic full-basket activation: PASS'
