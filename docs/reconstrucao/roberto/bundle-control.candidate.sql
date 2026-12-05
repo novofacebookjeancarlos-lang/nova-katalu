@@ -73,7 +73,7 @@ GRANT EXECUTE ON FUNCTION public.billing_canonical_invoices(uuid,integer,integer
 
 CREATE FUNCTION public.billing_merchant_snapshot(p_store uuid,p_actor uuid,p_environment text,p_account uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE s public.subscriptions%ROWTYPE; rights jsonb; commands jsonb; cancel_row billing_private.plan_cancellations%ROWTYPE; current_total bigint;
+DECLARE s public.subscriptions%ROWTYPE; rights jsonb; commands jsonb; cancel_row billing_private.plan_cancellations%ROWTYPE; current_total bigint; future_total bigint; sync_review boolean:=false;
 BEGIN
  IF NOT commercial_private.owner_verified(p_store,p_actor) OR NOT public.commercial_verify_account(p_environment,p_account::text)
  THEN RAISE EXCEPTION 'BILLING_MERCHANT_SCOPE' USING ERRCODE='42501';END IF;
@@ -82,14 +82,26 @@ BEGIN
  SELECT * INTO cancel_row FROM billing_private.plan_cancellations WHERE subscription_id=s.id;
  SELECT coalesce(sum((x->>'quantity')::bigint*(x->>'monthlyUnitCents')::bigint),0) INTO current_total
  FROM jsonb_array_elements(coalesce(rights->'activeItems','[]'::jsonb)) x;
+ IF rights->>'source' IS DISTINCT FROM 'paid' THEN current_total:=0;END IF;
+ IF cancel_row.subscription_id IS NOT NULL THEN future_total:=0;
+ ELSIF rights->>'source'='paid' AND s.renewal_due_on IS NOT NULL THEN
+  BEGIN
+   SELECT coalesce(sum(l.line_cents),0) INTO future_total FROM billing_private.renewal_lines(s.id,p_environment,p_account,s.renewal_due_on) l;
+  EXCEPTION WHEN raise_exception THEN
+   IF SQLERRM NOT IN ('BILLING_SCHEDULED_DEPENDENCY_PENDING','BILLING_SCHEDULED_CONFLICT','BILLING_SCHEDULED_BASE_CHANGED') THEN RAISE;END IF;
+   future_total:=NULL;sync_review:=true;
+  END;
+ END IF;
  SELECT coalesce(jsonb_agg(jsonb_build_object('operationId',o.id,'state',o.state,'kind',o.operation_kind,'scheduledFor',o.scheduled_for,
-  'amountCents',f.charge_cents,'renewalOn',f.renewal_on,'validUntil',o.valid_until) ORDER BY o.created_at),'[]'::jsonb) INTO commands
+  'amountCents',f.charge_cents,'proportionalCents',f.proportional_cents,'monthlyTargetCents',f.next_cents,'renewalOn',f.renewal_on,'validUntil',o.valid_until,
+  'items',coalesce((SELECT jsonb_agg(jsonb_build_object('offerCode',d.offer_code,'changeKind',d.change_kind,'previousQuantity',d.prior_quantity,'nextQuantity',d.next_quantity,'unitCents',d.unit_cents,'priceVersion',d.price_version) ORDER BY d.offer_code) FROM commercial_private.operation_changes d WHERE d.operation_id=o.id),'[]'::jsonb)) ORDER BY o.created_at),'[]'::jsonb) INTO commands
  FROM commercial_private.operations o LEFT JOIN commercial_private.financial_quotes f ON f.quote_id=o.quote_id
  WHERE o.store_id=p_store AND o.actor_id=p_actor AND o.environment=p_environment AND o.account_id=p_account::text AND o.state IN ('reserved','pending','reconciling');
  RETURN jsonb_build_object('rights',rights,'subscriptionId',s.id,'verifiedMonthlyCents',s.monthly_cents,'nextDueOn',s.renewal_due_on,
   'financialStatus',CASE WHEN cancel_row.cutoff<=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date THEN 'canceled' ELSE s.status END,
   'cancelAtPeriodEnd',s.cancel_at_period_end,'currentMonthlyCents',current_total,
-  'futureMonthlyCents',CASE WHEN cancel_row.subscription_id IS NOT NULL THEN 0 ELSE s.commercial_target_cents END,
+  'futureMonthlyCents',future_total,'projectedMonthlyCents',CASE WHEN cancel_row.subscription_id IS NOT NULL THEN 0 ELSE s.commercial_target_cents END,
+  'syncReview',sync_review,
   'cancellation',CASE WHEN cancel_row.subscription_id IS NULL THEN NULL ELSE jsonb_build_object('operationId',cancel_row.operation_id,
     'effectiveOn',cancel_row.cutoff,'providerVerified',cancel_row.verified_at IS NOT NULL) END,'revision',s.commercial_revision,'operations',commands,
   'recurrencePending',EXISTS(SELECT 1 FROM billing_private.jobs j WHERE j.store_id=p_store AND j.environment=p_environment AND j.account_id=p_account AND j.kind='recurrence' AND j.state IN ('queued','processing','quarantined')),
@@ -102,7 +114,7 @@ GRANT EXECUTE ON FUNCTION public.billing_merchant_snapshot(uuid,uuid,text,uuid) 
 -- recurrence, never use the offer's current price as a past invoice amount.
 CREATE OR REPLACE FUNCTION public.billing_finance_overview_v3() RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE result jsonb;
+DECLARE out_json jsonb;
 BEGIN
  PERFORM billing_private.require_replay_admin();
  WITH cfg AS (SELECT a.environment,a.account_id FROM billing_private.accounts a JOIN public.platform_billing_environment e ON e.singleton AND e.environment=a.environment),
@@ -144,8 +156,8 @@ BEGIN
  SELECT to_jsonb(totals)||to_jsonb(state)||to_jsonb(contracts)||jsonb_build_object(
  'scope','verified_canonical_observations','currency','BRL','asOf',clock_timestamp(),
  'recurringItems',coalesce((SELECT jsonb_agg(to_jsonb(item_totals) ORDER BY offer_code) FROM item_totals),'[]'::jsonb),
- 'queue',public.billing_queue_health()) INTO result FROM totals CROSS JOIN state CROSS JOIN contracts;
- RETURN result;
+ 'queue',public.billing_queue_health()) INTO out_json FROM totals CROSS JOIN state CROSS JOIN contracts;
+ RETURN out_json;
 END $$;
 REVOKE ALL ON FUNCTION public.billing_finance_overview_v3() FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.billing_finance_overview_v3() TO authenticated;
