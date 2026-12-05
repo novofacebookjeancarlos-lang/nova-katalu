@@ -20,7 +20,7 @@ concurrency:
 jobs:
   homologar:
     if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
-    uses: ./.github/workflows/eva-integration-preview.yml
+    uses: ./.github/workflows/reconstruction-integrated.yml
   publicar:
     needs: homologar
     if: ${{ github.ref == 'refs/heads/main' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' }}
@@ -78,14 +78,10 @@ jobs:
             echo "::error::O release comercial exige produção real no Asaas."
             exit 1
           fi
-          if [[ "$HEALTHCHECK_URL" != https://* ]]; then
-            echo "::error::A URL pública precisa ser HTTPS."
+          if [[ "$HEALTHCHECK_URL" != "https://kataluu.com.br" && "$HEALTHCHECK_URL" != "https://kataluu.com.br/" ]]; then
+            echo "::error::A URL pública deve ser o domínio oficial novo kataluu.com.br."
             exit 1
           fi
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
@@ -106,83 +102,18 @@ jobs:
       - name: Registrar fingerprint do artefato
         run: node scripts/fundacao/build-manifest.mjs artifact
       - run: node scripts/check-client-secrets.mjs
-      - name: Recover homologated schema evidence
+      - name: Recuperar prova integrada do mesmo SHA
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: eva-m09-proof-${{ github.sha }}
+          name: reconstruction-proof-${{ github.sha }}
           path: release-proof
-      - name: Verify installed M09 schema (metadata only, read-only connection)
+      - name: Verificar schema definitivo instalado (somente leitura TLS)
         env:
           NOVA_KATALU_SCHEMA_READONLY_DSN: ${{ secrets.NOVA_KATALU_SCHEMA_READONLY_DSN }}
           NOVA_KATALU_SCHEMA_CA_PEM: ${{ secrets.NOVA_KATALU_SCHEMA_CA_PEM }}
-        run: node scripts/fundacao/verify-installed-m09.mjs release-proof
-      - name: Conferir migrações pagas no Supabase antes de implantar
-        shell: bash
         run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 \
-            -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_release_marker" \
-            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
-            -H 'Content-Type: application/json' \
-            --data '{}')"
-          if [[ "$marker" != '"paid-20261202120007"' ]]; then
-            echo "::error::Migração comercial ausente ou incompatível. Não publicar o Worker."
-            exit 1
-          fi
-      - name: Conferir migração de compras, cupons e logística antes de implantar
-        shell: bash
-        run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 \
-            -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_commerce_release_marker" \
-            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
-            -H 'Content-Type: application/json' --data '{}')"
-          if [[ "$marker" != '"commerce-20261203130001"' ]]; then
-            echo "::error::Migrações de compras, cupons e logística ausentes. Não publicar o Worker."
-            exit 1
-          fi
-      - name: Conferir migrações e trava de liberação dos upgrades
-        shell: bash
-        run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 \
-            -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_upgrades_release_marker" \
-            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
-            -H 'Content-Type: application/json' --data '{}')"
-          if [[ "$marker" != '"upgrades-20261203131000"' ]]; then
-            echo "::error::Migrações ou trava de cobrança dos upgrades ausentes. Não publicar o Worker."
-            exit 1
-          fi
-      - name: Conferir migração ERP
-        run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_erp_release_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
-          test "$marker" = '"erp-20261203135100"'
-      - name: Conferir migração operacional de planos personalizados
-        run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_personalized_release_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
-          test "$marker" = '"personalized-photos-v4"'
-      - name: Conferir migração de segurança do Control P0
-        run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_control_p0_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
-          test "$marker" = '"control-p0-20261203"'
-      - name: Conferir migração de conclusão do Control P0
-        run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_control_p0_completion_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
-          test "$marker" = '"control-p0-completion-20261203"'
-      - name: Conferir migração operacional do Control P1
-        run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_control_p1_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
-          test "$marker" = '"control-p1-20261203"'
-      - name: Conferir migração do checkout transparente
-        run: |
-          set -euo pipefail
-          marker="$(curl --fail --silent --show-error --retry 2 --max-time 20 -X POST "${VITE_SUPABASE_URL%/}/rest/v1/rpc/katalu_transparent_release_marker" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' --data '{}')"
-          test "$marker" = '"transparent-20261204190000"'
+          node scripts/reconstrucao/verify.mjs --final
+          node scripts/reconstrucao/verify-official-schema.mjs postflight release-proof
       - name: Conferir segredos preexistentes do Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -16,7 +16,7 @@ import "./access.css";
 
 const copy = {
   entrar: { heading: "Acesse seu painel", description: `Entre para gerenciar suas lojas na ${brand.name}.`, action: "Entrar no painel" },
-  cadastro: { heading: "Crie sua conta", description: `Comece a montar sua primeira loja na ${brand.name}.`, action: "Criar minha conta" },
+  cadastro: { heading: "Crie sua conta", description: `Escolha seu plano, confirme seu e-mail e prepare sua loja depois da contratação.`, action: "Criar minha conta" },
   recuperar: { heading: "Recupere sua senha", description: `Informe o e-mail que você usa para acessar a ${brand.name}.`, action: "Enviar link de recuperação" },
   redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;
@@ -38,7 +38,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
   useEffect(() => {
     if (!session || recovery) return;
     if (modo === "entrar") window.location.replace("/painel");
-    if (modo === "cadastro" && plano) window.location.replace("/onboarding");
+    if (modo === "cadastro") window.location.replace("/checkout");
   }, [session, recovery, modo, plano]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -50,7 +50,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
     try {
       const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session), plano, captchaToken || undefined);
       if (result.kind === "panel") {
-        window.location.replace(modo === "cadastro" ? "/onboarding" : "/painel");
+        window.location.replace(modo === "cadastro" ? "/checkout" : "/painel");
       } else if (result.kind === "confirmation") {
         setPendingEmail(result.email);
 

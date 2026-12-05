@@ -3,8 +3,20 @@ import { runScheduledJob, type ScheduledJob } from "./billing-diagnostics.ts";
 
 export default definePlugin((app) => {
   app.hooks.hook("cloudflare:scheduled", async ({ controller, env }) => {
-    if (controller.cron !== "*/15 * * * *") return;
     const bindings=env as Record<string,string|undefined>;
+    // An independent five-minute job clears ONLY the private import bucket.
+    // It must not delay payments, stock, checkout, Bling or Google Shopping.
+    if(controller.cron==="*/5 * * * *"){
+      const job:ScheduledJob={
+        name:"media-temp-gc",path:"/api/media?temp_cleanup=1",
+        header:"x-media-temp-gc-token",token:bindings.MEDIA_TEMP_GC_TOKEN,
+        enabled:!!bindings.MEDIA_TEMP_GC_TOKEN&&
+          !!bindings.R2_TEMP_BUCKET_NAME&&bindings.R2_TEMP_BUCKET_NAME!==bindings.R2_BUCKET_NAME,
+      };
+      if(job.enabled)await runScheduledJob(job,crypto.randomUUID(),request=>app.fetch(request));
+      return;
+    }
+    if (controller.cron !== "*/15 * * * *") return;
     const jobs: ScheduledJob[]=[
       {name:"billing",path:"/api/billing/reconcile",header:"x-billing-job-token",token:bindings.BILLING_JOB_TOKEN,enabled:true},
       {name:"bulk-ai",path:"/api/ai?bulk_job=1",header:"x-bulk-ai-job-token",token:bindings.BULK_AI_JOB_TOKEN,enabled:bindings.KATALU_BULK_AI_ENABLED==="true"},

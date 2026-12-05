@@ -1,6 +1,6 @@
 import type { WebhookFailureStage } from "./asaas-webhook-contract.ts";
 
-type Routine = "asaas-webhook" | "billing" | "bulk-ai" | "google-feed" | "bling" | "accountant";
+type Routine = "asaas-webhook" | "billing" | "bulk-ai" | "google-feed" | "bling" | "accountant" | "media-temp-gc";
 type Result = "ok" | "failed" | "partial";
 type Category = "configuration" | "http" | "transport" | "environment" | "rpc" | "reported_failure" | "exception" | "account_verification" | "schema" | "paused" | "queue" | "pagination" | "authentication" | "payload" | "event_account" | "event_collision";
 type Outcome = { result: Result; category?: Category; httpStatus?: number };
@@ -12,6 +12,7 @@ export const billingTrace = (routine: Routine, candidate?: string | null): Billi
 const known: Readonly<Record<string, Category>> = {
   BILLING_WEBHOOK_CONFIGURATION: "configuration",
   BILLING_ACCOUNT_CONFIGURATION: "configuration",
+  "Ambiente de faturamento divergente: publicação bloqueada.": "environment",
   BILLING_WEBHOOK_ACCOUNT_MISMATCH: "event_account",
   INVALID_ACCOUNT: "event_account",
   BILLING_EVENT_COLLISION: "event_collision",

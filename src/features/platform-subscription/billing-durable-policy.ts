@@ -1,7 +1,7 @@
 export const durableBillingEnabled = (env: Record<string, string | undefined> = process.env) =>
-  env.BILLING_DURABLE_EVENTS_ENABLED === "true";
+  !!env.ASAAS_PLATFORM_ACCOUNT_ID && !!env.ASAAS_PLATFORM_WALLET_ID;
 
-export type BillingJobKind = "payment" | "domain" | "google_feed";
+export type BillingJobKind = "payment" | "domain" | "google_feed" | "recurrence";
 export type BillingJob = {
   id: string; leaseId: string; kind: BillingJobKind; eventKey: string;
   eventType: string | null; paymentId: string | null; storeId: string | null; accountId?: string; attempts?: number;
@@ -12,8 +12,9 @@ export function classifyJobFailure(kind: BillingJobKind, error: unknown): { resu
   if (kind !== "payment") return { result: "retry", code: "EFFECT_RETRY" };
   const message = error instanceof Error ? error.message : "";
   if (message === "Asaas respondeu HTTP 429.") return {result:"retry",code:"RATE_LIMIT"};
-  if (message === "BILLING_IDENTITY_MISMATCH" || message === "AI_TOPUP_MISMATCH")
+  if (["BILLING_IDENTITY_MISMATCH","BILLING_UNLINKED_PAYMENT","BILLING_LATE_PROPORTIONAL_PAYMENT","AI_TOPUP_MISMATCH","BILLING_INVALID_SNAPSHOT","BILLING_INVALID_REFUNDS"].includes(message))
     return { result: "quarantine", code: "IDENTITY_MISMATCH" };
+  if (message === "BILLING_INVALID_AMOUNT") return {result:"quarantine",code:"INVALID_AMOUNT"};
   if (message === "INVALID_AMOUNT" || message === "INVALID_DUE_DATE")
     return { result: "quarantine", code: message };
   if (message === "BILLING_STATUS_REVIEW" || message === "AI_TOPUP_STATUS_REVIEW")
@@ -59,7 +60,7 @@ export function canReconcileUpgradeCancellations(environment: string) {
 export function billingControls(env: Record<string,string|undefined> = process.env) {
   const configured = !!env.ASAAS_PLATFORM_ACCOUNT_ID && !!env.ASAAS_PLATFORM_WALLET_ID;
   return {
-    admit: env.BILLING_DURABLE_EVENTS_ENABLED === "true" || configured,
+    admit: configured,
     drain: configured && env.BILLING_DURABLE_DRAIN_ENABLED !== "false",
     reconcile: env.BILLING_RECONCILE_ENABLED !== "false",
     effects: env.BILLING_EXTERNAL_EFFECTS_ENABLED === "true",
@@ -73,7 +74,7 @@ export function billingControls(env: Record<string,string|undefined> = process.e
 
 export function canCreateCommercialQuote(environment: string, env: Record<string, string | undefined> = process.env) {
   const controls = billingControls(env);
-  if (env.BILLING_COMMERCIAL_GATEWAY_ENABLED !== "true" || !controls.newContracts) return false;
+  if (env.BILLING_CANONICAL_BUNDLE_ENABLED !== "true" || !controls.newContracts || !controls.configured || !controls.drain || !controls.reconcile) return false;
   if (environment === "sandbox") return true;
   return environment === "production" &&
     env.BILLING_COMMERCIAL_GATEWAY_PRODUCTION_ENABLED === "true" &&

@@ -1,4 +1,6 @@
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
+import {readOperationalDecision} from "../../features/commerce/operational-authority";
+import {commercialMessages} from "../../features/commerce/operation-contract";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
@@ -63,6 +65,8 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     setBusy(true);
     setError("");
     try {
+      const right=await readOperationalDecision(db,shop,"catalog.stock.write");
+      if(!right.allowed){setError(commercialMessages[right.code??"COMMERCIAL_NOT_READY"]);return;}
       const { data:confirmed,error } = await db.rpc("adjust_catalog_stock_with_operation", {
         shop, variation, quantity, reason, operation_id:operationId,
       });

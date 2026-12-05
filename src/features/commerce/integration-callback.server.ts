@@ -7,6 +7,7 @@ import { stateDigest, seal, type CommerceProvider } from "./oauth-crypto.server"
 import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifiedProviderUserId, validMerchantPublicKey, OAuthProviderError } from "./oauth-providers.server";
 
 import type { OAuthFailure } from "./oauth-feedback";
+import {operationalDecision} from "./operational-authority.server.ts";
 
 const back = (request: Request, successful = false, failure:OAuthFailure="expired") => new Response(null, {
   status: 303,
@@ -58,6 +59,8 @@ export async function integrationCallback(request:Request){
       const verifier=bound.verifier;
       const {data:store,error:storeError}=await db.from("stores").select("id").eq("id",attempt.store_id).eq("sales_mode","storefront").is("suspended_at",null).maybeSingle();
       if(storeError||!store)return back(request,false,"store");
+      const right=await operationalDecision(db,attempt.store_id,provider==="mercadopago"?"integration.mercadopago":"integration.melhorenvio");
+      if(!right.allowed)return back(request,false,"store");
       phase="token";
       const response = await exchangeAuthorizationCode(provider, code, verifier);
       phase="identity";
@@ -65,6 +68,7 @@ export async function integrationCallback(request:Request){
       const expiresAt = new Date(Date.now() + response.expires_in * 1000).toISOString();
       phase="save";
       if(!await merchantSessionActive(db,attempt.store_id,bound))return back(request,false,"store");
+      if(!(await operationalDecision(db,attempt.store_id,provider==="mercadopago"?"integration.mercadopago":"integration.melhorenvio")).allowed)return back(request,false,"store");
       const { error: saveError } = await db.from("commerce_connections").upsert({
         store_id: attempt.store_id,
         provider,

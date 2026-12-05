@@ -1,0 +1,187 @@
+name: Katáluu - reconstrução integrada
+on:
+  push:
+    branches: [reconstrucao/eva-integracao]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: reconstruction-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/reconstrucao/eva-integracao' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify canonical baseline and declared migrations
+        run: |
+          node scripts/reconstrucao/verify.mjs
+          bash -n scripts/reconstrucao/pg-replay.sh
+          bash -n scripts/reconstrucao/run-remaining-tests.sh
+          node --check scripts/reconstrucao/runtime-inventory.mjs
+          node --check scripts/reconstrucao/verify-official-schema.mjs
+      - run: npm ci --ignore-scripts --no-fund
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: bash scripts/fundacao/offline-node.sh . npm run build
+      - run: bash scripts/fundacao/offline-node.sh . npm run check
+      - run: bash scripts/fundacao/offline-node.sh . npm test
+      - run: node scripts/check-client-secrets.mjs
+      - run: npm audit --audit-level=high
+      - name: Detect assembly vs final candidate
+        id: state
+        run: |
+          stage="$(node -p 'require("./docs/reconstrucao/eva/integration.json").stage')"
+          [[ "$stage" = assembling || "$stage" = integrated ]]
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+      - name: PostgreSQL 17 canonical replay and registered scenarios
+        env:
+          EVA_STAGE: ${{ steps.state.outputs.stage }}
+        run: |
+          if [[ "$EVA_STAGE" = integrated ]]; then
+            node scripts/reconstrucao/verify.mjs --final
+            bash scripts/reconstrucao/pg-replay.sh --final
+          else
+            bash scripts/reconstrucao/pg-replay.sh
+          fi
+      - name: Runtime import, RPC and config inventory
+        env:
+          EVA_STAGE: ${{ steps.state.outputs.stage }}
+        run: |
+          if [[ "$EVA_STAGE" = integrated ]]; then
+            node scripts/reconstrucao/runtime-inventory.mjs "$RUNNER_TEMP/reconstruction-proof/rpc.tsv" > "$RUNNER_TEMP/reconstruction-proof/runtime.json"
+          else
+            node scripts/reconstrucao/runtime-inventory.mjs > "$RUNNER_TEMP/reconstruction-proof/runtime.json"
+          fi
+      - name: Gitleaks
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Mandatory final security scanner
+        if: steps.state.outputs.stage == 'integrated'
+        run: |
+          pipx install semgrep==1.188.0
+          EVA_SEMGREP_EVIDENCE_DIR="$RUNNER_TEMP/reconstruction-proof/semgrep" bash scripts/fundacao/semgrep.sh . || true
+          node scripts/fundacao/semgrep-review.mjs "$RUNNER_TEMP/reconstruction-proof/semgrep" --enforce
+      - name: Auth and MFA on GoTrue
+        if: steps.state.outputs.stage == 'integrated'
+        run: bash scripts/fundacao/auth-local.sh
+      - name: Independent synthetic object recovery
+        if: steps.state.outputs.stage == 'integrated'
+        run: node scripts/fundacao/object-restore.mjs
+      - name: Remaining registered scenario tests and visual matrix
+        if: steps.state.outputs.stage == 'integrated'
+        run: bash scripts/reconstrucao/run-remaining-tests.sh
+      - name: Verify every registered scenario execution and recovery evidence
+        if: steps.state.outputs.stage == 'integrated'
+        run: node scripts/reconstrucao/verify-results.mjs "$RUNNER_TEMP/reconstruction-proof"
+      - name: Confirm exact candidate tree
+        run: git diff --exit-code HEAD --
+      - name: Upload synthetic schema only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reconstruction-proof-${{ github.sha }}
+          path: ${{ runner.temp }}/reconstruction-proof/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Final handoff completeness gate (not yet a release)
+        run: node scripts/reconstrucao/verify.mjs --final
+
+  joint-preview:
+    if: github.ref == 'refs/heads/reconstrucao/eva-integracao'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Read integration stage
+        id: state
+        run: echo "stage=$(node -p 'require("./docs/reconstrucao/eva/integration.json").stage')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.state.outputs.stage == 'assembling'
+        with:
+          ref: 7ab45a5572efa6885380f1bdc9dd4c3f09683f53
+          path: .eva-joint/adao
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.state.outputs.stage == 'assembling'
+        with:
+          ref: 8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8
+          path: .eva-joint/roberto
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.state.outputs.stage == 'assembling'
+        with:
+          ref: 857e680605ad4e3d67fb8f46f7357a1e1df36c48
+          path: .eva-joint/felipe
+          persist-credentials: false
+      - name: All commercial financial and operational proposals on the same PG17 schema
+        if: steps.state.outputs.stage == 'assembling'
+        run: |
+          bash -n scripts/reconstrucao/pg-joint-preview.sh
+          bash -n scripts/reconstrucao/pg-replay.sh
+          bash scripts/reconstrucao/pg-replay.sh --joint-preview
+      - name: Upload review-only joint evidence
+        if: always() && steps.state.outputs.stage == 'assembling'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reconstruction-joint-preview-${{ github.sha }}
+          path: ${{ runner.temp }}/reconstruction-proof/
+          if-no-files-found: error
+          retention-days: 14
+
+  independent-security:
+    # Assembly evidence is useful before all domains have been accepted.
+    # The final candidate job still executes these exact gates again.
+    if: github.ref == 'refs/heads/reconstrucao/eva-integracao'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Establish exact assembly evidence identity
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/independent-proof"
+          git rev-parse HEAD > "$RUNNER_TEMP/independent-proof/sha"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/independent-proof/tree"
+      - name: Independent real GoTrue MFA
+        if: '!cancelled()'
+        run: |
+          set -o pipefail
+          bash scripts/fundacao/auth-local.sh | tee "$RUNNER_TEMP/independent-proof/auth.log"
+      - name: Independent synthetic object recovery
+        if: '!cancelled()'
+        run: |
+          set -o pipefail
+          node scripts/fundacao/object-restore.mjs | tee "$RUNNER_TEMP/independent-proof/object-restore.log"
+      - name: Mandatory scanner rules and review
+        if: '!cancelled()'
+        run: |
+          pipx install semgrep==1.188.0
+          EVA_SEMGREP_EVIDENCE_DIR="$RUNNER_TEMP/independent-proof/semgrep" bash scripts/fundacao/semgrep.sh . || true
+          node scripts/fundacao/semgrep-review.mjs "$RUNNER_TEMP/independent-proof/semgrep" --enforce
+      - name: Upload independent proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-security-${{ github.sha }}
+          path: ${{ runner.temp }}/independent-proof/
+          if-no-files-found: error
+          retention-days: 14

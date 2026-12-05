@@ -38,7 +38,7 @@ export function StorePreview({ catalog }: { catalog: Catalog }) {
         <h1>Veja sua loja pelos olhos do cliente</h1>
         <p>Confira como seus produtos, banner e identidade visual aparecem antes de compartilhar.</p>
       </div>
-      <a href={path} target="_blank" rel="noopener noreferrer" className="store-preview-open">
+      <a href={path}  className="store-preview-open">
         Abrir vitrine <ArrowUpRight size={17} aria-hidden="true" />
       </a>
     </header>

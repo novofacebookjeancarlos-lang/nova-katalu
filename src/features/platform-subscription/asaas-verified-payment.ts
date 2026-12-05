@@ -5,7 +5,7 @@ export type VerifiedPayment = {
   paymentId: string; customer: string; subscription: string | null;
   externalReference: string | null; currency: "BRL"; method: "PIX";
   amountCents: number; originalAmountCents: number; dueDate: string;
-  observedAt: string; status: string; refundDoneCents: number | null; refundItems: RefundItem[];
+  observedAt: string; paidOn?: string; status: string; refundDoneCents: number | null; refundItems: RefundItem[];
 };
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export function requiredAccount(value: unknown): string {
@@ -42,7 +42,8 @@ export function normalizePayment(raw: unknown, paymentId: string, observedAt: st
   if(c.deleted===true&&status!=="DELETED")throw Error("BILLING_STATUS_REVIEW");
   const {refundItems,refundDoneCents}=normalizeRefunds(c.refunds,amountCents);
   return {paymentId,customer:c.customer,subscription:typeof c.subscription==="string"?c.subscription:null,
-    externalReference:typeof c.externalReference==="string"&&/^katalu-ai-[0-9a-f-]{36}$/i.test(c.externalReference)?c.externalReference:null,
+    externalReference:typeof c.externalReference==="string"&&/^katalu-(?:ai|commercial)-[0-9a-f-]{36}$/i.test(c.externalReference)?c.externalReference:null,
+    ...(typeof c.paymentDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(c.paymentDate)&&Number.isFinite(Date.parse(c.paymentDate))&&new Date(c.paymentDate).toISOString().slice(0,10)===c.paymentDate?{paidOn:c.paymentDate}:{}),
     currency:"BRL",method:"PIX",amountCents,originalAmountCents,dueDate:c.dueDate,observedAt,status,
     refundDoneCents,refundItems};
 }
