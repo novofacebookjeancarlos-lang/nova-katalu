@@ -1,0 +1,544 @@
+{
+  "base": "de948c1e544663159453e8d522ef903213d4d36c",
+  "owner": "roberto",
+  "branch": "reconstrucao/roberto-financeiro",
+  "sourceFinalSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
+  "sourceFinalTree": "ae7a60fc31f03eacc790538f3021a29c6757c451",
+  "pr": 146,
+  "decision": "NO-GO_INTEGRACAO_FINAL; handoff para revisao",
+  "dependencies": {
+    "adao": {
+      "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+      "pr": 148,
+      "validated": "SQL 01-05 no canonical_pg17"
+    },
+    "felipe": {
+      "observedSha": "0241b0f84702ae94f860ad9dcd00bf0f808c875a",
+      "pr": 147,
+      "validated": "interfaces revisadas; merge nao provado"
+    },
+    "miguel": {
+      "handoffSha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
+      "pr": 149,
+      "validated": "handoff consultado; UI integrada nao provada"
+    },
+    "eva": {
+      "pr": 144,
+      "validated": "protocolo HANDOFF e integration.json consultados; aceite pendente"
+    }
+  },
+  "replacements": [
+    {
+      "old": "asaas-event-processing.server.ts e liquidação direta / webhook legado",
+      "new": "billing_admit_asaas -> billing_private.jobs -> billing_apply_fenced_payment",
+      "consumers": [
+        "webhook",
+        "cron",
+        "Control",
+        "recarga"
+      ],
+      "evidence": [
+        "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
+        "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993"
+      ]
+    },
+    {
+      "old": "assinatura recorrente separada por adicional, preço personalizado local",
+      "new": "contrato base único + operação de item de Adão + binding financeiro e recorrência consolidada",
+      "consumers": [
+        "checkout",
+        "Meu plano",
+        "Turbine"
+      ],
+      "evidence": [
+        "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
+        "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
+        "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
+        "tests/roberto-canonical.pg17.sql",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993"
+      ]
+    },
+    {
+      "old": "fatura sem item / estorno por inferência",
+      "new": "canonical_invoice_lines/page, billing_merchant_snapshot, billing_canonical_invoices, identidade exata e conclusão de estorno por observação",
+      "consumers": [
+        "lojista",
+        "Control"
+      ],
+      "evidence": [
+        "docs/reconstrucao/roberto/bundle-control.candidate.sql",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993"
+      ]
+    },
+    {
+      "old": "RPCs ai_reserve/ai_finish e ai_bulk_* de escrita; franquia gratuita",
+      "new": "finance_ai_* com ai_wallets/ai_turns existentes, recarga fenced, reserva integral e retenção de uso desconhecido",
+      "consumers": [
+        "merchant-ai/metering.server.ts",
+        "merchant-ai/service.server.ts",
+        "bulk-ai/bulk-api.server.ts",
+        "bulk-ai/bulk-worker.server.ts"
+      ],
+      "evidence": [
+        "docs/reconstrucao/roberto/ai-finance.candidate.sql",
+        "tests/roberto-ai-paid.pg17.sql",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993"
+      ]
+    }
+  ],
+  "migrations": [
+    {
+      "path": "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
+      "blob": "653d6bbc862088069d85791eaa9e9fb0a040c792",
+      "kind": "candidate_not_applied",
+      "dependsOn": [
+        "M09 baseline and follow-up"
+      ],
+      "changes": "admissão única e ACL"
+    },
+    {
+      "path": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
+      "blob": "150f6174feac5af715271f7f18a9c7308ed7b034",
+      "kind": "candidate_not_applied",
+      "dependsOn": [
+        "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
+        "Adão 01–05 @ 7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+      ],
+      "changes": "cotação financeira imutável em centavos"
+    },
+    {
+      "path": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
+      "blob": "dec3012a7d995053d483b8193704d559471b1685",
+      "kind": "candidate_not_applied",
+      "dependsOn": [
+        "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql"
+      ],
+      "changes": "tentativa e vínculo por identidade; drop índice antigo"
+    },
+    {
+      "path": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+      "blob": "38c874412b87a56aaf27fbd0f94707c6ff5f2293",
+      "kind": "candidate_not_applied",
+      "dependsOn": [
+        "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql"
+      ],
+      "changes": "escritor fenced e projeção de item"
+    },
+    {
+      "path": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
+      "blob": "d94298580208fb6d4b37213fb0c72f2d821a1302",
+      "kind": "candidate_not_applied",
+      "dependsOn": [
+        "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql"
+      ],
+      "changes": "recorrência na fila única"
+    },
+    {
+      "path": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
+      "blob": "5948d51d8b6d8d6531b11f4ea4619f221a6d45ca",
+      "kind": "candidate_not_applied",
+      "dependsOn": [
+        "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql"
+      ],
+      "changes": "Control e snapshot discriminado"
+    },
+    {
+      "path": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
+      "blob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0",
+      "kind": "candidate_not_applied",
+      "dependsOn": [
+        "docs/reconstrucao/roberto/bundle-control.candidate.sql"
+      ],
+      "changes": "IA somente paga, reserva/liquidação/lote e ACL"
+    }
+  ],
+  "sharedChanges": [
+    {
+      "paths": [
+        "src/features/platform-subscription/billing-start-api.server.ts",
+        "src/features/platform-subscription/billing-account-read.server.ts",
+        "src/features/platform-subscription/personalized-pricing/paid-upgrade.server.ts"
+      ],
+      "owner": "adao/miguel/eva",
+      "agreement": "contratos e handoffs consultados; resolução semântica e aceite final pendentes",
+      "detail": "Preservar payment actions e DTO único; não ressuscitar arquivos removidos por Adão."
+    },
+    {
+      "paths": [
+        "src/features/merchant-ai/metering.server.ts",
+        "src/features/merchant-ai/service.server.ts",
+        "src/features/merchant-ai/topups.server.ts",
+        "src/features/merchant-ai/workspace-read.server.ts",
+        "src/features/bulk-ai/bulk-api.server.ts",
+        "src/features/bulk-ai/bulk-worker.server.ts"
+      ],
+      "owner": "felipe",
+      "agreement": "RPCs conferidos contra consumidores, comentário PR147 7438496052; aceite final pendente",
+      "detail": "Manter guards operacionais e finance_ai_*; não aceitar retorno da carteira antiga."
+    },
+    {
+      "paths": [
+        "src/features/control/financial-administration.server.ts",
+        "src/features/control/payment-administration.server.ts",
+        "src/features/control/refund-policy.ts",
+        "src/lib/asaas.server.ts",
+        "scripts/fundacao/pg-integrated.sh",
+        "scripts/fundacao/pg-m09-existing-data.sh",
+        "scripts/fundacao/pg-m09-privileged.sql",
+        ".github/workflows/reconstrucao-roberto.yml"
+      ],
+      "owner": "eva",
+      "agreement": "handoff para revisão; sem aprovação de integração presumida",
+      "detail": "Preservar MFA, sessão viva, identidade provedor e ACL; workflow descartável. Nenhum routeTree, lockfile ou migração oficial alterado."
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/roberto-canonical.pg17.sql",
+      "runner": "pg-sql",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917740",
+      "scope": "base 1490; 1 assinatura; Pix agrupado 700; domínio independente 800, ordem invertida; target 2990; renovação 4 linhas; lease stale; refund individual"
+    },
+    {
+      "path": "tests/roberto-ai-paid.pg17.sql",
+      "runner": "pg-sql",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917740",
+      "scope": "recarga confirmada sintética via escritor fenced, saldo insuficiente, reserva/liquidação idempotente, lote atômico, devolução de reserva, uso desconhecido, ACL DML"
+    },
+    {
+      "path": "tests/roberto-canonical.pg17.sh",
+      "runner": "pg-shell",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917740",
+      "scope": "instala M09 + candidatos Adão fixado + 7 candidatos Roberto"
+    },
+    {
+      "path": "tests/canonical-bundle-provider.test.mjs",
+      "runner": "unit",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917808",
+      "scope": "contrato de provedor simulado"
+    },
+    {
+      "path": "tests/recurrence-single-subscription.test.mjs",
+      "runner": "unit",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917808",
+      "scope": "uma assinatura e atualização de recorrência"
+    },
+    {
+      "path": "tests/roberto-asaas-contract.test.mjs",
+      "runner": "unit",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917808"
+    },
+    {
+      "path": "tests/roberto-http-pg17.mjs",
+      "runner": "pg-node",
+      "result": "PASS M09",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917592",
+      "scope": "handlers HTTP, Auth/REST/provedor simulados, PG real; MFA, replay, topup, timeout, missing config, collision, estorno, conciliação"
+    },
+    {
+      "path": "scripts/fundacao/pg-integrated.sh",
+      "runner": "pg-shell",
+      "result": "PASS M09",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917592",
+      "scope": "regressão histórico/ACL/volume/recuperação/disputas; não prova todos os fluxos novos"
+    },
+    {
+      "path": "tests/upgrade-provider.test.mjs",
+      "runner": "unit",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917808"
+    }
+  ],
+  "removedRuntimeSymbols": [
+    "processAsaasEvent",
+    "reconcileLegacyBilling",
+    "routeAsaasPayment",
+    "trackAsaasRetry",
+    "handleAITopup",
+    "isPlatformCharge"
+  ],
+  "removedRuntimeFiles": [
+    "src/features/platform-subscription/asaas-event-processing.server.ts",
+    "src/features/platform-subscription/billing-legacy-reconcile.server.ts",
+    "src/features/platform-subscription/reconciliation-tracking.server.ts"
+  ],
+  "removedDatabaseObjects": [
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)",
+      "disposition": "REVOKE EXECUTE (public,anon,authenticated,service_role); definição histórica mantida",
+      "dependencies": "M09; consumidor substituído pela fila fenced",
+      "migration": "docs/reconstrucao/roberto/webhook-admission.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_observe_topup(uuid,text,text,integer,text,text)",
+      "disposition": "REVOKE EXECUTE (public,anon,authenticated,service_role); definição histórica mantida",
+      "dependencies": "M09; consumidor substituído pela fila fenced",
+      "migration": "docs/reconstrucao/roberto/webhook-admission.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "request_upgrade_cancellation(uuid,uuid)",
+      "disposition": "REVOKE EXECUTE (public,anon,authenticated,service_role); definição histórica mantida",
+      "dependencies": "M09; consumidor substituído pela fila fenced",
+      "migration": "docs/reconstrucao/roberto/webhook-admission.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "confirm_upgrade_cancellation(uuid,text)",
+      "disposition": "REVOKE EXECUTE (public,anon,authenticated,service_role); definição histórica mantida",
+      "dependencies": "M09; consumidor substituído pela fila fenced",
+      "migration": "docs/reconstrucao/roberto/webhook-admission.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "billing_enqueue_asaas(text,uuid,text,text,text)",
+      "disposition": "REVOKE EXECUTE (public,anon,authenticated,service_role); definição histórica mantida",
+      "dependencies": "M09; consumidor substituído pela fila fenced",
+      "migration": "docs/reconstrucao/roberto/webhook-admission.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_reserve(uuid,uuid,uuid,uuid,text,text,text)",
+      "disposition": "REVOKE ALL; definição histórica inerte",
+      "dependencies": "ai_wallets/ai_turns; finance_ai_*",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_finish(uuid,uuid,boolean,text,jsonb,text,text,jsonb)",
+      "disposition": "REVOKE ALL; definição histórica inerte",
+      "dependencies": "ai_wallets/ai_turns; finance_ai_*",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_reserve_metered(uuid,uuid,uuid,uuid,text,text,text)",
+      "disposition": "REVOKE ALL; definição histórica inerte",
+      "dependencies": "ai_wallets/ai_turns; finance_ai_*",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_reserve_metered_v2(uuid,uuid,uuid,uuid,text,text,text,integer,integer)",
+      "disposition": "REVOKE ALL; definição histórica inerte",
+      "dependencies": "ai_wallets/ai_turns; finance_ai_*",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_finish_metered(uuid,uuid,boolean,text,jsonb,text,text,jsonb)",
+      "disposition": "REVOKE ALL; definição histórica inerte",
+      "dependencies": "ai_wallets/ai_turns; finance_ai_*",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_bulk_quote(uuid,uuid,text,integer)",
+      "disposition": "REVOKE ALL; definição histórica inerte",
+      "dependencies": "ai_wallets/ai_turns; finance_ai_*",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_bulk_reserve(uuid,uuid,uuid,text,text,uuid[],integer,text)",
+      "disposition": "REVOKE ALL; definição histórica inerte",
+      "dependencies": "ai_wallets/ai_turns; finance_ai_*",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "function",
+      "signature": "ai_bulk_finish(uuid,uuid,boolean,text,text,text,jsonb)",
+      "disposition": "REVOKE ALL; definição histórica inerte",
+      "dependencies": "ai_wallets/ai_turns; finance_ai_*",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "billing_private",
+      "type": "trigger",
+      "signature": "roberto_z_confirm_quote_observation ON billing_private.observations",
+      "disposition": "DROP",
+      "dependencies": "observations",
+      "migration": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql"
+    },
+    {
+      "schema": "billing_private",
+      "type": "function",
+      "signature": "confirm_quote_observation()",
+      "disposition": "DROP",
+      "dependencies": "trigger anterior",
+      "migration": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql"
+    },
+    {
+      "schema": "commercial_private",
+      "type": "index",
+      "signature": "commercial_operation_contract_once",
+      "disposition": "DROP IF EXISTS",
+      "dependencies": "operations; Adão também remove",
+      "migration": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql"
+    },
+    {
+      "schema": "auth",
+      "type": "trigger",
+      "signature": "ai_trial_on_signup ON auth.users",
+      "disposition": "DROP IF EXISTS",
+      "dependencies": "franquia antiga",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "trigger",
+      "signature": "ai_trial_reserve_settle ON public.ai_turns",
+      "disposition": "DROP IF EXISTS",
+      "dependencies": "franquia antiga",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    },
+    {
+      "schema": "public",
+      "type": "table grants",
+      "signature": "ai_wallets, ai_turns",
+      "disposition": "REVOKE INSERT UPDATE DELETE TRUNCATE de todos; SELECT service_role; UPDATE(applied_at,applied_id) ai_turns apenas",
+      "dependencies": "escritores financeiros DEFINER",
+      "migration": "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+    }
+  ],
+  "configuration": {
+    "requiredNames": [
+      "ASAAS_MODE",
+      "ASAAS_SANDBOX_KEY",
+      "ASAAS_PRODUCTION_KEY",
+      "ASAAS_PLATFORM_ACCOUNT_ID",
+      "ASAAS_PLATFORM_WALLET_ID",
+      "ASAAS_WEBHOOK_TOKEN",
+      "BILLING_JOB_TOKEN",
+      "BILLING_DURABLE_DRAIN_ENABLED",
+      "BILLING_RECONCILE_ENABLED",
+      "BILLING_EXTERNAL_EFFECTS_ENABLED",
+      "BILLING_NEW_CONTRACTS_ENABLED",
+      "BILLING_MAINTENANCE_ENABLED",
+      "BILLING_CANONICAL_BUNDLE_ENABLED",
+      "KATALU_AI_ENABLED",
+      "KATALU_BULK_AI_ENABLED",
+      "OPENAI_API_KEY",
+      "KATALU_AI_TEXT_MODEL",
+      "KATALU_AI_IMAGE_MODEL",
+      "BULK_AI_JOB_TOKEN"
+    ],
+    "retiredNames": [],
+    "retirementPending": [
+      "BILLING_DURABLE_EVENTS_ENABLED",
+      "BILLING_COMMERCIAL_GATEWAY_ENABLED",
+      "BILLING_COMMERCIAL_GATEWAY_PRODUCTION_ENABLED",
+      "BILLING_DURABLE_CANCELLATION_ENABLED"
+    ],
+    "absenceBehavior": "Sem conta/carteira/chave/ambiente, autorização ou schema, negar operação financeira; sem fallback. Secrets e flags reais não alterados; habilitação pela Eva após aceite.",
+    "secretsValuesIncluded": false
+  },
+  "contracts": {
+    "serviceRole": [
+      "billing_admit_asaas(text,uuid,text,text,text)",
+      "billing_single_admission_ready()",
+      "billing_price_bundle(uuid,uuid,text,uuid,uuid)",
+      "billing_bundle_target(uuid,uuid,text,uuid,uuid,boolean)",
+      "billing_claim_bundle_pix(uuid,uuid,text,uuid,uuid)",
+      "billing_apply_fenced_payment(text,uuid,bigint,uuid,jsonb)",
+      "billing_claim_job(text,uuid,text)",
+      "billing_finish_job(text,uuid,bigint,uuid,text,text)",
+      "billing_recurrence_target(text,uuid,bigint,uuid)",
+      "billing_complete_recurrence(text,uuid,bigint,uuid,integer,date)",
+      "billing_merchant_snapshot(uuid,uuid,text,uuid)",
+      "control_refund_update_verified(uuid,uuid,bigint,text,text)",
+      "ai_prepare_topup(uuid,uuid,integer,text)",
+      "finance_ai_reserve_operation(uuid,uuid,uuid,uuid,text,text,text,integer,integer)",
+      "finance_ai_settle_operation(uuid,uuid,boolean,text,jsonb,text,text,jsonb)",
+      "finance_ai_bulk_quote(uuid,uuid,text,integer)",
+      "finance_ai_bulk_reserve(uuid,uuid,uuid,text,text,uuid[],integer,text)",
+      "finance_ai_bulk_settle(uuid,uuid,boolean,text,text,text,jsonb)"
+    ],
+    "authenticatedMfa": [
+      "billing_canonical_invoices(uuid,integer,integer)",
+      "billing_control_payment_identity(text)",
+      "billing_finance_overview_v3()"
+    ],
+    "private": "quote_terms, bind_bundle_payment, apply_billing_snapshot, project_commercial_observation, recurrence triggers, finalize_control_refund: sem EXECUTE de roles externas",
+    "dto": "INTEGRACAO.md"
+  },
+  "ci": {
+    "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993",
+    "sha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
+    "jobs": {
+      "node": 145685917808,
+      "pg17": 145685917592,
+      "canonical_pg17": 145685917740
+    },
+    "result": "all success",
+    "nodeTests": 392,
+    "volume": {
+      "synthetic": true,
+      "done": 128,
+      "backlog": 0,
+      "maxSeconds": 2.705408,
+      "jobsPerSecond": 46.394461661139204
+    },
+    "scope": "PG17 e transportes simulados, sem produção; não equivale à matriz integrada Eva"
+  },
+  "pending": [
+    {
+      "owner": "roberto",
+      "id": "base_cancellation",
+      "blocking": true,
+      "detail": "Cancelamento base: commercial_request_cancellation de Adão registra pedido, mas falta execução canônica da interrupção da recorrência no Asaas com preservação dos direitos até o fim do período e teste integrado. Rotina de cancelamento v3 de addon antigo não é substituto. Reduções/agendamento múltiplo ainda não aprovados; billing_recurrence_target rejeita mais de uma operação agendada."
+    },
+    {
+      "owner": "adao+felipe",
+      "id": "ai_consumption_access",
+      "blocking": true,
+      "detail": "rights.services hoje projeta addons, não a oferta kind=consumption ai_usage; consumidor commercial_operational_access de Felipe exige ai_usage. Publicar disponibilidade canônica de consumo sem item recorrente e sem gratuidade; testar acesso e cobrança no HTTP integrado. PR148 comentário 7438495466; PR147 comentário 7438496052. Não contornar autorização."
+    },
+    {
+      "owner": "eva+adao+roberto",
+      "id": "semantic_merge",
+      "blocking": true,
+      "detail": "Conflito real em billing-start-api.server.ts, billing-account-read.server.ts e billing-account-api.server.ts: preservar actions canônicas de Roberto e DTO único, remover imports e handlers antigos startContract/precificação personalizada/upgrades. Adão já remove arquivos antigos na própria branch; Roberto isolado ainda conserva consumidores para regressão M09. Não resolver por ours/theirs. Retirar BILLING_DURABLE_EVENTS_ENABLED e BILLING_COMMERCIAL_GATEWAY_ENABLED da runtime final, mantendo falha fechada e chaves de segurança."
+    },
+    {
+      "owner": "eva+roberto",
+      "id": "control_and_http",
+      "blocking": true,
+      "detail": "Provar HTTP do checkout e Control sobre todos os candidatos canônicos, inclusive endpoint de faturas, replays, disputas, estorno integral por operador, falha isolada, valores idênticos e concorrência; regressão HTTP M09 não é prova desses caminhos canônicos. billingCanonicalInvoices disponível no servidor; ligar à API Control consolidada."
+    },
+    {
+      "owner": "coordenacao",
+      "id": "trial_addons",
+      "blocking": true,
+      "detail": "Política comercial dos adicionais durante cortesia de 30 dias depende de decisão expressa. Não criar cobrança, gratuidade de IA ou direito implícito."
+    },
+    {
+      "owner": "eva",
+      "id": "cutover",
+      "blocking": true,
+      "detail": "Converter propostas em migrações novas e ordenadas, revisar ACL/consumidores, executar matriz integral com SHAs dos agentes, sem reset remoto nem cobrança real. Candidato ainda não autorizado para merge/main/produção."
+    }
+  ]
+}
