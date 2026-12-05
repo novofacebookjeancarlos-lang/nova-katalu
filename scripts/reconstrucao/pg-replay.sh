@@ -23,6 +23,16 @@ protected(){
  docker exec "$name" pg_dump -U postgres -d eva_fixture --schema-only --schema=auth --schema=storage | sed -E '/^\\(un)?restrict [[:alnum:]]+$/d'
  db -Atqc "select extname||'|'||extversion||'|'||nspname from pg_extension join pg_namespace on extnamespace=pg_namespace.oid order by 1"
 }
+capture_metadata(){
+ local label="$1" prefix=""
+ [[ "$label" == baseline ]] && prefix=baseline-
+ db -Atqc "select nspname from pg_namespace where nspname not in ('pg_catalog','information_schema','auth','storage','extensions','eva_isolated') and nspname not like 'pg_%' order by nspname COLLATE \"C\"" > "$proof/${prefix}schemas.txt"
+ local csv
+ csv="$(paste -sd, "$proof/${prefix}schemas.txt")"
+ [[ "$csv" =~ ^[a-z][a-z0-9_]*(,[a-z][a-z0-9_]*)*$ ]]
+ db -At -F '|' -c "SET eva.application_schemas='$csv'" -f - < scripts/reconstrucao/schema-fingerprint.sql > "$proof/${prefix}schema-fingerprint.tsv"
+ db -At -F '|' -c "SET eva.application_schemas='$csv'" -f - < scripts/reconstrucao/privileged-inventory.sql > "$proof/${prefix}privileged.tsv"
+}
 count=0
 while IFS= read -r file; do
  if [[ "$file" == 20261204200018_m09_eva_19.sql ]]; then
@@ -37,7 +47,7 @@ SQL
  echo "REPLAY $file"
  db --single-transaction --file=- < "supabase/migrations/$file"
  count=$((count+1))
- if [[ "$count" = 124 ]]; then protected > "$proof/protected-before.txt"; fi
+ if [[ "$count" = 124 ]]; then protected > "$proof/protected-before.txt"; capture_metadata baseline; fi
 done < "$proof/migration-order.txt"
 protected > "$proof/protected-after.txt"
 cmp "$proof/protected-before.txt" "$proof/protected-after.txt"
@@ -45,8 +55,7 @@ mapfile -t schemas < <(db -Atqc "select nspname from pg_namespace where nspname 
 args=()
 for schema in "${schemas[@]}"; do args+=("--schema=$schema"); done
 docker exec "$name" pg_dump -U postgres -d eva_fixture --schema-only "${args[@]}" > "$proof/schema.sql"
-db -At -F '|' < scripts/reconstrucao/schema-fingerprint.sql > "$proof/schema-fingerprint.tsv"
-db -At -F '|' < scripts/reconstrucao/privileged-inventory.sql > "$proof/privileged.tsv"
+capture_metadata final
 db -At -F '|' < scripts/reconstrucao/rpc-inventory.sql > "$proof/rpc.tsv"
 git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
@@ -56,8 +65,7 @@ if [[ "${1:-}" == --final ]]; then
  db < scripts/reconstrucao/schema-invariants.sql
  node scripts/reconstrucao/verify.mjs --final --test-plan > "$proof/test-plan.tsv"
  mkdir -m 700 "$proof/pg-test-work"
- while IFS=
-\t' read -r runner path; do
+ while IFS=$'\t' read -r runner path; do
   case "$runner" in
    pg-sql) db --file=- < "$path";;
    pg-shell) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true bash "$path" "$name" "$proof/pg-test-work";;

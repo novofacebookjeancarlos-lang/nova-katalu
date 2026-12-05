@@ -8,5 +8,5 @@ SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),
   has_function_privilege('service_role',p.oid,'EXECUTE'),
   encode(sha256(convert_to(pg_get_functiondef(p.oid),'UTF8')),'hex')
 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog','information_schema','auth','storage','extensions','eva_isolated') AND n.nspname NOT LIKE 'pg_%'
+WHERE p.prosecdef AND n.nspname=ANY(string_to_array(current_setting('eva.application_schemas'),','))
 ORDER BY n.nspname COLLATE "C",p.proname COLLATE "C",pg_get_function_identity_arguments(p.oid) COLLATE "C";

@@ -23,7 +23,12 @@ jobs:
         with:
           node-version: 24
       - name: Verify canonical baseline and declared migrations
-        run: node scripts/reconstrucao/verify.mjs
+        run: |
+          node scripts/reconstrucao/verify.mjs
+          bash -n scripts/reconstrucao/pg-replay.sh
+          bash -n scripts/reconstrucao/run-remaining-tests.sh
+          node --check scripts/reconstrucao/runtime-inventory.mjs
+          node --check scripts/reconstrucao/verify-official-schema.mjs
       - run: npm ci --ignore-scripts --no-fund
       - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
       - run: bash scripts/fundacao/offline-node.sh . npm run check

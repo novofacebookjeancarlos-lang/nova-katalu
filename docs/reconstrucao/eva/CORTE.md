@@ -8,3 +8,18 @@
 7. Se falhar, manter novas contratações bloqueadas; registrar motivo e retomar no checkpoint seguro. Não restaurar autoridade descartada nem replay de pagamentos desconhecidos. Sem rollback destrutivo em produção.
  
 **Bloqueio atual:** schema/transição definitivos e handoffs ainda não disponíveis; esta sequência não é comando para executar no oficial. Os comandos de CI isolado constam em scripts/reconstrucao; comandos do corte final só serão fixados com lista real de migrações e SHA aprovado.
+
+## Comandos verificáveis da estação administrativa privada
+A consulta de metadados de 05/12/2026 confirmou **107 versões remotas**, correspondentes aos 124 arquivos locais, sem divergência no ledger. Não equivale a comparar o schema efetivo. O artifact do CI integrado conterá fingerprints antes/depois, lista de schemas da aplicação, SHA/tree e SQL sem dados. Na estação privada, com o checkout exato, evidência baixada do CI, CA oficial e DSN do leitor dedicado (variáveis NOVA_KATALU_SCHEMA_READONLY_DSN e NOVA_KATALU_SCHEMA_CA_PEM, nunca em chat):
+
+`node scripts/reconstrucao/verify-official-schema.mjs preflight /caminho/privado/reconstruction-proof`
+
+Com aprovação explícita do SHA/tree nas variáveis NOVA_KATALU_HOMOLOGATED_SHA/TREE:
+
+`node scripts/reconstrucao/cutover-manifest.mjs > /caminho/privado/transition.json`
+
+O gerador lista somente versões incrementais aprovadas e seus blobs; não aplica nada. Validar a lista com o coordenador e aplicar apenas essas versões, registrando-as no ledger de modo coordenado. Não usar db push bruto sobre os aliases históricos. Se a aplicação ou registro de uma versão falhar, interromper e conferir estado antes de qualquer retry. Depois da transição:
+
+`node scripts/reconstrucao/verify-official-schema.mjs postflight /caminho/privado/reconstruction-proof`
+
+Somente a evidência exata, somada à autorização final e à verificação Asaas/Worker, permite publicação. A comparação usa apenas schemas da aplicação, não os schemas gerenciados do Supabase nem dados de lojas. Nenhum comando acima cancela, cobra, implanta ou altera o oficial.

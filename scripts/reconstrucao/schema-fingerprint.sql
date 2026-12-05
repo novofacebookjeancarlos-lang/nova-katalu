@@ -1,6 +1,6 @@
 SET search_path = pg_catalog;
 -- Metadata only, deterministic fingerprints, no row data.
-WITH ns AS (SELECT oid,nspname FROM pg_namespace WHERE nspname NOT IN ('pg_catalog','information_schema','auth','storage','extensions','eva_isolated') AND nspname NOT LIKE 'pg_%'),
+WITH ns AS (SELECT oid,nspname FROM pg_namespace WHERE nspname=ANY(string_to_array(current_setting('eva.application_schemas'),','))),
 objects AS (
  SELECT 'schema' kind,n.nspname AS schema,n.nspname AS name,
  jsonb_build_array(has_schema_privilege('anon',n.oid,'USAGE'),has_schema_privilege('authenticated',n.oid,'USAGE'),has_schema_privilege('service_role',n.oid,'USAGE'))::text body FROM ns n
