@@ -6,61 +6,6 @@
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 
-DO $test$
-DECLARE
- shop uuid; quote uuid; grant_id uuid;
- right_json jsonb; result boolean; n integer;
- product jsonb:=jsonb_build_array(jsonb_build_object(
-   'name','Camiseta de teste','description','Importação real pelo escritor canônico',
-   'category','CSV', 'price_cents', 1990, 'photos','[]'::jsonb,
-   'variants',jsonb_build_array(jsonb_build_object('label','Única','stock',1,'price_cents',1590)),
-   'visible',true));
- bad jsonb;
-BEGIN
- SELECT id INTO shop FROM public.stores WHERE slug='nova-rebuild';
- SELECT id INTO quote FROM commercial_private.quotes WHERE store_id=shop ORDER BY created_at LIMIT 1;
- IF shop IS NULL OR quote IS NULL THEN RAISE EXCEPTION 'FELIPE_FIXTURE_MISSING';END IF;
- IF (public.commercial_operational_access(shop,'catalog.import')->>'allowed')::boolean
- THEN RAISE EXCEPTION 'FELIPE_UNPAID_ACCESS_ALLOWED'; END IF;
- grant_id:=public.commercial_control_grant(
-   '10000000-0000-4000-8000-000000000003',shop,quote,'courtesy',
-   (now() AT TIME ZONE 'America/Sao_Paulo')::date,
-   (now() AT TIME ZONE 'America/Sao_Paulo')::date+2,
-   'isolated explicit audit grant for operational PG17 regression');
- right_json:=public.commercial_operational_access(shop,'catalog.import');
- IF (right_json->>'allowed')::boolean IS DISTINCT FROM true
-   OR right_json->'limits'->>'maxProducts'<>'200'
-   OR right_json->'limits'->>'maxPhotosPerProduct'<>'10'
-   OR right_json->'limits' ? 'maxCategories'
-   OR right_json->'limits' ? 'maxVariantsPerProduct'
- THEN RAISE EXCEPTION 'FELIPE_CANONICAL_CAPS_MISMATCH: %',right_json;END IF;
- IF (public.commercial_operational_access(shop,'storefront.checkout')->>'allowed')::boolean
- THEN RAISE EXCEPTION 'FELIPE_CATALOG_ESCALATED_TO_CHECKOUT';END IF;
- BEGIN
-   PERFORM public.commercial_operational_access(
-    '20000000-0000-4000-8000-000000000002','catalog.import');
-   RAISE EXCEPTION 'FELIPE_CROSS_TENANT_GRANTED';
- EXCEPTION WHEN insufficient_privilege THEN NULL;
- END;
- IF has_function_privilege('authenticated',
-   'public.import_catalog_backup_with_category_images(uuid,text,text[],jsonb,jsonb)','EXECUTE')
-   OR has_function_privilege('authenticated',
-   'public.import_catalog_backup(uuid,text,text[],jsonb)','EXECUTE')
- THEN RAISE EXCEPTION 'FELIPE_LEGACY_IMPORT_STILL_CALLABLE';END IF;
-
- result:=public.commercial_import_catalog_atomic(shop,repeat('1',64),
-  ARRAY['CSV'],'[]'::jsonb,'[]'::jsonb);
- -- An empty batch MUST be rejected by technical validation.
- RAISE EXCEPTION 'FELIPE_EMPTY_IMPORT_ACCEPTED';
- EXCEPTION WHEN SQLSTATE '22023' THEN
-   -- This handler covers only the empty-import branch; the grant and
-   -- authorization checks above are independently checked below.
-   NULL;
-END $test$;
-
--- The canonical test grant was created before the intentional error above.
--- In PL/pgSQL, an EXCEPTION rolls back *all* writes made in the block.
--- Recreate it outside any exception-catching subtransaction.
 DO $setup$
 DECLARE shop uuid; quote uuid; right_json jsonb; result boolean;
  product jsonb:=jsonb_build_array(jsonb_build_object(
