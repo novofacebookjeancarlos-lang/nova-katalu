@@ -165,7 +165,16 @@ BEGIN
  IF NOT commercial_private.owner_verified(shop,actor)
  THEN RAISE EXCEPTION 'COMMERCIAL_ACCESS_SCOPE' USING errcode='42501';END IF;
  result:=commercial_private.rights(shop);
- RETURN result;
+ RETURN result||jsonb_build_object(
+  'projectedItems',commercial_private.projected_items(shop),
+  'pendingOperations',(
+   SELECT coalesce(jsonb_agg(jsonb_build_object(
+     'operationId',op.id,'quoteId',op.quote_id,'kind',op.operation_kind,
+     'state',op.state,'scheduledFor',op.scheduled_for,
+     'validUntil',op.valid_until,'quotedRevision',op.quoted_revision)
+    ORDER BY op.created_at),'[]'::jsonb)
+   FROM commercial_private.operations op
+   WHERE op.store_id=shop AND op.state IN ('reserved','pending','reconciling')));
 END $$;
 REVOKE ALL ON FUNCTION public.commercial_access_snapshot(uuid,uuid)
  FROM PUBLIC,anon,authenticated;
