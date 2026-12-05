@@ -3878,5 +3878,25 @@
     "reviewer": "Coordenação técnica",
     "reason": "Gravação intencional do JSON de configuração do artefato de deploy em caminho literal .output/server/wrangler.json, não execução de shell nem caminho controlado por requisição.",
     "evidence": "Workflow release-production.yml executa o script sem argumentos após npm run build no runner efêmero, com WORKER_NAME validado como nova-katalu; fonte lida do artefato local gerado pelo build, mudanças limitadas a triggers.crons e observability; sem credenciais Cloudflare nesse passo, sem entrada HTTP, sem avaliação de código; fingerprint do artefato registrado depois. Teste production-homologation-regressions.test.mjs verifica preservação da configuração, cron e logs. Revisão restrita a este blob e ocorrência; workflow 47562206906, job 145806855943."
+  },
+  {
+    "path": "docs/reconstrucao/eva/unify-product-metadata-writer.pg17.sql",
+    "blob": "aa23c371a5ccbc56f3b380e54bac7fd67e3cc5aa",
+    "line": 11,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Coordenação técnica",
+    "reason": "Single authenticated product writer validates auth.uid, current owner, active commercial rights, tenant category/product, price bounds and common lock; no direct DML grants. Import uses same writer; obsolete wrappers removed.",
+    "evidence": "Identical product function body passed isolated PG17 actual authenticated role create/edit, stock, quota, cross-tenant and unpaid denials in workflow 47578458133, job 145857164654. Integrated test is mandatory against materialized migration; import regression and no direct table grants retained."
+  },
+  {
+    "path": "supabase/migrations/20261205130027_reconstruction_eva_unify_product_metadata_writer.sql",
+    "blob": "aa23c371a5ccbc56f3b380e54bac7fd67e3cc5aa",
+    "line": 11,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Coordenação técnica",
+    "reason": "Single authenticated product writer validates auth.uid, current owner, active commercial rights, tenant category/product, price bounds and common lock; no direct DML grants. Import uses same writer; obsolete wrappers removed.",
+    "evidence": "Identical product function body passed isolated PG17 actual authenticated role create/edit, stock, quota, cross-tenant and unpaid denials in workflow 47578458133, job 145857164654. Integrated test is mandatory against materialized migration; import regression and no direct table grants retained."
   }
 ]

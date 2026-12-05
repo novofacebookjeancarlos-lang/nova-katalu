@@ -8,6 +8,7 @@ test('retired onboarding files and historical video table runtime references are
  for(const path of scan('src').filter(p=>/\.[cm]?[jt]sx?$/.test(p))){
   const source=readFileSync(path,'utf8');
   assert.doesNotMatch(source,/\b(personalized_video_usage|personalized_video_cycles|personalized_videos)\b/,path);
+  assert.doesNotMatch(source,/\b(save_catalog_product_offer|save_catalog_product_details)\b/,path);
   assert.doesNotMatch(source,/from ["'][^"']*onboarding-(steps|finish)["']/,path);
  }
 });
