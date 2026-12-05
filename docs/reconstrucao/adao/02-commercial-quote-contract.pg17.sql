@@ -63,12 +63,21 @@ BEGIN
  THEN RAISE EXCEPTION 'COMMERCIAL_IDENTITY_REQUIRED' USING errcode='42501'; END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_actor::text,92061205));
  SELECT s.id INTO shop FROM public.stores s WHERE s.owner_id=p_actor ORDER BY s.id LIMIT 1 FOR UPDATE;
- IF FOUND THEN RETURN shop; END IF;
+ IF FOUND THEN
+  INSERT INTO public.personalized_usage_counters(store_id,product_count,initialized_at)
+   SELECT shop,(SELECT count(*)::integer FROM public.products WHERE store_id=shop),now()
+   WHERE NOT EXISTS(SELECT 1 FROM public.personalized_usage_counters WHERE store_id=shop);
+  INSERT INTO personalized_private.enforced_stores(store_id) VALUES(shop) ON CONFLICT DO NOTHING;
+  RETURN shop;
+ END IF;
  slug_value:=coalesce(NULLIF(trim(p_slug),''),'loja-'||left(replace(p_actor::text,'-',''),18));
  IF slug_value !~ '^[a-z0-9]([a-z0-9-]{1,62}[a-z0-9])$'
  THEN RAISE EXCEPTION 'COMMERCIAL_SLUG_INVALID'; END IF;
  INSERT INTO public.stores(owner_id,slug,draft,onboarding_step,sales_mode)
  VALUES(p_actor,slug_value,'{}'::jsonb,1,'catalog') RETURNING id INTO shop;
+ INSERT INTO public.personalized_usage_counters(store_id,product_count,initialized_at)
+ VALUES(shop,0,now());
+ INSERT INTO personalized_private.enforced_stores(store_id) VALUES(shop);
  RETURN shop;
 END $$;
 REVOKE ALL ON FUNCTION public.commercial_ensure_minimal_store(uuid,text)
