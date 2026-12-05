@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { adminDb } from "../../lib/asaas.server";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 import { blingEnabled } from "./bling-provider";
 import { blingCreateSale, blingPostSaleStock, blingProductSnapshot, blingSalePayload, BlingSyncResponseError, blingStock } from "./bling-sync-provider";
 
