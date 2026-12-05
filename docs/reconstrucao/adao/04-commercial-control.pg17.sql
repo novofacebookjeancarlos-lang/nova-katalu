@@ -149,6 +149,11 @@ BEGIN
   OR p_kind NOT IN ('trial','courtesy','lifetime')
   OR p_starts_on IS NULL OR p_starts_on>today+365
   OR (p_kind<>'lifetime' AND (p_ends_exclusive IS NULL OR p_ends_exclusive<=p_starts_on))
+  OR (p_kind='trial' AND (
+   p_ends_exclusive IS DISTINCT FROM p_starts_on+30
+   OR EXISTS(SELECT 1 FROM commercial_private.grants g
+     WHERE g.store_id=p_store AND g.kind='trial')
+   OR EXISTS(SELECT 1 FROM public.billing_charges c WHERE c.store_id=p_store)))
   OR coalesce(length(trim(p_reason)),0) NOT BETWEEN 8 AND 240
  THEN RAISE EXCEPTION 'COMMERCIAL_GRANT_DENIED' USING errcode='42501';END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_store::text,92061210));
