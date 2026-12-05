@@ -42,3 +42,18 @@ test('Control no longer treats legacy billing metrics and paid_until as verified
  assert.ok(!existsSync(new URL('../tests/ui-reconstruction-control.cjs',import.meta.url)));
  assert.match(read('tests/ui-control.cjs'),/MFA inválido não consulta dados/);
 });
+
+test('UI-ACTION-01: product editor uses painted canonical actions and semantic publication state',()=>{
+ const editor=read('src/components/merchant/product-form.tsx');
+ const variants=read('src/components/variant-editor.tsx');
+ const buttons=read('src/ui/vitrina/primitives.css');
+ assert.match(editor,/<ActionButton type="submit" variant="primary"/);
+ assert.match(editor,/<ActionButton type="button" variant="danger"/);
+ assert.match(editor,/vt-publication-state/);
+ assert.ok(!editor.includes('<RippleButton'));
+ assert.ok(!variants.includes('<RippleButton'));
+ assert.match(buttons,/min-height:44px/);
+ assert.match(buttons,/\.vt-button\[data-variant="primary"\]\{background:var\(--vt-blue\)/);
+ assert.match(read('AGENTS.md'),/UI-ACTION-01/);
+ assert.match(read('tests/ui-panel-layout.cjs'),/b\.contrast>=4\.5/);
+});
