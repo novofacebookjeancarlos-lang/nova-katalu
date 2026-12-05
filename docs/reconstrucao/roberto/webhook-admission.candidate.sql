@@ -42,3 +42,23 @@ begin
 end $$;
 revoke all on function public.billing_admit_asaas(text,uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.billing_admit_asaas(text,uuid,text,text,text) to service_role;
+
+-- Retire direct RPCs even before account binding. Keep private functions invoked
+-- only by the fenced transaction. Revoke admission primitive from external adapters.
+revoke execute on function public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz) from public,anon,authenticated,service_role;
+revoke execute on function public.ai_observe_topup(uuid,text,text,integer,text,text) from public,anon,authenticated,service_role;
+revoke execute on function public.request_upgrade_cancellation(uuid,uuid) from public,anon,authenticated,service_role;
+revoke execute on function public.confirm_upgrade_cancellation(uuid,text) from public,anon,authenticated,service_role;
+revoke execute on function public.billing_enqueue_asaas(text,uuid,text,text,text) from public,anon,authenticated,service_role;
+create function public.billing_single_admission_ready()
+returns boolean language sql stable security definer set search_path='' as $$
+ select to_regclass('billing_private.webhook_classifications') is not null
+  and has_function_privilege('service_role','public.billing_admit_asaas(text,uuid,text,text,text)','EXECUTE')
+  and not has_function_privilege('service_role','public.billing_enqueue_asaas(text,uuid,text,text,text)','EXECUTE')
+  and not has_function_privilege('service_role','public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)','EXECUTE')
+  and not has_function_privilege('service_role','public.ai_observe_topup(uuid,text,text,integer,text,text)','EXECUTE')
+  and not has_function_privilege('service_role','public.request_upgrade_cancellation(uuid,uuid)','EXECUTE')
+  and not has_function_privilege('service_role','public.confirm_upgrade_cancellation(uuid,text)','EXECUTE')
+$$;
+revoke all on function public.billing_single_admission_ready() from public,anon,authenticated;
+grant execute on function public.billing_single_admission_ready() to service_role;

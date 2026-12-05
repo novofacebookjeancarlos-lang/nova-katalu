@@ -11,6 +11,7 @@ const planOffer=randomUUID(),topupOffer=randomUUID(),planOp=randomUUID(),topupOp
 const slug="roberto-http-fixture";
 assert.equal(sql("select environment from public.platform_billing_environment where singleton;"),"sandbox");
 assert.equal(sql("select public.billing_commercial_release_marker();"),"roberto-adao-atomic-v3");
+assert.equal(sql("select public.billing_single_admission_ready();"),"t");
 assert.equal(sql("select count(*) from billing_private.jobs where kind='payment' and state in ('queued','processing');"),"0");
 sql("insert into auth.users(id,email,email_confirmed_at) values("+q(actor)+",'roberto-http@example.invalid',now());"+
  "insert into auth.sessions(id,user_id,aal,not_after) values("+q(session)+","+q(actor)+",'aal1',now()+interval '1 hour');"+

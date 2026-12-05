@@ -38,8 +38,8 @@ DO $$
 DECLARE sig text; role_name text; fid regprocedure;
 BEGIN
  FOR sig IN SELECT unnest(ARRAY[
- 'public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)',
- 'public.ai_observe_topup(uuid,text,text,integer,text,text)',
+ 'public.billing_admit_asaas(text,uuid,text,text,text)',
+ 'public.billing_single_admission_ready()',
  'public.billing_apply_fenced_payment(text,uuid,bigint,uuid,jsonb)',
  'public.billing_quote_target(uuid,uuid,text,uuid,uuid,boolean)'])
  LOOP
@@ -64,6 +64,9 @@ BEGIN
   THEN RAISE EXCEPTION 'reviewed billing Control boundary mismatch: %',sig; END IF;
  END LOOP;
  FOR sig IN SELECT unnest(ARRAY[
+ 'public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)',
+ 'public.ai_observe_topup(uuid,text,text,integer,text,text)',
+ 'public.billing_enqueue_asaas(text,uuid,text,text,text)',
  'billing_private.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)',
  'billing_private.ai_observe_topup(uuid,text,text,integer,text,text)',
  'billing_private.require_replay_admin()'])
@@ -81,8 +84,6 @@ DO $$
 DECLARE sig text; fid regprocedure; role_name text;
 BEGIN
  FOR sig IN SELECT unnest(ARRAY[
- 'public.request_upgrade_cancellation(uuid,uuid)',
- 'public.confirm_upgrade_cancellation(uuid,text)',
  'public.billing_request_cancellation_v3(uuid,uuid,text,uuid)',
  'public.billing_claim_cancellation_v3(uuid,text,uuid)',
  'public.billing_cancellation_ready_v3(uuid,text,uuid,uuid,jsonb)',
@@ -97,7 +98,7 @@ BEGIN
   fid:=to_regprocedure(sig);
   IF fid IS NULL OR NOT has_function_privilege('authenticated',fid,'EXECUTE') OR has_function_privilege('anon',fid,'EXECUTE') OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=fid AND p.prosecdef AND 'search_path=""'=ANY(p.proconfig)) THEN RAISE EXCEPTION 'merchant boundary mismatch: %',sig; END IF;
  END LOOP;
- FOR sig IN SELECT unnest(ARRAY['billing_private.request_upgrade_cancellation(uuid,uuid)','billing_private.confirm_upgrade_cancellation(uuid,text)']) LOOP
+ FOR sig IN SELECT unnest(ARRAY['public.request_upgrade_cancellation(uuid,uuid)','public.confirm_upgrade_cancellation(uuid,text)','billing_private.request_upgrade_cancellation(uuid,uuid)','billing_private.confirm_upgrade_cancellation(uuid,text)']) LOOP
   fid:=to_regprocedure(sig); IF fid IS NULL THEN RAISE EXCEPTION 'private cancellation absent: %',sig; END IF;
   FOREACH role_name IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
    IF has_function_privilege(role_name,fid,'EXECUTE') THEN RAISE EXCEPTION 'private cancellation exposed: % %',sig,role_name; END IF;

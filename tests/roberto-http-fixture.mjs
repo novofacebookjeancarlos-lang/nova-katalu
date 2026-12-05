@@ -14,7 +14,7 @@ export const literal=x=>x===null?"NULL":typeof x==="boolean"?(x?"true":"false"):
 const json=(x,status=200)=>Response.json(x,{status});
 const tableNames=new Set(["platform_billing_environment","stores","subscriptions","ai_topups","billing_charges"]);
 const writeFields=new Set(["customer_ref","customer_creating_since","provider_id","creating_since","attempted_at"]);
-const rpcNames=new Set(["billing_inbox_release_marker","billing_durable_release_marker","billing_commercial_release_marker","billing_account_matches","billing_enqueue_asaas","billing_admit_asaas","billing_request_observation","billing_claim_job","billing_apply_fenced_payment","billing_finish_job","billing_pause_provider","commercial_accept_quote","commercial_read_operation","billing_quote_target","control_account_allowed","control_verified_admin_session","billing_control_request_observation","record_control_outcome"]);
+const rpcNames=new Set(["billing_inbox_release_marker","billing_single_admission_ready","billing_durable_release_marker","billing_commercial_release_marker","billing_account_matches","billing_enqueue_asaas","billing_admit_asaas","billing_request_observation","billing_claim_job","billing_apply_fenced_payment","billing_finish_job","billing_pause_provider","commercial_accept_quote","commercial_read_operation","billing_quote_target","control_account_allowed","control_verified_admin_session","billing_control_request_observation","record_control_outcome"]);
 const tokens=new Map();
 export function tokenFor(sub,session_id,aal){
  const claims={sub,session_id,aal,exp:Math.floor(Date.now()/1000)+1800};

@@ -4,7 +4,7 @@ Asaas SaaS only. Mercado Pago lojistas fora do escopo. Não recuperar histórico
 
 ## Implementação parcial
 - Um caminho HTTP de admissão de webhook; classificação durável de eventos não financeiros e colisões.
-- Fila existente com fencing e escritor transacional original; sem fallback para liquidação direta.
+- Fila existente com fencing e escritor transacional original; sem fallback para liquidação direta. A proposta SQL revoga os RPCs públicos legados (liquidação, recarga, cancelamento, primitiva de admissão) inclusive antes da vinculação de conta. O schema é verificado em tempo de execução. Os writers privados continuam exclusivos da transação com lease.
 - Novas assinaturas individuais de adicional bloqueadas no provedor. A contratação consolidada ainda não existe; não liberar este candidato.
 - Política de proporcionalidade em dias de calendário São Paulo, intervalo semiaberto, arredondamento half-up, mínimo 500 centavos. Política provisória de cortesia: adicionais começam na renovação; não registrar pagamento fictício. Precisa de confirmação comercial.
 - Adaptador de atualização Asaas reutilizado no upgrade de plano: PUT somente na assinatura, updatePendingPayments=false, reconsulta e detecção de divergência. Fatura futura divergente e vencimento em aberto interrompem atualização, sem mutação de fatura paga. Não constitui resolução automática da divergência.
