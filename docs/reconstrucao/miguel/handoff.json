@@ -403,65 +403,58 @@
     {
       "path": "tests/reconstruction-design.test.mjs",
       "runner": "unit",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
       "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
       "scope": "tokens, dependências CSS, contratos visuais canônicos"
     },
     {
       "path": "tests/control-design-token.test.mjs",
       "runner": "unit",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
       "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
       "scope": "tokens acessíveis e cores Control"
     },
     {
       "path": "tests/control-commercial-contract.test.mjs",
       "runner": "unit",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
       "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
       "scope": "parse DTO privado Control vs público; oferta sem preço falha fechado"
     },
     {
       "path": "tests/sales-spotlight-zero.test.mjs",
       "runner": "unit",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
       "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
       "scope": "estado real zero vendas; não renderizar redundância"
     },
     {
       "path": "tests/ui-reconstruction.cjs",
       "runner": "visual",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
       "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
       "scope": "landing/autenticação/cotação/aceite pendente; WCAG 2.1 AA, overflow, screenshots em 4 viewports"
     },
     {
       "path": "tests/ui-panel-layout.cjs",
       "runner": "visual",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
       "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
       "scope": "navegação e páginas do painel nas 4 viewports; evidência visual sem overflow"
     },
     {
       "path": "tests/ui-control.cjs",
       "runner": "visual",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
       "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
       "scope": "Control e catálogo comercial, MFA inválido, acesso negado, axe e 4 viewports"
     },
     {
       "path": "tests/ui-trial-lifecycle.cjs",
       "runner": "visual",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520791648",
       "scope": "fluxo/trial legado revisto, browser de teste com transporte simulado"
-    },
-    {
-      "path": "tests/ui-panel-layout.cjs",
-      "runner": "node",
-      "result": "success no SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
-      "scope": "execução como navegador Playwright via workflow, sem ambiente oficial"
     }
   ],
   "removedRuntimeSymbols": [
