@@ -1,6 +1,6 @@
 /** Strict temporary-key policy; never accepts a final R2 media object. */
 export const mediaUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const parts=/^vitrina-import\/([0-9a-f]{8}(?:-[0-9a-f]{4}){4})\/([0-9a-f]{8}(?:-[0-9a-f]{4}){4})\/([0-9a-f]{8}(?:-[0-9a-f]{4}){4})\.(jpg|png|webp|avif)$/i;
+const parts=/^vitrina-import\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.(jpg|png|webp|avif)$/i;
 export function importTempKey(shop:string,operation:string,id:string,extension:string):string{
  if(!mediaUuid.test(shop)||!mediaUuid.test(operation)||!mediaUuid.test(id)||
   !["jpg","png","webp","avif"].includes(extension))throw Error("MEDIA_TEMP_KEY_INVALID");
