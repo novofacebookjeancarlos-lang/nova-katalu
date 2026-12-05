@@ -3868,5 +3868,15 @@
     "reviewer": "EVA",
     "reason": "Escrita exclusiva do relatório JSON de resultados sintéticos em diretório de prova do CI; não executa arquivo.",
     "evidence": "verify-results.mjs:27 fs.writeFileSync com nome fixo scenario-results.json e JSON.stringify; o argumento do diretório é fornecido pelo workflow, não por requisição de usuário; SHA/tree e todos os resultados são verificados antes da escrita. Nenhum shell ou execução do conteúdo."
+  },
+  {
+    "path": "scripts/fundacao/configure-production-worker.mjs",
+    "blob": "20059e91fa08b189e9f7892b5248f38cab2c6dbc",
+    "line": 14,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Coordenação técnica",
+    "reason": "Gravação intencional do JSON de configuração do artefato de deploy em caminho literal .output/server/wrangler.json, não execução de shell nem caminho controlado por requisição.",
+    "evidence": "Workflow release-production.yml executa o script sem argumentos após npm run build no runner efêmero, com WORKER_NAME validado como nova-katalu; fonte lida do artefato local gerado pelo build, mudanças limitadas a triggers.crons e observability; sem credenciais Cloudflare nesse passo, sem entrada HTTP, sem avaliação de código; fingerprint do artefato registrado depois. Teste production-homologation-regressions.test.mjs verifica preservação da configuração, cron e logs. Revisão restrita a este blob e ocorrência; workflow 47562206906, job 145806855943."
   }
 ]
