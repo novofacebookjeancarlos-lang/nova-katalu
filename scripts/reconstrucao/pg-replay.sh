@@ -35,7 +35,8 @@ capture_metadata(){
  db -At -F '|' -c "SET eva.application_schemas='$csv'" -f - < scripts/reconstrucao/privileged-inventory.sql > "$proof/${prefix}privileged.tsv"
 }
 count=0
-while IFS= read -r file; do
+materialized="$(node -p 'require("./docs/reconstrucao/eva/integration.json").transition.length')"
+while IFS= read -r -u 3 file; do
  if [[ "$file" == 20261204200018_m09_eva_19.sql ]]; then
   db <<'SQL'
 ALTER TABLE auth.sessions ADD COLUMN IF NOT EXISTS aal text;
@@ -49,11 +50,11 @@ SQL
  db --single-transaction --file=- < "supabase/migrations/$file"
  count=$((count+1))
  if [[ "$count" = 124 ]]; then protected > "$proof/protected-before.txt"; capture_metadata baseline; fi
-done < "$proof/migration-order.txt"
+done 3< "$proof/migration-order.txt"
 if [[ "${1:-}" == --joint-preview ]]; then
  source scripts/reconstrucao/pg-joint-preview.sh
  joint_install
-elif [[ "${1:-}" != --final ]]; then
+elif [[ "${1:-}" != --final && "$materialized" = 0 ]]; then
  node scripts/reconstrucao/verify.mjs --preview-order > "$proof/preview-order.txt"
  while IFS= read -r proposal; do
   [[ -n "$proposal" ]] || continue
@@ -62,7 +63,7 @@ elif [[ "${1:-}" != --final ]]; then
  done < "$proof/preview-order.txt"
 fi
 protected > "$proof/protected-after.txt"
-if [[ "${1:-}" == --joint-preview || "${1:-}" == --final ]]; then
+if [[ "${1:-}" == --joint-preview || "${1:-}" == --final || "$materialized" != 0 ]]; then
  node scripts/reconstrucao/verify-protected-transition.mjs "$proof/protected-before.txt" "$proof/protected-after.txt" "$proof/protected-expected.txt"
  db --file=- < tests/reconstrucao-protected-signup.pg17.sql
 else
@@ -78,8 +79,9 @@ git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
-if [[ "${1:-}" == --joint-preview ]]; then
- joint_tests
+if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" != 0 ) ]]; then
+ db < scripts/reconstrucao/schema-invariants.sql
+ bash scripts/reconstrucao/run-canonical-domain-tests.sh "$name" "$proof"
 elif [[ "${1:-}" != --final ]]; then
  node scripts/reconstrucao/verify.mjs --preview-tests > "$proof/preview-tests.txt"
  while IFS= read -r test; do
@@ -91,7 +93,17 @@ else
  db < scripts/reconstrucao/schema-invariants.sql
  node scripts/reconstrucao/verify.mjs --final --test-plan > "$proof/test-plan.tsv"
  mkdir -m 700 "$proof/pg-test-work"
- while IFS=$'\t' read -r runner path; do
+ while IFS=
+  case "$runner" in
+   pg-sql) db --file=- < "$path";;
+   pg-shell) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true bash "$path" "$name" "$proof/pg-test-work";;
+   pg-node) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node "$path" "$name";;
+   *) continue;;
+  esac
+  printf '%s\t%s\tPASS\n' "$runner" "$path" >> "$proof/pg-tests.tsv"
+ done 3< "$proof/test-plan.tsv"
+fi
+\t' read -r -u 3 runner path; do
   case "$runner" in
    pg-sql) db --file=- < "$path";;
    pg-shell) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true bash "$path" "$name" "$proof/pg-test-work";;

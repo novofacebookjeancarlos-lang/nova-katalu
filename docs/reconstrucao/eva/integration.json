@@ -106,7 +106,208 @@
     "felipe": null,
     "miguel": null
   },
-  "transition": [],
+  "transition": [
+    {
+      "file": "20261205130001_reconstruction_roberto_webhook_admission.sql",
+      "owner": "roberto",
+      "blob": "653d6bbc862088069d85791eaa9e9fb0a040c792",
+      "requires": [
+        "20261204200019_release_gate_asaas_production.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
+      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+    },
+    {
+      "file": "20261205130002_reconstruction_adao_commercial_canonical_schema.sql",
+      "owner": "adao",
+      "blob": "f14416f7137a36f3174aa167c28f189d7b01da79",
+      "requires": [
+        "20261205130001_reconstruction_roberto_webhook_admission.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+      "owner": "adao",
+      "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+      "requires": [
+        "20261205130002_reconstruction_adao_commercial_canonical_schema.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130004_reconstruction_adao_commercial_authority.sql",
+      "owner": "adao",
+      "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+      "requires": [
+        "20261205130003_reconstruction_adao_commercial_quote_contract.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130005_reconstruction_adao_commercial_control.sql",
+      "owner": "adao",
+      "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+      "requires": [
+        "20261205130004_reconstruction_adao_commercial_authority.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130006_reconstruction_adao_retire_legacy_commercial.sql",
+      "owner": "adao",
+      "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
+      "requires": [
+        "20261205130005_reconstruction_adao_commercial_control.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
+      "sourceSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
+    },
+    {
+      "file": "20261205130007_reconstruction_roberto_bundle_financial_terms.sql",
+      "owner": "roberto",
+      "blob": "150f6174feac5af715271f7f18a9c7308ed7b034",
+      "requires": [
+        "20261205130006_reconstruction_adao_retire_legacy_commercial.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
+      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+    },
+    {
+      "file": "20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
+      "owner": "roberto",
+      "blob": "dec3012a7d995053d483b8193704d559471b1685",
+      "requires": [
+        "20261205130007_reconstruction_roberto_bundle_financial_terms.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
+      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+    },
+    {
+      "file": "20261205130009_reconstruction_roberto_bundle_fenced_writer.sql",
+      "owner": "roberto",
+      "blob": "38c874412b87a56aaf27fbd0f94707c6ff5f2293",
+      "requires": [
+        "20261205130008_reconstruction_roberto_bundle_provider_intent.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+    },
+    {
+      "file": "20261205130010_reconstruction_roberto_bundle_recurrence.sql",
+      "owner": "roberto",
+      "blob": "d94298580208fb6d4b37213fb0c72f2d821a1302",
+      "requires": [
+        "20261205130009_reconstruction_roberto_bundle_fenced_writer.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
+      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+    },
+    {
+      "file": "20261205130011_reconstruction_roberto_bundle_control.sql",
+      "owner": "roberto",
+      "blob": "5948d51d8b6d8d6531b11f4ea4619f221a6d45ca",
+      "requires": [
+        "20261205130010_reconstruction_roberto_bundle_recurrence.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
+      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+    },
+    {
+      "file": "20261205130012_reconstruction_roberto_ai_finance.sql",
+      "owner": "roberto",
+      "blob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0",
+      "requires": [
+        "20261205130011_reconstruction_roberto_bundle_control.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
+      "sourceSha": "36423e24b6307e8672d129ae04a5439489fd2746"
+    },
+    {
+      "file": "20261205130013_reconstruction_felipe_operational_access_adao_adapter.sql",
+      "owner": "felipe",
+      "blob": "a02778b8babe2e5e35647782a33a8bc6064ecf94",
+      "requires": [
+        "20261205130012_reconstruction_roberto_ai_finance.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
+      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+    },
+    {
+      "file": "20261205130014_reconstruction_felipe_operational_import.sql",
+      "owner": "felipe",
+      "blob": "b59c6b6f49c5455e295f78f49f4181ee94883f82",
+      "requires": [
+        "20261205130013_reconstruction_felipe_operational_access_adao_adapter.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-import.proposed.sql",
+      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+    },
+    {
+      "file": "20261205130015_reconstruction_felipe_operational_stock_mutex.sql",
+      "owner": "felipe",
+      "blob": "552dabb327926bdd16daa9dbec57d765dab1592f",
+      "requires": [
+        "20261205130014_reconstruction_felipe_operational_import.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql",
+      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+    },
+    {
+      "file": "20261205130016_reconstruction_felipe_operational_media_temporary.sql",
+      "owner": "felipe",
+      "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
+      "requires": [
+        "20261205130015_reconstruction_felipe_operational_stock_mutex.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-media-temporary.proposed.sql",
+      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+    },
+    {
+      "file": "20261205130017_reconstruction_felipe_refund_no_automatic_restock.sql",
+      "owner": "felipe",
+      "blob": "90dfcd58ae153087a58ab02329127f92526fe397",
+      "requires": [
+        "20261205130016_reconstruction_felipe_operational_media_temporary.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+    },
+    {
+      "file": "20261205130018_reconstruction_felipe_unshipped_inventory_confirmation.sql",
+      "owner": "felipe",
+      "blob": "7aca8e5bf03b0cbe2cb0f158cb903382f40df488",
+      "requires": [
+        "20261205130017_reconstruction_felipe_refund_no_automatic_restock.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql",
+      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+    },
+    {
+      "file": "20261205130019_reconstruction_felipe_operational_category_single_writer.sql",
+      "owner": "felipe",
+      "blob": "4359dbffd0251d46f591bb8b2315be720a8aecb2",
+      "requires": [
+        "20261205130018_reconstruction_felipe_unshipped_inventory_confirmation.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql",
+      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+    },
+    {
+      "file": "20261205130020_reconstruction_felipe_operational_product_authority.sql",
+      "owner": "felipe",
+      "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753",
+      "requires": [
+        "20261205130019_reconstruction_felipe_operational_category_single_writer.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/felipe/operational-product-authority.proposed.sql",
+      "sourceSha": "6de1e34ee31dfa6a6dac804b538067b8941ed778"
+    }
+  ],
   "requiredScenarios": [
     "signup_email_confirmation",
     "quote_accept_pix",
@@ -151,7 +352,150 @@
     "temporary_media_cleanup",
     "tenant_isolation"
   ],
-  "scenarioTests": {},
+  "scenarioTests": {
+    "minimal_store_provisioning": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "legitimate_trial": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "addon_prorated_purchase": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "products_independent_expansion": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "photos_independent_expansion": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "simultaneous_addons": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "out_of_order_payments": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "itemized_renewal": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "addon_consolidated_renewal": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "individual_refund": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "ai_topup": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "ai_reserve_and_settle": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "ai_insufficient_balance": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "panel_product_quota": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "concurrent_import": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "duplicate_import": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "temporary_media_cleanup": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "signup_user": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-protected-signup.pg17.sql"
+      }
+    ],
+    "plan_selection": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "visual",
+        "path": "tests/ui-trial-lifecycle.cjs"
+      }
+    ],
+    "tenant_isolation": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "concurrent_stock": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "cancel_and_confirm_return": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "privilege_isolation": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ]
+  },
   "legacyFiles": [
     "src/features/commercial-core/compatibility-shadow.ts",
     "src/features/commercial-core/compatibility-shadow.server.ts",
@@ -267,72 +611,8 @@
       "previewMergeTree": "4e1eb61cf4495c33f87a11ff6f2b41cc7262b31e"
     }
   },
-  "previewProposals": [
-    {
-      "owner": "adao",
-      "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
-      "blob": "298d2b6e5e9e1ec12fa564b367ec9f81501478cb",
-      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
-    },
-    {
-      "owner": "adao",
-      "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
-      "blob": "01b0566705276c44320c0863434063fa6898732a",
-      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
-    },
-    {
-      "owner": "adao",
-      "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
-      "blob": "32955b08bdca894066d17cb7b2256193132cab46",
-      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
-    },
-    {
-      "owner": "adao",
-      "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
-      "blob": "d3274edb39608aaf9201795a91ae4c57bfd1607f",
-      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
-    },
-    {
-      "owner": "adao",
-      "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
-      "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
-      "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
-    },
-    {
-      "owner": "felipe",
-      "path": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
-      "blob": "6b6e66b705f64e5564615bef74d31cd18cdfb981",
-      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2",
-      "integratedPath": "docs/reconstrucao/eva/operational-access.pg17.sql"
-    },
-    {
-      "owner": "felipe",
-      "path": "docs/reconstrucao/felipe/operational-import.proposed.sql",
-      "blob": "495eead666472eecd3072807856ed5cf4ba41980",
-      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2",
-      "integratedPath": "docs/reconstrucao/eva/operational-import.pg17.sql"
-    },
-    {
-      "owner": "felipe",
-      "path": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
-      "blob": "90dfcd58ae153087a58ab02329127f92526fe397",
-      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2"
-    }
-  ],
-  "previewSqlTests": [
-    {
-      "path": "scripts/fundacao/pg-fixture.sql",
-      "blob": "198d03359e57592ab7dc6e562374ce1860fe2f47"
-    },
-    {
-      "path": "tests/reconstrucao-adao.pg17.sql",
-      "blob": "a0b6d93160f9e33a0511a8851048c8f18bac4c03"
-    },
-    {
-      "path": "tests/reconstrucao-adao-financial.pg17.sql",
-      "blob": "8422d5284490ff522aff8ed41b0c1b10d8c5120c"
-    }
-  ],
+  "previewProposals": [],
+  "previewSqlTests": [],
   "coordinationPolicy": {
     "date": "2026-12-05",
     "subscription": "public.subscriptions(kind='plan')",
@@ -346,7 +626,7 @@
   },
   "observedDomainHeads": {
     "adao": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
-    "roberto": "c10b55d5bc23be2bc232145163e95fdba5c64236",
+    "roberto": "36423e24b6307e8672d129ae04a5439489fd2746",
     "felipe": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
     "miguel": "6bc05ea459e41e5623d2b771762162b10d7bfca0"
   },
@@ -430,15 +710,15 @@
     "finalPostflight": "pending"
   },
   "jointPreview": {
-    "status": "not_accepted_review_only",
+    "status": "materialized_candidate_pending_complete_replay_and_runtime_merge",
     "sources": {
       "adao": {
         "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
         "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2"
       },
       "roberto": {
-        "sha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
-        "tree": "ae7a60fc31f03eacc790538f3021a29c6757c451"
+        "sha": "36423e24b6307e8672d129ae04a5439489fd2746",
+        "tree": "b7b4b379f9e1bc63f93f1b33b92bc2e0de727939"
       },
       "felipe": {
         "sha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
@@ -623,7 +903,16 @@
         "blob": "103bf21a402f32375c22b9faf578cb0033c078ed"
       }
     ],
-    "notes": "All 20 SQL proposals on one canonical disposable schema, two independent synthetic data fixtures (finance and operations). No migration or production permission. Exact refs are not accepted handoffs."
+    "notes": "All 20 SQL proposals on one canonical disposable schema, two independent synthetic data fixtures (finance and operations). No migration or production permission. Exact refs are not accepted handoffs.",
+    "evidence": {
+      "run": 47524391274,
+      "job": 145687525981,
+      "artifact": 15933973123,
+      "protectedGate": "PASS",
+      "financeTests": "PASS",
+      "operationalConcurrency": "PASS",
+      "limitation": "Runner stdin consumed trailing test plan entries; stock, unshipped and categories must execute in corrected runner."
+    }
   },
   "protectedTransition": {
     "mode": "exact_single_trigger_removal",
@@ -636,5 +925,97 @@
       "artifact": 15934031588
     },
     "reason": "Retire automatic free AI credits; preserve signup and legal receipt trigger, Auth/Storage/extension definitions, tenant security, and paid-only wallet. Exact original block removed; all remaining bytes compared."
+  },
+  "supersededPreview": {
+    "proposals": [
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+        "blob": "298d2b6e5e9e1ec12fa564b367ec9f81501478cb",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+        "blob": "01b0566705276c44320c0863434063fa6898732a",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+        "blob": "32955b08bdca894066d17cb7b2256193132cab46",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+        "blob": "d3274edb39608aaf9201795a91ae4c57bfd1607f",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
+        "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
+        "sourceSha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
+        "blob": "6b6e66b705f64e5564615bef74d31cd18cdfb981",
+        "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2",
+        "integratedPath": "docs/reconstrucao/eva/operational-access.pg17.sql"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-import.proposed.sql",
+        "blob": "495eead666472eecd3072807856ed5cf4ba41980",
+        "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2",
+        "integratedPath": "docs/reconstrucao/eva/operational-import.pg17.sql"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+        "blob": "90dfcd58ae153087a58ab02329127f92526fe397",
+        "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2"
+      }
+    ],
+    "tests": [
+      {
+        "path": "scripts/fundacao/pg-fixture.sql",
+        "blob": "198d03359e57592ab7dc6e562374ce1860fe2f47"
+      },
+      {
+        "path": "tests/reconstrucao-adao.pg17.sql",
+        "blob": "a0b6d93160f9e33a0511a8851048c8f18bac4c03"
+      },
+      {
+        "path": "tests/reconstrucao-adao-financial.pg17.sql",
+        "blob": "8422d5284490ff522aff8ed41b0c1b10d8c5120c"
+      }
+    ],
+    "reason": "Replaced by exact canonical candidate migrations and complete joint-domain suite; historical proof preserved."
+  },
+  "handoffReview": {
+    "adao": {
+      "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+      "status": "pending_joint_and_runtime_blockers"
+    },
+    "roberto": {
+      "sha": "36423e24b6307e8672d129ae04a5439489fd2746",
+      "codeSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
+      "status": "handoff_received_six_blockers"
+    },
+    "felipe": {
+      "sha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
+      "status": "pending_joint_and_external_blockers"
+    },
+    "miguel": {
+      "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
+      "status": "merged_preview_pending_financial_contracts"
+    }
+  },
+  "scenarioTestReview": {
+    "status": "partial_registered_not_passed",
+    "note": "References are executable suites; no final scenario PASS recorded. UI, actual cancellation, equal-value/dispute/renewal scheduling, security and integration-specific HTTP coverage still need review. No provider live evidence inferred."
   }
 }

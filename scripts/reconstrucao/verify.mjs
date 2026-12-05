@@ -38,6 +38,14 @@ if(process.argv.includes('--preview-order')||process.argv.includes('--preview-te
  for(const x of integration.previewSqlTests??[]){assert.match(x.path,/^(tests|scripts\/fundacao)\/[a-zA-Z0-9_.-]+\.sql$/);assert.equal(blob(x.path),x.blob);assert.equal(git('rev-parse','HEAD:'+x.path),x.blob)}
  console.log((process.argv.includes('--preview-order')?preview:integration.previewSqlTests??[]).map(x=>x.integratedPath??x.path).join('\n'));process.exit(0);
 }
+if(transition.length){
+ assert.equal(transition.length,integration.jointPreview.installOrder.length,'canonical transition must include all reviewed proposals');
+ for(const [i,m] of transition.entries()){
+  const p=integration.jointPreview.installOrder[i];
+  assert.equal(m.owner,p.owner);assert.equal(m.sourcePath,p.path);assert.equal(m.sourceSha,integration.jointPreview.sources[p.owner].sha);assert.equal(m.blob,p.blob);assert.equal(blob(p.path),p.blob);
+  if(final)assert.equal(git('rev-parse',m.sourceSha+':'+p.path),p.blob);
+ }
+}
 if(final)assert(!(integration.previewProposals??[]).length,'review-only proposals must be materialized in coordinated transition');
 if(process.argv.includes('--order')){console.log([...baseline.migrationOrder.map(x=>x.file),...added].join('\n'));process.exit(0)}
 if(final){

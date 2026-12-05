@@ -99,7 +99,6 @@ CREATE TABLE commercial_private.subscription_items(
  FOREIGN KEY(subscription_id,store_id) REFERENCES public.subscriptions(id,store_id),
  FOREIGN KEY(offer_id,offer_code,price_version,monthly_unit_cents)
   REFERENCES commercial_private.offers(id,service_code,price_version,unit_cents),
- UNIQUE(subscription_id,offer_code,starts_on),
  CHECK(ends_on IS NULL OR starts_on<ends_on),
  CHECK(monthly_line_cents::bigint=quantity::bigint*monthly_unit_cents::bigint)
 );
@@ -133,12 +132,181 @@ ALTER TABLE commercial_private.grants ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON commercial_private.grants FROM PUBLIC,anon,authenticated,service_role;
 GRANT SELECT ON commercial_private.grants TO service_role;
 
--- The operation already enforces unique quote/idempotency. Due date is optional
--- for initial contracting, and compulsory for changes on a paid subscription.
-ALTER TABLE commercial_private.operations ADD COLUMN scheduled_for date;
-CREATE UNIQUE INDEX commercial_one_pending_subscription_change
+-- Contract revision belongs to the single base subscription. It is separate
+-- from the remote confirmed monthly payment amount, which only Roberto updates.
+ALTER TABLE public.subscriptions
+ ADD COLUMN commercial_revision bigint NOT NULL DEFAULT 0 CHECK(commercial_revision>=0),
+ ADD COLUMN commercial_target_cents integer CHECK(commercial_target_cents>0);
+
+-- Full desired recurring basket and the baseline paid items are frozen in the
+-- quote. No second catalog or extra subscription status tables.
+ALTER TABLE commercial_private.quotes
+ ADD COLUMN quoted_revision bigint NOT NULL DEFAULT 0 CHECK(quoted_revision>=0),
+ ADD COLUMN previous_monthly_cents integer NOT NULL DEFAULT 0 CHECK(previous_monthly_cents>=0),
+ ADD COLUMN previous_items jsonb NOT NULL DEFAULT '[]'::jsonb
+  CHECK(jsonb_typeof(previous_items)='array'),
+ ADD COLUMN change_kind text NOT NULL DEFAULT 'initial'
+  CHECK(change_kind IN ('initial','additional','increase','upgrade','reduction','cancel_addon','renewal')),
+ ADD COLUMN cycle_start date,
+ ADD COLUMN cycle_end_exclusive date,
+ ADD COLUMN activation_preference text NOT NULL DEFAULT 'immediate'
+  CHECK(activation_preference IN ('immediate','next_renewal'));
+
+ALTER TABLE commercial_private.operations
+ ADD COLUMN scheduled_for date,
+ ADD COLUMN quoted_revision bigint NOT NULL DEFAULT 0 CHECK(quoted_revision>=0),
+ ADD COLUMN valid_until timestamptz,
+ ADD COLUMN operation_kind text NOT NULL DEFAULT 'initial'
+  CHECK(operation_kind IN ('initial','additional','increase','upgrade','reduction','cancel_addon','renewal'));
+
+-- M09 Roberto 16 created UNIQUE(contract_id) as a ONE-operation-per-contract
+-- safeguard. That is invalid for a single recurring subscription carrying
+-- multiple independent, separately paid commercial additions. Drop only that
+-- superseded index; retain operations PK, UNIQUE(quote_id), scoped idempotency,
+-- and the contract/store FK. Do NOT edit the previously installed M09 migration.
+DROP INDEX IF EXISTS commercial_private.commercial_operation_contract_once;
+-- Exactly one original INITIAL acceptance can exist per subscription; later
+-- changes on this SAME contract are valid. A subscription remains unique per
+-- shop (kind='plan') and commercial_accept_bundle serializes store + contract.
+CREATE UNIQUE INDEX commercial_initial_operation_once
  ON commercial_private.operations(contract_id)
- WHERE contract_id IS NOT NULL AND state IN ('reserved','pending','reconciling');
+ WHERE contract_id IS NOT NULL AND operation_kind='initial';
+
+-- The historical per-base-service pending index blocks a second unrelated
+-- addon operation. Replace with deterministic per-offer conflict checks
+-- serialized on the base subscription row.
+DROP INDEX IF EXISTS commercial_private.commercial_one_pending_recurring_service;
+CREATE INDEX commercial_open_operation_by_subscription
+ ON commercial_private.operations(contract_id,created_at)
+ WHERE state IN ('reserved','pending','reconciling');
+
+-- Immutable effect plan per operation; this is the exact change set, not a
+-- second contracted-item state. A pending operation only blocks another pending
+-- operation touching the SAME offer code.
+CREATE TABLE commercial_private.operation_changes(
+ operation_id uuid NOT NULL REFERENCES commercial_private.operations(id),
+ offer_code text NOT NULL REFERENCES commercial_private.offer_definitions(code),
+ change_kind text NOT NULL CHECK(change_kind IN ('add','increase','upgrade','reduce','remove')),
+ prior_quantity integer NOT NULL CHECK(prior_quantity>=0),
+ next_quantity integer NOT NULL CHECK(next_quantity>=0),
+ price_version text,
+ unit_cents integer CHECK(unit_cents>0),
+ PRIMARY KEY(operation_id,offer_code),
+ CHECK(prior_quantity<>next_quantity OR change_kind='upgrade'),
+ CHECK((next_quantity=0 AND price_version IS NULL AND unit_cents IS NULL)
+  OR (next_quantity>0 AND price_version IS NOT NULL AND unit_cents IS NOT NULL))
+);
+CREATE INDEX commercial_change_by_offer ON commercial_private.operation_changes(offer_code,operation_id);
+ALTER TABLE commercial_private.operation_changes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON commercial_private.operation_changes FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON commercial_private.operation_changes TO service_role;
+
+-- Roberto issues a signed, immutable financial term after the commercial
+-- composition. No client or merchant can insert prorata amounts.
+CREATE TABLE commercial_private.financial_quotes(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ quote_id uuid NOT NULL UNIQUE REFERENCES commercial_private.quotes(id),
+ subscription_id uuid NOT NULL REFERENCES public.subscriptions(id),
+ store_id uuid NOT NULL REFERENCES public.stores(id),
+ environment text NOT NULL CHECK(environment IN ('sandbox','production')),
+ account_id text NOT NULL,
+ contract_revision bigint NOT NULL CHECK(contract_revision>=0),
+ previous_cents integer NOT NULL CHECK(previous_cents>=0),
+ next_cents integer NOT NULL CHECK(next_cents>0),
+ proportional_cents integer NOT NULL CHECK(proportional_cents>=0),
+ charge_cents integer NOT NULL CHECK(charge_cents>=0),
+ mode text NOT NULL CHECK(mode IN ('pix_proportional','next_renewal','renewal')),
+ cycle_start date NOT NULL,cycle_end_exclusive date NOT NULL,
+ activation_on date NOT NULL,renewal_on date NOT NULL,
+ valid_until timestamptz NOT NULL,
+ minimum_cents integer NOT NULL CHECK(minimum_cents>=500),
+ terms_hash text NOT NULL CHECK(terms_hash ~ '^[a-f0-9]{64}$'),
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ FOREIGN KEY(subscription_id,store_id) REFERENCES public.subscriptions(id,store_id),
+ CHECK(cycle_start<cycle_end_exclusive AND cycle_end_exclusive=renewal_on),
+ CHECK(activation_on BETWEEN cycle_start AND cycle_end_exclusive),
+ CHECK(charge_cents=0 OR charge_cents>=minimum_cents),
+ CHECK((mode='pix_proportional' AND charge_cents>0 AND activation_on<renewal_on)
+  OR (mode IN ('next_renewal','renewal') AND charge_cents=0 AND activation_on=renewal_on))
+);
+CREATE TABLE commercial_private.financial_quote_lines(
+ financial_quote_id uuid NOT NULL REFERENCES commercial_private.financial_quotes(id),
+ offer_code text NOT NULL REFERENCES commercial_private.offer_definitions(code),
+ allocated_cents integer NOT NULL CHECK(allocated_cents>=0),
+ PRIMARY KEY(financial_quote_id,offer_code)
+);
+-- Roberto must verify sum(lines)=charge_cents before publication. Adão's
+-- acceptance also checks the complete sum under FOR SHARE; no default amount.
+
+-- One exact provider payment identity per commercial operation. Roberto owns
+-- INSERT, including the initial invoice and renewal. No chronology/value
+-- matching may substitute this explicit binding.
+CREATE TABLE commercial_private.operation_payment_bindings(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ operation_id uuid REFERENCES commercial_private.operations(id),
+ quote_id uuid REFERENCES commercial_private.quotes(id),
+ subscription_id uuid NOT NULL,store_id uuid NOT NULL,
+ environment text NOT NULL CHECK(environment IN ('sandbox','production')),
+ account_id text NOT NULL,
+ provider_payment_id text NOT NULL UNIQUE,
+ charge_cents integer NOT NULL CHECK(charge_cents>0),
+ coverage_from date NOT NULL,coverage_until_exclusive date NOT NULL,
+ kind text NOT NULL CHECK(kind IN ('initial','proportional','renewal')),
+ financial_quote_id uuid REFERENCES commercial_private.financial_quotes(id),
+ bound_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ FOREIGN KEY(subscription_id,store_id) REFERENCES public.subscriptions(id,store_id),
+ UNIQUE(operation_id),
+ CHECK(coverage_from<coverage_until_exclusive),
+ CHECK((kind='renewal' AND ((operation_id IS NULL AND quote_id IS NULL)
+   OR (operation_id IS NOT NULL AND quote_id IS NOT NULL)))
+   OR (kind IN ('initial','proportional') AND operation_id IS NOT NULL AND quote_id IS NOT NULL)),
+ CHECK((kind='proportional' AND financial_quote_id IS NOT NULL) OR kind<>'proportional')
+);
+
+-- Invoice allocation belongs to Roberto, not Adão. Renewal rows point to
+-- existing item IDs, so a new monthly payment covers existing rights without
+-- recreating those contracts. A charge with multiple items is entered ONCE.
+CREATE TABLE commercial_private.payment_binding_lines(
+ binding_id uuid NOT NULL REFERENCES commercial_private.operation_payment_bindings(id),
+ subscription_item_id uuid NOT NULL REFERENCES commercial_private.subscription_items(id),
+ allocated_cents integer NOT NULL CHECK(allocated_cents>=0),
+ PRIMARY KEY(binding_id,subscription_item_id)
+);
+ALTER TABLE commercial_private.payment_binding_lines ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON commercial_private.payment_binding_lines FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON commercial_private.payment_binding_lines TO service_role;
+
+-- Item coverage records a paid item/period and its actual source job.
+-- Multiple items may share one paid charge and one verified job. This is
+-- evidence allocation, not another entitlement or billing charge table.
+CREATE TABLE commercial_private.item_coverage(
+ subscription_item_id uuid NOT NULL REFERENCES commercial_private.subscription_items(id),
+ coverage_id uuid NOT NULL REFERENCES commercial_private.coverage(id),
+ source_job_id bigint NOT NULL REFERENCES billing_private.observations(job_id),
+ operation_id uuid REFERENCES commercial_private.operations(id),
+ allocated_cents integer NOT NULL CHECK(allocated_cents>=0),
+ PRIMARY KEY(subscription_item_id,coverage_id),
+ UNIQUE(subscription_item_id,source_job_id)
+);
+CREATE INDEX commercial_item_coverage_evidence ON commercial_private.item_coverage(
+ coverage_id,source_job_id,subscription_item_id);
+
+-- A line-specific payment can be reversed without touching unrelated lots.
+CREATE INDEX commercial_item_origin ON commercial_private.subscription_items(
+ subscription_id,offer_code,starts_on,source_operation_id);
+
+-- These are private, RLS-protected financial inputs; only Roberto's verified
+-- writer can bind payment/finance quotes. Not even service_role may INSERT.
+ALTER TABLE commercial_private.financial_quotes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commercial_private.financial_quote_lines ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commercial_private.operation_payment_bindings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commercial_private.item_coverage ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON commercial_private.financial_quotes,
+ commercial_private.financial_quote_lines,commercial_private.operation_payment_bindings,
+ commercial_private.item_coverage FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON commercial_private.financial_quotes,
+ commercial_private.financial_quote_lines,commercial_private.operation_payment_bindings,
+ commercial_private.item_coverage TO service_role;
 
 -- Immutable snapshots can never be edited after issuance or acceptance.
 CREATE FUNCTION commercial_private.immutable_quote_guard() RETURNS trigger
@@ -154,6 +322,24 @@ CREATE TRIGGER commercial_quote_immutable
 CREATE TRIGGER commercial_quote_items_immutable
  BEFORE UPDATE OR DELETE ON commercial_private.quote_items
  FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+
+-- Immutable finance quote, provider binding and source operation lines.
+CREATE TRIGGER commercial_finance_quote_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.financial_quotes
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_finance_lines_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.financial_quote_lines
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_operation_binding_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.operation_payment_bindings
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_binding_lines_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.payment_binding_lines
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+CREATE TRIGGER commercial_operation_changes_immutable
+ BEFORE UPDATE OR DELETE ON commercial_private.operation_changes
+ FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+
 
 INSERT INTO commercial_private.offer_definitions(
  code,display_name,kind,sales_mode,product_units,photo_units,service_key,
