@@ -42,4 +42,5 @@ db < tests/roberto-canonical.pg17.sql
 db < tests/roberto-ai-paid.pg17.sql
 db < tests/roberto-renewal-group.pg17.sql
 db < tests/roberto-plan-cancellation.pg17.sql
+bash tests/roberto-renewal-race.pg17.sh "$name" "$work"
 echo 'CANONICAL FINANCIAL PG17 PASS'
