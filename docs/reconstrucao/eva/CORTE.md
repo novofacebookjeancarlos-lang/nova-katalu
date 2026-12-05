@@ -23,3 +23,8 @@ O gerador lista somente versões incrementais aprovadas e seus blobs; não aplic
 `node scripts/reconstrucao/verify-official-schema.mjs postflight /caminho/privado/reconstruction-proof`
 
 Somente a evidência exata, somada à autorização final e à verificação Asaas/Worker, permite publicação. A comparação usa apenas schemas da aplicação, não os schemas gerenciados do Supabase nem dados de lojas. Nenhum comando acima cancela, cobra, implanta ou altera o oficial.
+
+## Evidência adicional de pré-corte — 05/12/2026
+Em consulta exclusiva de metadados ao projeto oficial novo (transações READ ONLY), Eva comparou o ledger de 107 versões e os hashes agrupados do `schema-fingerprint.sql` com o artifact 15931738708 do SHA 12bd8876cc37a96435b9e5a640017826643fcf39 / tree 017a531a51ab7ce1e96df5707575735f294348c2. Todos os dez grupos conferem, incluindo 116 tabelas, 289 funções, 674 constraints, 290 índices, 100 políticas e 34 triggers, mais o digest de 156 funções SECURITY DEFINER. Hashes e escopo registrados em integration.json. Isso valida somente a base histórica, não o esquema final. O preflight/postflight exato pela estação privada TLS continua obrigatório antes/depois da transição definitiva. Nenhuma escrita oficial executada.
+
+Miguel: ZIP 15933751106 recuperado, 10.708.546 bytes, SHA-256 confere com handoff, CRC íntegro e 112 PNGs. Preservar cópia fora da retenção temporária de Actions. Merge de preview 63e69af988e35916e83a3301dd28361c1a56191a / tree 4e1eb61cf4495c33f87a11ff6f2b41cc7262b31e; os 23 arquivos visuais retirados permanecem ausentes. Validar novamente os fluxos com contratos finais de Adão/Roberto/Felipe.

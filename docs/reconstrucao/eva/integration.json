@@ -219,7 +219,14 @@
         "id": 15933751106,
         "digest": "sha256:5302b7a3960de3e71418d760bd987797cb4fd1750ba2ab68d728082c77c31987",
         "expiresAt": "2026-12-12T12:45:56Z",
-        "screenshots": 112
+        "screenshots": 112,
+        "downloadVerified": {
+          "sizeBytes": 10708546,
+          "pngCount": 112,
+          "zipCrc": "pass",
+          "digest": "match",
+          "retention": "copy downloaded; coordination must retain original archive outside ephemeral GitHub Actions"
+        }
       },
       "removedRuntimeFiles": [
         "src/features/control/finance.tsx",
@@ -255,7 +262,9 @@
         "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
         "src/features/platform-subscription/personalized-pricing/preview-state.ts": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API",
         "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx": "remove interim Eva/Adão read-only compatibility presentation; definitive Miguel consumers use commercial API"
-      }
+      },
+      "previewMergeSha": "63e69af988e35916e83a3301dd28361c1a56191a",
+      "previewMergeTree": "4e1eb61cf4495c33f87a11ff6f2b41cc7262b31e"
     }
   },
   "previewProposals": [
@@ -358,5 +367,66 @@
       "runner": "visual",
       "path": "tests/ui-trial-lifecycle.cjs"
     }
-  ]
+  ],
+  "officialBaselineComparison": {
+    "date": "2026-12-05",
+    "project": "kzimrbknxnmczssirguu",
+    "proofSha": "12bd8876cc37a96435b9e5a640017826643fcf39",
+    "proofTree": "017a531a51ab7ce1e96df5707575735f294348c2",
+    "artifactId": 15931738708,
+    "mode": "connector metadata queries in read-only transactions; grouped exact fingerprints matched disposable PG17 baseline; not TLS preflight or final postflight",
+    "ledger": {
+      "count": 107,
+      "missing": 0,
+      "unexpected": 0
+    },
+    "fingerprints": {
+      "column": [
+        116,
+        "a1b087df60b2853cf1477fa531c47a11"
+      ],
+      "column_acl": [
+        116,
+        "57ad651421fd5bd5f13ae46c38b7736c"
+      ],
+      "constraint": [
+        674,
+        "7518ee9058ba0377906fbc2eebe339ef"
+      ],
+      "function": [
+        289,
+        "c484f6968cb1f8a8a3850077a541edf8"
+      ],
+      "index": [
+        290,
+        "be0dadfa149fc751c546c1643954d4be"
+      ],
+      "policy": [
+        100,
+        "478ae7be253158080a7da1ebb3591b2c"
+      ],
+      "schema": [
+        7,
+        "7a3942016deece722e0455c01618c48a"
+      ],
+      "table": [
+        116,
+        "2f509f23af9d9f7709c8f71560e63fb3"
+      ],
+      "table_acl": [
+        116,
+        "121f990c475258bee650ab24e1b18d4a"
+      ],
+      "trigger": [
+        34,
+        "89e48a4480387aa252e9dd714b8f52f5"
+      ]
+    },
+    "privileged": [
+      156,
+      "8e44c4936d87c9a6b75b369c82cdddb9"
+    ],
+    "result": "all_10_groups_and_privileged_digest_match_baseline",
+    "finalPostflight": "pending"
+  }
 }

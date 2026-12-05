@@ -18,7 +18,7 @@ while IFS=$'\t' read -r runner path; do
     mkdir -p "$proof/visual/$width"
     docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 5g \
      --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e EVA_VIEWPORTS="$width" \
-     -e EVA_VISUAL_DIR=/evidence -e UI_SCREENSHOTS=/evidence -e CONTROL_SCREENSHOTS=/evidence \
+     -e EVA_VISUAL_DIR=/evidence -e UI_SCREENSHOTS=/evidence -e CONTROL_SCREENSHOTS=/evidence -e MIGUEL_SCREENSHOTS=/evidence \
      -v "$PWD:/work:rw" -v "$proof/visual/$width:/evidence:rw" -w /work "$image" node "$path"
     printf '%s\t%s\t%s\tPASS\n' "$runner" "$path" "$width" >> "$proof/app-tests.tsv"
    done;;

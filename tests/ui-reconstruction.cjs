@@ -1,3 +1,5 @@
+const requestedWidths=process.env.EVA_VIEWPORTS?.split(',').map(Number)??[390,768,1440,1920];
+if(!requestedWidths.length||requestedWidths.some(w=>![390,768,1440,1920].includes(w)))throw Error('Invalid EVA_VIEWPORTS');
 const { chromium } = require('playwright');
 const axe = require('axe-core');
 const assert=require('node:assert/strict');
@@ -42,7 +44,7 @@ async function fixture(page){
  await page.route('**/api/**',route=>route.request().url().includes('/api/commercial')?route.fallback():route.fulfill({status:503,json:{message:'Serviço não disponível no teste'}}));
 }
 (async()=>{await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
- try{for(const width of [390,768,1440,1920]){
+ try{for(const width of requestedWidths){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await fixture(page);
   for(const [url,name,heading] of [['/','landing','Sua loja online, pronta para vender.'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro','Crie sua conta'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
    await page.goto(origin+url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);

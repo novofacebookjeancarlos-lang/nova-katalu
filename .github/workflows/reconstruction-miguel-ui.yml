@@ -1,8 +1,9 @@
-name: Miguel — reconstrução visual isolada
+name: Reconstrução visual — Miguel e prévia Eva
 on:
   push:
     branches:
       - reconstrucao/miguel-interface
+      - reconstrucao/eva-integracao
   workflow_dispatch:
 permissions:
   contents: read
@@ -62,6 +63,10 @@ jobs:
         env:
           EVA_VIEWPORTS: 390,768,1440,1920
           MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots
+      - name: Checkout canônico sem concessão fictícia (quatro resoluções)
+        run: node tests/ui-trial-lifecycle.cjs
+        env:
+          EVA_VIEWPORTS: 390,768,1440,1920
       - name: Capture UX evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

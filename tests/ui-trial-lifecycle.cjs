@@ -1,3 +1,5 @@
+const requestedWidths=process.env.EVA_VIEWPORTS?.split(',').map(Number)??[390,1440];
+if(!requestedWidths.length||requestedWidths.some(w=>![390,768,1440,1920].includes(w)))throw Error('Invalid EVA_VIEWPORTS');
 /** Legacy filename retained for CI compatibility; personalized-plan UI was revoked.
  * This test now covers the canonical contract-only initial subscription journey.
  * A quote or accepted operation MUST NOT be presented as paid entitlement. */
@@ -23,7 +25,7 @@ async function ready(){for(let i=0;i<100;i++){
 }throw Error("Servidor local de checkout não iniciou.");}
 (async()=>{
  await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
- try{for(const width of [390,1440]){
+ try{for(const width of requestedWidths){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
   await page.addInitScript(u=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({
    access_token:"test-token",refresh_token:"test",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user:u,
