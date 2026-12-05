@@ -22,8 +22,8 @@ jobs:
       SUPABASE_DB_URL: ""
       PGHOST: ""
       PGSERVICE: ""
-      ADAO_SHA: d6c9578a8be4c0276d304c139666c881661789f4
-      ROBERTO_SHA: 3672d55ee70a3ad90e472a39abff04f9bfa0c363
+      ADAO_SHA: 117b3eaeed05bdefd300e09af37b010dee6a1ce8
+      ROBERTO_SHA: 102c600ecda6d573df3f85d03a112b757e4ad20f
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -31,12 +31,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: d6c9578a8be4c0276d304c139666c881661789f4
+          ref: 117b3eaeed05bdefd300e09af37b010dee6a1ce8
           path: adao
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 3672d55ee70a3ad90e472a39abff04f9bfa0c363
+          ref: 102c600ecda6d573df3f85d03a112b757e4ad20f
           path: roberto
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
