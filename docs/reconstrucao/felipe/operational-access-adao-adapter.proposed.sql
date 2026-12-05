@@ -12,7 +12,7 @@ CREATE OR REPLACE FUNCTION public.commercial_operational_access(
 DECLARE
  state jsonb; used_services text[]; required_service text;
  mode_value text; allowed_value boolean; code_value text:='COMMERCIAL_DENIED';
- caps jsonb; current_role text;
+ caps jsonb; jwt_role text;
 BEGIN
  IF shop IS NULL OR operation IS NULL OR operation <> ALL(ARRAY[
   'catalog.product.write','catalog.import','catalog.category.write','catalog.publish',
@@ -22,8 +22,8 @@ BEGIN
   'integration.custom_domain','integration.tiktok_shop'
  ]) THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_INVALID' USING errcode='22023';END IF;
 
- current_role:=current_setting('request.jwt.claim.role',true);
- IF current_role IS DISTINCT FROM 'service_role'
+ jwt_role:=current_setting('request.jwt.claim.role',true);
+ IF jwt_role IS DISTINCT FROM 'service_role'
   AND NOT commercial_private.owner_verified(shop,auth.uid())
  THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_SCOPE' USING errcode='42501'; END IF;
 
