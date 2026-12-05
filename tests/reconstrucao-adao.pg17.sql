@@ -27,7 +27,7 @@ BEGIN
  catalog:=public.commercial_catalog(shop);
  IF jsonb_array_length(catalog)<>9 THEN RAISE EXCEPTION 'UNEXPECTED_CATALOG %',catalog;END IF;
  IF EXISTS(SELECT 1 FROM jsonb_array_elements(catalog) v
-  WHERE v->>'code'='expansion.products.100' AND v->>'monthlyUnitCents' IS NOT NULL)
+  WHERE v->>'code'='expansion.products.plus100' AND v->>'monthlyUnitCents' IS NOT NULL)
  THEN RAISE EXCEPTION 'UNPRICED_ADDON_GOT_PRICE';END IF;
  SELECT o.id INTO base FROM commercial_private.offers o
  WHERE o.service_code='plan.catalog.base';
@@ -36,15 +36,15 @@ BEGIN
  IF (SELECT unit_cents FROM commercial_private.offers WHERE service_code='plan.storefront.base')<>1990
  THEN RAISE EXCEPTION 'BASE_STOREFRONT_PRICE_INVALID'; END IF;
  BEGIN
-  PERFORM public.commercial_control_publish_price(actor,'expansion.products.100','test-v1',299,true,true);
+  PERFORM public.commercial_control_publish_price(actor,'expansion.products.plus100','test-v1',299,true,true);
   RAISE EXCEPTION 'NON_ADMIN_PRICE_EDIT_ALLOWED';
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
  UPDATE commercial_private.offer_definitions SET status='available'
- WHERE code IN ('expansion.products.100','expansion.photos.5');
+ WHERE code IN ('expansion.products.plus100','expansion.photos.plus5');
  expansion:=public.commercial_control_publish_price(
-  admin,'expansion.products.100','sandbox-amount-test-only',299,true,true);
+  admin,'expansion.products.plus100','sandbox-amount-test-only',299,true,true);
  photo_exp:=public.commercial_control_publish_price(
-  admin,'expansion.photos.5','sandbox-amount-test-only',199,true,true);
+  admin,'expansion.photos.plus5','sandbox-amount-test-only',199,true,true);
  q:=public.commercial_quote_bundle(shop,actor,env,account,jsonb_build_array(
   jsonb_build_object('offerId',base,'quantity',1),
   jsonb_build_object('offerId',expansion,'quantity',1),
