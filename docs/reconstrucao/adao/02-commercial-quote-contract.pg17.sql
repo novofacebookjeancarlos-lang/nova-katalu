@@ -90,7 +90,7 @@ CREATE FUNCTION public.commercial_quote_bundle(
  p_store uuid,p_actor uuid,p_environment text,p_account text,p_items jsonb
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE entry jsonb; line jsonb; lines jsonb:='[]'::jsonb;
- item record; d record; selected text[]:='{}';
+ item record; definition_row record; selected text[]:='{}';
  base_count integer:=0; base_code text; base_offer uuid;
  base_version text; base_unit integer; base_limits jsonb; bundle_mode text;
  quantity_value integer; amount bigint:=0; part bigint;
@@ -144,9 +144,9 @@ BEGIN
  END LOOP;
  IF base_count<>1 THEN RAISE EXCEPTION 'COMMERCIAL_EXACTLY_ONE_BASE_REQUIRED'; END IF;
  FOR line IN SELECT value FROM jsonb_array_elements(lines) AS x(value) LOOP
-  SELECT d.* INTO d FROM commercial_private.offer_definitions d WHERE d.code=line->>'code';
-  IF d.sales_mode NOT IN ('any',bundle_mode)
-   OR EXISTS(SELECT 1 FROM unnest(d.dependencies) dep WHERE NOT(dep=ANY(selected)))
+  SELECT d.* INTO definition_row FROM commercial_private.offer_definitions d WHERE d.code=line->>'code';
+  IF definition_row.sales_mode NOT IN ('any',bundle_mode)
+   OR EXISTS(SELECT 1 FROM unnest(definition_row.dependencies) dep WHERE NOT(dep=ANY(selected)))
   THEN RAISE EXCEPTION 'COMMERCIAL_DEPENDENCY_OR_MODE_INVALID';END IF;
  END LOOP;
  q_hash:=encode(extensions.digest(convert_to(
