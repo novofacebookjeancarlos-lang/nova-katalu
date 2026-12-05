@@ -6,7 +6,7 @@ import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
 import { parseMediaReference, canReadMedia, containsMedia } from "../security-foundation/media-read-policy";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
-import {checkCommercialOperation} from "./operational-authority.server";
+import {checkCommercialOperation,operationalDecision} from "./operational-authority.server";
 
 async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
  const db=adminDb();
@@ -21,8 +21,8 @@ async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
 async function publishedReference(request:Request,reference:NonNullable<ReturnType<typeof parseMediaReference>>,store:{published?:unknown;suspended_at:string|null}):Promise<boolean|null>{
  const db=adminDb(),shop=reference.shop;
  if(store.suspended_at!==null||!store.published)return false;
- const [access,entitlement]=await Promise.all([db.rpc("shop_available",{store:shop}),db.rpc("store_access_allowed",{shop})]);
- if(access.error||entitlement.error||access.data!==true||entitlement.data!==true)return null;
+ const commercial=await operationalDecision(db,shop,"catalog.publish");
+ if(!commercial.allowed)return false;
  if(containsMedia(store.published,reference.key))return true;
  const url=new URL("/api/media",request.url);url.searchParams.set("key",reference.key);
  const urls=[url.href,url.pathname+url.search,url.origin+"/api/media?key="+reference.key,"https://img.kataluu.com.br/"+reference.key];
