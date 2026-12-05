@@ -86,3 +86,51 @@ jobs:
           retention-days: 14
       - name: Final handoff completeness gate (not yet a release)
         run: node scripts/reconstrucao/verify.mjs --final
+
+  joint-preview:
+    if: github.ref == 'refs/heads/reconstrucao/eva-integracao'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Read integration stage
+        id: state
+        run: echo "stage=$(node -p 'require("./docs/reconstrucao/eva/integration.json").stage')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.state.outputs.stage == 'assembling'
+        with:
+          ref: 7ab45a5572efa6885380f1bdc9dd4c3f09683f53
+          path: .eva-joint/adao
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.state.outputs.stage == 'assembling'
+        with:
+          ref: 8b1a4a13f0f0452d8012620522ce85f2651839b3
+          path: .eva-joint/roberto
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.state.outputs.stage == 'assembling'
+        with:
+          ref: 0178506b02988b6ac157ce34a1965a4c2803d40b
+          path: .eva-joint/felipe
+          persist-credentials: false
+      - name: All commercial financial and operational proposals on the same PG17 schema
+        if: steps.state.outputs.stage == 'assembling'
+        run: |
+          bash -n scripts/reconstrucao/pg-joint-preview.sh
+          bash -n scripts/reconstrucao/pg-replay.sh
+          bash scripts/reconstrucao/pg-replay.sh --joint-preview
+      - name: Upload review-only joint evidence
+        if: always() && steps.state.outputs.stage == 'assembling'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reconstruction-joint-preview-${{ github.sha }}
+          path: ${{ runner.temp }}/reconstruction-proof/
+          if-no-files-found: error
+          retention-days: 14

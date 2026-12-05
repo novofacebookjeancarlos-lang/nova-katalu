@@ -428,5 +428,201 @@
     ],
     "result": "all_10_groups_and_privileged_digest_match_baseline",
     "finalPostflight": "pending"
+  },
+  "jointPreview": {
+    "status": "not_accepted_review_only",
+    "sources": {
+      "adao": {
+        "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+        "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2"
+      },
+      "roberto": {
+        "sha": "8b1a4a13f0f0452d8012620522ce85f2651839b3",
+        "tree": "432aa374185f8c189ed1368826b9bf26215d40cc"
+      },
+      "felipe": {
+        "sha": "0178506b02988b6ac157ce34a1965a4c2803d40b",
+        "tree": "23c801cd996644d3da9b6086033b9b150ca693d4"
+      }
+    },
+    "installOrder": [
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
+        "blob": "653d6bbc862088069d85791eaa9e9fb0a040c792"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+        "blob": "f14416f7137a36f3174aa167c28f189d7b01da79"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+        "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+        "blob": "35604d863e36032ed954ccea96da28a7b68aebbe"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+        "blob": "e40dab60915812255562f31dfc1bfd67786914f6"
+      },
+      {
+        "owner": "adao",
+        "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
+        "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
+        "blob": "150f6174feac5af715271f7f18a9c7308ed7b034"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
+        "blob": "dec3012a7d995053d483b8193704d559471b1685"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+        "blob": "38c874412b87a56aaf27fbd0f94707c6ff5f2293"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
+        "blob": "d94298580208fb6d4b37213fb0c72f2d821a1302"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
+        "blob": "5948d51d8b6d8d6531b11f4ea4619f221a6d45ca"
+      },
+      {
+        "owner": "roberto",
+        "path": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
+        "blob": "be9767a68bd32c85982040b675c86f37d8d67483"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
+        "blob": "a02778b8babe2e5e35647782a33a8bc6064ecf94"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-import.proposed.sql",
+        "blob": "b59c6b6f49c5455e295f78f49f4181ee94883f82"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql",
+        "blob": "552dabb327926bdd16daa9dbec57d765dab1592f"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-media-temporary.proposed.sql",
+        "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql",
+        "blob": "90dfcd58ae153087a58ab02329127f92526fe397"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql",
+        "blob": "7aca8e5bf03b0cbe2cb0f158cb903382f40df488"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-category-single-writer.proposed.sql",
+        "blob": "4359dbffd0251d46f591bb8b2315be720a8aecb2"
+      },
+      {
+        "owner": "felipe",
+        "path": "docs/reconstrucao/felipe/operational-product-authority.proposed.sql",
+        "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753"
+      }
+    ],
+    "financeTests": [
+      {
+        "owner": "roberto",
+        "path": "tests/roberto-canonical.pg17.sql",
+        "blob": "145af64470910226a6f6a3b3eb190c094b926440"
+      },
+      {
+        "owner": "roberto",
+        "path": "tests/roberto-ai-paid.pg17.sql",
+        "blob": "b1b1e24c4893e452ab128ab5827e44a5cec5dcbd"
+      }
+    ],
+    "operationsTests": [
+      {
+        "owner": "adao",
+        "path": "scripts/fundacao/pg-fixture.sql",
+        "blob": "198d03359e57592ab7dc6e562374ce1860fe2f47"
+      },
+      {
+        "owner": "adao",
+        "path": "tests/reconstrucao-adao.pg17.sql",
+        "blob": "a0b6d93160f9e33a0511a8851048c8f18bac4c03"
+      },
+      {
+        "owner": "adao",
+        "path": "tests/reconstrucao-adao-trial.pg17.sql",
+        "blob": "bf7a22f137dfcc970ce239d93bf0650d5f77e115"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe.pg17.sql",
+        "blob": "2dae50404aa57832723e8b0a248e5338edba26f1"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-media.pg17.sql",
+        "blob": "0f1725f26245aadc153c188b93e60ecb9a572cba"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-mp.pg17.sql",
+        "blob": "77df635205c860babf7b0a0ed4eed46a500c290c"
+      },
+      {
+        "owner": "felipe",
+        "path": "scripts/reconstrucao/felipe-concurrency.sh",
+        "blob": "72b8a94c35aa3c96c9c2e085cb1d3df39e4a1447"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-stock.pg17.sql",
+        "blob": "9ac8be4dde7f5f3e5df60922f64655167e182043"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-unshipped.pg17.sql",
+        "blob": "4db739688493df019c70c099ce9cb0125a2a8637"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-categories.pg17.sql",
+        "blob": "ce9103572de9967eb38b39cf3794b0bf89f963c4"
+      }
+    ],
+    "additionalTestInputs": [
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-race-first.pg17.sql",
+        "blob": "b107e8d118fd34131ee49df7eea550213ca16ae1"
+      },
+      {
+        "owner": "felipe",
+        "path": "tests/reconstrucao-felipe-race-second.pg17.sql",
+        "blob": "103bf21a402f32375c22b9faf578cb0033c078ed"
+      }
+    ],
+    "notes": "All 20 SQL proposals on one canonical disposable schema, two independent synthetic data fixtures (finance and operations). No migration or production permission. Exact refs are not accepted handoffs."
   }
 }

@@ -13,7 +13,8 @@ for i in $(seq 1 60); do
  sleep 1
 done
 [[ "$ready" = 1 && "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none ]]
-db(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d eva_fixture "$@"; }
+db_name=eva_fixture
+db(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d "$db_name" "$@"; }
 db -Atqc "select current_setting('server_version_num')::int between 170000 and 179999" | grep -qx t
 db < scripts/fundacao/pg-bootstrap.sql
 db -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role"
@@ -49,7 +50,10 @@ SQL
  count=$((count+1))
  if [[ "$count" = 124 ]]; then protected > "$proof/protected-before.txt"; capture_metadata baseline; fi
 done < "$proof/migration-order.txt"
-if [[ "${1:-}" != --final ]]; then
+if [[ "${1:-}" == --joint-preview ]]; then
+ source scripts/reconstrucao/pg-joint-preview.sh
+ joint_install
+elif [[ "${1:-}" != --final ]]; then
  node scripts/reconstrucao/verify.mjs --preview-order > "$proof/preview-order.txt"
  while IFS= read -r proposal; do
   [[ -n "$proposal" ]] || continue
@@ -69,7 +73,9 @@ git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions unchanged); synthetic only"
-if [[ "${1:-}" != --final ]]; then
+if [[ "${1:-}" == --joint-preview ]]; then
+ joint_tests
+elif [[ "${1:-}" != --final ]]; then
  node scripts/reconstrucao/verify.mjs --preview-tests > "$proof/preview-tests.txt"
  while IFS= read -r test; do
   [[ -n "$test" ]] || continue
