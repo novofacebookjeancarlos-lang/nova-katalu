@@ -57,7 +57,9 @@ schema() {
 # retain only checksums and assertions, never a restorable row dump in evidence.
 echo "RECOVERY: fingerprint source"
 before_data="$(fingerprint eva_recovery_source | sha256sum | cut -d' ' -f1)"
-before_schema="$(schema eva_recovery_source | sha256sum | cut -d' ' -f1)"
+schema eva_recovery_source > "$proof/recovery-source-schema.sql"
+db eva_recovery_source -At -F '|' < scripts/reconstrucao/recovery-schema-catalog.sql > "$proof/recovery-source-catalog.tsv"
+before_schema="$(sha256sum "$proof/recovery-source-schema.sql" | cut -d' ' -f1)"
 echo "RECOVERY: backup source"
 docker exec "$name" pg_dump -U postgres -d eva_recovery_source -Fc -f /tmp/eva-recovery.dump
 docker exec "$name" createdb -U postgres -T template0 eva_recovered
@@ -65,7 +67,14 @@ echo "RECOVERY: restore backup"
 docker exec "$name" pg_restore -U postgres -d eva_recovered --exit-on-error --single-transaction /tmp/eva-recovery.dump
 db eva_recovered -Atqc 'select id from eva_isolated.marker' | grep -qx synthetic-only
 after_data="$(fingerprint eva_recovered | sha256sum | cut -d' ' -f1)"
-after_schema="$(schema eva_recovered | sha256sum | cut -d' ' -f1)"
+schema eva_recovered > "$proof/recovery-restored-schema.sql"
+db eva_recovered -At -F '|' < scripts/reconstrucao/recovery-schema-catalog.sql > "$proof/recovery-restored-catalog.tsv"
+after_schema="$(sha256sum "$proof/recovery-restored-schema.sql" | cut -d' ' -f1)"
+diff -u "$proof/recovery-source-catalog.tsv" "$proof/recovery-restored-catalog.tsv" > "$proof/recovery-catalog.diff" || [[ $? == 1 ]]
+diff -u "$proof/recovery-source-schema.sql" "$proof/recovery-restored-schema.sql" > "$proof/recovery-schema.diff" || [[ $? == 1 ]]
+rm "$proof/recovery-source-schema.sql" "$proof/recovery-restored-schema.sql"
+if [[ -s "$proof/recovery-catalog.diff" ]]; then cat "$proof/recovery-catalog.diff"; echo "RECOVERY: catalog object mismatch" >&2; exit 1; fi
+if [[ -s "$proof/recovery-schema.diff" ]]; then echo "RECOVERY: dump differs; inspect exact synthetic schema diff artifact"; fi
 printf 'source_schema_sha256\t%s\nrestored_schema_sha256\t%s\nsource_data_sha256\t%s\nrestored_data_sha256\t%s\n' "$before_schema" "$after_schema" "$before_data" "$after_data" > "$proof/recovery-comparison.tsv"
 [[ "$before_data" == "$after_data" ]] || { echo "RECOVERY: table or sequence fingerprint mismatch" >&2; exit 1; }
 [[ "$before_schema" == "$after_schema" ]] || { echo "RECOVERY: schema fingerprint mismatch" >&2; exit 1; }
