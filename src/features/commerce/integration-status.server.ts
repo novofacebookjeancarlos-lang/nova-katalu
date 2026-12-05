@@ -1,8 +1,8 @@
 import {adminDb} from "../../lib/admin-db.server";
 import {publicDb} from "../../lib/supabase";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
-import {operationalDecision} from "./operational-authority.server";
-import {composeIntegrationStatus,providerOperations,type ProviderKey,type ConnectionState} from "./integration-status";
+import {operationalDecision} from "./operational-authority.server.ts";
+import {composeIntegrationStatus,providerOperations,type ProviderKey,type ConnectionState} from "./integration-status.ts";
 
 const providers=Object.keys(providerOperations) as ProviderKey[];
 const denied=(status:number,code:string,message:string)=>Response.json({code,message},{status,headers:{"Cache-Control":"private, no-store"}});
