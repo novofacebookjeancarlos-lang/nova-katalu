@@ -13,7 +13,7 @@ DECLARE actor uuid:='10000000-0000-4000-8000-000000000004';
  shop uuid; second_shop uuid; account text:='90000000-0000-4000-8000-000000000004';
  env text; catalog jsonb; q jsonb; accepted jsonb; replay jsonb; rights jsonb;
  base uuid; expansion uuid; photo_exp uuid; op uuid:='b0000000-0000-4000-8000-000000000061';
- grant uuid; counter integer; n integer;
+ grant_id uuid; counter integer; n integer;
 BEGIN
  SELECT environment INTO env FROM public.platform_billing_environment WHERE singleton;
  shop:=public.commercial_ensure_minimal_store(actor,'nova-rebuild');
@@ -78,7 +78,7 @@ BEGIN
   PERFORM personalized_private.current_limits(shop);
   RAISE EXCEPTION 'UNPAID_LIMITS_AVAILABLE';
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
- grant:=public.commercial_control_grant(admin,shop,(q->>'quoteId')::uuid,'courtesy',
+ grant_id:=public.commercial_control_grant(admin,shop,(q->>'quoteId')::uuid,'courtesy',
   (now() AT TIME ZONE 'America/Sao_Paulo')::date,
   (now() AT TIME ZONE 'America/Sao_Paulo')::date+3,'test courtesy audit case');
  rights:=commercial_private.rights(shop);
@@ -89,7 +89,7 @@ BEGIN
  IF (SELECT product_limit FROM personalized_private.current_limits(shop))<>200
   OR NOT public.store_access_allowed(shop) OR NOT public.merchant_paid_access(shop)
  THEN RAISE EXCEPTION 'CANONICAL_CONSUMERS_DIVERGE'; END IF;
- IF NOT public.commercial_control_revoke_grant(admin,shop,grant,'test admin revoked it')
+ IF NOT public.commercial_control_revoke_grant(admin,shop,grant_id,'test admin revoked it')
  THEN RAISE EXCEPTION 'GRANT_REVOCATION_FAILED';END IF;
  IF (commercial_private.rights(shop)->>'allowed')::boolean
  THEN RAISE EXCEPTION 'REVOKED_GRANT_STILL_ACTIVE';END IF;
