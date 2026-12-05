@@ -1,8 +1,7 @@
-import { billingTrace, providerFailureOutcome, reportBillingStep, type BillingTrace } from "./billing-diagnostics.ts";
+import { billingTrace, observeBillingStep, providerFailureOutcome, reportBillingStep, type BillingTrace } from "./billing-diagnostics.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment } from "../../lib/asaas.server.ts";
 import { assertBillingEnvironment, assertDurableBillingSchema, assertDurableInboxSchema } from "./billing-environment.server.ts";
-import { processAsaasEvent } from "./asaas-event-processing.server.ts";
 import type { AsaasEvent } from "./asaas-webhook-contract.ts";
 import { billingControls, classifyJobFailure, validateBillingJob, type BillingJobKind, type BillingJob } from "./billing-durable-policy.ts";
 import { normalizePayment, requiredAccount } from "./asaas-verified-payment.ts";
@@ -10,7 +9,7 @@ import { boundedInteger, runBoundedWorkers } from "../../lib/durable-events.ts";
 import { syncDomainRoute } from "../custom-domain/domain-routing.server.ts";
 import { syncGoogleFeed, feedEnabled } from "../google-feed/feed-storage.server.ts";
 
-export async function accountContext(db:SupabaseClient, environment:AsaasEnvironment, verifyRemote:boolean){
+export async function accountContext(db:SupabaseClient, environment:AsaasEnvironment, verifyRemote:boolean, trace=billingTrace("billing")){
   let account: string, wallet: string;
   try {
     account=requiredAccount(process.env.ASAAS_PLATFORM_ACCOUNT_ID);
@@ -18,11 +17,14 @@ export async function accountContext(db:SupabaseClient, environment:AsaasEnviron
   } catch {
     throw Error("BILLING_ACCOUNT_CONFIGURATION");
   }
-  await assertBillingEnvironment(db,environment);
-  if(verifyRemote)await assertDurableBillingSchema(db);else await assertDurableInboxSchema(db);
-  const {data,error}=await db.rpc("billing_account_matches",{p_environment:environment,p_account:account,p_wallet:wallet});
-  if(error||data!==true)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
-  if(verifyRemote){
+  const ok=()=>({result:"ok" as const});
+  await observeBillingStep(trace,"billing_environment",()=>assertBillingEnvironment(db,environment),ok,"environment");
+  await observeBillingStep(trace,"billing_schema",()=>verifyRemote?assertDurableBillingSchema(db):assertDurableInboxSchema(db),ok,"schema");
+  await observeBillingStep(trace,"billing_account",async()=>{
+    const {data,error}=await db.rpc("billing_account_matches",{p_environment:environment,p_account:account,p_wallet:wallet});
+    if(error||data!==true)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+  },ok,"account_verification");
+  if(verifyRemote)await observeBillingStep(trace,"billing_wallet",async()=>{
     const remote=await asaas<{
       object?: unknown; totalCount?: unknown; hasMore?: unknown;
       data?: Array<{object?: unknown; id?: unknown} | null>;
@@ -30,14 +32,11 @@ export async function accountContext(db:SupabaseClient, environment:AsaasEnviron
     if(remote?.object!=="list"||remote.totalCount!==1||remote.hasMore!==false||
       !Array.isArray(remote.data)||remote.data.length!==1||remote.data[0]?.object!=="wallet"||
       requiredAccount(remote.data[0].id)!==wallet)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
-  }
+  },ok,"account_verification");
   return account;
 }
 
 export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
-  const controls=billingControls();
-  // Once an account is bound, closing admission MUST NOT bypass fencing via legacy settlement.
-  if (!controls.admit&&!controls.configurationPresent) return processAsaasEvent(event);
   const db=adminDb(), environment=asaasEnvironment();
   const account=await accountContext(db,environment,false);
   if(event.accountId!==account)throw Error("BILLING_WEBHOOK_ACCOUNT_MISMATCH");
@@ -63,7 +62,11 @@ async function applyPaymentJob(db: SupabaseClient,environment:AsaasEnvironment,a
      const {data,error}=await db.rpc("billing_apply_fenced_payment",{
        p_environment:environment,p_account:account,p_job:job.id,p_lease:job.leaseId,p_snapshot:snapshot,
      });
-     if(error)throw Error("BILLING_APPLY_UNCERTAIN");
+     if(error){
+       const code=error.message;
+       if(["BILLING_IDENTITY_MISMATCH","BILLING_UNLINKED_PAYMENT","BILLING_INVALID_AMOUNT","BILLING_INVALID_SNAPSHOT","BILLING_INVALID_REFUNDS"].includes(code))throw Error(code);
+       throw Error("BILLING_APPLY_UNCERTAIN");
+     }
      if(data==="applied"||data==="observed")return "done";
      if(data==="review"||data==="lease_lost")return "failed";
      throw Error("BILLING_APPLY_UNCERTAIN");
@@ -107,12 +110,9 @@ async function step(db:SupabaseClient,environment:AsaasEnvironment,account:strin
 
 export async function drainBillingQueue(db:SupabaseClient,environment:AsaasEnvironment,trace=billingTrace("billing")){
  const controls=billingControls();
- if(!controls.configured){
-   if(controls.admit||controls.configurationPresent)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
-   return 0;
- }
+ if(!controls.configured)throw Error("BILLING_ACCOUNT_CONFIGURATION");
  if(!controls.drain)throw Error("BILLING_DRAIN_PAUSED");
- const account=await accountContext(db,environment,true);
+ const account=await accountContext(db,environment,true,trace);
  const concurrency=boundedInteger(process.env.BILLING_DRAIN_CONCURRENCY,4,1,8);
  const maxJobs=boundedInteger(process.env.BILLING_DRAIN_BATCH,40,1,100);
  const financial=await runBoundedWorkers({concurrency,maxJobs,budgetMs:45000},()=>step(db,environment,account,"payment",trace));

@@ -7,7 +7,6 @@ import { reconcileIncrementally } from "./billing-incremental-reconcile.server.t
 import { drainBillingQueue } from "./billing-durable-queue.server.ts";
 import { billingControls, canReconcileUpgradeCancellations } from "./billing-durable-policy.ts";
 
-import { reconcileLegacyBilling } from "./billing-legacy-reconcile.server";
 import { billingTrace, observeBillingStep, failureCountOutcome } from "./billing-diagnostics.ts";
 
 export async function billingReconcile(request: Request) {
@@ -37,11 +36,10 @@ export async function billingReconcile(request: Request) {
     if(holds.error)failures++;
     if (canReconcileUpgradeCancellations(environment))
       failures+=await observeBillingStep(trace,"upgrade_cancellations",()=>reconcileUpgradeCancellations(db,environment),failureCountOutcome).catch(()=>1);
-    if(controls.configurationPresent||controls.admit){
+    {
       const scan=await observeBillingStep(trace,"incremental_scan",()=>reconcileIncrementally(db,environment,trace),r=>failureCountOutcome(r.failed,r.done)).catch(()=>({done:0,failed:1}));
       failures+=scan.failed;checked+=scan.done;
       if(controls.maintenance){const maintenance=await observeBillingStep(trace,"upgrade_emails",()=>sendUpgradeEmails(db,environment),failureCountOutcome).catch(()=>1);failures+=maintenance;}
       return Response.json({checked,failures},{status:failures?503:200,headers:{"Cache-Control":"no-store"}});
     }
-    return observeBillingStep(trace,"legacy_reconciliation",()=>reconcileLegacyBilling(db,environment,failures,controls.maintenance,trace),r=>({result:r.ok?"ok":"failed",category:r.ok?undefined:"reported_failure",httpStatus:r.status}));
 }

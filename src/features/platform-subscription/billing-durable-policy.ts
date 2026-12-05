@@ -12,8 +12,9 @@ export function classifyJobFailure(kind: BillingJobKind, error: unknown): { resu
   if (kind !== "payment") return { result: "retry", code: "EFFECT_RETRY" };
   const message = error instanceof Error ? error.message : "";
   if (message === "Asaas respondeu HTTP 429.") return {result:"retry",code:"RATE_LIMIT"};
-  if (message === "BILLING_IDENTITY_MISMATCH" || message === "AI_TOPUP_MISMATCH")
+  if (["BILLING_IDENTITY_MISMATCH","AI_TOPUP_MISMATCH","BILLING_INVALID_SNAPSHOT","BILLING_INVALID_REFUNDS"].includes(message))
     return { result: "quarantine", code: "IDENTITY_MISMATCH" };
+  if (message === "BILLING_INVALID_AMOUNT") return {result:"quarantine",code:"INVALID_AMOUNT"};
   if (message === "INVALID_AMOUNT" || message === "INVALID_DUE_DATE")
     return { result: "quarantine", code: message };
   if (message === "BILLING_STATUS_REVIEW" || message === "AI_TOPUP_STATUS_REVIEW")

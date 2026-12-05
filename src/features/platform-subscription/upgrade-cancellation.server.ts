@@ -1,10 +1,10 @@
-import { asaas, asaasEnvironment, settle, type AsaasEnvironment, type Charge } from "../../lib/asaas.server.ts";
+import { asaas, asaasEnvironment, type AsaasEnvironment, type Charge } from "../../lib/asaas.server.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { assertBillingEnvironment } from "./billing-environment.server.ts";
 import { accountContext } from "./billing-durable-queue.server.ts";
 import { enqueueObservationIfDurable } from "./billing-observation.server.ts";
 import { normalizePayment } from "./asaas-verified-payment.ts";
-import { billingControls, canReconcileUpgradeCancellations } from "./billing-durable-policy.ts";
+import { canReconcileUpgradeCancellations } from "./billing-durable-policy.ts";
 
 import {cancelVerifiedProvider,type Contract} from "./upgrade-cancellation-provider.ts";
 export {cancelVerifiedProvider} from "./upgrade-cancellation-provider.ts";
@@ -12,10 +12,6 @@ export {cancelVerifiedProvider} from "./upgrade-cancellation-provider.ts";
 export async function requestUpgradeCancellation(db:SupabaseClient,contract:Contract){
  const environment=asaasEnvironment();await assertBillingEnvironment(db,environment);
  if(!canReconcileUpgradeCancellations(environment))throw Error("Cancelamento não homologado neste ambiente.");
- if(!billingControls().configurationPresent&&!billingControls().admit){
-   const {error}=await db.rpc("request_upgrade_cancellation",{shop:contract.store_id,contract:contract.id});
-   if(error)throw error;return;
- }
  if(process.env.BILLING_DURABLE_CANCELLATION_ENABLED!=="true")throw Error("Cancelamento em homologação financeira.");
  const account=await accountContext(db,environment,true);
  const {data,error}=await db.rpc("billing_request_cancellation_v3",{p_shop:contract.store_id,p_contract:contract.id,p_environment:environment,p_account:account});
@@ -59,25 +55,7 @@ export async function processUpgradeCancellation(db:SupabaseClient,contract:Cont
   const environment=asaasEnvironment();
   if(!canReconcileUpgradeCancellations(environment))throw Error("Cancelamento não homologado neste ambiente.");
   await assertBillingEnvironment(db,environment);
-  if(billingControls().configurationPresent||billingControls().admit)return processFencedCancellation(db,contract,environment);
-  await cancelVerifiedProvider(contract,asaas,async()=>{
-    let offset=0;
-    for(let i=0;i<100;i++){
-      const observedAt=new Date().toISOString();
-      const page=await asaas<{data:Charge[];hasMore:boolean}>(`/subscriptions/${contract.provider_id}/payments?limit=100&offset=${offset}`);
-      if(!Array.isArray(page.data)||typeof page.hasMore!=="boolean"||(page.hasMore&&!page.data.length))throw new Error("Faturas inconclusivas.");
-      for(const charge of page.data){
-        if(charge.subscription!==contract.provider_id)throw new Error("Fatura divergente.");
-        await settle(`cancel-snapshot:${charge.id}:${charge.status}`,charge,observedAt);
-      }
-      if(!page.hasMore)return;
-      offset+=page.data.length;
-    }
-    throw new Error("Faturas em conciliação.");
-  });
-  const {error}=await db.rpc("confirm_upgrade_cancellation",{contract:contract.id,provider:contract.provider_id});
-  if(error)throw error;
-  // Payment deletion events remain authoritative; do not manufacture canceled invoices.
+  return processFencedCancellation(db,contract,environment);
 }
 export async function reconcileUpgradeCancellations(db:SupabaseClient,environment:AsaasEnvironment=asaasEnvironment()){
   if(environment!==asaasEnvironment()||!canReconcileUpgradeCancellations(environment))throw Error("Cancelamento não homologado neste ambiente.");
