@@ -3228,5 +3228,345 @@
     "reviewer": "Eva — revisão integrada 05/12/2026",
     "reason": "public.commercial_catalog: substitui mesma leitura com consumo IA disponível sem preço recorrente; ofertas privadas só shop, service_role exclusivo, HTTP deriva shop do usuário autenticado. Não cria saldo nem assinatura.",
     "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/t; canonical-api.server.ts; tests/reconstrucao-ai-consumption.pg17.sql PASS."
+  },
+  {
+    "path": "supabase/migrations/20261205130010_reconstruction_roberto_bundle_fenced_writer.sql",
+    "blob": "6166ef4609d0a420ef17ae2d3caf579ca48fa9b1",
+    "line": 5,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.apply_billing_snapshot: Privada (f/f/f), valida vínculo do pagamento ao contrato, valor, vencimento, resultado, observação/idempotência e proteção contra regressão de pagamento; proporcional e não-entitling não estendem base.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Suite roberto-canonical e HTTP com BILLING_UNLINKED_PAYMENT rejeitado."
+  },
+  {
+    "path": "supabase/migrations/20261205130010_reconstruction_roberto_bundle_fenced_writer.sql",
+    "blob": "6166ef4609d0a420ef17ae2d3caf579ca48fa9b1",
+    "line": 42,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_apply_fenced_payment: Service-role (f/f/t), valida lease ativo e job/conta/ambiente, snapshot e identidade/valor do provedor, lock de loja, evidências e reembolso cumulativo, disputa exige leitura e impede concessão indevida.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): HTTP replay, pagamento desconhecido, reembolso e disputa; job fence e logs canônicos."
+  },
+  {
+    "path": "supabase/migrations/20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+    "blob": "8647d223734faad9447d169cce55083415af4cfb",
+    "line": 96,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.enqueue_recurrence: Privada (f/f/f), insere job por tupla ambiente/conta/store/chave com idempotência; não faz cobrança nem concede acesso.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Renewal-group e race."
+  },
+  {
+    "path": "supabase/migrations/20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+    "blob": "8647d223734faad9447d169cce55083415af4cfb",
+    "line": 106,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.request_recurrence_from_evidence: Trigger privado (f/f/f), substituído por 024; definição efetiva exige evidência aplicada de proporcional confirmado/recebido/refunded, binding elegível, base paga e futuro vencimento, exclui cancelamento.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Suite renewal-group/cancellation e definição final."
+  },
+  {
+    "path": "supabase/migrations/20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+    "blob": "8647d223734faad9447d169cce55083415af4cfb",
+    "line": 121,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.request_scheduled_recurrence: Trigger privado (f/f/f), restrito a alterações next-renewal e contrato não cancelado; enfileira intenção, não cobra nem ativa direitos.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Renewal-group e cancel-at-period-end."
+  },
+  {
+    "path": "supabase/migrations/20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+    "blob": "8647d223734faad9447d169cce55083415af4cfb",
+    "line": 135,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_recurrence_target: Service-role (f/f/t), job com lease/conta/ambiente válido, lock de loja, verifica contrato e cancelamento ou base paga, calcula linhas/valor canônico de próxima renovação.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Renewal-group e race."
+  },
+  {
+    "path": "supabase/migrations/20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+    "blob": "8647d223734faad9447d169cce55083415af4cfb",
+    "line": 172,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_complete_recurrence: Service-role (f/f/t), valida lease e valor/vencimento verificados da intenção canônica, escopo conta e contrato; atualização atômica e guarda contra cancelamento.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Renewal-race e cancelamento."
+  },
+  {
+    "path": "supabase/migrations/20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+    "blob": "8647d223734faad9447d169cce55083415af4cfb",
+    "line": 194,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_request_cancellation: Service-role (f/f/t), valida owner, lock, base paga e conta, corte e operação idempotente, protege direitos existentes até vencimento e solicita job sem efeito financeiro imediato.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Plan-cancellation e HTTP canônico."
+  },
+  {
+    "path": "supabase/migrations/20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+    "blob": "8647d223734faad9447d169cce55083415af4cfb",
+    "line": 235,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_complete_plan_cancellation: Service-role (f/f/t), lease/ambiente/conta/operação/provedor/cutoff exatos, preserva direitos pagos até corte, audita e conclui job.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Plan-cancellation e race."
+  },
+  {
+    "path": "supabase/migrations/20261205130011_reconstruction_roberto_bundle_recurrence.sql",
+    "blob": "8647d223734faad9447d169cce55083415af4cfb",
+    "line": 261,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_canonical_lifecycle_ready: Service-role (f/f/t), marcador booleano de schema/autoridade, sem acesso a dados de outros tenants nem escrita.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Gate de release e testes no-legacy-fallback."
+  },
+  {
+    "path": "supabase/migrations/20261205130024_reconstruction_eva_recurrence_evidence_admission.sql",
+    "blob": "bc5c6a7354079a44475ec144c1d00df39990a922",
+    "line": 7,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.request_recurrence_from_evidence: Trigger privado (f/f/f), só observação aplicada e estados econômicos relevantes de proporcional, não-entitling excluído, base paga, sem cancelamento e vencimento futuro; enfileira sincronização sem cobrar.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Definição final, suite renewal-group e cancellation."
+  },
+  {
+    "path": "supabase/migrations/20261205130001_reconstruction_roberto_webhook_admission.sql",
+    "blob": "653d6bbc862088069d85791eaa9e9fb0a040c792",
+    "line": 13,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_admit_asaas: RPC exclusivo service_role (f/f/t); ambiente e conta configurados, valida formato do evento e pagamento, serializa identidade de entrega e distingue colisões; ingresso não concede direitos nem credita carteira.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Webhook HTTP canônico e replay; grants efetivos e writer interno na definição instalada."
+  },
+  {
+    "path": "supabase/migrations/20261205130001_reconstruction_roberto_webhook_admission.sql",
+    "blob": "653d6bbc862088069d85791eaa9e9fb0a040c792",
+    "line": 54,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_single_admission_ready: RPC service_role (f/f/t) retorna booleano de disponibilidade da admissão única e grants; não escreve nem recebe tenant arbitrário.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Marcador de schema, checagem de existência/ACL e teste de ausência de fallback."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 7,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "commercial_private.owner_verified: Função privada (f/f/f) compara explicitamente loja/owner, exige email confirmado, loja não suspensa, ausência de banimento/bloqueio; não altera registros. A identidade actor provém da fronteira autenticada no servidor, não é RPC de navegador.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de tenant isolation e snapshots comerciais; consulta efetiva e ACL."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 56,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_ensure_minimal_store: Service-role (f/f/t), verifica usuário confirmado, não bloqueado/banido, serializa por actor, procura somente loja desse owner e cria com slug validado; inicialização de contadores não concede direitos pagos.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de provisionamento mínimo e signup confirmado; isolamento por owner."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 127,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_quote_bundle: Service-role (f/f/t); owner_verified, conta/ambiente configurados; lock por loja; ofertas vendáveis e privadas apenas do tenant, quantidades e dependências validadas, uma base, valores em centavos calculados pelo catálogo, revisão/expiração imutável.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes canônicos de cotação e operações; quote_accept_pix, expansão e reduções."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 350,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_quote_details: Service-role (f/f/t); valida owner e lê cotação do store/actor; não publica oferta nem autoriza pagamento; retorna hash efetivo e detalhes financeiros da própria cotação.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): SQL instalado e testes de cotação HTTP/canonical."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 397,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_accept_bundle: Service-role (f/f/t); owner e conta, quote/actor/store/revisão/expiração, hash esperado e somas, lock, idempotência vinculada à operação, cria reserva/assinatura pendente sem cobertura paga.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): HTTP canônico rejeita COMMERCIAL_QUOTE_TAMPERED; replay, operações simultâneas e contrato pendente."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 43,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "commercial_private.rights: Privada (f/f/f), projeção por loja, bloqueio/suspensão, ambiente, cancelamento, cobertura verificada por item ou grant explícito válido, IA condicionada a base paga. Declaração substituída pela definição 009; não credita recursos. A elegibilidade de grant inicial permanece em revisão separada em commercial_start_trial.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Definição efetiva e testes de cobertura, redução, reembolso e IA paga."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 164,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_access_snapshot: Service-role (f/f/t), exige owner_verified, retorna direitos e operações filtradas pelo store_id; somente leitura, sem aprovar cobertura.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Snapshot comercial e isolamento de tenant."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 204,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.merchant_paid_access: Authenticated/service_role (f/t/t); usa owns_store(shop), que vincula auth.uid() e control_account_allowed, e panelAllowed canônico; expõe booleano somente, sem escrita.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de quota e tenant; ACL e definição efetiva."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 219,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "ai_private.merchant_access: Definição substituída por 013, efetiva f/f/t; exige owner_verified, allowed e serviço ai_usage, que a projeção final condiciona à base paga; não credita saldo.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes roberto-ai-paid e autoridade de consumo IA; ACL da definição final."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 240,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.merchant_plan_limits: Authenticated (f/t/f); antes de retornar quotas/contagem exige merchant_paid_access(shop), vinculado a auth.uid() e loja; não retorna saldo de outras lojas nem altera limites.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de quota e isolamento."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 340,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "commercial_private.apply_verified_bundle_observation: Trigger privado (f/f/f), substituído por 009; aplica apenas evidência de pagamento vinculada ao job, conta, ambiente, contrato e valor, lock por loja, operações e coberturas imutáveis; sem execução de cliente.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de evento fora de ordem, cobertura e reembolso canônicos; definição final."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 262,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_request_cancellation: Substituída por 011; service-role (f/f/t), exige owner, lock, base paga, conta e cutoff, operação idempotente, mantém direitos até vencimento e encaminha cancelamento ao worker.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Suite roberto-plan-cancellation e HTTP canônico."
+  },
+  {
+    "path": "supabase/migrations/20261205130007_reconstruction_roberto_bundle_financial_terms.sql",
+    "blob": "3abf60ae8a3a048234b4aa7772c2371fb5c91c41",
+    "line": 7,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.quote_terms: Privada (f/f/f), valida cotação/assinatura/revisão/ciclo e preços congelados, diferencia renovação e proporcional, calcula centavos e alocação determinística; não cria cobertura ou pagamento.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes roberto-canonical e renewal-group."
+  },
+  {
+    "path": "supabase/migrations/20261205130007_reconstruction_roberto_bundle_financial_terms.sql",
+    "blob": "3abf60ae8a3a048234b4aa7772c2371fb5c91c41",
+    "line": 134,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "comment: Comentário SQL -- The only caller is the commercial SECURITY DEFINER quote transaction; não é declaração executável.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Linha literal da migração e definição real quote_terms revisada separadamente."
+  },
+  {
+    "path": "supabase/migrations/20261205130007_reconstruction_roberto_bundle_financial_terms.sql",
+    "blob": "3abf60ae8a3a048234b4aa7772c2371fb5c91c41",
+    "line": 137,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_price_bundle: Service-role (f/f/t), owner/conta, lock de loja, cotação/assinatura identificadas por store e parâmetros derivados de linhas canônicas; não aceita valor financeiro do cliente.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de cálculo proporcional, renovação e cotações."
+  },
+  {
+    "path": "supabase/migrations/20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
+    "blob": "acb10fc7c606303886479e172a9e9e963361b6c7",
+    "line": 19,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_bundle_target: Service-role (f/f/t), owner/conta, operação e cotação/assinatura vinculadas, gate de produção, lease/reserva idempotente; não confia em valor externo e não concede cobertura.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): HTTP e SQL canônicos de criação/retry."
+  },
+  {
+    "path": "supabase/migrations/20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
+    "blob": "acb10fc7c606303886479e172a9e9e963361b6c7",
+    "line": 70,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_claim_bundle_pix: Service-role (f/f/t), usa alvo canônico, restringe operação proporcional pendente e prazo/valor, claim atômico por attempted_at; evita dupla criação.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de timeout e replay."
+  },
+  {
+    "path": "supabase/migrations/20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
+    "blob": "acb10fc7c606303886479e172a9e9e963361b6c7",
+    "line": 117,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.scheduled_operations: Privada (f/f/f), consulta operações do contrato, ambiente/conta e vencimento exatos, somente estados elegíveis de próxima renovação.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Renewal-group e renewal-race."
+  },
+  {
+    "path": "supabase/migrations/20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
+    "blob": "acb10fc7c606303886479e172a9e9e963361b6c7",
+    "line": 127,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.renewal_lines: Privada (f/f/f), combina itens pagos e alterações agendadas do mesmo contrato, bloqueia conflitos/dependências/alteração indevida de base, deriva linhas e soma.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Renewal-group e corrida de renovação."
+  },
+  {
+    "path": "supabase/migrations/20261205130009_reconstruction_roberto_bundle_group_activation.sql",
+    "blob": "c13408134d8555b3d8a071b5ed6aca6f5c3b447f",
+    "line": 4,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "commercial_private.apply_verified_bundle_observation: Trigger privado (f/f/f), usa observação aplicada e binding imutável de pagamento, valida identidade, conta/ambiente/loja/contrato/valor, exclui não-entitling e tardio, lock por loja e aloca cobertura idempotente por linha.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Tests roberto-canonical, renewal-group, HTTP replay/disputa/refund."
+  },
+  {
+    "path": "supabase/migrations/20261205130009_reconstruction_roberto_bundle_group_activation.sql",
+    "blob": "c13408134d8555b3d8a071b5ed6aca6f5c3b447f",
+    "line": 237,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "commercial_private.rights: Privada (f/f/f), filtra loja/ambiente/cancelamento e cobertura por item; grant explícito válido é ramo separado; consumo IA exige base paga e configuração/piloto, não cria créditos. Elegibilidade do self-service trial permanece pendência própria.",
+    "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de cobertura, expansão, redução, reembolso, ai paid; definição instalada."
   }
 ]
