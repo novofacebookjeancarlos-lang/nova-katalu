@@ -84,6 +84,41 @@ REVOKE ALL ON FUNCTION public.commercial_ensure_minimal_store(uuid,text)
  FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.commercial_ensure_minimal_store(uuid,text) TO service_role;
 
+-- The projected basket includes accepted but still unpaid operations as
+-- commercial intent, NEVER as rights. Disjoint pending additions can be quoted
+-- without another subscription or a global pending-operation lock.
+CREATE FUNCTION commercial_private.projected_items(shop uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE items jsonb:=coalesce(commercial_private.rights(shop)->'activeItems','[]'::jsonb);
+ delta record; q_item record;
+BEGIN
+ FOR delta IN
+  SELECT d.offer_code,d.next_quantity,o.id,o.quote_id
+  FROM commercial_private.operation_changes d
+  JOIN commercial_private.operations o ON o.id=d.operation_id
+  JOIN public.subscriptions sub ON sub.id=o.contract_id
+  WHERE sub.store_id=shop AND sub.kind='plan'
+    AND o.state IN ('reserved','pending','reconciling')
+  ORDER BY o.quoted_revision,o.created_at,o.id
+ LOOP
+  items:=coalesce((SELECT jsonb_agg(e.value)
+   FROM jsonb_array_elements(items) e(value)
+   WHERE e.value->>'code'<>delta.offer_code),'[]'::jsonb);
+  IF delta.next_quantity=0 THEN CONTINUE;END IF;
+  SELECT qi.* INTO q_item FROM commercial_private.quote_items qi
+   WHERE qi.quote_id=delta.quote_id AND qi.offer_code=delta.offer_code;
+  IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_PENDING_QUOTE_MISSING';END IF;
+  items:=items||jsonb_build_array(jsonb_build_object(
+   'itemId',null,'code',q_item.offer_code,'kind',q_item.kind,
+   'quantity',delta.next_quantity,'priceVersion',q_item.price_version,
+   'monthlyUnitCents',q_item.monthly_unit_cents,'offerId',q_item.offer_id,
+   'pendingOperationId',delta.id));
+ END LOOP;
+ RETURN items;
+END $$;
+REVOKE ALL ON FUNCTION commercial_private.projected_items(uuid)
+ FROM PUBLIC,anon,authenticated,service_role;
+
 -- Each quote is the complete desired recurring basket, not an addon invoice.
 -- The only amount used is the currently published immutable offer revision.
 CREATE FUNCTION public.commercial_quote_bundle(
@@ -122,7 +157,7 @@ BEGIN
   state:=commercial_private.rights(p_store);
   IF (state->>'allowed')::boolean IS DISTINCT FROM true
   THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_REQUIRES_ACTIVE_CONTRACT';END IF;
-  previous_items:=coalesce(state->'activeItems','[]'::jsonb);
+  previous_items:=commercial_private.projected_items(p_store);
   IF state->>'source'='paid' THEN
    SELECT i.id INTO chosen_base FROM commercial_private.subscription_items i
     JOIN commercial_private.offer_definitions d ON d.code=i.offer_code AND d.kind='base'
