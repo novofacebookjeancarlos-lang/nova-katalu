@@ -171,14 +171,7 @@ async function assertScreenshot(page,section,mode,width){
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
       await page.waitForFunction(()=>!document.body.textContent.includes("Carregando lojas"));
-      if(section==="produtos")try{
-       await page.getByText("Camisa Linho Areia",{exact:true}).first().waitFor({timeout:12000});
-      }catch(error){
-       console.log("DEBUG PRODUCT FIXTURE",mode,width,(await page.locator("body").innerText()).slice(0,5000));
-       console.log("DEBUG URL",page.url());
-       await screenshot(page,"debug-"+mode+"-produtos-"+width);
-       throw error;
-      }
+      if(section==="produtos")await page.locator(".vt-product-list tbody tr").filter({hasText:"Camisa Linho Areia"}).waitFor();
       if(section==="categorias")await page.getByText("Camisas",{exact:true}).first().waitFor();
       if(section==="estoque")await page.getByText("Saldos por variação").first().waitFor();
       if(section==="pedidos")await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).waitFor();
