@@ -120,6 +120,8 @@ if [[ "$materialized" != 0 && "${1:-}" != --joint-preview ]]; then
  mp_status=0; recovery_status=0
  if [[ "${1:-}" != --final ]]; then
   env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/eva-mp-checkout-pg17.mjs "$name" </dev/null 2>&1 | tee "$proof/mp-checkout.log" || mp_status=$?
+ else
+  grep -Fx $'pg-node\ttests/eva-mp-checkout-pg17.mjs\tPASS' "$proof/pg-tests.tsv" >/dev/null || mp_status=$?
  fi
  bash scripts/reconstrucao/pg-recovery.sh "$name" "$proof" || recovery_status=$?
  printf 'mp_checkout\t%s\npg_recovery\t%s\n' "$mp_status" "$recovery_status" > "$proof/independent-test-status.tsv"

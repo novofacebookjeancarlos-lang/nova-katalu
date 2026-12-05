@@ -1,7 +1,7 @@
 {
   "version": 1,
   "base": "de948c1e544663159453e8d522ef903213d4d36c",
-  "stage": "assembling",
+  "stage": "integrated",
   "owners": {
     "adao": {
       "branch": "reconstrucao/adao-comercial",
@@ -101,10 +101,30 @@
     ".github/workflows/": "Eva"
   },
   "deliveries": {
-    "adao": null,
-    "roberto": null,
-    "felipe": null,
-    "miguel": null
+    "adao": {
+      "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+      "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2",
+      "handoffBlob": "ac55b352098e2723d0c9dfd80e4602342f9d6711",
+      "disposition": "accepted_for_candidate"
+    },
+    "roberto": {
+      "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+      "tree": "3453f99c0be95b6d4b887bb7cb4bcf998018053d",
+      "handoffBlob": "9195997516c9e5f0d7deebbaf1bc46e78ffa74ed",
+      "disposition": "accepted_for_candidate"
+    },
+    "felipe": {
+      "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
+      "tree": "0c0c40681ba64b9ae88f6add2ae561a9a62e852b",
+      "handoffBlob": "ecd99125353923bfd6a7cdbff1014732467756dd",
+      "disposition": "accepted_for_candidate"
+    },
+    "miguel": {
+      "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
+      "tree": "ab84bf591316e46a4337abc0be8e10b59e8b1bf0",
+      "handoffBlob": "3d730450b68b085e4adcabc7f13d41a16c1ccdef",
+      "disposition": "accepted_for_candidate"
+    }
   },
   "transition": [
     {
@@ -493,6 +513,10 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "visual",
+        "path": "tests/ui-panel-layout.cjs"
       }
     ],
     "concurrent_import": [
@@ -531,6 +555,10 @@
       {
         "runner": "visual",
         "path": "tests/ui-trial-lifecycle.cjs"
+      },
+      {
+        "runner": "visual",
+        "path": "tests/ui-reconstruction.cjs"
       }
     ],
     "tenant_isolation": [
@@ -563,6 +591,10 @@
       {
         "runner": "pg-sql",
         "path": "tests/reconstrucao-eva-final-boundaries.pg17.sql"
+      },
+      {
+        "runner": "visual",
+        "path": "tests/ui-control.cjs"
       }
     ],
     "cancel_at_period_end": [
@@ -1320,24 +1352,28 @@
   "handoffReview": {
     "adao": {
       "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
-      "status": "source_incorporated_final_invariants_pending"
+      "status": "accepted_for_candidate_pending_final_exact_tree_gates",
+      "acceptance": "docs/reconstrucao/eva/handoff-acceptance.json"
     },
     "roberto": {
       "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
-      "status": "final_handoff_incorporated_pending_joint_replay_and_HTTP"
+      "status": "accepted_for_candidate_pending_final_exact_tree_gates",
+      "acceptance": "docs/reconstrucao/eva/handoff-acceptance.json"
     },
     "felipe": {
       "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
-      "status": "source_incorporated_final_invariants_pending"
+      "status": "accepted_for_candidate_pending_final_exact_tree_gates",
+      "acceptance": "docs/reconstrucao/eva/handoff-acceptance.json"
     },
     "miguel": {
       "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
-      "status": "merged_preview_pending_financial_contracts"
+      "status": "accepted_for_candidate_pending_final_exact_tree_gates",
+      "acceptance": "docs/reconstrucao/eva/handoff-acceptance.json"
     }
   },
   "scenarioTestReview": {
-    "status": "registered_not_final_approval",
-    "note": "41 registered scenarios with real HTTP/PG17 coverage added; execution pending. Full Mercado Pago checkout remains unregistered; MP inbox tests alone are insufficient.",
+    "status": "42_registered_final_gate_required",
+    "note": "All scenarios have tracked executable evidence. Assembly CI passed runtime/PG/recovery/security/visual; final exact tree reruns all mandatory gates and emits per-scenario proof.",
     "robertoIndependent": {
       "sha": "adb836ce3db5eaa9336948ec9557fbc639dc15aa",
       "run": 47527121949,
@@ -1350,6 +1386,19 @@
       "job": 145699843812,
       "reason": "BILLING_RECURRENCE_DUE: pending initial receipt enqueued recurring update before paid base.",
       "fix": "20261205130024_reconstruction_eva_recurrence_evidence_admission.sql"
+    },
+    "assemblyEvidence": {
+      "sha": "5ca694505d735067502d9ac16b118f81317454de",
+      "tree": "a6aef904a63dd865240d29c960b75866c319ef04",
+      "integratedRun": 47537902735,
+      "pgJob": 145729367561,
+      "securityJob": 145729367907,
+      "jointJob": 145729368039,
+      "visualRun": 47537902722,
+      "visualJob": 145729452554,
+      "proofArtifact": 15939489897,
+      "jointArtifact": 15940376437,
+      "securityArtifact": 15940411308
     }
   },
   "evaIntegrationMigrations": [

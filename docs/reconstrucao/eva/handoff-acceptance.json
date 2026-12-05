@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "base": "de948c1e544663159453e8d522ef903213d4d36c",
+  "scope": "technical integration candidate; synthetic evidence only; no release authorization",
+  "reviewedEvidence": {
+    "sha": "5ca694505d735067502d9ac16b118f81317454de",
+    "tree": "a6aef904a63dd865240d29c960b75866c319ef04",
+    "integratedRun": 47537902735,
+    "pgJob": 145729367561,
+    "securityJob": 145729367907,
+    "jointJob": 145729368039,
+    "visualRun": 47537902722,
+    "visualJob": 145729452554,
+    "proofArtifact": 15939489897,
+    "jointArtifact": 15940376437,
+    "securityArtifact": 15940411308
+  },
+  "releasePrerequisites": [
+    {
+      "id": "trial_addons_policy",
+      "description": "Decisão comercial expressa antes de habilitar compra adicional durante cortesia; comportamento atual permanece fechado.",
+      "state": "open",
+      "blockingRelease": true
+    },
+    {
+      "id": "official_cutover",
+      "description": "Aprovação humana do SHA/tree/schema, preflight/postflight TLS, backup e corte incremental autorizado somente no projeto novo.",
+      "state": "open",
+      "blockingRelease": true
+    },
+    {
+      "id": "r2_live",
+      "description": "Bucket temporário privado separado, binding/cron GC, teste externo autenticado, evidência de recuperação e isolamento.",
+      "state": "open",
+      "blockingRelease": true
+    },
+    {
+      "id": "provider_configuration",
+      "description": "Asaas/MP/ME/Bling/Google/TikTok/domínios/IA: credenciais, conta/ambiente, entitlement, homologação externa e autorização de efeitos reais.",
+      "state": "open",
+      "blockingRelease": true
+    }
+  ],
+  "owners": {
+    "adao": {
+      "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+      "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2",
+      "handoffBlob": "ac55b352098e2723d0c9dfd80e4602342f9d6711",
+      "disposition": "accepted_for_candidate",
+      "pending": [
+        {
+          "index": 0,
+          "original": "NO-GO: PG17 Adão + SQL writer proporcional e renovação definitiva de Roberto PR146 no MESMO runner ainda sem execução; pagamentos reais não simulados como pagos",
+          "disposition": "verified_integration",
+          "evidence": "Replay conjunto do mesmo schema, 149 arquivos, cotação inicial, writer fenced proporcional e renovação; joint-results.tsv."
+        },
+        {
+          "index": 1,
+          "original": "NO-GO: múltiplas alterações agendadas para uma renovação consolidada requer prova de agrupamento/ativação de cada item sem perda de outras alterações",
+          "disposition": "verified_integration",
+          "evidence": "roberto-renewal-group.pg17.sql e roberto-renewal-race.pg17.sh: duas reduções independentes, 1890 consolidado, revisão stale recusada e re-quote."
+        },
+        {
+          "index": 2,
+          "original": "NO-GO: pagamento fora de ordem/valores iguais, estorno individual de addon, late payment e reconciliador de recorrência juntos não homologados",
+          "disposition": "verified_integration",
+          "evidence": "HTTP canônico: valor idêntico desconhecido, disputa e replay; SQL writer proporcional com ordem invertida, refund por item e late receipt sem cobertura."
+        },
+        {
+          "index": 3,
+          "original": "NO-GO: concorrência real multi-sessão com writer Felipe quota/importação/produto e lock comercial → loja → produto ainda não demonstrada",
+          "disposition": "verified_integration",
+          "evidence": "Felipe last-slot race, import atomic/replay e stock writer único; roberto renewal race duas conexões."
+        },
+        {
+          "index": 4,
+          "original": "NO-GO: Eva integrar migrações 01–05 pós-M09, ACL/triggers/grants/RLS, sem tocar histórico ou banco oficial",
+          "disposition": "verified_integration",
+          "evidence": "124 históricos preservados, 25 novas migrações por blobs; gate Auth/Storage/extensions, ACL/invariantes e scanner 385/385."
+        },
+        {
+          "index": 5,
+          "original": "NO-GO: UI Miguel/Eva distinguir ativos, projetados, pendentes e agendados, exibir quoteDetails/consentimento Roberto e impedir onboarding obrigatório",
+          "disposition": "verified_integration",
+          "evidence": "CI visual quatro resoluções, ui-trial-lifecycle + painel e Control; HTTP canônico, provisioning e quoteDetails."
+        },
+        {
+          "index": 6,
+          "original": "NO-GO: Control MFA deve ser revalidado na fronteira SQL, além do verifyControlSession HTTP",
+          "disposition": "verified_integration",
+          "evidence": "SQL MFA live 130023 e 130025; todas fronteiras Control e finanças, GoTrue real e revogação."
+        },
+        {
+          "index": 7,
+          "original": "Decisão comercial expressa pendente: contratação de addons durante os 30 dias de cortesia",
+          "disposition": "external_release_prerequisite",
+          "evidence": "Decisão de habilitar compra de adicional durante cortesia não presumida. 130025 restringe cortesia inicial a base; expansão/adicional não recebe direito grátis. Cotação posterior durante cortesia permanece sem ativação imediata não paga. Qualquer alteração de política exige autorização e nova prova.",
+          "prerequisite": "trial_addons_policy"
+        },
+        {
+          "index": 8,
+          "original": "CI do último SHA após patch de replay/trial/HTTP deve passar antes da integração",
+          "disposition": "verified_integration",
+          "evidence": "CI final individual 47523458674 e replay/HTTP conjuntos 47537902735; reexecução no candidato final obrigatória."
+        }
+      ]
+    },
+    "roberto": {
+      "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+      "tree": "3453f99c0be95b6d4b887bb7cb4bcf998018053d",
+      "handoffBlob": "9195997516c9e5f0d7deebbaf1bc46e78ffa74ed",
+      "disposition": "accepted_for_candidate",
+      "pending": [
+        {
+          "index": 0,
+          "original": {
+            "owner": "eva",
+            "id": "semantic_merge",
+            "blocking": true,
+            "detail": "Integrar os três handlers compartilhados conforme INTEGRACAO.md; eliminar fallback histórico na árvore conjunta, preservar dispatch não financeiro. Reconciliar blobs e ordem das 8 propostas com migrations de Eva; validar ACL e executar matriz final. Não alterar main ou produção."
+          },
+          "disposition": "verified_integration",
+          "evidence": "8 blobs financeiros na ordem coordenada, runtime canônico sem fallback, replay e HTTP, scanner e matriz reexecutados pelo gate final."
+        },
+        {
+          "index": 1,
+          "original": {
+            "owner": "eva",
+            "id": "joint_ai_and_http",
+            "blocking": true,
+            "detail": "Reexecutar consumidores Felipe com definição consumption disponível e configuração paga; confirmar HTTP real do conjunto e PostgREST/MFA. Não reimplementar os cinco RPCs. CI individual usa transporte simulado."
+          },
+          "disposition": "verified_integration",
+          "evidence": "consumption ai_usage, base paga, cinco RPC finance_ai, ACL e saldo insuficiente comprovados; HTTP real handlers e PG17, JWT/MFA GoTrue real. REST bridge é sintético; homologação PostgREST/provedor oficial fica pré-publicação."
+        },
+        {
+          "index": 2,
+          "original": {
+            "owner": "coordenacao",
+            "id": "trial_addons",
+            "blocking": false,
+            "detail": "Decisão expressa do proprietário para contratação de adicionais durante cortesia. Plano base gratuito preservado; IA não adquire direito/saldo por cortesia."
+          },
+          "disposition": "external_release_prerequisite",
+          "evidence": "Política de adicionais durante cortesia sem autorização comercial expressa; comportamento fechado preservado, nenhum crédito grátis.",
+          "prerequisite": "trial_addons_policy"
+        },
+        {
+          "index": 3,
+          "original": {
+            "owner": "eva",
+            "id": "cutover",
+            "blocking": true,
+            "detail": "Aceite conjunto e configuração/validação operacional pelo coordenador. Nenhum SQL oficial aplicado; sem autorização de merge/main/publicação ou cobrança real."
+          },
+          "disposition": "external_release_prerequisite",
+          "evidence": "Aceite técnico dos contratos e gates em ambiente descartável; autorização de corte, configuração oficial, postflight e prova operacional externa seguem separadas e obrigatórias.",
+          "prerequisite": "official_cutover"
+        }
+      ]
+    },
+    "felipe": {
+      "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
+      "tree": "0c0c40681ba64b9ae88f6add2ae561a9a62e852b",
+      "handoffBlob": "ecd99125353923bfd6a7cdbff1014732467756dd",
+      "disposition": "accepted_for_candidate",
+      "pending": [
+        {
+          "index": 0,
+          "original": {
+            "owner": "Roberto",
+            "blocker": "No Felipe financial-writer blockers: Roberto c10b55d5's paid-only AI/topup authority has isolated success 47523873993 and passed integrated Felipe PG17 47524147954. Eva still owns final payment provisioning/provenance/provider configuration and coordinated migration; no free wallet or alternate writer by Felipe."
+          },
+          "disposition": "external_release_prerequisite",
+          "evidence": "Autoridade financeira/IA única provada em PG17; provisionamento de credenciais/conta e pagamentos reais não autorizados, dependem de validação operacional.",
+          "prerequisite": "provider_configuration"
+        },
+        {
+          "index": 1,
+          "original": {
+            "owner": "Eva",
+            "blocker": "Review/reconcile/install all eight proposed Felipe SQL candidates as ordered NEW migrations with ACLs (official DB untouched). Tested together with Adão 7ab45a55 and Roberto c10b55d5 in disposable PG17 integrated run 47524147954 SUCCESS; still requires formal integration merge and production authorization."
+          },
+          "disposition": "external_release_prerequisite",
+          "evidence": "Oito propostas materializadas com blobs exatos e replay/ACL aprovados; instalação no banco oficial e aprovação de merge/publicação explicitamente fora deste escopo.",
+          "prerequisite": "official_cutover"
+        },
+        {
+          "index": 2,
+          "original": {
+            "owner": "Eva",
+            "blocker": "Configure separate PRIVATE R2 temporary bucket, Worker scheduled GC, credentials, deployment and actual external tests; local simulated R2 does not prove live R2."
+          },
+          "disposition": "external_release_prerequisite",
+          "evidence": "Mídia temporária e retomada de lease aprovadas; bucket R2 privado separado, cron e teste externo ainda exigem operador autorizado.",
+          "prerequisite": "r2_live"
+        },
+        {
+          "index": 3,
+          "original": {
+            "owner": "Eva",
+            "blocker": "Resolve shared integration changes and execute the authoritative final commit/SHAs in PG17 CI without past green results being reused."
+          },
+          "disposition": "verified_integration",
+          "evidence": "Merge semântico e testes conjuntos de import/stock/RMA/media/categorias e MP checkout HTTP real com transporte sintético; gates no SHA candidato final."
+        },
+        {
+          "index": 4,
+          "original": {
+            "owner": "External providers",
+            "blocker": "MP, Melhor Envio, Bling, Google Shopping, TikTok, domain and AI require distinct entitlement/configuration/authentication/external approval/operational evidence; not externally homologated."
+          },
+          "disposition": "external_release_prerequisite",
+          "evidence": "MP checkout sintético aprovado; ME/Bling/Google/TikTok/domain/IA e provider configuration não foram homologados externamente. Manter integrações desabilitadas até evidência/autorização.",
+          "prerequisite": "provider_configuration"
+        }
+      ]
+    },
+    "miguel": {
+      "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
+      "tree": "ab84bf591316e46a4337abc0be8e10b59e8b1bf0",
+      "handoffBlob": "3d730450b68b085e4adcabc7f13d41a16c1ccdef",
+      "disposition": "accepted_for_candidate",
+      "pending": [
+        {
+          "index": 0,
+          "original": {
+            "owner": "eva",
+            "problem": "Integrar semanticamente PR #149 com branches dos demais agentes, preservar a lista de 23 remoções, conferir rotas e CSS, registrar SHA/tree em integration.json; não mesclar por ours/theirs."
+          },
+          "disposition": "verified_integration",
+          "evidence": "Merge semântico 63e69af988e35916e83a3301dd28361c1a56191a com SHA/tree de origem fixados, 23 remoções e legacyFiles no gate, build e visual final."
+        },
+        {
+          "index": 1,
+          "original": {
+            "owner": "adao-eva",
+            "problem": "Ajustar contract DTO/assinaturas da UI às RPCs comerciais finais (quoteDetails, financial quote/hash, state active/projected/pending) e validar provisionamento idempotente/escopo/tenant em PG17."
+          },
+          "disposition": "verified_integration",
+          "evidence": "DTO quoteDetails e hash/consentimento, provisionamento e escopo validados por HTTP/SQL e ui-trial-lifecycle."
+        },
+        {
+          "index": 2,
+          "original": {
+            "owner": "roberto-eva",
+            "problem": "Entregar DTO financeiro único de assinatura/itens/linhas/valores válidos/pró-rata/renovação/agenda/histórico para Meu plano/Turbine/Control; manter CTAs de compra de add-on desabilitados até confirmação verificável."
+          },
+          "disposition": "verified_integration",
+          "evidence": "billing_merchant_snapshot/financial_overview_v3, faturas discriminadas, proporcional/renovação/agenda/histórico; visual e HTTP canônico."
+        },
+        {
+          "index": 3,
+          "original": {
+            "owner": "felipe-eva",
+            "problem": "Revalidar operação real integrada: produtos e variantes, categorias, pedidos, estoque/concorrência, carrinho e checkout, sem writer comercial/estoque duplicado."
+          },
+          "disposition": "verified_integration",
+          "evidence": "PG17 conjunto, estoque/importação/concorrência, categorias/RMA e MP checkout end-to-end sintético."
+        },
+        {
+          "index": 4,
+          "original": {
+            "owner": "eva",
+            "problem": "Executar visual pós-merge em 390/768/1440/1920 com fixtures não financeiras preenchidas; revisar Moda, Catálogo clássico, estados preenchidos e ausência de componentes/CSS reintroduzidos."
+          },
+          "disposition": "verified_integration",
+          "evidence": "CI visual 47537902722 validate 145729452554 aprovado em 390/768/1440/1920; reexecutar mesma matriz no candidato final."
+        },
+        {
+          "index": 5,
+          "original": {
+            "owner": "eva",
+            "problem": "Arquivar screenshots do artifact 15933751106 antes da expiração (2026-12-12 UTC) para retenção do handoff; CI isolado não é autorização de publicação."
+          },
+          "disposition": "verified_integration",
+          "evidence": "ZIP 15933751106 baixado, 10.708.546 bytes, 112 PNG, CRC OK, SHA256 5302b7a3960de3e71418d760bd987797cb4fd1750ba2ab68d728082c77c31987. Cópia entregue à coordenação; retenção externa de longo prazo sob operador."
+        }
+      ]
+    }
+  }
+}

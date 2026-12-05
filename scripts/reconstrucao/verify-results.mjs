@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+const p=process.argv[2];assert(p);
+const read=f=>fs.readFileSync(p+'/'+f,'utf8').trim();
+const m=JSON.parse(fs.readFileSync('docs/reconstrucao/eva/integration.json','utf8'));
+const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
+assert.equal(read('sha'),git('rev-parse','HEAD'));
+assert.equal(read('tree'),git('rev-parse','HEAD^{tree}'));
+assert.equal(m.requiredScenarios.length,42);
+assert.equal(new Set(m.requiredScenarios).size,42);
+assert.equal(Object.keys(m.scenarioTests).length,42);
+const pg=new Set(read('pg-tests.tsv').split('\n'));
+const app=new Set(read('app-tests.tsv').split('\n'));
+const scenarios=m.requiredScenarios.map(id=>{
+ const tests=m.scenarioTests[id].flatMap(({path,runner})=>{
+  const prefix=runner+'\t'+path;
+  const entries=runner==='visual'?[390,768,1440,1920].map(w=>prefix+'\t'+w+'\tPASS'):[prefix+'\t'+(runner==='unit'?'PASS (npm test)':'PASS')];
+  for(const row of entries)assert((runner.startsWith('pg-')?pg:app).has(row),id+' missing execution: '+row);
+  return entries;
+ });
+ assert(tests.length,id);return {id,status:'PASS',tests};
+});
+assert.equal(read('independent-test-status.tsv'),'mp_checkout\t0\npg_recovery\t0');
+assert.match(read('recovery-result.txt'),/PG17 logical restore.*: PASS \(synthetic only\)/);
+assert.equal(read('recovery-catalog.diff'),'');
+fs.writeFileSync(p+'/scenario-results.json',JSON.stringify({sha:read('sha'),tree:read('tree'),status:'PASS',scenarios,externalProviders:'synthetic only',productionAuthorized:false},null,2)+'\n');
+console.log('FINAL SCENARIO MATRIX PASS: 42/42, exact tree, registered test executions and recovery evidence');

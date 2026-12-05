@@ -57,6 +57,17 @@ if(final)assert(!(integration.previewProposals??[]).length,'review-only proposal
 if(process.argv.includes('--order')){console.log([...baseline.migrationOrder.map(x=>x.file),...added].join('\n'));process.exit(0)}
 if(final){
  assert.equal(integration.stage,'integrated');
+ const acceptance=read(dir+'/handoff-acceptance.json');
+ assert.equal(acceptance.base,baseline.base);
+ assert.equal(acceptance.version,1);
+ assert.deepEqual(Object.keys(acceptance.owners).sort(),['adao','felipe','miguel','roberto']);
+ const evidence=acceptance.reviewedEvidence;
+ assert.match(evidence.sha,/^[a-f0-9]{40}$/);assert.equal(git('rev-parse',evidence.sha+'^{tree}'),evidence.tree);
+ execFileSync('git',['merge-base','--is-ancestor',evidence.sha,'HEAD']);
+ for(const k of ['integratedRun','pgJob','securityJob','jointJob','visualRun','visualJob','proofArtifact','jointArtifact','securityArtifact'])assert(Number.isSafeInteger(evidence[k])&&evidence[k]>0,k);
+ const external=new Map();
+ for(const p of acceptance.releasePrerequisites){assert.match(p.id,/^[a-z_]+$/);assert(!external.has(p.id));assert(p.description.length>20);assert.equal(p.blockingRelease,true);assert(['open','resolved'].includes(p.state));if(p.state==='resolved')assert(typeof p.evidence==='string'&&p.evidence.length>20);external.set(p.id,p);}
+ if([...external.values()].some(p=>p.state==='open'))assert.equal(integration.productionAuthorized,false,'external prerequisites remain open');
  for(const owner of ['adao','roberto','felipe','miguel']){
   const d=integration.deliveries[owner];assert(d&&/^[a-f0-9]{40}$/.test(d.sha)&&/^[a-f0-9]{40}$/.test(d.tree),'missing delivery '+owner);
   assert.equal(git('rev-parse',d.sha+'^{tree}'),d.tree);
@@ -65,7 +76,17 @@ if(final){
   assert.equal(git('rev-parse',d.sha+':'+hp),blob(hp),'handoff changed after delivery '+owner);
   const h=read(hp);assert.equal(h.owner,owner);assert.equal(h.base,baseline.base);
   for(const k of ['replacements','migrations','sharedChanges','tests','removedRuntimeSymbols','removedDatabaseObjects','pending'])assert(Array.isArray(h[k]),owner+': '+k);
-  assert(h.tests.length&&h.replacements.length,owner+' missing replacement/test evidence');assert(h.configuration&&typeof h.configuration==='object');assert.equal(h.pending.length,0,owner+' unresolved blockers');
+  assert(h.tests.length&&h.replacements.length,owner+' missing replacement/test evidence');assert(h.configuration&&typeof h.configuration==='object');const a=acceptance.owners[owner];
+  assert.equal(a.disposition,'accepted_for_candidate');assert.equal(d.disposition,a.disposition);
+  assert.equal(a.sha,d.sha);assert.equal(a.tree,d.tree);assert.equal(a.handoffBlob,blob(hp));assert.equal(d.handoffBlob,a.handoffBlob);
+  assert.equal(a.pending.length,h.pending.length,owner+' unresolved or omitted handoff items');
+  for(const [idx,item] of h.pending.entries()){
+   const closure=a.pending[idx];assert.equal(closure.index,idx);assert.deepEqual(closure.original,item);
+   assert(typeof closure.evidence==='string'&&closure.evidence.length>20,owner+' evidence missing');
+   assert(['verified_integration','external_release_prerequisite'].includes(closure.disposition));
+   if(closure.disposition==='external_release_prerequisite'){assert(external.has(closure.prerequisite),owner+' untracked external blocker');}
+   else assert(!closure.prerequisite);
+  }
  }
  for(const p of integration.legacyFiles)assert(!fs.existsSync(p),'retired runtime file remains: '+p);
  const runtime=git('ls-files','src').split('\n').filter(p=>/\.[cm]?[jt]sx?$/.test(p));
@@ -86,7 +107,10 @@ if(final){
  }
  for(const runner of ['unit','pg-sql','pg-shell','pg-node','visual'])assert([...seen.values()].includes(runner),'missing integrated test kind '+runner);
  if(process.argv.includes('--test-plan')){
-  for(const [p,runner] of seen)console.log(runner+'\t'+p);
+  // The HTTP fixture clones a pristine schema. Domain tests seed finance and
+  // operations fixtures; race and MP run after the shared domain suites.
+  const priority=(p,r)=>r==='pg-sql'?0:p==='tests/roberto-canonical-http-pg17.mjs'?1:p==='scripts/reconstrucao/run-canonical-domain-tests.sh'?2:p==='tests/roberto-renewal-race.pg17.sh'?3:r==='pg-node'||r==='pg-shell'?4:5;
+  for(const [p,runner] of [...seen].sort((a,b)=>priority(...a)-priority(...b)))console.log(runner+'\t'+p);
   process.exit(0);
  }
 }
