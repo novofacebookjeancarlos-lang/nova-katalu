@@ -42,7 +42,11 @@ BEGIN
     OR next_q->>'quoteHash' IS NOT NULL
   THEN RAISE EXCEPTION 'TRIAL_ADDON_IMMEDIATE_WITHOUT_PAYMENT';END IF;
  END IF;
- IF (SELECT count(*) FROM billing_private.observations) NOT IN (0,2)
+ -- The independent paid-store fixture may contain multiple genuine
+ -- financial revisions. Trial integrity is strictly TENANT-scoped, not a
+ -- brittle global count of unrelated verified provider events.
+ IF EXISTS(SELECT 1 FROM billing_private.observations o
+   JOIN public.subscriptions s ON s.id=o.contract_id WHERE s.store_id=shop)
   OR EXISTS(SELECT 1 FROM commercial_private.item_coverage a
     JOIN commercial_private.subscription_items i ON i.id=a.subscription_item_id
     WHERE i.store_id=shop)
