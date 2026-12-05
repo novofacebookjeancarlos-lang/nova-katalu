@@ -27,3 +27,18 @@ test('merchant navigation keeps storefront opening in the same tab and contextua
  assert.ok(!navigation.includes('target="_blank"'));
  assert.match(read('src/components/merchant/navigation-model.ts'),/visibleGroups/);
 });
+
+test('Control no longer treats legacy billing metrics and paid_until as verified commercial authority',()=>{
+ const overview=read('src/features/control/views.tsx');
+ const registry=read('src/features/control/stores.tsx');
+ const accounts=read('src/features/control/accounts.tsx');
+ const service=read('src/features/control/repository.ts');
+ assert.ok(!service.includes('control_metrics'));
+ for(const content of [overview,registry,accounts]){
+  assert.ok(!content.includes('paid_revenue_30d_cents'));
+  assert.ok(!content.includes('paid_until'));
+  assert.ok(!content.includes('monthly_cents'));
+ }
+ assert.ok(!existsSync(new URL('../tests/ui-reconstruction-control.cjs',import.meta.url)));
+ assert.match(read('tests/ui-control.cjs'),/MFA inválido não consulta dados/);
+});

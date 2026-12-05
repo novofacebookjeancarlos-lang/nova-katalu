@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ActionButton,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/primitives";
-import {money,shortDate,type CommercialState} from "../commercial-ui/contracts";
+import {money,shortDate,parseCommercialState,type CommercialState} from "../commercial-ui/contracts";
 import {RefreshCw} from "lucide-react";
 
 type ControlProjection={state?:unknown};
@@ -13,8 +13,7 @@ export function StoreContract({db,storeId}:{db:SupabaseClient;storeId:string}){
   const res=await fetch("/api/control/commercial?store="+encodeURIComponent(storeId),{cache:"no-store",headers:{Authorization:"Bearer "+data.session.access_token}});
   if(!res.ok)throw Error("CONTROL_COMMERCE_UNAVAILABLE");
   const response=await res.json() as ControlProjection;
-  const r=response.state;if(!r||typeof r!=="object"||Array.isArray(r)||!("allowed" in r)||typeof r.allowed!=="boolean")throw Error("CONTROL_STATE_INVALID");
-  setState(r as CommercialState);
+  setState(parseCommercialState(response));
  }catch{setError("Não foi possível confirmar este contrato pelo núcleo comercial. Não altere cobranças ou concessões sem consultar a autoridade definitiva.");setState(null);}finally{setLoading(false);}},[db,storeId]);
  useEffect(()=>{void reload();},[reload]);
  return <Panel title="Contrato e direitos" description="Resumo confirmado pelo motor comercial, isolado por loja.">

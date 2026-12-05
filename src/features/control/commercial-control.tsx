@@ -1,13 +1,13 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ActionButton,DataTable,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/primitives";
-import {money,isCommercialOffer,type CommercialOffer} from "../commercial-ui/contracts";
+import {money,parseControlCommercialCatalog,controlOfferStatus,type ControlCommercialOffer} from "../commercial-ui/contracts";
 import {RefreshCw,Plus,BookOpen} from "lucide-react";
 import "../commercial-ui/commercial-ui.css";
 
 type ControlResult={offers:unknown;state:unknown};
 export function CommercialControl({db}:{db:SupabaseClient}){
- const [offers,setOffers]=useState<CommercialOffer[]>([]),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [offers,setOffers]=useState<ControlCommercialOffer[]>([]),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [showForm,setShowForm]=useState(false);
  const [code,setCode]=useState(""),[name,setName]=useState(""),[kind,setKind]=useState<"expansion"|"addon"|"consumption">("addon"),[mode,setMode]=useState<"any"|"catalog"|"storefront">("any");
@@ -22,8 +22,7 @@ export function CommercialControl({db}:{db:SupabaseClient}){
  },[db]);
  const load=useCallback(async()=>{setError("");setLoading(true);try{
   const payload=await authorized();
-  if(!Array.isArray(payload.offers)||!payload.offers.every(isCommercialOffer))throw Error("CONTROL_CONTRACT_INVALID");
-  setOffers(payload.offers);
+  setOffers(parseControlCommercialCatalog(payload));
  }catch{setError("O catálogo comercial do Control está indisponível ou sua sessão administrativa não está autorizada. Atualize e tente novamente.");}
  finally{setLoading(false);}},[authorized]);
  useEffect(()=>{void load();},[load]);
@@ -57,9 +56,9 @@ export function CommercialControl({db}:{db:SupabaseClient}){
    </form></Panel>}
   <Panel title="Ofertas e versões" description="O preço só existe quando o Control publica uma revisão. Esta tela não cria cobrança ou vigência.">
    <DataTable label="Ofertas comerciais do Control"><thead><tr><th>Recurso</th><th>Tipo</th><th>Modalidade</th><th>Versão</th><th>Mensalidade</th><th>Disponibilidade</th></tr></thead>
-    <tbody>{offers.map(o=><tr key={o.code}><th scope="row"><strong>{o.name}</strong><small style={{display:"block"}}>{o.code}</small></th><td>{o.kind}</td><td>{o.mode}</td><td>{o.version??"—"}</td><td>{o.monthlyUnitCents!==null?money(o.monthlyUnitCents):"Não definido"}</td><td><StatusBadge tone={o.state==="available"?"success":"warning"}>{o.state==="available"?"Disponível":"Não publicado"}</StatusBadge></td></tr>)}</tbody>
+    <tbody>{offers.map(o=><tr key={o.code}><th scope="row"><strong>{o.name}</strong><small style={{display:"block"}}>{o.code}</small></th><td>{o.kind}</td><td>{o.mode}</td><td>{o.publishedVersion??"—"}</td><td>{o.monthlyUnitCents!==null?money(o.monthlyUnitCents):"Não definido"}</td><td><StatusBadge tone={controlOfferStatus(o).tone}>{controlOfferStatus(o).label}</StatusBadge></td></tr>)}</tbody>
    </DataTable>
-   {!loading&&!offers.length&&<InlineStatus tone="warning"><BookOpen size={17}/> Nenhuma oferta foi publicada até agora.</InlineStatus>}
+   {!loading&&!offers.length&&<InlineStatus tone="warning"><BookOpen size={17}/> Nenhuma definição comercial cadastrada até agora.</InlineStatus>}
   </Panel>
   <InlineStatus tone="info">Publicação e revisão de preços, cobranças, grants e conciliação seguem os contratos de Adão e Roberto. Nenhuma alteração financeira é calculada ou gravada pelo navegador.</InlineStatus>
  </div>;

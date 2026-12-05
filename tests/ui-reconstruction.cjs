@@ -23,7 +23,7 @@ async function capture(page,file,axeScope='body'){
  await page.addScriptTag({content:axe.source});
  const errors=await page.evaluate(async scope=>(await axe.run(scope,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),axeScope);
  assert.deepEqual(errors,[],'Acessibilidade '+file);
- await page.screenshot({path:path.join(screenshots,file),fullPage:true});
+ await page.screenshot({path:path.join(screenshots,file),animations:"disabled",timeout:20000});
 }
 async function fixture(page){
  await page.route('https://vitrina-test.supabase.co/**',route=>{

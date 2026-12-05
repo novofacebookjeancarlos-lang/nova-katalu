@@ -60,7 +60,7 @@ async function ready() {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width,section);
         if(process.env.MIGUEL_SCREENSHOTS && ["visao-geral","produtos","categorias","pedidos","estoque","clientes","faturamento","marketing","loja-integracoes","configuracao","upgrades"].includes(section)){
           fs.mkdirSync(process.env.MIGUEL_SCREENSHOTS,{recursive:true});
-          await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`painel-${section}-${width}.png`),fullPage:true});
+          await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`painel-${section}-${width}.png`),animations:"disabled",timeout:18000});
         }
         const name = drawers[section];
         if (name) {

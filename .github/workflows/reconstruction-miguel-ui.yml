@@ -58,7 +58,7 @@ jobs:
           EVA_VIEWPORTS: 390,768,1440,1920
           MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots
       - name: "Control: áreas canônicas"
-        run: node tests/ui-reconstruction-control.cjs
+        run: node tests/ui-control.cjs
         env:
           EVA_VIEWPORTS: 390,768,1440,1920
           MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots

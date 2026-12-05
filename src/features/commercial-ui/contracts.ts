@@ -7,6 +7,43 @@ export type CommercialOffer = {
  offerId:string|null;version:string|null;monthlyUnitCents:number|null;
  state:"available"|"unpriced"|"paused";private:boolean;
 };
+/** Control's privileged projection differs intentionally from the public offer DTO.
+ * A draft definition need not have a published immutable offer or a price. */
+export type ControlCommercialOffer = {
+ code:string;name:string;kind:"base"|"expansion"|"addon"|"consumption";
+ mode:"catalog"|"storefront"|"any";products:number;photosPerProduct:number;
+ service:string|null;dependencies:string[];maxQuantity:number;
+ privateStoreId:string|null;status:"draft"|"available"|"paused"|"archived";
+ publishedOfferId:string|null;publishedVersion:string|null;monthlyUnitCents:number|null;
+ salesEnabled:boolean;featureEnabled:boolean;
+};
+export function isControlCommercialOffer(x:unknown):x is ControlCommercialOffer {
+ if(!object(x))return false;
+ return typeof x.code==="string"&&typeof x.name==="string"&&
+  ["base","expansion","addon","consumption"].includes(String(x.kind))&&
+  ["catalog","storefront","any"].includes(String(x.mode))&&
+  ["draft","available","paused","archived"].includes(String(x.status))&&
+  (x.publishedOfferId===null||typeof x.publishedOfferId==="string"&&validUuid.test(x.publishedOfferId))&&
+  (x.publishedVersion===null||typeof x.publishedVersion==="string")&&
+  (x.privateStoreId===null||typeof x.privateStoreId==="string"&&validUuid.test(x.privateStoreId))&&
+  (x.monthlyUnitCents===null||Number.isSafeInteger(x.monthlyUnitCents)&&Number(x.monthlyUnitCents)>=0)&&
+  Number.isSafeInteger(x.products)&&Number.isSafeInteger(x.photosPerProduct)&&
+  Number.isSafeInteger(x.maxQuantity)&&Array.isArray(x.dependencies)&&
+  x.dependencies.every(y=>typeof y==="string")&&
+  typeof x.salesEnabled==="boolean"&&typeof x.featureEnabled==="boolean";
+}
+export function parseControlCommercialCatalog(payload:unknown):ControlCommercialOffer[]{
+ if(!object(payload)||!Array.isArray(payload.offers)||!payload.offers.every(isControlCommercialOffer))
+  throw new Error("CONTROL_CATALOG_CONTRACT_INVALID");
+ return payload.offers;
+}
+export function controlOfferStatus(offer:ControlCommercialOffer){
+ if(offer.status==="draft")return {label:"Rascunho",tone:"neutral" as const};
+ if(offer.status==="archived")return {label:"Arquivado",tone:"neutral" as const};
+ if(offer.status!=="available"||!offer.featureEnabled||!offer.salesEnabled||!offer.publishedOfferId)
+  return {label:"Não disponível",tone:"warning" as const};
+ return {label:"Disponível",tone:"success" as const};
+}
 export type CommercialState={
  allowed:boolean;panelAllowed:boolean;publicAllowed:boolean;
  reason:string;source:string;mode:"catalog"|"storefront"|null;
