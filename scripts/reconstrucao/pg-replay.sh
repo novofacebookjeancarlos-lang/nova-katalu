@@ -82,6 +82,7 @@ echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extension
 if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" != 0 ) ]]; then
  db < scripts/reconstrucao/schema-invariants.sql
  db --file=- < tests/reconstrucao-control-live-mfa.pg17.sql
+ db --file=- < tests/reconstrucao-eva-final-boundaries.pg17.sql
  if [[ "${1:-}" != --joint-preview ]]; then
   env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/roberto-canonical-http-pg17.mjs "$name" </dev/null
 

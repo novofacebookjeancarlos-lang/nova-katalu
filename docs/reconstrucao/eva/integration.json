@@ -343,6 +343,15 @@
       "requires": [
         "20261205130023_reconstruction_eva_control_live_mfa.sql"
       ]
+    },
+    {
+      "file": "20261205130025_reconstruction_eva_final_boundaries.sql",
+      "owner": "eva",
+      "blob": "78601d51df49a74f11e0e0397bcd4c0f9a4b3f35",
+      "sourcePath": "docs/reconstrucao/eva/final-boundaries.pg17.sql",
+      "requires": [
+        "20261205130024_reconstruction_eva_recurrence_evidence_admission.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -400,6 +409,10 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-eva-final-boundaries.pg17.sql"
       }
     ],
     "addon_prorated_purchase": [
@@ -498,6 +511,10 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-eva-final-boundaries.pg17.sql"
       }
     ],
     "signup_user": [
@@ -542,6 +559,10 @@
       {
         "runner": "pg-sql",
         "path": "tests/reconstrucao-control-live-mfa.pg17.sql"
+      },
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-eva-final-boundaries.pg17.sql"
       }
     ],
     "cancel_at_period_end": [
@@ -1343,6 +1364,10 @@
     {
       "path": "docs/reconstrucao/eva/recurrence-evidence-admission.pg17.sql",
       "blob": "bc5c6a7354079a44475ec144c1d00df39990a922"
+    },
+    {
+      "path": "docs/reconstrucao/eva/final-boundaries.pg17.sql",
+      "blob": "78601d51df49a74f11e0e0397bcd4c0f9a4b3f35"
     }
   ],
   "evaSqlTests": [
