@@ -6,7 +6,7 @@ import {commercialErrorResponse} from "../src/features/commerce/operational-auth
 
 const store="12345678-1234-4123-8123-123456789000";
 const op="catalog.product.write";
-const limits={maxProducts:100,maxPhotosPerProduct:10,maxCategories:30,maxVariantsPerProduct:70,maxAiImages:0};
+const limits={maxProducts:100,maxPhotosPerProduct:10};
 function response(allowed,revision="r1",code=allowed?null:"COMMERCIAL_DENIED"){
  return {version:1,storeId:store,operation:op,allowed,code,revision,limits:allowed?limits:null};
 }
