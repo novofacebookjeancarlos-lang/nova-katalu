@@ -7,6 +7,7 @@ import {PublicPlans} from "../features/platform-subscription/public-plans";
 import {RemoteSettingsShell} from "../components/remote-settings-shell";
 import {ActionButton,InlineStatus,Panel,StatusBadge} from "../ui/vitrina/primitives";
 import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState} from "../features/commercial-ui/client";
+import {MerchantFinancePanel} from "../features/commercial-ui/merchant-finance";
 import {OperationPayment} from "../features/commercial-ui/operation-payment";
 import {money,shortDate,type CommercialOffer,type CommercialQuote,type CommercialState} from "../features/commercial-ui/contracts";
 import "../features/commercial-ui/commercial-ui.css";
@@ -76,6 +77,7 @@ function SubscriptionCheckout(){
      {rights.allowed?<InlineStatus tone="success"><CheckCircle2 size={17}/>Seu acesso está vigente. Configure sua loja progressivamente no painel. <a href="/painel">Ir para o painel</a></InlineStatus>:null}
      {pending&&<InlineStatus tone="warning">Solicitação registrada para conciliação. Isso não significa pagamento confirmado. Consulte a situação antes de tentar outra contratação.</InlineStatus>}
     </Panel>
+    {db&&rights.subscriptionId&&<MerchantFinancePanel db={db} subscriptionId={rights.subscriptionId} paid={rights.source==="paid"} onRefresh={()=>void reload()}/>}
     {db&&(rights.pendingOperations?.length||acceptedId)?<>{(rights.pendingOperations?.length?rights.pendingOperations:[{operationId:acceptedId!,kind:"initial",state:"pending",scheduledFor:null,validUntil:null}]).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={op.kind==="initial"} onRefresh={()=>void reload()}/>)}</>:null}
     {!rights.allowed&&!pending&&!rights.pendingOperations?.length&&<Panel title="Escolha seu plano" description="A confirmação de e-mail antecede a contratação. Layout, produtos e imagens podem ser configurados depois.">
      <div className="commercial-plan-options">{offers.map(item=><label key={item.code} className="commercial-choice" data-active={selected===item.offerId}>

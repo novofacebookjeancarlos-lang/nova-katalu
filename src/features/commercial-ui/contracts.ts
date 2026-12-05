@@ -108,8 +108,21 @@ export function parseQuote(payload:unknown):CommercialQuote{
 export const money=(value:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value/100);
 export const shortDate=(value?:string|null)=>value&&/^\d{4}-\d{2}-\d{2}/.test(value)?value.slice(8,10)+"/"+value.slice(5,7)+"/"+value.slice(0,4):"A confirmar";
 
-export type CanonicalInvoice={payment_id:string;provider_status:string;result:string;amount_cents:number;refund_done_cents:number;due_on:string|null;lines:Array<{offerCode:string;quantity:number;allocatedCents:number}>};
+export type CanonicalInvoice={payment_id:string;provider_status:string;result:string;amount_cents:number;refund_done_cents:number|null;due_on:string|null;lines:Array<{offerCode:string;quantity:number;allocatedCents:number}>};
 export function parseInvoices(value:unknown):CanonicalInvoice[]{
- if(!Array.isArray(value)||!value.every(x=>object(x)&&typeof x.payment_id==="string"&&typeof x.provider_status==="string"&&typeof x.result==="string"&&Number.isSafeInteger(x.amount_cents)&&Number.isSafeInteger(x.refund_done_cents)&&Array.isArray(x.lines)&&x.lines.every(y=>object(y)&&typeof y.offerCode==="string"&&Number.isSafeInteger(y.quantity)&&Number.isSafeInteger(y.allocatedCents))))throw Error("COMMERCIAL_INVOICE_INVALID");
+ if(!Array.isArray(value)||!value.every(x=>object(x)&&typeof x.payment_id==="string"&&typeof x.provider_status==="string"&&typeof x.result==="string"&&Number.isSafeInteger(x.amount_cents)&&(x.refund_done_cents===null||Number.isSafeInteger(x.refund_done_cents))&&Array.isArray(x.lines)&&x.lines.every(y=>object(y)&&typeof y.offerCode==="string"&&Number.isSafeInteger(y.quantity)&&Number.isSafeInteger(y.allocatedCents))))throw Error("COMMERCIAL_INVOICE_INVALID");
  return value as CanonicalInvoice[];
 }
+
+export type FinanceOperation={operationId:string;state:string;kind:string;amountCents:number|null;scheduledFor:string|null;renewalOn:string|null;validUntil:string|null};
+export type MerchantFinance={subscriptionId:string|null;currentMonthlyCents:number;futureMonthlyCents:number|null;projectedMonthlyCents:number|null;nextDueOn:string|null;financialStatus:string|null;syncReview:boolean;recurrencePending:boolean;cancellation:{operationId:string;effectiveOn:string;providerVerified:boolean}|null;operations:FinanceOperation[];invoices:CanonicalInvoice[]};
+export function parseMerchantFinance(payload:unknown):MerchantFinance{
+ const f=object(payload)?payload.finance:null;
+ const cents=(x:unknown)=>x===null||Number.isSafeInteger(x)&&Number(x)>=0;
+ const date=(x:unknown)=>x===null||typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x);
+ if(!object(f)||!(f.subscriptionId===null||validUuid.test(String(f.subscriptionId)))||!cents(f.currentMonthlyCents)||f.currentMonthlyCents===null||!cents(f.futureMonthlyCents)||!cents(f.projectedMonthlyCents)||!date(f.nextDueOn)||typeof f.syncReview!=="boolean"||typeof f.recurrencePending!=="boolean"||!(f.financialStatus===null||typeof f.financialStatus==="string")||!Array.isArray(f.operations)||!f.operations.every(o=>object(o)&&validUuid.test(String(o.operationId))&&typeof o.state==="string"&&typeof o.kind==="string"&&cents(o.amountCents)&&date(o.scheduledFor)&&date(o.renewalOn)&&(o.validUntil===null||typeof o.validUntil==="string")))throw Error("COMMERCIAL_FINANCE_INVALID");
+ const c=f.cancellation;
+ if(c!==null&&(!object(c)||!validUuid.test(String(c.operationId))||!date(c.effectiveOn)||c.effectiveOn===null||typeof c.providerVerified!=="boolean"))throw Error("COMMERCIAL_CANCEL_INVALID");
+ return {...f,invoices:parseInvoices(f.invoices)} as MerchantFinance;
+}
+export function isScheduledOperation(op:FinanceOperation){return op.kind!=="initial"&&op.amountCents===0&&op.scheduledFor!==null;}

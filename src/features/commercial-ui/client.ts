@@ -1,5 +1,5 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {parseCommercialCatalog,parseCommercialState,parseQuote,parseInvoices,type CommercialQuote} from "./contracts";
+import {parseCommercialCatalog,parseCommercialState,parseQuote,parseInvoices,parseMerchantFinance,type CommercialQuote} from "./contracts";
 import {validPixQr,type PixPayment} from "../platform-subscription/pix-payment";
 import {userErrorMessage} from "../../lib/user-errors";
 
@@ -59,3 +59,5 @@ export async function invoices(db:SupabaseClient){
  if(!p||typeof p!=="object"||!("finance" in p)||!p.finance||typeof p.finance!=="object"||!("invoices" in p.finance))throw Error("COMMERCIAL_INVOICE_INVALID");
  return parseInvoices(p.finance.invoices);
 }
+
+export async function merchantFinance(db:SupabaseClient){return parseMerchantFinance(await commercialFetch("/api/billing/account?canonical=1",db));}

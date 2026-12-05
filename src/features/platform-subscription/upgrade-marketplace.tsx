@@ -2,18 +2,22 @@ import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {RefreshCw,ArrowUpRight,PackagePlus} from "lucide-react";
 import {ActionButton,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/primitives";
-import {catalog,commercialError,state as commercialState,quote as requestQuote,accept} from "../commercial-ui/client";
+import {catalog,commercialError,state as commercialState,quote as requestQuote,accept,merchantFinance} from "../commercial-ui/client";
 import {OperationPayment} from "../commercial-ui/operation-payment";
-import {money,shortDate,type CommercialOffer,type CommercialState,type CommercialQuote} from "../commercial-ui/contracts";
+import {money,shortDate,type CommercialOffer,type CommercialState,type CommercialQuote,type MerchantFinance,isScheduledOperation} from "../commercial-ui/contracts";
 import "../commercial-ui/commercial-ui.css";
 /** Turbine always reads Adão's published catalog and signed access. No old addon invoices. */
 export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
  const [offers,setOffers]=useState<CommercialOffer[]>([]),[rights,setRights]=useState<CommercialState|null>(null);
  const [busy,setBusy]=useState(false),[quote,setQuote]=useState<CommercialQuote|null>(null),[schedule,setSchedule]=useState(false),[selection,setSelection]=useState<CommercialOffer|null>(null),[quantity,setQuantity]=useState(1),[acceptedId,setAcceptedId]=useState<string|null>(null),[operationId,setOperationId]=useState("");
+ const [finance,setFinance]=useState<MerchantFinance|null>(null);
+ const [changes,setChanges]=useState<Record<string,{offer:CommercialOffer;quantity:number}>>({});
  const [loading,setLoading]=useState(true),[error,setError]=useState(""),[query,setQuery]=useState("");
  const reload=useCallback(async()=>{setLoading(true);setError("");try{
   const [items,access]=await Promise.all([catalog(db),commercialState(db)]);
   setOffers(items);setRights(access);
+  setFinance(null);
+  if(access.subscriptionId){const snapshot=await merchantFinance(db);if(snapshot.subscriptionId!==access.subscriptionId)throw Error('COMMERCIAL_FINANCE_SCOPE');setFinance(snapshot);}
  }catch(e){setError(commercialError(e));}finally{setLoading(false);}},[db]);
  useEffect(()=>{void reload();},[reload]);
  const shown=offers.filter(o=>o.kind!=="base").filter(o=>(o.name+" "+o.code).toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
@@ -23,11 +27,12 @@ export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
   try{
    const basket=new Map<string,{offerId:string;quantity:number}>();
    for(const item of rights.projectedItems){
-    if(item.code===selection.code)continue;
+    if(item.code===selection.code||changes[item.code])continue;
     const published=offers.find(o=>o.code===item.code&&o.offerId&&o.state==="available"&&o.version===item.priceVersion);
     if(!published?.offerId)throw Error("COMMERCIAL_EXISTING_PRICE_UNAVAILABLE");
     basket.set(item.code,{offerId:published.offerId,quantity:(basket.get(item.code)?.quantity??0)+item.quantity});
    }
+   for(const [code,c] of Object.entries(changes))if(code!==selection.code&&c.quantity>0&&c.offer.offerId)basket.set(code,{offerId:c.offer.offerId,quantity:c.quantity});
    if(quantity>0&&selection.offerId)basket.set(selection.code,{offerId:selection.offerId,quantity});
    const result=await requestQuote(db,[...basket.values()],schedule?"next_renewal":"immediate");
    setQuote(result);setOperationId(crypto.randomUUID());
@@ -35,7 +40,7 @@ export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
  }
  async function confirm(){
   if(!quote||busy||!operationId)return;setBusy(true);setError("");
-  try{await accept(db,quote,operationId);setAcceptedId(quote.terms.chargeCents>0?operationId:null);setQuote(null);setSelection(null);await reload();}
+  try{await accept(db,quote,operationId);setAcceptedId(quote.terms.chargeCents>0?operationId:null);setQuote(null);setSelection(null);setChanges({});await reload();}
   catch(e){setError(commercialError(e));}finally{setBusy(false);}
  }
  return <section className="commercial-account" aria-label="Turbine seu plano">
@@ -61,20 +66,21 @@ export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
       <header><h3>{item.name}</h3><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Oferta publicada":"Aguardando Control"}</StatusBadge></header>
       <p>{item.kind==="expansion"?"Amplie os recursos contratados.":item.kind==="consumption"?"Serviço por consumo.":"Integração ou serviço para sua loja."}</p>
       <strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" por unidade / mês":"Preço não configurado"}</strong>
-      {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="secondary" disabled={busy||!!quote||rights.source!=="paid"||item.state!=="available"||!item.offerId||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{setSelection(item);setQuantity(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1);setSchedule(false);setError("");}}>Alterar quantidade</ActionButton>}
+      {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="secondary" disabled={busy||!!quote||!finance||!!finance.cancellation||rights.source!=="paid"||item.state!=="available"||!item.offerId||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection)setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade</ActionButton>}
      </article>)}</div>
      {!shown.length&&<p role="status">Nenhum recurso corresponde à sua busca.</p>}
    </Panel>
    {rights.source==="trial"&&<InlineStatus tone="info">A cortesia do plano-base permanece vigente. A contratação de adicionais durante a cortesia depende das condições comerciais.</InlineStatus>}
-   {selection&&<Panel title={"Alterar "+selection.name} description="Quantidade total desejada. Zero remove o adicional na próxima renovação.">
+   {selection&&<Panel title={"Alterar "+selection.name} description="Quantidade total desejada. Zero remove o adicional na próxima renovação. Selecione outros adicionais para combinar uma única cotação.">
      <div className="form-grid"><label>Quantidade<input type="number" min={0} max={selection.maxQuantity} value={quantity} disabled={!!quote} onChange={e=>setQuantity(Number(e.target.value))}/></label><label><input type="checkbox" checked={schedule} disabled={!!quote} onChange={e=>setSchedule(e.target.checked)}/> Agendar para a próxima renovação</label></div>
+     {Object.values(changes).filter(c=>c.offer.code!==selection.code).map(c=><p key={c.offer.code}>{c.offer.name}: {c.quantity} un.</p>)}
      {!quote&&<ActionButton busy={busy} disabled={!Number.isSafeInteger(quantity)||quantity<0||quantity>selection.maxQuantity} onClick={()=>void makeQuote()}>Conferir cotação</ActionButton>}
      {quote&&<><ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}>{row.code} · {row.quantity} <strong>{money(row.lineCents)}</strong></li>)}</ul><div className="commercial-summary"><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div><div><span>Nova mensalidade</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Ativação</span><strong>{shortDate(quote.terms.activationOn)}</strong></div></div><ActionButton busy={busy} onClick={()=>void confirm()}>Confirmar alteração</ActionButton></>}
-     <ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelection(null);}}>Voltar</ActionButton>
+     <ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelection(null);setChanges({});}}>Voltar</ActionButton>
    </Panel>}
-   {(rights.pendingOperations??[]).filter(op=>op.kind!=="initial"&&!op.scheduledFor).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={false} onRefresh={()=>void reload()}/>)}
-   {acceptedId&&!rights.pendingOperations?.some(x=>x.operationId===acceptedId)&&<OperationPayment db={db} operationId={acceptedId} initial={false} onRefresh={()=>void reload()}/>}
-   {(rights.pendingOperations??[]).filter(op=>op.scheduledFor).map(op=><InlineStatus key={op.operationId} tone="info">Alteração registrada: {shortDate(op.scheduledFor)}. Direitos sujeitos à confirmação financeira.</InlineStatus>)}
+   {(finance?.operations??[]).filter(op=>op.kind!=="initial"&&!isScheduledOperation(op)).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={false} onRefresh={()=>void reload()}/>)}
+   {acceptedId&&(!finance||finance.operations.some(x=>x.operationId===acceptedId))&&!finance?.operations.some(x=>x.operationId===acceptedId)&&<OperationPayment db={db} operationId={acceptedId} initial={false} onRefresh={()=>void reload()}/>}
+   {(finance?.operations??[]).filter(isScheduledOperation).map(op=><InlineStatus key={op.operationId} tone="info">Alteração agendada: {shortDate(op.scheduledFor)}. Direitos sujeitos à confirmação financeira.</InlineStatus>)}
   </>}
  </section>;
 }
