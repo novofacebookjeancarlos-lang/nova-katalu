@@ -23,8 +23,13 @@ export async function accountContext(db:SupabaseClient, environment:AsaasEnviron
   const {data,error}=await db.rpc("billing_account_matches",{p_environment:environment,p_account:account,p_wallet:wallet});
   if(error||data!==true)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
   if(verifyRemote){
-    const remote=await asaas<{walletId?:unknown}>("/wallets/");
-    if(requiredAccount(remote.walletId)!==wallet)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+    const remote=await asaas<{
+      object?: unknown; totalCount?: unknown; hasMore?: unknown;
+      data?: Array<{object?: unknown; id?: unknown} | null>;
+    } | null>("/wallets/");
+    if(remote?.object!=="list"||remote.totalCount!==1||remote.hasMore!==false||
+      !Array.isArray(remote.data)||remote.data.length!==1||remote.data[0]?.object!=="wallet"||
+      requiredAccount(remote.data[0].id)!==wallet)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
   }
   return account;
 }
