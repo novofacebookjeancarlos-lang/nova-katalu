@@ -44,7 +44,7 @@ WHERE c.relkind IN ('r','p') AND n.nspname NOT LIKE 'pg_%'
 ORDER BY n.nspname COLLATE "C",c.relname COLLATE "C"
 \gexec
 SELECT 'sequence:'||schemaname||'.'||sequencename,coalesce(last_value::text,'unused')
-FROM pg_sequences WHERE schemaname NOT LIKE 'pg_%' ORDER BY 1 COLLATE "C";
+FROM pg_sequences WHERE schemaname NOT LIKE 'pg_%' ORDER BY schemaname COLLATE "C",sequencename COLLATE "C";
 SQL
 }
 schema() {
