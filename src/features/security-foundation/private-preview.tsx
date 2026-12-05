@@ -17,22 +17,23 @@ export function PrivatePreviewProvider({db,shop,children}:{db:SupabaseClient;sho
 let activePreviews=0;
 const pendingPreviews:(()=>void)[]=[];
 async function withPreviewSlot<T>(signal:AbortSignal,work:()=>Promise<T>):Promise<T>{
- if(activePreviews>=6)await new Promise<void>(resolve=>pendingPreviews.push(resolve));
- if(signal.aborted){pendingPreviews.shift()?.();throw new Error("preview aborted");}
- activePreviews++;
- try{return await work();}finally{activePreviews--;pendingPreviews.shift()?.();}
+ await new Promise<void>(resolve=>{
+   if(activePreviews<6){activePreviews++;resolve();}
+   else pendingPreviews.push(resolve);
+ });
+ try{if(signal.aborted)throw new Error("preview aborted");return await work();}
+ finally{const next=pendingPreviews.shift();if(next)next();else activePreviews--;}
 }
 async function fetchPreview(path:string,token:string,signal:AbortSignal):Promise<Blob|null>{
- let response=await withPreviewSlot(signal,()=>fetch(path,{headers:{Authorization:"Bearer "+token},credentials:"same-origin",redirect:"error",cache:"no-store",signal}));
- if(response.status===429||response.status>=500){
-  await response.body?.cancel();
-  await new Promise(resolve=>setTimeout(resolve,350));
-  if(signal.aborted)return null;
-  response=await withPreviewSlot(signal,()=>fetch(path,{headers:{Authorization:"Bearer "+token},credentials:"same-origin",redirect:"error",cache:"no-store",signal}));
- }
- if(!response.ok||!/^image\/(jpeg|png|webp|avif)$/i.test(response.headers.get("content-type")??""))return null;
- const blob=await response.blob();
- return signal.aborted||blob.size>5*1024*1024?null:blob;
+ return withPreviewSlot(signal,async()=>{
+  for(let attempt=0;attempt<2;attempt++){
+   const response=await fetch(path,{headers:{Authorization:"Bearer "+token},credentials:"same-origin",redirect:"error",cache:"no-store",signal});
+   if((response.status===429||response.status>=500)&&attempt===0){await response.body?.cancel();await new Promise(resolve=>setTimeout(resolve,350));if(signal.aborted)return null;continue;}
+   if(!response.ok||!/^image\/(jpeg|png|webp|avif)$/i.test(response.headers.get("content-type")??"")){await response.body?.cancel();return null;}
+   const blob=await response.blob();return signal.aborted||blob.size>5*1024*1024?null:blob;
+  }
+  return null;
+ });
 }
 export function usePrivatePreviewState(src:string|undefined|null):{url?:string;state:"loading"|"ready"|"failed"}{
  const context=useContext(PreviewContext),token=context?.token,shop=context?.shop;
