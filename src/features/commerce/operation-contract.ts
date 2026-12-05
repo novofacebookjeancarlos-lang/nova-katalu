@@ -19,9 +19,7 @@ export type CommercialDenialCode =
 export type CommercialLimits = {
   // Canonical limits in Adão's signed paid/grant rights:
   maxProducts:number; maxPhotosPerProduct:number;
-  // These are optional until Adão publishes priced category/variation capacities.
-  // Missing values are NOT a local permission or a guessed numeric limit.
-  maxCategories?:number|null; maxVariantsPerProduct?:number|null;
+
 };
 export type CommercialDecision = {
   allowed:boolean; code:CommercialDenialCode|null;
@@ -41,7 +39,7 @@ export const commercialMessages:Record<CommercialDenialCode,string>={
 };
 
 const denialCodes=new Set<CommercialDenialCode>(Object.keys(commercialMessages) as CommercialDenialCode[]);
-const positive=(n:unknown)=>Number.isSafeInteger(n)&&Number(n)>=0;
+const positive=(n:unknown)=>Number.isSafeInteger(n)&&Number(n)>0;
 export function parseCommercialDecision(value:unknown,shop:string,operation:CommercialOperation):CommercialDecision {
   const unavailable:CommercialDecision={allowed:false,code:"COMMERCIAL_NOT_READY",revision:null,limits:null};
   if(!value||typeof value!=="object"||Array.isArray(value))return unavailable;
@@ -51,8 +49,6 @@ export function parseCommercialDecision(value:unknown,shop:string,operation:Comm
     (x.code!==null && !denialCodes.has(x.code as CommercialDenialCode)))return unavailable;
   if(!x.allowed)return {allowed:false,code:x.code??"COMMERCIAL_DENIED",revision:x.revision,limits:null};
   if(x.code!==null)return unavailable;
-  if(!x.limits||!positive(x.limits.maxProducts)||!positive(x.limits.maxPhotosPerProduct)||
-     (x.limits.maxCategories!=null&&!positive(x.limits.maxCategories))||
-     (x.limits.maxVariantsPerProduct!=null&&!positive(x.limits.maxVariantsPerProduct)))return unavailable;
+  if(!x.limits||!positive(x.limits.maxProducts)||!positive(x.limits.maxPhotosPerProduct))return unavailable;
   return {allowed:true,code:null,revision:x.revision,limits:x.limits};
 }
