@@ -1,0 +1,233 @@
+-- Adão canonical contract: no legacy billing offer, frontend price, or addon subscription.
+-- Review only; applied after 01 by Eva in disposable PG17 until the cutover is approved.
+BEGIN;
+SET LOCAL lock_timeout='5s';
+
+CREATE FUNCTION commercial_private.owner_verified(shop uuid,actor uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT EXISTS(SELECT 1 FROM public.stores s
+  JOIN auth.users u ON u.id=s.owner_id
+  WHERE s.id=shop AND s.owner_id=actor AND s.suspended_at IS NULL
+   AND u.email_confirmed_at IS NOT NULL
+   AND NOT coalesce((to_jsonb(u)->>'banned_until')::timestamptz>now(),false)
+   AND NOT EXISTS(SELECT 1 FROM control_private.account_blocks b WHERE b.user_id=actor))
+$$;
+REVOKE ALL ON FUNCTION commercial_private.owner_verified(uuid,uuid)
+ FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE FUNCTION commercial_private.control_verified(actor uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT EXISTS(SELECT 1 FROM public.platform_admins a
+ JOIN auth.users u ON u.id=a.user_id
+ WHERE a.user_id=actor AND u.email_confirmed_at IS NOT NULL
+ AND NOT coalesce((to_jsonb(u)->>'banned_until')::timestamptz>now(),false)
+ AND NOT EXISTS(SELECT 1 FROM control_private.account_blocks b WHERE b.user_id=actor))
+$$;
+REVOKE ALL ON FUNCTION commercial_private.control_verified(uuid)
+ FROM PUBLIC,anon,authenticated,service_role;
+
+-- Public read: unpriced/draft addons are visible with price=NULL and unavailable;
+-- only the Control may publish a new immutable price revision.
+CREATE FUNCTION public.commercial_catalog(shop uuid DEFAULT NULL)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT coalesce(jsonb_agg(jsonb_build_object(
+  'code',d.code,'name',d.display_name,'kind',d.kind,'mode',d.sales_mode,
+  'products',d.product_units,'photosPerProduct',d.photo_units,
+  'service',d.service_key,'dependencies',to_jsonb(d.dependencies),
+  'maxQuantity',d.max_item_quantity,'private',d.private_store_id IS NOT NULL,
+  'offerId',o.id,'version',o.price_version,'monthlyUnitCents',o.unit_cents,
+  'state',case WHEN d.status='available' AND a.sales_enabled AND a.feature_enabled
+    AND o.id IS NOT NULL THEN 'available'
+    WHEN d.status='draft' THEN 'unpriced'
+    ELSE 'paused' END
+ ) ORDER BY d.code),'[]'::jsonb)
+ FROM commercial_private.offer_definitions d
+ LEFT JOIN commercial_private.offer_availability a ON a.service_code=d.code
+ LEFT JOIN commercial_private.offers o ON o.id=a.current_offer_id
+ WHERE d.private_store_id IS NULL OR (shop IS NOT NULL AND d.private_store_id=shop)
+$$;
+REVOKE ALL ON FUNCTION public.commercial_catalog(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_catalog(uuid) TO service_role;
+
+-- Minimal store does NOT require banner, categories, photos or onboarding step 6.
+-- Server validates the auth user and emails before passing p_actor. PostgreSQL
+-- also checks proof of confirmed ownership and prevents two shops on retries.
+CREATE FUNCTION public.commercial_ensure_minimal_store(p_actor uuid,p_slug text DEFAULT NULL)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE shop uuid; slug_value text;
+BEGIN
+ IF p_actor IS NULL OR NOT EXISTS(SELECT 1 FROM auth.users u WHERE u.id=p_actor
+   AND u.email_confirmed_at IS NOT NULL
+   AND NOT coalesce((to_jsonb(u)->>'banned_until')::timestamptz>now(),false))
+ OR EXISTS(SELECT 1 FROM control_private.account_blocks b WHERE b.user_id=p_actor)
+ THEN RAISE EXCEPTION 'COMMERCIAL_IDENTITY_REQUIRED' USING errcode='42501'; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_actor::text,92061205));
+ SELECT s.id INTO shop FROM public.stores s WHERE s.owner_id=p_actor ORDER BY s.id LIMIT 1 FOR UPDATE;
+ IF FOUND THEN RETURN shop; END IF;
+ slug_value:=coalesce(NULLIF(trim(p_slug),''),'loja-'||left(replace(p_actor::text,'-',''),18));
+ IF slug_value !~ '^[a-z0-9]([a-z0-9-]{1,62}[a-z0-9])$'
+ THEN RAISE EXCEPTION 'COMMERCIAL_SLUG_INVALID'; END IF;
+ INSERT INTO public.stores(owner_id,slug,draft,onboarding_step,sales_mode)
+ VALUES(p_actor,slug_value,'{}'::jsonb,1,'catalog') RETURNING id INTO shop;
+ RETURN shop;
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_ensure_minimal_store(uuid,text)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_ensure_minimal_store(uuid,text) TO service_role;
+
+-- Each quote is the complete desired recurring basket, not an addon invoice.
+-- The only amount used is the currently published immutable offer revision.
+CREATE FUNCTION public.commercial_quote_bundle(
+ p_store uuid,p_actor uuid,p_environment text,p_account text,p_items jsonb
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE entry jsonb; line jsonb; lines jsonb:='[]'::jsonb;
+ item record; d record; selected text[]:='{}';
+ base_count integer:=0; base_code text; base_offer uuid;
+ base_version text; base_unit integer; base_limits jsonb; bundle_mode text;
+ quantity_value integer; amount bigint:=0; part bigint;
+ today date:=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date;
+ expiry date:=today+2; q_id uuid; q_hash text;
+BEGIN
+ IF NOT commercial_private.owner_verified(p_store,p_actor) OR
+  NOT public.commercial_verify_account(p_environment,p_account) OR
+  NOT EXISTS(SELECT 1 FROM public.platform_billing_environment e
+    WHERE e.singleton AND e.environment=p_environment)
+ THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_SCOPE' USING errcode='42501';END IF;
+ IF jsonb_typeof(p_items)<>'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 50
+ THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_ITEMS_INVALID'; END IF;
+ PERFORM 1 FROM public.stores s WHERE s.id=p_store FOR UPDATE;
+ FOR entry IN SELECT value FROM jsonb_array_elements(p_items) AS x(value) LOOP
+  IF jsonb_typeof(entry)<>'object'
+    OR (SELECT count(*) FROM jsonb_object_keys(entry))<>2
+    OR NOT (entry ? 'offerId' AND entry ? 'quantity')
+    OR coalesce(entry->>'offerId','') !~* '^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$'
+    OR coalesce(entry->>'quantity','') !~ '^[1-9][0-9]{0,2}$'
+  THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_ITEMS_INVALID'; END IF;
+  quantity_value:=(entry->>'quantity')::integer;
+  SELECT o.id,o.service_code,o.price_version,o.unit_cents,o.limits,o.cycle,
+    d.kind,d.sales_mode,d.max_item_quantity,d.dependencies,d.private_store_id
+   INTO item FROM commercial_private.offers o
+   JOIN commercial_private.offer_definitions d ON d.code=o.service_code
+   JOIN commercial_private.offer_availability a ON a.current_offer_id=o.id
+    AND a.service_code=o.service_code
+   WHERE o.id=(entry->>'offerId')::uuid
+    AND a.sales_enabled AND a.feature_enabled AND o.sellable AND o.feature_enabled
+    AND d.status='available' AND d.kind<>'consumption'
+   FOR SHARE OF o,d,a;
+  IF NOT FOUND OR (item.private_store_id IS NOT NULL AND item.private_store_id<>p_store)
+   OR item.cycle<>'MONTHLY' OR item.unit_cents<1 OR
+   quantity_value>item.max_item_quantity OR item.service_code=ANY(selected)
+  THEN RAISE EXCEPTION 'COMMERCIAL_OFFER_NOT_SELLABLE'; END IF;
+  selected:=array_append(selected,item.service_code);
+  IF item.kind='base' THEN
+   IF quantity_value<>1 THEN RAISE EXCEPTION 'COMMERCIAL_BASE_QUANTITY_INVALID';END IF;
+   base_count:=base_count+1;
+   base_code:=item.service_code;base_offer:=item.id;base_version:=item.price_version;
+   base_unit:=item.unit_cents;base_limits:=item.limits;bundle_mode:=item.sales_mode;
+  END IF;
+  part:=quantity_value::bigint*item.unit_cents::bigint;
+  amount:=amount+part;
+  IF amount>2147483647 THEN RAISE EXCEPTION 'COMMERCIAL_AMOUNT_OVERFLOW';END IF;
+  lines:=lines||jsonb_build_array(jsonb_build_object(
+   'offerId',item.id,'code',item.service_code,'version',item.price_version,
+   'quantity',quantity_value,'unitCents',item.unit_cents,
+   'lineCents',part,'kind',item.kind));
+ END LOOP;
+ IF base_count<>1 THEN RAISE EXCEPTION 'COMMERCIAL_EXACTLY_ONE_BASE_REQUIRED'; END IF;
+ FOR line IN SELECT value FROM jsonb_array_elements(lines) AS x(value) LOOP
+  SELECT d.* INTO d FROM commercial_private.offer_definitions d WHERE d.code=line->>'code';
+  IF d.sales_mode NOT IN ('any',bundle_mode)
+   OR EXISTS(SELECT 1 FROM unnest(d.dependencies) dep WHERE NOT(dep=ANY(selected)))
+  THEN RAISE EXCEPTION 'COMMERCIAL_DEPENDENCY_OR_MODE_INVALID';END IF;
+ END LOOP;
+ q_hash:=encode(extensions.digest(convert_to(
+  p_store::text||'|'||p_actor::text||'|'||p_environment||'|'||p_account||'|'||
+  amount::text||'|'||expiry::text||'|'||lines::text,'UTF8'),'sha256'),'hex');
+ INSERT INTO commercial_private.quotes(
+  store_id,actor_id,offer_id,service_code,price_version,environment,account_id,currency,
+  cycle,quantity,unit_cents,total_cents,limits,issued_on,expires_on,
+  bundle_monthly_cents,bundle_hash,bundle_mode)
+ VALUES(p_store,p_actor,base_offer,base_code,base_version,p_environment,p_account,
+  'BRL','MONTHLY',1,base_unit,base_unit,base_limits,today,expiry,
+  amount::integer,q_hash,bundle_mode)
+ RETURNING id INTO q_id;
+ INSERT INTO commercial_private.quote_items(
+  quote_id,offer_id,offer_code,price_version,quantity,monthly_unit_cents,
+  monthly_line_cents,kind)
+ SELECT q_id,(v.value->>'offerId')::uuid,v.value->>'code',v.value->>'version',
+  (v.value->>'quantity')::integer,(v.value->>'unitCents')::integer,
+  (v.value->>'lineCents')::integer,v.value->>'kind'
+ FROM jsonb_array_elements(lines) AS v(value);
+ RETURN jsonb_build_object('quoteId',q_id,'quoteHash',q_hash,
+  'monthlyTotalCents',amount,'currency','BRL','mode',bundle_mode,
+  'expiresOn',expiry,'items',lines);
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_quote_bundle(uuid,uuid,text,text,jsonb)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_quote_bundle(uuid,uuid,text,text,jsonb) TO service_role;
+
+-- Acceptance does not trigger billing. Roberto alone owns the single Asaas
+-- subscription. A retry by quote/operation cannot mint an extra provider ID.
+CREATE FUNCTION public.commercial_accept_bundle(
+ p_store uuid,p_actor uuid,p_environment text,p_account text,
+ p_quote uuid,p_operation uuid,p_expected_hash text
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE q commercial_private.quotes%ROWTYPE; op commercial_private.operations%ROWTYPE;
+ sub public.subscriptions%ROWTYPE; due date;
+BEGIN
+ IF p_quote IS NULL OR p_operation IS NULL OR
+  NOT commercial_private.owner_verified(p_store,p_actor) OR
+  NOT public.commercial_verify_account(p_environment,p_account)
+ THEN RAISE EXCEPTION 'COMMERCIAL_ACCEPT_SCOPE' USING errcode='42501';END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_store::text,92061206));
+ SELECT * INTO q FROM commercial_private.quotes
+ WHERE id=p_quote AND store_id=p_store AND actor_id=p_actor
+  AND environment=p_environment AND account_id=p_account FOR SHARE;
+ IF NOT FOUND OR q.bundle_hash IS DISTINCT FROM p_expected_hash
+ THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_TAMPERED';END IF;
+ SELECT * INTO op FROM commercial_private.operations WHERE quote_id=q.id OR id=p_operation FOR UPDATE;
+ IF FOUND THEN
+  IF op.quote_id<>q.id OR op.store_id<>p_store OR op.actor_id<>p_actor OR
+     op.environment<>p_environment OR op.account_id<>p_account OR
+     op.request_fingerprint<>q.bundle_hash
+  THEN RAISE EXCEPTION 'COMMERCIAL_IDEMPOTENCY_CONFLICT';END IF;
+  RETURN jsonb_build_object('operationId',op.id,'subscriptionId',op.contract_id,
+   'state',op.state,'monthlyTotalCents',q.bundle_monthly_cents,
+   'scheduledFor',op.scheduled_for,'reused',true);
+ END IF;
+ IF q.expires_on<(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
+ THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_EXPIRED';END IF;
+ PERFORM 1 FROM commercial_private.quote_items x WHERE x.quote_id=q.id;
+ IF NOT FOUND OR (SELECT sum(x.monthly_line_cents) FROM commercial_private.quote_items x WHERE x.quote_id=q.id)
+     <>q.bundle_monthly_cents
+ OR (SELECT count(*) FROM commercial_private.quote_items x WHERE x.quote_id=q.id AND x.kind='base')<>1
+ THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_INCOMPLETE';END IF;
+ SELECT * INTO sub FROM public.subscriptions s WHERE s.store_id=p_store AND s.kind='plan' FOR UPDATE;
+ IF NOT FOUND THEN
+  INSERT INTO public.subscriptions(store_id,kind,monthly_cents,provider_environment,status)
+  VALUES(p_store,'plan',q.bundle_monthly_cents,p_environment,'pending') RETURNING * INTO sub;
+ END IF;
+ IF sub.provider_environment<>p_environment OR sub.status='canceled'
+ THEN RAISE EXCEPTION 'COMMERCIAL_SUBSCRIPTION_SCOPE';END IF;
+ due:=CASE WHEN sub.paid_until >= (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
+  THEN sub.paid_until+1 ELSE (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date END;
+ INSERT INTO commercial_private.operations(
+  id,quote_id,store_id,actor_id,environment,account_id,idempotency_key,
+  service_code,cycle,request_fingerprint,external_reference,state,contract_id,scheduled_for)
+ VALUES(p_operation,q.id,p_store,p_actor,p_environment,p_account,p_operation,
+   q.service_code,'MONTHLY',q.bundle_hash,'katalu-commercial-'||p_operation::text,
+   'reserved',sub.id,due)
+ RETURNING * INTO op;
+ INSERT INTO commercial_private.audit(store_id,operation_id,event_type,details)
+ VALUES(p_store,op.id,'bundle_accepted',
+  jsonb_build_object('quoteId',q.id,'monthlyTotalCents',q.bundle_monthly_cents));
+ RETURN jsonb_build_object('operationId',op.id,'subscriptionId',sub.id,
+  'state',op.state,'monthlyTotalCents',q.bundle_monthly_cents,
+  'scheduledFor',due,'reused',false);
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_accept_bundle(uuid,uuid,text,text,uuid,uuid,text)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_accept_bundle(uuid,uuid,text,text,uuid,uuid,text)
+ TO service_role;
+
+COMMIT;
