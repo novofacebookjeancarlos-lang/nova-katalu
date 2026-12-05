@@ -7,7 +7,7 @@ import { stateDigest, seal, type CommerceProvider } from "./oauth-crypto.server"
 import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifiedProviderUserId, validMerchantPublicKey, OAuthProviderError } from "./oauth-providers.server";
 
 import type { OAuthFailure } from "./oauth-feedback";
-import {operationalDecision} from "./operational-authority.server";
+import {operationalDecision} from "./operational-authority.server.ts";
 
 const back = (request: Request, successful = false, failure:OAuthFailure="expired") => new Response(null, {
   status: 303,
