@@ -109,3 +109,9 @@ else
   printf '%s\t%s\tPASS\n' "$runner" "$path" >> "$proof/pg-tests.tsv"
  done 3< "$proof/test-plan.tsv"
 fi
+
+# The same logical recovery gate runs in assembly and on the final candidate.
+# Joint preview is review-only; the canonical candidate owns the recovery proof.
+if [[ "$materialized" != 0 && "${1:-}" != --joint-preview ]]; then
+ bash scripts/reconstrucao/pg-recovery.sh "$name" "$proof"
+fi
