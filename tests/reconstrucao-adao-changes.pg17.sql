@@ -122,12 +122,12 @@ BEGIN
  IF to_regclass('commercial_private.commercial_operation_contract_once') IS NOT NULL
   OR to_regclass('commercial_private.commercial_initial_operation_once') IS NULL
  THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_INDEX_CUTOVER_INVALID';END IF;
- IF (SELECT count(DISTINCT id) FROM commercial_private.operations
-      WHERE contract_id=sub_id AND state='reserved' AND operation_kind<>'initial')<>3
-  OR (SELECT count(DISTINCT quote_id) FROM commercial_private.operations
-      WHERE contract_id=sub_id AND state='reserved' AND operation_kind<>'initial')<>3
-  OR (SELECT count(DISTINCT idempotency_key) FROM commercial_private.operations
-      WHERE contract_id=sub_id AND state='reserved' AND operation_kind<>'initial')<>3
+ IF (SELECT count(DISTINCT id) FROM commercial_private.operations o
+      WHERE o.contract_id=sub_id AND o.state='reserved' AND o.operation_kind<>'initial')<>3
+  OR (SELECT count(DISTINCT quote_id) FROM commercial_private.operations o
+      WHERE o.contract_id=sub_id AND o.state='reserved' AND o.operation_kind<>'initial')<>3
+  OR (SELECT count(DISTINCT idempotency_key) FROM commercial_private.operations o
+      WHERE o.contract_id=sub_id AND o.state='reserved' AND o.operation_kind<>'initial')<>3
  THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_IDENTITIES_NOT_DISTINCT';END IF;
  IF (SELECT count(*) FROM commercial_private.operations
      WHERE contract_id=sub_id AND operation_kind='initial')<>1
