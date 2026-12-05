@@ -1,3 +1,4 @@
+import { startCanonicalBundle } from "./canonical-bundle-provider.server.ts";
 import { startContract } from "./start-contract.server.ts";
 import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
 import {publicDb} from "../../lib/supabase";
@@ -32,6 +33,10 @@ export async function billingStart(request: Request) {
         .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
       if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
       if (shop.suspended_at) return respond(409,"Loja suspensa.");
+      if(body.action==="payBundle"||body.action==="recoverBundle"){
+        const result=await startCanonicalBundle(db,environment,shop.id,{id:session.user.id,email:session.user.email},body);
+        return Response.json(result,{headers:{"Cache-Control":"no-store"}});
+      }
       if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
       return await startContract(db,environment,shop,{...session.user,email:session.user.email},body);
     } catch (cause) {
