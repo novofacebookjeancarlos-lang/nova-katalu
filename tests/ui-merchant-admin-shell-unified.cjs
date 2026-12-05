@@ -88,6 +88,16 @@ async function run(){
        mobile:metrics.mobile,background:metrics.background,font:metrics.font,grid:metrics.grid};
       if(!reference)reference=signature;
       assert.deepEqual(signature,reference,mode+" "+scenario.key+" precisa usar o mesmo shell em "+width);
+      if(scenario.paid){
+       await page.waitForFunction(()=>!document.body.textContent.includes("Carregando dados da loja"),{timeout:15000});
+       assert.equal(await page.locator(".onboarding-step,.onboarding-final-layout,.onboarding-finish-intro").count(),0,"retired mandatory onboarding mounted");
+       assert.equal(await page.getByRole("heading",{name:"Escolha um layout",exact:true}).count(),0,"paid account must not be trapped in old onboarding");
+       await page.goto(origin+"/painel?secao=produtos");
+       await page.getByRole("heading",{name:"Produtos",exact:true}).first().waitFor();
+       assert.equal(await page.locator(".onboarding-step,.onboarding-final-layout").count(),0,"paid account product route gated by old step");
+       await page.goto(origin+"/painel?secao=visao-geral");
+       await page.locator('.katalu-admin[data-kind="merchant"] .ka-main').waitFor();
+      }
       if(!scenario.paid){
        await page.getByRole("heading",{name:"Finalize sua assinatura"}).waitFor();
        const spacing=await page.locator(".merchant-status-card").evaluate(card=>{
