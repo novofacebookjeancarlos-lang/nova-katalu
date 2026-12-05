@@ -25,6 +25,7 @@ suffix="""
 echo 'Compiling Felipe contract derived directly from Adão rights'
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-import.proposed.sql" >/dev/null
+db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-stock-mutex.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-media-temporary.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/refund-no-automatic-restock.proposed.sql" >/dev/null
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/unshipped-inventory-confirmation.proposed.sql" >/dev/null
