@@ -45,6 +45,17 @@ BEGIN
  IF public.commercial_import_catalog_atomic(shop,repeat('1',64),
    ARRAY['CSV'],product,'[]'::jsonb)
  THEN RAISE EXCEPTION 'FELIPE_SAME_DIGEST_DUPLICATED';END IF;
+ -- Same arbitrary file digest with different *contents* is NOT a valid retry.
+ -- Reject before writes, never silently claim that the new payload existed.
+ BEGIN
+  PERFORM public.commercial_import_catalog_atomic(shop,repeat('1',64),
+    ARRAY['CSV'],jsonb_build_array(jsonb_build_object('name','Outro item',
+     'category','CSV','description','não é o arquivo já gravado',
+     'price_cents',1990,'photos','[]'::jsonb,'variants',
+      jsonb_build_array(jsonb_build_object('label','Única','stock',1)))),
+     '[]'::jsonb);
+  RAISE EXCEPTION 'FELIPE_IMPORT_RECEIPT_SPOOF_ACCEPTED';
+ EXCEPTION WHEN unique_violation THEN NULL;END;
  IF (SELECT count(*) FROM public.catalog_imports WHERE store_id=shop)<>1
   OR (SELECT count(*) FROM public.products WHERE store_id=shop)<>1
   OR (SELECT count(*) FROM public.variants WHERE store_id=shop)<>1
