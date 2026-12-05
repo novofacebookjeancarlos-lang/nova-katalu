@@ -89,7 +89,7 @@
     },
     {
       "old": "Legacy wallet/topup and cached commercial flags as authorization for paid AI operations",
-      "new": "financial-IA RPCs finance_ai_reserve_operation and finance_ai_settle_operation called fail-closed pending Roberto writer",
+      "new": "Roberto paid-only RPCs finance_ai_reserve_operation/settle_operation and finance_ai_bulk_quote/reserve/settle provided at 8b1a4a13; Felipe only calls these, with fail-closed behavior when unavailable.",
       "consumers": [
         "src/features/merchant-ai/metering.server.ts",
         "src/features/bulk-ai/bulk-api.server.ts"
@@ -185,16 +185,16 @@
     },
     {
       "path": ".github/workflows/felipe-reconstruction-pg17.yml",
-      "result": "latest pinned combination Adão 039bc59e / Roberto 5f79a6c blocked upstream in Adão changes test at COMMERCIAL_OPERATION_IDENTITIES_NOT_DISTINCT; Felipe SQL not yet reached",
-      "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47522981312"
+      "result": "Pinned integrated candidate: Adão f54bae89a1177abe5b905fdac4fe3b75dcc15bd4 (Adão PG17 and Node SUCCESS run 47523290460) + Roberto 8b1a4a13f0f0452d8012620522ce85f2651839b3 (Roberto isolated SUCCESS run 47523131320); Felipe joint run 47523475030 awaiting completion; do not infer joint pass.",
+      "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523475030"
     },
     {
       "path": "tests/reconstrucao-felipe-media.pg17.sql",
-      "result": "operation_id SQL ambiguity fixed, full rerun pending; includes temp lease/promotion/GC, tenant denial, idempotent 800 cap, service token/lease checks; synthetic R2 only"
+      "result": "Prior PG17 47522919754 passed the original operation_id ambiguity and media reserve/claim/promotion initial paths; stopped at synthetic expiry fixture inconsistent with CHECK(expires_at>created_at). Fixture corrected to age created_at before expiry in d9101fff, without disabling CHECK. Current joint re-run pending. New tenant-denial, idempotent 800-cap, lease/GC checks in scope; R2 external still unverified."
     },
     {
       "path": "tests/reconstrucao-felipe.pg17.sql",
-      "result": "integrated real PG17 execution pending upstream Adão gate"
+      "result": "Adão PG17 own tests green f54bae89 run 47523290460; combined Felipe full suite on exact Adão/Roberto candidates pending run 47523475030."
     },
     {
       "path": "tests/reconstrucao-felipe-race-first.pg17.sql",
@@ -250,17 +250,13 @@
     ],
     "behaviorOnAbsence": "No private R2 temp bucket or no financial RPC means fail closed; TEMP bucket must differ from definitive bucket. Never copy temporary media to Supabase Storage.",
     "cron": "Scheduled temp GC every five minutes, one-hour expiry, live operation lease prevents early deletion; deployment/configuration owned by Eva; not installed.",
-    "database": "Proposed functions have explicit search_path, revoked PUBLIC/anon defaults; merchant EXECUTE granted only as specified; service_role only for GC. Exact DROP list empty: legacy import RPCs have EXECUTE revoked, not dropped.",
+    "database": "Proposed functions have explicit search_path, revoked PUBLIC/anon defaults; merchant EXECUTE granted only as specified; service_role only for GC. Exact DROP list empty: legacy import RPCs have EXECUTE revoked, not dropped. Current disposable CI also compiles docs/reconstrucao/roberto/ai-finance.candidate.sql and asserts service-only paid admission and zero trial credits.",
     "locking": "Use Adão commercial mutex -> stores row -> product/variant locks. Stock changes exclusively through public.commerce_apply_stock_operation."
   },
   "pending": [
     {
-      "owner": "Adão",
-      "blocker": "Latest commercial candidate 039bc59e PG17 fails COMMERCIAL_OPERATION_IDENTITIES_NOT_DISTINCT before Felipe integration; fix in commercial branch without weakening assertions."
-    },
-    {
       "owner": "Roberto",
-      "blocker": "Confirm and publish finance_ai_reserve_operation / finance_ai_settle_operation, bulk quote/reserve/settle, topup settlement contracts with fenced financial evidence; no legacy wallet/free credits."
+      "blocker": "Paid-only AI authority candidate now delivered as docs/reconstrucao/roberto/ai-finance.candidate.sql at 8b1a4a13, isolated Roberto CI 47523131320 SUCCESS. Pending joint PG17 compile, funded provider provenance/topup verification, and Eva-reviewed cutover of any legacy wallet writer; Felipe adds no free credits."
     },
     {
       "owner": "Eva",
@@ -282,5 +278,15 @@
       "owner": "Felipe",
       "blocker": "Wait for integrated green PG17 on current Adão/Roberto SHAs; isolated tests and local transport simulations do not constitute GO."
     }
-  ]
+  ],
+  "integrationCandidate": {
+    "testedAt": "2026-12-05",
+    "felipeBranch": "reconstrucao/felipe-operacoes",
+    "adaoSha": "f54bae89a1177abe5b905fdac4fe3b75dcc15bd4",
+    "robertoSha": "8b1a4a13f0f0452d8012620522ce85f2651839b3",
+    "adaoCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523290460",
+    "robertoCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523131320",
+    "felipeJointCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523475030",
+    "jointStatus": "pending, NO-GO until green"
+  }
 }
