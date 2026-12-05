@@ -1,7 +1,7 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {mediaStore} from "../../lib/r2.server";
 import {matchesImageSignature,maxImageBytes} from "../../lib/image-types";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 export async function publishGeneratedImage(db:SupabaseClient,shop:string,actor:string,id:string,target:string){
  const {data:turn,error}=await db.from("ai_turns").select("purpose,image_key,applied_at,applied_id").eq("store_id",shop).eq("actor_id",actor).eq("id",id).eq("mode","studio").eq("state","complete").maybeSingle();
  const key="vitrina-ai/"+shop+"/"+id+".webp";
