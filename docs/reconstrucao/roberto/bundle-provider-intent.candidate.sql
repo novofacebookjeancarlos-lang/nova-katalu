@@ -151,7 +151,7 @@ BEGIN
  FROM commercial_private.operations o JOIN commercial_private.operation_changes d ON d.operation_id=o.id
  JOIN commercial_private.quote_items q ON q.quote_id=o.quote_id AND q.offer_code=d.offer_code
  WHERE o.id=ANY(ops) AND d.next_quantity>0 AND q.quantity=d.next_quantity AND q.price_version=d.price_version AND q.monthly_unit_cents=d.unit_cents;
-END $;
+END $$;
 REVOKE ALL ON FUNCTION billing_private.renewal_lines(uuid,text,uuid,date) FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE FUNCTION billing_private.bind_bundle_payment(p_environment text,p_account uuid,p_contract uuid,p_snapshot jsonb)

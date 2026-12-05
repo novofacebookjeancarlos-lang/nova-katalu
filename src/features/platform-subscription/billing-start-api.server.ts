@@ -34,6 +34,14 @@ export async function billingStart(request: Request) {
         .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
       if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
       if (shop.suspended_at) return respond(409,"Loja suspensa.");
+      if(body.action==="cancelPlan"){
+        if(typeof body.operationId!=="string"||! /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.operationId)
+          ||typeof body.reason!=="string"||body.reason.trim().length<8||body.reason.trim().length>240||body.confirmed!==true)
+          return respond(400,"Confirme a solicitação de cancelamento.");
+        const {data,error}=await db.rpc("commercial_request_cancellation",{p_store:shop.id,p_actor:session.user.id,p_operation:body.operationId,p_reason:body.reason.trim()});
+        if(error)return respond(409,"Cancelamento indisponível ou em conciliação.");
+        return Response.json({request:data},{status:202,headers:{"Cache-Control":"private, no-store"}});
+      }
       if(body.action==="quoteBundleFinance"){
         if(typeof body.quoteId!=="string"||! /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.quoteId))return respond(400,"Cotação inválida.");
         const account=await accountContext(db,environment,false);
