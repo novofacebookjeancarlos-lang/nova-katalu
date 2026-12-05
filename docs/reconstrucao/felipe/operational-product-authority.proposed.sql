@@ -79,10 +79,17 @@ CREATE OR REPLACE FUNCTION personalized_private.check_catalog_write()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $fn$
 DECLARE shop uuid;item uuid;enforce boolean:=tg_op<>'DELETE';
 BEGIN
- shop:=CASE WHEN tg_op='DELETE' THEN old.store_id ELSE new.store_id END;
- item:=CASE WHEN tg_table_name='products'
-   THEN CASE WHEN tg_op='DELETE' THEN old.id ELSE new.id END
-   ELSE CASE WHEN tg_op='DELETE' THEN old.product_id ELSE new.product_id END END;
+ -- OLD and NEW are anonymous records: PostgreSQL can resolve fields in
+ -- every CASE expression branch even when that branch is never executed.
+ -- Select PL/pgSQL branches by table and operation before field access.
+ IF tg_table_name='products' THEN
+   IF tg_op='DELETE' THEN shop:=old.store_id;item:=old.id;
+   ELSE shop:=new.store_id;item:=new.id;END IF;
+ ELSIF tg_table_name='variants' THEN
+   IF tg_op='DELETE' THEN shop:=old.store_id;item:=old.product_id;
+   ELSE shop:=new.store_id;item:=new.product_id;END IF;
+ ELSE RAISE EXCEPTION 'STOCK_TRIGGER_INVALID_TABLE' USING errcode='42501';
+ END IF;
  IF tg_op='UPDATE' AND tg_table_name='products' THEN
   IF new.visible=false AND
    (to_jsonb(new)-'visible'-'updated_at')=
