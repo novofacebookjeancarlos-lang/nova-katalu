@@ -107,10 +107,19 @@ export async function commercialPost(request:Request):Promise<Response>{
        !["immediate","next_renewal"].includes(String(body.activationPreference))))
     return reply(400,{message:"Seleção de ofertas inválida."});
    const provider=await verifiedAccount(session.db);
-   const quote=await rpc<unknown>(session.db,"commercial_quote_bundle",{
+   const quote=await rpc<MapObject>(session.db,"commercial_quote_bundle",{
     p_store:shop,p_actor:session.actor,p_environment:provider.environment,
     p_account:provider.account,p_items:body.items,
     p_activation_preference:body.activationPreference??"immediate"});
+   if(quote.financeQuoteRequired===true){
+    // Roberto alone prices the proportional/next-cycle financial terms.
+    // No browser-calculated cents, financial-write fallback, or implicit payment.
+    if(!isUuid(quote.quoteId)||!isUuid(provider.account))
+     throw new Error("COMMERCIAL_FINANCE_QUOTE_IDENTITY_REQUIRED");
+    await rpc<unknown>(session.db,"billing_price_bundle",{
+     p_store:shop,p_actor:session.actor,p_environment:provider.environment,
+     p_account:provider.account,p_quote:quote.quoteId});
+   }
    return reply(200,{quote});
   }
   if(action==="quoteDetails"){

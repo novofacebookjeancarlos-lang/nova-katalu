@@ -125,5 +125,7 @@ test('Roberto remains sole economic writer and prorata is not silently treated a
  assert.match(sql2,/COMMERCIAL_PRORATA_TERMS_UNVERIFIED/);
  assert.match(api,/action==="quoteDetails"/);
  assert.match(api,/p_activation_preference/);
+ assert.match(api,/billing_price_bundle/);
+ assert.match(api,/quote\.financeQuoteRequired===true/);
  assert.doesNotMatch(sql2,/INSERT INTO billing_private\.observations/);
 });
