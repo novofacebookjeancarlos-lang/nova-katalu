@@ -38,8 +38,8 @@ DO $$
 DECLARE sig text; role_name text; fid regprocedure;
 BEGIN
  FOR sig IN SELECT unnest(ARRAY[
- 'public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)',
- 'public.ai_observe_topup(uuid,text,text,integer,text,text)',
+ 'public.billing_admit_asaas(text,uuid,text,text,text)',
+ 'public.billing_single_admission_ready()',
  'public.billing_apply_fenced_payment(text,uuid,bigint,uuid,jsonb)',
  'public.billing_quote_target(uuid,uuid,text,uuid,uuid,boolean)'])
  LOOP
@@ -64,6 +64,9 @@ BEGIN
   THEN RAISE EXCEPTION 'reviewed billing Control boundary mismatch: %',sig; END IF;
  END LOOP;
  FOR sig IN SELECT unnest(ARRAY[
+ 'public.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)',
+ 'public.ai_observe_topup(uuid,text,text,integer,text,text)',
+ 'public.billing_enqueue_asaas(text,uuid,text,text,text)',
  'billing_private.apply_billing_snapshot(text,text,text,integer,date,text,timestamptz)',
  'billing_private.ai_observe_topup(uuid,text,text,integer,text,text)',
  'billing_private.require_replay_admin()'])
@@ -81,8 +84,6 @@ DO $$
 DECLARE sig text; fid regprocedure; role_name text;
 BEGIN
  FOR sig IN SELECT unnest(ARRAY[
- 'public.request_upgrade_cancellation(uuid,uuid)',
- 'public.confirm_upgrade_cancellation(uuid,text)',
  'public.billing_request_cancellation_v3(uuid,uuid,text,uuid)',
  'public.billing_claim_cancellation_v3(uuid,text,uuid)',
  'public.billing_cancellation_ready_v3(uuid,text,uuid,uuid,jsonb)',
@@ -97,7 +98,7 @@ BEGIN
   fid:=to_regprocedure(sig);
   IF fid IS NULL OR NOT has_function_privilege('authenticated',fid,'EXECUTE') OR has_function_privilege('anon',fid,'EXECUTE') OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=fid AND p.prosecdef AND 'search_path=""'=ANY(p.proconfig)) THEN RAISE EXCEPTION 'merchant boundary mismatch: %',sig; END IF;
  END LOOP;
- FOR sig IN SELECT unnest(ARRAY['billing_private.request_upgrade_cancellation(uuid,uuid)','billing_private.confirm_upgrade_cancellation(uuid,text)']) LOOP
+ FOR sig IN SELECT unnest(ARRAY['public.request_upgrade_cancellation(uuid,uuid)','public.confirm_upgrade_cancellation(uuid,text)','billing_private.request_upgrade_cancellation(uuid,uuid)','billing_private.confirm_upgrade_cancellation(uuid,text)']) LOOP
   fid:=to_regprocedure(sig); IF fid IS NULL THEN RAISE EXCEPTION 'private cancellation absent: %',sig; END IF;
   FOREACH role_name IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
    IF has_function_privilege(role_name,fid,'EXECUTE') THEN RAISE EXCEPTION 'private cancellation exposed: % %',sig,role_name; END IF;
@@ -163,3 +164,17 @@ DO $$ BEGIN
  OR has_table_privilege('authenticated','control_private.account_operations','INSERT,UPDATE,DELETE')
  THEN RAISE EXCEPTION 'browser can mutate administrative audit table'; END IF;
 END $$;
+
+-- Exercise the actual retired RPCs as service_role (even with no account bound).
+BEGIN;
+SET LOCAL ROLE service_role;
+DO $$
+BEGIN
+ BEGIN PERFORM public.apply_billing_snapshot('fixture','sub_fixture','pay_fixture',500,current_date,'paid',now()); RAISE EXCEPTION 'retired settlement callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.ai_observe_topup(gen_random_uuid(),'pay_fixture','cus_fixture',500,'sandbox','RECEIVED'); RAISE EXCEPTION 'retired topup callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.request_upgrade_cancellation(gen_random_uuid(),gen_random_uuid()); RAISE EXCEPTION 'retired cancellation callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.confirm_upgrade_cancellation(gen_random_uuid(),'sub_fixture'); RAISE EXCEPTION 'retired cancellation confirmation callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.billing_enqueue_asaas('sandbox',gen_random_uuid(),'fixture','PAYMENT_RECEIVED','pay_fixture'); RAISE EXCEPTION 'retired admission callable'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ IF NOT public.billing_single_admission_ready() THEN RAISE EXCEPTION 'single admission not ready'; END IF;
+END $$;
+ROLLBACK;

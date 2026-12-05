@@ -14,7 +14,7 @@ export const literal=x=>x===null?"NULL":typeof x==="boolean"?(x?"true":"false"):
 const json=(x,status=200)=>Response.json(x,{status});
 const tableNames=new Set(["platform_billing_environment","stores","subscriptions","ai_topups","billing_charges"]);
 const writeFields=new Set(["customer_ref","customer_creating_since","provider_id","creating_since","attempted_at"]);
-const rpcNames=new Set(["billing_inbox_release_marker","billing_durable_release_marker","billing_commercial_release_marker","billing_account_matches","billing_enqueue_asaas","billing_request_observation","billing_claim_job","billing_apply_fenced_payment","billing_finish_job","billing_pause_provider","commercial_accept_quote","commercial_read_operation","billing_quote_target","control_account_allowed","control_verified_admin_session","billing_control_request_observation","record_control_outcome"]);
+const rpcNames=new Set(["billing_inbox_release_marker","billing_single_admission_ready","billing_durable_release_marker","billing_commercial_release_marker","billing_account_matches","billing_enqueue_asaas","billing_admit_asaas","billing_request_observation","billing_claim_job","billing_apply_fenced_payment","billing_finish_job","billing_pause_provider","commercial_accept_quote","commercial_read_operation","billing_quote_target","control_account_allowed","control_verified_admin_session","billing_control_request_observation","record_control_outcome","billing_canonical_lifecycle_ready","billing_bundle_target","billing_claim_bundle_pix","billing_price_bundle","commercial_quote_details","commercial_request_cancellation","billing_merchant_snapshot","billing_recurrence_target","billing_complete_recurrence","billing_complete_plan_cancellation","billing_canonical_invoices","billing_finance_overview_v3","billing_control_payment_identity","control_refund_state","control_refund_reserve_verified","control_refund_update_verified","billing_control_refund_applied"]);
 const tokens=new Map();
 export function tokenFor(sub,session_id,aal){
  const claims={sub,session_id,aal,exp:Math.floor(Date.now()/1000)+1800};
@@ -23,7 +23,7 @@ export function tokenFor(sub,session_id,aal){
 }
 export function database(name){
  assert.equal(process.env.GITHUB_ACTIONS,"true");
- assert.match(name,/^eva-integrated-pg-[0-9]+-[0-9]+$/);
+ assert.match(name,/^(?:eva-integrated-pg|roberto-canonical)-[0-9]+-[0-9]+$/);
  for(const key of ["DATABASE_URL","PGHOST","SUPABASE_DB_URL"])assert(!process.env[key]);
  const docker=(args,input)=>execFileSync("docker",args,{input,encoding:"utf8",stdio:["pipe","pipe","pipe"]}).trim();
  const query=(db,sql)=>docker(["exec","-i",name,"psql","-XqAt","-v","ON_ERROR_STOP=1","-U","postgres","-d",db],sql);
@@ -63,8 +63,8 @@ function restRows(sql,req,u,table,prefix,body){
  }
  return json(rows);
 }
-export function fixtureTransport(sql){
- let customer=null,subscription=null;
+export function fixtureTransport(sql,{canonical=false}={}){
+ let customer=null,subscription=null,deleteCount=0,refundCount=0,loseDelete=canonical;
  const payments=new Map(), posts={customer:0,subscription:0,topup:0};
  const page=data=>json({data,hasMore:false});
  const provider=async(req,u)=>{
@@ -76,10 +76,20 @@ export function fixtureTransport(sql){
    if(path==="/customers/cus_http")return json(customer);
    if(path==="/subscriptions")return page(subscription?[subscription]:[]);
    if(path==="/subscriptions/sub_http")return json(subscription);
-   if(path==="/subscriptions/sub_http/payments")return page([payments.get("pay_http_plan")]);
+   if(path==="/subscriptions/sub_http/payments")return page(canonical?[...payments.values()].filter(x=>x.subscription==="sub_http"&&x.deleted!==true):[payments.get("pay_http_plan")]);
    if(path==="/payments")return page([...payments.values()].filter(x=>x.externalReference===u.searchParams.get("externalReference")));
-   const m=path.match(/^\/payments\/(pay_http_(?:plan|topup))(\/pixQrCode)?$/);
-   if(m&&payments.has(m[1]))return m[2]?json({encodedImage:"iVBORw0KGgoAAAA=",payload:"000201fixture",expirationDate:new Date(Date.now()+3600000).toISOString()}):json(payments.get(m[1]));
+   const m=path.match(/^\/payments\/(pay_http_(?:plan|topup|external|future))(\/pixQrCode|\/refunds)?$/);
+   if(m&&payments.has(m[1]))return m[2]==="/refunds"?page(payments.get(m[1]).refunds??[]):m[2]?json({encodedImage:"iVBORw0KGgoAAAA=",payload:"000201fixture",expirationDate:new Date(Date.now()+3600000).toISOString()}):json(payments.get(m[1]));
+  }
+  if(canonical&&method==="DELETE"&&path==="/subscriptions/sub_http"){
+   assert.equal(++deleteCount,1);subscription.deleted=true;
+   for(const p of payments.values())if(p.subscription==="sub_http"&&["PENDING","OVERDUE"].includes(p.status))p.deleted=true;
+   if(loseDelete){loseDelete=false;throw Error("synthetic DELETE response lost after commit");}
+   return json({id:"sub_http",deleted:true});
+  }
+  if(canonical&&method==="POST"&&path==="/payments/pay_http_future/refund"){
+   assert.equal(++refundCount,1);const b=await req.json();const p=payments.get("pay_http_future");
+   assert.equal(b.value,p.value);p.status="REFUNDED";p.refunds=[{status:"DONE",value:p.value}];return json({status:"REFUNDED"});
   }
   if(method==="POST"){
    const b=await req.json();
@@ -114,7 +124,7 @@ export function fixtureTransport(sql){
   assert(claims||token===serviceKey,"unrecognized fixture authorization");
   const prefix=rolePrefix(claims);
   try{
-   const rpc=u.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
+   const rpc=u.pathname.match(/^\/rest\/v1\/rpc\/([a-z_][a-z_0-9]*)$/);
    if(rpc){
     assert(rpcNames.has(rpc[1]),"unexpected RPC "+rpc[1]);
     const args=await req.json();
@@ -129,5 +139,5 @@ export function fixtureTransport(sql){
    return json({code:"FIXTURE_SQL_ERROR",message:"Fixture operation failed"},400);
   }
  }
- return {fetchFixture,payments,posts};
+ return {fetchFixture,payments,posts,subscription:()=>subscription,deleteCount:()=>deleteCount,refundCount:()=>refundCount};
 }

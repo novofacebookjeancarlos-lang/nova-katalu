@@ -11,6 +11,7 @@ const planOffer=randomUUID(),topupOffer=randomUUID(),planOp=randomUUID(),topupOp
 const slug="roberto-http-fixture";
 assert.equal(sql("select environment from public.platform_billing_environment where singleton;"),"sandbox");
 assert.equal(sql("select public.billing_commercial_release_marker();"),"roberto-adao-atomic-v3");
+assert.equal(sql("select public.billing_single_admission_ready();"),"t");
 assert.equal(sql("select count(*) from billing_private.jobs where kind='payment' and state in ('queued','processing');"),"0");
 sql("insert into auth.users(id,email,email_confirmed_at) values("+q(actor)+",'roberto-http@example.invalid',now());"+
  "insert into auth.sessions(id,user_id,aal,not_after) values("+q(session)+","+q(actor)+",'aal1',now()+interval '1 hour');"+
@@ -63,6 +64,16 @@ try{
  const event=(id,payment,secret=webhookKey,status=200)=>post("/api/billing/webhook",{id,event:"PAYMENT_RECEIVED",account:{id:account},payment:{id:payment,status:"RECEIVED",value:9999}},{"asaas-access-token":secret},status);
  const drain=(status=200)=>post("/api/billing/reconcile",{},{"x-billing-job-token":jobKey},status);
  const control=(token,status)=>post("/api/control/accounts",{op:"reconcile_payment",payment:"pay_http_plan",reason:"Fixture reconciliation"},token?{authorization:"Bearer "+token}:{},status);
+ delete process.env.ASAAS_PLATFORM_ACCOUNT_ID;
+ await event("evt_http_missing_config","pay_http_plan",webhookKey,503);await drain(503);
+ assert.equal(sql("select count(*) from billing_private.jobs where job_key=\'evt_http_missing_config\';"),"0");
+ process.env.ASAAS_PLATFORM_ACCOUNT_ID=account;
+ const nonPayment={id:"evt_http_nonpayment",event:"ACCOUNT_UPDATED",account:{id:account}};
+ for(let i=0;i<2;i++)await post("/api/billing/webhook",nonPayment,{"asaas-access-token":webhookKey},200);
+ await event("evt_http_nonpayment","pay_http_plan");
+ assert.equal(sql("select count(*) from billing_private.webhook_classifications where event_key=\'evt_http_nonpayment\';"),"2");
+ assert.equal(sql("select count(*) from billing_private.jobs where job_key=\'evt_http_nonpayment\';"),"0");
+ console.log("HTTP PASS missing configuration, nonpayment classification and collision");
  assert.equal(access(),"f");
  assert.equal((await accept(planOffer,planOp,1490)).state,"reconciling");
  assert.equal(transport.posts.subscription,1);
@@ -76,7 +87,11 @@ try{
  transport.payments.get("pay_http_plan").status="RECEIVED";
  await event("evt_http_plan","pay_http_plan");await event("evt_http_plan","pay_http_plan");
  assert.equal(access(),"f");await drain(503);assert.equal(access(),"f");
- process.env.BILLING_DURABLE_DRAIN_ENABLED="true";await drain();
+ transport.payments.set("pay_http_external",{id:"pay_http_external",customer:"cus_http",billingType:"PIX",currency:"BRL",value:10,dueDate:new Date().toISOString().slice(0,10),status:"RECEIVED"});
+ await event("evt_http_external","pay_http_external");
+ process.env.BILLING_DURABLE_DRAIN_ENABLED="true";await drain(503);
+ assert.equal(sql("select state from billing_private.jobs where job_key=\'evt_http_external\';"),"quarantined");
+ assert.equal(sql("select count(*) from public.billing_charges where provider_payment_id=\'pay_http_external\';"),"0");
  assert.equal(state(planOp),"confirmed");assert.equal(access(),"t");
  assert.equal(sql("select count(*) from commercial_private.coverage where charge_id='pay_http_plan';"),"1");
  assert.equal(sql("select count(*) from commercial_private.financial_observations f join billing_private.observations o on f.source_job_id=o.job_id where o.payment_id='pay_http_plan' and f.disposition='retain';"),"1");
@@ -105,6 +120,7 @@ try{
  const [processed]=controlJobs();assert.equal(processed.id,job.id);assert.equal(processed.state,"done");assert.equal(processed.attempts,1);
  assert.equal(sql("select count(*) from billing_private.observations o join commercial_private.financial_observations f on f.source_job_id=o.job_id where o.job_id="+Number(job.id)+" and o.payment_id='pay_http_plan' and o.provider_status='REFUNDED' and o.result='applied' and o.refund_done_cents=1490 and f.disposition='revoke';"),"1");
  assert.equal(sql("select status from public.billing_charges where provider_payment_id='pay_http_plan';"),"reversed");
+ await event("evt_http_late_delivery","pay_http_plan");await drain();assert.equal(access(),"f");
  assert.equal(balance(),990);assert.equal(controlAudit(),2);
  sql("delete from auth.sessions where id="+q(adminSession)+";");
  await control(adminToken,403);assert.equal(controlJobs().length,1);assert.equal(controlAudit(),2);

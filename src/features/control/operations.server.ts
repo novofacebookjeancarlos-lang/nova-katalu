@@ -9,6 +9,12 @@ const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache
 /** Transport dispatch: validated admin proof and ownership are required before invoking any adapter. */
 export async function advancedControl(scoped:SupabaseClient,session:VerifiedControlSession,input:AdvancedOperation){
  const {user}=session;
+ if(input.op==="financial_overview"||input.op==="canonical_invoices"){
+  const result=input.op==="financial_overview"?await scoped.rpc("billing_finance_overview_v3"):
+    await scoped.rpc("billing_canonical_invoices",{p_store:input.store,p_limit:input.limit,p_offset:input.offset});
+  if(result.error||result.data==null)return reply({message:"Financeiro em conciliação."},503);
+  return reply(input.op==="financial_overview"?{finance:result.data}:{invoices:result.data});
+ }
  if(input.op==="platform_status"||input.op==="storage_inventory")return platformOperation(scoped,input.op,input.op==="storage_inventory"?input.cursor:undefined);
  const owner=bootstrapOwnerMatches(process.env.PLATFORM_BOOTSTRAP_EMAIL,user.email,!!user.email_confirmed_at);
  const refundsEnabled=process.env.KATALU_CONTROL_REFUNDS_ENABLED==="true";

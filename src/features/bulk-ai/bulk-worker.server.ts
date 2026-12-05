@@ -20,7 +20,7 @@ export async function runBulkItem(db:SupabaseClient,batch:Batch){
  let model:string|null=null,usage:object={},answer:string|null=null,key:string|null=null;
  let providerAttempted=false;
  const report=(m:string,u:object)=>{model=m;usage=u;};
- const finish=(ok:boolean)=>rpc(db,"ai_bulk_finish",{shop:batch.store_id,item_id:item.id,ok,answer,object_key:key,model_name:model,model_usage:usage});
+ const finish=(ok:boolean)=>rpc(db,"finance_ai_bulk_settle",{shop:batch.store_id,item_id:item.id,ok,answer,object_key:key,model_name:model,model_usage:usage});
  try{
   const {data:product,error}=await db.from("products").select("id,name,description,photos,category_id,price_cents,visible").eq("store_id",batch.store_id).eq("id",item.product_id).maybeSingle();
   if(error||!product)throw Error("AI_TARGET");
