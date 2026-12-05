@@ -31,7 +31,7 @@ export const storefrontSettings = z.object({
 }).optional().catch(undefined);
 
 export const layoutOptions = z.object({
-  columns: z.number().int().min(2).max(6).optional().catch(undefined),
+  columns: z.number().int().min(1).max(6).optional().catch(undefined),
   showRelated: optionalBoolean,
   sections: z.array(z.enum(["banner", "categories", "products"])).max(3)
     .transform(values => [...new Set(values)]).optional().catch(undefined),
