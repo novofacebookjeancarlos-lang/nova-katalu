@@ -42,6 +42,13 @@ jobs:
         run: node --experimental-strip-types --test tests/operations-*.test.mjs tests/mp-durable-authority.test.mjs
       - name: Production build - generate TanStack route tree, never deploy
         run: npm run build
+      - name: Export generated route tree for source-controlled reconciliation
+        uses: actions/upload-artifact@v4
+        with:
+          name: felipe-generated-router-${{ github.sha }}
+          path: src/routeTree.gen.ts
+          if-no-files-found: error
+          retention-days: 3
       - name: Full TypeScript check on generated route tree
         run: npm run check
       - name: Full Node regression
