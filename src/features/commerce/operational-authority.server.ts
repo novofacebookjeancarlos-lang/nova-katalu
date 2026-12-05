@@ -1,5 +1,5 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {commercialMessages,type CommercialOperation,type CommercialDecision} from "./operation-contract";
+import {commercialMessages,type CommercialOperation,type CommercialDecision} from "./operation-contract.ts";
 import {readOperationalDecision} from "./operational-authority";
 
 export const operationalDecision=readOperationalDecision;
