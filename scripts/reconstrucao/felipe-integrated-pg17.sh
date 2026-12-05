@@ -19,8 +19,11 @@ import sys
 from pathlib import Path
 path=Path(sys.argv[1])
 source=path.read_text()
-anchor="echo 'PG17 Roberto fenced payment and atomic full-basket activation: PASS'"
-assert source.count(anchor)==1
+anchors=(
+    "echo 'PG17 Roberto fenced payment and atomic full-basket activation: PASS'",
+    "echo 'PG17 Roberto fenced initial payment and atomic full-basket activation: PASS'",
+)
+assert sum(source.count(anchor) for anchor in anchors)==1, "Unexpected Adão PG17 harness revision"
 suffix="""
 echo 'Compiling Felipe contract derived directly from Adão rights'
 db --single-transaction --file=- < "$FELIPE_ROOT/docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql" >/dev/null
