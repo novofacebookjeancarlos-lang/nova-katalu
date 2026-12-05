@@ -96,8 +96,7 @@ export async function readBillingAccount(request:Request){
    store:{id:store.id,slug:store.slug,mode:store.sales_mode==="storefront"?"storefront":"catalog",
     onboardingStep:store.onboarding_step},
    subscription:sub?{
-    status:sub.status as BillingOverview["subscription"] extends infer V?
-      V extends {status:infer S}?S:never:never,
+    status:sub.status as "pending"|"active"|"late"|"suspended"|"canceled",
     paidUntil:sub.paid_until,monthlyCents:sub.monthly_cents,
     hasProvider:!!sub.provider_id,environmentMismatch:sub.provider_environment!==env,
    }:null,
