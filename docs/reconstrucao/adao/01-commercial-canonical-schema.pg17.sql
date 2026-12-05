@@ -292,7 +292,8 @@ CREATE TABLE commercial_private.operation_payment_bindings(
  FOREIGN KEY(subscription_id,store_id) REFERENCES public.subscriptions(id,store_id),
  UNIQUE(operation_id),
  CHECK(coverage_from<coverage_until_exclusive),
- CHECK((kind='renewal' AND operation_id IS NULL AND quote_id IS NULL)
+ CHECK((kind='renewal' AND ((operation_id IS NULL AND quote_id IS NULL)
+   OR (operation_id IS NOT NULL AND quote_id IS NOT NULL)))
    OR (kind IN ('initial','proportional') AND operation_id IS NOT NULL AND quote_id IS NOT NULL)),
  CHECK((kind='proportional' AND financial_quote_id IS NOT NULL) OR kind<>'proportional')
 );
