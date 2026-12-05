@@ -1,4 +1,5 @@
 import { observeOperation, recordOperationOutcome } from "../control/operation-outcomes.server";
+import {checkCommercialOperation} from "../commerce/operational-authority.server";
 import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
 import { adminDb } from "../../lib/asaas.server";
 import { sameCanonicalBasket, quoteRequestSchema } from "./contracts";
@@ -26,6 +27,8 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
     try {
       await requirePublicRateLimit(db,request,input.slug,"quote");
       const basket=await resolveStorefrontBasket(db,input.slug,input.basket);
+      const denied=await checkCommercialOperation(db,basket.storeId,"storefront.checkout");
+      if(denied)return denied;
       const {data:previous,error:readError}=await db.from("storefront_shipping_quotes")
         .select("id,basket,service_id,service_name,shipping_cents,expires_at,kind,destination_cep,product_total_cents,coupon_code,discount_cents")
         .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
