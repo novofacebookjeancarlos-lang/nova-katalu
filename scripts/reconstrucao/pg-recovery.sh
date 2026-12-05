@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Real logical backup/restore of synthetic PG17 data only. No hosted DB, secrets
 # or provider calls. No dump containing rows is uploaded as an Actions artifact.
-set -euo pipefail
+set -eEuo pipefail
+trap 'printf "RECOVERY FAILED at line %s (exit %s)\n" "$LINENO" "$?" >&2' ERR
 [[ "$(printenv GITHUB_ACTIONS)" == true ]] || exit 2
 for key in DATABASE_URL PGHOST PGSERVICE SUPABASE_DB_URL PGPASSWORD; do
   [[ -z "$(printenv "$key" || true)" ]] || exit 2
@@ -49,19 +50,25 @@ SQL
 }
 schema() {
   docker exec "$name" pg_dump -U postgres -d "$1" --schema-only |
-    sed -E '/^\\(un)?restrict [[:alnum:]]+$/d'
+    sed -E '/^\\(un)?restrict [[:alnum:]]+$/d' |
+    python3 -c 'import sys,re; s=sys.stdin.read(); blocks=re.split(r"(?m)(?=^--\n-- Name: )",s); print("\n".join(sorted(blocks)),end="")'
 }
 # All raw schema and data stay in the network-isolated container or runner memory;
 # retain only checksums and assertions, never a restorable row dump in evidence.
+echo "RECOVERY: fingerprint source"
 before_data="$(fingerprint eva_recovery_source | sha256sum | cut -d' ' -f1)"
 before_schema="$(schema eva_recovery_source | sha256sum | cut -d' ' -f1)"
+echo "RECOVERY: backup source"
 docker exec "$name" pg_dump -U postgres -d eva_recovery_source -Fc -f /tmp/eva-recovery.dump
 docker exec "$name" createdb -U postgres -T template0 eva_recovered
+echo "RECOVERY: restore backup"
 docker exec "$name" pg_restore -U postgres -d eva_recovered --exit-on-error --single-transaction /tmp/eva-recovery.dump
 db eva_recovered -Atqc 'select id from eva_isolated.marker' | grep -qx synthetic-only
 after_data="$(fingerprint eva_recovered | sha256sum | cut -d' ' -f1)"
 after_schema="$(schema eva_recovered | sha256sum | cut -d' ' -f1)"
-[[ "$before_data" == "$after_data" && "$before_schema" == "$after_schema" ]]
+printf 'source_schema_sha256\t%s\nrestored_schema_sha256\t%s\nsource_data_sha256\t%s\nrestored_data_sha256\t%s\n' "$before_schema" "$after_schema" "$before_data" "$after_data" > "$proof/recovery-comparison.tsv"
+[[ "$before_data" == "$after_data" ]] || { echo "RECOVERY: table or sequence fingerprint mismatch" >&2; exit 1; }
+[[ "$before_schema" == "$after_schema" ]] || { echo "RECOVERY: schema fingerprint mismatch" >&2; exit 1; }
 printf 'schema_sha256\t%s\ndata_sha256\t%s\n' "$after_schema" "$after_data" > "$proof/recovery-checksums.tsv"
 db eva_recovered < scripts/reconstrucao/schema-invariants.sql
 # Work only on the restored copy. Defer unrelated synthetic work in a rolled
