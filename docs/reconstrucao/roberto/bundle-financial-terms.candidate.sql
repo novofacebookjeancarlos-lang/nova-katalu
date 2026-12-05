@@ -133,8 +133,29 @@ END $$;
 REVOKE ALL ON FUNCTION billing_private.quote_terms(uuid,uuid,text,date,date,timestamptz,jsonb)
  FROM PUBLIC,anon,authenticated,service_role;
 -- The only caller is the commercial SECURITY DEFINER quote transaction.
-CREATE TRIGGER roberto_financial_quote_immutable BEFORE UPDATE OR DELETE ON commercial_private.financial_quotes
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
-CREATE TRIGGER roberto_financial_quote_line_immutable BEFORE UPDATE OR DELETE ON commercial_private.financial_quote_lines
- FOR EACH ROW EXECUTE FUNCTION commercial_private.immutable_quote_guard();
+-- Server adapter; derive all inputs from the existing canonical quote, never the browser.
+CREATE FUNCTION public.billing_price_bundle(p_store uuid,p_actor uuid,p_environment text,p_account uuid,p_quote uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE q commercial_private.quotes%ROWTYPE; s public.subscriptions%ROWTYPE; items jsonb;
+BEGIN
+ IF NOT commercial_private.owner_verified(p_store,p_actor)
+ OR NOT public.commercial_verify_account(p_environment,p_account::text) THEN RAISE EXCEPTION 'BILLING_QUOTE_SCOPE' USING ERRCODE='42501';END IF;
+ PERFORM personalized_private.lock_shop(p_store);
+ SELECT * INTO STRICT q FROM commercial_private.quotes WHERE id=p_quote AND store_id=p_store AND actor_id=p_actor
+ AND environment=p_environment AND account_id=p_account::text FOR SHARE;
+ IF q.change_kind='initial' THEN RETURN jsonb_build_object('quoteId',q.id,'operationKind','initial','chargeCents',q.bundle_monthly_cents);END IF;
+ SELECT * INTO STRICT s FROM public.subscriptions WHERE store_id=p_store AND kind='plan' AND provider_environment=p_environment FOR UPDATE;
+ WITH old AS (SELECT offer_code,sum(quantity)::integer quantity FROM commercial_private.subscription_items
+   WHERE subscription_id=s.id AND starts_on<=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
+    AND (ends_on IS NULL OR ends_on>(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date) GROUP BY offer_code)
+ SELECT coalesce(jsonb_agg(jsonb_build_object('offerId',qi.offer_id,'code',qi.offer_code,'version',qi.price_version,
+ 'quantity',qi.quantity-coalesce(o.quantity,0),'unitCents',qi.monthly_unit_cents,
+ 'lineCents',(qi.quantity-coalesce(o.quantity,0))::bigint*qi.monthly_unit_cents) ORDER BY qi.offer_code)
+ FILTER (WHERE qi.quantity>coalesce(o.quantity,0)),'[]'::jsonb) INTO items
+ FROM commercial_private.quote_items qi LEFT JOIN old o USING(offer_code) WHERE qi.quote_id=q.id;
+ RETURN billing_private.quote_terms(q.id,s.id,q.change_kind,q.cycle_start,q.cycle_end_exclusive,
+  ((q.expires_on+1)::timestamp AT TIME ZONE 'America/Sao_Paulo'),items);
+END $$;
+REVOKE ALL ON FUNCTION public.billing_price_bundle(uuid,uuid,text,uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.billing_price_bundle(uuid,uuid,text,uuid,uuid) TO service_role;
 COMMIT;
