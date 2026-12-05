@@ -297,6 +297,19 @@ CREATE TABLE commercial_private.operation_payment_bindings(
  CHECK((kind='proportional' AND financial_quote_id IS NOT NULL) OR kind<>'proportional')
 );
 
+-- Invoice allocation belongs to Roberto, not Adão. Renewal rows point to
+-- existing item IDs, so a new monthly payment covers existing rights without
+-- recreating those contracts. A charge with multiple items is entered ONCE.
+CREATE TABLE commercial_private.payment_binding_lines(
+ binding_id uuid NOT NULL REFERENCES commercial_private.operation_payment_bindings(id),
+ subscription_item_id uuid NOT NULL REFERENCES commercial_private.subscription_items(id),
+ allocated_cents integer NOT NULL CHECK(allocated_cents>=0),
+ PRIMARY KEY(binding_id,subscription_item_id)
+);
+ALTER TABLE commercial_private.payment_binding_lines ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON commercial_private.payment_binding_lines FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON commercial_private.payment_binding_lines TO service_role;
+
 -- Item coverage records a paid item/period and its actual source job.
 -- Multiple items may share one paid charge and one verified job. This is
 -- evidence allocation, not another entitlement or billing charge table.
