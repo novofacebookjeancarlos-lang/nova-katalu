@@ -84,6 +84,7 @@ if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" !=
  db --file=- < tests/reconstrucao-control-live-mfa.pg17.sql
  if [[ "${1:-}" != --joint-preview ]]; then
   env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/roberto-canonical-http-pg17.mjs "$name" </dev/null
+  env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/eva-mp-checkout-pg17.mjs "$name" </dev/null | tee "$proof/mp-checkout.log"
  fi
  bash scripts/reconstrucao/run-canonical-domain-tests.sh "$name" "$proof"
  mkdir -p "$proof/renewal-race"

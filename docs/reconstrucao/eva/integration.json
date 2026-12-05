@@ -715,6 +715,12 @@
         "runner": "pg-node",
         "path": "tests/roberto-canonical-http-pg17.mjs"
       }
+    ],
+    "mp_checkout": [
+      {
+        "runner": "pg-node",
+        "path": "tests/eva-mp-checkout-pg17.mjs"
+      }
     ]
   },
   "legacyFiles": [
