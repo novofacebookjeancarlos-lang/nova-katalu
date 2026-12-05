@@ -31,7 +31,7 @@ function sqlRest(req,u,table,body){
  const cols=(u.searchParams.get("select")??"*").split(",").map(x=>x==="*"?"*":ident(x)).join(",");
  const filters=[];
  for(const [key,value] of u.searchParams){
-  if(["select","limit","on_conflict"].includes(key))continue;
+  if(["select","limit","on_conflict","columns"].includes(key))continue;
   if(value==="is.null")filters.push(ident(key)+" is null");
   else if(value.startsWith("eq."))filters.push(ident(key)+"="+q(value.slice(3)));
   else if(value.startsWith("in.(")&&value.endsWith(")")){
@@ -45,7 +45,8 @@ function sqlRest(req,u,table,body){
  if(req.method==="POST"){
   assert(writable.has(table)&&table!=="orders");
   const rows=Array.isArray(body)?body:[body];assert(rows.length>0);
-  const keys=Object.keys(rows[0]);assert(keys.length&&rows.every(x=>JSON.stringify(Object.keys(x))===JSON.stringify(keys)));
+  const declared=u.searchParams.get("columns");
+  const keys=Object.keys(rows[0]);if(declared)assert.deepEqual(new Set(declared.split(",").map(x=>x.replace(/^"|"$/g,""))),new Set(keys));assert(keys.length&&rows.every(x=>JSON.stringify(Object.keys(x))===JSON.stringify(keys)));
   const target=(u.searchParams.get("on_conflict")??"").split(",").map(ident).join(",");
   assert(req.headers.get("prefer")?.includes("resolution=ignore-duplicates"));
   statement="insert into public."+ident(table)+"("+keys.map(ident).join(",")+") values "+rows.map(x=>"("+keys.map(k=>q(x[k])).join(",")+")").join(",")+" on conflict("+target+") do nothing returning "+cols;
