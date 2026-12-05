@@ -48,3 +48,15 @@ Nenhuma tabela separada para cobrança de domínio/Bling/Google/TikTok; inclusã
 
 ## Testes substitutos
 `tests/reconstrucao-adao.pg17.sql` executa plano, pacote de produtos, fotos, preço configurado somente em teste, cotação imutável, replay, uma assinatura, trial/cortesia, limite, revogação e negação sem pagamento em um PostgreSQL 17 sem rede. `tests/reconstrucao-adao.test.mjs` protege o contrato de imports e ausência de fallback. `scripts/reconstrucao/adao-pg17.sh` reconstrói baseline+M09 antes de compilar as propostas 01–05.
+
+## Fechamento por item e cobrança proporcional — complemento 05/dez/2026
+
+A regra de agendar **todos** os upgrades para a próxima renovação foi revogada. O SQL `03-commercial-authority.pg17.sql` não procura mais a operação pendente mais antiga por contrato, data ou valor: identifica o pagamento pelo ID imutável em `operation_payment_bindings`, verifica `billing_private.observations(job_id)` e a cobertura financeira Roberto antes de inserir `item_coverage`. O addon pago tem origem financeira individual; uma reversão não invalida a fonte distinta do plano-base ou de outros adicionais.
+
+Novas estruturas indispensáveis para Adão/Roberto, ainda **propostas**, não criadas no banco oficial: `commercial_private.financial_quotes`, `financial_quote_lines`, `operation_payment_bindings`, `payment_binding_lines`, `item_coverage`, `operation_changes` (diff de operação; não outro contrato), colunas de revisão de `public.subscriptions` e da cotação. O índice `commercial_one_pending_subscription_change` da primeira proposta foi substituído por verificação transacional de conflitos por código de oferta. As assinaturas de adicionais continuam removidas; não se cria substituto no Asaas.
+
+O escritor financeiro M09 **permanece Roberto**: o PR #146 ainda deve reconhecer `charge_cents` proporcional e `coverage_until_exclusive` até a próxima renovação, registrar vínculo da operação antes do primeiro job, processar estornos individuais e fazer conciliação de valor na assinatura única. Sem isso, cotação comercial de mudança falha fechado, e não se afirma ativação proporcional integrada.
+
+O contrato do frontend Control/Meu Plano/Turbine está em `DTO-INTEGRACAO-FELIPE-MIGUEL-EVA.md`: `quoteDetails` aguarda `financeState=ready` (Roberto) antes de retornar hash para aceite; `state.activeItems` são direitos verificados; `state.projectedItems` são apenas intenções pendentes. Nenhum valor proporcional é calculado no navegador.
+
+Não reativar `pricing.v1`, `pricing.v2`, `commercial-gateway.server.ts`, `personalized-pricing/quote.server.ts`, nem rotas `upgrade-api`. Não derrubar os escritores de catálogo/estoque de Felipe ou o writer `billing_private.apply_fenced_payment` de Roberto.
