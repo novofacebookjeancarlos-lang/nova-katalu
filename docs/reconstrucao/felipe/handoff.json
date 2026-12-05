@@ -185,32 +185,32 @@
     },
     {
       "path": ".github/workflows/felipe-reconstruction-pg17.yml",
-      "result": "Pinned integrated candidate: Adão f54bae89a1177abe5b905fdac4fe3b75dcc15bd4 (Adão PG17 and Node SUCCESS run 47523290460) + Roberto 8b1a4a13f0f0452d8012620522ce85f2651839b3 (Roberto isolated SUCCESS run 47523131320); Felipe joint run 47523475030 awaiting completion; do not infer joint pass.",
+      "result": "Final documented Adão 7ab45a5572efa6885380f1bdc9dd4c3f09683f53 (isolated SUCCESS 47523458674) and Roberto 8b1a4a13f0f0452d8012620522ce85f2651839b3 (isolated SUCCESS 47523131320) pinned. Previous combination Adão f54/Roberto 8b passed commerce, paid-only AI, media temporary, MP inbox and two-session last slot import (run 47523475030), then failed on ambiguous fixture sku now renamed; full new combination pending.",
       "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523475030"
     },
     {
       "path": "tests/reconstrucao-felipe-media.pg17.sql",
-      "result": "Prior PG17 47522919754 passed the original operation_id ambiguity and media reserve/claim/promotion initial paths; stopped at synthetic expiry fixture inconsistent with CHECK(expires_at>created_at). Fixture corrected to age created_at before expiry in d9101fff, without disabling CHECK. Current joint re-run pending. New tenant-denial, idempotent 800-cap, lease/GC checks in scope; R2 external still unverified."
+      "result": "In integrated PG17 run 47523475030 media temporary reserve, promotion, expiry, cleanup, 800-file cap replay and tenant deny passed; R2 transport simulated (not externally homologated)."
     },
     {
       "path": "tests/reconstrucao-felipe.pg17.sql",
-      "result": "Adão PG17 own tests green f54bae89 run 47523290460; combined Felipe full suite on exact Adão/Roberto candidates pending run 47523475030."
+      "result": "In integrated PG17 47523475030 catalog import accepted, idempotency and quota tested; subsequent last-slot two-session race PASS. New pinned run pending."
     },
     {
       "path": "tests/reconstrucao-felipe-race-first.pg17.sql",
-      "result": "two-session last-slot race asserted by scripts/reconstrucao/felipe-concurrency.sh; latest integration pending"
+      "result": "PG17 47523475030 two-session last slot race: PASS (winner commits, loser fails quota, no partial receipt)."
     },
     {
       "path": "tests/reconstrucao-felipe-race-second.pg17.sql",
-      "result": "second writer must fail quota while first commits; latest integration pending"
+      "result": "PG17 47523475030 two-session last slot race: PASS (loser rejected with COMMERCIAL_LIMIT_REACHED)."
     },
     {
       "path": "tests/reconstrucao-felipe-stock.pg17.sql",
-      "result": "real PG17 reservation/sale/release and inspected RMA assertions; latest integration pending"
+      "result": "Real PG17 stock suite was reached at run 47523475030 but blocked on ambiguous sku in test DO block. Local test variable renamed to selected_variant_id without changes to stock writer; final rerun pending."
     },
     {
       "path": "tests/reconstrucao-felipe-unshipped.pg17.sql",
-      "result": "unshipped proof and no automatic restock assertions; latest integration pending"
+      "result": "Unshipped confirmation and prevention of automatic restock in real PG17; proactively renamed fixture sku to selected_variant_id; final integrated run pending."
     },
     {
       "path": "tests/reconstrucao-felipe-categories.pg17.sql",
@@ -218,7 +218,7 @@
     },
     {
       "path": "tests/reconstrucao-felipe-mp.pg17.sql",
-      "result": "durable MP inbox and tenant/environment/account identity; synthetic provider only"
+      "result": "PG17 47523475030 durable MP inbox synthetic identity/environment/idempotency executed without error; no external provider tested."
     }
   ],
   "removedRuntimeSymbols": [
@@ -282,11 +282,11 @@
   "integrationCandidate": {
     "testedAt": "2026-12-05",
     "felipeBranch": "reconstrucao/felipe-operacoes",
-    "adaoSha": "f54bae89a1177abe5b905fdac4fe3b75dcc15bd4",
+    "adaoSha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
     "robertoSha": "8b1a4a13f0f0452d8012620522ce85f2651839b3",
-    "adaoCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523290460",
+    "adaoCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523458674",
     "robertoCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523131320",
     "felipeJointCi": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523475030",
-    "jointStatus": "pending, NO-GO until green"
+    "jointStatus": "PG17 isolated integration pending after stock/unshipped fixture disambiguation, NO-GO until green"
   }
 }
