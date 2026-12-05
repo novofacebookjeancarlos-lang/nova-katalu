@@ -29,6 +29,9 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
       - run: npm rebuild
+      - name: Targeted commercial import graph (cutover only)
+        run: |
+          rg -n 'personalized-pricing|pricing[.]v[12]|compatibility-shadow|roberto-compat|start-contract|commercial-gateway|upgrade-api[.]server' src --glob '*.{ts,tsx}' || true
       # Vite/TanStack regenerates routeTree.gen.ts for newly added file routes.
       - run: npm run build
       - run: npm run check
