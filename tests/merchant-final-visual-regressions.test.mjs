@@ -1,0 +1,84 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync,existsSync} from "node:fs";
+const source=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+
+test("shared secure entity thumbnail shows image or stable fallback",()=>{
+ const component=source("src/ui/vitrina/product-thumbnail.tsx");
+ const style=source("src/ui/vitrina/product-thumbnail.css");
+ assert.match(component,/usePrivatePreviewSrc/);
+ assert.match(component,/resolved&&failed!==resolved/);
+ assert.match(component,/data-kind=\{kind\}/);
+ assert.match(style,/object-fit:contain/);
+ assert.match(style,/\[data-kind="category"\]>img\{object-fit:cover/);
+});
+
+test("category cover is derived from actual related product without new data writer",()=>{
+ const body=source("src/components/merchant/categories.tsx");
+ assert.match(body,/productPhoto\(product\)/);
+ assert.match(body,/category_id/);
+ assert.match(body,/kind="category"/);
+ assert.match(body,/Foto de produto relacionado/);
+ assert.match(body,/commercial_category_mutation/);
+ assert.match(body,/Gerenciar/);
+});
+
+test("stock and order items have real thumb with names and fallback",()=>{
+ const stock=source("src/components/merchant/inventory.tsx");
+ const details=source("src/features/orders/order-details.tsx");
+ const orders=source("src/features/orders/merchant-orders.tsx");
+ assert.match(stock,/productPhoto\(product, variant\)/);
+ assert.match(stock,/variant\.productName/);
+ assert.match(stock,/variant\.variantName/);
+ assert.match(stock,/ProductThumbnailLabel/);
+ assert.match(details,/ProductThumbnail src=\{item\.photo\}/);
+ assert.match(details,/order-line-summary/);
+ assert.match(orders,/ProductThumbnail src=\{row\.original\.items/);
+});
+
+test("customer and finance presentation use shared structures and semantic values",()=>{
+ const customers=source("src/features/customers/customers.tsx");
+ const finance=source("src/features/billing-reports/catalog-finance.tsx");
+ const sales=source("src/features/billing-reports/sales-report.tsx");
+ const metric=source("src/features/billing-reports/finance-metrics.tsx");
+ assert.match(customers,/vt-customers-table/);
+ assert.match(customers,/Gerenciar/);
+ assert.match(customers,/role="search"/);
+ assert.match(metric,/label:string;value:ReactNode;detail:string/);
+ assert.match(finance,/catalog_finance_summary/);
+ assert.match(finance,/FinanceMetrics items=/);
+ assert.match(sales,/sales_margin/);
+ assert.match(sales,/FinanceMetrics items=/);
+});
+
+test("upgrade cards use real brand assets and do not bypass commercial authority",()=>{
+ const market=source("src/features/platform-subscription/upgrade-marketplace.tsx");
+ const icons=source("src/features/platform-subscription/resource-icon.tsx");
+ assert.match(market,/ResourceIcon code=\{item\.code\}/);
+ assert.match(market,/rights\.source!=="paid"/);
+ assert.match(market,/!item\.offerId/);
+ assert.match(market,/Preço não configurado/);
+ assert.match(market,/Aguardando Control/);
+ for(const name of ["bling","google"])assert.ok(existsSync(new URL("../public/upgrade-brands/"+name+".svg",import.meta.url)));
+ assert.ok(existsSync(new URL("../public/storefront-brands/tiktok.svg",import.meta.url)));
+ assert.match(icons,/Globe2/);
+ assert.match(icons,/PackagePlus/);
+ assert.match(icons,/Sparkles/);
+});
+
+test("12 actual type pairings and column selector 1–5",()=>{
+ const names=source("src/features/storefront/config/identity.ts");
+ const picker=source("src/components/merchant/storefront-type-picker.tsx");
+ const layout=source("src/components/merchant/layout-options.tsx");
+ const types=source("src/features/storefront/shared/type.css");
+ const codes=[...names.matchAll(/\{id:"[^"]+",name:"[^"]+",heading:"[^"]+",body:"[^"]+"\}/g)];
+ assert.ok(codes.length>=10,"at least ten font combinations");
+ assert.match(types,/font-family:"Instrument Sans"/);
+ assert.match(types,/font-family:"DM Sans"/);
+ assert.match(types,/font-family:"Playfair Display"/);
+ assert.match(picker,/appearance-font-sample/);
+ assert.match(layout,/\[1,2,3,4,5\]/);
+ assert.match(layout,/appearance-column-preview/);
+ assert.match(source("src/components/merchant/publish-action.tsx"),/PublishAction/);
+ assert.match(source("src/components/merchant/settings.css"),/background:var\(--vt-blue\)/);
+});
