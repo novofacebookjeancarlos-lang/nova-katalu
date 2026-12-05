@@ -105,6 +105,17 @@ BEGIN
  IF (SELECT sum(i.monthly_line_cents) FROM commercial_private.subscription_items i WHERE i.subscription_id=sub AND commercial_private.item_paid_at(i.id,due))<>2990
  THEN RAISE EXCEPTION 'CONSOLIDATED_AMOUNT_FAILED';END IF;
  RAISE NOTICE 'PASS minimum, combined Pix 700, disjoint domain 800, reversed arrival, exact invoice allocations, one subscription, target 2990';
+ -- The same queue delivers the provider update; generic acknowledgement is forbidden.
+ lease:=public.billing_claim_job('sandbox',account,'recurrence');
+ target:=public.billing_recurrence_target('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid);
+ IF (target->>'nextCents')::int<>2990 OR target->>'subscriptionId'<>'sub_canonical' OR target->>'dueOn'<>renew::text
+ THEN RAISE EXCEPTION 'RECURRENCE_INTENT_FAILED %',target;END IF;
+ IF public.billing_complete_recurrence('sandbox',account,(lease->>'id')::bigint,gen_random_uuid(),2990,renew)
+ THEN RAISE EXCEPTION 'RECURRENCE_STALE_LEASE_ACCEPTED';END IF;
+ IF NOT public.billing_complete_recurrence('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid,2990,renew)
+ THEN RAISE EXCEPTION 'RECURRENCE_COMPLETE_FAILED';END IF;
+ IF (SELECT monthly_cents FROM public.subscriptions WHERE id=sub)<>2990 THEN RAISE EXCEPTION 'RECURRENCE_LOCAL_VALUE';END IF;
+ RAISE NOTICE 'PASS same durable queue, consolidated provider intent, stale lease denied';
  -- Renewal at the true shared anchor: synthetic paid observation for next cycle.
  snapshot:=jsonb_build_object('paymentId','pay_canonical_renew','customer','cus_canonical','subscription','sub_canonical',
  'currency','BRL','method','PIX','amountCents',2990,'originalAmountCents',2990,'refundDoneCents',0,'refundItems','[]'::jsonb,
@@ -117,7 +128,11 @@ BEGIN
   WHERE c.charge_id='pay_canonical_renew')<>2990
  OR (SELECT count(*) FROM commercial_private.subscription_items WHERE subscription_id=sub)<>4
  THEN RAISE EXCEPTION 'RENEWAL_ALLOCATION_FAILED';END IF;
- RAISE NOTICE 'PASS renewal 2990, four immutable contracted items, no new item or provider subscription';
+ IF (SELECT sum((l->>'allocatedCents')::int) FROM jsonb_array_elements(billing_private.canonical_invoice_lines('pay_canonical_renew')) l)<>2990
+ THEN RAISE EXCEPTION 'INVOICE_READ_ALLOCATION_FAILED';END IF;
+ target:=public.billing_merchant_snapshot(shop,actor,'sandbox',account);
+ IF (target->>'verifiedMonthlyCents')::int<>2990 THEN RAISE EXCEPTION 'MERCHANT_SNAPSHOT_FAILED';END IF;
+ RAISE NOTICE 'PASS renewal 2990, four immutable contracted items, canonical merchant invoice read';
  -- Refund a proportional charge only. Preserve all independent paid rights.
  snapshot:=jsonb_build_object('paymentId',pay3,'customer','cus_canonical','externalReference','katalu-commercial-'||op2::text,
  'currency','BRL','method','PIX','amountCents',800,'originalAmountCents',800,'refundDoneCents',800,
