@@ -11,11 +11,9 @@ import { UpgradeMarketplace } from "../features/platform-subscription/upgrade-ma
 import type { UpgradeKind } from "../features/platform-subscription/upgrade-policy";
 
 
-type Subscription = { store_id: string; status: string; paid_until: string | null };
 export function Merchant({ db, user, section, newProduct, upgrade }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean; upgrade?: UpgradeKind }) {
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<Shop[]>([]);
-  const [, setSubscriptions] = useState<Subscription[]>([]);
   const [accountBlocked,setAccountBlocked]=useState(false);
   const [message, setMessage] = useState("");
   const [paidAccess, setPaidAccess] = useState(false);
@@ -23,7 +21,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     const guard=await db.rpc("control_account_allowed");
     if(guard.data===false&&!guard.error){setAccountBlocked(true);setLoading(false);return;}
     setAccountBlocked(false);
-    const [shopList, billing] = await Promise.all([db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).order("slug"), db.from("subscriptions").select("store_id,status,paid_until").eq("kind","plan")]);
+    const shopList = await db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).limit(1);
     // A confirmação de pagamento é verificada no Postgres protegido, nunca
     // inferida de um status no navegador ou de uma URL do Asaas.
     const firstStore = shopList.data?.[0];
@@ -35,25 +33,25 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
       accessError = grant.error ? userErrorMessage(grant.error, "Não foi possível verificar o acesso à sua loja. Tente novamente.") : null;
     }
     setPaidAccess(entitled);
-    setStores(shopList.data ?? []); setSubscriptions(billing.data ?? []);
+    setStores(shopList.data ?? []);
     if (accessError) setMessage("Não foi possível confirmar a assinatura com o servidor.");
-    if (shopList.error ?? billing.error) setMessage(userErrorMessage(shopList.error ?? billing.error, "Não foi possível carregar os dados da loja. Atualize a página e tente novamente."));
+    if (shopList.error) setMessage(userErrorMessage(shopList.error, "Não foi possível carregar os dados da loja. Atualize a página e tente novamente."));
     setLoading(false);
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);
   const store = stores[0];
   const active = !store?.suspended_at && paidAccess;
-  const ready = active && (store?.onboarding_step ?? 0) >= 6;
+  const ready = active;
   // O rascunho do catálogo é configurado antes da assinatura. Publicação
   // continua condicionada ao pagamento confirmado no banco.
-  const preparing = !!store && !store.suspended_at && store.onboarding_step <= 6;
+  const preparing = !!store && active;
   const currentSection = ready ? section : "visao-geral";
   const storefrontHref = ready && store?.onboarding_step === 7
     ? storeAddress(store.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)
     : undefined;
 
   useEffect(() => {
-    if(accountBlocked||!store||store.suspended_at||store.onboarding_step<6)return;
+    if(accountBlocked||!store||store.suspended_at)return;
     // Assinatura é ativada pelo webhook. O painel só consulta o estado,
     // nunca libera por clique ou por resposta do browser de pagamento.
     const refreshOnReturn = () => { if (!document.hidden) void load(); };
@@ -66,7 +64,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
 
   if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><section className="card"><h1>Acesso bloqueado</h1><p>Fale com o suporte para regularizar e liberar sua conta.</p><a className="button" href="/checkout">Consultar mensalidade</a></section></Workspace>;
-  if (!loading && !store && !message) return <Navigate to="/onboarding" replace />;
+  if (!loading && !store && !message) return <Navigate to="/checkout" replace />;
 
   const showUpgrades = ready && currentSection === "upgrades";
   const showAIWorkspace = ready && currentSection === "ia";
@@ -78,7 +76,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
         <div><small>{store?.sales_mode==="storefront"?"Minha loja virtual":"Meu catálogo"}</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
       </div>
       <div className="row">
-        {storefrontHref && <a className="kat-outline" href={storefrontHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
+        {storefrontHref && <a className="kat-outline" href={storefrontHref}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
       </div>
     </header>}
     <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
@@ -91,7 +89,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
             {store && <><p>{store.suspended_at ? "Esta loja está suspensa." : "Pré-configuração salva. Assim que o pagamento for confirmado, seu painel será liberado automaticamente."}</p>
               <div className="row"><a className="button" href="/checkout">Ver assinatura</a>
                 <button className="kat-outline" onClick={() => void load()}>Atualizar situação</button></div></>}
-            {!store && <a className="button" href="/onboarding">Configurar meu catálogo</a>}
+            {!store && <a className="button" href="/checkout">Escolher meu plano</a>}
           </section>}
       </>}
       <p className="merchant-feedback" role="status">{message}</p>

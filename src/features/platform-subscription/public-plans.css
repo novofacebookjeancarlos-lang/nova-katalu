@@ -1,8 +1,5 @@
-.public-plans { min-height: 100vh; background: #f5f7fb; color: #17223a; }
-.public-plans-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 5vw, 4rem); background: #fff; }
-.public-plans-content { max-width: 64rem; margin: auto; padding: clamp(2rem, 6vw, 5rem) 1rem; }
-.public-plans-content > p { margin: .75rem 0 2rem; }
-.public-plans .my-plan-option { padding: 1.5rem; background: #fff; }
-.public-plans .my-plan-option ul { list-style: none; padding: 0; }
-.public-plans .my-plan-option li { display: flex; align-items: center; gap: .5rem; margin: .6rem 0; }
-.public-plans .access-submit { text-decoration: none; }
+.public-plans{min-height:100dvh;background:var(--vt-canvas);color:var(--vt-ink)}
+.public-plans-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px var(--vt-page-gutter);background:#fff;border-bottom:1px solid var(--vt-line)}
+.public-plans-header>a{font-weight:700;color:var(--vt-blue);font-size:13px}
+.public-plans-content{max-width:1040px;margin:auto;padding:clamp(32px,5vw,68px) var(--vt-page-gutter)}
+.public-plans-content>h1{max-width:780px;line-height:1.16}.public-plans-content>p{margin:10px 0 26px;max-width:68ch;color:var(--vt-muted)}

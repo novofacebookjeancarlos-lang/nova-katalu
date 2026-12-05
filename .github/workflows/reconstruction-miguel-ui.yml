@@ -46,12 +46,12 @@ jobs:
       - name: Playwright Chromium
         run: npx playwright install --with-deps chromium
       - run: mkdir -p artifacts/miguel/screenshots
-      - name: Browser UX suite
-        run: npm run check:ui
+      - name: New canonical commercial and design regression
+        run: node --test tests/reconstruction-design.test.mjs
+      - name: Browser UX reconstruction
+        run: node tests/ui-reconstruction.cjs
         env:
-          EVA_VIEWPORTS: 390,768,1440,1920
-          UI_SCREENSHOTS: artifacts/miguel/screenshots
-          CONTROL_SCREENSHOTS: artifacts/miguel/screenshots
+          MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots
       - name: Capture UX evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

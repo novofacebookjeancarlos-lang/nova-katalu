@@ -1,42 +1,58 @@
+/* Katáluu visual authority — one palette shared by merchant, Control, auth and commerce.
+   Public storefront customer branding remains isolated in --shop-* tokens. */
 :root {
-  --vt-font:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --vt-motion:180ms cubic-bezier(.2,.8,.2,1);
-  /* Core palette derived from the approved Remote onboarding references */
-  --vt-ink:#15191f;
-  --vt-muted:#58626f;
-  --vt-subtle:#596a7d;
-  --vt-blue:#245edb;
-  --vt-blue-hover:#183eae;
-  --vt-blue-tint:#edf2ff;
-  --vt-rail:#173c98;
-  --vt-surface:#ffffff;
-  --vt-canvas:#f3f5f9;
-  --vt-line:#dce3ec;
-  --vt-line-strong:#b7c4d6;
-  --vt-focus:#214bc7;
-  --vt-success:#226842;
-  --vt-success-surface:#eaf6ee;
-  --vt-warning:#865812;
-  --vt-warning-surface:#fff7e6;
-  --vt-danger:#a52c3a;
+  color-scheme:light;
+  --vt-font: "DM Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --vt-display-font:var(--vt-font);
+  --vt-ink:#18263b;
+  --vt-muted:#53637a;
+  --vt-subtle:#69798c;
+  --vt-blue:#1f57cc;
+  --vt-blue-hover:#1743a2;
+  --vt-blue-tint:#eaf1ff;
+  --vt-rail:#1a376d;
+  --vt-surface:#fff;
+  --vt-canvas:#f5f7fb;
+  --vt-surface-alt:#f8fafd;
+  --vt-line:#e3e8f0;
+  --vt-line-strong:#a2aec1;
+  --vt-focus:#1f57cc;
+  --vt-success:#176448;
+  --vt-success-surface:#e6f6ed;
+  --vt-warning:#865711;
+  --vt-warning-surface:#fff5dc;
+  --vt-danger:#b12e46;
   --vt-danger-surface:#fff0f2;
-  --vt-shadow-soft:0 2px 10px #152b4a0d;
-  --vt-shadow-floating:0 18px 50px #0d204a29;
-  --vt-radius-sm:.5rem;
-  --vt-radius-md:.75rem;
-  --vt-radius:1rem;
-  --vt-radius-xl:1.35rem;
-  --vt-gap:.95rem;
-  --vt-space-1:.25rem;
-  --vt-space-2:.5rem;
-  --vt-space-3:.75rem;
-  --vt-space-4:1rem;
-  --vt-space-6:1.5rem;
-  --vt-space-8:2rem;
-  --vt-page-gutter:clamp(1rem,3vw,3rem);
+  --vt-shadow-soft:0 1px 4px rgb(24 38 59 / .045);
+  --vt-shadow-floating:0 20px 60px rgb(24 38 59 / .2);
+  --vt-radius-sm:7px;
+  --vt-radius-md:10px;
+  --vt-radius:12px;
+  --vt-radius-xl:16px;
+  --vt-gap:12px;
+  --vt-space-1:4px;
+  --vt-space-2:8px;
+  --vt-space-3:12px;
+  --vt-space-4:16px;
+  --vt-space-6:24px;
+  --vt-space-8:32px;
+  --vt-page-gutter:clamp(16px,2.3vw,32px);
+  --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
+  /* Compatibility names are mapped to the same authority, not a second theme. */
+  --canvas:var(--vt-canvas); --surface:var(--vt-surface); --text:var(--vt-ink);
+  --muted:var(--vt-muted); --line:var(--vt-line); --control:var(--vt-line-strong);
+  --accent:var(--vt-blue); --success:var(--vt-success); --warning:var(--vt-warning);
+  --danger:var(--vt-danger); --kat-accent-tint:var(--vt-blue-tint);
+  --ref-font:var(--vt-font); --ref-rail:var(--vt-rail); --ref-canvas:var(--vt-canvas);
+  --ref-surface:var(--vt-surface); --ref-action:var(--vt-blue);
+  --ref-action-hover:var(--vt-blue-hover); --ref-ink:var(--vt-ink);
+  --ref-muted:var(--vt-muted); --ref-subtle:var(--vt-subtle); --ref-line:var(--vt-line);
+  --ref-field-border:var(--vt-line-strong); --ref-danger:var(--vt-danger);
+  --ref-focus:var(--vt-focus); --ref-radius-field:var(--vt-radius-sm);
+  --ref-radius-panel:var(--vt-radius); --ref-radius-action:var(--vt-radius-sm);
+  --ref-ease:var(--vt-motion);
 }
-
-.vitrina-segments { display:flex;gap:3px;align-items:center;min-width:0; }
-.vitrina-segments > button { position:relative;isolation:isolate; }
-.vitrina-segment-background { position:absolute;inset:0;border-radius:inherit;background:var(--vt-segment-fill,#eceff4);pointer-events:none; }
-.vitrina-segment-label { position:relative;display:inline-flex;align-items:center;gap:6px; }
+.vitrina-segments{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.vitrina-segments>button{position:relative;isolation:isolate}
+.vitrina-segment-background{position:absolute;inset:0;border-radius:inherit;background:var(--vt-segment-fill,var(--vt-blue-tint));pointer-events:none}
+.vitrina-segment-label{display:inline-flex;position:relative;align-items:center;gap:6px}

@@ -3,7 +3,7 @@ import { ArrowLeft, CreditCard, Settings, Store } from "lucide-react";
 import { useRouterState } from "@tanstack/react-router";
 import { AdminShell } from "../ui/vitrina/admin-shell";
 import { PageHeading } from "../ui/vitrina/dashboard";
-import "../styles/remote-settings.css";
+import "../ui/vitrina/settings-shell.css";
 
 export function RemoteSettingsShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   const path = useRouterState({ select: state => state.location.pathname });
