@@ -35,6 +35,7 @@ db --single-transaction --file=- < "$ROBERTO_ROOT/docs/reconstrucao/roberto/webh
 db -At -c 'SELECT public.billing_single_admission_ready()' | grep -qx t
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe.pg17.sql"
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-media.pg17.sql"
+db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-mp.pg17.sql"
 source "$FELIPE_ROOT/scripts/reconstrucao/felipe-concurrency.sh"
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-stock.pg17.sql"
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-unshipped.pg17.sql"
