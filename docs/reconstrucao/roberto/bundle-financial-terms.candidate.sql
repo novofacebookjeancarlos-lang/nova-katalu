@@ -66,12 +66,12 @@ BEGIN
        OR (n.kind='base' AND (o.offer_code IS NULL OR o.quantity<>n.quantity))) incompatible
     FROM old o FULL JOIN desired n USING(offer_code)
   )
-  SELECT coalesce(sum(prior_total),0),coalesce(sum(next_total),0),coalesce(sum(greatest(delta,0)),0),
-    NOT coalesce(bool_or(incompatible),true),
-    coalesce(jsonb_agg(jsonb_build_object('offerId',offer_id,'code',code,'version',version,
-      'quantity',quantity,'unitCents',unit_cents,'lineCents',delta) ORDER BY code)
-      FILTER(WHERE quantity>0 AND delta>0 AND NOT incompatible),'[]'::jsonb)
-  INTO prior,next_total,delta,additive,expected_items FROM diff;
+  SELECT coalesce(sum(d.prior_total),0),coalesce(sum(d.next_total),0),coalesce(sum(greatest(d.delta,0)),0),
+    NOT coalesce(bool_or(d.incompatible),true),
+    coalesce(jsonb_agg(jsonb_build_object('offerId',d.offer_id,'code',d.code,'version',d.version,
+      'quantity',d.quantity,'unitCents',d.unit_cents,'lineCents',d.delta) ORDER BY d.code)
+      FILTER(WHERE d.quantity>0 AND d.delta>0 AND NOT d.incompatible),'[]'::jsonb)
+  INTO prior,next_total,delta,additive,expected_items FROM diff d;
   IF next_total<>q.bundle_monthly_cents OR next_total<500 OR next_total>2147483647
     OR (paid_cycle AND prior<>q.previous_monthly_cents)
     OR delta>2147483647 THEN RAISE EXCEPTION 'BILLING_FINANCE_QUOTE_TOTAL';END IF;

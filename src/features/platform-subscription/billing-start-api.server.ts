@@ -1,3 +1,4 @@
+import { accountContext } from "./billing-durable-queue.server.ts";
 import { startCanonicalBundle } from "./canonical-bundle-provider.server.ts";
 import { startContract } from "./start-contract.server.ts";
 import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
@@ -33,6 +34,19 @@ export async function billingStart(request: Request) {
         .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
       if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
       if (shop.suspended_at) return respond(409,"Loja suspensa.");
+      if(body.action==="quoteBundleFinance"){
+        if(typeof body.quoteId!=="string"||! /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.quoteId))return respond(400,"Cotação inválida.");
+        const account=await accountContext(db,environment,false);
+        const priced=await db.rpc("billing_price_bundle",{p_store:shop.id,p_actor:session.user.id,p_environment:environment,p_account:account,p_quote:body.quoteId});
+        if(priced.error)return respond(409,"Cotação indisponível. Atualize as condições comerciais.");
+        const terms=priced.data as {operationKind:string;proportionalCents?:number;chargeCents:number};
+        if(terms.operationKind==="next_renewal"){
+          return Response.json({terms,requiresExplicitSchedule:true},{headers:{"Cache-Control":"no-store"}});
+        }
+        const details=await db.rpc("commercial_quote_details",{p_store:shop.id,p_actor:session.user.id,p_quote:body.quoteId});
+        if(details.error)return respond(409,"Cotação indisponível.");
+        return Response.json({terms,quote:details.data},{headers:{"Cache-Control":"no-store"}});
+      }
       if(body.action==="payBundle"||body.action==="recoverBundle"){
         const result=await startCanonicalBundle(db,environment,shop.id,{id:session.user.id,email:session.user.email},body);
         return Response.json(result,{headers:{"Cache-Control":"no-store"}});
