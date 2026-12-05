@@ -242,18 +242,19 @@ async function ready() {
       // Um lojista com catálogo existente não vê ação para criar outra loja.
       assert.equal(await page.getByRole("link", { name: "Configurar meu catálogo" }).count(), 0);
       assert.equal(await page.getByRole("combobox", { name: "Trocar loja" }).count(), 0);
-      // Conta nova vai para onboarding próprio, nunca para botão de criar loja no painel.
+      // Conta nova contrata antes do layout e prepara o tenant sem liberar pagamento.
       const existingStores = fixtures.stores;
       fixtures.stores = [];
       await page.reload();
-      await page.getByRole("heading", { name: "Comece pelo seu catálogo" }).waitFor();
-      const brand = page.getByRole("textbox", { name: "Nome da sua marca" });
+      await page.getByRole("heading", { name: "Como vai se chamar sua loja?" }).waitFor();
+      const brand = page.getByRole("textbox", { name: "Nome da marca" });
       await brand.fill("Ateliê Aurora");
-      await page.getByText("https://atelie-aurora.kataluu.com.br/").waitFor();
-      assert.equal(await page.getByRole("button", { name: "Escolher layout" }).isEnabled(), true);
-      await page.getByRole("button", { name: "Escolher layout" }).click();
-      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
+      await page.getByText("atelie-aurora.kataluu.com.br").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Continuar para contratação" }).isEnabled(), true);
+      await page.getByRole("button", { name: "Continuar para contratação" }).click();
+      await page.getByText("Sua marca está reservada.").waitFor();
       assert.equal(fixtures.stores[0].slug, "atelie-aurora");
+      assert.equal(fixtures.stores[0].onboarding_step, 6);
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
       fixtures.stores = existingStores;
       // O onboarding deve permanecer editável antes do pagamento.
