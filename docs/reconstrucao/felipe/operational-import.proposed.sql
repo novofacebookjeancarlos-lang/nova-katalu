@@ -12,9 +12,11 @@ CREATE OR REPLACE FUNCTION public.commercial_import_catalog_atomic(
 ) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $body$
 DECLARE
   right_json jsonb; caps jsonb;
-  max_products integer; max_photos integer; max_categories integer; max_variants integer;
-  existing_products integer; existing_categories integer; new_categories integer;
-  item jsonb; line jsonb; photo_count integer; result boolean;
+  max_products integer; max_photos integer;
+  existing_products integer; photo_count integer; result boolean;
+  item jsonb;
+  -- Safety bounds, not subscriptions: 100 products and categories per file;
+  -- at most 200 variants per product.
 BEGIN
   IF auth.uid() IS NULL OR NOT public.owns_store(shop) THEN
     RAISE EXCEPTION 'OPERATION_TENANT_DENIED' USING errcode='42501'; END IF;
@@ -32,6 +34,11 @@ BEGIN
     AND suspended_at IS NULL FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'OPERATION_TENANT_DENIED' USING errcode='42501'; END IF;
 
+  -- Return the original result for an imported digest before checking limits.
+  -- The store lock serializes identical receipts and concurrent product saves.
+  IF EXISTS(SELECT 1 FROM public.catalog_imports
+    WHERE store_id=shop AND digest=backup_digest) THEN RETURN false; END IF;
+
   -- This invokes Adão's only live authority. NO merchant_paid_access,
   -- subscriptions, old trials, JWT entitlement or cached grant fallback.
   right_json:=public.commercial_operational_access(shop,'catalog.import');
@@ -41,38 +48,36 @@ BEGIN
     OR right_json->>'allowed' IS DISTINCT FROM 'true'
   THEN RAISE EXCEPTION 'COMMERCIAL_DENIED' USING errcode='42501'; END IF;
   caps:=right_json->'limits';
+  -- Verify types and non-NULL values BEFORE casting. Only Adão publishes
+  -- product and per-product-photo limits: no invented commercial tiers.
   IF jsonb_typeof(caps) IS DISTINCT FROM 'object'
-    OR (caps->>'maxProducts') !~ '^\d{1,9}$'
-    OR (caps->>'maxPhotosPerProduct') !~ '^\d{1,9}$'
-    OR (caps->>'maxCategories') !~ '^\d{1,9}$'
-    OR (caps->>'maxVariantsPerProduct') !~ '^\d{1,9}$'
+     OR jsonb_typeof(caps->'maxProducts') IS DISTINCT FROM 'number'
+     OR jsonb_typeof(caps->'maxPhotosPerProduct') IS DISTINCT FROM 'number'
+     OR (caps->>'maxProducts') !~ '^[0-9]{1,10}$'
+     OR (caps->>'maxPhotosPerProduct') !~ '^[0-9]{1,10}$'
+  THEN RAISE EXCEPTION 'COMMERCIAL_LIMIT_UNAVAILABLE' USING errcode='42501'; END IF;
+  IF (caps->>'maxProducts')::numeric NOT BETWEEN 1 AND 2147483647
+     OR (caps->>'maxPhotosPerProduct')::numeric NOT BETWEEN 1 AND 2147483647
   THEN RAISE EXCEPTION 'COMMERCIAL_LIMIT_UNAVAILABLE' USING errcode='42501'; END IF;
   max_products:=(caps->>'maxProducts')::integer;
   max_photos:=(caps->>'maxPhotosPerProduct')::integer;
-  max_categories:=(caps->>'maxCategories')::integer;
-  max_variants:=(caps->>'maxVariantsPerProduct')::integer;
 
   SELECT count(*) INTO existing_products FROM public.products WHERE store_id=shop;
   IF existing_products+jsonb_array_length(products)>max_products
   THEN RAISE EXCEPTION 'COMMERCIAL_LIMIT_REACHED' USING errcode='42501'; END IF;
-  SELECT count(*) INTO existing_categories FROM public.categories WHERE store_id=shop;
-  SELECT count(*) INTO new_categories FROM (
-    SELECT DISTINCT trim(c.name) AS category_name FROM unnest(category_names) AS c(name)
-    WHERE nullif(trim(c.name),'') IS NOT NULL
-  ) names WHERE NOT EXISTS (
-    SELECT 1 FROM public.categories existing
-    WHERE existing.store_id=shop AND existing.name=names.category_name
-  );
-  IF existing_categories+new_categories>max_categories
-  THEN RAISE EXCEPTION 'COMMERCIAL_LIMIT_REACHED' USING errcode='42501'; END IF;
+  -- Categories are technical input only: the customer's existing count
+  -- is not a commercial limit. Reject empty and excessively long names.
+  IF EXISTS(SELECT 1 FROM unnest(category_names) AS c(name)
+     WHERE c.name IS NULL OR length(trim(c.name)) NOT BETWEEN 1 AND 100)
+  THEN RAISE EXCEPTION 'OPERATION_IMPORT_INVALID' USING errcode='22023'; END IF;
 
   FOR item IN SELECT value FROM jsonb_array_elements(products) AS item(value) LOOP
     IF jsonb_typeof(item) IS DISTINCT FROM 'object'
       OR jsonb_typeof(item->'photos') IS DISTINCT FROM 'array'
       OR jsonb_typeof(item->'variants') IS DISTINCT FROM 'array'
     THEN RAISE EXCEPTION 'OPERATION_IMPORT_INVALID' USING errcode='22023'; END IF;
-    IF jsonb_array_length(item->'variants') NOT BETWEEN 1 AND max_variants
-    THEN RAISE EXCEPTION 'COMMERCIAL_LIMIT_REACHED' USING errcode='42501'; END IF;
+    IF jsonb_array_length(item->'variants') NOT BETWEEN 1 AND 200
+    THEN RAISE EXCEPTION 'OPERATION_IMPORT_INVALID' USING errcode='22023'; END IF;
     -- One photo = one distinct nonempty normalized reference across cover,
     -- gallery and variation photos; duplicates within one product count once.
     SELECT count(DISTINCT photo) INTO photo_count FROM (
