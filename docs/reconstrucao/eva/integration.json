@@ -345,9 +345,9 @@
     "productionAuthorized": false
   },
   "observedDomainHeads": {
-    "adao": "692be288ce03303cdba788b596c31b7e439500e4",
-    "roberto": "5f79a6c718a669d1fb32d4c0e90367db0bc1555b",
-    "felipe": "1b496541a31b07819cf6b409df4e6a7e3fbea68d",
+    "adao": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+    "roberto": "c10b55d5bc23be2bc232145163e95fdba5c64236",
+    "felipe": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
     "miguel": "6bc05ea459e41e5623d2b771762162b10d7bfca0"
   },
   "previewVisualTests": [
@@ -437,12 +437,12 @@
         "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2"
       },
       "roberto": {
-        "sha": "8b1a4a13f0f0452d8012620522ce85f2651839b3",
-        "tree": "432aa374185f8c189ed1368826b9bf26215d40cc"
+        "sha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
+        "tree": "ae7a60fc31f03eacc790538f3021a29c6757c451"
       },
       "felipe": {
-        "sha": "0178506b02988b6ac157ce34a1965a4c2803d40b",
-        "tree": "23c801cd996644d3da9b6086033b9b150ca693d4"
+        "sha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
+        "tree": "008ac18b8acb9f84e174b1d08ab05946f7d4de90"
       }
     },
     "installOrder": [
@@ -504,7 +504,7 @@
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
-        "blob": "be9767a68bd32c85982040b675c86f37d8d67483"
+        "blob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0"
       },
       {
         "owner": "felipe",
@@ -556,7 +556,7 @@
       {
         "owner": "roberto",
         "path": "tests/roberto-ai-paid.pg17.sql",
-        "blob": "b1b1e24c4893e452ab128ab5827e44a5cec5dcbd"
+        "blob": "a61ae346f6bfae4ebc9676ebcddffbe18e257086"
       }
     ],
     "operationsTests": [
@@ -624,5 +624,17 @@
       }
     ],
     "notes": "All 20 SQL proposals on one canonical disposable schema, two independent synthetic data fixtures (finance and operations). No migration or production permission. Exact refs are not accepted handoffs."
+  },
+  "protectedTransition": {
+    "mode": "exact_single_trigger_removal",
+    "object": "auth.users.ai_trial_on_signup",
+    "source": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
+    "sourceBlob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0",
+    "evidence": {
+      "run": 47523916664,
+      "job": 145686046298,
+      "artifact": 15934031588
+    },
+    "reason": "Retire automatic free AI credits; preserve signup and legal receipt trigger, Auth/Storage/extension definitions, tenant security, and paid-only wallet. Exact original block removed; all remaining bytes compared."
   }
 }

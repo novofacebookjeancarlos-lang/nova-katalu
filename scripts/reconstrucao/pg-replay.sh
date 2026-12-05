@@ -62,7 +62,12 @@ elif [[ "${1:-}" != --final ]]; then
  done < "$proof/preview-order.txt"
 fi
 protected > "$proof/protected-after.txt"
-cmp "$proof/protected-before.txt" "$proof/protected-after.txt"
+if [[ "${1:-}" == --joint-preview || "${1:-}" == --final ]]; then
+ node scripts/reconstrucao/verify-protected-transition.mjs "$proof/protected-before.txt" "$proof/protected-after.txt" "$proof/protected-expected.txt"
+ db --file=- < tests/reconstrucao-protected-signup.pg17.sql
+else
+ cmp "$proof/protected-before.txt" "$proof/protected-after.txt"
+fi
 mapfile -t schemas < <(db -Atqc "select nspname from pg_namespace where nspname not in ('pg_catalog','information_schema','auth','storage','extensions','eva_isolated') and nspname not like 'pg_%' order by nspname")
 args=()
 for schema in "${schemas[@]}"; do args+=("--schema=$schema"); done
@@ -72,7 +77,7 @@ db -At -F '|' < scripts/reconstrucao/rpc-inventory.sql > "$proof/rpc.tsv"
 git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
-echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions unchanged); synthetic only"
+echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
 if [[ "${1:-}" == --joint-preview ]]; then
  joint_tests
 elif [[ "${1:-}" != --final ]]; then
