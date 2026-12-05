@@ -28,7 +28,8 @@
 .vt-table :is(th,td) { padding:.7rem .85rem; vertical-align:middle; border-top:1px solid var(--vt-catalog-rule); }
 .vt-table thead { background:var(--vt-canvas); }
 .vt-item-name { display:flex; align-items:center; gap:.65rem; min-width:9rem; }
-.vt-item-name :is(img,svg) { width:2.2rem; height:2.2rem; object-fit:cover; flex:none; border-radius:.45rem; background:var(--vt-catalog-soft); }
+.vt-item-name>.product-thumbnail { flex:none; }
+.vt-item-name>span:last-child{min-width:0;overflow-wrap:anywhere}
 .vt-item-meta { display:block; color:var(--vt-catalog-muted); }
 .vt-stage { background:var(--vt-catalog-soft); padding:.2rem .5rem; border-radius:1rem; white-space:nowrap; }
 .vt-stage[data-visible=true] { background:var(--vt-success-surface); color:var(--vt-success); }
