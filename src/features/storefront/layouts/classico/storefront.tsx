@@ -1,4 +1,4 @@
-import { PreviewImage } from "../../../../features/security-foundation/private-preview";
+import { ResilientImage } from "../../shared/resilient-image";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
@@ -51,7 +51,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       onAdd={add} phone={phone} pricing={pricing}
       onDemoBuy={catalog.id === "demo" && purchase.showWhatsappButton ? () => setDemoNotice(`Compra demonstrativa: ${product.name}.`) : undefined} />
   )}</div>;
-  const brand = <>{theme.logo && <PreviewImage src={theme.logo} alt="" />}<span title={theme.name}>{theme.name}</span></>;
+  const brand = <>{theme.logo && <ResilientImage sources={[theme.logo]} alt="" fallback={null}/>}<span title={theme.name}>{theme.name}</span></>;
 
   const sections = {
     banner: home && banners.length > 0 && <div className="virtual-home">

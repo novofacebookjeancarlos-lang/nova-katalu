@@ -37,32 +37,36 @@ async function publishedReference(request:Request,reference:NonNullable<ReturnTy
 }
 
 const fail = (status:number,message:string) => Response.json({message},{status,headers:mediaResponseHeaders()});
+function mediaReadFailure(category:"invalid_key"|"reference_denied"|"reference_error"|"storage_configuration"|"object_missing"|"object_response"|"storage_transport",status:number,message:string){
+ console.warn(JSON.stringify({event:"media_read",category,httpStatus:status}));
+ return fail(status,message);
+}
 
 /** Validate a public media key and stream only approved image types from R2. */
 export async function getMedia(request:Request):Promise<Response> {
       const key = new URL(request.url).searchParams.get("key") ?? "";
       const reference=parseMediaReference(key);
-      if(!reference)return fail(404,"Imagem não encontrada.");
+      if(!reference)return mediaReadFailure("invalid_key",404,"Imagem não encontrada.");
       const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
       try {
         const allowed=await canReadMedia(reference,publicDb(),token?()=>verifyMediaOwner(token,reference.shop):null,async id=>{
           const {data,error}=await adminDb().from("stores").select("slug,suspended_at,published").eq("id",id).maybeSingle();
           return error||!data?null:data;
         },(ref,store)=>publishedReference(request,ref,store));
-        if(!allowed)return fail(404,"Imagem não encontrada.");
-      }catch{return fail(404,"Imagem não encontrada.");}
+        if(!allowed)return mediaReadFailure("reference_denied",404,"Imagem não encontrada.");
+      }catch{return mediaReadFailure("reference_error",404,"Imagem não encontrada.");}
       const object = mediaStore();
-      if (!object) return fail(503, "Armazenamento de imagens indisponível.");
+      if (!object) return mediaReadFailure("storage_configuration",503,"Armazenamento de imagens indisponível.");
       try {
         const result = await object(key);
-        if (result.status === 404) return fail(404, "Imagem não encontrada.");
+        if (result.status === 404) return mediaReadFailure("object_missing",404,"Imagem não encontrada.");
         const type = result.headers.get("content-type") ?? "";
-        if (!result.ok || !imageExtension(type)) return fail(502, "Imagem indisponível.");
+        if (!result.ok || !imageExtension(type)) return mediaReadFailure("object_response",502,"Imagem indisponível.");
         return new Response(result.body, { headers: {
           ...mediaResponseHeaders(type),
         } });
       } catch {
-        return fail(502, "Imagem indisponível.");
+        return mediaReadFailure("storage_transport",502,"Imagem indisponível.");
       }
 }
 

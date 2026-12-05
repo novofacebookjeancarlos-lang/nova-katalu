@@ -95,6 +95,8 @@ jobs:
       - name: Identificar build pelo SHA e contrato de schema
         run: node scripts/fundacao/build-manifest.mjs env
       - run: npm run build
+      - name: Configurar cron e observabilidade do Worker oficial
+        run: node scripts/fundacao/configure-production-worker.mjs
       - name: Registrar fingerprint do artefato
         run: node scripts/fundacao/build-manifest.mjs artifact
       - run: node scripts/check-client-secrets.mjs

@@ -9,7 +9,8 @@ import { ShoppingBag } from "../features/storefront/shared/bag";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
 import { type Catalog } from "../lib/catalog";
-import { appendVariants,type VariantSelection } from "../features/storefront/shared/multi-variant";
+import { appendVariants,boundedQuantity,type VariantSelection } from "../features/storefront/shared/multi-variant";
+import { useStoredBasket } from "../features/storefront/shared/use-stored-basket";
 import { purchaseCapabilities } from "../features/storefront/config/capabilities";
 import { publicDb } from "../lib/supabase";
 
@@ -45,14 +46,13 @@ function Shop() {
   const catalog = Route.useLoaderData();
   const product = useRouterState({ select: s => s.matches.find(m => m.routeId === "/loja/$slug/produto/$product")?.params.product });
   if (!catalog) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
-  return <ShopContent key={catalog.slug} catalog={catalog} product={product} />;
+  return <ShopContent key={catalog.id+":"+catalog.slug} catalog={catalog} product={product} />;
 }
 
 function ShopContent({ catalog, product }: { catalog: Catalog; product?: string }) {
   const bag = useRef<HTMLDialogElement>(null);
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const {cart,requestKey,ready,setCart,setRequestKey}=useStoredBasket(catalog);
   const [message, setMessage] = useState("");
-  const [requestKey, setRequestKey] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
   const [onlineEnabled,setOnlineEnabled] = useState(false);
@@ -79,6 +79,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
 
   async function order(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if(!ready||busy)return;
     const form = new FormData(e.currentTarget);
     const db = publicDb();
     if (catalog.id === "demo") { setMessage("Esta é uma loja de demonstração. Nenhum pedido foi enviado."); return; }
@@ -125,14 +126,18 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     }catch{popup?.close();setMessage("Não foi possível finalizar. Tente novamente.");}finally{setBusy(false);}
   }
 
-  const canOrder = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings).showBag
+  const canOrder = ready && purchaseCapabilities(catalog.sales_mode, catalog.theme.settings).showBag
     && (catalog.id === "demo" || catalog.sales_mode !== "storefront" || onlineEnabled);
   function openBag() {
     if (bag.current && !bag.current.open) bag.current.showModal();
   }
   function changeQuantity(id: string, quantity: number) {
+    if(!ready||busy||pixSession)return;
+    const variant=catalog.products.flatMap(p=>p.variants).find(v=>v.id===id);
+    if(!variant)return;
+    const safe=boundedQuantity(quantity,variant.stock);
     setCart(current => {
-      if (quantity > 0) return { ...current, [id]: quantity };
+      if (safe > 0) return { ...current, [id]: safe };
       const { [id]: removed, ...remaining } = current;
       return remaining;
     });
@@ -142,7 +147,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   }
   function addVariants(selection:VariantSelection){
     if(pixSession){openBag();return false;}
-    if(busy)return false;
+    if(busy||!ready)return false;
     const result=appendVariants(catalog.products,cart,selection);
     if(!result.ok){openBag();setMessage(result.message);return false;}
     setCart(result.cart);setRequestKey(undefined);setWhatsapp("");

@@ -14,6 +14,7 @@ export default definePlugin((app) => {
           !!bindings.R2_TEMP_BUCKET_NAME&&bindings.R2_TEMP_BUCKET_NAME!==bindings.R2_BUCKET_NAME,
       };
       if(job.enabled)await runScheduledJob(job,crypto.randomUUID(),request=>app.fetch(request));
+      else console.warn(JSON.stringify({event:"scheduled_job",routine:"media-temp-gc",category:"configuration",result:"failed",recoveryRequired:true}));
       return;
     }
     if (controller.cron !== "*/15 * * * *") return;

@@ -15,3 +15,5 @@
 .seg-banner .shop-banner-stage img{height:100%;object-fit:contain}
 
 @media(prefers-reduced-motion:no-preference){.shop-banner-carousel button.shop-banner-arrow{transition:box-shadow .2s,scale .2s}.shop-banner-carousel button.shop-banner-arrow:active{scale:.9}.shop-banner-carousel button.shop-banner-arrow:hover{box-shadow:0 5px 16px #0003}}
+
+.shop-banner-fallback{width:100%;height:100%;display:grid;align-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;background:var(--shop-surface,#f5f3ef);color:var(--shop-text,#202020)}.shop-banner-fallback strong{font-size:clamp(22px,3vw,42px);line-height:1.2}.shop-banner-fallback span{font-size:14px}
