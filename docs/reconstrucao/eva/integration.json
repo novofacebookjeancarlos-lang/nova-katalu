@@ -334,6 +334,15 @@
         "20261205130022_reconstruction_eva_ai_consumption_authority.sql"
       ],
       "sourcePath": "docs/reconstrucao/eva/control-live-mfa.pg17.sql"
+    },
+    {
+      "file": "20261205130024_reconstruction_eva_recurrence_evidence_admission.sql",
+      "owner": "eva",
+      "blob": "bc5c6a7354079a44475ec144c1d00df39990a922",
+      "sourcePath": "docs/reconstrucao/eva/recurrence-evidence-admission.pg17.sql",
+      "requires": [
+        "20261205130023_reconstruction_eva_control_live_mfa.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -918,17 +927,18 @@
     }
   ],
   "officialBaselineComparison": {
-    "date": "2026-12-05",
+    "status": "PASS_read_only_metadata_fingerprints",
     "project": "kzimrbknxnmczssirguu",
-    "proofSha": "12bd8876cc37a96435b9e5a640017826643fcf39",
-    "proofTree": "017a531a51ab7ce1e96df5707575735f294348c2",
-    "artifactId": 15931738708,
-    "mode": "connector metadata queries in read-only transactions; grouped exact fingerprints matched disposable PG17 baseline; not TLS preflight or final postflight",
-    "ledger": {
-      "count": 107,
-      "missing": 0,
-      "unexpected": 0
-    },
+    "postgresVersion": 170012,
+    "ledgerVersions": 107,
+    "sourceSha": "b59a9926b7e5af067f10dccce8b4377c78e5b9ba",
+    "sourceTree": "b51c7b61fc2731dbe25e9f3fd6db6475ff4a55d5",
+    "run": 47528341647,
+    "job": 145699843860,
+    "artifact": 15936590475,
+    "baselineRecords": 1858,
+    "privilegedRecords": 156,
+    "privilegedFingerprint": "8e44c4936d87c9a6b75b369c82cdddb9",
     "fingerprints": {
       "column": [
         116,
@@ -971,12 +981,7 @@
         "89e48a4480387aa252e9dd714b8f52f5"
       ]
     },
-    "privileged": [
-      156,
-      "8e44c4936d87c9a6b75b369c82cdddb9"
-    ],
-    "result": "all_10_groups_and_privileged_digest_match_baseline",
-    "finalPostflight": "pending"
+    "scope": "Exact baseline metadata match in seven application schemas, SELECT-only. Recheck official preflight at cutover. No SQL changes or business data access."
   },
   "jointPreview": {
     "status": "final_roberto_handoff_replay_required",
@@ -1189,11 +1194,13 @@
     ],
     "notes": "All 20 SQL proposals on one canonical disposable schema, two independent synthetic data fixtures (finance and operations). No migration or production permission. Exact refs are not accepted handoffs.",
     "evidence": {
-      "sha": "37d56ca1f5f11e8879dd3902270ea2aac1782fab",
-      "run": 47527448724,
-      "job": 145697037093,
-      "scope": "previous 23 migration assembly, not final Roberto candidate",
-      "result": "PASS"
+      "sha": "b59a9926b7e5af067f10dccce8b4377c78e5b9ba",
+      "tree": "b51c7b61fc2731dbe25e9f3fd6db6475ff4a55d5",
+      "run": 47528341647,
+      "job": 145699843860,
+      "artifact": 15936590475,
+      "result": "PASS",
+      "scope": "23 transition migrations, protected schemas, joint finance/operations and two-session renewal race. Subsequent recurrence admission fix requires fresh replay."
     },
     "previousEvidence": {
       "run": 47525239124,
@@ -1309,6 +1316,13 @@
       "run": 47527121949,
       "job": 145696045621,
       "result": "PASS canonical HTTP and concurrent renewals, joint reexecution required"
+    },
+    "httpFailure": {
+      "sha": "b59a9926b7e5af067f10dccce8b4377c78e5b9ba",
+      "run": 47528341647,
+      "job": 145699843812,
+      "reason": "BILLING_RECURRENCE_DUE: pending initial receipt enqueued recurring update before paid base.",
+      "fix": "20261205130024_reconstruction_eva_recurrence_evidence_admission.sql"
     }
   },
   "evaIntegrationMigrations": [
@@ -1319,6 +1333,10 @@
     {
       "path": "docs/reconstrucao/eva/control-live-mfa.pg17.sql",
       "blob": "92a0462c7b2c3220a110142b435829553c4dc711"
+    },
+    {
+      "path": "docs/reconstrucao/eva/recurrence-evidence-admission.pg17.sql",
+      "blob": "bc5c6a7354079a44475ec144c1d00df39990a922"
     }
   ],
   "evaSqlTests": [

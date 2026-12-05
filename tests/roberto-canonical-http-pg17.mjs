@@ -68,8 +68,10 @@ try{
  process.env.BILLING_RECONCILE_ENABLED="false";
  assert.equal((await snapshot()).finance.rights.allowed,false);
  await drain();
+ assert.equal(sql("select count(*) from billing_private.jobs where kind='recurrence';"),"0","unpaid initial receipt must not enqueue recurrence");
  transport.payments.get("pay_http_plan").status="RECEIVED";
  await event("evt_canonical_http_paid","pay_http_plan");await event("evt_canonical_http_paid","pay_http_plan");await drain();
+ assert.equal(sql("select count(*) from billing_private.jobs where kind='recurrence';"),"0","initial recurring amount already verified; no redundant update");
  const paid=(await snapshot()).finance;assert.equal(paid.rights.allowed,true);assert.equal(paid.currentMonthlyCents,1490);assert.equal(paid.futureMonthlyCents,1490);
  assert.equal(paid.invoices.find(i=>i.payment_id==="pay_http_plan").lines[0].allocatedCents,1490);
  console.log("CANONICAL HTTP PASS quote, canonical payment recovery, verified coverage, duplicate and merchant invoice");
