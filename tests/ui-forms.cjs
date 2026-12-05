@@ -250,9 +250,12 @@ async function ready() {
       const brand = page.getByRole("textbox", { name: "Nome da marca" });
       await brand.fill("Ateliê Aurora");
       await page.getByText("atelie-aurora.kataluu.com.br").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Escolher layout" }).count(), 0);
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/contratacao-inicial-${width}.png`,fullPage:true});
       assert.equal(await page.getByRole("button", { name: "Continuar para contratação" }).isEnabled(), true);
       await page.getByRole("button", { name: "Continuar para contratação" }).click();
       await page.getByText("Sua marca está reservada.").waitFor();
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/contratacao-preparada-${width}.png`,fullPage:true});
       assert.equal(fixtures.stores[0].slug, "atelie-aurora");
       assert.equal(fixtures.stores[0].onboarding_step, 6);
       assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
