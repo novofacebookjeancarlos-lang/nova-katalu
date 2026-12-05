@@ -55,3 +55,19 @@ Control é dono de publicações de ofertas, estados, preço, limites e grants; 
 - **Miguel:** visualização, Turbine e Control sem cálculos locais.
 - **Eva:** validação da migração canônica a partir de todas as migrações aplicadas, corte das RPCs antigas, isolamento de ambiente, cenários de revogação e deploy somente após aceite.
 Não ativar produção nem realizar migrações oficiais nesta branch. **Uma única autoridade ou falhar fechado; nunca fallback para pricing.v1/v2/compatibility-shadow/assinatura de addon.**
+
+
+## Adendo de fronteira — índice histórico e reobservação (05/dez/2026)
+
+M09 Roberto 16 tinha `commercial_operation_contract_once` como **índice único por
+contract_id**. A proposta comercial 01 o substitui por unicidade restrita à
+`operation_kind='initial'`, além das identidades idempotentes já únicas.
+A assinatura continua única por loja; um mesmo `contract_id` admite operações
+`additional/increase/reduction` diferentes com revisão serializada.
+O job originário de uma cobertura de item é prova histórica imutável; um segundo
+GET validado da mesma cobrança atualiza sua disposição, **não** pode revogar o
+direito enquanto o último estado da cobertura permanecer `retain/confirmed`.
+Novos `next_renewal` `additional/increase` são válidos após expirar a cotação
+originalmente aceita, mas somente a fatura correta de renovação pode ativá-los.
+Roberto deve garantir eventual agrupamento de alterações disjuntas agendadas
+em **uma única mensalidade**; Adão não confunde operação com assinatura.
