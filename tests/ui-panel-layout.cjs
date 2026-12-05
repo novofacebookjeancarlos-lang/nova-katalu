@@ -1,5 +1,6 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const fs=require("node:fs");const path=require("node:path");
 const { spawn } = require("node:child_process");
 
 const origin = "http://127.0.0.1:4196";
@@ -57,6 +58,10 @@ async function ready() {
         await page.locator(".merchant-content .ka-page, .ka-page .merchant-content").waitFor();
         await page.waitForFunction(() => !document.body.textContent.includes("Carregando lojas"));
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width,section);
+        if(process.env.MIGUEL_SCREENSHOTS && ["visao-geral","produtos","categorias","pedidos","estoque","clientes","faturamento","marketing","loja-integracoes","configuracao","upgrades"].includes(section)){
+          fs.mkdirSync(process.env.MIGUEL_SCREENSHOTS,{recursive:true});
+          await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`painel-${section}-${width}.png`),fullPage:true});
+        }
         const name = drawers[section];
         if (name) {
           await page.getByRole("button",{name,exact:true}).click();

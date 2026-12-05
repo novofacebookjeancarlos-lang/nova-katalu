@@ -11,7 +11,7 @@ export function CommercialControl({db}:{db:SupabaseClient}){
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [showForm,setShowForm]=useState(false);
  const [code,setCode]=useState(""),[name,setName]=useState(""),[kind,setKind]=useState<"expansion"|"addon"|"consumption">("addon"),[mode,setMode]=useState<"any"|"catalog"|"storefront">("any");
- const [products,setProducts]=useState(""),[photos,setPhotos]=useState(""),[maxQuantity,setMaxQuantity]=useState("1");
+ const [products,setProducts]=useState(""),[photos,setPhotos]=useState(""),[maxQuantity,setMaxQuantity]=useState("");
  const authorized=useCallback(async(init?:RequestInit)=>{
   const {data,error}=await db.auth.getSession();if(error||!data.session)throw Error("CONTROL_SESSION");
   const headers=new Headers(init?.headers);headers.set("Authorization","Bearer "+data.session.access_token);

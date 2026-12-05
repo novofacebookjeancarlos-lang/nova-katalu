@@ -1,0 +1,99 @@
+const { chromium } = require("playwright");
+const axe = require("axe-core");
+const assert = require("node:assert/strict");
+const fs=require("node:fs");const path=require("node:path");
+const { spawn } = require("node:child_process");
+
+const base = "http://127.0.0.1:4189";
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--host", "127.0.0.1", "--port", "4189", "--strictPort"], {
+  env: { ...process.env, VITE_SUPABASE_URL: "https://vitrina-test.supabase.co", VITE_SUPABASE_PUBLISHABLE_KEY: "test-key" },
+  stdio: "ignore",
+});
+
+async function ready() {
+  for (let attempt = 0; attempt < 50 && server.exitCode === null; attempt++) {
+    if (await fetch(base).then(response => response.ok, () => false)) return;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error("O servidor local de teste não iniciou.");
+}
+
+(async () => {
+  await ready();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
+  try {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [1440, 1920, 768, 390])) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.addInitScript(() => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
+        access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: "demo-admin", aud: "authenticated", email: "admin@example.test" },
+      })));
+      const store = { id: "demo-store", slug: "loja-exemplo", email: "lojista@example.test", suspended_at: null, subscription: "active", paid_until: "2099-01-01" };
+      const events = [];
+      let admin = true;
+      let locked=false;
+      let unlockAttempts=0;
+      let registryReads = 0;
+      let metricsReads = 0;
+      const mutations = [];
+      await page.route("https://vitrina-test.supabase.co/**", route => {
+        const key = new URL(route.request().url()).pathname.split("/").at(-1);
+        if(key==="control_account_allowed")return route.fulfill({json:true});
+        if(key==="control_personalized_trial_campaign")return route.fulfill({json:{enabled:false,eligibleFrom:"2026-12-01T00:00:00Z",granted:0,active:0}});
+        if(key==="control_operations_overview")return route.fulfill({json:{generated_at:"2026-12-01T12:00:00Z",database_bytes:102400,accounts:2,stores:1,products:1,orders:0,billing_environment:"production",billing_events_24h:1,billing_last_event:null,storefront_events_24h:0,storefront_last_event:null,payment_overdue:0,email_pending:0,email_retries:0,ai_review:0,domains_pending:0,commerce_connections:0,commerce_expired:0}});
+        if(key==="control_support_store")return route.fulfill({json:{id:store.id,slug:store.slug,name:"Loja Exemplo",mode:"catalog",onboarding_step:7,published:true,suspended:false,account_blocked:false,access_allowed:true,owner_confirmed:true,products:1,orders:0,plan:null,payments:[],connections:[],domain:null,feed:null,notes:[]}});
+        if(key==="control_store_courtesy")return route.fulfill({json:{eligible:false,products:150,photos:5,monthly_cents:1790,mode:"catalog",valid_until:null,active:false,reason:null,paid_until:"2099-01-01"}});
+        if(key==="control_accounts")return route.fulfill({json:{total:1,counts:{all:2,with_store:1,without_store:1,blocked:0},rows:[{id:"10000000-0000-4000-8000-000000000005",email:"sem-loja@example.test",name:"Conta sem loja",created_at:"2026-12-01T12:00:00Z",last_sign_in_at:null,confirmed:true,administrator:false,blocked:false,block_reason:null,store_id:null,slug:null,sales_mode:null,suspended_at:null,subscription:null,paid_until:null,monthly_cents:null,provider_environment:null,store_status:"without_store",sessions:0}]}});
+        if(key==="control_account_history")return route.fulfill({json:{total:events.length,rows:events.map(e=>({...e,target_id:e.store_id,actor_email:"admin@example.test",outcome:"completed",area:"loja"}))}});
+        if(key==="unlock_control_code"){throw Error("Shared code must not be called");}
+        if(key==="user")return route.fulfill({json:{id:"demo-admin",aud:"authenticated",email:"admin@example.test",email_confirmed_at:"2026-12-01T12:00:00Z",factors:[{id:"80000000-0000-4000-8000-000000000003",factor_type:"totp",friendly_name:"Authenticator test",status:"verified",created_at:"2026-12-01T12:00:00Z",updated_at:"2026-12-01T12:00:00Z"}]}});
+        if(key==="challenge")return route.fulfill({json:{id:"challenge-test",type:"totp",expires_at:Math.floor(Date.now()/1000)+300}});
+        if(key==="verify"){unlockAttempts++;return route.fulfill({status:400,json:{error_code:"mfa_verification_failed",msg:"Invalid code"}});}
+        if (key === "is_platform_admin" || key==="control_verified_admin_session") return route.fulfill({ json: admin&&!locked });
+        if (key === "control_stores") { registryReads++; return route.fulfill({ json: [store] }); }
+        if (key === "control_metrics") { metricsReads++; return route.fulfill({ json: [{
+          stores_total: 1, subscriptions_active: store.suspended_at ? 0 : 1,
+          paid_revenue_30d_cents: 5000, paid_charges_30d: 1,
+        }] }); }
+        if(key==="has_platform_admin_membership")return route.fulfill({json:admin});
+        if(key==="control_usage")return route.fulfill({json:{clients:1,accounts:1,products:3,photos:5,published:1,byProducts:[{id:"fixture-owner",email:store.email,stores:1,products:3,photos:5}],byPhotos:[{id:"fixture-owner",email:store.email,stores:1,products:3,photos:5}],stores:[{slug:store.slug,name:"Loja Exemplo",email:store.email,products:3,photos:5,categories:1}]}});
+        if(key==="control_finance")return route.fulfill({json:{paid:5000,pending:0,late:0,reversed:0,total:1,rows:[{slug:store.slug,provider_payment_id:"fixture-charge",store_id:store.id,amount_cents:5000,status:"paid",due_on:"2026-12-01"}]}});
+        if(key==="control_store_detail")return route.fulfill({json:{id:store.id,slug:store.slug,name:"Loja Exemplo",email:store.email,createdAt:"2026-12-01",published:true,suspendedAt:store.suspended_at,step:7,mode:"catalog",usage:{products:1,visible_products:1,photos:1,categories:1},subscription:{status:"active",paidUntil:null,monthlyCents:500,environment:"production"},products:[{id:"fixture-product",name:"Produto exemplo",price_cents:5000,sale_price_cents:null,photos:1,photo_url:"/store-demos/moda-4-1.webp",visible:true}],charges:[],events}});
+        if (key === "control_charges") return route.fulfill({ json: [{ provider_payment_id: "fixture-charge", store_id: store.id, amount_cents: 5000, status: "paid", due_on: "2026-12-01" }] });
+        if (key === "admin_events") return route.fulfill({ json: events });
+        if (key === "control_store_status") {
+          const payload = route.request().postDataJSON();
+          mutations.push(payload);
+          const occurred_at = "2026-12-01T12:00:00.000Z";
+          store.suspended_at = payload.suspended ? occurred_at : null;
+          events.unshift({ id: "fixture-event-" + mutations.length, store_id: store.id, actor_id: "demo-admin",
+            action: payload.suspended ? "suspended" : "reactivated", reason: payload.reason, occurred_at });
+          return route.fulfill({ json: null });
+        }
+        return route.fulfill({ json: false });
+      });
+
+      await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,cursor:null,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1,candidateObjects:0,candidateBytes:0}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
+      await page.route("**/api/control/commercial**",route=>route.fulfill({json:{offers:[],state:null}}));
+      const screens=[
+       ["resumo","Visão geral"],["usuarios","Usuários cadastrados"],["lojas","Lojas e proprietários"],
+       ["configuracoes","Planos e configurações"],["cobrancas","Financeiro"],["seguranca","Segurança e sessões"],
+       ["ia","Gestão de IA"],["auditoria","Histórico administrativo"]
+      ];
+      for(const [area,heading] of screens){
+       await page.goto(base+"/control"+(area==="resumo"?"":"?secao="+area));
+       await page.getByRole("heading",{name:heading,exact:true}).first().waitFor({timeout:20000});
+       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,`Control ${area} ${width}px`);
+       if(process.env.MIGUEL_SCREENSHOTS){
+        fs.mkdirSync(process.env.MIGUEL_SCREENSHOTS,{recursive:true});
+        await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`control-${area}-${width}.png`),fullPage:true});
+       }
+       await page.addScriptTag({content:axe.source});
+       const issues=await page.evaluate(async()=> (await axe.run(document.body,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(x=>({id:x.id,target:x.nodes[0]?.target})));
+       assert.deepEqual(issues,[],`Control ${area} acessibilidade`);
+       console.log(`${width}px: Control ${area} validado`);
+      }
+      await page.close();
+    }
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.kill());

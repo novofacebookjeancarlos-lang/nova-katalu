@@ -27,8 +27,10 @@ function SubscriptionCheckout(){
  const reload=useCallback(async()=>{
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
   setLoading(true);setError("");
-  try{const [items,current]=await Promise.all([catalog(db),requestState(db)]);
+  try{const [items,current,auth]=await Promise.all([catalog(db),requestState(db),db.auth.getSession()]);
    setOffers(items.filter(x=>x.kind==="base"));setRights(current);
+   const desired=auth.data.session?.user.user_metadata?.signup_plan;
+   if(desired==="catalog"||desired==="storefront")setSelected(existing=>existing||items.find(x=>x.kind==="base"&&x.mode===desired&&x.state==="available")?.offerId||"");
   }catch(cause){setError(commercialError(cause));}
   finally{setLoading(false);}
  },[db]);

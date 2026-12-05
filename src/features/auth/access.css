@@ -1,4 +1,3 @@
-@import "../../ui/vitrina/tokens.css";
 .ka-auth{display:grid;grid-template-columns:minmax(270px,35%) minmax(0,1fr);min-height:100dvh;background:var(--vt-canvas);color:var(--vt-ink);font:14px/1.5 var(--vt-font)}
 .ka-auth .access-rail{display:flex;flex-direction:column;justify-content:space-between;gap:24px;overflow:hidden;padding:clamp(25px,3vw,50px);background:var(--vt-rail);color:#fff}
 .ka-auth .access-brand{display:inline-flex;align-items:center;max-width:175px;text-decoration:none}

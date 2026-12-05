@@ -39,7 +39,7 @@ async function fixture(page){
   if(body.action==='accept')return route.fulfill({status:202,json:{finance:'awaiting_verified_provider_observation',accepted:{state:'pending'}}});
   return route.fulfill({status:410,json:{message:'Indisponível'}});
  });
- await page.route('**/api/**',route=>route.fulfill({status:503,json:{message:'Serviço não disponível no teste'}}));
+ await page.route('**/api/**',route=>route.request().url().includes('/api/commercial')?route.fallback():route.fulfill({status:503,json:{message:'Serviço não disponível no teste'}}));
 }
 (async()=>{await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
  try{for(const width of [390,768,1440,1920]){
