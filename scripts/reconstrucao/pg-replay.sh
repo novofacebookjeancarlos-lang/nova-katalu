@@ -20,7 +20,7 @@ db -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCAT
 db -Atqc 'select id from eva_isolated.marker' | grep -qx synthetic-only
 node scripts/reconstrucao/verify.mjs --order > "$proof/migration-order.txt"
 protected(){
- docker exec "$name" pg_dump -U postgres -d eva_fixture --schema-only --schema=auth --schema=storage | sed -E '/^\\\\(un)?restrict /d'
+ docker exec "$name" pg_dump -U postgres -d eva_fixture --schema-only --schema=auth --schema=storage | sed -E '/^\\(un)?restrict [[:alnum:]]+$/d'
  db -Atqc "select extname||'|'||extversion||'|'||nspname from pg_extension join pg_namespace on extnamespace=pg_namespace.oid order by 1"
 }
 count=0
@@ -45,8 +45,25 @@ mapfile -t schemas < <(db -Atqc "select nspname from pg_namespace where nspname 
 args=()
 for schema in "${schemas[@]}"; do args+=("--schema=$schema"); done
 docker exec "$name" pg_dump -U postgres -d eva_fixture --schema-only "${args[@]}" > "$proof/schema.sql"
-db -At -F '|' < scripts/fundacao/m09-privileged-inventory.sql > "$proof/privileged.tsv"
+db -At -F '|' < scripts/reconstrucao/schema-fingerprint.sql > "$proof/schema-fingerprint.tsv"
+db -At -F '|' < scripts/reconstrucao/privileged-inventory.sql > "$proof/privileged.tsv"
+db -At -F '|' < scripts/reconstrucao/rpc-inventory.sql > "$proof/rpc.tsv"
 git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
-sha256sum "$proof/schema.sql" "$proof/privileged.tsv" > "$proof/checksums.txt"
+sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions unchanged); synthetic only"
+if [[ "${1:-}" == --final ]]; then
+ db < scripts/reconstrucao/schema-invariants.sql
+ node scripts/reconstrucao/verify.mjs --final --test-plan > "$proof/test-plan.tsv"
+ mkdir -m 700 "$proof/pg-test-work"
+ while IFS=
+\t' read -r runner path; do
+  case "$runner" in
+   pg-sql) db --file=- < "$path";;
+   pg-shell) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true bash "$path" "$name" "$proof/pg-test-work";;
+   pg-node) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node "$path" "$name";;
+   *) continue;;
+  esac
+  printf '%s\t%s\tPASS\n' "$runner" "$path" >> "$proof/pg-tests.tsv"
+ done < "$proof/test-plan.tsv"
+fi

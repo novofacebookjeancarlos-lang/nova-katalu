@@ -40,6 +40,24 @@ if(final){
  for(const p of integration.legacyFiles)assert(!fs.existsSync(p),'retired runtime file remains: '+p);
  const runtime=git('ls-files','src').split('\n').filter(p=>/\.[cm]?[jt]sx?$/.test(p));
  for(const p of runtime){const s=fs.readFileSync(p,'utf8');for(const symbol of integration.legacyRuntimeSymbols)assert(!s.includes(symbol),'retired runtime symbol '+symbol+' in '+p)}
- for(const id of integration.requiredScenarios){const tests=integration.scenarioTests[id];assert(Array.isArray(tests)&&tests.length,'missing executable scenario: '+id);for(const p of tests){assert.match(p,/^(tests|scripts\/reconstrucao)\/[\w./-]+\.(mjs|cjs|sql|sh)$/);assert(!p.split('/').includes('..')&&fs.existsSync(p),'missing test '+p)}}
+ const runners=new Set(['unit','node','pg-sql','pg-shell','pg-node','visual']);
+ const seen=new Map();
+ for(const id of integration.requiredScenarios){
+  const tests=integration.scenarioTests[id];assert(Array.isArray(tests)&&tests.length,'missing executable scenario: '+id);
+  for(const test of tests){
+   assert(test&&runners.has(test.runner),'unknown runner '+id);const p=test.path;
+   assert.match(p,/^(tests|scripts\/reconstrucao)\/[\w./-]+\.(mjs|cjs|sql|sh)$/);
+   assert(!p.split('/').includes('..')&&fs.existsSync(p),'missing test '+p);
+   assert.equal(git('rev-parse','HEAD:'+p),blob(p),'test not exact tracked blob '+p);
+   const suffix={unit:/^tests\/[^/]+\.test\.mjs$/,node:/\.(mjs|cjs)$/, 'pg-sql':/\.sql$/, 'pg-shell':/\.sh$/, 'pg-node':/\.mjs$/,visual:/\.(mjs|cjs)$/}[test.runner];
+   assert(suffix.test(p),'runner/path mismatch '+p);
+   assert(!seen.has(p)||seen.get(p)===test.runner,'test has conflicting runners '+p);seen.set(p,test.runner);
+  }
+ }
+ for(const runner of ['unit','pg-sql','pg-shell','pg-node','visual'])assert([...seen.values()].includes(runner),'missing integrated test kind '+runner);
+ if(process.argv.includes('--test-plan')){
+  for(const [p,runner] of seen)console.log(runner+'\t'+p);
+  process.exit(0);
+ }
 }
 console.log(JSON.stringify({base:baseline.base,sha:git('rev-parse','HEAD'),tree:git('rev-parse','HEAD^{tree}'),historical:baseline.migrationOrder.length,newMigrations:added.length,stage:integration.stage,finalGate:final?'verified manifest only; execution required':'NOT HOMOLOGATED'},null,2));

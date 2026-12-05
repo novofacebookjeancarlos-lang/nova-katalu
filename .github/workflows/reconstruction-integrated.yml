@@ -31,8 +31,44 @@ jobs:
       - run: bash scripts/fundacao/offline-node.sh . npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npm audit --audit-level=high
-      - name: PostgreSQL 17 canonical replay
-        run: bash scripts/reconstrucao/pg-replay.sh
+      - name: Detect assembly vs final candidate
+        id: state
+        run: |
+          stage="$(node -p 'require("./docs/reconstrucao/eva/integration.json").stage')"
+          [[ "$stage" = assembling || "$stage" = integrated ]]
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+      - name: PostgreSQL 17 canonical replay and registered scenarios
+        run: |
+          if [[ "${{ steps.state.outputs.stage }}" = integrated ]]; then
+            node scripts/reconstrucao/verify.mjs --final
+            bash scripts/reconstrucao/pg-replay.sh --final
+          else
+            bash scripts/reconstrucao/pg-replay.sh
+          fi
+      - name: Runtime import, RPC and config inventory
+        run: |
+          if [[ "${{ steps.state.outputs.stage }}" = integrated ]]; then
+            node scripts/reconstrucao/runtime-inventory.mjs "$RUNNER_TEMP/reconstruction-proof/rpc.tsv" > "$RUNNER_TEMP/reconstruction-proof/runtime.json"
+          else
+            node scripts/reconstrucao/runtime-inventory.mjs > "$RUNNER_TEMP/reconstruction-proof/runtime.json"
+          fi
+      - name: Gitleaks
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Mandatory final security scanner
+        if: steps.state.outputs.stage == 'integrated'
+        run: |
+          pipx install semgrep==1.188.0
+          EVA_SEMGREP_EVIDENCE_DIR="$RUNNER_TEMP/reconstruction-proof/semgrep" bash scripts/fundacao/semgrep.sh . || true
+          node scripts/fundacao/semgrep-review.mjs "$RUNNER_TEMP/reconstruction-proof/semgrep" --enforce
+      - name: Auth and MFA on GoTrue
+        if: steps.state.outputs.stage == 'integrated'
+        run: bash scripts/fundacao/auth-local.sh
+      - name: Independent synthetic object recovery
+        if: steps.state.outputs.stage == 'integrated'
+        run: node scripts/fundacao/object-restore.mjs
+      - name: Remaining registered scenario tests and visual matrix
+        if: steps.state.outputs.stage == 'integrated'
+        run: bash scripts/reconstrucao/run-remaining-tests.sh
       - name: Confirm exact candidate tree
         run: git diff --exit-code HEAD --
       - name: Upload synthetic schema only
