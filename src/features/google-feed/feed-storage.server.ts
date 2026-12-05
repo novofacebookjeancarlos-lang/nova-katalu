@@ -2,7 +2,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {mediaStore} from "../../lib/r2.server.ts";
 import {feedImageKey,googleFeed,type FeedSource} from "./feed-format.ts";
 import {imageDimensions} from "./image-dimensions.ts";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 
 export const feedEnabled=()=>process.env.KATALU_GOOGLE_FEED_ENABLED==="true";
 type Access={allowed:boolean;host:string;revision:number;token:string;verifiedHost:string|null;validUntil:string};
