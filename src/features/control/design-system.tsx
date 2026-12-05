@@ -1,5 +1,5 @@
 import { Check, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Info, LoaderCircle, Palette, Plus, Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
 import {MotionSwitch} from "../../ui/vitrina/motion/switch";
@@ -7,19 +7,25 @@ import {AnimatedBackground} from "../../ui/vitrina/motion/animated-background";
 import {LoadingState} from "../../ui/vitrina/dashboard";
 import "./design-system.css";
 
+/** This gallery reads the same CSS tokens rendered by every production module. */
 const colors = [
-  { label: "Ação primária", token: "blue", value: "#245edb" },
-  { label: "Navegação", token: "rail", value: "#173c98" },
-  { label: "Títulos", token: "ink", value: "#15191f" },
-  { label: "Texto de apoio", token: "muted", value: "#58626f" },
-  { label: "Fundo", token: "canvas", value: "#f3f5f9" },
-  { label: "Linhas", token: "line", value: "#dce3ec" },
-  { label: "Sucesso", token: "success", value: "#226842" },
-  { label: "Aviso", token: "warning", value: "#865812" },
-  { label: "Erro", token: "danger", value: "#a52c3a" },
+  { label: "Ação primária", token: "blue" },
+  { label: "Navegação", token: "rail" },
+  { label: "Títulos", token: "ink" },
+  { label: "Texto de apoio", token: "muted" },
+  { label: "Fundo", token: "canvas" },
+  { label: "Linhas", token: "line" },
+  { label: "Sucesso", token: "success" },
+  { label: "Aviso", token: "warning" },
+  { label: "Erro", token: "danger" },
 ] as const;
 
 export function DesignSystem() {
+  const [resolvedColors,setResolvedColors]=useState<Record<string,string>>({});
+  useEffect(()=>{
+    const style=getComputedStyle(document.documentElement);
+    setResolvedColors(Object.fromEntries(colors.map(({token})=>[token,style.getPropertyValue("--vt-"+token).trim()])));
+  },[]);
   const [enabled,setEnabled]=useState(true);
   const [segment,setSegment]=useState("Todos");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -35,10 +41,10 @@ export function DesignSystem() {
     </header>
     <section className="design-gallery-panel" aria-labelledby="design-gallery-colors">
       <div className="design-gallery-panel-head"><h3 id="design-gallery-colors">Cores de interface</h3><small>Tokens CSS compartilhados</small></div>
-      <div className="design-gallery-swatches">{colors.map(({ label, token, value }) =>
+      <div className="design-gallery-swatches">{colors.map(({ label, token }) =>
         <div key={token} className="design-gallery-swatch">
           <span style={{ backgroundColor: `var(--vt-${token})` }} aria-hidden="true" />
-          <strong>{label}</strong><small>{value}</small><code>--vt-{token}</code>
+          <strong>{label}</strong><small>{resolvedColors[token] || "Token compartilhado"}</small><code>--vt-{token}</code>
         </div>)}</div>
     </section>
     <section className="design-gallery-panel" aria-labelledby="design-gallery-type">
