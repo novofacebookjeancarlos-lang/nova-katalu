@@ -1,0 +1,148 @@
+import {timingSafeEqual} from "node:crypto";
+import {adminDb} from "../../lib/admin-db.server";
+import {publicDb} from "../../lib/supabase";
+import {mediaStore,mediaTemporaryStore} from "../../lib/r2.server";
+import {imageExtension,matchesImageSignature,maxImageBytes} from "../../lib/image-types";
+import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
+import {operationalDecision} from "./operational-authority.server.ts";
+import {importTempKey,mediaUuid,parseImportTempKey} from "./media-temp-keys.ts";
+
+const json=(status:number,data:object)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+const invalid=()=>json(400,{code:"MEDIA_TEMP_INPUT_INVALID",message:"Arquivo ou operação de importação inválida."});
+const off=()=>json(503,{code:"MEDIA_TEMP_UNAVAILABLE",message:"Armazenamento temporário indisponível."});
+const deny=()=>json(403,{code:"MEDIA_TEMP_DENIED",message:"Esta importação não está autorizada para a loja."});
+type Scoped={shop:string;db:NonNullable<ReturnType<typeof publicDb>>};
+async function owner(request:Request,shop:string):Promise<Scoped|null>{
+ const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+ if(!token||!mediaUuid.test(shop))return null;
+ const merchant=publicDb(token);if(!merchant)return null;
+ const admin=adminDb();
+ const identity=await verifyMerchantIdentity(admin,token);
+ if(!identity||!await verifyMerchantOwner(admin,merchant,shop,identity))return null;
+ return {shop,db:merchant};
+}
+async function bodyBytes(request:Request){
+ const raw=request.body;if(!raw)return null;
+ const chunks:Uint8Array[]=[];let used=0;const reader=raw.getReader();
+ for(;;){
+  const part=await reader.read();if(part.done)break;
+  used+=part.value.length;
+  if(used>maxImageBytes){await reader.cancel();return null;}
+  chunks.push(part.value);
+ }
+ if(!used)return null;
+ const out=new Uint8Array(used);let pos=0;
+ for(const chunk of chunks){out.set(chunk,pos);pos+=chunk.length;}
+ return out;
+}
+const digest=async(data:Uint8Array)=>Array.from(new Uint8Array(
+ await crypto.subtle.digest("SHA-256",data))).map(x=>x.toString(16).padStart(2,"0")).join("");
+const publicMediaUrl=(request:Request,key:string)=>{
+ const url=new URL("/api/media",request.url);url.searchParams.set("key",key);return url.href;
+};
+
+/** Stage only into a different, private bucket. The temporary key is NEVER
+ * returned as a product/media URL and cannot be read through GET /api/media. */
+export async function stageImportImage(request:Request){
+ const shop=request.headers.get("x-shop")??"",operation=request.headers.get("x-import-operation")??"";
+ const mime=request.headers.get("content-type")??"",extension=imageExtension(mime);
+ if(!mediaUuid.test(shop)||!mediaUuid.test(operation)||!extension)return invalid();
+ const scoped=await owner(request,shop);if(!scoped)return deny();
+ const permitted=await operationalDecision(scoped.db,shop,"catalog.import");
+ if(!permitted.allowed)return deny();
+ const tmp=mediaTemporaryStore();if(!tmp)return off();
+ const data=await bodyBytes(request);
+ if(!data||!matchesImageSignature(mime,data))return invalid();
+ const key=importTempKey(shop,operation,crypto.randomUUID(),extension);
+ const checksum=await digest(data);
+ const {data:accepted,error}=await scoped.db.rpc("media_temp_reserve",{
+  shop,operation_id:operation,object_key:key,bytes:data.length,sha256:checksum,mime,
+ });
+ if(error||accepted!==true)return off();
+ try{
+  const response=await tmp(key,{method:"PUT",headers:{
+   "Content-Type":mime,"Cache-Control":"private, no-store","If-None-Match":"*",
+  },body:data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)});
+  if(!response.ok)return json(502,{code:"MEDIA_TEMP_WRITE_FAILED",message:"Não foi possível guardar a imagem temporariamente."});
+  return json(200,{key});
+ }catch{return json(502,{code:"MEDIA_TEMP_WRITE_FAILED",message:"Falha de envio. Refaça a operação."});}
+}
+
+/** Promote only the verified staged bytes to a deterministic definitive key.
+ * Never DELETE a definitive object in any failure, timeout or retry. */
+export async function promoteImportImage(request:Request){
+ const body=await request.json().catch(()=>null);
+ const shop=body?.shop,key=body?.key;
+ if(typeof shop!=="string"||typeof key!=="string")return invalid();
+ const decoded=parseImportTempKey(key);
+ if(!decoded||decoded.shop!==shop.toLowerCase())return invalid();
+ const scoped=await owner(request,shop);if(!scoped)return deny();
+ const tmp=mediaTemporaryStore(),definitive=mediaStore();
+ if(!tmp||!definitive)return off();
+ const {data:claim,error}=await scoped.db.rpc("media_temp_claim_promotion",{shop,object_key:key});
+ if(error||!claim||typeof claim!=="object")return off();
+ if(claim.state==="promoted"&&claim.finalKey===decoded.finalKey)
+  return json(200,{url:publicMediaUrl(request,decoded.finalKey)});
+ if(claim.state!=="claimed"||!mediaUuid.test(String(claim.lease??"")))return off();
+ try{
+  const source=await tmp(key);
+  if(!source.ok||source.headers.get("content-type")!==claim.contentType)return off();
+  const bytes=new Uint8Array(await source.arrayBuffer());
+  if(bytes.length!==claim.bytes||bytes.length>maxImageBytes||
+     !matchesImageSignature(String(claim.contentType),bytes)||await digest(bytes)!==claim.sha256)return off();
+  const saved=await definitive(decoded.finalKey,{method:"PUT",headers:{
+   "Content-Type":String(claim.contentType),"If-None-Match":"*",
+   "Cache-Control":"private, no-store",
+  },body:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)});
+  if(!saved.ok){
+   // On an ambiguous retry, an existing object must match byte-for-byte.
+   if(saved.status!==412)return off();
+   const current=await definitive(decoded.finalKey);
+   if(!current.ok||await digest(new Uint8Array(await current.arrayBuffer()))!==claim.sha256)return off();
+  }
+  const committed=await scoped.db.rpc("media_temp_finish_promotion",{
+   shop,object_key:key,lease:claim.lease,final_key:decoded.finalKey,
+  });
+  if(committed.error||committed.data!==true)return off();
+  // The 5-minute GC is authoritative for audit and retries; an immediate
+  // best-effort temp DELETE is safe only AFTER the definitive copy was proven.
+  try{await tmp(key,{method:"DELETE"});}catch{/* periodic GC retries */}
+  return json(200,{url:publicMediaUrl(request,decoded.finalKey)});
+ }catch{return off();}
+}
+
+export async function cancelImportImages(request:Request){
+ const body=await request.json().catch(()=>null),shop=body?.shop,operation=body?.operation;
+ if(typeof shop!=="string"||typeof operation!=="string"||!mediaUuid.test(operation))return invalid();
+ const scoped=await owner(request,shop);if(!scoped)return deny();
+ const {error}=await scoped.db.rpc("media_temp_cancel",{shop,operation_id:operation});
+ if(error)return off();
+ return json(200,{cancelled:true});
+}
+
+/** Separate 5-minute GC, private temp bucket only, lease-fenced and audited. */
+export async function cleanupImportImages(request:Request){
+ const secret=process.env.MEDIA_TEMP_GC_TOKEN??"",received=request.headers.get("x-media-temp-gc-token")??"";
+ if(secret.length<24||received.length!==secret.length||
+   !timingSafeEqual(Buffer.from(secret),Buffer.from(received)))return new Response(null,{status:401});
+ const tmp=mediaTemporaryStore();if(!tmp)return off();
+ const db=adminDb();
+ const {data:claimed,error}=await db.rpc("media_temp_claim_cleanup",{max_batch:50});
+ if(error||!Array.isArray(claimed))return off();
+ let removed=0,failed=0;
+ for(const row of claimed){
+  const decoded=parseImportTempKey(String(row?.key??""));
+  const valid=decoded&&decoded.shop===row?.storeId&&mediaUuid.test(String(row?.lease??""));
+  let ok=false;
+  if(valid)try{
+   const result=await tmp(row.key,{method:"DELETE",signal:AbortSignal.timeout(8000)});
+   ok=result.ok||result.status===404;
+  }catch{/* next scheduled claim retries */}
+  const saved=await db.rpc("media_temp_finish_cleanup",{
+   shop:row.storeId,object_key:row.key,lease:row.lease,ok,
+  });
+  if(saved.error)return off();
+  if(ok)removed++;else failed++;
+ }
+ return json(200,{processed:claimed.length,removed,failed});
+}
