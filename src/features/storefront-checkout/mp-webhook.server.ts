@@ -2,7 +2,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {adminDb} from "../../lib/asaas.server";
 import {receiveMercadoPagoWebhook} from "./mp-inbox.server";
 
-const retry=()=>new Response(null,{status:503,headers:{"Cache-Control":"no-store"}});
+import {receiveWithInstalledInbox} from "./mp-webhook-authority";
 
 /**
  * One payment writer: signed durable inbox -> fenced reconciliation -> order settlement.
@@ -12,13 +12,7 @@ const retry=()=>new Response(null,{status:503,headers:{"Cache-Control":"no-store
  * when the background consumer is temporarily stopped.
  */
 export async function receiveMerchantPaymentEvent(db:SupabaseClient,request:Request):Promise<Response>{
-  try {
-    const {data:marker,error}=await db.rpc("storefront_mp_schema_marker");
-    if(error||marker!=="felipe-mp-durable-v3")return retry();
-    return await receiveMercadoPagoWebhook(db,request);
-  } catch {
-    return retry();
-  }
+  return receiveWithInstalledInbox(db,()=>receiveMercadoPagoWebhook(db,request));
 }
 
 export function handleMpWebhook(request:Request):Promise<Response>{
