@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: felipe-integrated-pg17-${{ github.ref }}
+  group: felipe-integrated-pg17-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   postgres:
