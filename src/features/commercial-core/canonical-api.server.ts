@@ -70,8 +70,10 @@ export async function commercialGet(request:Request):Promise<Response>{
   if(view==="state"){
    const session=await merchantSession(request);
    if(!session)return reply(401,{message:"Confirme seu e-mail e entre na conta."});
-   const shop=await storeFor(session.db,session.actor);
-   if(!shop)return reply(200,{state:null});
+   // After email verification the minimal store is created on the first
+   // authenticated commercial read, with no visual configuration prerequisite.
+   const shop=await storeFor(session.db,session.actor)??await rpc<string>(
+    session.db,"commercial_ensure_minimal_store",{p_actor:session.actor,p_slug:null});
    return reply(200,{state:await rpc<unknown>(session.db,"commercial_access_snapshot",{shop,actor:session.actor})});
   }
   return reply(404,{message:"Consulta indisponível."});
@@ -93,7 +95,9 @@ export async function commercialPost(request:Request):Promise<Response>{
     p_actor:session.actor,p_slug:body.slug??null});
    return reply(200,{storeId});
   }
-  const shop=await storeFor(session.db,session.actor);
+  const shop=await storeFor(session.db,session.actor)??(
+   action==="quote"?await rpc<string>(session.db,"commercial_ensure_minimal_store",
+    {p_actor:session.actor,p_slug:null}):null);
   if(!shop)return reply(409,{message:"Confirme sua conta e crie sua loja antes de contratar."});
   if(action==="quote"){
    if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50||
