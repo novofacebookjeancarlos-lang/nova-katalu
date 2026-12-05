@@ -125,7 +125,31 @@
     "timeout_retry",
     "missing_configuration",
     "privilege_isolation",
-    "no_legacy_fallback"
+    "no_legacy_fallback",
+    "signup_user",
+    "plan_selection",
+    "minimal_store_provisioning",
+    "legitimate_trial",
+    "addon_prorated_purchase",
+    "products_independent_expansion",
+    "photos_independent_expansion",
+    "simultaneous_addons",
+    "identical_charge_values",
+    "out_of_order_payments",
+    "itemized_renewal",
+    "individual_refund",
+    "dispute_recovery",
+    "ai_reserve_and_settle",
+    "ai_insufficient_balance",
+    "isolated_charge_failure",
+    "concurrent_product_writes",
+    "zip_csv_import",
+    "concurrent_import",
+    "duplicate_import",
+    "whatsapp_order",
+    "cancel_and_confirm_return",
+    "temporary_media_cleanup",
+    "tenant_isolation"
   ],
   "scenarioTests": {},
   "legacyFiles": [
@@ -222,5 +246,22 @@
       "path": "tests/reconstrucao-adao-financial.pg17.sql",
       "blob": "8422d5284490ff522aff8ed41b0c1b10d8c5120c"
     }
-  ]
+  ],
+  "coordinationPolicy": {
+    "date": "2026-12-05",
+    "subscription": "public.subscriptions(kind='plan')",
+    "items": "commercial_private.subscription_items",
+    "addonActivation": "verified_prorated_payment",
+    "renewal": "consolidated_single_due_date",
+    "reductions": "end_of_paid_period_no_data_deletion",
+    "belowProviderMinimum": "explicit_bundle_or_next_renewal",
+    "trialAddonPolicy": "pending_explicit_coordination",
+    "productionAuthorized": false
+  },
+  "observedDomainHeads": {
+    "adao": "4bd194e6e9bbac9ee482037640fc918d26e62633",
+    "roberto": "56ee08e6e41d2a8ce2a8db6c77ec07d8a5a662e1",
+    "felipe": "98674c7b387cc42520870726cc1e0d9457a24908",
+    "miguel": "9318e68a33a9c2210296e194453549b69b34fbd5"
+  }
 }
