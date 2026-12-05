@@ -124,7 +124,7 @@ export function fixtureTransport(sql,{canonical=false}={}){
   assert(claims||token===serviceKey,"unrecognized fixture authorization");
   const prefix=rolePrefix(claims);
   try{
-   const rpc=u.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
+   const rpc=u.pathname.match(/^\/rest\/v1\/rpc\/([a-z_][a-z_0-9]*)$/);
    if(rpc){
     assert(rpcNames.has(rpc[1]),"unexpected RPC "+rpc[1]);
     const args=await req.json();
