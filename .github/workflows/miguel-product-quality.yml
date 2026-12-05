@@ -47,6 +47,23 @@ jobs:
         run: npm run check:ui
         env:
           UI_SCREENSHOTS: artifacts/screenshots
+      - name: Control e MFA em quatro resoluções
+        if: ${{ !cancelled() }}
+        run: node tests/ui-control.cjs
+        env:
+          EVA_VIEWPORTS: 390,768,1440,1920
+          CONTROL_SCREENSHOTS: artifacts/screenshots
+      - name: Planos personalizados em quatro resoluções
+        if: ${{ !cancelled() }}
+        run: node tests/ui-personalized-plans.cjs
+        env:
+          PLAN_SCREENSHOTS: artifacts/screenshots
+      - name: Checkout público Pix e cartão
+        if: ${{ !cancelled() }}
+        run: node tests/ui-storefront-transparent.cjs
+        env:
+          EVA_VIEWPORTS: 390,768,1440,1920
+          UI_SCREENSHOTS: artifacts/screenshots
       - name: Keep isolated screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
