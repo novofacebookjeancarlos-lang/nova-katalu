@@ -33,13 +33,21 @@ BEGIN
         (promotional_price<0 OR promotional_price>=product_price))
  THEN RAISE EXCEPTION 'OPERATION_PRODUCT_PRICE_INVALID' USING errcode='22023'; END IF;
 
- -- Existing offer helper and underlying canonical save_catalog_product
- -- retain atomic quota reservation, photo limits and the unique stock writer.
- PERFORM public.save_catalog_product_offer(shop,product,category,product_name,
-  product_description,product_price,photo_urls,options,product_sku,product_barcode,promotional_price);
- UPDATE public.products p SET cost_cents=product_cost
+ -- Use the canonical product/stock authority directly. The editor no longer
+ -- invokes the retired chain of details/offer wrappers. Clear a prior discount
+ -- before changing its base price, within the same transaction and tenant lock.
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(product::text,0));
+ UPDATE public.products p SET sale_price_cents=NULL
  WHERE p.id=product AND p.store_id=shop;
+ PERFORM public.save_catalog_product(shop,product,category,product_name,
+  product_description,product_price,photo_urls,options);
+ UPDATE public.products p SET sku=nullif(trim(product_sku),''),
+  barcode=nullif(trim(product_barcode),''),sale_price_cents=promotional_price,
+  cost_cents=product_cost WHERE p.id=product AND p.store_id=shop;
  IF NOT FOUND THEN RAISE EXCEPTION 'OPERATION_PRODUCT_MISSING'; END IF;
+ UPDATE public.variants v SET sku=nullif(trim(o.sku),'')
+ FROM jsonb_to_recordset(options) AS o(id uuid,sku text)
+ WHERE v.id=o.id AND v.product_id=product AND v.store_id=shop;
 END $fn$;
 REVOKE ALL ON FUNCTION public.save_catalog_product_cost(uuid,uuid,uuid,text,text,integer,text[],jsonb,text,text,integer,integer)
  FROM PUBLIC,anon,authenticated,service_role;
