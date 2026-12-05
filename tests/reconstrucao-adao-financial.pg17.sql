@@ -20,6 +20,15 @@ BEGIN
  UPDATE public.subscriptions SET provider_id='sub_rebuild_test',
    customer_ref='cus_rebuild_test',first_due_on=due
  WHERE id=sub_id;
+ -- Fixture-only remote invoice binding, representing the *explicit* identity
+ -- Roberto must persist on Asaas creation. No amount/date matching fallback.
+ INSERT INTO commercial_private.operation_payment_bindings(
+  operation_id,quote_id,subscription_id,store_id,environment,account_id,
+  provider_payment_id,charge_cents,coverage_from,coverage_until_exclusive,kind)
+ SELECT op.id,op.quote_id,sub_id,example_shop,env,account::text,
+  'pay_rebuild_first',1988,due,(due+interval '1 month')::date,'initial'
+ FROM commercial_private.operations op
+ WHERE op.contract_id=sub_id AND op.operation_kind='initial';
  IF NOT public.billing_enqueue_asaas(env,account,'synthetic-rebuild-first',
   'PAYMENT_CONFIRMED','pay_rebuild_first')
  THEN RAISE EXCEPTION 'BILLING_ENQUEUE_FAILED';END IF;
