@@ -391,7 +391,11 @@ BEGIN
   WHERE qq.id=op.quote_id AND qq.store_id=s.store_id
    AND qq.environment=b.environment AND qq.account_id=b.account_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_BINDING_MISMATCH';END IF;
-  IF op.request_fingerprint<>q.bundle_hash
+  IF (op.operation_kind='initial' AND op.request_fingerprint<>q.bundle_hash)
+   OR (op.operation_kind<>'initial' AND (
+     length(op.request_fingerprint)<>64 OR b.financial_quote_id IS NULL
+     OR NOT EXISTS(SELECT 1 FROM commercial_private.financial_quotes fx
+       WHERE fx.id=b.financial_quote_id AND fx.quote_id=q.id)))
    OR op.quoted_revision<>q.quoted_revision
    OR op.operation_kind<>q.change_kind
   THEN RAISE EXCEPTION 'COMMERCIAL_OPERATION_MUTATED';END IF;
