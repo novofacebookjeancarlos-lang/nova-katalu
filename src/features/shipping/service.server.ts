@@ -5,7 +5,7 @@ import { publicDb } from "../../lib/supabase";
 import { getMerchantProviderToken } from "../commerce/provider-token.server";
 import { providerEnvironment } from "../commerce/oauth-providers.server";
 import { meShippingOrigin } from "../storefront-checkout/melhorenvio.server";
-import {checkCommercialOperation} from "../commerce/operational-authority.server";
+import {checkCommercialOperation} from "../commerce/operational-authority.server.ts";
 import { brlToCents } from "../storefront-checkout/contracts";
 import { shipmentRequest,providerShipmentState,confirmedAction,privatePrintUrl } from "./contracts";
 type RecordRow={order_id:string;store_id:string;provider_id:string|null;provider_account_id:string;environment:string;status:string;pending_action:string|null;provider_status:string|null;price_cents:number|null;tracking:string|null};
