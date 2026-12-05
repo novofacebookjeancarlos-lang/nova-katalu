@@ -37,6 +37,7 @@ db --single-transaction --file=- < docs/reconstrucao/roberto/webhook-admission.c
 for f in adao-candidate/docs/reconstrucao/adao/0*.pg17.sql; do echo "INSTALL $f"; db --file=- < "$f"; done
 for f in bundle-financial-terms bundle-provider-intent bundle-group-activation bundle-fenced-writer bundle-recurrence bundle-control ai-finance; do echo "INSTALL $f"; db --file=- < "docs/reconstrucao/roberto/$f.candidate.sql"; done
 db -At -c 'select public.billing_commercial_release_marker()' | grep -qx 'roberto-adao-atomic-v3'
+node tests/roberto-canonical-http-pg17.mjs "$name"
 db < tests/roberto-canonical.pg17.sql
 db < tests/roberto-ai-paid.pg17.sql
 db < tests/roberto-renewal-group.pg17.sql

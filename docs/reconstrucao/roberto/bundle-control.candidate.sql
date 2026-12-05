@@ -116,7 +116,8 @@ BEGIN
  WHERE o.provider_status='RECEIVED' AND o.result='applied'
  ORDER BY o.payment_id,o.observation_sequence
  ), totals AS (
- SELECT coalesce(sum(r.amount_cents) FILTER(WHERE b.kind IN ('initial','renewal')),0) gross_recurring_received,
+ SELECT coalesce(sum(r.amount_cents) FILTER(WHERE b.kind IN ('initial','renewal') AND NOT b.non_entitling),0) gross_recurring_received,
+ coalesce(sum(r.amount_cents) FILTER(WHERE b.non_entitling),0) gross_excluded_renewal_received,
  coalesce(sum(r.amount_cents) FILTER(WHERE b.kind='proportional'),0) gross_proportional_received,
  coalesce(sum(r.amount_cents) FILTER(WHERE r.topup_id IS NOT NULL),0) gross_topup_received
  FROM received r LEFT JOIN commercial_private.operation_payment_bindings b ON b.provider_payment_id=r.payment_id AND b.environment=r.environment AND b.account_id=r.account_id::text
@@ -124,7 +125,7 @@ BEGIN
  SELECT coalesce(sum(amount_cents) FILTER(WHERE provider_status='CONFIRMED' AND result='applied'),0) confirmed_not_received,
  coalesce(sum(refund_done_cents),0) completed_refunds_latest,
  count(*) FILTER(WHERE provider_status IN ('CHARGEBACK_REQUESTED','CHARGEBACK_DISPUTE','AWAITING_CHARGEBACK_REVERSAL')) disputes,
- count(*) FILTER(WHERE result='review' OR (result='observed' AND provider_status NOT IN ('PENDING','OVERDUE'))) needs_review,
+ count(*) FILTER(WHERE result='review' OR (result='observed' AND provider_status NOT IN ('PENDING','OVERDUE')) OR EXISTS(SELECT 1 FROM commercial_private.operation_payment_bindings b WHERE b.provider_payment_id=latest.payment_id AND b.environment=latest.environment AND b.account_id=latest.account_id::text AND b.non_entitling AND latest.provider_status IN ('RECEIVED','CONFIRMED'))) needs_review,
  count(*) FILTER(WHERE provider_status IN ('PENDING','OVERDUE') AND (contract_id IS NOT NULL OR topup_id IS NOT NULL)) open_invoices,
  coalesce(sum(amount_cents) FILTER(WHERE provider_status IN ('PENDING','OVERDUE') AND (contract_id IS NOT NULL OR topup_id IS NOT NULL)),0) open_invoice_cents,
  coalesce(sum(amount_cents) FILTER(WHERE provider_status='OVERDUE' AND (contract_id IS NOT NULL OR topup_id IS NOT NULL)),0) overdue_cents

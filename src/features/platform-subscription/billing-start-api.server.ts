@@ -5,7 +5,7 @@ import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.ser
 import {publicDb} from "../../lib/supabase";
 import { adminDb, asaasEnvironment } from "../../lib/asaas.server";
 import type { PixPayment } from "./pix-payment";
-import { assertBillingEnvironment } from "./billing-environment.server";
+import { assertBillingEnvironment, assertCanonicalLifecycle } from "./billing-environment.server";
 
 const respond = (status: number, message: string, pix?: PixPayment) => Response.json({ message, pix }, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -34,6 +34,7 @@ export async function billingStart(request: Request) {
         .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
       if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
       if (shop.suspended_at) return respond(409,"Loja suspensa.");
+      if(["cancelPlan","quoteBundleFinance","payBundle","recoverBundle"].includes(String(body.action)))await assertCanonicalLifecycle(db);
       if(body.action==="cancelPlan"){
         if(typeof body.operationId!=="string"||! /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.operationId)
           ||typeof body.reason!=="string"||body.reason.trim().length<8||body.reason.trim().length>240||body.confirmed!==true)

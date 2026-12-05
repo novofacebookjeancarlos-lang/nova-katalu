@@ -14,6 +14,7 @@ CREATE OR REPLACE FUNCTION ai_private.merchant_access(shop uuid,actor uuid) RETU
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT commercial_private.owner_verified(shop,actor)
   AND coalesce((commercial_private.rights(shop)->>'allowed')::boolean,false)
+  AND coalesce(commercial_private.rights(shop)->'services' ? 'ai_usage',false)
 $$;
 CREATE OR REPLACE FUNCTION public.ai_bulk_access(shop uuid,actor uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
@@ -257,7 +258,7 @@ BEGIN
  PERFORM personalized_private.lock_shop(shop);
  rights:=commercial_private.rights(shop);
  IF NOT commercial_private.owner_verified(shop,actor) OR rights->>'allowed' IS DISTINCT FROM 'true'
- OR rights->>'source' IS DISTINCT FROM 'paid' THEN RAISE EXCEPTION 'AI_ACCESS';END IF;
+ OR rights->>'source' IS DISTINCT FROM 'paid' OR NOT coalesce(rights->'services'?'ai_usage',false) THEN RAISE EXCEPTION 'AI_ACCESS';END IF;
  SELECT * INTO cfg FROM public.ai_config WHERE singleton FOR UPDATE;
  IF NOT FOUND OR NOT cfg.enabled OR NOT cfg.paid_enabled OR NOT cfg.topups_enabled OR NOT cfg.metered_enabled THEN RAISE EXCEPTION 'AI_DISABLED';END IF;
  IF cfg.pilot_only AND NOT EXISTS(SELECT 1 FROM public.ai_pilot_stores WHERE store_id=shop) THEN RAISE EXCEPTION 'AI_DISABLED';END IF;

@@ -337,6 +337,17 @@ BEGIN
    AND NOT EXISTS(SELECT 1 FROM unnest(item.dependencies) dep WHERE NOT(dep=ANY(active_codes)))
   THEN services:=array_append(services,item.service_key);END IF;
  END LOOP;
+ -- IA consumption is not a subscription item. Availability is independent of
+ -- pricing and never grants balance. Base must be paid; courtesy addon policy
+ -- remains undecided and cannot be inferred from an IA wallet.
+ IF source_value='paid' AND EXISTS(SELECT 1 FROM commercial_private.offer_definitions d
+  WHERE d.code='service.ai.usage' AND d.kind='consumption' AND d.service_key='ai_usage' AND d.status='available'
+  AND (d.private_store_id IS NULL OR d.private_store_id=shop)
+  AND d.sales_mode IN ('any',mode_value)
+  AND NOT EXISTS(SELECT 1 FROM unnest(d.dependencies) dep WHERE NOT(dep=ANY(active_codes))))
+ AND EXISTS(SELECT 1 FROM public.ai_config cfg WHERE cfg.singleton AND cfg.enabled AND cfg.paid_enabled AND cfg.metered_enabled
+  AND (NOT cfg.pilot_only OR EXISTS(SELECT 1 FROM public.ai_pilot_stores p WHERE p.store_id=shop)))
+ THEN services:=array_append(services,'ai_usage');END IF;
  SELECT product_count INTO used_products FROM public.personalized_usage_counters
  WHERE store_id=shop AND initialized_at IS NOT NULL;
  IF used_products IS NULL THEN

@@ -4,7 +4,7 @@ import { unifiedPlanSummary } from "./personalized-pricing/unified-plan.server";
 import {publicDb} from "../../lib/supabase";
 import { adminDb, asaasEnvironment } from "../../lib/asaas.server";
 import { amountForSalesMode } from "./pricing.server";
-import { assertBillingEnvironment } from "./billing-environment.server";
+import { assertBillingEnvironment, assertCanonicalLifecycle } from "./billing-environment.server";
 import {
   findRenewalInvoice, type BillingOverview,
   type PlanOption,
@@ -66,6 +66,7 @@ export async function readBillingAccount(request: Request) {
         store: null, subscription: null, pendingCharge: null, charges: [], plans: plans(), sandbox: mode === "sandbox",
       } satisfies BillingOverview);
       if(new URL(request.url).searchParams.get("canonical")==="1"){
+        await assertCanonicalLifecycle(db);
         const account=await accountContext(db,mode,false);
         const {data,error}=await db.rpc("billing_merchant_snapshot",{p_store:store.id,p_actor:auth.user.id,p_environment:mode,p_account:account});
         if(error)return reply(503,{message:"Financeiro em conciliação."});

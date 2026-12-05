@@ -2,7 +2,7 @@ import {centsFromAsaas} from "./asaas-snapshot.ts";
 import {assertCompleteInvoicePage} from "./asaas-verified-payment.ts";
 type Requester=<T>(path:string,init?:RequestInit)=>Promise<T>;
 type Remote={id:string;customer:string;externalReference:string;status:string;cycle:string;billingType:string;value:number;nextDueDate:string};
-type Invoice={id:string;subscription:string;customer:string;dueDate:string;status:string;value:number};
+type Invoice={id:string;subscription:string;customer:string;dueDate:string;status:string;value:number;deleted?:boolean};
 export type RecurrenceIntent={subscriptionId:string;customerId:string;shopId:string;previousCents:number;nextCents:number;dueOn:string};
 function verify(r:Remote,intent:RecurrenceIntent){
  if(r.id!==intent.subscriptionId||r.customer!==intent.customerId||r.externalReference!=="vitrina-"+intent.shopId||
@@ -15,7 +15,7 @@ async function invoices(request:Requester,intent:RecurrenceIntent){
   const p=await request<{data:Invoice[];hasMore:boolean}>("/subscriptions/"+encodeURIComponent(intent.subscriptionId)+"/payments?limit=100&offset="+offset);
   if(!Array.isArray(p.data)||typeof p.hasMore!=="boolean"||(p.hasMore&&p.data.length!==100))throw Error("BILLING_INVOICE_PAGE");
   assertCompleteInvoicePage(p.data,false,intent.subscriptionId,intent.customerId);
-  out.push(...p.data);
+  out.push(...p.data.map(i=>i.deleted===true&&["PENDING","OVERDUE","DELETED"].includes(i.status)?{...i,status:"DELETED"}:i));
   if(!p.hasMore){if(new Set(out.map(i=>i.id)).size!==out.length)throw Error("BILLING_INVOICE_DUPLICATE");return out;}
  }
  throw Error("BILLING_INVOICE_PAGE");
