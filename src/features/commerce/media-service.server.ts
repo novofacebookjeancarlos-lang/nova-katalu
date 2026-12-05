@@ -6,6 +6,7 @@ import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
 import { parseMediaReference, canReadMedia, containsMedia } from "../security-foundation/media-read-policy";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
+import {checkCommercialOperation} from "./operational-authority.server";
 
 async function verifyMediaOwner(token:string,shop:string):Promise<boolean>{
  const db=adminDb();
@@ -84,6 +85,8 @@ export async function postMedia(request:Request):Promise<Response> {
       if(!await verifyMediaOwner(token,shop))return fail(403,"Loja indisponível ou sessão encerrada.");
     }catch{return fail(503,"Não foi possível confirmar sua sessão.");}
 
+    const commercial=await checkCommercialOperation(adminDb(),shop,"media.upload");
+    if(commercial)return commercial;
     const object = mediaStore();
     if (!object) return fail(503, "Armazenamento de imagens indisponível.");
 
