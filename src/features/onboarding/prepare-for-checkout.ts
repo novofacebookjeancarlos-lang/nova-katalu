@@ -17,11 +17,11 @@ export async function prepareCheckoutStore(db: SupabaseClient, ownerId: string, 
     if (name.length < 3 || slug.length < 3 || !validStoreSlug(slug))
       throw new UserError("Informe um nome de marca com pelo menos três caracteres e um endereço válido.");
     const { data, error } = await db.from("stores").insert({ owner_id: ownerId, slug, draft: { name, layoutId: "classico" } }).select(columns).single();
-    if (error) {
+    if (error || !data) {
       // Recover a concurrent insert/timeout by owner; never create a second tenant.
       const recovered = await db.from("stores").select(columns).eq("owner_id", ownerId).limit(1).maybeSingle();
       if (recovered.error || !recovered.data) {
-        if (error.code === "23505") throw new UserError("Este endereço já está em uso. Experimente outra variação do nome da marca.");
+        if (error?.code === "23505") throw new UserError("Este endereço já está em uso. Experimente outra variação do nome da marca.");
         throw new UserError(userErrorMessage(error, "Não foi possível reservar o endereço. Confira os dados e tente novamente."));
       }
       store = recovered.data as InitialStore;

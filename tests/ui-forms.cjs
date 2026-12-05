@@ -80,7 +80,7 @@ async function ready() {
         if (key === "stores" && route.request().method() === "POST") {
           const payload = route.request().postDataJSON();
           fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
-          return route.fulfill({ status: 201, body: "", headers: { "content-type": "application/json" } });
+          return route.fulfill({ status: 201, json: fixtures.stores[0] });
         }
         if (key === "merchant_paid_access") {
           const paid = fixtures.subscriptions.some(item => item.status === "active" && item.paid_until >= "2026-12-02");
