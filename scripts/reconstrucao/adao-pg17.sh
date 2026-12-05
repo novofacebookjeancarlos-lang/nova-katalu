@@ -13,10 +13,27 @@ db(){ docker exec -i "$pg" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d reconstr
 db -At -c "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999" | grep -qx t
 db < "$root/scripts/fundacao/pg-bootstrap.sql"
 db -c 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role'
-node "$root/scripts/fundacao/ledger.mjs" "$root" "$root/docs/fundacao/eva/canonical-ledger.json" order > "$temp/order"
+node "$root/scripts/fundacao/ledger.mjs" "$root" "$root/docs/fundacao/eva/canonical-ledger.json" baseline-order > "$temp/order"
 while IFS= read -r migration; do
   db --single-transaction --file=- < "$root/supabase/migrations/$migration" >/dev/null
 done < "$temp/order"
+# M09 was installed on main after the historical baseline; replay in the
+# notarized order, preserving all historical migration files untouched.
+# A real Supabase Auth installation provides this table/columns before M09 phase2.
+db <<'SQL'
+ALTER TABLE auth.sessions ADD COLUMN aal text;
+ALTER TABLE auth.sessions ADD COLUMN not_after timestamptz;
+ALTER TABLE auth.sessions ADD COLUMN factor_id uuid;
+CREATE TABLE auth.mfa_factors(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users(id),factor_type text,status text);
+SQL
+node "$root/scripts/fundacao/verify-m09-migration-package.mjs" install-order > "$temp/m09-order"
+while read -r migration blob; do
+  db --single-transaction --file=- < "$root/$migration" >/dev/null
+done < "$temp/m09-order"
+phase2="$(node "$root/scripts/fundacao/verify-m09-migration-package.mjs" phase2)"
+db --single-transaction --file=- < "$root/$phase2" >/dev/null
+followup="$(node "$root/scripts/fundacao/verify-m09-migration-package.mjs" release-followup)"
+db --single-transaction --file=- < "$root/$followup" >/dev/null
 echo 'PG17 canonical installed M09 schema: PASS'
 for n in 01-commercial-canonical-schema 02-commercial-quote-contract 03-commercial-authority 04-commercial-control; do
   echo "Compile Adão definitive: $n"
