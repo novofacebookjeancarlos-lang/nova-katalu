@@ -51,7 +51,13 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     if (!ids.length || saving) return;
     setSaving(true);
     try {
-      const { error } = await db.from("products").update({ visible }).eq("store_id", shop).in("id", ids);
+      const {data:{session}}=await db.auth.getSession();
+      if(!session){toast("error","Entre novamente na conta para alterar a visibilidade.");return;}
+      // Sole tenant-locked publication writer. Hiding is allowed even after
+      // a commercial downgrade; showing consumes Adão's current policy.
+      const {error}=await db.rpc("commercial_set_product_visibility",{
+        shop,actor:session.user.id,product_ids:ids,make_visible:visible,
+      });
       if (error) { toast("error",userErrorMessage(error, "Não foi possível atualizar a visibilidade. Atualize a lista e tente novamente.")); return; }
       if (bulk) setSelection([]);
       notify(bulk ? "Visibilidade atualizada." : visible ? "Produto visível." : "Produto ocultado.");
