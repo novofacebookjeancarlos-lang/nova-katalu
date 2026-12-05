@@ -40,9 +40,9 @@ jobs:
         run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
       - name: Operations contracts, signed merchant events and quota regressions
         run: node --experimental-strip-types --test tests/operations-*.test.mjs tests/mp-durable-authority.test.mjs
-      - name: Full TypeScript check
+      - name: Production build - generate TanStack route tree, never deploy
+        run: npm run build
+      - name: Full TypeScript check on generated route tree
         run: npm run check
       - name: Full Node regression
         run: npm test
-      - name: Production build (build only, never deploy)
-        run: npm run build
