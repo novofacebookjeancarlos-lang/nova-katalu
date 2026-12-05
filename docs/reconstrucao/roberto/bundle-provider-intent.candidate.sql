@@ -85,6 +85,57 @@ GRANT EXECUTE ON FUNCTION public.billing_claim_bundle_pix(uuid,uuid,text,uuid,uu
 
 -- The following function is called inside the ONE fenced financial transaction.
 -- Exact operation or subscription+cycle identity, never first pending operation by value.
+
+-- A renewal binds one payment to all accepted, disjoint operations at the
+-- same anchor. This table is provenance, not a second entitlement ledger.
+CREATE TABLE commercial_private.renewal_binding_operations(
+ binding_id uuid NOT NULL REFERENCES commercial_private.operation_payment_bindings(id),
+ operation_id uuid NOT NULL UNIQUE REFERENCES commercial_private.operations(id),
+ PRIMARY KEY(binding_id,operation_id)
+);
+ALTER TABLE commercial_private.renewal_binding_operations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON commercial_private.renewal_binding_operations FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION billing_private.scheduled_operations(p_contract uuid,p_environment text,p_account uuid,p_due date)
+RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $
+ SELECT o.id FROM commercial_private.operations o JOIN commercial_private.financial_quotes f ON f.quote_id=o.quote_id
+ JOIN public.subscriptions s ON s.id=o.contract_id AND s.store_id=o.store_id
+ WHERE s.id=p_contract AND s.provider_environment=p_environment AND o.environment=p_environment AND o.account_id=p_account::text
+ AND f.subscription_id=s.id AND f.store_id=s.store_id AND f.environment=o.environment AND f.account_id=o.account_id
+ AND o.state IN ('reserved','pending','reconciling') AND o.scheduled_for=p_due AND f.mode='next_renewal' AND f.renewal_on=p_due
+$;
+REVOKE ALL ON FUNCTION billing_private.scheduled_operations(uuid,text,uuid,date) FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION billing_private.renewal_lines(p_contract uuid,p_environment text,p_account uuid,p_due date)
+RETURNS TABLE(item_id uuid,operation_id uuid,offer_id uuid,offer_code text,price_version text,quantity integer,unit_cents integer,line_cents bigint)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+DECLARE ops uuid[]; shop uuid;
+BEGIN
+ SELECT s.store_id INTO STRICT shop FROM public.subscriptions s WHERE s.id=p_contract AND s.kind='plan' AND s.provider_environment=p_environment;
+ SELECT coalesce(array_agg(x),'{}'::uuid[]) INTO ops FROM billing_private.scheduled_operations(p_contract,p_environment,p_account,p_due) x;
+ IF cardinality(ops)>0 THEN
+  IF EXISTS(SELECT 1 FROM commercial_private.operations o JOIN commercial_private.financial_quotes f ON f.quote_id=o.quote_id
+    WHERE o.contract_id=p_contract AND o.state IN ('reserved','pending','reconciling') AND f.mode='pix_proportional')
+  THEN RAISE EXCEPTION 'BILLING_SCHEDULED_DEPENDENCY_PENDING';END IF;
+  IF EXISTS(SELECT 1 FROM commercial_private.operation_changes d WHERE d.operation_id=ANY(ops) GROUP BY d.offer_code HAVING count(*)>1)
+  THEN RAISE EXCEPTION 'BILLING_SCHEDULED_CONFLICT';END IF;
+  -- Each delta must still apply to the paid quantity it was accepted against.
+  IF EXISTS(SELECT 1 FROM commercial_private.operation_changes d WHERE d.operation_id=ANY(ops)
+   AND d.prior_quantity<>(SELECT coalesce(sum(i.quantity),0) FROM commercial_private.subscription_items i
+    WHERE i.subscription_id=p_contract AND i.store_id=shop AND i.offer_code=d.offer_code AND commercial_private.item_paid_at(i.id,p_due-1)))
+  THEN RAISE EXCEPTION 'BILLING_SCHEDULED_BASE_CHANGED';END IF;
+ END IF;
+ RETURN QUERY
+ SELECT i.id,NULL::uuid,i.offer_id,i.offer_code,i.price_version,i.quantity,i.monthly_unit_cents,i.monthly_line_cents::bigint
+ FROM commercial_private.subscription_items i
+ WHERE i.subscription_id=p_contract AND i.store_id=shop AND commercial_private.item_paid_at(i.id,p_due-1)
+ AND NOT EXISTS(SELECT 1 FROM commercial_private.operation_changes d WHERE d.operation_id=ANY(ops) AND d.offer_code=i.offer_code)
+ UNION ALL
+ SELECT NULL::uuid,o.id,q.offer_id,q.offer_code,q.price_version,q.quantity,q.monthly_unit_cents,q.monthly_line_cents::bigint
+ FROM commercial_private.operations o JOIN commercial_private.operation_changes d ON d.operation_id=o.id
+ JOIN commercial_private.quote_items q ON q.quote_id=o.quote_id AND q.offer_code=d.offer_code
+ WHERE o.id=ANY(ops) AND d.next_quantity>0 AND q.quantity=d.next_quantity AND q.price_version=d.price_version AND q.monthly_unit_cents=d.unit_cents;
+END $;
+REVOKE ALL ON FUNCTION billing_private.renewal_lines(uuid,text,uuid,date) FROM PUBLIC,anon,authenticated,service_role;
+
 CREATE FUNCTION billing_private.bind_bundle_payment(p_environment text,p_account uuid,p_contract uuid,p_snapshot jsonb)
 RETURNS commercial_private.operation_payment_bindings LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE b commercial_private.operation_payment_bindings%ROWTYPE; s public.subscriptions%ROWTYPE;
@@ -135,33 +186,20 @@ BEGIN
    expected:=q.bundle_monthly_cents;kind_value:='initial';
   ELSE
    kind_value:='renewal';
-   SELECT count(*) INTO count_ops FROM commercial_private.operations x JOIN commercial_private.financial_quotes t ON t.quote_id=x.quote_id
-    WHERE x.contract_id=s.id AND x.environment=p_environment AND x.account_id=p_account::text
-      AND x.state IN ('reserved','pending','reconciling') AND x.scheduled_for=due AND t.mode='next_renewal';
-   IF count_ops>1 THEN RAISE EXCEPTION 'BILLING_SCHEDULED_RENEWAL_REVIEW';END IF;
-   IF count_ops=1 THEN
-    SELECT x.* INTO STRICT op FROM commercial_private.operations x JOIN commercial_private.financial_quotes t ON t.quote_id=x.quote_id
-     WHERE x.contract_id=s.id AND x.environment=p_environment AND x.account_id=p_account::text
-       AND x.state IN ('reserved','pending','reconciling') AND x.scheduled_for=due AND t.mode='next_renewal';
-    SELECT * INTO STRICT q FROM commercial_private.quotes WHERE id=op.quote_id;
-    SELECT * INTO STRICT fq FROM commercial_private.financial_quotes WHERE quote_id=q.id AND subscription_id=s.id
-      AND environment=p_environment AND account_id=p_account::text AND mode='next_renewal';
-    expected:=q.bundle_monthly_cents;
-   ELSE
-    SELECT coalesce(sum(i.monthly_line_cents),0) INTO expected FROM commercial_private.subscription_items i
-     WHERE i.subscription_id=s.id AND i.store_id=s.store_id AND commercial_private.item_paid_at(i.id,due-1);
-   END IF;
+   SELECT coalesce(sum(l.line_cents),0) INTO expected FROM billing_private.renewal_lines(s.id,p_environment,p_account,due) l;
+
   END IF;
   IF expected<>amount OR expected<500 THEN RAISE EXCEPTION 'BILLING_INVALID_AMOUNT';END IF;
  END IF;
  INSERT INTO commercial_private.operation_payment_bindings(operation_id,quote_id,subscription_id,store_id,environment,account_id,
    provider_payment_id,charge_cents,coverage_from,coverage_until_exclusive,kind,financial_quote_id)
  VALUES(op.id,q.id,s.id,s.store_id,p_environment,p_account::text,payment,amount,due,end_on,kind_value,fq.id) RETURNING * INTO b;
- IF kind_value='renewal' AND op.id IS NULL THEN
+ IF kind_value='renewal' THEN
+  INSERT INTO commercial_private.renewal_binding_operations(binding_id,operation_id)
+   SELECT b.id,x FROM billing_private.scheduled_operations(s.id,p_environment,p_account,due) x;
   INSERT INTO commercial_private.payment_binding_lines(binding_id,subscription_item_id,allocated_cents)
-   SELECT b.id,i.id,i.monthly_line_cents FROM commercial_private.subscription_items i
-   WHERE i.subscription_id=s.id AND i.store_id=s.store_id AND commercial_private.item_paid_at(i.id,due-1);
-  IF (SELECT coalesce(sum(l.allocated_cents),0) FROM commercial_private.payment_binding_lines l WHERE binding_id=b.id)<>amount
+   SELECT b.id,l.item_id,l.line_cents::integer FROM billing_private.renewal_lines(s.id,p_environment,p_account,due) l WHERE l.item_id IS NOT NULL;
+  IF (SELECT coalesce(sum(l.line_cents),0) FROM billing_private.renewal_lines(s.id,p_environment,p_account,due) l)<>amount
    THEN RAISE EXCEPTION 'BILLING_ALLOCATION_SUM';END IF;
  END IF;
  RETURN b;

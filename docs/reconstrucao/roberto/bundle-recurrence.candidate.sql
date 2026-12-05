@@ -146,21 +146,7 @@ BEGIN
   SELECT EXISTS(SELECT 1 FROM commercial_private.subscription_items si WHERE si.subscription_id=s.id
     AND si.offer_code LIKE 'plan.%' AND commercial_private.item_paid_at(si.id,due-1)) INTO paid_base;
   IF NOT paid_base THEN RAISE EXCEPTION 'BILLING_RECURRENCE_BASE_NOT_PAID';END IF;
-  SELECT count(*),min(op.id::text)::uuid INTO scheduled_count,scheduled_op
-   FROM commercial_private.operations op JOIN commercial_private.financial_quotes f ON f.quote_id=op.quote_id
-   WHERE op.contract_id=s.id AND op.environment=p_environment AND op.account_id=p_account::text
-   AND op.state IN ('reserved','pending','reconciling') AND f.mode='next_renewal' AND op.scheduled_for=due;
-  IF scheduled_count>1 THEN RAISE EXCEPTION 'BILLING_SCHEDULED_RENEWAL_REVIEW';END IF;
-  IF scheduled_count=1 THEN
-   -- A full scheduled basket must not include unpaid proportional changes.
-   IF EXISTS(SELECT 1 FROM commercial_private.operations op JOIN commercial_private.financial_quotes f ON f.quote_id=op.quote_id
-     WHERE op.contract_id=s.id AND op.state IN ('reserved','pending','reconciling') AND f.mode='pix_proportional')
-   THEN RAISE EXCEPTION 'BILLING_SCHEDULED_DEPENDENCY_PENDING';END IF;
-   SELECT q.bundle_monthly_cents INTO STRICT next_total FROM commercial_private.operations op JOIN commercial_private.quotes q ON q.id=op.quote_id WHERE op.id=scheduled_op;
-  ELSE
-   SELECT coalesce(sum(si.monthly_line_cents),0) INTO next_total FROM commercial_private.subscription_items si
-    WHERE si.subscription_id=s.id AND si.store_id=s.store_id AND commercial_private.item_paid_at(si.id,due-1);
-  END IF;
+  SELECT coalesce(sum(l.line_cents),0) INTO next_total FROM billing_private.renewal_lines(s.id,p_environment,p_account,due) l;
   IF next_total<500 OR next_total>2147483647 THEN RAISE EXCEPTION 'BILLING_RECURRENCE_AMOUNT';END IF;
   INSERT INTO billing_private.recurrence_intents(job_id,subscription_id,provider_id,customer_id,due_on,previous_cents,next_cents)
   VALUES(j.id,s.id,s.provider_id,s.customer_ref,due,s.monthly_cents,next_total) RETURNING * INTO i;

@@ -35,8 +35,9 @@ followup="$(node scripts/fundacao/verify-m09-migration-package.mjs release-follo
 db --single-transaction --file=- < "$followup" >/dev/null
 db --single-transaction --file=- < docs/reconstrucao/roberto/webhook-admission.candidate.sql
 for f in adao-candidate/docs/reconstrucao/adao/0*.pg17.sql; do echo "INSTALL $f"; db --file=- < "$f"; done
-for f in bundle-financial-terms bundle-provider-intent bundle-fenced-writer bundle-recurrence bundle-control ai-finance; do echo "INSTALL $f"; db --file=- < "docs/reconstrucao/roberto/$f.candidate.sql"; done
+for f in bundle-financial-terms bundle-provider-intent bundle-group-activation bundle-fenced-writer bundle-recurrence bundle-control ai-finance; do echo "INSTALL $f"; db --file=- < "docs/reconstrucao/roberto/$f.candidate.sql"; done
 db -At -c 'select public.billing_commercial_release_marker()' | grep -qx 'roberto-adao-atomic-v3'
 db < tests/roberto-canonical.pg17.sql
 db < tests/roberto-ai-paid.pg17.sql
+db < tests/roberto-renewal-group.pg17.sql
 echo 'CANONICAL FINANCIAL PG17 PASS'
