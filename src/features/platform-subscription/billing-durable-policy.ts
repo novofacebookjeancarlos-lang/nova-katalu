@@ -1,7 +1,7 @@
 export const durableBillingEnabled = (env: Record<string, string | undefined> = process.env) =>
   env.BILLING_DURABLE_EVENTS_ENABLED === "true";
 
-export type BillingJobKind = "payment" | "domain" | "google_feed";
+export type BillingJobKind = "payment" | "domain" | "google_feed" | "recurrence";
 export type BillingJob = {
   id: string; leaseId: string; kind: BillingJobKind; eventKey: string;
   eventType: string | null; paymentId: string | null; storeId: string | null; accountId?: string; attempts?: number;
@@ -12,7 +12,7 @@ export function classifyJobFailure(kind: BillingJobKind, error: unknown): { resu
   if (kind !== "payment") return { result: "retry", code: "EFFECT_RETRY" };
   const message = error instanceof Error ? error.message : "";
   if (message === "Asaas respondeu HTTP 429.") return {result:"retry",code:"RATE_LIMIT"};
-  if (["BILLING_IDENTITY_MISMATCH","AI_TOPUP_MISMATCH","BILLING_INVALID_SNAPSHOT","BILLING_INVALID_REFUNDS"].includes(message))
+  if (["BILLING_IDENTITY_MISMATCH","BILLING_UNLINKED_PAYMENT","BILLING_LATE_PROPORTIONAL_PAYMENT","AI_TOPUP_MISMATCH","BILLING_INVALID_SNAPSHOT","BILLING_INVALID_REFUNDS"].includes(message))
     return { result: "quarantine", code: "IDENTITY_MISMATCH" };
   if (message === "BILLING_INVALID_AMOUNT") return {result:"quarantine",code:"INVALID_AMOUNT"};
   if (message === "INVALID_AMOUNT" || message === "INVALID_DUE_DATE")

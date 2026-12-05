@@ -1,3 +1,4 @@
+import { synchronizeRecurrence, type RecurrenceIntent } from "./recurrence-provider.server.ts";
 import { billingTrace, observeBillingStep, providerFailureOutcome, reportBillingStep, type BillingTrace } from "./billing-diagnostics.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment } from "../../lib/asaas.server.ts";
@@ -85,6 +86,26 @@ async function applyProjectionJob(db:SupabaseClient,environment:AsaasEnvironment
    return "done";
 }
 
+async function applyRecurrenceJob(db:SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob):Promise<"done"|"failed">{
+ const args={p_environment:environment,p_account:account,p_job:job.id,p_lease:job.leaseId};
+ const read=async()=>{
+  const {data,error}=await db.rpc("billing_recurrence_target",args);
+  if(error||!data)throw Error("BILLING_RECURRENCE_UNAVAILABLE");
+  return data as RecurrenceIntent;
+ };
+ const intent=await read();
+ if(intent.shopId!==job.storeId)throw Error("BILLING_RECURRENCE_IDENTITY");
+ const result=await synchronizeRecurrence(async<T>(path:string,init?:RequestInit)=>{
+  if(init?.method==="PUT"){
+   const check=await read();
+   if(JSON.stringify(check)!==JSON.stringify(intent))throw Error("BILLING_RECURRENCE_STALE");
+  }
+  return asaas<T>(path,init);
+ },intent);
+ const {data,error}=await db.rpc("billing_complete_recurrence",{...args,p_verified_cents:result.verifiedCents,p_due_on:result.effectiveOn});
+ if(error||data!==true)throw Error("BILLING_LEASE_LOST");
+ return "done";
+}
 async function step(db:SupabaseClient,environment:AsaasEnvironment,account:string,kind:BillingJobKind,trace:BillingTrace):Promise<"done"|"failed"|"empty">{
  const {data,error}=await db.rpc("billing_claim_job",{p_environment:environment,p_account:account,p_kind:kind});
  if(error)throw Error("BILLING_QUEUE_UNAVAILABLE");
@@ -93,7 +114,7 @@ async function step(db:SupabaseClient,environment:AsaasEnvironment,account:strin
  if(job.accountId!==account)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
  const started=Date.now();
  try{
-   return kind==="payment"?await applyPaymentJob(db,environment,account,job):await applyProjectionJob(db,environment,account,job);
+   return kind==="payment"?await applyPaymentJob(db,environment,account,job):kind==="recurrence"?await applyRecurrenceJob(db,environment,account,job):await applyProjectionJob(db,environment,account,job);
  }catch(error){
    if(error instanceof AsaasHttpError)
      reportBillingStep(trace,"durable_provider_read",started,providerFailureOutcome(error.status));
@@ -115,10 +136,13 @@ export async function drainBillingQueue(db:SupabaseClient,environment:AsaasEnvir
  const concurrency=boundedInteger(process.env.BILLING_DRAIN_CONCURRENCY,4,1,8);
  const maxJobs=boundedInteger(process.env.BILLING_DRAIN_BATCH,40,1,100);
  const financial=await runBoundedWorkers({concurrency,maxJobs,budgetMs:45000},()=>step(db,environment,account,"payment",trace));
- if(!controls.effects)return financial.failed;
+ const recurrence=process.env.BILLING_CANONICAL_BUNDLE_ENABLED==="true"
+  ?await runBoundedWorkers({concurrency:2,maxJobs:10,budgetMs:45000},()=>step(db,environment,account,"recurrence",trace))
+  :{failed:0};
+ if(!controls.effects)return financial.failed+recurrence.failed;
  const kinds:BillingJobKind[]=[];
  if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true"&&process.env.BILLING_DOMAIN_PROJECTION_APPROVED==="true")kinds.push("domain");
  if(feedEnabled()&&process.env.BILLING_GOOGLE_PROJECTION_APPROVED==="true")kinds.push("google_feed");
  const effects=await Promise.all(kinds.map(kind=>runBoundedWorkers({concurrency:1,maxJobs:5,budgetMs:20000},()=>step(db,environment,account,kind,trace))));
- return financial.failed+effects.reduce((n,r)=>n+r.failed,0);
+ return financial.failed+recurrence.failed+effects.reduce((n,r)=>n+r.failed,0);
 }
