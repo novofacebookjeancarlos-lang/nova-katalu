@@ -87,7 +87,8 @@ GRANT EXECUTE ON FUNCTION public.commercial_ensure_minimal_store(uuid,text) TO s
 -- Each quote is the complete desired recurring basket, not an addon invoice.
 -- The only amount used is the currently published immutable offer revision.
 CREATE FUNCTION public.commercial_quote_bundle(
- p_store uuid,p_actor uuid,p_environment text,p_account text,p_items jsonb
+ p_store uuid,p_actor uuid,p_environment text,p_account text,p_items jsonb,
+ p_activation_preference text DEFAULT 'immediate'
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE entry jsonb; line jsonb; lines jsonb:='[]'::jsonb;
  item record; definition_row record; selected text[]:='{}';
@@ -96,15 +97,62 @@ DECLARE entry jsonb; line jsonb; lines jsonb:='[]'::jsonb;
  quantity_value integer; amount bigint:=0; part bigint;
  today date:=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date;
  expiry date:=today+2; q_id uuid; q_hash text;
+ sub public.subscriptions%ROWTYPE; state jsonb; previous_items jsonb:='[]'::jsonb;
+ prior_total integer:=0; previous_revision bigint:=0;
+ change_kind text:='initial'; cycle_start date; cycle_end date;
+ old_base text; previous_qty integer; new_qty integer; any_change boolean:=false;
+ any_decrease boolean:=false; any_increase boolean:=false; base_changed boolean:=false;
+ selected_code text; chosen_base uuid;
 BEGIN
  IF NOT commercial_private.owner_verified(p_store,p_actor) OR
   NOT public.commercial_verify_account(p_environment,p_account) OR
   NOT EXISTS(SELECT 1 FROM public.platform_billing_environment e
     WHERE e.singleton AND e.environment=p_environment)
  THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_SCOPE' USING errcode='42501';END IF;
+ IF p_activation_preference NOT IN ('immediate','next_renewal') OR
+  p_activation_preference IS NULL
+ THEN RAISE EXCEPTION 'COMMERCIAL_ACTIVATION_PREFERENCE_INVALID';END IF;
  IF jsonb_typeof(p_items)<>'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 50
  THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_ITEMS_INVALID'; END IF;
+ PERFORM personalized_private.lock_shop(p_store);
  PERFORM 1 FROM public.stores s WHERE s.id=p_store FOR UPDATE;
+ SELECT * INTO sub FROM public.subscriptions WHERE store_id=p_store AND kind='plan';
+ IF FOUND THEN
+  previous_revision:=sub.commercial_revision;
+  state:=commercial_private.rights(p_store);
+  IF (state->>'allowed')::boolean IS DISTINCT FROM true
+  THEN RAISE EXCEPTION 'COMMERCIAL_QUOTE_REQUIRES_ACTIVE_CONTRACT';END IF;
+  previous_items:=coalesce(state->'activeItems','[]'::jsonb);
+  IF state->>'source'='paid' THEN
+   SELECT i.id INTO chosen_base FROM commercial_private.subscription_items i
+    JOIN commercial_private.offer_definitions d ON d.code=i.offer_code AND d.kind='base'
+    WHERE i.subscription_id=sub.id AND commercial_private.item_paid_at(i.id,today)
+    ORDER BY i.starts_on DESC,i.created_at DESC,i.id DESC LIMIT 1;
+   SELECT min(c.start_on),max(c.end_exclusive) INTO cycle_start,cycle_end
+    FROM commercial_private.item_coverage ic
+    JOIN commercial_private.coverage c ON c.id=ic.coverage_id
+    WHERE ic.subscription_item_id=chosen_base AND c.start_on<=today AND today<c.end_exclusive;
+  ELSE
+   -- Roberto's policy schedules addons during trial/courtesy for next renewal.
+   p_activation_preference:='next_renewal';
+   SELECT g.valid_from,g.valid_until_exclusive INTO cycle_start,cycle_end
+    FROM commercial_private.grants g WHERE g.subscription_id=sub.id
+     AND g.store_id=p_store AND g.revoked_at IS NULL
+     AND g.valid_from<=today AND (g.valid_until_exclusive IS NULL OR today<g.valid_until_exclusive)
+    ORDER BY g.created_at DESC LIMIT 1;
+  END IF;
+  IF cycle_end IS NULL THEN RAISE EXCEPTION 'COMMERCIAL_FINANCIAL_CYCLE_REQUIRED';END IF;
+  SELECT (previous_items->0->>'code') INTO old_base FROM jsonb_array_elements(previous_items) e
+   WHERE e.value->>'kind'='base' LIMIT 1;
+  SELECT coalesce(sum((i.value->>'quantity')::integer*(i.value->>'monthlyUnitCents')::integer),0)::integer
+   INTO prior_total FROM jsonb_array_elements(previous_items) AS i(value);
+  IF sub.commercial_target_cents IS NOT NULL AND NOT EXISTS(
+   SELECT 1 FROM commercial_private.operations o WHERE o.contract_id=sub.id
+    AND o.state IN ('reserved','pending','reconciling'))
+  THEN
+   prior_total:=sub.commercial_target_cents;
+  END IF;
+ END IF;
  FOR entry IN SELECT value FROM jsonb_array_elements(p_items) AS x(value) LOOP
   IF jsonb_typeof(entry)<>'object'
     OR (SELECT count(*) FROM jsonb_object_keys(entry))<>2
@@ -149,16 +197,58 @@ BEGIN
    OR EXISTS(SELECT 1 FROM unnest(definition_row.dependencies) dep WHERE NOT(dep=ANY(selected)))
   THEN RAISE EXCEPTION 'COMMERCIAL_DEPENDENCY_OR_MODE_INVALID';END IF;
  END LOOP;
+ -- The full desired basket must be validated against the active paid
+ -- snapshot. A decrease is always next-cycle; expansions may be proportional.
+ IF sub.id IS NOT NULL THEN
+  SELECT e.value->>'code' INTO old_base
+   FROM jsonb_array_elements(previous_items) AS e(value)
+   WHERE e.value->>'kind'='base' LIMIT 1;
+  base_changed:=old_base IS DISTINCT FROM base_code;
+  FOR selected_code IN
+   SELECT code FROM (
+    SELECT item->>'code' AS code FROM jsonb_array_elements(previous_items) item
+    UNION SELECT item->>'code' AS code FROM jsonb_array_elements(lines) item
+   ) all_codes
+  LOOP
+   SELECT coalesce(sum((it.value->>'quantity')::integer),0)::integer INTO previous_qty
+    FROM jsonb_array_elements(previous_items) it(value)
+    WHERE it.value->>'code'=selected_code;
+   SELECT coalesce(sum((it.value->>'quantity')::integer),0)::integer INTO new_qty
+    FROM jsonb_array_elements(lines) it(value)
+    WHERE it.value->>'code'=selected_code;
+   IF previous_qty<>new_qty THEN
+    any_change:=true;
+    IF new_qty<previous_qty THEN any_decrease:=true;
+    ELSE any_increase:=true;END IF;
+   END IF;
+  END LOOP;
+  IF NOT any_change AND NOT base_changed THEN RAISE EXCEPTION 'COMMERCIAL_NO_CHANGE';END IF;
+  change_kind:=CASE WHEN base_changed THEN 'upgrade'
+   WHEN any_decrease THEN 'reduction'
+   WHEN any_increase THEN 'increase' ELSE 'additional' END;
+  IF any_decrease AND NOT base_changed AND p_activation_preference='immediate'
+  THEN RAISE EXCEPTION 'COMMERCIAL_REDUCTION_REQUIRES_NEXT_RENEWAL';END IF;
+  IF any_decrease AND NOT base_changed THEN p_activation_preference:='next_renewal';END IF;
+ END IF;
+ -- Keep quote terms and prior item identities inside the immutable hash.
+ lines:=(SELECT jsonb_agg(e.value ORDER BY e.value->>'code')
+  FROM jsonb_array_elements(lines) e(value));
  q_hash:=encode(extensions.digest(convert_to(
   p_store::text||'|'||p_actor::text||'|'||p_environment||'|'||p_account||'|'||
-  amount::text||'|'||expiry::text||'|'||lines::text,'UTF8'),'sha256'),'hex');
+  amount::text||'|'||prior_total::text||'|'||previous_revision::text||'|'||
+  expiry::text||'|'||change_kind||'|'||p_activation_preference||'|'||
+  coalesce(cycle_start::text,'')||'|'||coalesce(cycle_end::text,'')||'|'||
+  previous_items::text||'|'||lines::text,'UTF8'),'sha256'),'hex');
  INSERT INTO commercial_private.quotes(
   store_id,actor_id,offer_id,service_code,price_version,environment,account_id,currency,
   cycle,quantity,unit_cents,total_cents,limits,issued_on,expires_on,
-  bundle_monthly_cents,bundle_hash,bundle_mode)
+  bundle_monthly_cents,bundle_hash,bundle_mode,quoted_revision,
+  previous_monthly_cents,previous_items,change_kind,cycle_start,
+  cycle_end_exclusive,activation_preference)
  VALUES(p_store,p_actor,base_offer,base_code,base_version,p_environment,p_account,
   'BRL','MONTHLY',1,base_unit,base_unit,base_limits,today,expiry,
-  amount::integer,q_hash,bundle_mode)
+  amount::integer,q_hash,bundle_mode,previous_revision,prior_total,
+  previous_items,change_kind,cycle_start,cycle_end,p_activation_preference)
  RETURNING id INTO q_id;
  INSERT INTO commercial_private.quote_items(
   quote_id,offer_id,offer_code,price_version,quantity,monthly_unit_cents,
@@ -167,13 +257,19 @@ BEGIN
   (v.value->>'quantity')::integer,(v.value->>'unitCents')::integer,
   (v.value->>'lineCents')::integer,v.value->>'kind'
  FROM jsonb_array_elements(lines) AS v(value);
- RETURN jsonb_build_object('quoteId',q_id,'quoteHash',q_hash,
-  'monthlyTotalCents',amount,'currency','BRL','mode',bundle_mode,
-  'expiresOn',expiry,'items',lines);
+ RETURN jsonb_build_object('quoteId',q_id,'quoteHash',
+  CASE WHEN change_kind='initial' THEN q_hash ELSE NULL END,
+  'monthlyTotalCents',amount,'previousMonthlyCents',prior_total,
+  'monthlyDeltaCents',amount-prior_total,'currency','BRL','mode',bundle_mode,
+  'changeKind',change_kind,'contractRevision',previous_revision,
+  'activationPreference',p_activation_preference,
+  'cycleStart',cycle_start,'cycleEndExclusive',cycle_end,
+  'financeQuoteRequired',change_kind<>'initial',
+  'expiresOn',expiry,'previousItems',previous_items,'items',lines);
 END $$;
-REVOKE ALL ON FUNCTION public.commercial_quote_bundle(uuid,uuid,text,text,jsonb)
+REVOKE ALL ON FUNCTION public.commercial_quote_bundle(uuid,uuid,text,text,jsonb,text)
  FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.commercial_quote_bundle(uuid,uuid,text,text,jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.commercial_quote_bundle(uuid,uuid,text,text,jsonb,text) TO service_role;
 
 -- Acceptance does not trigger billing. Roberto alone owns the single Asaas
 -- subscription. A retry by quote/operation cannot mint an extra provider ID.
