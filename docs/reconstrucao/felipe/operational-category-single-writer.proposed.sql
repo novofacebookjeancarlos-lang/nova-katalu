@@ -18,6 +18,7 @@ BEGIN
  IF mutation='new' AND category_id IS NOT NULL
   OR mutation<>'new' AND category_id IS NULL
  THEN RAISE EXCEPTION 'COMMERCIAL_CATEGORY_INPUT_INVALID' USING errcode='22023';END IF;
+ PERFORM personalized_private.lock_shop(shop);
  PERFORM 1 FROM public.stores WHERE id=shop FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_CATEGORY_STORE_MISSING' USING errcode='42501';END IF;
  IF mutation<>'delete' THEN
