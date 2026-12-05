@@ -8,7 +8,19 @@ pg="adao-reconstruction-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 cleanup(){ docker rm -f "$pg" >/dev/null 2>&1 || :; rm -rf "$temp"; }
 trap cleanup EXIT
 docker run -d --rm --network none --name "$pg" -e POSTGRES_PASSWORD=synthetic-only -e POSTGRES_DB=reconstruction postgres:17-bookworm >/dev/null
-for i in $(seq 1 60); do docker exec "$pg" pg_isready -U postgres -d reconstruction >/dev/null 2>&1 && break; sleep 1; done
+# pg_isready can return ready during postgres bootstrap's temporary server;
+# wait for the FINAL postmaster (not the initdb server about to shut down).
+for i in $(seq 1 90); do
+  if docker exec "$pg" sh -c 'test -f /var/lib/postgresql/data/PG_VERSION' 2>/dev/null &&
+     docker exec "$pg" pg_isready -U postgres -d reconstruction >/dev/null 2>&1 &&
+     docker logs "$pg" 2>&1 | grep -q 'database system is ready to accept connections' &&
+     docker exec "$pg" psql -X -At -U postgres -d reconstruction -c "SELECT 1" 2>/dev/null | grep -qx 1; then
+    sleep 2
+    if docker exec "$pg" psql -X -At -U postgres -d reconstruction -c "SELECT 1" 2>/dev/null | grep -qx 1; then break; fi
+  fi
+  sleep 1
+  if [[ "$i" -eq 90 ]]; then docker logs "$pg" >&2; exit 1; fi
+done
 db(){ docker exec -i "$pg" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d reconstruction "$@"; }
 db -At -c "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999" | grep -qx t
 db < "$root/scripts/fundacao/pg-bootstrap.sql"
