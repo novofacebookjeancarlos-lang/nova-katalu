@@ -1,0 +1,505 @@
+{
+  "base": "de948c1e544663159453e8d522ef903213d4d36c",
+  "tree": "0175275eff84798c04c9fe82eea1755c886491c1",
+  "project": "kzimrbknxnmczssirguu",
+  "worker": "nova-katalu",
+  "domain": "kataluu.com.br",
+  "migrationOrder": [
+    {
+      "file": "20261130185431_202611300001_core.sql",
+      "blob": "51ba28a8428ee2d42e20752e5fd751bffdeb6814"
+    },
+    {
+      "file": "20261130185437_202611300002_billing.sql",
+      "blob": "436eb506966f7030a4c7bbfa360ca62f8e8c30d4"
+    },
+    {
+      "file": "20261130185446_202611300003_orders.sql",
+      "blob": "a8497c20ff43278dea4a7b82ae87e904773d0bd9"
+    },
+    {
+      "file": "20261130185454_202611300004_product_editor.sql",
+      "blob": "c2d7f57fb3bd97d1593fc250ac12ee9eff60e397"
+    },
+    {
+      "file": "20261130192202_202611300005_media.sql",
+      "blob": "52a206b27e141c9efdcbe777d4ec9413d3de44e7"
+    },
+    {
+      "file": "20261130192756_202611300006_control.sql",
+      "blob": "dc0d25f2572c2c8f98306a5420b2cc83f170f89d"
+    },
+    {
+      "file": "20261130210708_202611300007_variant_media.sql",
+      "blob": "4de3713d0f3931dfd8bf30204a51f8274080bbd0"
+    },
+    {
+      "file": "20261130221402_202611300008_product_identifiers.sql",
+      "blob": "ed6b2ad56f64145365660a1083557737597866da"
+    },
+    {
+      "file": "20261130221518_202611300009_confirm_whatsapp_order.sql",
+      "blob": "16385742eb8d998edebac2422c65706884ce41f3"
+    },
+    {
+      "file": "20261130222145_202611300010_import_catalog.sql",
+      "blob": "50403da36d227152529a4518725ef6d9a46e0b7f"
+    },
+    {
+      "file": "20261130222741_202611300011_catalog_offers.sql",
+      "blob": "32d23ba8500e2f03bcfb4f1cbad8710076def537"
+    },
+    {
+      "file": "20261201010332_public_catalog_category.sql",
+      "blob": "47ff74cc0f27c8e4d39f92e02c98b8463a150f43"
+    },
+    {
+      "file": "20261201110229_202612010002_cancel_whatsapp_order.sql",
+      "blob": "324578fe0cd44afc8d597045862eacc417a7b8cf"
+    },
+    {
+      "file": "20261201111420_202612010003_customers_and_sales_summary.sql",
+      "blob": "0975c71b2b467a2024304a8306fed897601cf59e"
+    },
+    {
+      "file": "20261201111934_202612010004_order_contacts_and_margin.sql",
+      "blob": "0c83089eaa5ab5239293a03c0f1d0962ee2d6f79"
+    },
+    {
+      "file": "20261201113538_202612010005_store_sales_mode.sql",
+      "blob": "972d65a2e105677e7b2fc2314e7e1ee4efd21682"
+    },
+    {
+      "file": "20261201202212_one_store_and_inclusive_expiry.sql",
+      "blob": "e120a7ba39c57a91346b7c5bbb25aaf6f71a307b"
+    },
+    {
+      "file": "20261201202227_inclusive_billing_coverage.sql",
+      "blob": "bab3dbc772a348f72f9adb1ad2f693964b11fd53"
+    },
+    {
+      "file": "20261201202230_asaas_customer_creation_guard.sql",
+      "blob": "56645e2e32fb54853d862f4854de11ab9fee7515"
+    },
+    {
+      "file": "20261201202234_control_metrics.sql",
+      "blob": "94c5501f0fb93110741d2142dca6968d8a0594c9"
+    },
+    {
+      "file": "20261201202237_choose_sales_mode.sql",
+      "blob": "dd506e2da976570b3485276c97c5508f36f7253a"
+    },
+    {
+      "file": "20261201203033_store_members_foundation.sql",
+      "blob": "af15d16f606734b36c2f34e8c26d71b1ef5d9d74"
+    },
+    {
+      "file": "20261201203038_commerce_oauth_foundation.sql",
+      "blob": "fe427744e2e62bb4a51208c64de7d66eea81a12b"
+    },
+    {
+      "file": "20261201204335_oauth_refresh_guard.sql",
+      "blob": "901dc04eaf1bc01b6afceff78ed43a5f86ec0ed5"
+    },
+    {
+      "file": "20261201214539_choose_plan_during_checkout.sql",
+      "blob": "2ea5abf7e49d010c30876e556c258bebb95dbadc"
+    },
+    {
+      "file": "20261202090424_storefront_themes.sql",
+      "blob": "e7983ebbc2957af2993974efac5dcc2de53bf644"
+    },
+    {
+      "file": "20261202120003_control_mfa.sql",
+      "blob": "f44ba0d05cee7613c6fd2f028d2d2a96dd9a067c"
+    },
+    {
+      "file": "20261202120004_asaas_environment.sql",
+      "blob": "fe108c806cacd13a8bd19a192d199c9b80341df1"
+    },
+    {
+      "file": "20261202120005_billing_runtime_guard.sql",
+      "blob": "9cac672762879329c088687253e1a3a87c0b2015"
+    },
+    {
+      "file": "20261202120006_control_environment.sql",
+      "blob": "a55b3d9a95edc4476666944786047ec6fddfeb99"
+    },
+    {
+      "file": "20261202120007_fk_indexes.sql",
+      "blob": "93eb9876884db9f7cb2d1e94a2fbbdc36a5ad4f5"
+    },
+    {
+      "file": "20261202120008_paid_regularization.sql",
+      "blob": "4ff1cd97145baca1749676ec667f9743527cec82"
+    },
+    {
+      "file": "20261202120009_storefront_checkout_foundation.sql",
+      "blob": "f4501e7bd261d195e327c68eec25adfa1d8ae27b"
+    },
+    {
+      "file": "20261202120010_storefront_payment_state.sql",
+      "blob": "2b89ef6380c32413557e7cb4bf10598b7c4fadb0"
+    },
+    {
+      "file": "20261202120011_storefront_rate_limit.sql",
+      "blob": "668b8c93fc16ddca52d0f2e7525c49cfe8e1f942"
+    },
+    {
+      "file": "20261202120012_shipping_address.sql",
+      "blob": "f1a3206fc5a816a299e74dc4c29e561dd0b12883"
+    },
+    {
+      "file": "20261202120013_oauth_environment.sql",
+      "blob": "48d6d6479244b01220fbbaf05db8445fcde09458"
+    },
+    {
+      "file": "20261202120014_catalog_category_images.sql",
+      "blob": "4b8e38eda10cef439c362c381d1f696c1910cbf1"
+    },
+    {
+      "file": "20261202120015_expand_product_limits.sql",
+      "blob": "f65e706b8704f6869c6a16de4d00865152c32435"
+    },
+    {
+      "file": "20261202164721_storefront_footer_settings.sql",
+      "blob": "dd609ad98c6e1de5331a6a4f42a63b1b6421f35d"
+    },
+    {
+      "file": "20261202172751_catalog_customer_and_finance.sql",
+      "blob": "50c668d01e3db9dc7099b51b08b9e7f326488ed7"
+    },
+    {
+      "file": "20261202173730_catalog_order_short_codes.sql",
+      "blob": "04ba5498c888edd764aa13779209dcf0d42a304b"
+    },
+    {
+      "file": "20261202174505_catalog_checkout_preferences.sql",
+      "blob": "d0b1e54746998f036180a9992b188df341d17e71"
+    },
+    {
+      "file": "20261202174643_catalog_checkout_require_enabled_payment.sql",
+      "blob": "2f6930a9ef4a0f5d1adea76e1f6e571bdf5e9756"
+    },
+    {
+      "file": "20261202174931_catalog_fixed_delivery_fee.sql",
+      "blob": "19bdfd7fa4dd5f8cb107260552fb99ef625a4c30"
+    },
+    {
+      "file": "20261202193000_control_fixed_code_session_authorization.sql",
+      "blob": "d4c997d2faa8245bca85beb1343a13aad95c96c3"
+    },
+    {
+      "file": "20261202195000_control_analytics.sql",
+      "blob": "56e28ba84d30e05b09044346192b51568519ac10"
+    },
+    {
+      "file": "20261202215000_fix_catalog_order_phone_ambiguity.sql",
+      "blob": "5d3e87d89e72b0a5dbe97af6e0c41d179d6c81e7"
+    },
+    {
+      "file": "20261202213000_ai_workspace_foundation.sql",
+      "blob": "d07cbb9540842422011e68329fdf96b4f73757f8"
+    },
+    {
+      "file": "20261202215500_ai_topups_control.sql",
+      "blob": "dbd858efa907e96e2ce48f0c93e138152e647e21"
+    },
+    {
+      "file": "20261202232000_ai_metered_credits.sql",
+      "blob": "e5566970b0c617fb34dcb32bc365af1f8017f7ce"
+    },
+    {
+      "file": "20261202234000_ai_confirmed_actions.sql",
+      "blob": "845a50ce4433f84a224aad632c83632a2cc1ee31"
+    },
+    {
+      "file": "20261202234500_ai_financial_report.sql",
+      "blob": "0e22c0ca312e73c395c83417ca4dd4dc4749ef48"
+    },
+    {
+      "file": "20261202235000_ai_versioned_pricing.sql",
+      "blob": "afcb48435fbdcd09bcef8b96de0298b43282bb4b"
+    },
+    {
+      "file": "20261203000100_ai_weekly_credit_exclusions.sql",
+      "blob": "47f3484636a7d50ada1bbf29e35c2d34108ce6ea"
+    },
+    {
+      "file": "20261203090000_ai_studio_and_minimum.sql",
+      "blob": "77400bd0cfd6ac36f11a0fdfb6f85fecf0950d7b"
+    },
+    {
+      "file": "20261203130000_merchant_purchase_marketing.sql",
+      "blob": "0e0413669a327bfa954e578bcb405aaafcb00cc8"
+    },
+    {
+      "file": "20261203130001_storefront_shipments.sql",
+      "blob": "15e5a659e7325114ecc27060170580ebc97b9b5d"
+    },
+    {
+      "file": "20261203130002_control_product_thumbnail.sql",
+      "blob": "e0c875148670c1fe80713f3267e8b551348f1411"
+    },
+    {
+      "file": "20261203121000_billing_contract_identity.sql",
+      "blob": "7e04bbc7138e4ed66fae9c19976979334495f6bf"
+    },
+    {
+      "file": "20261203121100_billing_plan_scope_ai.sql",
+      "blob": "358d8f8edd19919aa13c9f70740df78fc4bd94e0"
+    },
+    {
+      "file": "20261203121200_billing_plan_scope_control.sql",
+      "blob": "1af494254c33a6471486a3c8f814bbaa6985b263"
+    },
+    {
+      "file": "20261203121300_billing_multi_contract.sql",
+      "blob": "e6cbcd3be80f3ae81c3a397fe2808dec9b7ccfe7"
+    },
+    {
+      "file": "20261203121350_billing_cancel_columns.sql",
+      "blob": "f46a18efa8b6d18d8ee6629116b233dfd35e1ad8"
+    },
+    {
+      "file": "20261203121400_billing_upgrade_coverage.sql",
+      "blob": "64206aec90491f2af525707809d9955858de0e69"
+    },
+    {
+      "file": "20261203121500_billing_upgrade_server_access.sql",
+      "blob": "402ba5d4ad10e7aab7e2496b2461272036a405ea"
+    },
+    {
+      "file": "20261203121600_billing_cancel_and_pilots.sql",
+      "blob": "dd9559701e422024feed1f2c5131235b8bc7e2ee"
+    },
+    {
+      "file": "20261203122000_custom_domains.sql",
+      "blob": "fe5655ab9dcf3aeb691738839afd74a8e9f8ac4b"
+    },
+    {
+      "file": "20261203123000_bulk_ai.sql",
+      "blob": "1080a0eca2323cb53abb0a2f019f42e6735f924a"
+    },
+    {
+      "file": "20261203124000_google_feed.sql",
+      "blob": "2ceab17f09f6293a2db107f0c3b722b63c3bcd79"
+    },
+    {
+      "file": "20261203131000_upgrades_release_guard.sql",
+      "blob": "5c4002b664c2e90845e637fd6572559f79de1db7"
+    },
+    {
+      "file": "20261203132000_erp_exports.sql",
+      "blob": "675c17aa115aa9aec758476667f295031aa7308d"
+    },
+    {
+      "file": "20261203133000_erp_release_guard.sql",
+      "blob": "65c769a695346ef4fc41eb94389a383709b419df"
+    },
+    {
+      "file": "20261203134000_accountant_monthly.sql",
+      "blob": "c4a4628d59a65a6096713fe883fc56021b423995"
+    },
+    {
+      "file": "20261203135000_bling_pilot.sql",
+      "blob": "b4a8d3c666fecd5a7c88390b1e6b9cc528fcc82c"
+    },
+    {
+      "file": "20261203135050_upgrade_email_outbox.sql",
+      "blob": "b14ed33c98d0c2cd1415ed7e8afb3b27fd94bb48"
+    },
+    {
+      "file": "20261203135100_erp_full_release_guard.sql",
+      "blob": "f60c6efcfc4b4afaaf4ab28fe46d80772cbcd978"
+    },
+    {
+      "file": "20261203135200_control_thumbnail_plan_scope.sql",
+      "blob": "eb42dc0b68b4a514121bc727604f1d6ba915fe86"
+    },
+    {
+      "file": "20261203145202_personalized_plans_inactive_foundation.sql",
+      "blob": "82ccac8891460a28d4bb17c1e277483602a18ec3"
+    },
+    {
+      "file": "20261203152613_personalized_unified_operational.sql",
+      "blob": "ddd85caa594b89fa58e3014eb092d93537e971d0"
+    },
+    {
+      "file": "20261203153457_personalized_paid_plan_upgrade.sql",
+      "blob": "f08a2e9b5e6009d585524dea87eb388f69387c97"
+    },
+    {
+      "file": "20261203160000_control_p0_accounts.sql",
+      "blob": "235184cd59ae87f9be86e42fa9156d19d6218331"
+    },
+    {
+      "file": "20261203163000_control_p0_completion.sql",
+      "blob": "5849df10e3bd9dcf8e29e9305b8aeca880b4b617"
+    },
+    {
+      "file": "20261203163100_control_p0_dependency_fix.sql",
+      "blob": "f32a4c160635a6f35aa80158ba57dc999317a146"
+    },
+    {
+      "file": "20261203170000_control_p1_operations.sql",
+      "blob": "cf9f0d1e71b07282f2eabd68b46f9effaa3f18e1"
+    },
+    {
+      "file": "20261203164000_personalized_trial_lifecycle.sql",
+      "blob": "62c2730197a75dbe917d3fde07bdfb28dc7fbf0d"
+    },
+    {
+      "file": "20261203171000_plan_usage_control_details.sql",
+      "blob": "750a8fd70010432b74d607b810d0d85b0dbadf25"
+    },
+    {
+      "file": "20261203172800_allow_classico_storefront_layout.sql",
+      "blob": "1d9243e3d290effc56847b734dd7848a860d3601"
+    },
+    {
+      "file": "20261203181435_storefront_color_palettes.sql",
+      "blob": "71174d777c9d0e2fc1af732cb669846604e6201c"
+    },
+    {
+      "file": "20261203190000_ai_one_time_trial.sql",
+      "blob": "4500c2f72b7474b64eb3596f2dde95324eeadc2c"
+    },
+    {
+      "file": "20261203190352_signup_terms_receipt.sql",
+      "blob": "443de0466307ae713161c530e80409a45c7d0dfd"
+    },
+    {
+      "file": "20261203220000_ai_personalized_access.sql",
+      "blob": "06f2c1ff84d9f013cad61795606c779f305956f7"
+    },
+    {
+      "file": "20261204130000_bling_automatic_sync.sql",
+      "blob": "c57bca5b90629e0dfe1733644d1b33d1039d6dff"
+    },
+    {
+      "file": "20261204150000_public_order_and_media_guards.sql",
+      "blob": "154373065ca34c86fe878a2eba774c96d0f6c3b1"
+    },
+    {
+      "file": "20261204150100_close_public_order_rpc.sql",
+      "blob": "7c2518977eeb3fc30951d3937016a13243b89bc8"
+    },
+    {
+      "file": "20261204160000_control_operational_media_insights.sql",
+      "blob": "3870250e4575edb19b4da1b0b30aeda435e395fc"
+    },
+    {
+      "file": "20261204170000_control_billing_reconciliation_queue.sql",
+      "blob": "75967ea3a483a491aff619bbaa53c20860cd15ec"
+    },
+    {
+      "file": "20261204125002_store_scoped_custom_domain_preview.sql",
+      "blob": "b4c86b2433eec05f146ba33d4d90bc4317e67d9e"
+    },
+    {
+      "file": "20261204180000_storefront_payment_attempt_integrity.sql",
+      "blob": "2979058cdf8042dedba4d3a795e8f543d2bc8cd0"
+    },
+    {
+      "file": "20261204180100_control_code_outcomes.sql",
+      "blob": "86ab44d30dc5c840ce5c5d6d406d57e8e1bfd5bd"
+    },
+    {
+      "file": "20261204160000_preserve_checkout_delivery_settings.sql",
+      "blob": "883f7aac4bf16700bf44ae62c67602dc59b549d2"
+    },
+    {
+      "file": "20261204141011_google_site_verification.sql",
+      "blob": "88eda62e90f266ff169e534cdb64bf1d59ab2c4a"
+    },
+    {
+      "file": "20261204170000_bling_oauth_backoff.sql",
+      "blob": "24e85b3a23f3309a0803b5b37e38b18cba689b2d"
+    },
+    {
+      "file": "20261204190000_storefront_transparent_pix.sql",
+      "blob": "f68017498451653b65d46120ee7d174de628360d"
+    },
+    {
+      "file": "20261204200000_m09_eva_01.sql",
+      "blob": "7e282fb1795be542571d9fdc7a313686ee208c13"
+    },
+    {
+      "file": "20261204200001_m09_roberto_02.sql",
+      "blob": "3236339307233fccc5c98c81c8755cf742a0cbcc"
+    },
+    {
+      "file": "20261204200002_m09_roberto_03.sql",
+      "blob": "e85c0ac484cf1110fc90eff68c36d69c5c80f3c7"
+    },
+    {
+      "file": "20261204200003_m09_roberto_04.sql",
+      "blob": "1e2c7d3b32506cb85f387898000c7202bbe313bc"
+    },
+    {
+      "file": "20261204200004_m09_roberto_05.sql",
+      "blob": "2dd7199724207f636280775d2ea6bb207fe71e28"
+    },
+    {
+      "file": "20261204200005_m09_roberto_06.sql",
+      "blob": "4fd70046ada13d8b1d81b08d05e16344e0895a6a"
+    },
+    {
+      "file": "20261204200006_m09_adao_07.sql",
+      "blob": "8c6a0c4a1f67604398b36834f3eb981e1b40e11b"
+    },
+    {
+      "file": "20261204200007_m09_adao_08.sql",
+      "blob": "2194cf5ee46c4df076eee9152c0828b954f23d80"
+    },
+    {
+      "file": "20261204200008_m09_adao_09.sql",
+      "blob": "884a4452939dba55881df2cd83611007880dbed0"
+    },
+    {
+      "file": "20261204200009_m09_felipe_10.sql",
+      "blob": "febb8a86446454e8dfb53b5a057728059bde3326"
+    },
+    {
+      "file": "20261204200010_m09_felipe_11.sql",
+      "blob": "086d89f067fc50df7ac4759bb9439489d5376de4"
+    },
+    {
+      "file": "20261204200011_m09_felipe_12.sql",
+      "blob": "84f57ab4765334625d996dc8668517304b5f7572"
+    },
+    {
+      "file": "20261204200012_m09_felipe_13.sql",
+      "blob": "07f4023075947e496dfe03b0d8ade06f7178e859"
+    },
+    {
+      "file": "20261204200013_m09_felipe_14.sql",
+      "blob": "38493c6b2282c561d7dc63d631c6025be5aa0351"
+    },
+    {
+      "file": "20261204200014_m09_roberto_15.sql",
+      "blob": "c4d9d32ebc4122fc819c2c14c1d5c00e9a6805c2"
+    },
+    {
+      "file": "20261204200015_m09_roberto_16.sql",
+      "blob": "b56af9ce2670f670c568807d9db4e210e40a1a07"
+    },
+    {
+      "file": "20261204200016_m09_felipe_17.sql",
+      "blob": "5b868f39dd6fbf3e609af0a0dfee10b4b7fe2e4f"
+    },
+    {
+      "file": "20261204200017_m09_adao_18.sql",
+      "blob": "d0081fcbe21fb22137681cdb2e6b6ccc9ac7568e"
+    },
+    {
+      "file": "20261204200018_m09_eva_19.sql",
+      "blob": "6eff47a2a938a45dcf5b99983d6329b870ef638c"
+    },
+    {
+      "file": "20261204200019_release_gate_asaas_production.sql",
+      "blob": "bde3b5ac2b263519c2ca1a582d2a1d22425113c9"
+    }
+  ]
+}

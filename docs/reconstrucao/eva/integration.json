@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "base": "de948c1e544663159453e8d522ef903213d4d36c",
+  "stage": "assembling",
+  "owners": {
+    "adao": {
+      "branch": "reconstrucao/adao-comercial",
+      "domains": [
+        "ofertas",
+        "cotações",
+        "contratos e itens",
+        "direitos",
+        "limites"
+      ],
+      "paths": [
+        "src/features/commercial-core/",
+        "docs/reconstrucao/adao/"
+      ]
+    },
+    "roberto": {
+      "branch": "reconstrucao/roberto-financeiro",
+      "domains": [
+        "Asaas",
+        "inbox/fila",
+        "observações",
+        "faturas",
+        "conciliação",
+        "recarga/estorno"
+      ],
+      "paths": [
+        "src/features/platform-subscription/",
+        "src/lib/asaas.server.ts",
+        "src/routes/api.billing.",
+        "docs/reconstrucao/roberto/"
+      ]
+    },
+    "felipe": {
+      "branch": "reconstrucao/felipe-operacoes",
+      "domains": [
+        "Mercado Pago",
+        "estoque",
+        "produtos",
+        "pedidos",
+        "operações e integrações lojista"
+      ],
+      "paths": [
+        "src/features/commerce/",
+        "src/features/storefront-checkout/",
+        "src/features/orders/",
+        "src/features/purchases/",
+        "src/features/shipping/",
+        "src/features/erp-export/",
+        "src/features/google-feed/",
+        "docs/reconstrucao/felipe/"
+      ]
+    },
+    "miguel": {
+      "branch": "reconstrucao/miguel-interface",
+      "domains": [
+        "design system",
+        "UX",
+        "onboarding",
+        "painel",
+        "Control visual",
+        "vitrines"
+      ],
+      "paths": [
+        "src/ui/vitrina/",
+        "src/features/onboarding/",
+        "src/features/store-setup/",
+        "src/features/landing/",
+        "docs/reconstrucao/miguel/"
+      ]
+    },
+    "eva": {
+      "branch": "reconstrucao/eva-integracao",
+      "domains": [
+        "fronteiras",
+        "segurança",
+        "schema integrado",
+        "CI",
+        "corte"
+      ],
+      "paths": [
+        "scripts/reconstrucao/",
+        "docs/reconstrucao/eva/",
+        ".github/workflows/",
+        "src/features/security-foundation/"
+      ]
+    }
+  },
+  "sharedPaths": {
+    "supabase/migrations/": "Eva integra; cada domínio entrega migração própria, ordem/versão reservada, nenhuma edição de arquivo já aplicado",
+    "src/routes/": "dono do domínio da API; rotas visuais Miguel; mudanças em routeTree.gen.ts somente Eva após integração",
+    "src/features/control/": "Eva autorização/auditoria; Adão API comercial; Roberto API financeira; Miguel UI",
+    "src/features/platform-subscription/": "Roberto servidor e provedor; Adão contratos de domínio; Miguel apresentação; concordância prévia em arquivo compartilhado",
+    "src/lib/": "Eva coordena; Roberto Asaas, Felipe adaptadores de operação, Eva Supabase/R2/Auth",
+    "package.json": "Eva integra; agente propõe dependência e justifica",
+    "package-lock.json": "Eva resolve uma vez sobre árvore integrada",
+    "src/styles.css": "Miguel design system, Eva integra",
+    ".github/workflows/": "Eva"
+  },
+  "deliveries": {
+    "adao": null,
+    "roberto": null,
+    "felipe": null,
+    "miguel": null
+  },
+  "transition": [],
+  "requiredScenarios": [
+    "signup_email_confirmation",
+    "quote_accept_pix",
+    "webhook_queue_activation",
+    "panel_product_quota",
+    "addon_consolidated_renewal",
+    "cancel_at_period_end",
+    "capacity_reduction",
+    "ai_topup",
+    "refund",
+    "integration_failure_isolation",
+    "mp_checkout",
+    "concurrent_stock",
+    "webhook_replay",
+    "unknown_payment",
+    "timeout_retry",
+    "missing_configuration",
+    "privilege_isolation",
+    "no_legacy_fallback"
+  ],
+  "scenarioTests": {},
+  "legacyFiles": [
+    "src/features/commercial-core/compatibility-shadow.ts",
+    "src/features/commercial-core/compatibility-shadow.server.ts",
+    "src/features/platform-subscription/billing-legacy-reconcile.server.ts",
+    "src/features/platform-subscription/personalized-pricing/pricing.v1.ts",
+    "src/features/platform-subscription/personalized-pricing/pricing.v2.ts",
+    "src/features/storefront-checkout/mp-legacy.server.ts"
+  ],
+  "legacyRuntimeSymbols": [
+    "compareLiveCommercialAuthority",
+    "BILLING_DURABLE_EVENTS_ENABLED",
+    "BILLING_COMMERCIAL_GATEWAY_ENABLED"
+  ],
+  "schemaProof": "reconstruction-proof/schema.sql",
+  "productionAuthorized": false
+}

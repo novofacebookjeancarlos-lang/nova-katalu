@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Only local, disposable PostgreSQL 17. No hosted credentials or network.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" = true && -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}${PGPASSWORD:-}" ]] || exit 2
+cd "$(git rev-parse --show-toplevel)"
+proof="${RUNNER_TEMP:?}/reconstruction-proof"; mkdir -m 700 -p "$proof"
+name="eva-reconstruction-pg-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+docker run -d --rm --network none --name "$name" -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=eva_fixture postgres:17-bookworm >/dev/null
+ready=0
+for i in $(seq 1 60); do
+ if docker exec -e PGPASSWORD=fixture-only "$name" psql -h 127.0.0.1 -U postgres -d eva_fixture -Atqc 'SELECT 1' 2>/dev/null | grep -qx 1; then ready=1; break; fi
+ sleep 1
+done
+[[ "$ready" = 1 && "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none ]]
+db(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d eva_fixture "$@"; }
+db -Atqc "select current_setting('server_version_num')::int between 170000 and 179999" | grep -qx t
+db < scripts/fundacao/pg-bootstrap.sql
+db -c "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT TRUNCATE,REFERENCES,TRIGGER,MAINTAIN ON TABLES TO anon,authenticated,service_role"
+db -Atqc 'select id from eva_isolated.marker' | grep -qx synthetic-only
+node scripts/reconstrucao/verify.mjs --order > "$proof/migration-order.txt"
+protected(){
+ docker exec "$name" pg_dump -U postgres -d eva_fixture --schema-only --schema=auth --schema=storage | sed -E '/^\\\\(un)?restrict /d'
+ db -Atqc "select extname||'|'||extversion||'|'||nspname from pg_extension join pg_namespace on extnamespace=pg_namespace.oid order by 1"
+}
+count=0
+while IFS= read -r file; do
+ if [[ "$file" == 20261204200018_m09_eva_19.sql ]]; then
+  db <<'SQL'
+ALTER TABLE auth.sessions ADD COLUMN IF NOT EXISTS aal text;
+ALTER TABLE auth.sessions ADD COLUMN IF NOT EXISTS not_after timestamptz;
+ALTER TABLE auth.sessions ADD COLUMN IF NOT EXISTS factor_id uuid;
+CREATE TABLE IF NOT EXISTS auth.mfa_factors(id uuid primary key,user_id uuid not null references auth.users(id),factor_type text,status text);
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true),'session_id',current_setting('request.jwt.claim.session_id',true),'exp',current_setting('request.jwt.claim.exp',true)) $$;
+SQL
+ fi
+ echo "REPLAY $file"
+ db --single-transaction --file=- < "supabase/migrations/$file"
+ count=$((count+1))
+ if [[ "$count" = 124 ]]; then protected > "$proof/protected-before.txt"; fi
+done < "$proof/migration-order.txt"
+protected > "$proof/protected-after.txt"
+cmp "$proof/protected-before.txt" "$proof/protected-after.txt"
+mapfile -t schemas < <(db -Atqc "select nspname from pg_namespace where nspname not in ('pg_catalog','information_schema','auth','storage','extensions','eva_isolated') and nspname not like 'pg_%' order by nspname")
+args=()
+for schema in "${schemas[@]}"; do args+=("--schema=$schema"); done
+docker exec "$name" pg_dump -U postgres -d eva_fixture --schema-only "${args[@]}" > "$proof/schema.sql"
+db -At -F '|' < scripts/fundacao/m09-privileged-inventory.sql > "$proof/privileged.tsv"
+git rev-parse HEAD > "$proof/sha"
+git rev-parse 'HEAD^{tree}' > "$proof/tree"
+sha256sum "$proof/schema.sql" "$proof/privileged.tsv" > "$proof/checksums.txt"
+echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions unchanged); synthetic only"

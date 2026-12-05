@@ -1,0 +1,47 @@
+name: Katáluu - reconstrução integrada
+on:
+  push:
+    branches: [reconstrucao/eva-integracao]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: reconstruction-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/reconstrucao/eva-integracao'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verify canonical baseline and declared migrations
+        run: node scripts/reconstrucao/verify.mjs
+      - run: npm ci --ignore-scripts --no-fund
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: bash scripts/fundacao/offline-node.sh . npm run check
+      - run: bash scripts/fundacao/offline-node.sh . npm test
+      - run: bash scripts/fundacao/offline-node.sh . npm run build
+      - run: node scripts/check-client-secrets.mjs
+      - run: npm audit --audit-level=high
+      - name: PostgreSQL 17 canonical replay
+        run: bash scripts/reconstrucao/pg-replay.sh
+      - name: Confirm exact candidate tree
+        run: git diff --exit-code HEAD --
+      - name: Upload synthetic schema only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reconstruction-proof-${{ github.sha }}
+          path: ${{ runner.temp }}/reconstruction-proof/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Final handoff completeness gate (not yet a release)
+        run: node scripts/reconstrucao/verify.mjs --final
