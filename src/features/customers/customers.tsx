@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Ellipsis, History, Pencil, Trash2, UsersRound } from "lucide-react";
+import { Ellipsis, History, Pencil, Trash2, UsersRound, Search } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { money } from "../../lib/brand";
 import { orderStatus, type Order } from "../orders/order-model";
 import "../../ui/vitrina/workspace-list.css";
 import { exportCustomers } from "./export-customers";
+import "./customers.css";
 
 type Customer = { id: string; name: string; phone: string | null; email: string | null };
 
@@ -83,30 +84,30 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
   }
 
   const customerOrders = history ? orders.filter(order => order.customer_id === history.id) : [];
-  return <section className="vt-management" aria-label="Contatos da loja">
-    <header><h2>Contatos da loja</h2><div className="vt-actions">
+  return <section className="vt-management vt-customers" aria-label="Contatos da loja">
+    <header className="vt-management-heading"><div><h2>Contatos da loja</h2><p>Localize clientes, atualize contatos e consulte pedidos vinculados.</p></div><div className="vt-actions">
       <button className="vt-secondary" type="button" disabled={busy} onClick={() => void download()}>Exportar CSV</button>
       <button type="button" onClick={() => { setEditing(undefined); setError(""); setFormOpen(true); }}>Novo cliente</button>
     </div></header>
     <ActionFeedback kind="success" message={notice}/>
     {!formOpen && !deletion && <ActionFeedback kind="error" message={error}/>}
     <div className="vt-list">
-      <form className="vt-toolbar" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
-        <label>Buscar por nome<input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} /></label>
-        <button type="submit" className="vt-secondary">Buscar</button>
+      <form className="vt-toolbar vt-customers-search" role="search" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
+        <label>Buscar por nome<span className="vt-customers-search-input"><Search size={17} aria-hidden="true"/><input type="search" placeholder="Nome do cliente" value={search} onChange={event => setSearch(event.target.value)} maxLength={120}/></span></label>
+        <button type="submit" className="vt-secondary">Buscar</button>{filter&&<button type="button" className="vt-secondary" onClick={()=>{setSearch("");setFilter("");}}>Limpar busca</button>}
       </form>
       {!rows ? <div className="products-skeleton" role="status" aria-label="Carregando clientes">{Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}</div>
         : !rows.length ? <div className="products-empty"><UsersRound size={22} aria-hidden="true" /><p>Nenhum cliente encontrado.</p></div> :
-        <div className="vt-scroll"><table><thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead>
+        <div className="vt-scroll" role="region" aria-label="Tabela de clientes" tabIndex={0}><table className="vt-customers-table"><thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead>
           <tbody>{rows.map(customer => <tr key={customer.id}>
-            <th scope="row">{customer.name}</th><td>{customer.phone ?? "—"}</td><td>{customer.email ?? "—"}</td>
+            <th scope="row"><span className="vt-contact-identity"><span className="vt-contact-avatar" aria-hidden="true">{customer.name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"?"}</span><strong>{customer.name}</strong></span></th><td><span className="vt-contact-detail">{customer.phone ?? "Não informado"}</span></td><td><span className="vt-contact-detail">{customer.email ?? "Não informado"}</span></td>
             <td><Menu.Root>
-              <Menu.Trigger className="vt-secondary" aria-label={`Ações de ${customer.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
+              <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${customer.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
               <Menu.Portal><Menu.Content className="products-menu" align="end" sideOffset={6}>
                 <Menu.Item onSelect={() => setHistory(customer)}><History size={15} aria-hidden="true" /> Histórico de pedidos</Menu.Item>
                 <Menu.Item disabled={busy} onSelect={() => { setEditing(customer); setError(""); setFormOpen(true); }}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
                 <Menu.Separator />
-                <Menu.Item disabled={busy} onSelect={() => { setError(""); setDeletion(customer); }}><Trash2 size={15} aria-hidden="true" /> Excluir</Menu.Item>
+                <Menu.Item className="vt-menu-danger" disabled={busy} onSelect={() => { setError(""); setDeletion(customer); }}><Trash2 size={15} aria-hidden="true" /> Excluir</Menu.Item>
               </Menu.Content></Menu.Portal>
             </Menu.Root></td>
           </tr>)}</tbody></table></div>}
