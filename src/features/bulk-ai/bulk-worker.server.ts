@@ -3,6 +3,7 @@ import {aiAvailable,askAssistant,assistantBudget,generateImage} from "../merchan
 import {catalogPhotoKey} from "../merchant-ai/catalog-image";
 import {mediaStore} from "../../lib/r2.server";
 import {matchesImageSignature,maxImageBytes} from "../../lib/image-types";
+import {operationalDecision} from "../commerce/operational-authority.server";
 
 export const bulkEnabled=()=>process.env.KATALU_BULK_AI_ENABLED==="true"&&aiAvailable();
 export type Batch={id:string;store_id:string;actor_id:string;kind:"photo"|"description";prompt:string;cap_each:number};
@@ -15,12 +16,13 @@ async function rpc(db:SupabaseClient,name:string,args:object){
 }
 export async function runBulkItem(db:SupabaseClient,batch:Batch){
  if(!bulkEnabled())throw Error("AI_DISABLED");
+ if(!(await operationalDecision(db,batch.store_id,"ai.bulk")).allowed)throw Error("AI_ACCESS");
  const item=await rpc(db,"ai_bulk_claim",{shop:batch.store_id,actor:batch.actor_id,batch:batch.id}) as Item|null;
  if(!item)return;
  let model:string|null=null,usage:object={},answer:string|null=null,key:string|null=null;
  let providerAttempted=false;
  const report=(m:string,u:object)=>{model=m;usage=u;};
- const finish=(ok:boolean)=>rpc(db,"ai_bulk_finish",{shop:batch.store_id,item_id:item.id,ok,answer,object_key:key,model_name:model,model_usage:usage});
+ const finish=(ok:boolean)=>rpc(db,"finance_ai_bulk_settle",{shop:batch.store_id,item_id:item.id,ok,answer,object_key:key,model_name:model,model_usage:usage});
  try{
   const {data:product,error}=await db.from("products").select("id,name,description,photos,category_id,price_cents,visible").eq("store_id",batch.store_id).eq("id",item.product_id).maybeSingle();
   if(error||!product)throw Error("AI_TARGET");
