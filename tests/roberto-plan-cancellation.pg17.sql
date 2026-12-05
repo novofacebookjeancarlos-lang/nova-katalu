@@ -30,3 +30,17 @@ BEGIN
  THEN RAISE EXCEPTION 'CANCEL_LATE_RENEWED';END IF;
  RAISE NOTICE 'PASS owner cancellation, replay, fence, paid rights retained through cutoff, late charge recorded without coverage or renewal';
 END $$;
+
+-- Disposable clock-boundary simulation: move ONLY the cutoff in a rolled-back
+-- transaction. The real cutoff and immutable paid history remain unchanged.
+BEGIN;
+DO $$
+DECLARE shop uuid;
+BEGIN
+ SELECT store_id INTO STRICT shop FROM billing_private.plan_cancellations WHERE provider_id='sub_canonical';
+ UPDATE billing_private.plan_cancellations SET cutoff=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date WHERE store_id=shop;
+ IF public.store_access_allowed(shop) THEN RAISE EXCEPTION 'CANCEL_CUTOFF_RIGHTS';END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.stores WHERE id=shop) OR NOT EXISTS(SELECT 1 FROM public.subscriptions WHERE store_id=shop AND kind='plan') THEN RAISE EXCEPTION 'CANCEL_DATA_DELETED';END IF;
+ RAISE NOTICE 'PASS cutoff deny and retained store, rollback clock-boundary fixture';
+END $$;
+ROLLBACK;

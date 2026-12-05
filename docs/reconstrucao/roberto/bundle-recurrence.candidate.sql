@@ -256,4 +256,16 @@ END $$;
 REVOKE ALL ON FUNCTION public.billing_complete_plan_cancellation(text,uuid,bigint,uuid,uuid,text,date) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.billing_complete_plan_cancellation(text,uuid,bigint,uuid,uuid,text,date) TO service_role;
 
+
+CREATE FUNCTION public.billing_canonical_lifecycle_ready()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT to_regclass('billing_private.plan_cancellations') IS NOT NULL
+ AND to_regclass('commercial_private.renewal_binding_operations') IS NOT NULL
+ AND to_regprocedure('public.billing_complete_plan_cancellation(text,uuid,bigint,uuid,uuid,text,date)') IS NOT NULL
+ AND has_function_privilege('service_role','public.billing_complete_plan_cancellation(text,uuid,bigint,uuid,uuid,text,date)','EXECUTE')
+ AND NOT has_function_privilege('authenticated','public.billing_complete_plan_cancellation(text,uuid,bigint,uuid,uuid,text,date)','EXECUTE')
+$$;
+REVOKE ALL ON FUNCTION public.billing_canonical_lifecycle_ready() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.billing_canonical_lifecycle_ready() TO service_role;
+
 COMMIT;

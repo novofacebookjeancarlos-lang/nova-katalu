@@ -2,10 +2,10 @@
   "base": "de948c1e544663159453e8d522ef903213d4d36c",
   "owner": "roberto",
   "branch": "reconstrucao/roberto-financeiro",
-  "sourceFinalSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
-  "sourceFinalTree": "ae7a60fc31f03eacc790538f3021a29c6757c451",
+  "sourceFinalSha": "adb836ce3db5eaa9336948ec9557fbc639dc15aa",
+  "sourceFinalTree": "d348cbd5d670c33bf6bf9f7117a20c79d78d866c",
   "pr": 146,
-  "decision": "NO-GO_INTEGRACAO_FINAL; handoff para revisao",
+  "decision": "GO_ENTREGA_INDIVIDUAL_PARA_INTEGRACAO_EVA; NO-GO_PRODUCAO",
   "dependencies": {
     "adao": {
       "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
@@ -13,9 +13,9 @@
       "validated": "SQL 01-05 no canonical_pg17"
     },
     "felipe": {
-      "observedSha": "0241b0f84702ae94f860ad9dcd00bf0f808c875a",
+      "observedSha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
       "pr": 147,
-      "validated": "interfaces revisadas; merge nao provado"
+      "validated": "PG17 de Felipe aprovado com Roberto anterior; novo gate ai_usage requer fixture de oferta consumption disponível no replay conjunto"
     },
     "miguel": {
       "handoffSha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
@@ -24,7 +24,7 @@
     },
     "eva": {
       "pr": 144,
-      "validated": "protocolo HANDOFF e integration.json consultados; aceite pendente"
+      "validated": "Protocolo e integration.json consultados; aceite e matriz conjunta do novo SHA ainda pendentes"
     }
   },
   "replacements": [
@@ -85,6 +85,35 @@
         "tests/roberto-ai-paid.pg17.sql",
         "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993"
       ]
+    },
+    {
+      "old": "cancelamento base somente audit e rejeição de múltiplos agendamentos",
+      "new": "plan_cancellations + renewal_binding_operations; mesmas autoridades de ativação, direitos, fila e writer",
+      "consumers": [
+        "Meu plano",
+        "Turbine",
+        "Control",
+        "cron"
+      ],
+      "evidence": [
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
+        "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
+        "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql"
+      ]
+    },
+    {
+      "old": "consumo IA não projetado por rights",
+      "new": "ai_usage de definição consumption disponível e elegibilidade paga; sem item recorrente",
+      "consumers": [
+        "commercial_operational_access",
+        "finance_ai_*",
+        "ai_prepare_topup"
+      ],
+      "evidence": [
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
+        "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
+        "docs/reconstrucao/roberto/ai-finance.candidate.sql"
+      ]
     }
   ],
   "migrations": [
@@ -99,58 +128,67 @@
     },
     {
       "path": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
-      "blob": "150f6174feac5af715271f7f18a9c7308ed7b034",
+      "blob": "3abf60ae8a3a048234b4aa7772c2371fb5c91c41",
       "kind": "candidate_not_applied",
       "dependsOn": [
         "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
         "Adão 01–05 @ 7ab45a5572efa6885380f1bdc9dd4c3f09683f53"
       ],
-      "changes": "cotação financeira imutável em centavos"
+      "changes": "cotação financeira em centavos; rejeita nova operação após cancelamento"
     },
     {
       "path": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
-      "blob": "dec3012a7d995053d483b8193704d559471b1685",
+      "blob": "acb10fc7c606303886479e172a9e9e963361b6c7",
       "kind": "candidate_not_applied",
       "dependsOn": [
         "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql"
       ],
-      "changes": "tentativa e vínculo por identidade; drop índice antigo"
+      "changes": "binding exato; grupo de operações de renovação e cancelamento principal privado; non_entitling"
     },
     {
-      "path": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
-      "blob": "38c874412b87a56aaf27fbd0f94707c6ff5f2293",
+      "path": "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
+      "blob": "c13408134d8555b3d8a071b5ed6aca6f5c3b447f",
       "kind": "candidate_not_applied",
       "dependsOn": [
         "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql"
       ],
-      "changes": "escritor fenced e projeção de item"
+      "changes": "mesmas funções canônicas apply_verified_bundle_observation e rights: ativação agrupada, cutoff e consumo ai_usage"
+    },
+    {
+      "path": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+      "blob": "6166ef4609d0a420ef17ae2d3caf579ca48fa9b1",
+      "kind": "candidate_not_applied",
+      "dependsOn": [
+        "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql"
+      ],
+      "changes": "escritor fenced existente; pagamento pós-cancelamento sem cobertura"
     },
     {
       "path": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
-      "blob": "d94298580208fb6d4b37213fb0c72f2d821a1302",
+      "blob": "8647d223734faad9447d169cce55083415af4cfb",
       "kind": "candidate_not_applied",
       "dependsOn": [
         "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql"
       ],
-      "changes": "recorrência na fila única"
+      "changes": "fila existente, agregação de operações, cancelamento principal com lease e confirmação do provedor"
     },
     {
       "path": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
-      "blob": "5948d51d8b6d8d6531b11f4ea4619f221a6d45ca",
+      "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
       "kind": "candidate_not_applied",
       "dependsOn": [
         "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql"
       ],
-      "changes": "Control e snapshot discriminado"
+      "changes": "Control e snapshot discriminado, mensalidade atual/futura/projetada, estorno auditado"
     },
     {
       "path": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
-      "blob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0",
+      "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
       "kind": "candidate_not_applied",
       "dependsOn": [
         "docs/reconstrucao/roberto/bundle-control.candidate.sql"
       ],
-      "changes": "IA somente paga, reserva/liquidação/lote e ACL"
+      "changes": "cinco RPCs financeiros preservados; helper de elegibilidade e recarga exige ai_usage"
     }
   ],
   "sharedChanges": [
@@ -158,11 +196,12 @@
       "paths": [
         "src/features/platform-subscription/billing-start-api.server.ts",
         "src/features/platform-subscription/billing-account-read.server.ts",
-        "src/features/platform-subscription/personalized-pricing/paid-upgrade.server.ts"
+        "src/features/platform-subscription/personalized-pricing/paid-upgrade.server.ts",
+        "src/features/platform-subscription/billing-account-api.server.ts"
       ],
       "owner": "adao/miguel/eva",
-      "agreement": "contratos e handoffs consultados; resolução semântica e aceite final pendentes",
-      "detail": "Preservar payment actions e DTO único; não ressuscitar arquivos removidos por Adão."
+      "agreement": "Eva resolve merge semântico final; handlers canônicos testados no SHA funcional",
+      "detail": "Manter cancelPlan, quoteBundleFinance, payBundle, recoverBundle, snapshot padrão; retirar startContract e projeções precificadas antigas na árvore final, preservar dispatch de integrações não financeiras."
     },
     {
       "paths": [
@@ -175,7 +214,7 @@
       ],
       "owner": "felipe",
       "agreement": "RPCs conferidos contra consumidores, comentário PR147 7438496052; aceite final pendente",
-      "detail": "Manter guards operacionais e finance_ai_*; não aceitar retorno da carteira antiga."
+      "detail": "Preservar cinco finance_ai_*; ofertar service.ai.usage kind=consumption status=available com configuração e piloto elegíveis; nunca simular item de assinatura nem conceder saldo. Ajustar fixtures conjuntas."
     },
     {
       "paths": [
@@ -186,11 +225,13 @@
         "scripts/fundacao/pg-integrated.sh",
         "scripts/fundacao/pg-m09-existing-data.sh",
         "scripts/fundacao/pg-m09-privileged.sql",
-        ".github/workflows/reconstrucao-roberto.yml"
+        ".github/workflows/reconstrucao-roberto.yml",
+        "src/features/control/operations-contracts.ts",
+        "src/features/control/operations.server.ts"
       ],
       "owner": "eva",
       "agreement": "handoff para revisão; sem aprovação de integração presumida",
-      "detail": "Preservar MFA, sessão viva, identidade provedor e ACL; workflow descartável. Nenhum routeTree, lockfile ou migração oficial alterado."
+      "detail": "financial_overview e canonical_invoices com MFA vivo; payment/refund por binding exato; preservar autorização e auditoria."
     }
   ],
   "tests": [
@@ -198,62 +239,97 @@
       "path": "tests/roberto-canonical.pg17.sql",
       "runner": "pg-sql",
       "result": "PASS",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917740",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
       "scope": "base 1490; 1 assinatura; Pix agrupado 700; domínio independente 800, ordem invertida; target 2990; renovação 4 linhas; lease stale; refund individual"
     },
     {
       "path": "tests/roberto-ai-paid.pg17.sql",
       "runner": "pg-sql",
       "result": "PASS",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917740",
-      "scope": "recarga confirmada sintética via escritor fenced, saldo insuficiente, reserva/liquidação idempotente, lote atômico, devolução de reserva, uso desconhecido, ACL DML"
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
+      "scope": "recarga confirmada sintética via escritor fenced, saldo insuficiente, reserva/liquidação idempotente, lote atômico, devolução de reserva, uso desconhecido, ACL DML; ai_usage disponível/pausado, nenhuma assinatura de consumo"
     },
     {
       "path": "tests/roberto-canonical.pg17.sh",
       "runner": "pg-shell",
       "result": "PASS",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917740",
-      "scope": "instala M09 + candidatos Adão fixado + 7 candidatos Roberto"
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
+      "scope": "M09 + Adão 01–05 fixado + 8 candidatos Roberto, HTTP canônico e concorrência"
     },
     {
       "path": "tests/canonical-bundle-provider.test.mjs",
       "runner": "unit",
       "result": "PASS",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917808",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045355",
       "scope": "contrato de provedor simulado"
     },
     {
       "path": "tests/recurrence-single-subscription.test.mjs",
       "runner": "unit",
       "result": "PASS",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917808",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045355",
       "scope": "uma assinatura e atualização de recorrência"
     },
     {
       "path": "tests/roberto-asaas-contract.test.mjs",
       "runner": "unit",
       "result": "PASS",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917808"
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045355"
     },
     {
       "path": "tests/roberto-http-pg17.mjs",
       "runner": "pg-node",
       "result": "PASS M09",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917592",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045566",
       "scope": "handlers HTTP, Auth/REST/provedor simulados, PG real; MFA, replay, topup, timeout, missing config, collision, estorno, conciliação"
     },
     {
       "path": "scripts/fundacao/pg-integrated.sh",
       "runner": "pg-shell",
       "result": "PASS M09",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917592",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045566",
       "scope": "regressão histórico/ACL/volume/recuperação/disputas; não prova todos os fluxos novos"
     },
     {
       "path": "tests/upgrade-provider.test.mjs",
       "runner": "unit",
       "result": "PASS",
-      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993/job/145685917808"
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045355"
+    },
+    {
+      "path": "tests/plan-cancellation-provider.test.mjs",
+      "runner": "unit",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045355",
+      "scope": "identidade exata, DELETE, timeout/releitura, fatura futura e dívida anterior não resolvida"
+    },
+    {
+      "path": "tests/roberto-canonical-http-pg17.mjs",
+      "runner": "pg-node",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
+      "scope": "handlers reais; checkout, recuperação, webhook, faturas, cancelamento, futura cobrança, timeout DELETE, recebimento tardio, Control MFA, estorno com webhook e revogação"
+    },
+    {
+      "path": "tests/roberto-renewal-group.pg17.sql",
+      "runner": "pg-sql",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
+      "scope": "2 reduções independentes, 2990 -> 1890, vínculo por operação, cobertura até vencimento, replay"
+    },
+    {
+      "path": "tests/roberto-plan-cancellation.pg17.sql",
+      "runner": "pg-sql",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
+      "scope": "dono, tenant, replay, fence, cutoff, loja preservada e pagamento tardio sem renovação"
+    },
+    {
+      "path": "tests/roberto-renewal-race.pg17.sh",
+      "runner": "pg-shell",
+      "result": "PASS",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949/job/145696045621",
+      "scope": "duas conexões, conflito de revisão, re-quote, 2 operações independentes, 1890 e lease único; usa setup/verify SQL"
     }
   ],
   "removedRuntimeSymbols": [
@@ -474,71 +550,66 @@
       "finance_ai_settle_operation(uuid,uuid,boolean,text,jsonb,text,text,jsonb)",
       "finance_ai_bulk_quote(uuid,uuid,text,integer)",
       "finance_ai_bulk_reserve(uuid,uuid,uuid,text,text,uuid[],integer,text)",
-      "finance_ai_bulk_settle(uuid,uuid,boolean,text,text,text,jsonb)"
+      "finance_ai_bulk_settle(uuid,uuid,boolean,text,text,text,jsonb)",
+      "commercial_request_cancellation(uuid,uuid,uuid,text)",
+      "billing_complete_plan_cancellation(text,uuid,bigint,uuid,uuid,text,date)",
+      "billing_canonical_lifecycle_ready()"
     ],
     "authenticatedMfa": [
       "billing_canonical_invoices(uuid,integer,integer)",
       "billing_control_payment_identity(text)",
       "billing_finance_overview_v3()"
     ],
-    "private": "quote_terms, bind_bundle_payment, apply_billing_snapshot, project_commercial_observation, recurrence triggers, finalize_control_refund: sem EXECUTE de roles externas",
+    "private": "quote_terms, bind_bundle_payment, apply_billing_snapshot, project_commercial_observation, recurrence triggers, finalize_control_refund: sem EXECUTE de roles externas; scheduled_operations, renewal_lines, plan_cancellations, renewal_binding_operations; mesmas funções de Adão rights/apply_verified_bundle_observation substituídas (sem trigger paralelo)",
     "dto": "INTEGRACAO.md"
   },
   "ci": {
-    "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523873993",
-    "sha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
+    "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47527121949",
+    "sha": "adb836ce3db5eaa9336948ec9557fbc639dc15aa",
     "jobs": {
-      "node": 145685917808,
-      "pg17": 145685917592,
-      "canonical_pg17": 145685917740
+      "node": 145696045355,
+      "pg17": 145696045566,
+      "canonical_pg17": 145696045621
     },
     "result": "all success",
-    "nodeTests": 392,
+    "nodeTests": 394,
     "volume": {
       "synthetic": true,
       "done": 128,
       "backlog": 0,
-      "maxSeconds": 2.705408,
-      "jobsPerSecond": 46.394461661139204
+      "maxSeconds": 2.382551,
+      "jobsPerSecond": 53.04470383857171
     },
-    "scope": "PG17 e transportes simulados, sem produção; não equivale à matriz integrada Eva"
+    "scope": "PG17 descartável, transportes externos simulados; não é prova de produção ou árvore conjunta"
   },
   "pending": [
     {
-      "owner": "roberto",
-      "id": "base_cancellation",
-      "blocking": true,
-      "detail": "Cancelamento base: commercial_request_cancellation de Adão registra pedido, mas falta execução canônica da interrupção da recorrência no Asaas com preservação dos direitos até o fim do período e teste integrado. Rotina de cancelamento v3 de addon antigo não é substituto. Reduções/agendamento múltiplo ainda não aprovados; billing_recurrence_target rejeita mais de uma operação agendada."
-    },
-    {
-      "owner": "adao+felipe",
-      "id": "ai_consumption_access",
-      "blocking": true,
-      "detail": "rights.services hoje projeta addons, não a oferta kind=consumption ai_usage; consumidor commercial_operational_access de Felipe exige ai_usage. Publicar disponibilidade canônica de consumo sem item recorrente e sem gratuidade; testar acesso e cobrança no HTTP integrado. PR148 comentário 7438495466; PR147 comentário 7438496052. Não contornar autorização."
-    },
-    {
-      "owner": "eva+adao+roberto",
+      "owner": "eva",
       "id": "semantic_merge",
       "blocking": true,
-      "detail": "Conflito real em billing-start-api.server.ts, billing-account-read.server.ts e billing-account-api.server.ts: preservar actions canônicas de Roberto e DTO único, remover imports e handlers antigos startContract/precificação personalizada/upgrades. Adão já remove arquivos antigos na própria branch; Roberto isolado ainda conserva consumidores para regressão M09. Não resolver por ours/theirs. Retirar BILLING_DURABLE_EVENTS_ENABLED e BILLING_COMMERCIAL_GATEWAY_ENABLED da runtime final, mantendo falha fechada e chaves de segurança."
+      "detail": "Integrar os três handlers compartilhados conforme INTEGRACAO.md; eliminar fallback histórico na árvore conjunta, preservar dispatch não financeiro. Reconciliar blobs e ordem das 8 propostas com migrations de Eva; validar ACL e executar matriz final. Não alterar main ou produção."
     },
     {
-      "owner": "eva+roberto",
-      "id": "control_and_http",
+      "owner": "eva",
+      "id": "joint_ai_and_http",
       "blocking": true,
-      "detail": "Provar HTTP do checkout e Control sobre todos os candidatos canônicos, inclusive endpoint de faturas, replays, disputas, estorno integral por operador, falha isolada, valores idênticos e concorrência; regressão HTTP M09 não é prova desses caminhos canônicos. billingCanonicalInvoices disponível no servidor; ligar à API Control consolidada."
+      "detail": "Reexecutar consumidores Felipe com definição consumption disponível e configuração paga; confirmar HTTP real do conjunto e PostgREST/MFA. Não reimplementar os cinco RPCs. CI individual usa transporte simulado."
     },
     {
       "owner": "coordenacao",
       "id": "trial_addons",
-      "blocking": true,
-      "detail": "Política comercial dos adicionais durante cortesia de 30 dias depende de decisão expressa. Não criar cobrança, gratuidade de IA ou direito implícito."
+      "blocking": false,
+      "detail": "Decisão expressa do proprietário para contratação de adicionais durante cortesia. Plano base gratuito preservado; IA não adquire direito/saldo por cortesia."
     },
     {
       "owner": "eva",
       "id": "cutover",
       "blocking": true,
-      "detail": "Converter propostas em migrações novas e ordenadas, revisar ACL/consumidores, executar matriz integral com SHAs dos agentes, sem reset remoto nem cobrança real. Candidato ainda não autorizado para merge/main/produção."
+      "detail": "Aceite conjunto e configuração/validação operacional pelo coordenador. Nenhum SQL oficial aplicado; sem autorização de merge/main/publicação ou cobrança real."
     }
+  ],
+  "operationalLimits": [
+    "Cancelamento canônico aqui cobre assinatura com período pago verificado; fatura anterior aberta ou identidade externa ambígua exige conciliação e não é apagada automaticamente. Não homologado contra Asaas real.",
+    "Estorno só confirmado por observação fenced; POST submetido não é conclusão."
   ]
 }

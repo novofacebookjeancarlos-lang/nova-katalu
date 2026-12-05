@@ -3,7 +3,7 @@
  * No personalized pricing, environment price or contract-status fallback. */
 import {publicDb} from "../../lib/supabase";
 import {adminDb,asaasEnvironment} from "../../lib/asaas.server";
-import {assertBillingEnvironment} from "./billing-environment.server";
+import {assertBillingEnvironment,assertCanonicalLifecycle} from "./billing-environment.server";
 import {accountContext} from "./billing-durable-queue.server.ts";
 import {findRenewalInvoice,type BillingOverview,type PlanOption} from "./plan-account";
 import {listSubscriptionInvoices} from "./subscription-invoices.server.ts";
@@ -59,6 +59,7 @@ export async function readBillingAccount(request:Request){
    store:null,subscription:null,pendingCharge:null,charges:[],plans,sandbox:env==="sandbox",
   } satisfies BillingOverview);
   if(new URL(request.url).searchParams.get("canonical")==="1"){
+   await assertCanonicalLifecycle(db);
    const account=await accountContext(db,env,false);
    const {data,error}=await db.rpc("billing_merchant_snapshot",{p_store:store.id,p_actor:auth.user.id,p_environment:env,p_account:account});
    if(error||!data)return reply(503,{message:"Financeiro em conciliação."});

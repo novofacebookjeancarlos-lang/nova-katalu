@@ -7,6 +7,8 @@ import {readBoundedJson,RequestBodyTooLarge} from "../../lib/bounded-json.server
 import {accountContext} from "../platform-subscription/billing-durable-queue.server.ts";
 import {startCanonicalBundle} from "../platform-subscription/canonical-bundle-provider.server.ts";
 import {billingCanonicalInvoices} from "../platform-subscription/billing-control.server.ts";
+import {assertCanonicalLifecycle} from "../platform-subscription/billing-environment.server.ts";
+import {canCreateCommercialQuote} from "../platform-subscription/billing-durable-policy.ts";
 import {verifyControlSession} from "../control/admin-session.server.ts";
 
 type MapObject = Record<string,unknown>;
@@ -50,6 +52,7 @@ async function storeFor(db:SupabaseClient,actor:string){
 }
 async function verifiedAccount(db:SupabaseClient):Promise<{environment:"sandbox"|"production";account:string}>{
  const environment=asaasEnvironment();
+ await assertCanonicalLifecycle(db);
  const account=await accountContext(db,environment,false);
  return {environment,account};
 }
@@ -102,6 +105,7 @@ export async function commercialPost(request:Request):Promise<Response>{
     {p_actor:session.actor,p_slug:null}):null);
   if(!shop)return reply(409,{message:"Confirme sua conta e crie sua loja antes de contratar."});
   if(action==="quote"){
+   if(!canCreateCommercialQuote(asaasEnvironment()))return reply(503,{message:"Novas contratações indisponíveis."});
    if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50||
       !body.items.every(x=>isRecord(x)&&isUuid(x.offerId)&&Number.isSafeInteger(x.quantity)&&
       Number(x.quantity)>=1&&Number(x.quantity)<=1000)||
@@ -127,6 +131,7 @@ export async function commercialPost(request:Request):Promise<Response>{
    return reply(200,{quote,terms});
   }
   if(action==="payBundle"||action==="recoverBundle"){
+   await assertCanonicalLifecycle(session.db);
    if(!isUuid(body.operationId)||!session.email)return reply(400,{message:"Operação financeira inválida."});
    const result=await startCanonicalBundle(session.db,asaasEnvironment(),shop,{id:session.actor,email:session.email},body);
    return reply(200,result);
@@ -138,6 +143,7 @@ export async function commercialPost(request:Request):Promise<Response>{
    return reply(200,{quote});
   }
   if(action==="accept"){
+   if(!canCreateCommercialQuote(asaasEnvironment()))return reply(503,{message:"Novas contratações indisponíveis."});
    if(!isUuid(body.quoteId)||!isUuid(body.operationId)||
     typeof body.expectedHash!=="string"||!/^[a-f0-9]{64}$/.test(body.expectedHash)||
     body.confirmed!==true)return reply(400,{message:"Aceite inválido."});
@@ -158,6 +164,7 @@ export async function commercialPost(request:Request):Promise<Response>{
    return reply(200,{trial:result,finance:"no_fake_payment_or_addon_subscription"});
   }
   if(action==="cancel"||action==="cancelPlan"){
+   await assertCanonicalLifecycle(session.db);
    if(!isUuid(body.operationId)||!text(body.reason,8,240)||body.confirmed!==true)
     return reply(400,{message:"Informe o motivo e identificador da solicitação."});
    const requestResult=await rpc<unknown>(session.db,"commercial_request_cancellation",{

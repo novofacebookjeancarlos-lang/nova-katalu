@@ -2,7 +2,7 @@ import { synchronizeRecurrence, synchronizePlanCancellation, type PlanCancellati
 import { billingTrace, observeBillingStep, providerFailureOutcome, reportBillingStep, type BillingTrace } from "./billing-diagnostics.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment } from "../../lib/asaas.server.ts";
-import { assertBillingEnvironment, assertDurableBillingSchema, assertDurableInboxSchema } from "./billing-environment.server.ts";
+import { assertBillingEnvironment, assertDurableBillingSchema, assertDurableInboxSchema, assertCanonicalLifecycle } from "./billing-environment.server.ts";
 import type { AsaasEvent } from "./asaas-webhook-contract.ts";
 import { billingControls, classifyJobFailure, validateBillingJob, type BillingJobKind, type BillingJob } from "./billing-durable-policy.ts";
 import { normalizePayment, requiredAccount } from "./asaas-verified-payment.ts";
@@ -104,8 +104,8 @@ async function applyRecurrenceJob(db:SupabaseClient,environment:AsaasEnvironment
  };
  if("action" in intent&&intent.action==="cancel"){
   const result=await synchronizePlanCancellation(guarded,intent,async(paymentId)=>{
-   const admission=await db.rpc("billing_admit_asaas",{p_environment:environment,p_account:account,p_event_key:"cancel-observe:"+job.id+":"+paymentId,p_event_type:"PAYMENT_UPDATED",p_payment_id:paymentId});
-   if(admission.error)throw Error("BILLING_CANCEL_OBSERVATION");
+   const admission=await db.rpc("billing_request_observation",{p_environment:environment,p_account:account,p_payment_id:paymentId});
+   if(admission.error||admission.data!==true)throw Error("BILLING_CANCEL_OBSERVATION");
   });
   const completed=await db.rpc("billing_complete_plan_cancellation",{...args,p_operation:result.operationId,p_provider:result.providerId,p_cutoff:result.effectiveOn});
   if(completed.error||completed.data!==true)throw Error("BILLING_LEASE_LOST");
@@ -147,6 +147,7 @@ export async function drainBillingQueue(db:SupabaseClient,environment:AsaasEnvir
  const maxJobs=boundedInteger(process.env.BILLING_DRAIN_BATCH,40,1,100);
  const financial=await runBoundedWorkers({concurrency,maxJobs,budgetMs:45000},()=>step(db,environment,account,"payment",trace));
  // Financial jobs already admitted must remain drainable even with sales paused.
+ await assertCanonicalLifecycle(db);
  const recurrence=await runBoundedWorkers({concurrency:2,maxJobs:10,budgetMs:45000},()=>step(db,environment,account,"recurrence",trace));
  if(!controls.effects)return financial.failed+recurrence.failed;
  const kinds:BillingJobKind[]=[];

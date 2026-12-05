@@ -4,6 +4,7 @@ DECLARE shop uuid; actor uuid:='91000000-0000-4000-8000-000000000003'; admin uui
 BEGIN
  SELECT id INTO STRICT shop FROM public.stores WHERE owner_id=actor;
  PERFORM set_config('request.jwt.claim.role','service_role',true);
+ UPDATE public.ai_config SET enabled=true,paid_enabled=true,metered_enabled=true,pilot_only=false WHERE singleton;
  old:=commercial_private.rights(shop);
  SELECT count(*) INTO n FROM public.subscriptions WHERE store_id=shop;
  IF old->>'source'<>'paid' OR ai_private.merchant_access(shop,actor) OR (public.commercial_operational_access(shop,'ai.consume')->>'allowed')::boolean THEN RAISE EXCEPTION 'AI_DRAFT_ACCESS'; END IF;
@@ -21,6 +22,6 @@ BEGIN
  OR public.ai_trial_remaining(shop)<>0 THEN RAISE EXCEPTION 'AI_CONSUMPTION_CONTRACT'; END IF;
  PERFORM public.commercial_control_define_offer(admin,'service.ai.usage','Uso de IA','consumption','any',0,0,'ai_usage','{}',1,NULL,'paused');
  IF ai_private.merchant_access(shop,actor) THEN RAISE EXCEPTION 'AI_PAUSED_ACCESS'; END IF;
- PERFORM public.commercial_control_define_offer(admin,'service.ai.usage','Uso de IA','consumption','any',0,0,'ai_usage','{}',1,NULL,'available');
+ PERFORM public.commercial_control_define_offer(admin,'service.ai.usage','Uso de IA','consumption','any',0,0,'ai_usage','{}',1,NULL,'draft');
  RAISE NOTICE 'PASS AI capability draft/available/paused, tenant isolation, no recurring charge or free balance';
 END $$;

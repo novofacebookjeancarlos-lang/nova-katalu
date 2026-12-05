@@ -115,7 +115,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         if: steps.state.outputs.stage == 'assembling'
         with:
-          ref: 35ac7e5122bd090a2aa2ec90068623d1bf834ec0
+          ref: 8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8
           path: .eva-joint/roberto
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

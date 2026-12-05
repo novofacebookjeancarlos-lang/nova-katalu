@@ -24,3 +24,8 @@ export async function assertDurableBillingSchema(db: SupabaseClient) {
   const integrated=await db.rpc("billing_commercial_release_marker");
   if(integrated.error||integrated.data!=="roberto-adao-atomic-v3")throw Error("BILLING_COMMERCIAL_SCHEMA_MISMATCH");
 }
+
+export async function assertCanonicalLifecycle(db:SupabaseClient){
+ const {data,error}=await db.rpc("billing_canonical_lifecycle_ready");
+ if(error||data!==true)throw Error("BILLING_CANONICAL_LIFECYCLE_MISMATCH");
+}

@@ -115,7 +115,7 @@
         "20261204200019_release_gate_asaas_production.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/webhook-admission.candidate.sql",
-      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
     },
     {
       "file": "20261205130002_reconstruction_adao_commercial_canonical_schema.sql",
@@ -175,7 +175,7 @@
         "20261205130006_reconstruction_adao_retire_legacy_commercial.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
-      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
     },
     {
       "file": "20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
@@ -185,17 +185,17 @@
         "20261205130007_reconstruction_roberto_bundle_financial_terms.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-provider-intent.candidate.sql",
-      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
     },
     {
       "file": "20261205130009_reconstruction_roberto_bundle_group_activation.sql",
       "owner": "roberto",
-      "blob": "3035f97fae8ce44f566493ef5744b0a083e57068",
+      "blob": "c13408134d8555b3d8a071b5ed6aca6f5c3b447f",
       "requires": [
         "20261205130008_reconstruction_roberto_bundle_provider_intent.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
-      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
     },
     {
       "file": "20261205130010_reconstruction_roberto_bundle_fenced_writer.sql",
@@ -205,37 +205,37 @@
         "20261205130009_reconstruction_roberto_bundle_group_activation.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
-      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
     },
     {
       "file": "20261205130011_reconstruction_roberto_bundle_recurrence.sql",
       "owner": "roberto",
-      "blob": "d9d616d52d96e7f3ac5fecbe751065486ac89018",
+      "blob": "8647d223734faad9447d169cce55083415af4cfb",
       "requires": [
         "20261205130010_reconstruction_roberto_bundle_fenced_writer.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
-      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
     },
     {
       "file": "20261205130012_reconstruction_roberto_bundle_control.sql",
       "owner": "roberto",
-      "blob": "a1d947e45389d21bda8e479722f2c8e34c7ebc22",
+      "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
       "requires": [
         "20261205130011_reconstruction_roberto_bundle_recurrence.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
-      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
     },
     {
       "file": "20261205130013_reconstruction_roberto_ai_finance.sql",
       "owner": "roberto",
-      "blob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0",
+      "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
       "requires": [
         "20261205130012_reconstruction_roberto_bundle_control.sql"
       ],
       "sourcePath": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
-      "sourceSha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0"
+      "sourceSha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8"
     },
     {
       "file": "20261205130014_reconstruction_felipe_operational_access_adao_adapter.sql",
@@ -320,7 +320,7 @@
     {
       "file": "20261205130022_reconstruction_eva_ai_consumption_authority.sql",
       "owner": "eva",
-      "blob": "482c922a396a6c0b91963a15c416e594d0e82a84",
+      "blob": "83bdf4c4225cc1f9d57633d1e39f3c9f2cf0886c",
       "requires": [
         "20261205130021_reconstruction_felipe_operational_product_authority.sql"
       ],
@@ -804,40 +804,14 @@
       "previewMergeTree": "4e1eb61cf4495c33f87a11ff6f2b41cc7262b31e"
     },
     "roberto": {
-      "sha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0",
-      "tree": "38e8cbffb0466730dd7c3d061fba6a195f7d23f9",
-      "status": "CI_approved_group_and_cancellation_candidate_handoff_refresh_pending",
-      "codeSha": "c10b55d5bc23be2bc232145163e95fdba5c64236",
-      "ci": 47525801343,
-      "incorporatedPaths": [
-        "src/features/platform-subscription/asaas-verified-payment.ts",
-        "src/features/platform-subscription/billing-control.server.ts",
-        "src/features/platform-subscription/billing-environment.server.ts",
-        "src/features/platform-subscription/billing-observation.server.ts",
-        "src/features/platform-subscription/canonical-bundle-provider.server.ts",
-        "src/features/platform-subscription/recurrence-policy.ts",
-        "src/features/platform-subscription/recurrence-provider.server.ts",
-        "src/features/control/refund-policy.ts",
-        "src/features/merchant-ai/workspace-read.server.ts",
-        "src/features/merchant-ai/topups.server.ts",
-        "src/lib/asaas.server.ts",
-        "src/features/platform-subscription/asaas-webhook-contract.ts",
-        "tests/canonical-bundle-provider.test.mjs",
-        "tests/recurrence-single-subscription.test.mjs",
-        "tests/roberto-asaas-contract.test.mjs",
-        "src/features/platform-subscription/billing-durable-policy.ts",
-        "src/features/platform-subscription/billing-durable-queue.server.ts",
-        "src/features/platform-subscription/billing-diagnostics.ts",
-        "src/features/platform-subscription/billing-reconcile-api.server.ts",
-        "src/features/control/financial-administration.server.ts",
-        "src/features/control/payment-administration.server.ts",
-        "src/features/commercial-core/canonical-api.server.ts",
-        "src/features/platform-subscription/billing-account-read.server.ts",
-        "src/features/merchant-ai/service.server.ts",
-        "src/features/platform-subscription/asaas-event-processing.server.ts",
-        "src/features/platform-subscription/billing-legacy-reconcile.server.ts",
-        "src/features/platform-subscription/reconciliation-tracking.server.ts"
-      ]
+      "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+      "tree": "3453f99c0be95b6d4b887bb7cb4bcf998018053d",
+      "codeSha": "adb836ce3db5eaa9336948ec9557fbc639dc15aa",
+      "ci": [
+        47527121949,
+        47527507603
+      ],
+      "status": "handoff_final_incorporated_joint_retest_required"
     }
   },
   "previewProposals": [],
@@ -855,7 +829,7 @@
   },
   "observedDomainHeads": {
     "adao": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
-    "roberto": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0",
+    "roberto": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
     "felipe": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
     "miguel": "6bc05ea459e41e5623d2b771762162b10d7bfca0"
   },
@@ -939,15 +913,15 @@
     "finalPostflight": "pending"
   },
   "jointPreview": {
-    "status": "repinned_approved_financial_group_and_cancellation_pending_joint_replay",
+    "status": "final_roberto_handoff_replay_required",
     "sources": {
       "adao": {
         "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
         "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2"
       },
       "roberto": {
-        "sha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0",
-        "tree": "38e8cbffb0466730dd7c3d061fba6a195f7d23f9"
+        "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+        "tree": "3453f99c0be95b6d4b887bb7cb4bcf998018053d"
       },
       "felipe": {
         "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
@@ -998,7 +972,7 @@
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/bundle-group-activation.candidate.sql",
-        "blob": "3035f97fae8ce44f566493ef5744b0a083e57068"
+        "blob": "c13408134d8555b3d8a071b5ed6aca6f5c3b447f"
       },
       {
         "owner": "roberto",
@@ -1008,17 +982,17 @@
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql",
-        "blob": "d9d616d52d96e7f3ac5fecbe751065486ac89018"
+        "blob": "8647d223734faad9447d169cce55083415af4cfb"
       },
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/bundle-control.candidate.sql",
-        "blob": "a1d947e45389d21bda8e479722f2c8e34c7ebc22"
+        "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6"
       },
       {
         "owner": "roberto",
         "path": "docs/reconstrucao/roberto/ai-finance.candidate.sql",
-        "blob": "62b5f139c5384ebaa75cac7a8e7a44ebc90044c0"
+        "blob": "ca566d5151b9910117b3b2303a344ba3811fb128"
       },
       {
         "owner": "felipe",
@@ -1070,7 +1044,7 @@
       {
         "owner": "roberto",
         "path": "tests/roberto-ai-paid.pg17.sql",
-        "blob": "a61ae346f6bfae4ebc9676ebcddffbe18e257086"
+        "blob": "9d1700d1740365309f99518fd105f6d5d3b70e87"
       },
       {
         "owner": "roberto",
@@ -1080,7 +1054,7 @@
       {
         "owner": "roberto",
         "path": "tests/roberto-plan-cancellation.pg17.sql",
-        "blob": "9ee46819422d598cba29c7dde5390b061634c0eb"
+        "blob": "e64cdee239b490367d674e9a81162367300c1dcf"
       }
     ],
     "operationsTests": [
@@ -1149,13 +1123,11 @@
     ],
     "notes": "All 20 SQL proposals on one canonical disposable schema, two independent synthetic data fixtures (finance and operations). No migration or production permission. Exact refs are not accepted handoffs.",
     "evidence": {
-      "run": 47524391274,
-      "job": 145687525981,
-      "artifact": 15933973123,
-      "protectedGate": "PASS",
-      "financeTests": "PASS",
-      "operationalConcurrency": "PASS",
-      "limitation": "Runner stdin consumed trailing test plan entries; stock, unshipped and categories must execute in corrected runner."
+      "sha": "37d56ca1f5f11e8879dd3902270ea2aac1782fab",
+      "run": 47527448724,
+      "job": 145697037093,
+      "scope": "previous 23 migration assembly, not final Roberto candidate",
+      "result": "PASS"
     },
     "previousEvidence": {
       "run": 47525239124,
@@ -1251,9 +1223,8 @@
       "status": "source_incorporated_final_invariants_pending"
     },
     "roberto": {
-      "sha": "35ac7e5122bd090a2aa2ec90068623d1bf834ec0",
-      "previousHandoff": "36423e24b6307e8672d129ae04a5439489fd2746",
-      "status": "new_approved_code_incorporated_handoff_refresh_required"
+      "sha": "8e43b5c32f5c764cba5efe70e03a45f56b4ea1a8",
+      "status": "final_handoff_incorporated_pending_joint_replay_and_HTTP"
     },
     "felipe": {
       "sha": "857e680605ad4e3d67fb8f46f7357a1e1df36c48",
@@ -1266,12 +1237,18 @@
   },
   "scenarioTestReview": {
     "status": "registered_not_final_approval",
-    "note": "PG17 and unit/visual references are scenario inputs. HTTP provider replay, complete ZIP journey, timeout and failure isolation still require integrated proof; no unit-only case is declared transacted."
+    "note": "PG17 and unit/visual references are scenario inputs. HTTP provider replay, complete ZIP journey, timeout and failure isolation still require integrated proof; no unit-only case is declared transacted.",
+    "robertoIndependent": {
+      "sha": "adb836ce3db5eaa9336948ec9557fbc639dc15aa",
+      "run": 47527121949,
+      "job": 145696045621,
+      "result": "PASS canonical HTTP and concurrent renewals, joint reexecution required"
+    }
   },
   "evaIntegrationMigrations": [
     {
       "path": "docs/reconstrucao/eva/ai-consumption-authority.pg17.sql",
-      "blob": "482c922a396a6c0b91963a15c416e594d0e82a84"
+      "blob": "83bdf4c4225cc1f9d57633d1e39f3c9f2cf0886c"
     },
     {
       "path": "docs/reconstrucao/eva/control-live-mfa.pg17.sql",
@@ -1281,7 +1258,7 @@
   "evaSqlTests": [
     {
       "path": "tests/reconstrucao-ai-consumption.pg17.sql",
-      "blob": "8a672306c6dc3b22f6620d4dca9472c8ab540d98",
+      "blob": "a4f5023d2a34d88bc567c8cec2ee0a5e09a305c0",
       "beforeFinanceTest": "tests/roberto-ai-paid.pg17.sql"
     }
   ]

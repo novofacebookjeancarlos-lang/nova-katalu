@@ -37,8 +37,8 @@ async function fixture(page){
   const request=route.request();const url=new URL(request.url());
   if(request.method()==='GET')return route.fulfill({json:url.searchParams.get('view')==='state'?{state}:{offers}});
   const body=request.postDataJSON();
-  if(body.action==='quote')return route.fulfill({json:{quote:{quoteId:'33333333-3333-4333-8333-333333333333',quoteHash:'a'.repeat(64),monthlyTotalCents:1490,currency:'BRL',mode:'catalog',expiresOn:'2099-01-01',items:[{offerId:offers[0].offerId,code:offers[0].code,version:'1',quantity:1,unitCents:1490,lineCents:1490,kind:'base'}]}}});
-  if(body.action==='accept')return route.fulfill({status:202,json:{finance:'awaiting_verified_provider_observation',accepted:{state:'pending'}}});
+  if(body.action==='quote')return route.fulfill({json:{quote:{quoteId:'33333333-3333-4333-8333-333333333333',quoteHash:'a'.repeat(64),monthlyTotalCents:1490,currency:'BRL',mode:'catalog',expiresOn:'2099-01-01',items:[{offerId:offers[0].offerId,code:offers[0].code,version:'1',quantity:1,unitCents:1490,lineCents:1490,kind:'base'}]},terms:{quoteId:'33333333-3333-4333-8333-333333333333',operationKind:'initial',chargeCents:1490}}});
+  if(body.action==='accept')return route.fulfill({status:202,json:{finance:'awaiting_verified_provider_observation',accepted:{operationId:body.operationId,state:'pending'}}});
   return route.fulfill({status:410,json:{message:'Indisponível'}});
  });
  await page.route('**/api/**',route=>route.request().url().includes('/api/commercial')?route.fallback():route.fulfill({status:503,json:{message:'Serviço não disponível no teste'}}));

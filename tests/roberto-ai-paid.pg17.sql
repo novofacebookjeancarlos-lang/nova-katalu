@@ -3,7 +3,16 @@ DO $$
 DECLARE shop uuid;actor uuid;rid uuid:=gen_random_uuid();qid uuid:=gen_random_uuid();r jsonb;before bigint;after bigint;cap integer;actual integer;topup jsonb;lease jsonb;account uuid:='91000000-0000-4000-8000-000000000001';batch uuid:=gen_random_uuid();p1 uuid:=gen_random_uuid();p2 uuid:=gen_random_uuid();item jsonb;quote jsonb;funded bigint;unknown_id uuid:=gen_random_uuid();
 BEGIN
  SELECT s.id,s.owner_id INTO STRICT shop,actor FROM public.stores s WHERE s.owner_id='91000000-0000-4000-8000-000000000003';
+ -- The real commercial availability is owner controlled. No recurring offer.
+ UPDATE commercial_private.offer_definitions SET status='available' WHERE code='service.ai.usage' AND kind='consumption';
  UPDATE public.ai_config SET enabled=true,paid_enabled=true,metered_enabled=true,topups_enabled=true,pilot_only=false,daily_global_limit=100,daily_image_limit=100 WHERE singleton;
+ IF NOT (commercial_private.rights(shop)->'services'?'ai_usage') THEN RAISE EXCEPTION 'AI_CONSUMPTION_NOT_PROJECTED';END IF;
+ IF EXISTS(SELECT 1 FROM commercial_private.subscription_items i WHERE i.store_id=shop AND i.offer_code='service.ai.usage') THEN RAISE EXCEPTION 'AI_RECURRING_ITEM';END IF;
+ UPDATE commercial_private.offer_definitions SET status='paused' WHERE code='service.ai.usage';
+ BEGIN PERFORM public.finance_ai_reserve_operation(shop,actor,rid,rid,'assistant','chat','blocked',500,100);
+ RAISE EXCEPTION 'AI_PAUSED_ALLOWED';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'AI_ACCESS' THEN RAISE;END IF;END;
+ UPDATE commercial_private.offer_definitions SET status='available' WHERE code='service.ai.usage';
  IF public.ai_trial_remaining(shop)<>0 THEN RAISE EXCEPTION 'FREE_AI_CREDIT';END IF;
  INSERT INTO public.ai_wallets(store_id) VALUES(shop) ON CONFLICT DO NOTHING;
  BEGIN
