@@ -32,6 +32,7 @@ db -At -c 'SELECT public.billing_single_admission_ready()' | grep -qx t
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe.pg17.sql"
 db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-media.pg17.sql"
 source "$FELIPE_ROOT/scripts/reconstrucao/felipe-concurrency.sh"
+db --file=- < "$FELIPE_ROOT/tests/reconstrucao-felipe-stock.pg17.sql"
 """
 path.write_text(source+"\n"+suffix)
 PY
