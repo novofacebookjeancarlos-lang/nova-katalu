@@ -96,7 +96,8 @@ BEGIN
  IF jsonb_array_length(public.media_temp_claim_cleanup(50))<>0
  THEN RAISE EXCEPTION 'MEDIA_TEMP_GC_DUPLICATE_CLAIM';END IF;
  -- Force an expired, inactive lease; the cron must claim it.
- UPDATE public.media_temp_uploads SET expires_at=clock_timestamp()-interval '1 second',
+ UPDATE public.media_temp_uploads SET created_at=clock_timestamp()-interval '2 hours',
+  expires_at=clock_timestamp()-interval '1 hour',
   lease_until=clock_timestamp()-interval '1 second'
  WHERE store_id=shop AND state='staged';
  result:=public.media_temp_claim_cleanup(50);
