@@ -4,7 +4,7 @@
  * No prices, invoice states, paid_until or local rights cache in operations.
  */
 export const commercialOperations = [
-  "catalog.product.write", "catalog.import", "catalog.category.write",
+  "catalog.product.write", "catalog.import", "catalog.category.write", "catalog.publish",
   "catalog.order", "catalog.stock.write", "storefront.checkout",
   "media.upload", "ai.consume", "ai.image", "ai.bulk",
   "integration.mercadopago", "integration.melhorenvio",
