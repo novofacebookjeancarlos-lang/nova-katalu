@@ -166,7 +166,7 @@ async function assertScreenshot(page,section,mode,width){
       return route.fulfill({json:uri.searchParams.get("view")==="state"?{state:fixture.commercial}:{offers:fixture.offers}});
      });
      await page.route("**/api/billing/account**",route=>route.fulfill({json:{finance:fixture.finance}}));
-     await page.route("**/api/**",route=>route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
+     await page.route("**/api/**",route=> /\/api\/(commercial|billing\/account)/.test(route.request().url())?route.fallback():route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
      for(const section of sections){
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
