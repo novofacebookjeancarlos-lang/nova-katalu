@@ -272,7 +272,7 @@ function MerchantPlan() {
             <p>Suas informações anteriores foram preservadas. Agora você pode contratar sem escolher layout ou cadastrar produtos.</p>
             <button type="button" className="my-plan-primary" disabled={brandBusy}
               onClick={()=>void prepareBrand()}>{brandBusy ? "Preparando…" : "Continuar contratação"}</button>
-          </section>
+          </section>}
           {!!overview.store && overview.store.onboardingStep >= 6 &&
             !overview.personalized?.terms && overview.sandbox === false && overview.subscription &&
             !overview.subscription.hasProvider &&
