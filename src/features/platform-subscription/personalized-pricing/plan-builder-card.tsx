@@ -1,100 +1,84 @@
-import { useEffect, useId, useState } from "react";
-import { ArrowRight, Check, Film, ShoppingBag, Store } from "lucide-react";
-import { calculatePlan, type PlanSelection } from "./calculate-plan";
-import { pricingConfig } from "./pricing.config";
-import { defaultSelection, nextSelection, previewHref } from "./selection";
-import { readPreview, savePreview } from "./preview-state";
-import { formatBillingMoney as money } from "../plan-account";
+import {useEffect,useId,useState} from "react";
+import {ArrowRight,Check,ShoppingBag,Store} from "lucide-react";
+import {formatBillingMoney as money} from "../plan-account";
+import {defaultSelection,selectionForMode,type PlanSelection} from "./selection";
 import "./plan-builder.css";
 
-type Tier = { readonly limit: number; readonly cents: number };
-// Signup must not retain add-ons from an old preview URL or storage.
-function baseSelection(value:PlanSelection):PlanSelection { return {tipo:value.tipo,faixaProdutos:value.faixaProdutos,faixaFotos:value.faixaFotos}; }
-const number = (value: number) => value.toLocaleString("pt-BR");
+type Offer={
+ code:string;name:string;mode:string;kind:string;offerId:string|null;
+ monthlyUnitCents:number|null;products:number;photosPerProduct:number;
+ state:string;
+};
+const modes=[{type:"catalogo" as const,code:"plan.catalog.base",title:"Catálogo"},
+ {type:"loja" as const,code:"plan.storefront.base",title:"Loja virtual"}];
 
-function TierChoices({ title, tiers, selected, onSelect, prefix, minimum }: {
-  title: string; tiers: readonly Tier[]; selected: number; onSelect: (limit: number) => void; prefix: string; minimum?:number;
-}) {
-  const group = useId();
-  return <fieldset className="pb-group">
-    <legend>{title}</legend>
-    <div className="pb-tiers">{tiers.map((tier, index) => <label key={tier.limit} className="pb-option">
-      <input type="radio" name={group} checked={selected === tier.limit} disabled={minimum!==undefined&&tier.limit<minimum} onChange={() => onSelect(tier.limit)} />
-      <span>{prefix ? prefix + " " + number(tier.limit) : index === 0 ? "Até " + number(tier.limit) : number(tiers[index - 1].limit + 1) + "–" + number(tier.limit)}</span>
-      <Check className="pb-option-check" size={16} aria-hidden="true"/>
-    </label>)}</div>
-  </fieldset>;
+/** Only the SQL-published catalog supplies prices and base plan limits.
+ * Miguel may redesign this presentation; it NEVER produces an accepted quote. */
+export function PlanBuilderCard({mode="signup",initialSelection=defaultSelection,
+ continueHref,restore:_restore=true,fixedType,minimumSelection:_minimum,onConfirm:_legacyCallback,
+ busy=false,allowVideo:_allowVideo=true}:{
+ mode?:"signup"|"upgrade";initialSelection?:PlanSelection;continueHref?:string;
+ restore?:boolean;fixedType?:PlanSelection["tipo"];minimumSelection?:PlanSelection;
+ onConfirm?:(selection:PlanSelection)=>void;busy?:boolean;allowVideo?:boolean;
+}){
+ const id=useId();
+ const [selected,setSelected]=useState<PlanSelection["tipo"]>(fixedType??initialSelection.tipo);
+ const [offers,setOffers]=useState<Offer[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ useEffect(()=>{
+  let live=true;
+  void fetch("/api/commercial?view=catalog",{credentials:"same-origin",cache:"no-store"})
+   .then(r=>{if(!r.ok)throw Error("CATALOG_UNAVAILABLE");return r.json();})
+   .then((r:unknown)=>{
+    if(!live)return;
+    if(!r||typeof r!=="object"||!("offers" in r)||!Array.isArray(r.offers))
+      throw Error("CATALOG_INVALID");
+    setOffers(r.offers as Offer[]);
+   }).catch(()=>{if(live)setError("Planos indisponíveis para contratação.");})
+   .finally(()=>{if(live)setLoading(false);});
+  return()=>{live=false;};
+ },[]);
+ const choice=modes.find(m=>m.type===(fixedType??selected))??modes[0];
+ const plan=offers.find(x=>x.code===choice.code);
+ const available=!!plan&&plan.state==="available"&&typeof plan.monthlyUnitCents==="number"&&!!plan.offerId;
+ const params=new URLSearchParams({plano:choice.type==="loja"?"storefront":"catalog",
+  ...(available?{oferta:plan.offerId!}:{})});
+ const dest=continueHref?continueHref+(continueHref.includes("?")?"&":"?")+params.toString():null;
+ const extras=offers.filter(x=>x.kind==="expansion"||x.kind==="addon"||x.kind==="consumption");
+ return <section className="pb-card" aria-labelledby={id+"-title"} data-plan-builder>
+  <div className="pb-head">
+   <span className="pb-eyebrow">{mode==="upgrade"?"Turbine seu plano":"Planos Katáluu"}</span>
+   <h2 id={id+"-title"}>{mode==="upgrade"?"Expanda somente o que precisa":"Escolha o plano base"}</h2>
+   <p>A modalidade e os adicionais são contratados numa única assinatura e vencimento.</p>
+  </div>
+  <div className="pb-layout"><div className="pb-fields">
+   <fieldset className="pb-group"><legend>Modalidade</legend><div className="pb-types">
+    {modes.map(o=><label className="pb-option" key={o.code}>
+     <input type="radio" name={id+"-plan"} checked={choice.type===o.type}
+      disabled={busy||loading||(fixedType!==undefined&&o.type!==fixedType)}
+      onChange={()=>setSelected(o.type)}/>
+     {o.type==="catalogo"?<Store size={22}/>:<ShoppingBag size={22}/>}
+     <span>{o.title}</span>
+    </label>)}
+   </div></fieldset>
+   <p className="pb-note">Adicionais de produtos e fotos são independentes. Seus preços só aparecem após publicação pelo Control.</p>
+   {extras.length>0&&<ul className="pb-included">
+    {extras.map(o=><li key={o.code}>
+      <Check size={16} aria-hidden="true"/> {o.name}: {o.state==="available"&&typeof o.monthlyUnitCents==="number"?money(o.monthlyUnitCents)+"/mês":"Preço não configurado"}
+    </li>)}
+   </ul>}
+  </div><aside className="pb-summary" aria-label="Oferta oficial">
+   <h3>{choice.title}</h3>
+   {loading?<p>Consultando catálogo oficial…</p>:error?<p role="alert">{error}</p>:
+    available?<><p className="pb-total" aria-live="polite"><strong>{money(plan.monthlyUnitCents!)}</strong> / mês</p>
+      <p>{plan.products} produtos e {plan.photosPerProduct} fotos por produto</p></>:
+      <p>Oferta indisponível até a publicação no Control.</p>}
+   {dest&&available&&<a className="pb-continue" href={dest}>Continuar para cadastro <ArrowRight size={16}/></a>}
+   {mode==="upgrade"&&<p className="pb-note">Ampliações e alterações são cotadas no servidor e passam a valer após confirmação financeira.</p>}
+  </aside></div>
+ </section>;
 }
-
-export function PlanBuilderCard({ mode = "signup", initialSelection = defaultSelection, continueHref, restore = true, fixedType, minimumSelection, onConfirm, busy=false, allowVideo=true }: {
-  mode?: "signup" | "upgrade"; initialSelection?: PlanSelection; continueHref?: string; restore?: boolean; fixedType?:PlanSelection["tipo"]; minimumSelection?:PlanSelection; onConfirm?:(selection:PlanSelection)=>void; busy?:boolean; allowVideo?:boolean;
-}) {
-  const id = useId();
-  const [selection, setSelection] = useState(()=> mode==="signup" ? baseSelection(initialSelection) : initialSelection);
-  const [saved, setSaved] = useState("");
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const draft = restore ? readPreview() : undefined;
-    if (draft) setSelection({...((mode==="signup"||!allowVideo)?baseSelection(draft):draft),...(fixedType?{tipo:fixedType}:{})});
-    setReady(true);
-  }, [restore,mode,fixedType,allowVideo]);
-  const quote = calculatePlan(selection);
-  const config = pricingConfig[selection.tipo];
-  const video = mode==="upgrade" && selection.videoHospedagem !== undefined;
-  function update(patch: Partial<PlanSelection>) {
-    setSaved("");
-    setSelection(current => ({ ...current, ...patch }));
-  }
-  function save() {
-    setSaved(savePreview(selection) ? "Simulação salva neste navegador." : "Não foi possível salvar no navegador. Sua seleção continua nesta tela.");
-  }
-  return <section className="pb-card" aria-labelledby={id + "-title"} data-plan-builder data-ready={ready}>
-    <div className="pb-head"><span className="pb-eyebrow">Personalize seu plano</span>
-      <h2 id={id + "-title"}>{mode === "upgrade" ? "Simule seu novo plano" : "Monte seu plano"}</h2>
-      <p>Escolha a modalidade e os limites que combinam com o seu negócio. Confira o valor no resumo.</p>
-    </div>
-    <div className="pb-layout" inert={!ready||busy}><div className="pb-fields">
-      <fieldset className="pb-group"><legend>1. Como você quer vender?</legend>
-        <div className="pb-types">
-          <label className="pb-option"><input type="radio" name={id + "-type"} checked={selection.tipo === "catalogo"} disabled={fixedType==="loja"} onChange={() => update({ tipo: "catalogo" })}/>
-            <Store aria-hidden="true" size={22}/><span>Catálogo</span><small>Pedidos pelo WhatsApp</small></label>
-          <label className="pb-option"><input type="radio" name={id + "-type"} checked={selection.tipo === "loja"} disabled={fixedType==="catalogo"} onChange={() => update({ tipo: "loja" })}/>
-            <ShoppingBag aria-hidden="true" size={22}/><span>Loja virtual</span><small>Checkout online</small></label>
-        </div>
-      </fieldset>
-      <TierChoices title="2. Quantidade de produtos" tiers={config.products} minimum={minimumSelection?.faixaProdutos} selected={selection.faixaProdutos} onSelect={faixaProdutos => update({ faixaProdutos })} prefix="" />
-      <TierChoices title="3. Fotos por produto" tiers={config.photos} minimum={minimumSelection?.faixaFotos} selected={selection.faixaFotos} onSelect={faixaFotos => update({ faixaFotos })} prefix="" />
-      <p className="pb-note">Precisa de limites maiores? Fale com a gente.</p>
-      {mode==="upgrade" && allowVideo && <div className="pb-video"><label className="pb-video-toggle"><Film size={20} aria-hidden="true"/><span><strong>Adicionar vídeos de até {pricingConfig.video.maxDurationSeconds}s</strong><small>Opcional · hospedagem e visualizações</small></span>
-        <input type="checkbox" checked={video} onChange={e => update(e.target.checked ? { videoHospedagem: pricingConfig.video.hosting[0].limit, videoViews: pricingConfig.video.views[0].limit } : { videoHospedagem: undefined, videoViews: undefined })}/></label>
-        {video && <div className="pb-video-content">
-          <p>A hospedagem define quantos vídeos podem ficar na loja. As visualizações são renovadas a cada ciclo.</p>
-          <TierChoices title="Vídeos hospedados" tiers={pricingConfig.video.hosting} selected={selection.videoHospedagem!} onSelect={videoHospedagem => update({ videoHospedagem })} prefix="Até" />
-          <TierChoices title="Visualizações por mês" tiers={pricingConfig.video.views} selected={selection.videoViews!} onSelect={videoViews => update({ videoViews })} prefix="Até" />
-        </div>}
-      </div>}
-    </div><aside className="pb-summary" aria-label="Resumo da simulação">
-      <span className="pb-summary-kicker">{selection.tipo==="catalogo"?"Catálogo":"Loja virtual"}</span><h3>Seu plano mensal</h3>
-      <div className="pb-total" aria-live="polite" aria-atomic="true" data-plan-total><strong>{money(quote.total)}</strong><span>/ mês</span></div>
-      <dl><div><dt>Plano base</dt><dd>{money(quote.base)}</dd></div>
-        <div><dt>Produtos adicionais</dt><dd>{money(quote.adicionalProdutos)}</dd></div>
-        <div><dt>Fotos adicionais</dt><dd>{money(quote.adicionalFotos)}</dd></div>
-        {quote.ajusteArredondamento !== 0 && <div><dt>Ajuste de arredondamento</dt><dd>{money(quote.ajusteArredondamento)}</dd></div>}
-        {video && <><div><dt>Hospedagem de vídeos</dt><dd>{money(quote.videoHospedagem)}</dd></div><div><dt>Visualizações mensais</dt><dd>{money(quote.videoViews)}</dd></div></>}
-      </dl>
-      <ul className="pb-included"><li><Check size={16} aria-hidden="true"/> {number(quote.limites.maxProdutos)} produtos</li><li><Check size={16} aria-hidden="true"/> {number(quote.limites.maxFotosPorProduto)} fotos por produto</li>
-        {video && <><li><Check size={16} aria-hidden="true"/> {number(quote.limites.maxVideos)} vídeos</li><li><Check size={16} aria-hidden="true"/> {number(quote.limites.maxViewsMes)} visualizações/mês</li></>}</ul>
-      <button className="pb-primary" type="button" disabled={busy} onClick={()=>onConfirm?onConfirm(selection):save()}>{onConfirm?"Confirmar seleção":"Salvar simulação"}</button>
-      {continueHref && <a className="pb-continue" href={previewHref(continueHref, selection)}>Continuar para cadastro <ArrowRight size={16} aria-hidden="true"/></a>}
-      <p className="pb-note">{onConfirm?"Confira o valor antes de confirmar.":"Simulação sem cobrança. A assinatura atual não será alterada."}</p>
-      <p className="pb-status" role="status">{saved}</p>
-    </aside></div>
-  </section>;
-}
-
-/** The enforcement flow can supply the current contracted selection once implemented. */
-export function LimitPlanPreview({ current, kind }: { current: PlanSelection; kind: "products" | "photos" }) {
-  const next = nextSelection(current, kind);
-  if (!next) return <p>Você atingiu o maior plano disponível. Fale com a gente.</p>;
-  return <PlanBuilderCard mode="upgrade" initialSelection={next} restore={false}/>;
+export function LimitPlanPreview({current}:{current:PlanSelection;kind:"products"|"photos"}){
+ return <PlanBuilderCard mode="upgrade" initialSelection={selectionForMode(current.tipo)} restore={false}/>;
 }

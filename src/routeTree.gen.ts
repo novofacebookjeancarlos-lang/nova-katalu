@@ -33,6 +33,8 @@ import { Route as ApiBillingStartRouteImport } from './routes/api.billing.start'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api.billing.webhook'
 import { Route as ApiControlAccountsRouteImport } from './routes/api.control.accounts'
 import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bootstrap'
+import { Route as ApiCommercialRouteImport } from './routes/api.commercial'
+import { Route as ApiControlCommercialRouteImport } from './routes/api.control.commercial'
 import { Route as ApiIntegrationsCallbackRouteImport } from './routes/api.integrations.callback'
 import { Route as ApiIntegrationsDisconnectRouteImport } from './routes/api.integrations.disconnect'
 import { Route as ApiIntegrationsStartRouteImport } from './routes/api.integrations.start'
@@ -166,6 +168,16 @@ const ApiControlBootstrapRoute = ApiControlBootstrapRouteImport.update({
   path: '/api/control/bootstrap',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCommercialRoute = ApiCommercialRouteImport.update({
+  id: '/api/commercial',
+  path: '/api/commercial',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiControlCommercialRoute = ApiControlCommercialRouteImport.update({
+  id: '/api/control/commercial',
+  path: '/api/control/commercial',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiIntegrationsCallbackRoute = ApiIntegrationsCallbackRouteImport.update({
   id: '/api/integrations/callback',
   path: '/api/integrations/callback',
@@ -252,6 +264,8 @@ export interface FileRoutesByFullPath {
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/commercial': typeof ApiCommercialRoute
+  '/api/control/commercial': typeof ApiControlCommercialRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
@@ -290,6 +304,8 @@ export interface FileRoutesByTo {
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/commercial': typeof ApiCommercialRoute
+  '/api/control/commercial': typeof ApiControlCommercialRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
@@ -329,6 +345,8 @@ export interface FileRoutesById {
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
   '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/commercial': typeof ApiCommercialRoute
+  '/api/control/commercial': typeof ApiControlCommercialRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
   '/api/integrations/callback': typeof ApiIntegrationsCallbackRoute
@@ -369,6 +387,8 @@ export interface FileRouteTypes {
     | '/api/billing/reconcile'
     | '/api/billing/start'
     | '/api/billing/webhook'
+    | '/api/commercial'
+    | '/api/control/commercial'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
     | '/api/integrations/callback'
@@ -407,6 +427,8 @@ export interface FileRouteTypes {
     | '/api/billing/reconcile'
     | '/api/billing/start'
     | '/api/billing/webhook'
+    | '/api/commercial'
+    | '/api/control/commercial'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
     | '/api/integrations/callback'
@@ -445,6 +467,8 @@ export interface FileRouteTypes {
     | '/api/billing/reconcile'
     | '/api/billing/start'
     | '/api/billing/webhook'
+    | '/api/commercial'
+    | '/api/control/commercial'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
     | '/api/integrations/callback'
@@ -484,6 +508,8 @@ export interface RootRouteChildren {
   ApiBillingReconcileRoute: typeof ApiBillingReconcileRoute
   ApiBillingStartRoute: typeof ApiBillingStartRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiCommercialRoute: typeof ApiCommercialRoute
+  ApiControlCommercialRoute: typeof ApiControlCommercialRoute
   ApiControlAccountsRoute: typeof ApiControlAccountsRoute
   ApiControlBootstrapRoute: typeof ApiControlBootstrapRoute
   ApiIntegrationsCallbackRoute: typeof ApiIntegrationsCallbackRoute
@@ -655,6 +681,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/commercial': {
+      id: '/api/commercial'
+      path: '/api/commercial'
+      fullPath: '/api/commercial'
+      preLoaderRoute: typeof ApiCommercialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control/commercial': {
+      id: '/api/control/commercial'
+      path: '/api/control/commercial'
+      fullPath: '/api/control/commercial'
+      preLoaderRoute: typeof ApiControlCommercialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/control/accounts': {
       id: '/api/control/accounts'
       path: '/api/control/accounts'
@@ -791,6 +831,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingReconcileRoute: ApiBillingReconcileRoute,
   ApiBillingStartRoute: ApiBillingStartRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiCommercialRoute: ApiCommercialRoute,
+  ApiControlCommercialRoute: ApiControlCommercialRoute,
   ApiControlAccountsRoute: ApiControlAccountsRoute,
   ApiControlBootstrapRoute: ApiControlBootstrapRoute,
   ApiIntegrationsCallbackRoute: ApiIntegrationsCallbackRoute,

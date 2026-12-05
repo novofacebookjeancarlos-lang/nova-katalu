@@ -73,6 +73,15 @@ async function ready() {
       });
 
       await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,cursor:null,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1,candidateObjects:0,candidateBytes:0}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
+      await page.route("**/api/control/commercial**",route=>route.fulfill({json:{offers:[
+        {code:"plan.catalog.base",name:"Catálogo",kind:"base",mode:"catalog",
+         status:"available",monthlyUnitCents:1490,publishedVersion:"launch-2026-12-v1",
+         products:100,photosPerProduct:5,salesEnabled:true,privateStoreId:null},
+        {code:"expansion.products.plus100",name:"Pacote +100 produtos",kind:"expansion",
+         mode:"any",status:"draft",monthlyUnitCents:null,publishedVersion:null,
+         products:100,photosPerProduct:0,salesEnabled:false,privateStoreId:null}
+       ],state:{allowed:false,reason:"awaiting_payment",source:"none",
+        limits:null,services:[],productsUsed:1,monthlyTotalCents:1490}}}));
       async function navigate(name){if(width<=900)await page.getByRole("button",{name:"Menu",exact:true}).click();await page.getByRole("link",{name,exact:true}).click();}
       await page.goto(base + "/control");
       await page.getByRole("heading", { name: "Visão geral" }).waitFor();
@@ -130,9 +139,9 @@ async function ready() {
       await page.getByRole("navigation",{name:"Seções da loja"}).getByRole("button",{name:"Mensalidades"}).click();
       await page.getByRole("heading",{name:"Mensalidades recentes"}).waitFor();
       await page.getByRole("navigation",{name:"Seções da loja"}).getByRole("button",{name:"Plano e cortesia"}).click();
-      await page.getByRole("heading",{name:"Plano, limites e acesso de cortesia"}).waitFor();
-      await page.getByRole("heading",{name:"Agendar upgrade do plano"}).waitFor();
-      assert.equal(await page.getByRole("button",{name:"Agendar upgrade"}).isDisabled(),true);
+      await page.getByRole("heading",{name:"Contrato e direitos oficiais"}).waitFor();
+      assert.equal(await page.getByRole("heading",{name:"Agendar upgrade do plano"}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"Agendar upgrade"}).count(),0);
       await navigate("Uso da plataforma");
       await page.getByRole("button",{name:"Quantidade de imagens"}).click();
       assert.equal(await page.getByRole("button",{name:"Quantidade de imagens"}).getAttribute("aria-pressed"),"true");
@@ -174,9 +183,11 @@ async function ready() {
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,section);
       }
       await navigate("Planos e configurações");
-      await page.getByRole("heading",{name:"Campanha de 30 dias de cortesia"}).waitFor();
-      await page.getByText("Desabilitada",{exact:true}).waitFor();
-      assert.equal(await page.getByRole("button",{name:"Salvar campanha"}).isDisabled(),true);
+      await page.getByRole("heading",{name:"Catálogo comercial"}).waitFor();
+      await page.getByText("plan.catalog.base").waitFor();
+      await page.getByText(/14,90/).first().waitFor();
+      assert.equal(await page.getByRole("heading",{name:"Campanha de 30 dias de cortesia"}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"Salvar campanha"}).count(),0);
       await navigate("Operação e suporte");
       await page.getByRole("combobox",{name:"Loja",exact:true}).selectOption(store.id);
       await page.getByRole("heading",{name:"Notas internas de atendimento"}).waitFor();

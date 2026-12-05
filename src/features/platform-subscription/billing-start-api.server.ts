@@ -1,42 +1,6 @@
-import { startContract } from "./start-contract.server.ts";
-import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
-import {publicDb} from "../../lib/supabase";
-import { adminDb, asaasEnvironment } from "../../lib/asaas.server";
-import type { PixPayment } from "./pix-payment";
-import { assertBillingEnvironment } from "./billing-environment.server";
-
-const respond = (status: number, message: string, pix?: PixPayment) => Response.json({ message, pix }, { status, headers: { "Cache-Control": "no-store" } });
-
-export async function billingStart(request: Request) {
-    try {
-      const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
-      if (!token) return respond(401, "Entre para continuar.");
-      const db = adminDb();
-      const environment = asaasEnvironment();
-      await assertBillingEnvironment(db,environment);
-      const { data: session } = await db.auth.getUser(token);
-      if (!session.user) return respond(401, "Entre para continuar.");
-      if (!session.user.email || !session.user.email_confirmed_at)
-        return respond(403, "Confirme seu endereço de e-mail antes de contratar.");
-      const guard=await publicDb(token)?.rpc("control_account_allowed");
-      if(guard?.error||guard?.data!==true)return respond(403,"Acesso bloqueado. Fale com o suporte.");
-      let body: Record<string,unknown>;
-      try {
-        const parsed=await readBoundedJson(request);
-        if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return respond(400,"Dados de contratação inválidos.");
-        body=parsed as Record<string,unknown>;
-      } catch(error){return respond(error instanceof RequestBodyTooLarge?413:400,"Dados de contratação inválidos.");}
-      const { slug } = body;
-      if (typeof slug !== "string") return respond(400, "Informe seu catálogo.");
-      const { data: shop } = await db.from("stores").select("id,onboarding_step,sales_mode,suspended_at")
-        .eq("owner_id", session.user.id).eq("slug", slug).maybeSingle();
-      if (!shop) return respond(404, "Catálogo não encontrado na sua conta.");
-      if (shop.suspended_at) return respond(409,"Loja suspensa.");
-      if (shop.onboarding_step < 6) return respond(409, "Conclua a pré-configuração antes do pagamento.");
-      return await startContract(db,environment,shop,{...session.user,email:session.user.email},body);
-    } catch (cause) {
-      if (cause instanceof Error && cause.message === "Dados de faturamento recusados pelo Asaas.")
-        return respond(422, cause.message);
-      return respond(503, "O checkout está indisponível ou em conciliação.");
-    }
-}
+/** Historical /api/billing/start address kept for client routing only.
+ * All old independent-contract, personalized-v1/v2 and visual-onboarding
+ * actions are rejected by the canonical commercial handler.
+ * Financial activation remains Roberto's responsibility.
+ */
+export {commercialPost as billingStart} from "../commercial-core/canonical-api.server.ts";
