@@ -52,12 +52,12 @@ jobs:
         run: node tests/ui-reconstruction.cjs
         env:
           MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots
-      - name: Loja: todas as áreas e mobile
+      - name: "Loja: todas as áreas e mobile"
         run: node tests/ui-panel-layout.cjs
         env:
           EVA_VIEWPORTS: 390,768,1440,1920
           MIGUEL_SCREENSHOTS: artifacts/miguel/screenshots
-      - name: Control: áreas canônicas
+      - name: "Control: áreas canônicas"
         run: node tests/ui-reconstruction-control.cjs
         env:
           EVA_VIEWPORTS: 390,768,1440,1920
