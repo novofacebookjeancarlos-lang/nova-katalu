@@ -192,13 +192,15 @@
       "owner": "felipe",
       "path": "docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql",
       "blob": "6b6e66b705f64e5564615bef74d31cd18cdfb981",
-      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2"
+      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2",
+      "integratedPath": "docs/reconstrucao/eva/operational-access.pg17.sql"
     },
     {
       "owner": "felipe",
       "path": "docs/reconstrucao/felipe/operational-import.proposed.sql",
       "blob": "495eead666472eecd3072807856ed5cf4ba41980",
-      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2"
+      "sourceSha": "4d3177c397d2f33d27366840184458a5794738c2",
+      "integratedPath": "docs/reconstrucao/eva/operational-import.pg17.sql"
     },
     {
       "owner": "felipe",

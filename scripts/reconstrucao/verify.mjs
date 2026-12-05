@@ -33,9 +33,10 @@ if(process.argv.includes('--preview-order')||process.argv.includes('--preview-te
   execFileSync('git',['merge-base','--is-ancestor',x.sourceSha,'HEAD']);
   assert.equal(git('rev-parse',x.sourceSha+':'+x.path),x.blob);
   assert.equal(blob(x.path),x.blob);
+  if(x.integratedPath){assert.match(x.integratedPath,/^docs\/reconstrucao\/eva\/[a-zA-Z0-9_.-]+\.sql$/);assert.equal(blob(x.integratedPath),git('rev-parse','HEAD:'+x.integratedPath),'integrated preview must be tracked');}
  }
  for(const x of integration.previewSqlTests??[]){assert.match(x.path,/^(tests|scripts\/fundacao)\/[a-zA-Z0-9_.-]+\.sql$/);assert.equal(blob(x.path),x.blob);assert.equal(git('rev-parse','HEAD:'+x.path),x.blob)}
- console.log((process.argv.includes('--preview-order')?preview:integration.previewSqlTests??[]).map(x=>x.path).join('\n'));process.exit(0);
+ console.log((process.argv.includes('--preview-order')?preview:integration.previewSqlTests??[]).map(x=>x.integratedPath??x.path).join('\n'));process.exit(0);
 }
 if(final)assert(!(integration.previewProposals??[]).length,'review-only proposals must be materialized in coordinated transition');
 if(process.argv.includes('--order')){console.log([...baseline.migrationOrder.map(x=>x.file),...added].join('\n'));process.exit(0)}
