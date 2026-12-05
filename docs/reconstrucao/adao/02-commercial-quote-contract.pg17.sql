@@ -241,8 +241,8 @@ BEGIN
   base_changed:=old_base IS DISTINCT FROM base_code;
   FOR selected_code IN
    SELECT code FROM (
-    SELECT item->>'code' AS code FROM jsonb_array_elements(previous_items) item
-    UNION SELECT item->>'code' AS code FROM jsonb_array_elements(lines) item
+    SELECT pending.value->>'code' AS code FROM jsonb_array_elements(previous_items) AS pending(value)
+    UNION SELECT chosen.value->>'code' AS code FROM jsonb_array_elements(lines) AS chosen(value)
    ) all_codes
   LOOP
    SELECT coalesce(sum((it.value->>'quantity')::integer),0)::integer INTO previous_qty
