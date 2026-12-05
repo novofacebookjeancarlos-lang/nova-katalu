@@ -4,7 +4,7 @@ import {adminDb} from "../../lib/asaas.server";
 import {feedEnabled,syncGoogleFeed,revokeFeedToken,refreshGoogleFeeds} from "./feed-storage.server";
 import {googleVerificationToken} from "./site-verification";
 import {validGtin} from "./feed-format";
-import {operationalDecision} from "../commerce/operational-authority.server";
+import {operationalDecision} from "../commerce/operational-authority.server.ts";
 const metadata=z.object({variant:z.string().uuid(),brand:z.string().trim().max(70),gtin:z.string().trim().max(14),mpn:z.string().trim().max(70),
  identifierExists:z.boolean(),condition:z.enum(["new","used","refurbished"]),googleCategory:z.string().trim().max(200),
  gender:z.enum(["","male","female","unisex"]),ageGroup:z.enum(["","newborn","infant","toddler","kids","adult"])});
