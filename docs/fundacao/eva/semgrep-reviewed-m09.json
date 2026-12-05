@@ -3898,5 +3898,45 @@
     "reviewer": "Coordenação técnica",
     "reason": "Single authenticated product writer validates auth.uid, current owner, active commercial rights, tenant category/product, price bounds and common lock; no direct DML grants. Import uses same writer; obsolete wrappers removed.",
     "evidence": "Identical product function body passed isolated PG17 actual authenticated role create/edit, stock, quota, cross-tenant and unpaid denials in workflow 47578458133, job 145857164654. Integrated test is mandatory against materialized migration; import regression and no direct table grants retained."
+  },
+  {
+    "path": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
+    "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
+    "line": 92,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Coordenação técnica",
+    "reason": "Existing public_catalog read-only published DTO, same shop_available authority; category photo only if visible product links it.",
+    "evidence": "No mutation privileges or caller-supplied SQL. New media RPC denies anon/authenticated execution and validates exact key scope; PG17 regression tests ACL, normalization and invalid key. Production rollback test also checks present public references and private/cross-tenant denial."
+  },
+  {
+    "path": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
+    "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
+    "line": 115,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Coordenação técnica",
+    "reason": "Read-only media authorization, service-role only, fixed search_path, exact tenant key, active publication and explicit visible media fields.",
+    "evidence": "No mutation privileges or caller-supplied SQL. New media RPC denies anon/authenticated execution and validates exact key scope; PG17 regression tests ACL, normalization and invalid key. Production rollback test also checks present public references and private/cross-tenant denial."
+  },
+  {
+    "path": "supabase/migrations/20261205130028_reconstruction_eva_storefront_persistence_media.sql",
+    "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
+    "line": 92,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Coordenação técnica",
+    "reason": "Existing public_catalog read-only published DTO, same shop_available authority; category photo only if visible product links it.",
+    "evidence": "No mutation privileges or caller-supplied SQL. New media RPC denies anon/authenticated execution and validates exact key scope; PG17 regression tests ACL, normalization and invalid key. Production rollback test also checks present public references and private/cross-tenant denial."
+  },
+  {
+    "path": "supabase/migrations/20261205130028_reconstruction_eva_storefront_persistence_media.sql",
+    "blob": "7eec3cf691d8376ffcb40e61847983226e8703a5",
+    "line": 115,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Coordenação técnica",
+    "reason": "Read-only media authorization, service-role only, fixed search_path, exact tenant key, active publication and explicit visible media fields.",
+    "evidence": "No mutation privileges or caller-supplied SQL. New media RPC denies anon/authenticated execution and validates exact key scope; PG17 regression tests ACL, normalization and invalid key. Production rollback test also checks present public references and private/cross-tenant denial."
   }
 ]
