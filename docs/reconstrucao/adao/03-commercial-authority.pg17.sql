@@ -17,6 +17,8 @@ BEGIN
  SELECT * INTO store_row FROM public.stores WHERE id=shop;
  IF NOT FOUND OR store_row.suspended_at IS NOT NULL OR
   EXISTS(SELECT 1 FROM control_private.account_blocks b WHERE b.user_id=store_row.owner_id)
+  OR EXISTS(SELECT 1 FROM auth.users u WHERE u.id=store_row.owner_id AND
+    coalesce((to_jsonb(u)->>'banned_until')::timestamptz>now(),false))
  THEN RETURN jsonb_build_object('allowed',false,'publicAllowed',false,'panelAllowed',false,
   'reason','store_suspended','source','none','mode',null,'limits',null,'services','[]'::jsonb);END IF;
  SELECT * INTO sub FROM public.subscriptions
@@ -241,6 +243,9 @@ BEGIN
    OR NOT EXISTS(SELECT 1 FROM public.platform_billing_environment cfg
     WHERE cfg.singleton AND cfg.environment=p_environment)
  THEN RAISE EXCEPTION 'COMMERCIAL_USAGE_SCOPE' USING errcode='42501'; END IF;
+ -- Share Roberto's billing lock order so a refund cannot race a paid quota
+ -- decision while Felipe atomically inserts a product in this transaction.
+ PERFORM personalized_private.lock_shop(p_store);
  PERFORM 1 FROM public.stores WHERE id=p_store FOR UPDATE;
  state:=commercial_private.rights(p_store);
  IF (state->>'allowed')::boolean IS DISTINCT FROM true
