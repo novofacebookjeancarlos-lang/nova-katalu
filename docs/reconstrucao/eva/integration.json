@@ -415,6 +415,10 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "tests/roberto-renewal-race.pg17.sh"
       }
     ],
     "out_of_order_payments": [
@@ -539,12 +543,20 @@
       {
         "runner": "unit",
         "path": "tests/plan-cancellation-provider.test.mjs"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
       }
     ],
     "capacity_reduction": [
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "tests/roberto-renewal-race.pg17.sh"
       }
     ],
     "refund": [
@@ -577,12 +589,20 @@
       {
         "runner": "visual",
         "path": "tests/ui-trial-lifecycle.cjs"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
       }
     ],
     "webhook_queue_activation": [
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
       }
     ],
     "zip_csv_import": [
@@ -605,6 +625,10 @@
       {
         "runner": "unit",
         "path": "tests/roberto-billing-durable.test.mjs"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
       }
     ],
     "timeout_retry": [
@@ -619,6 +643,10 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
       }
     ],
     "integration_failure_isolation": [
@@ -629,6 +657,10 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
       }
     ],
     "no_legacy_fallback": [
@@ -639,6 +671,40 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "webhook_replay": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "unknown_payment": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "identical_charge_values": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "dispute_recovery": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
+      }
+    ],
+    "isolated_charge_failure": [
+      {
+        "runner": "pg-node",
+        "path": "tests/roberto-canonical-http-pg17.mjs"
       }
     ]
   },
@@ -1237,7 +1303,7 @@
   },
   "scenarioTestReview": {
     "status": "registered_not_final_approval",
-    "note": "PG17 and unit/visual references are scenario inputs. HTTP provider replay, complete ZIP journey, timeout and failure isolation still require integrated proof; no unit-only case is declared transacted.",
+    "note": "41 registered scenarios with real HTTP/PG17 coverage added; execution pending. Full Mercado Pago checkout remains unregistered; MP inbox tests alone are insufficient.",
     "robertoIndependent": {
       "sha": "adb836ce3db5eaa9336948ec9557fbc639dc15aa",
       "run": 47527121949,

@@ -15,13 +15,13 @@ sql("update public.platform_billing_environment set environment='sandbox' where 
  "insert into auth.sessions(id,user_id,aal,not_after,factor_id) values("+q(adminSession)+","+q(admin)+",'aal2',now()+interval '1 hour',"+q(factor)+"),("+q(session)+","+q(actor)+",'aal1',now()+interval '1 hour',null),("+q(otherSession)+","+q(other)+",'aal1',now()+interval '1 hour',null);"+
  "insert into public.stores(id,owner_id,slug,onboarding_step) values("+q(shop)+","+q(actor)+","+q(slug)+",6);");
 sql("CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true),'session_id',current_setting('request.jwt.claim.session_id',true),'exp',current_setting('request.jwt.claim.exp',true)) $$;");
-const quote=JSON.parse(sql("select public.commercial_quote_bundle("+q(shop)+","+q(actor)+",'sandbox',"+q(account)+",jsonb_build_array(jsonb_build_object('offerId',(select id from commercial_private.offers where service_code='plan.catalog.base'),'quantity',1)));"));
+const baseOffer=sql("select id from commercial_private.offers where service_code='plan.catalog.base';");
 const hook="fixture-webhook-token-00000000",jobKey="fixture-job-token-000000000000";
 delete process.env.ASAAS_PRODUCTION_KEY;
 Object.assign(process.env,{ASAAS_MODE:"sandbox",ASAAS_SANDBOX_KEY:"fixture-asaas-key",ASAAS_PLATFORM_ACCOUNT_ID:account,ASAAS_PLATFORM_WALLET_ID:wallet,
  SUPABASE_URL:"https://roberto-fixture.invalid",SUPABASE_SERVICE_ROLE_KEY:serviceKey,VITE_SUPABASE_URL:"https://roberto-fixture.invalid",VITE_SUPABASE_PUBLISHABLE_KEY:"fixture-public-key",
- ASAAS_WEBHOOK_TOKEN:hook,BILLING_JOB_TOKEN:jobKey,BILLING_DURABLE_DRAIN_ENABLED:"true",BILLING_RECONCILE_ENABLED:"false",BILLING_EXTERNAL_EFFECTS_ENABLED:"false",
- BILLING_MAINTENANCE_ENABLED:"false",BILLING_NEW_CONTRACTS_ENABLED:"true",BILLING_COMMERCIAL_GATEWAY_ENABLED:"true",BILLING_CANONICAL_BUNDLE_ENABLED:"false",
+ ASAAS_WEBHOOK_TOKEN:hook,BILLING_JOB_TOKEN:jobKey,BILLING_DURABLE_DRAIN_ENABLED:"true",BILLING_RECONCILE_ENABLED:"true",BILLING_EXTERNAL_EFFECTS_ENABLED:"false",
+ BILLING_MAINTENANCE_ENABLED:"false",BILLING_NEW_CONTRACTS_ENABLED:"true",BILLING_CANONICAL_BUNDLE_ENABLED:"true",
  PLATFORM_BOOTSTRAP_EMAIL:adminEmail,KATALU_CONTROL_REFUNDS_ENABLED:"true"});
 const merchant=tokenFor(actor,session,"aal1"),outsider=tokenFor(other,otherSession,"aal1"),adminToken=tokenFor(admin,adminSession,"aal2"),weakAdmin=tokenFor(admin,adminSession,"aal1");
 const transport=fixtureTransport(sql,{canonical:true}),nativeFetch=globalThis.fetch;globalThis.fetch=transport.fetchFixture;
@@ -29,7 +29,7 @@ let vite,server;
 try{
  vite=await viteServer({configFile:false,envFile:false,appType:"custom",server:{middlewareMode:true,hmr:false}});
  const routes={};
- for(const [path,file] of [["/api/billing/start","api.billing.start"],["/api/billing/account","api.billing.account"],["/api/billing/webhook","api.billing.webhook"],["/api/billing/reconcile","api.billing.reconcile"],["/api/control/accounts","api.control.accounts"]]){
+ for(const [path,file] of [["/api/commercial","api.commercial"],["/api/billing/start","api.billing.start"],["/api/billing/account","api.billing.account"],["/api/billing/webhook","api.billing.webhook"],["/api/billing/reconcile","api.billing.reconcile"],["/api/control/accounts","api.control.accounts"]]){
   const m=await vite.ssrLoadModule("/src/routes/"+file+".ts");routes[path]=m.Route.options.server.handlers;
  }
  server=httpServer(async(req,res)=>{try{
@@ -43,16 +43,29 @@ try{
   const out=await nativeFetch("http://127.0.0.1:"+server.address().port+path,{method:body===null?"GET":"POST",headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{}),...headers},...(body===null?{}:{body:JSON.stringify(body)})});
   const content=await out.text();assert.equal(out.status,expected,path+" "+content);return content?JSON.parse(content):null;
  };
- const checkout=(body,status=200,token=merchant)=>http("/api/billing/start",{slug,...body},token,status);
+ const checkout=(body,status=200,token=merchant)=>http("/api/commercial",body,token,status);
  const snapshot=()=>http("/api/billing/account?canonical=1",null,merchant,200);
  const event=(id,pay,status=200,eventType="PAYMENT_RECEIVED")=>http("/api/billing/webhook",{id,event:eventType,account:{id:account},payment:{id:pay,status:eventType==="PAYMENT_REFUNDED"?"REFUNDED":"RECEIVED",value:9999}},null,status,{"asaas-access-token":hook});
  const drain=(status=200)=>http("/api/billing/reconcile",{},null,status,{"x-billing-job-token":jobKey});
  const control=(body,status=200,token=adminToken)=>http("/api/control/accounts",body,token,status);
- assert.equal((await checkout({action:"quoteBundleFinance",quoteId:quote.quoteId})).terms.chargeCents,1490);
- sql("select public.commercial_accept_bundle("+q(shop)+","+q(actor)+",'sandbox',"+q(account)+","+q(quote.quoteId)+","+q(op)+","+q(quote.quoteHash)+");");
+ const choice={action:"quote",items:[{offerId:baseOffer,quantity:1}]};
+ delete process.env.ASAAS_PLATFORM_WALLET_ID;
+ await checkout(choice,503);
+ process.env.ASAAS_PLATFORM_WALLET_ID=wallet;
+ const quoted=await checkout(choice);
+ assert.equal(quoted.terms.chargeCents,1490);
+ const quote=quoted.quote;
+ await checkout({action:"accept",quoteId:quote.quoteId,operationId:op,expectedHash:"0".repeat(64),confirmed:true},409);
+ const acceptance={action:"accept",quoteId:quote.quoteId,operationId:op,expectedHash:quote.quoteHash,confirmed:true};
+ assert.equal((await checkout(acceptance,202)).accepted.operationId,op);
+ assert.equal((await checkout(acceptance,202)).accepted.reused,true);
+ await http("/api/billing/start",{action:"startContract",slug},merchant,410);
+
  assert.equal((await checkout({action:"payBundle",operationId:op,billingName:"Fixture Customer",cpfCnpj:"52998224725"})).state,"reconciling");
  assert.equal((await checkout({action:"recoverBundle",operationId:op})).pix.amountCents,1490);
  assert.equal(transport.posts.subscription,1);
+ // This test isolates the durable inbox from the independent reconciliation scanner.
+ process.env.BILLING_RECONCILE_ENABLED="false";
  assert.equal((await snapshot()).finance.rights.allowed,false);
  await drain();
  transport.payments.get("pay_http_plan").status="RECEIVED";
@@ -60,7 +73,22 @@ try{
  const paid=(await snapshot()).finance;assert.equal(paid.rights.allowed,true);assert.equal(paid.currentMonthlyCents,1490);assert.equal(paid.futureMonthlyCents,1490);
  assert.equal(paid.invoices.find(i=>i.payment_id==="pay_http_plan").lines[0].allocatedCents,1490);
  console.log("CANONICAL HTTP PASS quote, canonical payment recovery, verified coverage, duplicate and merchant invoice");
- await checkout({action:"cancelPlan",operationId:cancel,reason:"Fixture cancellation",confirmed:true},404,outsider);
+ // Unknown payment of identical amount must not be attributed by amount or arrival.
+ transport.payments.set("pay_http_unknown",{id:"pay_http_unknown",subscription:"sub_unknown",customer:"cus_unknown",billingType:"PIX",currency:"BRL",value:14.9,dueDate:transport.payments.get("pay_http_plan").dueDate,status:"RECEIVED"});
+ await event("evt_unknown_same_amount","pay_http_unknown");await drain(503);
+ assert.equal(sql("select count(*) from commercial_private.operation_payment_bindings where provider_payment_id='pay_http_unknown';"),"0");
+ assert.equal((await snapshot()).finance.rights.allowed,true);
+ assert.equal(sql("select state from billing_private.jobs where job_key='evt_unknown_same_amount';"),"quarantined");
+ // Two new verified reads are necessary to restore rights after a dispute.
+ const original=transport.payments.get("pay_http_plan");
+ original.status="CHARGEBACK_DISPUTE";await event("evt_disputed","pay_http_plan",200,"PAYMENT_CHARGEBACK_DISPUTE");await drain();
+ assert.equal((await snapshot()).finance.rights.allowed,false);
+ original.status="RECEIVED";await event("evt_recovery_one","pay_http_plan");await drain();
+ assert.equal((await snapshot()).finance.rights.allowed,false);
+ await event("evt_recovery_two","pay_http_plan");await drain();
+ assert.equal((await snapshot()).finance.rights.allowed,true);
+ console.log("CANONICAL HTTP PASS unknown identical amount isolated, dispute two-read recovery, no legacy fallback");
+ await checkout({action:"cancelPlan",operationId:cancel,reason:"Fixture cancellation",confirmed:true},409,outsider);
  await checkout({action:"cancelPlan",operationId:cancel,reason:"Fixture cancellation",confirmed:false},400);
  const requested=await checkout({action:"cancelPlan",operationId:cancel,reason:"Fixture cancellation",confirmed:true},202);
  assert.equal(requested.request.effectiveOn,paid.nextDueOn);

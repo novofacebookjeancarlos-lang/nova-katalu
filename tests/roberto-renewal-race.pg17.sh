@@ -2,7 +2,7 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" = true && -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}" ]] || exit 2
 name="${1:?}"; work="${2:?}"
-[[ "$name" =~ ^roberto-canonical-[0-9]+-[0-9]+$ ]] || exit 2
+[[ "$name" =~ ^(roberto-canonical|eva-reconstruction-pg)-[0-9]+-[0-9]+$ ]] || exit 2
 [[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none ]] || exit 2
 db(){ docker exec -i "$name" psql -XqAt -v ON_ERROR_STOP=1 -U postgres -d eva_fixture "$@"; }
 [[ "$(db -c 'select id from eva_isolated.marker')" = synthetic-only ]] || exit 2
