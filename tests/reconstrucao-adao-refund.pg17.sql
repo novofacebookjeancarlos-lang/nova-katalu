@@ -8,6 +8,28 @@ BEGIN
  SELECT environment INTO env FROM public.platform_billing_environment WHERE singleton;
  SELECT id INTO shop FROM public.stores WHERE slug='nova-rebuild';
  SELECT id INTO sub_id FROM public.subscriptions WHERE store_id=shop AND kind='plan';
+ -- A second fenced provider read for the original charge advances the
+ -- financial revision but must preserve rights from its first source job.
+ IF NOT public.billing_enqueue_asaas(env,account,'synthetic-rebuild-confirmed-replay',
+   'PAYMENT_CONFIRMED','pay_rebuild_first')
+ THEN RAISE EXCEPTION 'PAID_REPLAY_ENQUEUE_DENIED';END IF;
+ lease:=public.billing_claim_job(env,account,'payment');
+ IF lease->>'paymentId'<>'pay_rebuild_first'
+ THEN RAISE EXCEPTION 'PAID_REPLAY_LEASE_DENIED: %',lease;END IF;
+ snapshot:=jsonb_build_object(
+  'paymentId','pay_rebuild_first','customer','cus_rebuild_test',
+  'subscription','sub_rebuild_test','currency','BRL','method','PIX',
+  'amountCents',1988,'originalAmountCents',1988,'refundDoneCents',0,
+  'refundItems','[]'::jsonb,'observedAt',clock_timestamp(),
+  'status','RECEIVED','dueDate',due);
+ result:=public.billing_apply_fenced_payment(env,account,
+  (lease->>'id')::bigint,(lease->>'leaseId')::uuid,snapshot);
+ IF result<>'applied' THEN RAISE EXCEPTION 'PAID_REPLAY_NOT_FENCED: %',result;END IF;
+ IF (SELECT count(*) FROM commercial_private.financial_observations f
+     JOIN commercial_private.coverage c ON c.id=f.coverage_id
+     WHERE c.charge_id='pay_rebuild_first' AND f.disposition='retain')<2
+  OR (commercial_private.rights(shop)->>'allowed')::boolean IS DISTINCT FROM true
+ THEN RAISE EXCEPTION 'PAID_REPLAY_REVOKED_OR_FAILED_TO_ADVANCE';END IF;
  IF NOT public.billing_enqueue_asaas(env,account,'synthetic-rebuild-refund',
    'PAYMENT_REFUNDED','pay_rebuild_first')
  THEN RAISE EXCEPTION 'REFUND_ENQUEUE_DENIED';END IF;

@@ -11,6 +11,7 @@ DECLARE shop uuid; sub_id uuid; admin uuid:='10000000-0000-4000-8000-00000000000
  first_op uuid:='b0000000-0000-4000-8000-000000000071';
  second_op uuid:='b0000000-0000-4000-8000-000000000072';
  third_op uuid:='b0000000-0000-4000-8000-000000000073';
+ fourth_op uuid:='b0000000-0000-4000-8000-000000000074';
  today date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
  renewal date:=(today+interval '1 month')::date;
 BEGIN
@@ -132,6 +133,32 @@ BEGIN
  IF (SELECT count(*) FROM commercial_private.operations
      WHERE contract_id=sub_id AND operation_kind='initial')<>1
  THEN RAISE EXCEPTION 'COMMERCIAL_INITIAL_OPERATION_NOT_UNIQUE';END IF;
+ -- Fourth independent, small increase scheduled at renewal; no rights now.
+ q:=public.commercial_quote_bundle(shop,actor,env,account,jsonb_build_array(
+  jsonb_build_object('offerId',base,'quantity',1),
+  jsonb_build_object('offerId',photos,'quantity',2),
+  jsonb_build_object('offerId',domain_offer,'quantity',1),
+  jsonb_build_object('offerId',bling_offer,'quantity',1)),'next_renewal');
+ IF q->>'changeKind'<>'increase' OR (q->>'previousMonthlyCents')::integer<>2889
+  OR (q->>'monthlyDeltaCents')::integer<>199
+ THEN RAISE EXCEPTION 'SCHEDULED_ADDITION_QUOTE_WRONG %',q;END IF;
+ q_id:=(q->>'quoteId')::uuid;
+ INSERT INTO commercial_private.financial_quotes(
+  quote_id,subscription_id,store_id,environment,account_id,contract_revision,
+  previous_cents,next_cents,proportional_cents,charge_cents,mode,
+  cycle_start,cycle_end_exclusive,activation_on,renewal_on,
+  valid_until,minimum_cents,terms_hash)
+ VALUES(q_id,sub_id,shop,env,account,(q->>'contractRevision')::bigint,
+  (q->>'previousMonthlyCents')::integer,(q->>'monthlyTotalCents')::integer,
+  0,0,'next_renewal',today,renewal,renewal,renewal,
+  clock_timestamp()+interval '1 hour',500,repeat('d',64));
+ hash:=commercial_private.accepted_quote_hash(q_id);
+ accepted:=public.commercial_accept_bundle(shop,actor,env,account,q_id,fourth_op,hash);
+ IF (accepted->>'scheduledFor')::date<>renewal
+  OR (SELECT o.valid_until IS NOT NULL FROM commercial_private.operations o WHERE o.id=fourth_op)
+  OR (SELECT count(*) FROM commercial_private.operations o
+      WHERE o.contract_id=sub_id AND o.state='reserved')<>4
+ THEN RAISE EXCEPTION 'SCHEDULED_ADDITION_EXPIRED_OR_DROPPED';END IF;
  state:=commercial_private.rights(shop);
  IF (state->>'allowed')::boolean IS DISTINCT FROM true
   OR jsonb_array_length(state->'services')<>0

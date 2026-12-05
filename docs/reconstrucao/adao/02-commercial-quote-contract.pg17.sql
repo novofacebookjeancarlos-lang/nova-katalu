@@ -469,7 +469,10 @@ BEGIN
  VALUES(p_operation,q.id,p_store,p_actor,p_environment,p_account,p_operation,
   q.service_code,'MONTHLY',effective_hash,'katalu-commercial-'||p_operation::text,
   'reserved',sub.id,due,q.quoted_revision,
-  CASE WHEN fq.id IS NULL THEN (q.expires_on+1)::timestamptz ELSE fq.valid_until END,
+  CASE WHEN fq.id IS NULL THEN (q.expires_on+1)::timestamptz
+   -- A reviewed quote expires at acceptance, not on payment at NEXT renewal.
+   -- Verified provider binding and the future coverage gate activation then.
+   WHEN fq.mode='next_renewal' THEN NULL ELSE fq.valid_until END,
   q.change_kind) RETURNING * INTO op;
  FOR code_value IN
   SELECT code FROM (

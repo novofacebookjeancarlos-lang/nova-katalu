@@ -23,7 +23,9 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
    AND sub.provider_environment=c.environment AND sub.provider_id IS NOT NULL
   JOIN public.platform_billing_environment cfg ON cfg.singleton AND cfg.environment=c.environment
   JOIN commercial_private.financial_observations fo
-   ON fo.coverage_id=c.id AND fo.source_job_id=o.job_id
+   ON fo.coverage_id=c.id
+   -- Immutable acquisition source stays in item_coverage; the latest verified
+   -- financial disposition may come from a subsequent replay/refund job.
   WHERE i.id=p_item AND i.starts_on<=p_at
    AND (i.ends_on IS NULL OR p_at<i.ends_on)
    AND c.start_on<=p_at AND p_at<c.end_exclusive
@@ -527,7 +529,7 @@ BEGIN
   ELSE
    -- At the end of the paid period, apply a scheduled reduction/cancellation
    -- only after Roberto confirms the NEW consolidated invoice exact amount.
-   IF op.operation_kind NOT IN ('reduction','cancel_addon','upgrade')
+   IF op.operation_kind NOT IN ('reduction','cancel_addon','upgrade','additional','increase')
       OR op.scheduled_for<>b.coverage_from
       OR q.bundle_monthly_cents<>b.charge_cents
    THEN RAISE EXCEPTION 'COMMERCIAL_SCHEDULED_RENEWAL_INVALID';END IF;
