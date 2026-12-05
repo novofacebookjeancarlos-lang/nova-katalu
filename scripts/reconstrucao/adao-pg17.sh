@@ -61,3 +61,5 @@ db < "$root/tests/reconstrucao-adao-changes.pg17.sql"
 echo 'PG17 scheduled reduction, independent prorata quotes, two equal charges and denied unpaid rights: PASS'
 db < "$root/tests/reconstrucao-adao-refund.pg17.sql"
 echo 'PG17 exact base payment reversal with retained audited items: PASS'
+db < "$root/tests/reconstrucao-adao-trial.pg17.sql"
+echo 'PG17 single 30-day consented trial, duplicate prevention and revocation: PASS'
