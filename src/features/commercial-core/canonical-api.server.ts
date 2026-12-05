@@ -176,6 +176,7 @@ export async function commercialControl(request:Request):Promise<Response>{
  const check=await verifyControlSession(scoped,token);
  if(!check.ok)return reply(check.status,{message:"Control não autorizado."});
  const actor=check.session.user.id, db=adminDb();
+ const proof={p_session:check.session.sessionId,p_exp:check.session.expiresAt};
  if(request.method==="GET"){
   try{
    const store=new URL(request.url).searchParams.get("store");
@@ -186,9 +187,9 @@ export async function commercialControl(request:Request):Promise<Response>{
     return reply(200,{invoices});
    }
    const [offers,state]=await Promise.all([
-    rpc<unknown>(db,"commercial_control_catalog",{actor}),
-    store?rpc<unknown>(db,"commercial_control_store_snapshot",
-     {p_actor:actor,p_store:store}):Promise.resolve(null),
+    rpc<unknown>(db,"commercial_control_catalog_verified",{actor,...proof}),
+    store?rpc<unknown>(db,"commercial_control_store_snapshot_verified",
+     {p_actor:actor,p_store:store,...proof}):Promise.resolve(null),
    ]);
    return reply(200,{offers,state});
   }catch{return reply(503,{message:"Catálogo do Control indisponível."});}
@@ -204,8 +205,8 @@ export async function commercialControl(request:Request):Promise<Response>{
     !["draft","available","paused","archived"].includes(String(body.status))||
     (body.privateStoreId!==null&&body.privateStoreId!==undefined&&!isUuid(body.privateStoreId)))
     return reply(400,{message:"Definição inválida."});
-   return reply(200,{code:await rpc<string>(db,"commercial_control_define_offer",{
-    p_actor:actor,p_code:body.code,p_name:body.name,p_kind:body.kind,p_mode:body.mode,
+   return reply(200,{code:await rpc<string>(db,"commercial_control_define_offer_verified",{
+    ...proof,p_actor:actor,p_code:body.code,p_name:body.name,p_kind:body.kind,p_mode:body.mode,
     p_products:body.products,p_photos:body.photos,p_service:body.service??null,
     p_dependencies:body.dependencies,p_max_quantity:body.maxQuantity,
     p_private_store:body.privateStoreId??null,p_status:body.status})});
@@ -214,31 +215,31 @@ export async function commercialControl(request:Request):Promise<Response>{
    if(!code(body.code)||!text(body.version,1,80)||!Number.isSafeInteger(body.monthlyCents)||
     Number(body.monthlyCents)<1||typeof body.salesEnabled!=="boolean"||typeof body.featureEnabled!=="boolean")
     return reply(400,{message:"Preço ou revisão inválido."});
-   return reply(200,{offerId:await rpc<string>(db,"commercial_control_publish_price",{
-    p_actor:actor,p_code:body.code,p_version:body.version,p_monthly_cents:body.monthlyCents,
+   return reply(200,{offerId:await rpc<string>(db,"commercial_control_publish_price_verified",{
+    ...proof,p_actor:actor,p_code:body.code,p_version:body.version,p_monthly_cents:body.monthlyCents,
     p_enable_sales:body.salesEnabled,p_enable_feature:body.featureEnabled})});
   }
   if(body.action==="availability"){
    if(!code(body.code)||typeof body.salesEnabled!=="boolean"||typeof body.featureEnabled!=="boolean")
     return reply(400,{message:"Disponibilidade inválida."});
-   return reply(200,{ok:await rpc<boolean>(db,"commercial_control_availability",{
-    p_actor:actor,p_code:body.code,p_sales:body.salesEnabled,p_feature:body.featureEnabled})});
+   return reply(200,{ok:await rpc<boolean>(db,"commercial_control_availability_verified",{
+    ...proof,p_actor:actor,p_code:body.code,p_sales:body.salesEnabled,p_feature:body.featureEnabled})});
   }
   if(body.action==="grant"){
    if(!isUuid(body.storeId)||!isUuid(body.quoteId)||!["trial","courtesy","lifetime"].includes(String(body.kind))||
     !dateOnly(body.startsOn)||!text(body.reason,8,240)||
     (body.endsExclusive!==null&&body.endsExclusive!==undefined&&!dateOnly(body.endsExclusive)))
     return reply(400,{message:"Concessão inválida."});
-   return reply(200,{grantId:await rpc<string>(db,"commercial_control_grant",{
-    p_actor:actor,p_store:body.storeId,p_quote:body.quoteId,p_kind:body.kind,
+   return reply(200,{grantId:await rpc<string>(db,"commercial_control_grant_verified",{
+    ...proof,p_actor:actor,p_store:body.storeId,p_quote:body.quoteId,p_kind:body.kind,
     p_starts_on:body.startsOn,p_ends_exclusive:body.endsExclusive??null,
     p_reason:body.reason})});
   }
   if(body.action==="revoke"){
    if(!isUuid(body.storeId)||!isUuid(body.grantId)||!text(body.reason,8,240))
     return reply(400,{message:"Revogação inválida."});
-   return reply(200,{revoked:await rpc<boolean>(db,"commercial_control_revoke_grant",{
-    p_actor:actor,p_store:body.storeId,p_grant:body.grantId,p_reason:body.reason})});
+   return reply(200,{revoked:await rpc<boolean>(db,"commercial_control_revoke_grant_verified",{
+    ...proof,p_actor:actor,p_store:body.storeId,p_grant:body.grantId,p_reason:body.reason})});
   }
   return reply(410,{message:"Operação Control antiga descontinuada."});
  }catch{return reply(409,{message:"Alteração comercial indisponível; recarregue o estado antes de tentar novamente."});}

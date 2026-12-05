@@ -81,6 +81,7 @@ sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
 if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" != 0 ) ]]; then
  db < scripts/reconstrucao/schema-invariants.sql
+ db --file=- < tests/reconstrucao-control-live-mfa.pg17.sql
  bash scripts/reconstrucao/run-canonical-domain-tests.sh "$name" "$proof"
 elif [[ "${1:-}" != --final ]]; then
  node scripts/reconstrucao/verify.mjs --preview-tests > "$proof/preview-tests.txt"

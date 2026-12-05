@@ -325,6 +325,15 @@
         "20261205130021_reconstruction_felipe_operational_product_authority.sql"
       ],
       "sourcePath": "docs/reconstrucao/eva/ai-consumption-authority.pg17.sql"
+    },
+    {
+      "file": "20261205130023_reconstruction_eva_control_live_mfa.sql",
+      "owner": "eva",
+      "blob": "92a0462c7b2c3220a110142b435829553c4dc711",
+      "requires": [
+        "20261205130022_reconstruction_eva_ai_consumption_authority.sql"
+      ],
+      "sourcePath": "docs/reconstrucao/eva/control-live-mfa.pg17.sql"
     }
   ],
   "requiredScenarios": [
@@ -516,6 +525,10 @@
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-control-live-mfa.pg17.sql"
       }
     ],
     "cancel_at_period_end": [
@@ -541,6 +554,88 @@
       }
     ],
     "concurrent_product_writes": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "signup_email_confirmation": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-protected-signup.pg17.sql"
+      }
+    ],
+    "quote_accept_pix": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/canonical-bundle-provider.test.mjs"
+      },
+      {
+        "runner": "visual",
+        "path": "tests/ui-trial-lifecycle.cjs"
+      }
+    ],
+    "webhook_queue_activation": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "zip_csv_import": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/operations-csv-import.test.mjs"
+      }
+    ],
+    "whatsapp_order": [
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "missing_configuration": [
+      {
+        "runner": "unit",
+        "path": "tests/roberto-billing-durable.test.mjs"
+      }
+    ],
+    "timeout_retry": [
+      {
+        "runner": "unit",
+        "path": "tests/canonical-bundle-provider.test.mjs"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/roberto-billing-durable.test.mjs"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "integration_failure_isolation": [
+      {
+        "runner": "unit",
+        "path": "tests/roberto-billing-durable.test.mjs"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
+      }
+    ],
+    "no_legacy_fallback": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-control-live-mfa.pg17.sql"
+      },
       {
         "runner": "pg-shell",
         "path": "scripts/reconstrucao/run-canonical-domain-tests.sh"
@@ -1170,13 +1265,17 @@
     }
   },
   "scenarioTestReview": {
-    "status": "partial_registered_not_passed",
-    "note": "Registered paths execute real PG17 synthetic scenarios. Final evidence of updated combined schedule and cancellation pending; MP checkout full HTTP, identical-value/dispute/retry and other missing scenarios remain open."
+    "status": "registered_not_final_approval",
+    "note": "PG17 and unit/visual references are scenario inputs. HTTP provider replay, complete ZIP journey, timeout and failure isolation still require integrated proof; no unit-only case is declared transacted."
   },
   "evaIntegrationMigrations": [
     {
       "path": "docs/reconstrucao/eva/ai-consumption-authority.pg17.sql",
       "blob": "482c922a396a6c0b91963a15c416e594d0e82a84"
+    },
+    {
+      "path": "docs/reconstrucao/eva/control-live-mfa.pg17.sql",
+      "blob": "92a0462c7b2c3220a110142b435829553c4dc711"
     }
   ],
   "evaSqlTests": [

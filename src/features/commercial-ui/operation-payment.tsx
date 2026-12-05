@@ -11,7 +11,7 @@ export function OperationPayment({db,operationId,initial,onRefresh}:{db:Supabase
   if(busy)return;setBusy(true);setNotice("");
   try{const result=await payment(db,operationId,create,create&&initial?{billingName:name,cpfCnpj:doc}:undefined);setPix(result.pix);
    setNotice(result.state==="scheduled"?"Alteração registrada para a renovação.":result.state==="confirmed"?"Cobrança verificada. Consulte os direitos vigentes.":result.pix?"Aguardando confirmação financeira.":"Operação em conciliação. Consulte novamente sem criar outro contrato.");
-   onRefresh();
+   if(result.state==="confirmed")onRefresh();
   }catch(e){setNotice(commercialError(e));}finally{setBusy(false);}
  }
  return <Panel title="Pagamento da operação" description="O financeiro confirma o valor e o vínculo; o Pix não concede acesso por si só.">

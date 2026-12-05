@@ -43,16 +43,20 @@ jobs:
           [[ "$stage" = assembling || "$stage" = integrated ]]
           echo "stage=$stage" >> "$GITHUB_OUTPUT"
       - name: PostgreSQL 17 canonical replay and registered scenarios
+        env:
+          EVA_STAGE: ${{ steps.state.outputs.stage }}
         run: |
-          if [[ "${{ steps.state.outputs.stage }}" = integrated ]]; then
+          if [[ "$EVA_STAGE" = integrated ]]; then
             node scripts/reconstrucao/verify.mjs --final
             bash scripts/reconstrucao/pg-replay.sh --final
           else
             bash scripts/reconstrucao/pg-replay.sh
           fi
       - name: Runtime import, RPC and config inventory
+        env:
+          EVA_STAGE: ${{ steps.state.outputs.stage }}
         run: |
-          if [[ "${{ steps.state.outputs.stage }}" = integrated ]]; then
+          if [[ "$EVA_STAGE" = integrated ]]; then
             node scripts/reconstrucao/runtime-inventory.mjs "$RUNNER_TEMP/reconstruction-proof/rpc.tsv" > "$RUNNER_TEMP/reconstruction-proof/runtime.json"
           else
             node scripts/reconstrucao/runtime-inventory.mjs > "$RUNNER_TEMP/reconstruction-proof/runtime.json"
