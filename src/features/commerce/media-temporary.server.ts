@@ -21,8 +21,8 @@ async function owner(request:Request,shop:string):Promise<Scoped|null>{
  if(!identity||!await verifyMerchantOwner(admin,merchant,shop,identity))return null;
  return {shop,db:merchant};
 }
-async function bodyBytes(request:Request){
- const raw=request.body;if(!raw)return null;
+async function bodyBytes(input:{body:ReadableStream<Uint8Array>|null}){
+ const raw=input.body;if(!raw)return null;
  const chunks:Uint8Array[]=[];let used=0;const reader=raw.getReader();
  for(;;){
   const part=await reader.read();if(part.done)break;
@@ -87,8 +87,8 @@ export async function promoteImportImage(request:Request){
  try{
   const source=await tmp(key);
   if(!source.ok||source.headers.get("content-type")!==claim.contentType)return off();
-  const bytes=new Uint8Array(await source.arrayBuffer());
-  if(bytes.length!==claim.bytes||bytes.length>maxImageBytes||
+  const bytes=await bodyBytes(source);
+  if(!bytes||bytes.length!==claim.bytes||bytes.length>maxImageBytes||
      !matchesImageSignature(String(claim.contentType),bytes)||await digest(bytes)!==claim.sha256)return off();
   const saved=await definitive(decoded.finalKey,{method:"PUT",headers:{
    "Content-Type":String(claim.contentType),"If-None-Match":"*",
@@ -98,7 +98,8 @@ export async function promoteImportImage(request:Request){
    // On an ambiguous retry, an existing object must match byte-for-byte.
    if(saved.status!==412)return off();
    const current=await definitive(decoded.finalKey);
-   if(!current.ok||await digest(new Uint8Array(await current.arrayBuffer()))!==claim.sha256)return off();
+   const currentBytes=current.ok?await bodyBytes(current):null;
+   if(!currentBytes||currentBytes.length!==claim.bytes||await digest(currentBytes)!==claim.sha256)return off();
   }
   const committed=await scoped.db.rpc("media_temp_finish_promotion",{
    shop,object_key:key,lease:claim.lease,final_key:decoded.finalKey,
