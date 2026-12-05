@@ -1,5 +1,5 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {parseCommercialDecision,type CommercialDecision,type CommercialOperation} from "./operation-contract";
+import {parseCommercialDecision,type CommercialDecision,type CommercialOperation} from "./operation-contract.ts";
 
 const unavailable:CommercialDecision={allowed:false,code:"COMMERCIAL_NOT_READY",revision:null,limits:null};
 
