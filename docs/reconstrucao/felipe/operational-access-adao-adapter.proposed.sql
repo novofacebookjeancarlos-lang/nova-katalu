@@ -44,6 +44,11 @@ BEGIN
  IF operation IN ('storefront.checkout','integration.mercadopago','integration.melhorenvio')
   AND mode_value IS DISTINCT FROM 'storefront'
  THEN allowed_value:=false; END IF;
+ -- Publication follows Adão's publicAllowed policy, including any
+ -- effective downgrade or suspension; never invent one in Felipe.
+ IF operation IN ('catalog.publish','catalog.order','storefront.checkout')
+  AND coalesce((state->>'publicAllowed')::boolean,false) IS DISTINCT FROM true
+ THEN allowed_value:=false; END IF;
  IF required_service IS NOT NULL AND NOT (required_service=ANY(used_services))
  THEN allowed_value:=false; END IF;
 
