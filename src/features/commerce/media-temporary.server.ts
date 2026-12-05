@@ -36,7 +36,7 @@ async function bodyBytes(input:{body:ReadableStream<Uint8Array>|null}){
  return out;
 }
 const digest=async(data:Uint8Array)=>Array.from(new Uint8Array(
- await crypto.subtle.digest("SHA-256",data))).map(x=>x.toString(16).padStart(2,"0")).join("");
+ await crypto.subtle.digest("SHA-256",Uint8Array.from(data).buffer))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const publicMediaUrl=(request:Request,key:string)=>{
  const url=new URL("/api/media",request.url);url.searchParams.set("key",key);return url.href;
 };
