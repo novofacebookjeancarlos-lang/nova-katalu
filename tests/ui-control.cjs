@@ -130,9 +130,9 @@ async function ready() {
       await page.getByRole("navigation",{name:"Seções da loja"}).getByRole("button",{name:"Mensalidades"}).click();
       await page.getByRole("heading",{name:"Mensalidades recentes"}).waitFor();
       await page.getByRole("navigation",{name:"Seções da loja"}).getByRole("button",{name:"Plano e cortesia"}).click();
-      await page.getByRole("heading",{name:"Plano, limites e acesso de cortesia"}).waitFor();
-      await page.getByRole("heading",{name:"Agendar upgrade do plano"}).waitFor();
-      assert.equal(await page.getByRole("button",{name:"Agendar upgrade"}).isDisabled(),true);
+      await page.getByRole("heading",{name:"Contrato e direitos oficiais"}).waitFor();
+      assert.equal(await page.getByRole("heading",{name:"Agendar upgrade do plano"}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"Agendar upgrade"}).count(),0);
       await navigate("Uso da plataforma");
       await page.getByRole("button",{name:"Quantidade de imagens"}).click();
       assert.equal(await page.getByRole("button",{name:"Quantidade de imagens"}).getAttribute("aria-pressed"),"true");
