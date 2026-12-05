@@ -21,20 +21,21 @@ export const sections=[
  {id:"loja-frete",label:"Frete e retirada",icon:Truck},
  {id:"loja-config",label:"Meios de pagamento",icon:SlidersHorizontal},
  {id:"configuracao",label:"Aparência e dados",icon:Settings},
- {id:"upgrades",label:"Upgrades",icon:Puzzle},
+ {id:"upgrades",label:"Planos e upgrades",icon:Puzzle},
 ] as const;
 export type Section=(typeof sections)[number]["id"];
 // Keep historical deep links in sections, but expose each operation at one primary menu address.
 export const groups=[
- {id:"produtos",label:"Produtos",icon:Package,items:["produtos","categorias","estoque","importar"]},
- {id:"pedidos",label:"Pedidos e clientes",icon:ShoppingBag,items:["pedidos","clientes"]},
- {id:"compras",label:"Compras e fornecedores",icon:Warehouse,items:["compras"]},
- {id:"financeiro",label:"Financeiro",icon:ChartNoAxesColumn,items:["faturamento","contas-pagar"]},
+ {id:"produtos",label:"Produtos",icon:Package,items:["produtos","importar","ia"]},
+ {id:"categorias",label:"Categorias",icon:Tags,items:["categorias"]},
+ {id:"estoque",label:"Estoque",icon:Warehouse,items:["estoque","compras"]},
+ {id:"pedidos",label:"Pedidos",icon:ShoppingBag,items:["pedidos"]},
  {id:"catalogo",label:"Catálogo",icon:BookOpen,mode:"catalog",items:["catalogo-config"]},
  {id:"loja",label:"Loja virtual",icon:Store,mode:"storefront",items:["loja-config","loja-frete"]},
+ {id:"clientes",label:"Clientes",icon:UsersRound,items:["clientes"]},
  {id:"marketing",label:"Marketing",icon:Ticket,mode:"storefront",items:["marketing"]},
+ {id:"financeiro",label:"Financeiro",icon:ChartNoAxesColumn,items:["faturamento","contas-pagar"]},
  {id:"integracoes",label:"Integrações",icon:PlugZap,mode:"storefront",items:["loja-integracoes"]},
- {id:"ia",label:"Inteligência artificial",icon:Sparkles,items:["ia"]},
  {id:"geral",label:"Configurações gerais",icon:Settings,items:["configuracao","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:"catalog"|"storefront";items:readonly Section[]}[];
 

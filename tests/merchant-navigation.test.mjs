@@ -31,6 +31,7 @@ test("cada destino tem uma única entrada e os grupos são únicos", () => {
   assert.ok(!items.includes("catalogo-pedidos")&&!items.includes("loja-pedidos"));
  }
  assert.ok(groups.some(group=>group.id==="financeiro"));
+ for(const id of ["categorias","estoque","clientes"])assert.ok(groups.some(group=>group.id===id));
 });
 test("links históricos apontam para o grupo canônico de navegação", () => {
  for(const mode of ["catalog","storefront"]){

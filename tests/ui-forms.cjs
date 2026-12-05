@@ -402,7 +402,7 @@ async function ready() {
       assert.equal(await active.count(),1);
       assert.equal((await active.innerText()).trim(),"Produtos");
       const navigationForOrders=page.getByRole("navigation",{name:"Operação da loja"});
-      await navigationForOrders.getByRole("button",{name:"Pedidos e clientes",exact:true}).click();
+      await navigationForOrders.getByRole("button",{name:"Pedidos",exact:true}).click();
       await navigationForOrders.getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.getByText("Nenhum pedido recebido.").waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/pedidos-${width}.png`, fullPage: true});
