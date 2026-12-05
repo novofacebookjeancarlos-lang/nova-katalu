@@ -1,4 +1,5 @@
 import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
+import { UserError, userErrorMessage } from "../../lib/user-errors";
 import { Package, Search, Truck, MapPin, Ruler, ArrowUpRight } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
@@ -77,7 +78,7 @@ export function MerchantShipping({db,catalog,update}:{
       };
       if(!response.ok||typeof payload.enabled!=="boolean"||
           !Array.isArray(payload.blockers)||!Array.isArray(payload.notices))
-        throw new Error(payload.message??"Não foi possível verificar sua loja.");
+        throw new UserError("Não foi possível confirmar a disponibilidade do checkout. Confira as integrações e tente novamente.");
       setReadiness({
         enabled:payload.enabled,deliveryReady:payload.deliveryReady===true,
         readyToSell:payload.readyToSell===true,
@@ -85,7 +86,7 @@ export function MerchantShipping({db,catalog,update}:{
         blockers:payload.blockers,notices:payload.notices,
       });
     }catch(error){
-      setReadinessError(error instanceof Error?error.message:"Não foi possível conferir o checkout.");
+      setReadinessError(userErrorMessage(error,"Não foi possível conferir o checkout. Verifique sua conexão e tente novamente."));
     }finally{setChecking(false);}
   }
 

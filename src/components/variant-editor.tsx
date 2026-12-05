@@ -1,6 +1,6 @@
 import { countDistinctPhotos } from "../features/platform-subscription/merchant-limits";
 import { ProductThumbnail } from "../ui/vitrina/product-thumbnail";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { motion,useReducedMotion } from "motion/react";
 import { Search,Check,Plus,Palette,Ruler,SlidersHorizontal } from "lucide-react";
 import { WorkspaceDrawer } from "../ui/vitrina/workspace-drawer";
@@ -50,6 +50,16 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
   const [attributeValues, setAttributeValues] = useState("");
   const [message, setMessage] = useState("");
   const [batchStock, setBatchStock] = useState("");
+  const zeroKey="katalu:variant-explicit-zeros:"+shop;
+  const [explicitZeros,setExplicitZeros]=useState<Set<string>>(()=>{
+    try{
+      const value:unknown=JSON.parse(sessionStorage.getItem(zeroKey)??"null");
+      return new Set(Array.isArray(value)?value.filter((id):id is string=>typeof id==="string").slice(-200):[]);
+    }catch{return new Set<string>();}
+  });
+  useEffect(()=>{
+    try{sessionStorage.setItem(zeroKey,JSON.stringify([...explicitZeros].slice(-200)));}catch{/* Draft storage is optional. */}
+  },[zeroKey,explicitZeros]);
   const batchQuantity = Number(batchStock);
   const canApplyStock = batchStock !== "" && Number.isInteger(batchQuantity) && batchQuantity >= 0 && batchQuantity <= 2147483647;
 
@@ -109,6 +119,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
   function applyStockToAll() {
     if (!stockEditable || !canApplyStock) return;
     onChange(current => current.map(option => ({ ...option, stock: batchQuantity })));
+    if(batchQuantity===0)setExplicitZeros(current=>new Set([...current,...options.map(option=>option.id)]));
     setMessage(`Estoque aplicado a ${options.length} variações.`);
   }
 
@@ -172,8 +183,12 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
             {!option.photo && <ProductThumbnail src={cover} size={36} />}
             {countDistinctPhotos(basePhotos,options.filter(v=>v.id!==option.id))<photoLimit?<MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo]) => update(option.id, { photo })} />:<small>Limite de fotos atingido</small>}
           </td>
-          <td><input aria-label={`Estoque de ${option.label}`} type="number" min="0" max="2147483647" step="1" value={option.stock}
-            disabled={!stockEditable} onChange={event => update(option.id, { stock: event.target.valueAsNumber || 0 })} /></td>
+          <td><input aria-label={`Estoque de ${option.label}`} type="number" min="0" max="2147483647" step="1" value={option.stock===0 && stockEditable && !explicitZeros.has(option.id)?"":option.stock}
+            disabled={!stockEditable} onChange={event => {
+              if(event.target.value==="0")setExplicitZeros(current=>new Set(current).add(option.id));
+              else if(event.target.value==="")setExplicitZeros(current=>{const next=new Set(current);next.delete(option.id);return next;});
+              update(option.id, { stock: event.target.valueAsNumber || 0 });
+            }} /></td>
           <td><input aria-label={`Preço de ${option.label}`} type="number" min="0" max="21474836.47" step="0.01"
             value={option.price_cents == null ? "" : option.price_cents / 100}
             onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : Math.round(event.target.valueAsNumber * 100) })} /></td>
