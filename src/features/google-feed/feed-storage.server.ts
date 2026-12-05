@@ -2,6 +2,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {mediaStore} from "../../lib/r2.server.ts";
 import {feedImageKey,googleFeed,type FeedSource} from "./feed-format.ts";
 import {imageDimensions} from "./image-dimensions.ts";
+import {operationalDecision} from "../commerce/operational-authority.server";
 
 export const feedEnabled=()=>process.env.KATALU_GOOGLE_FEED_ENABLED==="true";
 type Access={allowed:boolean;host:string;revision:number;token:string;verifiedHost:string|null;validUntil:string};
@@ -39,6 +40,13 @@ export async function revokeFeedToken(token:string,revision:number){
 export async function syncGoogleFeed(db:SupabaseClient,shop:string,force=false){
  if(!feedEnabled())return;
  const initial=await access(db,shop);if(!initial)return;
+ const contract=await operationalDecision(db,shop,"integration.google_shopping");
+ if(!contract.allowed){
+   await revokeFeedToken(initial.token,initial.revision);
+   const {error}=await db.from("google_feed_settings").update({status:"blocked",last_synced_at:new Date().toISOString()}).eq("store_id",shop).eq("revision",initial.revision);
+   if(error)throw error;
+   return;
+ }
  const storage=mediaStore();if(!storage)throw Error("FEED_STORAGE");
  const observedAt=new Date().toISOString();
  const save=async(status:string,diagnostics?:object,published?:number)=>{
