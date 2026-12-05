@@ -3,6 +3,7 @@ import { billingControls } from "../platform-subscription/billing-durable-policy
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {asaas,asaasEnvironment,type Charge} from "../../lib/asaas.server.ts";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server.ts";
+import {accountContext} from "../platform-subscription/billing-durable-queue.server.ts";
 import {saoPauloDate} from "../platform-subscription/access-status.ts";
 import {validPixQr,type PixPayment} from "../platform-subscription/pix-payment.ts";
 import {centsFromAsaas} from "../platform-subscription/asaas-snapshot.ts";
@@ -42,7 +43,7 @@ async function verifyTopupPayer(row: Topup) {
 
 /** Resume the exact reserved recarga; never call ai_prepare_topup for a different operation. */
 export async function processReservedTopup(db:SupabaseClient,shop:string,id:string,allowCreation:boolean){
- const environment=asaasEnvironment();await assertBillingEnvironment(db,environment);
+ const environment=asaasEnvironment();await accountContext(db,environment,true);
  const {data,error}=await db.from("ai_topups").select("*").eq("id",id).eq("store_id",shop).eq("provider_environment",environment).single();
  if(error||!data)throw Error("AI_TOPUP_NOT_FOUND");
  const row=data as Topup;
@@ -65,7 +66,7 @@ async function topupResult(db: SupabaseClient,row: Topup,charge: PixCharge) {
  return {id:row.id,amount_cents:row.amount_cents,state,pix};
 }
 export async function topupStart(db:SupabaseClient,shop:string,actor:string,cents:number){
- const env=asaasEnvironment();await assertBillingEnvironment(db,env);
+ const env=asaasEnvironment();await accountContext(db,env,true);
  const {data,error}=await db.rpc("ai_prepare_topup",{shop,actor,cents,environment:env});if(error)throw error;
  const row=data as Topup;
  if(row.amount_cents!==cents)throw Error("AI_RECONCILE");

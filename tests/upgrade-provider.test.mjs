@@ -14,11 +14,9 @@ function fixture({found=[],customer=contract.store_id,claim=true,created=remote,
     return created;
   },claim:async()=>claim,bind:async(id)=>bindings.push(id) }};
 }
-test("cria somente depois de verificar pagador e reservar, preservando preço e vencimento",async()=>{
- const f=fixture(); assert.equal(await ensureUpgradeProvider(contract,f.deps),remote.id);
- const post=f.calls.find(c=>c.init?.method==="POST");
- assert.deepEqual(JSON.parse(post.init.body),{customer:contract.customer_ref,externalReference:remote.externalReference,cycle:"MONTHLY",billingType:"PIX",value:4.99,nextDueDate:contract.first_due_on});
- assert.deepEqual(f.bindings,[remote.id]);
+test("nenhum adicional pode criar outra assinatura enquanto a consolidação não está instalada",async()=>{
+ const f=fixture(); await assert.rejects(ensureUpgradeProvider(contract,f.deps),/BILLING_CONSOLIDATION_REQUIRED/);
+ assert.ok(!f.calls.some(c=>c.init?.method==="POST"));assert.deepEqual(f.bindings,[]);
 });
 test("recupera assinatura existente após timeout sem repetir POST",async()=>{
  const f=fixture({found:[remote]});
@@ -38,5 +36,5 @@ test("pagador, referência, valor, ciclo e assinatura excluída divergentes não
 test("assinatura vinculada é consultada sem POST; timeout não vincula",async()=>{
  const a=fixture(); assert.equal(await ensureUpgradeProvider({...contract,provider_id:remote.id},a.deps),remote.id);
  assert.ok(!a.calls.some(c=>c.init?.method==="POST"));
- const b=fixture({fail:true}); await assert.rejects(ensureUpgradeProvider(contract,b.deps),/timeout/); assert.deepEqual(b.bindings,[]);
+ const b=fixture({fail:true}); await assert.rejects(ensureUpgradeProvider(contract,b.deps),/BILLING_CONSOLIDATION_REQUIRED/); assert.deepEqual(b.bindings,[]);
 });

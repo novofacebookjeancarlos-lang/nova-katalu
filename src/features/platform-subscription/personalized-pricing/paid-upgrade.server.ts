@@ -4,6 +4,8 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {asaas,asaasEnvironment,type Charge} from "../../../lib/asaas.server.ts";
 import {decodeSelection} from "./selection.ts";
 import {preparePersonalizedQuote} from "./quote.server.ts";
+import {synchronizeRecurrence} from "../recurrence-provider.server.ts";
+import {accountContext} from "../billing-durable-queue.server.ts";
 type Remote={id:string;customer:string;externalReference:string;status:string;cycle:string;billingType:string;value:number;nextDueDate:string};
 type Local={id:string;provider_id:string;customer_ref:string;monthly_cents:number;provider_environment:string;status:string};
 function validate(remote:Remote,local:Local,shop:string){
@@ -21,6 +23,7 @@ async function openInvoices(provider:string){
   throw Error("Histórico incompleto.");
 }
 export async function schedulePaidUpgrade(db:SupabaseClient,shop:string,actor:string,body:Record<string,unknown>){
+  await accountContext(db,asaasEnvironment(),true);
   if(body.confirmed!==true)throw Error("Confirme o upgrade.");
   const selection=decodeSelection(body.selection);
   if(!selection||selection.videoHospedagem!==undefined)throw Error("Seleção inválida.");
@@ -44,15 +47,7 @@ export async function schedulePaidUpgrade(db:SupabaseClient,shop:string,actor:st
   const {data:reservation,error:reservationError}=await db.rpc("reserve_paid_plan_upgrade",{shop,actor,quote:plan,provider:local.provider_id,first_due:due,previous_cents:local.monthly_cents});
   if(reservationError?.message==="Limites inferiores ao consumo"){const issue=planUsageIssue(await planUsage(db,shop),selection);throw Error(issue??"PLAN_USAGE_CHANGED");}
   if(reservationError||typeof reservation!=="string")throw Error("Upgrade não permitido ou em conciliação.");
-  if(before!==plan.monthly_cents){
-    // Recheck after reservation. A timeout leaves the same request recoverable by GET.
-    const current=await asaas<Remote>(path);validate(current,local,shop);
-    if(Math.round(current.value*100)!==local.monthly_cents||current.nextDueDate!==due||await openInvoices(local.provider_id))
-      throw Error("Recorrência em conciliação.");
-    await asaas<Remote>(path,{method:"PUT",body:JSON.stringify({value:plan.monthly_cents/100,updatePendingPayments:false})});
-  }
-  const verified=await asaas<Remote>(path);validate(verified,local,shop);
-  if(Math.round(verified.value*100)!==plan.monthly_cents)throw Error("Valor remoto não confirmado.");
+  await synchronizeRecurrence(asaas,{subscriptionId:local.provider_id,customerId:local.customer_ref,shopId:shop,previousCents:local.monthly_cents,nextCents:plan.monthly_cents,dueOn:due});
   const {data:confirmed,error:confirmError}=await db.rpc("confirm_paid_plan_upgrade",{shop,request_id:reservation,provider:local.provider_id,verified_cents:plan.monthly_cents});
   if(confirmError||confirmed!==true)throw Error("Upgrade em conciliação.");
   return {scheduled:true,monthlyCents:plan.monthly_cents,effectiveOn:due};

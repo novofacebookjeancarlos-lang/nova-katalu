@@ -1,5 +1,4 @@
 import { centsFromAsaas } from "./asaas-snapshot.ts";
-import { billingControls } from "./billing-durable-policy.ts";
 import type { UpgradeKind } from "./upgrade-policy.ts";
 
 export type UpgradeContract = {
@@ -58,17 +57,6 @@ export async function ensureUpgradeProvider(contract: UpgradeContract, deps: Dep
     await deps.bind(id);
     return id;
   }
-  if (!billingControls().newContracts || contract.creating_since || contract.status !== "pending" || !(await deps.claim()))
-    throw new Error("Criação em conciliação. Consulte novamente mais tarde.");
-  // Never release the claim on a timeout, 5xx, or unknown response.
-  const remote = await deps.request<Remote>("/subscriptions", {
-    method: "POST", body: JSON.stringify({
-      customer: contract.customer_ref, externalReference: reference,
-      cycle: "MONTHLY", billingType: "PIX", value: contract.monthly_cents / 100,
-      nextDueDate: contract.first_due_on,
-    }),
-  });
-  const id = verifyRemote(remote, contract);
-  await deps.bind(id);
-  return id;
+  // The draft cannot create a second Asaas subscription. Consolidated item settlement is not yet installed.
+  throw new Error("BILLING_CONSOLIDATION_REQUIRED");
 }
