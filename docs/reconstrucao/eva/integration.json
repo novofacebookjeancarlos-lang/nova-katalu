@@ -517,7 +517,11 @@
       {
         "runner": "visual",
         "path": "tests/ui-panel-layout.cjs"
-      }
+      },
+        {
+          "runner": "visual",
+          "path": "tests/ui-merchant-admin-shell-unified.cjs"
+        }
     ],
     "concurrent_import": [
       {

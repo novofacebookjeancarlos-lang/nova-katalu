@@ -6,8 +6,8 @@ const {spawn}=require("node:child_process");
 const axe=require("axe-core");
 
 const port=4231, origin="http://127.0.0.1:"+port;
-const screenshots=process.env.MIGUEL_SHELL_SCREENSHOTS||"artifacts/miguel/shell-unico";
-const widths=[390,768,1440,1920];
+const screenshots=process.env.EVA_VISUAL_DIR||process.env.MIGUEL_SHELL_SCREENSHOTS||"artifacts/miguel/shell-unico";
+const widths=process.env.EVA_VIEWPORTS?process.env.EVA_VIEWPORTS.split(",").map(Number):[390,768,1440,1920];
 const owner={id:"unified-shell-owner",aud:"authenticated",email:"merchant-fixture@example.test",email_confirmed_at:"2026-12-01T10:00:00Z"};
 const cases=[
  {key:"active",label:"Ativa",paid:true,step:7,subscription:"active"},
@@ -90,6 +90,22 @@ async function run(){
       assert.deepEqual(signature,reference,mode+" "+scenario.key+" precisa usar o mesmo shell em "+width);
       if(!scenario.paid){
        await page.getByRole("heading",{name:"Finalize sua assinatura"}).waitFor();
+       const spacing=await page.locator(".merchant-status-card").evaluate(card=>{
+        const h=card.querySelector("h1"),p=card.querySelector("p"),actions=card.querySelector(".merchant-status-actions");
+        if(!h||!p||!actions)throw Error("Status card lacks semantic hierarchy");
+        const rect=el=>el.getBoundingClientRect();
+        return {titleGap:rect(p).top-rect(h).bottom,actionsGap:rect(actions).top-rect(p).bottom,
+         titleSize:parseFloat(getComputedStyle(h).fontSize),descriptionSize:parseFloat(getComputedStyle(p).fontSize),
+         descriptionLine:parseFloat(getComputedStyle(p).lineHeight),cardWidth:rect(card).width,
+         bodyColor:getComputedStyle(p).color,titleColor:getComputedStyle(h).color,
+         padding:parseFloat(getComputedStyle(card).paddingTop),buttons:[...actions.querySelectorAll("a,button")].map(b=>rect(b).height)};
+       });
+       assert.ok(spacing.titleGap>=8,"Title and description must have breathing room");
+       assert.ok(spacing.actionsGap>=16,"Actions must not touch description");
+       assert.ok(spacing.titleSize>=22&&spacing.titleSize<=28,"Status title size");
+       assert.ok(spacing.descriptionSize>=13&&spacing.descriptionSize<=15&&spacing.descriptionLine>=21,"Readable secondary copy");
+       assert.notEqual(spacing.bodyColor,spacing.titleColor,"Secondary description must have distinct hierarchy");
+       assert.ok(spacing.cardWidth<=701&&spacing.padding>=20&&spacing.buttons.every(h=>h>=44),"Compact, accessible status card");
        assert.equal(await page.locator(".ka-rail .merchant-upgrade-link").count(),0,
         "Não deve oferecer contratação de adicional pelo menu com acesso negado");
       }
