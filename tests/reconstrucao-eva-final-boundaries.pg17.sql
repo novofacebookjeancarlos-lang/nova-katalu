@@ -59,7 +59,8 @@ BEGIN
   RAISE EXCEPTION 'MEDIA_OLD_LEASE_ACCEPTED';
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
  IF public.media_temp_finish_cleanup(shop,k,new_lease,true) IS DISTINCT FROM true
- OR (SELECT state FROM public.media_temp_uploads WHERE store_id=shop AND object_key=k)<>'deleted'
+ THEN RAISE EXCEPTION 'MEDIA_FINISH_FAILED';END IF;
+ IF (SELECT state FROM public.media_temp_uploads WHERE store_id=shop AND object_key=k)<>'deleted'
  OR (SELECT count(*) FROM public.media_temp_audit WHERE store_id=shop AND object_key=k AND outcome='deleted')<>1
  THEN RAISE EXCEPTION 'MEDIA_RECOVERY_FAILED';END IF;
  RAISE NOTICE 'PASS expired cleanup claim reissued, live and stale leases fenced, deletion audited once';

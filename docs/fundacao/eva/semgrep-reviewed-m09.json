@@ -3568,5 +3568,295 @@
     "reviewer": "EVA",
     "reason": "commercial_private.rights: Privada (f/f/f), filtra loja/ambiente/cancelamento e cobertura por item; grant explícito válido é ramo separado; consumo IA exige base paga e configuração/piloto, não cria créditos. Elegibilidade do self-service trial permanece pendência própria.",
     "evidence": "Inventário efetivo PG17 (privileged.tsv/schema.sql, artifact 15937133244, CI 47531340182; SQL com blob preservado): Testes de cobertura, expansão, redução, reembolso, ai paid; definição instalada."
+  },
+  {
+    "path": "supabase/migrations/20261205130005_reconstruction_adao_commercial_control.sql",
+    "blob": "e40dab60915812255562f31dfc1bfd67786914f6",
+    "line": 207,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_start_trial — Owner confirmado, consentimento, operação inicial e cotação do mesmo ator/loja sob lock comercial; nenhum pagamento/coverage anterior. A 130025 exige exatamente um item base e recusa expansões/addons antes da concessão/replay. Não fabrica cobrança nem saldo.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; canonical-api.server.ts; tests/reconstrucao-adao-trial.pg17.sql; reconstrucao-eva-final-boundaries.pg17.sql."
+  },
+  {
+    "path": "supabase/migrations/20261205130012_reconstruction_roberto_bundle_control.sql",
+    "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
+    "line": 64,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_canonical_invoices — Leitura de página canônica por conta/ambiente ativo, filtro loja opcional intencional para Control, limite 1–100 e offset limitado; require_replay_admin reforçado em 130025 para verificar JWT, sessão viva, fator TOTP confirmado, expiração e bloqueio/revogação. Não escreve dinheiro.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/t/f, owner postgres, search_path vazio para declarações privilegiadas; HTTP canônico e teste direto MFA na 130025."
+  },
+  {
+    "path": "supabase/migrations/20261205130012_reconstruction_roberto_bundle_control.sql",
+    "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
+    "line": 75,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_merchant_snapshot — Owner_verified(shop,actor), conta/ambiente configurados; lê assinatura plan, operações do mesmo tenant/ator/ambiente/conta, direitos, valores, cancelamento e faturas tenant-scoped. Não altera assinatura ou pagamentos.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; billing-account-read.server.ts, HTTP canônico e suites de renovação/cancelamento."
+  },
+  {
+    "path": "supabase/migrations/20261205130012_reconstruction_roberto_bundle_control.sql",
+    "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
+    "line": 116,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_finance_overview_v3 — Control lê agregados da conta e ambiente configurados; observações por payment_id e job associado, separa proporcional/topup/renovação excluída, sem writes. A 130025 reforça autorização com sessão/fator/expiração live.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/t/f, owner postgres, search_path vazio para declarações privilegiadas; HTTP canônico, novo teste direto MFA."
+  },
+  {
+    "path": "supabase/migrations/20261205130012_reconstruction_roberto_bundle_control.sql",
+    "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
+    "line": 168,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.billing_control_payment_identity — Control procura binding por pagamento exato com store/contrato/conta/ambiente/charge consistente; retorna identidade financeira canônica. Autorização MFA reforçada na 130025; consumidor revalida provedor antes de ação.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/t/f, owner postgres, search_path vazio para declarações privilegiadas; payment-administration.server.ts, financial-administration.server.ts; HTTP canônico."
+  },
+  {
+    "path": "supabase/migrations/20261205130012_reconstruction_roberto_bundle_control.sql",
+    "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
+    "line": 190,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.control_refund_update_verified — MFA live via actor/session/exp, exige evidência aplicada de REFUNDED integral com mesmo store, contrato, valor, ambiente e conta antes de confirmar; reserva/estados do escritor privado, sem aceitar valor da UI como autoridade.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; financial-administration.server.ts; HTTP canônico estorno exato e revogação."
+  },
+  {
+    "path": "supabase/migrations/20261205130012_reconstruction_roberto_bundle_control.sql",
+    "blob": "4b3dff9242af9e1db106059ad3a7a2d749aa7ad6",
+    "line": 211,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "billing_private.finalize_control_refund — Trigger em observações: ignora evidência não aplicada, incompleta, contestada; cruza binding, job/account/environment, contrato/loja e charge reversed; UPDATE do pedido de estorno e auditoria uma vez; sem EXECUTE de API.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/f, owner postgres, search_path vazio para declarações privilegiadas; schema.sql trigger e ACL, testes de reembolso e HTTP."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 14,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "ai_private.merchant_access — Booleano owner_verified e direitos canônicos allowed + ai_usage; rights só inclui consumo com base paga e configuração/piloto válidos. Sem saldo grátis ou alteração de direito.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; merchant-ai/service.server.ts, bulk-api.server.ts, teste consumo e roberto-ai-paid."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 20,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.ai_bulk_access — Exige merchant_access e configuração habilitada/paga/metered e piloto. Serviço exclusivo; nenhuma escrita.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; bulk-api.server.ts, bulk-worker.server.ts, roberto-ai-paid."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 27,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.finance_ai_reserve_operation — Lock comercial/config/carteira, owner e direito IA pago, valida modo/purpose/prompt/budget, idempotência por req e tenant/conversation, quotas globais e por loja, cap calculado no banco, free_part=0, debita apenas saldo disponível; grava reserva atomicamente.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; metering.server.ts, service.server.ts; roberto-ai-paid e metering."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 88,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.finance_ai_settle_operation — Lock shop, req do tenant, exige reserva integralmente paga, terminal idempotente; custo por taxas congeladas e uso do servidor. Uso desconhecido/excedente bloqueia wallet e mantém reserva; devolve só saldo não utilizado.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; metering.server.ts, bulk-worker.server.ts; roberto-ai-paid."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 124,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.finance_ai_bulk_quote — Lock shop/config, ai_bulk_access duas vezes; valida tipo e quantidade 1–5, preço máximo por item e versão server-side. Cria apenas carteira vazia se ausente e lê saldo; free=0.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; bulk-api.server.ts; roberto-ai-paid."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 154,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.finance_ai_bulk_reserve — Lock shop/config, direito IA, lista 1–5 sem duplicatas, produtos do tenant, replay vinculado actor/kind/prompt/produtos/cap/version; recalcula cotação e saldo, verifica limites globais, reserva atômica sem crédito grátis.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; bulk-api.server.ts; roberto-ai-paid e bulk."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 202,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.finance_ai_bulk_settle — Lock shop e item do tenant; somente running/uncertain, valida saída e caminho privado, delega custo/retorno à finance_ai_settle_operation; estado deriva de turno terminal.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; bulk-worker.server.ts; roberto-ai-paid."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 219,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.ai_bulk_discard — Lock shop, confirma owner e batch actor/store; apenas queued/review e item do batch. Reembolso somente reserva queued sem tentativa pelo escritor central; descarte terminal não devolve custo realizado.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; bulk-api.server.ts auth.getUser e shop derivado; bulk-worker.server.ts batch actor da fila."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 255,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.ai_prepare_topup — Lock shop/config, owner_verified, direito paid+ai_usage, topups/pilot e valor 500..100000/config; assinatura/customer_ref do ambiente autorizado, wallet sem bloqueio, pending idempotente pelo valor/customer/env; cria recarga pendente, não saldo.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; topups.server.ts, roberto-ai-paid e HTTP."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 283,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.ai_bulk_claim — Lock shop, ai_bulk_access, batch actor/store, wallet não bloqueada e nenhum running/uncertain; claim queued SKIP LOCKED com turno reservado integralmente pago; muda estado running uma vez.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; bulk-worker.server.ts; roberto-ai-paid."
+  },
+  {
+    "path": "supabase/migrations/20261205130013_reconstruction_roberto_ai_finance.sql",
+    "blob": "ca566d5151b9910117b3b2303a344ba3811fb128",
+    "line": 352,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "EVA",
+    "reason": "public.ai_financial_report — A linha exata é comentário '-- scoped SECURITY DEFINER reservation/settlement functions above.' após definição SECURITY INVOKER de ai_financial_report; não é declaração. Report é serviço-only, sem EXECUTE anon/authenticated.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role n/a, owner postgres, search_path vazio para declarações privilegiadas; Fonte linha 352 e schema.sql/ACL."
+  },
+  {
+    "path": "supabase/migrations/20261205130017_reconstruction_felipe_operational_media_temporary.sql",
+    "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
+    "line": 53,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.media_temp_reserve — auth.uid + owns_store + direito catalog.import; chave temporária restrita ao shop/operation, MIME/bytes/hash validados, lock tenant, 800 arquivos e replay idempotente; só metadados/auditoria.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/t/f, owner postgres, search_path vazio para declarações privilegiadas; media-temporary.server.ts; reconstrucao-felipe-media.pg17.sql."
+  },
+  {
+    "path": "supabase/migrations/20261205130017_reconstruction_felipe_operational_media_temporary.sql",
+    "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
+    "line": 84,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.media_temp_claim_promotion — auth.uid/owns_store, linha da loja sob lock, não expirada, staged ou promoting com lease expirado; direito import e token novo. Promoted replay só chave final da própria loja.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/t/f, owner postgres, search_path vazio para declarações privilegiadas; media-temporary.server.ts verifica bytes/hash e copia; testes media/cross tenant."
+  },
+  {
+    "path": "supabase/migrations/20261205130017_reconstruction_felipe_operational_media_temporary.sql",
+    "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
+    "line": 115,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.media_temp_finish_promotion — auth.uid/owns_store, chave pública derivada shop e UUID/extensão temporária; UPDATE shop/key/state/lease ativo e auditoria, sem alteração de produto.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/t/f, owner postgres, search_path vazio para declarações privilegiadas; media-temporary.server.ts verifica cópia; testes media."
+  },
+  {
+    "path": "supabase/migrations/20261205130017_reconstruction_felipe_operational_media_temporary.sql",
+    "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
+    "line": 140,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.media_temp_cancel — auth.uid/owns_store, UPDATE store+operation e estados elegíveis; não remove objeto físico, preserva lease ativo de promoção e sinaliza cleanup.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/t/f, owner postgres, search_path vazio para declarações privilegiadas; media-temporary.server.ts e testes cross tenant."
+  },
+  {
+    "path": "supabase/migrations/20261205130017_reconstruction_felipe_operational_media_temporary.sql",
+    "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
+    "line": 160,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.media_temp_claim_cleanup — Service_role com claim de papel; 1–50, temporários sem referência em produtos/variantes/categorias, lease expirado e tentativas <100, SKIP LOCKED; 130025 inclui deleting abandonado sem tomar lease vivo e rotaciona token.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; media-temporary.server.ts GC, testes media e novo teste crash/lease."
+  },
+  {
+    "path": "supabase/migrations/20261205130017_reconstruction_felipe_operational_media_temporary.sql",
+    "blob": "5e60535eabad3ec20a9330d84cffbd0d47ae6766",
+    "line": 196,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.media_temp_finish_cleanup — Service_role, booleano e store/key/state/token exatos. 130025 exige lease ainda vivo, impedindo worker expirado de confirmar; auditoria deleted/retry e DELETE 404 idempotente.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; media-temporary.server.ts, testes media e stale lease."
+  },
+  {
+    "path": "supabase/migrations/20261205130018_reconstruction_felipe_refund_no_automatic_restock.sql",
+    "blob": "90dfcd58ae153087a58ab02329127f92526fe397",
+    "line": 22,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.record_storefront_payment — Service_role; consumidor SQL storefront_mp_apply_verified valida binding/lease/evidência MP, order+shop+channel+amount exatos, identidade do pagamento e evento único. Venda/liberação pelo estoque central, refund não repõe mercadoria, falta estoque bloqueia despacho sem apagar pagamento.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; CI 47535679235 MP_CHECKOUT PASS handlers reais; schema.sql call sites, Felipe stock/RMA."
+  },
+  {
+    "path": "supabase/migrations/20261205130021_reconstruction_felipe_operational_product_authority.sql",
+    "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753",
+    "line": 12,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.save_catalog_product — auth.uid/owns_store, lock econômico/store/produto, produto e variantes limitados ao tenant, FK composta products(store_id,category_id) garante categoria da loja; inputs, reserva/commit quota, estoque inicial via escritor central, não exclui SKU com saldo/histórico FK, DML direto revogado.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/t/f, owner postgres, search_path vazio para declarações privilegiadas; schema.sql FK products_store_id_category_id_fkey e ACL; testes import/quota/concorrência/stock."
+  },
+  {
+    "path": "supabase/migrations/20261205130025_reconstruction_eva_final_boundaries.sql",
+    "blob": "78601d51df49a74f11e0e0397bcd4c0f9a4b3f35",
+    "line": 6,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.commercial_start_trial — Preserva lock, owner, consentimento, quote scoped e idempotência; exige exatamente um base quantity=1 e nenhum não-base.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; Novo reconstrucao-eva-final-boundaries.pg17.sql, original trial e MP base."
+  },
+  {
+    "path": "supabase/migrations/20261205130025_reconstruction_eva_final_boundaries.sql",
+    "blob": "78601d51df49a74f11e0e0397bcd4c0f9a4b3f35",
+    "line": 64,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.media_temp_claim_cleanup — Preserva service_role/claim, filtro referencial, limites e SKIP LOCKED; inclui deleting só após lease expirado, novo token e tentativa.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; Novo reconstrucao-eva-final-boundaries.pg17.sql e Felipe media."
+  },
+  {
+    "path": "supabase/migrations/20261205130025_reconstruction_eva_final_boundaries.sql",
+    "blob": "78601d51df49a74f11e0e0397bcd4c0f9a4b3f35",
+    "line": 100,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA",
+    "reason": "public.media_temp_finish_cleanup — Preserva service_role/claim, loja/chave/estado/token e auditoria, exige lease vigente; worker expirado/token antigo negado.",
+    "evidence": "PG17 CI 47536172429 artifact 15939785820, schema.sql + privileged.tsv; ACL anon/authenticated/service_role f/f/t, owner postgres, search_path vazio para declarações privilegiadas; Novo reconstrucao-eva-final-boundaries.pg17.sql e Felipe media."
   }
 ]
