@@ -64,7 +64,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   }
 
   const full=limits.maxProducts!==null&&limits.productCount>=limits.maxProducts;
-  if (editor && (!full || (editor.product && !editor.copy))) return <ProductForm photoLimit={limits.maxPhotos} onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
+  if (editor) return <ProductForm photoLimit={limits.maxPhotos} onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
     product={editor.product} copying={editor.copy} close={closeEditor}
     onSaved={async () => { closeEditor(); notify("Produto salvo."); await refresh(); }} />;
 
@@ -72,7 +72,10 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   return <section className="vt-catalog vt-product-list">
     <header className="vt-catalog-heading">
       <div><Title>Produtos</Title><p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p></div>
-      {full?<Link to="/checkout" className="button vt-primary">Aumentar limite do plano</Link>:<Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>}
+      <div className="vt-actions">
+        <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
+        {full&&<Link to="/checkout" className="button vt-secondary">Aumentar limite do plano</Link>}
+      </div>
     </header>
     <div className="vt-surface">
     <div className="products-status vitrina-segments" role="group" aria-label="Visibilidade dos produtos">
