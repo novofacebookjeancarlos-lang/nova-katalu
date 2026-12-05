@@ -125,7 +125,8 @@ try{
  // Dedicated cloned fixture. Preserve any earlier scenarios in the original DB.
  sql("update public.storefront_mp_inbox set state='quarantined',lease_token=null,lease_until=null,finished_at=now() where state in ('queued','retry','processing','waiting_authorization');"+
      "update public.platform_billing_environment set environment='sandbox' where singleton;"+
-     "update public.storefront_checkout_runtime set enabled=true,environment='sandbox' where singleton;");
+     "update public.storefront_checkout_runtime set enabled=true,environment='sandbox' where singleton;"+
+     "insert into billing_private.accounts(environment,account_id,wallet_id) values('sandbox','91000000-0000-4000-8000-000000000041','91000000-0000-4000-8000-000000000042') on conflict do nothing;");
  const account=sql("select account_id::text from billing_private.accounts where environment='sandbox'");
  assert.match(account,/^[a-f0-9-]{36}$/);
  const base=sql("select id from commercial_private.offers where service_code='plan.storefront.base'");assert.match(base,/^[a-f0-9-]{36}$/);

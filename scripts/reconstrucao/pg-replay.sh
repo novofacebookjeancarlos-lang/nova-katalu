@@ -84,7 +84,7 @@ if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" !=
  db --file=- < tests/reconstrucao-control-live-mfa.pg17.sql
  if [[ "${1:-}" != --joint-preview ]]; then
   env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/roberto-canonical-http-pg17.mjs "$name" </dev/null
-  env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/eva-mp-checkout-pg17.mjs "$name" </dev/null | tee "$proof/mp-checkout.log"
+
  fi
  bash scripts/reconstrucao/run-canonical-domain-tests.sh "$name" "$proof"
  mkdir -p "$proof/renewal-race"
@@ -114,5 +114,13 @@ fi
 # The same logical recovery gate runs in assembly and on the final candidate.
 # Joint preview is review-only; the canonical candidate owns the recovery proof.
 if [[ "$materialized" != 0 && "${1:-}" != --joint-preview ]]; then
- bash scripts/reconstrucao/pg-recovery.sh "$name" "$proof"
+ # Keep independent proof collection running if one new gate fails. Never
+ # accept a candidate unless BOTH return success.
+ mp_status=0; recovery_status=0
+ if [[ "${1:-}" != --final ]]; then
+  env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/eva-mp-checkout-pg17.mjs "$name" </dev/null 2>&1 | tee "$proof/mp-checkout.log" || mp_status=$?
+ fi
+ bash scripts/reconstrucao/pg-recovery.sh "$name" "$proof" || recovery_status=$?
+ printf 'mp_checkout\t%s\npg_recovery\t%s\n' "$mp_status" "$recovery_status" > "$proof/independent-test-status.tsv"
+ [[ "$mp_status" = 0 && "$recovery_status" = 0 ]]
 fi

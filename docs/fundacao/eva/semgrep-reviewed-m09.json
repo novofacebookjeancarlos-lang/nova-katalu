@@ -2988,5 +2988,245 @@
     "reviewer": "Eva — revisão integrada 05/12/2026",
     "reason": "public.commercial_control_store_snapshot_verified: Consulta direitos da loja existente, acesso cross-tenant intencional somente para administrador verificado. O wrapper exige verified_admin_session(actor,session,exp) IS TRUE antes da operação interna; ACL efetiva só service_role, search_path vazio; o handler commercialControl autentica com GoTrue, verifica claims e sessão viva, deriva ator do token, não do body.",
     "evidence": "PG17 instalado: artifact 15937133244 privileged.tsv (assinatura, owner postgres, search_path vazio e grants); tests/reconstrucao-control-live-mfa.pg17.sql prova AAL1 negado, AAL2 permitido, expiração, revogação e ACL de todos os RPC commercial_control; canonical-api.server.ts e admin-session.server.ts; CI 47531340182 replay e HTTP canônico passaram. Cobertura individual adicional de negação de todos os wrappers incluída no mesmo candidato."
+  },
+  {
+    "path": "supabase/migrations/20261205130002_reconstruction_adao_commercial_canonical_schema.sql",
+    "blob": "f14416f7137a36f3174aa167c28f189d7b01da79",
+    "line": 313,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "commercial_private.immutable_quote_guard: trigger privado que sempre lança 42501, não lê ou altera dados de terceiros; sete triggers BEFORE UPDATE OR DELETE impedem mutação de snapshots financeiros/comerciais; EXECUTE revogado inclusive service_role.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: schema.sql: sete triggers immutable, privileged.tsv grants f/f/f; testes de integridade comercial e HTTP de hash adulterado"
+  },
+  {
+    "path": "supabase/migrations/20261205130002_reconstruction_adao_commercial_canonical_schema.sql",
+    "blob": "f14416f7137a36f3174aa167c28f189d7b01da79",
+    "line": 372,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "Comentário explicativo, não é declaração executável nem chamada de SECURITY DEFINER; linha inicia -- All direct money.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: Fonte exata e linhas adjacentes: comentário após INSERT inicial e antes de COMMIT."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 19,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "commercial_private.control_verified: leitura de associação platform_admins com email confirmado, banimento e bloqueio; EXECUTE fechado a todos os papéis de API. O uso administrativo final passa pelo wrapper live-MFA que verifica também usuário, sessão e fator.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/f; migração 23 revoga os sete métodos internos, canonical-api.server.ts + admin-session.server.ts; teste SQL MFA e HTTP Control."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 32,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_catalog: projection somente de campos comerciais; filtro explícito private_store_id = shop ou oferta pública; service_role exclusivo. O HTTP commercialGet deriva shop do ator autenticado ou null anônimo, não de parâmetro externo. A migração 22 substitui a mesma assinatura adicionando consumo IA, sem mudar escopo ou ACL.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: canonical-api.server.ts commercialGet/storeFor; schema.sql definição final e privileged.tsv f/f/t; catálogo e teste de acesso IA consumo."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 91,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "commercial_private.projected_items: combina itens ativos de rights(shop) com mudanças de operações reservadas/pendentes/reconciliação da assinatura do mesmo store_id; só projeção, não concede direitos. Sem EXECUTE de API.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: schema.sql definição final, privileged.tsv f/f/f; testes de agrupamento e renovação e snapshot comercial."
+  },
+  {
+    "path": "supabase/migrations/20261205130003_reconstruction_adao_commercial_quote_contract.sql",
+    "blob": "7ef809cf1ae08c11ad46ca1d539348ba36cbeab8",
+    "line": 312,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "commercial_private.accepted_quote_hash: função interna de leitura verifica correspondência de store, ambiente, conta, revisão, ciclo, valores, modo, validade e soma das linhas financeiras antes de produzir SHA-256; sem escrita e sem EXECUTE de API.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/f; HTTP canônico rejeitou COMMERCIAL_QUOTE_TAMPERED e aceitou hash legítimo, testes financeiros de rateio."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 10,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "commercial_private.item_paid_at: booleano interno de cobertura de item; joins exigem subscription, store, charge, job, environment, account e observação aplicada; último estado financeiro retain/confirmed, intervalo e pagamento paid; nenhuma escrita.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/f; roberto-canonical.pg17.sql e roberto-renewal-group.pg17.sql passaram com refund por item, cobertura e renovação."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 188,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.store_access_allowed: retorna exclusivamente booleano publicAllowed derivado da autoridade canônica, service_role único; shop_available chama internamente apenas para loja publicada. Não retorna cadastro ou dados financeiros.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/t; schema.sql shop_available e rights; testes Adão de painel e vitrine sem pagamento/contra concessão legítima."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 195,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "personalized_private.billing_state: projeção interna somente do source permitido ou unavailable, sem escrita e sem grants de API; substitui leitura histórica sem autoridade independente.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/f; schema.sql definição final; testes comerciais de cobertura e revogação."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 212,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.personalized_trial_access: booleano de source=trial, sem mutação; EXECUTE exclusivo service_role, não cria cortesia nem saldo.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/t; tests/reconstrucao-adao-trial.pg17.sql valida consentimento, 30 dias, replay e revogação."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 228,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "personalized_private.current_limits: interno, lê apenas limites publicados por rights(shop), lança 42501 se direito/limites ausentes; não concede quantidade nem atualiza uso.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/f; testes Adão/Felipe de quotas, falta de cobertura, última vaga e importação."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 256,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.upgrade_entitlement_allowed: booleano serviço-only; mapeia nomes históricos para serviços canônicos e exige allowed e membership; nenhuma escrita, não autoriza contrato independente.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/t; schema.sql definição final; testes de addons e direitos por item, IA exclusivamente paga."
+  },
+  {
+    "path": "supabase/migrations/20261205130004_reconstruction_adao_commercial_authority.sql",
+    "blob": "35604d863e36032ed954ccea96da28a7b68aebbe",
+    "line": 331,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "Comentário de documentação da revogação de reserve_product_creation, não é declaração SECURITY DEFINER; a função efetivamente instalada é SECURITY INVOKER.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: Linha exata começa -- Only the owner/Felipe; schema.sql confirma LANGUAGE plpgsql sem SECURITY DEFINER."
+  },
+  {
+    "path": "supabase/migrations/20261205130006_reconstruction_adao_retire_legacy_commercial.sql",
+    "blob": "5badb5a0f45a843b00c68c4ef5e874979f6982b7",
+    "line": 39,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.reserve_upgrade_contract: tombstone que sempre lança COMMERCIAL_LEGACY_ADDON_SUBSCRIPTION_RETIRED com 42501; não executa escrita nem leitura, sem grant de API inclusive service_role.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: schema.sql definição final e privileged.tsv f/f/f; testes sem fallback e assinatura única."
+  },
+  {
+    "path": "supabase/migrations/20261205130014_reconstruction_felipe_operational_access_adao_adapter.sql",
+    "blob": "a02778b8babe2e5e35647782a33a8bc6064ecf94",
+    "line": 8,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_operational_access: allowlist de operações; exige claim service_role do PostgREST ou owner_verified(shop,auth.uid()); consulta rights do tenant, valida modo storefront, publicação, serviço contratado e limites numéricos. Retorna projeção sem escrita.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/t/t; tests/reconstrucao-felipe.pg17.sql prova cross-tenant negado, mode leak negado e caps exatos; teste IA capability."
+  },
+  {
+    "path": "supabase/migrations/20261205130015_reconstruction_felipe_operational_import.sql",
+    "blob": "b59c6b6f49c5455e295f78f49f4181ee94883f82",
+    "line": 19,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_import_catalog_atomic: auth.uid e owns_store, rechecagem de owner/suspensão com lock comum; valida caps, itens e digest vinculado ao hash integral; import legado sem EXECUTE merchant chamado somente pelo escritor; rollback de lote e stock no mesmo transaction.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/t/f; testes Felipe PG17 importação, replay digest divergente, rollback lote inválido, concorrência real última vaga e ACL."
+  },
+  {
+    "path": "supabase/migrations/20261205130019_reconstruction_felipe_unshipped_inventory_confirmation.sql",
+    "blob": "7aca8e5bf03b0cbe2cb0f158cb903382f40df488",
+    "line": 29,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commerce_unshipped_rma_guard: trigger impede restock adicional quando confirmação física do mesmo store/order já existe; não autoriza entrada de estoque, só nega duplicação. Sem grants de API.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/f; teste Felipe unshipped e stock com retorno físico, sem restituição automática."
+  },
+  {
+    "path": "supabase/migrations/20261205130019_reconstruction_felipe_unshipped_inventory_confirmation.sql",
+    "blob": "7aca8e5bf03b0cbe2cb0f158cb903382f40df488",
+    "line": 47,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commerce_confirm_unshipped_inventory: actor=auth.uid, owner_verified, confirmação explícita e motivo; trava loja/pedido, exige pedido cancelado/refund ou failed sem shipment/RMA, idempotência por operação, usa autoridade central de estoque; ledger de venda antes de receive.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/t/f; tests/reconstrucao-felipe-unshipped.pg17.sql prova retorno não despachado, replay, shipped bloqueado e estoque único."
+  },
+  {
+    "path": "supabase/migrations/20261205130020_reconstruction_felipe_operational_category_single_writer.sql",
+    "blob": "4359dbffd0251d46f591bb8b2315be720a8aecb2",
+    "line": 9,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_category_mutation: auth.uid e owner_verified; valida operação e nome; lock shop; criação/edição exige autoridade comercial, delete permite redução, todos UPDATE/DELETE por id e store_id; DML direto merchant revogado.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/t/f; tests/reconstrucao-felipe-categories.pg17.sql PASS e ACL."
+  },
+  {
+    "path": "supabase/migrations/20261205130020_reconstruction_felipe_operational_category_single_writer.sql",
+    "blob": "4359dbffd0251d46f591bb8b2315be720a8aecb2",
+    "line": 47,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "Comentário sobre revogação de DML de categorias e escritor autorizado, não declaração privilegiada.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: Linha exata começa -- Remove direct API mutations; REVOKE imediatamente abaixo."
+  },
+  {
+    "path": "supabase/migrations/20261205130021_reconstruction_felipe_operational_product_authority.sql",
+    "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753",
+    "line": 79,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "personalized_private.check_catalog_write: trigger interno determina tenant e item pelo OLD/NEW da tabela correta; somente estoque puro, ocultação pura ou DELETE dispensam aumento de quota; refresh_catalog_usage central, sem execução API.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/f; schema-invariants e testes import/concorrência/estoque real."
+  },
+  {
+    "path": "supabase/migrations/20261205130021_reconstruction_felipe_operational_product_authority.sql",
+    "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753",
+    "line": 113,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_set_product_visibility: auth.uid=actor, owner_verified, IDs únicos 1–100, lock shop, autorização catálogo apenas ao publicar; verifica todos IDs pertencem à loja antes da atualização e quantidade afetada exata.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/t/f; tests/reconstrucao-felipe-categories.pg17.sql e revisão do SQL final; sem DML direto em products/variants."
+  },
+  {
+    "path": "supabase/migrations/20261205130021_reconstruction_felipe_operational_product_authority.sql",
+    "blob": "a8782ef3c25239468fa250ac3614bc1ed560c753",
+    "line": 146,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "false_positive",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "Comentário que descreve escritores sobreviventes, não SQL executável SECURITY DEFINER.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: Linha exata começa -- The surviving merchant writers; REVOKE imediatamente abaixo."
+  },
+  {
+    "path": "supabase/migrations/20261205130022_reconstruction_eva_ai_consumption_authority.sql",
+    "blob": "83bdf4c4225cc1f9d57633d1e39f3c9f2cf0886c",
+    "line": 5,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão integrada 05/12/2026",
+    "reason": "public.commercial_catalog: substitui mesma leitura com consumo IA disponível sem preço recorrente; ofertas privadas só shop, service_role exclusivo, HTTP deriva shop do usuário autenticado. Não cria saldo nem assinatura.",
+    "evidence": "CI 47531340182, artifact 15937133244 (schema.sql, privileged.tsv) e fonte exata: privileged.tsv f/f/t; canonical-api.server.ts; tests/reconstrucao-ai-consumption.pg17.sql PASS."
   }
 ]
