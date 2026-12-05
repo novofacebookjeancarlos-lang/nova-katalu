@@ -48,3 +48,43 @@ Nenhuma tabela separada para cobrança de domínio/Bling/Google/TikTok; inclusã
 
 ## Testes substitutos
 `tests/reconstrucao-adao.pg17.sql` executa plano, pacote de produtos, fotos, preço configurado somente em teste, cotação imutável, replay, uma assinatura, trial/cortesia, limite, revogação e negação sem pagamento em um PostgreSQL 17 sem rede. `tests/reconstrucao-adao.test.mjs` protege o contrato de imports e ausência de fallback. `scripts/reconstrucao/adao-pg17.sh` reconstrói baseline+M09 antes de compilar as propostas 01–05.
+
+## Fechamento por item e cobrança proporcional — complemento 05/dez/2026
+
+A regra de agendar **todos** os upgrades para a próxima renovação foi revogada. O SQL `03-commercial-authority.pg17.sql` não procura mais a operação pendente mais antiga por contrato, data ou valor: identifica o pagamento pelo ID imutável em `operation_payment_bindings`, verifica `billing_private.observations(job_id)` e a cobertura financeira Roberto antes de inserir `item_coverage`. O addon pago tem origem financeira individual; uma reversão não invalida a fonte distinta do plano-base ou de outros adicionais.
+
+Novas estruturas indispensáveis para Adão/Roberto, ainda **propostas**, não criadas no banco oficial: `commercial_private.financial_quotes`, `financial_quote_lines`, `operation_payment_bindings`, `payment_binding_lines`, `item_coverage`, `operation_changes` (diff de operação; não outro contrato), colunas de revisão de `public.subscriptions` e da cotação. O índice `commercial_one_pending_subscription_change` da primeira proposta foi substituído por verificação transacional de conflitos por código de oferta. As assinaturas de adicionais continuam removidas; não se cria substituto no Asaas.
+
+O escritor financeiro M09 **permanece Roberto**: o PR #146 ainda deve reconhecer `charge_cents` proporcional e `coverage_until_exclusive` até a próxima renovação, registrar vínculo da operação antes do primeiro job, processar estornos individuais e fazer conciliação de valor na assinatura única. Sem isso, cotação comercial de mudança falha fechado, e não se afirma ativação proporcional integrada.
+
+O contrato do frontend Control/Meu Plano/Turbine está em `DTO-INTEGRACAO-FELIPE-MIGUEL-EVA.md`: `quoteDetails` aguarda `financeState=ready` (Roberto) antes de retornar hash para aceite; `state.activeItems` são direitos verificados; `state.projectedItems` são apenas intenções pendentes. Nenhum valor proporcional é calculado no navegador.
+
+Não reativar `pricing.v1`, `pricing.v2`, `commercial-gateway.server.ts`, `personalized-pricing/quote.server.ts`, nem rotas `upgrade-api`. Não derrubar os escritores de catálogo/estoque de Felipe ou o writer `billing_private.apply_fenced_payment` de Roberto.
+
+
+## Fechamento da restrição M09 e dos ciclos (05/dez/2026)
+
+Origem comprovada no M09 imutável `supabase/migrations/20261204200015_m09_roberto_16.sql`:
+`CREATE UNIQUE INDEX commercial_operation_contract_once ON commercial_private.operations(contract_id)`.
+O objeto é **índice**, não a unicidade da assinatura nem uma constraint da tabela.
+A proposta **01** retira esse único índice indevido e cria o filtro
+`commercial_initial_operation_once` para no máximo uma operação de aceitação
+inicial por assinatura. Permanecem PK de operação, UNIQUE de cotação, índice
+idempotente com conta/ambiente/loja, FK contratual e revisão serializada pela
+função `commercial_accept_bundle`. `operation_changes` impede duas operações
+pendentes que alterem o mesmo `offer_code`.
+
+Correções complementares: `item_paid_at` consulta a **última disposição** da
+`coverage` verificada, sem exigir que a reobservação mantenha o mesmo job da
+aquisição original; a aquisição guarda seu `source_job_id` imutável.
+`next_renewal` passa a admitir `additional` e `increase`; seu vencimento
+operacional é o ciclo futuro e não a validade curta do consentimento inicial.
+A cotação financeira de Roberto é gerada em `commercialPost(action=quote)`
+por `public.billing_price_bundle` apenas se `financeQuoteRequired=true`, sem
+criar cobrança ou precificar no browser.
+
+**Dependências não demonstradas por esta branch:** agrupamento de várias
+operações agendadas na mesma renovação, cobrança/estorno proporcional via
+writer definitivo de Roberto, lock cruzado com operações de Felipe e
+`quoteDetails` completo na UI final Miguel/Eva. Declarar isso no gate, nunca
+criar segundo escritor/precificador.

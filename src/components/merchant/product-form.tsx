@@ -1,5 +1,6 @@
 import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { countDistinctPhotos } from "../../features/platform-subscription/merchant-limits";
+import {permittedPhotoEdit} from "../../features/commerce/photo-capacity.ts";
 import {readOperationalDecision} from "../../features/commerce/operational-authority";
 import {commercialMessages} from "../../features/commerce/operation-contract";
 import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
@@ -50,6 +51,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const { draft, change, clear, changed } = useProductDraft(shop, product, !!copying, simpleVariant);
   const { id, defaultVariantId, section, withOptions, name, price, promotion, category, photos, options } = draft;
   const photoCount=countDistinctPhotos(photos,withOptions?options:[]);
+  const originalPhotoCount=editingExisting&&product?countDistinctPhotos(product.photos,product.variants):0;
   const [currentPhotoLimit,setCurrentPhotoLimit]=useState(photoLimit);
   const remainingPhotos=Math.max(0,currentPhotoLimit-photoCount);
   // Current capabilities are never cached across a new operation; this is only
@@ -115,8 +117,10 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     try {
       const right=await readOperationalDecision(db,shop,"catalog.product.write");
       if(!right.allowed||!right.limits){setError(commercialMessages[right.code??"COMMERCIAL_NOT_READY"]);return;}
-      if(photoCount>right.limits.maxPhotosPerProduct){setError("A quantidade de fotos excede o limite contratado.");return;}
-      if(withOptions&&right.limits.maxVariantsPerProduct!=null&&options.length>right.limits.maxVariantsPerProduct){setError("A quantidade de variações excede o limite contratado.");return;}
+      if(!permittedPhotoEdit(photoCount,originalPhotoCount,right.limits.maxPhotosPerProduct,editingExisting)){
+        setError("O novo limite não permite aumentar as fotos. Você pode manter ou reduzir as existentes.");return;
+      }
+      if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
       const result = await db.rpc("save_catalog_product_cost", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),

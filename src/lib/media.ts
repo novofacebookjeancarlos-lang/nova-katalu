@@ -30,3 +30,41 @@ export async function uploadImage(db: SupabaseClient, shop: string, area: "logo"
   if (typeof data?.url !== "string" || !data.url) throw new UserError(fallback);
   return data.url;
 }
+
+/**
+ * ZIP/CSV file bytes live first in a private R2 bucket. The promoted result
+ * is a definitive media URL; temporary URLs can never enter catalog records.
+ * No Supabase Storage copy and no definitive-object cleanup on a failed import.
+ */
+export async function uploadImportImage(db:SupabaseClient,shop:string,operation:string,image:File){
+ if(!imageExtension(image.type)||!image.size||image.size>maxImageBytes)
+  throw new UserError("Use JPG, PNG, WebP ou AVIF de até 5 MB.");
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)throw new UserError("Entre na sua conta para importar imagens.");
+ const auth={Authorization:`Bearer ${session.access_token}`};
+ const staged=await fetch("/api/media?import_stage=1",{method:"POST",headers:{
+  ...auth,"Content-Type":image.type,"X-Shop":shop,"X-Import-Operation":operation,
+ },body:image});
+ const receipt=await staged.json().catch(()=>null);
+ if(!staged.ok||typeof receipt?.key!=="string")
+  throw new UserError(receipt?.message??"Não foi possível preparar a foto para importação.");
+ const promoted=await fetch("/api/media?import_promote=1",{method:"POST",headers:{
+  ...auth,"Content-Type":"application/json",
+ },body:JSON.stringify({shop,key:receipt.key})});
+ const result=await promoted.json().catch(()=>null);
+ if(!promoted.ok||typeof result?.url!=="string")
+  throw new UserError(result?.message??"Não foi possível concluir o envio da imagem.");
+ return result.url as string;
+}
+
+/** Idempotent best-effort cancellation; database leases and cron own final cleanup. */
+export async function cancelImportImages(db:SupabaseClient,shop:string,operation:string){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)return false;
+ const response=await fetch("/api/media?import_cancel=1",{
+  method:"POST",headers:{Authorization:`Bearer ${session.access_token}`,
+   "Content-Type":"application/json"},
+  body:JSON.stringify({shop,operation}),
+ });
+ return response.ok;
+}

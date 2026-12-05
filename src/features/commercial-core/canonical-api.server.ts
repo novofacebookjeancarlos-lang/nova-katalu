@@ -102,16 +102,35 @@ export async function commercialPost(request:Request):Promise<Response>{
   if(action==="quote"){
    if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50||
       !body.items.every(x=>isRecord(x)&&isUuid(x.offerId)&&Number.isSafeInteger(x.quantity)&&
-      Number(x.quantity)>=1&&Number(x.quantity)<=1000))
+      Number(x.quantity)>=1&&Number(x.quantity)<=1000)||
+      (body.activationPreference!==undefined&&
+       !["immediate","next_renewal"].includes(String(body.activationPreference))))
     return reply(400,{message:"Seleção de ofertas inválida."});
    const provider=await verifiedAccount(session.db);
-   const quote=await rpc<unknown>(session.db,"commercial_quote_bundle",{
+   const quote=await rpc<MapObject>(session.db,"commercial_quote_bundle",{
     p_store:shop,p_actor:session.actor,p_environment:provider.environment,
-    p_account:provider.account,p_items:body.items});
+    p_account:provider.account,p_items:body.items,
+    p_activation_preference:body.activationPreference??"immediate"});
+   if(quote.financeQuoteRequired===true){
+    // Roberto alone prices the proportional/next-cycle financial terms.
+    // No browser-calculated cents, financial-write fallback, or implicit payment.
+    if(!isUuid(quote.quoteId)||!isUuid(provider.account))
+     throw new Error("COMMERCIAL_FINANCE_QUOTE_IDENTITY_REQUIRED");
+    await rpc<unknown>(session.db,"billing_price_bundle",{
+     p_store:shop,p_actor:session.actor,p_environment:provider.environment,
+     p_account:provider.account,p_quote:quote.quoteId});
+   }
+   return reply(200,{quote});
+  }
+  if(action==="quoteDetails"){
+   if(!isUuid(body.quoteId))return reply(400,{message:"Cotação inválida."});
+   const quote=await rpc<unknown>(session.db,"commercial_quote_details",{
+    p_store:shop,p_actor:session.actor,p_quote:body.quoteId});
    return reply(200,{quote});
   }
   if(action==="accept"){
-   if(!isUuid(body.quoteId)||!isUuid(body.operationId)||!text(body.expectedHash,64,64)||
+   if(!isUuid(body.quoteId)||!isUuid(body.operationId)||
+    typeof body.expectedHash!=="string"||!/^[a-f0-9]{64}$/.test(body.expectedHash)||
     body.confirmed!==true)return reply(400,{message:"Aceite inválido."});
    const provider=await verifiedAccount(session.db);
    const accepted=await rpc<unknown>(session.db,"commercial_accept_bundle",{
@@ -120,6 +139,14 @@ export async function commercialPost(request:Request):Promise<Response>{
     p_expected_hash:body.expectedHash});
    // This does NOT collect money: handoff to Roberto's financial writer.
    return reply(202,{accepted,finance:"awaiting_verified_provider_observation"});
+  }
+  if(action==="trial"){
+   if(!isUuid(body.operationId)||body.confirmed!==true)
+    return reply(400,{message:"O período de cortesia exige consentimento explícito."});
+   const result=await rpc<unknown>(session.db,"commercial_start_trial",{
+    p_store:shop,p_actor:session.actor,p_operation:body.operationId,
+    p_consent:true});
+   return reply(200,{trial:result,finance:"no_fake_payment_or_addon_subscription"});
   }
   if(action==="cancel"){
    if(!isUuid(body.operationId)||!text(body.reason,8,240))

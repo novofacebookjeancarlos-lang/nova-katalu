@@ -30,3 +30,26 @@ test("CSV bytes receive stable per-upload digest, no URL or downloaded media",as
  assert.deepEqual(parsed.products[0].photos,[]);
  assert.equal(parsed.products[0].price_cents,1990);
 });
+
+test("CSV repeated produto_id preserves one product, colors, sizes, per-variation prices and stocks",()=>{
+ const csv=[
+ "produto_id;nome;preco;categoria;descricao;cor;tamanho;estoque;sku_variacao;preco_variacao",
+ "ROUPA-01;Camiseta;49,90;Moda;Algodão;Azul;M;10;AZ-M;47,50",
+ "ROUPA-01;Camiseta;49,90;Moda;Algodão;Azul;G;7;AZ-G;49,90",
+ ].join("\n");
+ const data=parseCatalogSpreadsheet(csv);
+ assert.equal(data.products.length,1);
+ assert.deepEqual(data.categories,["Moda"]);
+ const variants=data.products[0].variants;
+ assert.equal(variants.length,2);
+ assert.deepEqual(variants.map(v=>v.attributes),[{Cor:"Azul",Tamanho:"M"},{Cor:"Azul",Tamanho:"G"}]);
+ assert.deepEqual(variants.map(v=>v.stock),[10,7]);
+ assert.deepEqual(variants.map(v=>v.price_cents),[4750,4990]);
+ assert.deepEqual(variants.map(v=>v.sku),["AZ-M","AZ-G"]);
+});
+test("CSV product identifier collision and repeated variant cannot create duplicate products",()=>{
+ assert.throws(()=>parseCatalogSpreadsheet("produto_id;nome;preco;cor\\nA;Um;10,00;Azul\\nA;Outro;10,00;Verde".replaceAll("\\n","\n")));
+ assert.throws(()=>parseCatalogSpreadsheet([
+  "produto_id;nome;preco;cor", "A;Um;10,00;Azul", "A;Um;10,00;Azul",
+ ].join("\n")));
+});

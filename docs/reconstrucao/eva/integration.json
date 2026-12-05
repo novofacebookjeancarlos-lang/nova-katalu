@@ -536,16 +536,56 @@
   "productionAuthorized": false,
   "assemblySnapshots": {
     "adao": {
-      "sha": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15",
-      "tree": "0eebdb731163035cbd0e56287a2342c0b4451203",
-      "ci": 47517566471,
-      "status": "standalone_pass_preview_only"
+      "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
+      "tree": "b60f6c692d59143eaf2983f00df4581a8f445ba2",
+      "previousSnapshot": "a406e01ceb2a64b8d2b02da746a9ccf6bf4c4f15",
+      "updated": [
+        "docs/reconstrucao/adao/CONTRATO-ROBERTO-MIGUEL-EVA.md",
+        "docs/reconstrucao/adao/INVENTARIO-REMOCOES.md",
+        "scripts/reconstrucao/adao-pg17.sh",
+        "src/features/commercial-core/canonical-api.server.ts",
+        "tests/reconstrucao-adao-financial.pg17.sql",
+        "tests/reconstrucao-adao.test.mjs",
+        "docs/reconstrucao/adao/DTO-INTEGRACAO-FELIPE-MIGUEL-EVA.md",
+        "docs/reconstrucao/adao/MATRIZ-HOMOLOGACAO-20-CENARIOS.md",
+        "tests/reconstrucao-adao-changes.pg17.sql",
+        "tests/reconstrucao-adao-refund.pg17.sql"
+      ],
+      "deltaPaths": 16,
+      "status": "incorporated_runtime_and_handoff_pending_final_invariants"
     },
     "felipe": {
-      "sha": "4d3177c397d2f33d27366840184458a5794738c2",
-      "tree": "6c9d913620e166752f9b0f7f95f9d4d1706a486f",
-      "ci": 47516936286,
-      "status": "standalone_pass_preview_only"
+      "sha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
+      "tree": "008ac18b8acb9f84e174b1d08ab05946f7d4de90",
+      "previousSnapshot": "4d3177c397d2f33d27366840184458a5794738c2",
+      "updated": [
+        ".env.example",
+        "src/components/merchant/catalog-import.tsx",
+        "src/components/merchant/categories.tsx",
+        "src/components/merchant/product-form.tsx",
+        "src/components/merchant/products.tsx",
+        "src/features/commerce/integration-status.server.ts",
+        "src/features/commerce/integration-status.ts",
+        "src/features/commerce/operation-contract.ts",
+        "src/features/platform-subscription/billing-cron.server.ts",
+        "src/features/platform-subscription/billing-diagnostics.ts",
+        "src/lib/catalog-import/spreadsheet.ts",
+        "src/lib/media.ts",
+        "src/lib/r2.server.ts",
+        "src/routes/api.media.ts",
+        "tests/operations-authority.test.mjs",
+        "tests/operations-csv-import.test.mjs",
+        "tests/operations-integration-state.test.mjs",
+        ".github/workflows/felipe-reconstruction-pg17.yml",
+        "scripts/reconstrucao/felipe-integrated-pg17.sh",
+        "src/features/commerce/media-temp-keys.ts",
+        "src/features/commerce/media-temporary.server.ts",
+        "src/features/commerce/photo-capacity.ts",
+        "tests/operations-downgrade.test.mjs",
+        "tests/operations-media-temp.test.mjs"
+      ],
+      "deltaPaths": 41,
+      "status": "incorporated_runtime_and_handoff_pending_final_invariants"
     },
     "miguel": {
       "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
@@ -998,7 +1038,7 @@
   "handoffReview": {
     "adao": {
       "sha": "7ab45a5572efa6885380f1bdc9dd4c3f09683f53",
-      "status": "pending_joint_and_runtime_blockers"
+      "status": "source_incorporated_final_invariants_pending"
     },
     "roberto": {
       "sha": "36423e24b6307e8672d129ae04a5439489fd2746",
@@ -1007,7 +1047,7 @@
     },
     "felipe": {
       "sha": "6de1e34ee31dfa6a6dac804b538067b8941ed778",
-      "status": "pending_joint_and_external_blockers"
+      "status": "source_incorporated_final_invariants_pending"
     },
     "miguel": {
       "sha": "6bc05ea459e41e5623d2b771762162b10d7bfca0",

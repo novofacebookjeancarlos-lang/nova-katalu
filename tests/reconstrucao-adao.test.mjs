@@ -43,13 +43,13 @@ test('adicionais somam produtos e fotos separadamente, só após liberação vá
  assert.match(s,/products_count:=products_count\+item\.product_units/);
  assert.match(s,/photos_count:=photos_count\+item\.photo_units/);
  assert.match(s,/commercial_private\.financial_observations/);
- assert.match(s,/f\.disposition='retain'/);
- assert.match(s,/NEW\.amount_cents<>NEW\.original_amount_cents/);
+ assert.match(s,/fo\.disposition='retain'/);
+ assert.match(s,/NEW\.original_amount_cents<>b\.charge_cents/);
  assert.match(s,/source_job_id=NEW\.job_id/);
 });
 test('primeira fatura não paga nunca gera autorização',async()=>{
  const rights=await sql('03-commercial-authority');
- assert.match(rights,/reason_value:='no_verified_coverage'|no_verified_coverage/);
+ assert.match(rights,/no_verified_item_coverage/);
  assert.match(rights,/sub\.provider_id IS NOT NULL/);
  assert.match(rights,/JOIN public\.billing_charges ch/);
  assert.match(rights,/ch\.status='paid'/);
@@ -97,4 +97,35 @@ test('Roberto é responsável exclusivo por comunicação e confirmação financ
  assert.doesNotMatch(rights,/INSERT INTO billing_private\.observations/);
  assert.doesNotMatch(api,/asaas\s*\(/);
  assert.match(shared,/Roberto.*Asaas/s);
+});
+
+test('proportional paid changes use exact operation provenance, never oldest unbound job',async()=>{
+ const [schema,quote,rights]=await Promise.all([
+  sql('01-commercial-canonical-schema'),sql('02-commercial-quote-contract'),sql('03-commercial-authority')]);
+ for(const x of ['operation_payment_bindings','financial_quotes','financial_quote_lines',
+  'item_coverage','operation_changes','payment_binding_lines'])
+   assert.ok(schema.includes('CREATE TABLE commercial_private.'+x),x);
+ assert.match(schema,/provider_payment_id text NOT NULL UNIQUE/);
+ assert.match(quote,/commercial_private\.accepted_quote_hash/);
+ assert.match(quote,/commercial_private\.projected_items/);
+ assert.match(quote,/COMMERCIAL_STALE_CONTRACT_REVISION/);
+ assert.match(quote,/COMMERCIAL_PENDING_ITEM_CONFLICT/);
+ assert.match(rights,/commercial_private\.item_paid_at/);
+ assert.match(rights,/WHERE pb\.provider_payment_id=NEW\.payment_id/);
+ assert.match(rights,/fx\.quote_id=q\.id|fq\.quote_id=q\.id/);
+ assert.match(rights,/WHEN .*?source_value/s);
+ assert.doesNotMatch(rights,/ORDER BY o\.created_at LIMIT 1 FOR UPDATE/);
+ assert.doesNotMatch(rights,/No pro-rata and no inter-cycle partial entitlement/);
+});
+test('Roberto remains sole economic writer and prorata is not silently treated as full monthly charge',async()=>{
+ const [sql1,sql2,api]=await Promise.all([
+  sql('01-commercial-canonical-schema'),sql('03-commercial-authority'),code('canonical-api.server.ts')]);
+ assert.match(sql1,/charge_cents integer NOT NULL/);
+ assert.match(sql2,/b\.charge_cents<>NEW\.amount_cents/);
+ assert.match(sql2,/COMMERCIAL_PRORATA_TERMS_UNVERIFIED/);
+ assert.match(api,/action==="quoteDetails"/);
+ assert.match(api,/p_activation_preference/);
+ assert.match(api,/billing_price_bundle/);
+ assert.match(api,/quote\.financeQuoteRequired===true/);
+ assert.doesNotMatch(sql2,/INSERT INTO billing_private\.observations/);
 });

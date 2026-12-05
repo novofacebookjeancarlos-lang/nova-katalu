@@ -1,6 +1,4 @@
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
-import {readOperationalDecision} from "../../features/commerce/operational-authority";
-import {commercialMessages} from "../../features/commerce/operation-contract";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as Menu from "@radix-ui/react-dropdown-menu";
@@ -28,17 +26,19 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
     setBusy(true);
     setError("");
     try {
-      const right=await readOperationalDecision(db,shop,"catalog.category.write");
-      if(!right.allowed||!right.limits){setError(commercialMessages[right.code??"COMMERCIAL_NOT_READY"]);return;}
-      if(action.type==="new" && right.limits.maxCategories!=null && categories.length>=right.limits.maxCategories){
-        setError(commercialMessages.COMMERCIAL_LIMIT_REACHED);return;
-      }
-      const table = db.from("categories");
-      const { error } = action.type === "new" ? await table.insert({ store_id: shop, name: newName })
-        : action.type === "edit" ? await table.update({ name: newName }).eq("store_id", shop).eq("id", action.category.id)
-        : await table.delete().eq("store_id", shop).eq("id", action.category.id);
+      // This one store-locked SQL writer performs the current Adão entitlement
+      // check and the category mutation in the SAME transaction.
+      // Deleting is permitted even after a legitimate capacity downgrade.
+      const {error}=await db.rpc("commercial_category_mutation",{
+        shop,mutation:action.type,
+        category_id:action.type==="new"?null:action.category.id,
+        category_name:action.type==="delete"?null:newName,
+      });
       if (error) {
-        setError(error.code === "23503" ? "Remova os vínculos dos produtos antes de excluir." : "Não foi possível salvar a alteração.");
+        setError(error.code === "23503" ? "Remova os vínculos dos produtos antes de excluir." :
+          error.message?.startsWith("COMMERCIAL_CATEGORY_RIGHT_DENIED")?
+          "O contrato da loja não permite aumentar ou editar categorias neste momento.":
+          "Não foi possível salvar a alteração.");
         return;
       }
       setAction(undefined);
