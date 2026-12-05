@@ -1,5 +1,5 @@
 import { observeOperation } from "../control/operation-outcomes.server";
-import {checkCommercialOperation} from "../commerce/operational-authority.server";
+import {checkCommercialOperation} from "../commerce/operational-authority.server.ts";
 import { z } from "zod";
 import { adminDb } from "../../lib/asaas.server";
 import { readBoundedJson, RequestBodyTooLarge } from "../../lib/bounded-json.server";
