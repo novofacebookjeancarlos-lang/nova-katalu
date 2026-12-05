@@ -11,7 +11,7 @@ const output=process.env.MIGUEL_VISUAL_DIR||"artifacts/miguel/after";
 const baseline=process.env.MIGUEL_VISUAL_BASELINE==="1";
 const widths=baseline?[390,1440]:[390,768,1440,1920];
 const modes=["catalog","storefront"];
-const sections=["categorias","estoque","pedidos","clientes","faturamento","upgrades","configuracao"];
+const sections=["produtos","categorias","estoque","pedidos","clientes","faturamento","upgrades","configuracao"];
 const owner={id:"demo-user",email:"fixture@example.test",aud:"authenticated",email_confirmed_at:"2026-12-01T12:00:00Z"};
 const storeId="00000000-0000-4000-8000-000000000031";
 const subscriptionId="00000000-0000-4000-8000-000000000031";
@@ -90,6 +90,7 @@ function routeFixtures(page,fixture){
 }
 async function assertScreenshot(page,section,mode,width){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+mode+" "+width);
+ if(section==="produtos"){await page.locator(".vt-product-list").waitFor();assert.ok(await page.locator(".vt-product-list .product-thumbnail img").count()>=2,"products display genuine images");}
  if(section==="categorias"){
   await page.locator(".vt-categories .vt-entity").first().waitFor();
   assert.equal(await page.locator(".vt-categories .product-thumbnail img").count(),2,"foto de produto da categoria para cada categoria com produto");
@@ -170,6 +171,7 @@ async function assertScreenshot(page,section,mode,width){
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
       await page.waitForFunction(()=>!document.body.textContent.includes("Carregando lojas"));
+      if(section==="produtos")await page.getByText("Camisa Linho Areia",{exact:true}).first().waitFor();
       if(section==="categorias")await page.getByText("Camisas",{exact:true}).first().waitFor();
       if(section==="estoque")await page.getByText("Saldos por variação").first().waitFor();
       if(section==="pedidos")await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).waitFor();
@@ -188,7 +190,7 @@ async function assertScreenshot(page,section,mode,width){
       if(section==="configuracao"){
        await page.locator("#edit-style").scrollIntoViewIfNeeded();
        await screenshot(page,mode+"-fontes-"+width);
-       await page.locator(".appearance-layout-config").scrollIntoViewIfNeeded();
+       await (baseline?page.getByText("Configurações deste layout",{exact:true}):page.locator(".appearance-layout-config")).scrollIntoViewIfNeeded();
        await screenshot(page,mode+"-colunas-"+width);
       }
       console.log((baseline?"BEFORE":"AFTER"),width,mode,section,"OK");
