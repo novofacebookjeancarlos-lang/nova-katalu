@@ -100,11 +100,24 @@ BEGIN
    FROM generate_series(1,100) i),'[]'::jsonb)
  THEN RAISE EXCEPTION 'FELIPE_FILL_A_NOT_APPLIED';END IF;
  IF NOT public.commercial_import_catalog_atomic(shop,repeat('5',64),
-  ARRAY['CSV'],(SELECT jsonb_agg(jsonb_build_object('name','Lote B '||i,
+  ARRAY['CSV'],jsonb_build_array(jsonb_build_object('name','Lote B 1',
    'category','CSV','description','SKU','price_cents',1900,'photos','[]'::jsonb,
-   'variants',jsonb_build_array(jsonb_build_object('label','Única','stock',1))))
-   FROM generate_series(1,98) i),'[]'::jsonb)
+   'variants',jsonb_build_array(jsonb_build_object('label','Única','stock',1)))),
+   '[]'::jsonb)
  THEN RAISE EXCEPTION 'FELIPE_FILL_B_NOT_APPLIED';END IF;
+ -- The 97 remaining records are *fixture data*, not synthetic entitlement or
+ -- finance. Insert a set under the same transactional advisory tenant lock,
+ -- and let the real M09 deferred usage triggers count every new product.
+ -- This keeps the PG17 last-slot race realistic without spending minutes on
+ -- 97 extra HTTP-style product-writer loops already covered by the 100-item ZIP.
+ WITH seeded AS(
+   INSERT INTO public.products(id,store_id,name,description,price_cents,photos,visible)
+   SELECT gen_random_uuid(),shop,'Mercadoria de fixture '||i,
+    'Dados de base para disputa do último produto',100,ARRAY[]::text[],true
+   FROM generate_series(1,97) i RETURNING id,store_id
+ )
+ INSERT INTO public.variants(id,store_id,product_id,label,stock)
+ SELECT gen_random_uuid(),store_id,id,'Padrão',0 FROM seeded;
  IF (SELECT count(*) FROM public.products WHERE store_id=shop)<>199
  THEN RAISE EXCEPTION 'FELIPE_LAST_SLOT_SETUP_WRONG';END IF;
 END $setup$;
