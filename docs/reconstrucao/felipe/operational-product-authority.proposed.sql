@@ -43,6 +43,7 @@ BEGIN
    OR EXISTS(SELECT 1 FROM unnest(product_ids) AS x(id) WHERE x.id IS NULL)
    OR (SELECT count(DISTINCT x.id) FROM unnest(product_ids) AS x(id))<>cardinality(product_ids)
  THEN RAISE EXCEPTION 'COMMERCIAL_VISIBILITY_INVALID' USING errcode='42501';END IF;
+ PERFORM personalized_private.lock_shop(shop);
  PERFORM 1 FROM public.stores WHERE id=shop FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_VISIBILITY_STORE_MISSING' USING errcode='42501';END IF;
  IF make_visible THEN
