@@ -2,7 +2,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {adminDb} from "../../lib/asaas.server";
 import {receiveMercadoPagoWebhook} from "./mp-inbox.server";
 
-import {receiveWithInstalledInbox} from "./mp-webhook-authority";
+import {receiveWithInstalledInbox} from "./mp-webhook-authority.ts";
 
 /**
  * One payment writer: signed durable inbox -> fenced reconciliation -> order settlement.
