@@ -17,9 +17,11 @@ export type CommercialDenialCode =
   | "COMMERCIAL_NOT_READY" | "COMMERCIAL_DENIED" | "COMMERCIAL_LIMIT_REACHED"
   | "COMMERCIAL_CONTRACT_EXPIRED" | "COMMERCIAL_STORE_SUSPENDED";
 export type CommercialLimits = {
+  // Canonical limits in Adão's signed paid/grant rights:
   maxProducts:number; maxPhotosPerProduct:number;
-  maxCategories:number; maxVariantsPerProduct:number;
-  maxAiImages:number;
+  // These are optional until Adão publishes priced category/variation capacities.
+  // Missing values are NOT a local permission or a guessed numeric limit.
+  maxCategories?:number|null; maxVariantsPerProduct?:number|null;
 };
 export type CommercialDecision = {
   allowed:boolean; code:CommercialDenialCode|null;
@@ -50,7 +52,7 @@ export function parseCommercialDecision(value:unknown,shop:string,operation:Comm
   if(!x.allowed)return {allowed:false,code:x.code??"COMMERCIAL_DENIED",revision:x.revision,limits:null};
   if(x.code!==null)return unavailable;
   if(!x.limits||!positive(x.limits.maxProducts)||!positive(x.limits.maxPhotosPerProduct)||
-     !positive(x.limits.maxCategories)||!positive(x.limits.maxVariantsPerProduct)||
-     !positive(x.limits.maxAiImages))return unavailable;
+     (x.limits.maxCategories!=null&&!positive(x.limits.maxCategories))||
+     (x.limits.maxVariantsPerProduct!=null&&!positive(x.limits.maxVariantsPerProduct)))return unavailable;
   return {allowed:true,code:null,revision:x.revision,limits:x.limits};
 }
