@@ -1,3 +1,4 @@
+import {readFile} from "node:fs/promises";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readOperationalDecision} from "../src/features/commerce/operational-authority.ts";
@@ -45,4 +46,18 @@ test("unavailable provider or RPC always denies without fallback",async()=>{
  assert.deepEqual(await http.json(),{code:"COMMERCIAL_NOT_READY",message:commercialMessages.COMMERCIAL_NOT_READY});
  assert.equal((await readOperationalDecision({rpc:()=>{throw Error("network")}},store,op)).allowed,false);
  assert.equal((await readOperationalDecision(db,"invalid",op)).allowed,false);
+});
+
+test("Adão adapter SQL is one complete canonical reader without category/variation pricing",async()=>{
+ const sql=await readFile("docs/reconstrucao/felipe/operational-access-adao-adapter.proposed.sql","utf8");
+ const importer=await readFile("docs/reconstrucao/felipe/operational-import.proposed.sql","utf8");
+ assert.equal((sql.match(/CREATE OR REPLACE FUNCTION public\.commercial_operational_access/g)||[]).length,1);
+ assert.equal((sql.match(/END \$body\$;/g)||[]).length,1);
+ assert.equal((sql.match(/\bCOMMIT;/g)||[]).length,1);
+ assert.match(sql,/commercial_private\.rights\(shop\)/);
+ assert.match(sql,/jsonb_typeof\(state->'limits'->'products'\) IS DISTINCT FROM 'number'/);
+ assert.doesNotMatch(sql,/merchant_paid_access\(/);
+ assert.doesNotMatch(importer,/maxCategories|maxVariantsPerProduct/);
+ assert.match(importer,/IF EXISTS\(SELECT 1 FROM public\.catalog_imports/);
+ assert.match(importer,/count\(DISTINCT photo\)/);
 });
