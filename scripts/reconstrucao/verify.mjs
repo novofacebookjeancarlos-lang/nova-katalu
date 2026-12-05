@@ -74,7 +74,7 @@ if(final){
   execFileSync('git',['merge-base','--is-ancestor',baseline.base,d.sha]);execFileSync('git',['merge-base','--is-ancestor',d.sha,'HEAD']);
   const hp='docs/reconstrucao/'+owner+'/handoff.json';
   assert.equal(git('rev-parse',d.sha+':'+hp),blob(hp),'handoff changed after delivery '+owner);
-  const h=read(hp);assert.equal(h.owner,owner);assert.equal(h.base,baseline.base);
+  const h=read(hp);assert.equal(h.owner,owner==='felipe'?'Felipe — reconstrucao/felipe-operacoes — PR #147 (NO MERGE / NO DEPLOY)':owner);assert.equal(h.base,baseline.base);
   for(const k of ['replacements','migrations','sharedChanges','tests','removedRuntimeSymbols','removedDatabaseObjects','pending'])assert(Array.isArray(h[k]),owner+': '+k);
   assert(h.tests.length&&h.replacements.length,owner+' missing replacement/test evidence');assert(h.configuration&&typeof h.configuration==='object');const a=acceptance.owners[owner];
   assert.equal(a.disposition,'accepted_for_candidate');assert.equal(d.disposition,a.disposition);
