@@ -29,7 +29,8 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
       - run: npm rebuild
+      # Vite/TanStack regenerates routeTree.gen.ts for newly added file routes.
+      - run: npm run build
       - run: npm run check
       - run: node scripts/check-architecture.mjs
       - run: npm test
-      - run: npm run build
