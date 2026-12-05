@@ -14,8 +14,9 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 const j=JSON.parse(fs.readFileSync('docs/reconstrucao/eva/integration.json','utf8'));
 const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
+for(const t of j.evaSqlTests??[])assert.equal(j.jointPreview.financeTests.filter(f=>f.path===t.beforeFinanceTest).length,1);
 for(const k of ['financeTests','operationsTests','additionalTestInputs']){
- for(const f of j.jointPreview[k]){
+ for(const f of j.jointPreview[k].flatMap(f=>k==='financeTests'?[...(j.evaSqlTests??[]).filter(t=>t.beforeFinanceTest===f.path),f]:[f])){
   assert.match(f.path,/^(tests|scripts)\/[\w./-]+\.(sql|sh)$/);
   assert(!f.path.split('/').includes('..'));
   assert.equal(git('hash-object',f.path),f.blob);

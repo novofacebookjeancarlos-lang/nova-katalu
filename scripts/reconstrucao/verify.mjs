@@ -39,12 +39,19 @@ if(process.argv.includes('--preview-order')||process.argv.includes('--preview-te
  console.log((process.argv.includes('--preview-order')?preview:integration.previewSqlTests??[]).map(x=>x.integratedPath??x.path).join('\n'));process.exit(0);
 }
 if(transition.length){
- assert.equal(transition.length,integration.jointPreview.installOrder.length,'canonical transition must include all reviewed proposals');
- for(const [i,m] of transition.entries()){
+ const domain=integration.jointPreview.installOrder, eva=integration.evaIntegrationMigrations??[];
+ assert.equal(transition.length,domain.length+eva.length,'canonical transition must include all reviewed proposals and exact Eva integration migrations');
+ for(const [i,m] of transition.slice(0,domain.length).entries()){
   const p=integration.jointPreview.installOrder[i];
   assert.equal(m.owner,p.owner);assert.equal(m.sourcePath,p.path);assert.equal(m.sourceSha,integration.jointPreview.sources[p.owner].sha);assert.equal(m.blob,p.blob);assert.equal(blob(p.path),p.blob);
   if(final)assert.equal(git('rev-parse',m.sourceSha+':'+p.path),p.blob);
  }
+}
+for(const [i,p] of (integration.evaIntegrationMigrations??[]).entries()){
+ const m=transition[integration.jointPreview.installOrder.length+i];
+ assert.equal(m.owner,'eva');assert.equal(m.sourcePath,p.path);assert.equal(m.blob,p.blob);
+ assert.match(p.path,/^docs\/reconstrucao\/eva\/[\w.-]+\.sql$/);
+ assert.equal(blob(p.path),p.blob);assert.equal(git('rev-parse','HEAD:'+p.path),p.blob);
 }
 if(final)assert(!(integration.previewProposals??[]).length,'review-only proposals must be materialized in coordinated transition');
 if(process.argv.includes('--order')){console.log([...baseline.migrationOrder.map(x=>x.file),...added].join('\n'));process.exit(0)}

@@ -18,7 +18,7 @@ for(const n of ['adao','roberto','felipe']){
  assert.equal(git(dir,'rev-parse','HEAD'),s.sha);assert.equal(git(dir,'rev-parse','HEAD^{tree}'),s.tree);
 }
 assert.equal(p.installOrder.length,21);
-assert.equal(j.transition.length,p.installOrder.length);
+assert.equal(j.transition.length,p.installOrder.length+(j.evaIntegrationMigrations??[]).length);
 for(const [i,f] of p.installOrder.entries()){
  const m=j.transition[i];assert.equal(m.sourcePath,f.path);assert.equal(m.sourceSha,p.sources[f.owner].sha);assert.equal(m.blob,f.blob);
  assert.equal(git(process.cwd(),'hash-object','supabase/migrations/'+m.file),f.blob);
