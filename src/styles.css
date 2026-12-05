@@ -16,6 +16,8 @@
   :is(button,input,select,textarea){font:inherit}
   :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--vt-focus);outline-offset:3px}
   button{cursor:pointer}
+  /* Administrative safety net: native or motion-only actions must never render as plain text. Explicit feature variants retain precedence. */
+  :where(.katalu-admin) :where(button:not([class]),button.km-ripple-button){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm);background:var(--vt-surface);color:var(--vt-ink);font:650 13px/1.4 var(--vt-font)}
   button:disabled{cursor:not-allowed;opacity:.58}
   input,select,textarea{display:block;min-width:0;max-width:100%;min-height:42px;padding:9px 11px;color:var(--vt-ink);background:white;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm)}
   input[type="checkbox"],input[type="radio"],input[type="color"]{min-height:0}

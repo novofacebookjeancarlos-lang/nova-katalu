@@ -74,6 +74,28 @@ async function ready() {
         }
         console.log(`${width}px · ${section}${name ? " · " + name : ""}`);
       }
+      // UI-ACTION-01: inspect actual painted controls, not just existence.
+      await page.goto(origin+"/painel?secao=produtos&novo=true");
+      const editor=page.locator(".vt-product-entry");
+      await editor.waitFor();
+      await editor.getByRole("button",{name:"Publicação",exact:true}).click();
+      const status=editor.locator(".vt-publication-state");
+      await status.waitFor();
+      const buttons=await editor.locator(".vt-editor-actions .vt-button, .vt-entry-submit .vt-button").evaluateAll(nodes=>nodes.map(el=>{
+        const style=getComputedStyle(el),rect=el.getBoundingClientRect();
+        const rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number);
+        const lum=c=>rgb(c).map(v=>{const x=v/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+        const a=lum(style.backgroundColor),b=lum(style.color);
+        return {variant:el.dataset.variant,height:rect.height,background:style.backgroundColor,border:parseFloat(style.borderTopWidth),contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+      }));
+      assert.ok(buttons.some(b=>b.variant==="primary"),"primary action missing");
+      assert.ok(buttons.some(b=>b.variant==="secondary"),"secondary action missing");
+      assert.ok(buttons.some(b=>b.variant==="danger"),"discard action missing");
+      for(const b of buttons){assert.ok(b.height>=44&&b.border>=1&&b.contrast>=4.5,"visible accessible editor action "+JSON.stringify(b));assert.notEqual(b.background,"rgba(0, 0, 0, 0)");if(b.variant==="primary")assert.equal(b.background,"rgb(31, 87, 204)");}
+      const spacing=await status.evaluate(el=>{const title=el.querySelector("strong"),p=el.querySelector("p"),hint=el.querySelector(".vt-publication-hint"),rect=n=>n.getBoundingClientRect();return {gap:rect(p).top-rect(title).bottom,hintGap:rect(hint).top-rect(p).bottom,body:parseFloat(getComputedStyle(p).fontSize),line:parseFloat(getComputedStyle(p).lineHeight),pad:parseFloat(getComputedStyle(el).paddingTop),icon:!!el.querySelector("svg")};});
+      assert.ok(spacing.gap>=8&&spacing.hintGap>=8&&spacing.body>=13&&spacing.line>=19.5&&spacing.pad>=14&&spacing.icon,"publication hierarchy "+JSON.stringify(spacing));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"editor overflow");
+      if(process.env.MIGUEL_SCREENSHOTS){await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`editor-publicacao-${width}.png`),animations:"disabled",timeout:18000});}
       await page.close();
     }
   } finally {

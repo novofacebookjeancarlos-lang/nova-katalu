@@ -4,7 +4,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { motion,useReducedMotion } from "motion/react";
 import { Search,Check,Plus,Palette,Ruler,SlidersHorizontal } from "lucide-react";
 import { WorkspaceDrawer } from "../ui/vitrina/workspace-drawer";
-import { RippleButton } from "../ui/vitrina/motion/ripple-button";
+import { ActionButton, InlineStatus } from "../ui/vitrina/primitives";
 import "./variant-picker.css";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Variant } from "../lib/catalog";
@@ -118,9 +118,9 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
   return <div className="variant-editor">
     <p>Escolha as opções que você vende e gere uma combinação para cada conjunto.</p>
     <div className="variant-picker-actions">
-      <RippleButton type="button" onClick={() => openPicker("Tamanho")}><Ruler size={17} aria-hidden="true"/> Adicionar Tamanho</RippleButton>
-      <RippleButton type="button" onClick={() => openPicker("Cor")}><Palette size={17} aria-hidden="true"/> Adicionar Cor</RippleButton>
-      <RippleButton type="button" onClick={() => openPicker("custom")}><SlidersHorizontal size={17} aria-hidden="true"/> Outra variação</RippleButton>
+      <ActionButton type="button" variant="secondary" onClick={() => openPicker("Tamanho")}><Ruler size={17} aria-hidden="true"/> Adicionar Tamanho</ActionButton>
+      <ActionButton type="button" variant="secondary" onClick={() => openPicker("Cor")}><Palette size={17} aria-hidden="true"/> Adicionar Cor</ActionButton>
+      <ActionButton type="button" variant="secondary" onClick={() => openPicker("custom")}><SlidersHorizontal size={17} aria-hidden="true"/> Outra variação</ActionButton>
     </div>
     {([["Tamanho", sizes, setSizes], ["Cor", colors, setColors]] as const).map(([label, options, setOptions]) => options.length > 0 &&
       <div key={label} className="variant-axis"><strong>{label} ({options.length})</strong><div className="row">
@@ -128,7 +128,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
           onClick={() => setOptions(current => current.filter(item => item !== value))}>{label === "Cor" && <ColorDot value={value} />}{value} ×</button>)}
       </div></div>)}
     {attributeName && <p><strong>{attributeName}</strong> {attributeValues}</p>}
-    <button type="button" disabled={!sizes.length && !colors.length && !attributeValues} onClick={generate}>Gerar combinações</button>
+    <ActionButton type="button" variant="primary" disabled={!sizes.length && !colors.length && !attributeValues} onClick={generate}>Gerar combinações</ActionButton>
     {pickerOpen&&<WorkspaceDrawer title={axis==="Tamanho"?"Escolher tamanhos":axis==="Cor"?"Escolher cores":"Outra variação"} description="Selecione os valores que o cliente poderá escolher." busy={false} onClose={()=>setPickerOpen(false)}>
       <div className="variant-picker-content">
       {axis==="custom"&&<label>Nome da opção<input maxLength={40} value={draftName} onChange={event=>setDraftName(event.target.value)} placeholder="Material, sabor ou voltagem"/></label>}
@@ -141,13 +141,13 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
           </motion.button>)}
       </div>
       <div className="variant-picker-add"><label>Adicionar outro valor<input maxLength={40} value={extra} onChange={e=>setExtra(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addValue();}}}/></label><button type="button" className="vt-secondary" disabled={!extra.trim()} onClick={addValue}><Plus size={16} aria-hidden="true"/> Adicionar</button></div>
-      <footer><button type="button" className="vt-secondary" onClick={()=>setPickerOpen(false)}>Cancelar</button><RippleButton type="button" disabled={axis==="custom"&&(!draftName.trim()||!draft.length||/^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</RippleButton></footer>
+      <footer><button type="button" className="vt-secondary" onClick={()=>setPickerOpen(false)}>Cancelar</button><ActionButton type="button" variant="primary" disabled={axis==="custom"&&(!draftName.trim()||!draft.length||/^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</ActionButton></footer>
       </div>
     </WorkspaceDrawer>}
 
     <p role="status">{message}</p>
     {options.length > 0 && <h3>Combinações ({options.length}) · Estoque total: {options.reduce((sum, item) => sum + item.stock, 0)}</h3>}
-    {!stockEditable && <p className="variant-stock-guidance" role="note">Os saldos existentes são apenas informativos nesta edição. Para ajustar quantidades, utilize a página Estoque, que registra cada movimentação.</p>}
+    {!stockEditable && <InlineStatus>Os saldos existentes são apenas informativos nesta edição. Para ajustar quantidades, utilize a página Estoque, que registra cada movimentação.</InlineStatus>}
     {options.length > 0 && stockEditable && <div className="variant-stock-batch">
       <label>Estoque por variação <input type="number" min="0" max="2147483647" step="1"
         value={batchStock} onChange={event => setBatchStock(event.target.value)} onKeyDown={event => {
