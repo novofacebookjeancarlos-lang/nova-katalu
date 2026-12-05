@@ -28,7 +28,7 @@ test("tenant é preparado antes do layout sem gerar cobrança ou acesso",async()
  const {db,state}=dbFixture();
  assert.deepEqual(await prepareCheckoutStore(db,"owner-id","Ateliê Aurora","storefront"),{id:"shop-created",slug:"atelie-aurora"});
  assert.equal(state.inserts,1);
- assert.deepEqual(state.store.draft,{name:"Ateliê Aurora"});
+ assert.deepEqual(state.store.draft,{name:"Ateliê Aurora",layoutId:"classico"});
  assert.equal(state.store.onboarding_step,6);
  assert.deepEqual(state.rpc.map(x=>x.method),["choose_store_sales_mode","save_store_theme_patch"]);
  assert.deepEqual(state.rpc[1].args.p_patch,{});

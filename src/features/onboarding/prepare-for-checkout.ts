@@ -16,7 +16,7 @@ export async function prepareCheckoutStore(db: SupabaseClient, ownerId: string, 
   if (!store) {
     if (name.length < 3 || slug.length < 3 || !validStoreSlug(slug))
       throw new UserError("Informe um nome de marca com pelo menos três caracteres e um endereço válido.");
-    const { data, error } = await db.from("stores").insert({ owner_id: ownerId, slug, draft: { name } }).select(columns).single();
+    const { data, error } = await db.from("stores").insert({ owner_id: ownerId, slug, draft: { name, layoutId: "classico" } }).select(columns).single();
     if (error) {
       // Recover a concurrent insert/timeout by owner; never create a second tenant.
       const recovered = await db.from("stores").select(columns).eq("owner_id", ownerId).limit(1).maybeSingle();
@@ -36,7 +36,8 @@ export async function prepareCheckoutStore(db: SupabaseClient, ownerId: string, 
   if (store.onboarding_step < 6) {
     // Protected CAS RPC validates session and owner; this stage does not publish or authorize resources.
     const { data, error } = await db.rpc("save_store_theme_patch", {
-      p_store: store.id, p_expected: store.draft ?? {}, p_patch: {}, p_onboarding: 6,
+      p_store: store.id, p_expected: store.draft ?? {},
+      p_patch: store.draft?.layoutId ? {} : { layoutId: "classico" }, p_onboarding: 6,
     });
     if (error || !data || typeof data !== "object" || !Number.isSafeInteger(Number(data.revision)))
       throw new UserError(userErrorMessage(error, "Não foi possível preparar a contratação. Atualize a página antes de tentar novamente."));
