@@ -25,12 +25,15 @@ function csvRows(raw:string):string[][] {
  }
  if(quoted)fail("A planilha contém aspas não fechadas.");
  row.push(cell.trim());if(row.some(Boolean))rows.push(row);
+ if(rows.length>101)fail("A planilha permite até 100 produtos.");
  return rows;
 }
 function fieldMoney(raw:string,label:string):number{
  if(!/^\d{1,8}(?:[.,]\d{1,2})?$/.test(raw))fail(`Valor inválido em ${label}.`);
  const [units,decimals=""]=raw.replace(",",".").split(".");
- return Number(units)*100+Number(decimals.padEnd(2,"0"));
+ const cents=Number(units)*100+Number(decimals.padEnd(2,"0"));
+ if(cents>2147483647)fail(`Valor acima do máximo em ${label}.`);
+ return cents;
 }
 function fieldStock(raw:string):number{
  if(!/^\d{1,10}$/.test(raw)||Number(raw)>2147483647)fail("Estoque inválido na planilha.");
@@ -51,6 +54,7 @@ export function parseCatalogSpreadsheet(raw:string){
  const products=rows.slice(1).map((row,index)=>{
   if(row.length!==names.length)fail(`Colunas incompletas no produto ${index+1}.`);
   const values=Object.fromEntries(names.map((key,i)=>[key,row[i]]));
+  if(Object.values(values).some(value=>/^[=+@]/.test(value)))fail("Fórmula de planilha não é permitida como dado do produto.");
   const name=values.nome.trim(),category=values.categoria??"";
   if(!name||name.length>120||category.length>100||values.sku?.length>120||values.codigo_barras?.length>120)
    fail(`Confira os dados do produto ${index+1}.`);
