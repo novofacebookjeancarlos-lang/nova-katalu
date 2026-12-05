@@ -23,7 +23,7 @@ jobs:
       PGHOST: ""
       PGSERVICE: ""
       ADAO_SHA: 7ab45a5572efa6885380f1bdc9dd4c3f09683f53
-      ROBERTO_SHA: 8b1a4a13f0f0452d8012620522ce85f2651839b3
+      ROBERTO_SHA: c10b55d5bc23be2bc232145163e95fdba5c64236
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 8b1a4a13f0f0452d8012620522ce85f2651839b3
+          ref: c10b55d5bc23be2bc232145163e95fdba5c64236
           path: roberto
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
