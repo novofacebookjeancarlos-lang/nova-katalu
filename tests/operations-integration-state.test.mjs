@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {providerOperations,composeIntegrationStatus} from "../src/features/commerce/integration-status.ts";
 import {commercialOperations} from "../src/features/commerce/operation-contract.ts";
-const accepted={allowed:true,code:null,revision:"offer-r2",limits:{maxProducts:5,maxPhotosPerProduct:2,maxCategories:1,maxVariantsPerProduct:1,maxAiImages:0}};
+const accepted={allowed:true,code:null,revision:"offer-r2",limits:{maxProducts:5,maxPhotosPerProduct:2}};
 const denied={allowed:false,code:"COMMERCIAL_DENIED",revision:"offer-r3",limits:null};
 test("same commercial namespace applies to every connector",()=>{
  assert.deepEqual(Object.keys(providerOperations).sort(),
