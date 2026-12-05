@@ -3,6 +3,74 @@
 BEGIN;
 SET LOCAL lock_timeout='5s';
 
+-- This is the SAME canonical M09 product writer, not a second RPC or a
+-- different stock authority. The only body change is lock order; quota reserve,
+-- single commit, photo/variant handling and stock ledger remain intact.
+create or replace function public.save_catalog_product(
+ shop uuid, product uuid, category uuid, product_name text, product_description text,
+ product_price integer, photo_urls text[], options jsonb
+) returns void language plpgsql security definer set search_path='' as $
+declare option record; vid uuid; existing_store uuid; is_new boolean;
+  existing_variant uuid; initial_effect text; quota_reservation uuid; new_stock integer;
+begin
+  if auth.uid() is null or not public.owns_store(shop) then raise exception 'Loja indisponível'; end if;
+  if product is null or trim(coalesce(product_name,''))='' or product_price is null or product_price<0
+    or coalesce(jsonb_typeof(options),'null')<>'array' or jsonb_array_length(options) not between 1 and 200
+    or cardinality(photo_urls)>100 then raise exception 'Verifique fotos e variações'; end if;
+  -- Shared economic/product mutex BEFORE store row: same order as Roberto/Adão.\n  perform personalized_private.lock_shop(shop);\n  perform 1 from public.stores where id=shop for update;
+  select store_id into existing_store from public.products where id=product for update;
+  is_new:=not found;
+  if existing_store is not null and existing_store<>shop then raise exception 'Produto indisponível'; end if;
+  if is_new then quota_reservation:=public.commerce_reserve_product_creation(shop,auth.uid(),product); end if;
+  insert into public.products(id,store_id,category_id,name,description,price_cents,photos,visible)
+  values(product,shop,category,trim(product_name),product_description,product_price,photo_urls,true)
+  on conflict(id) do update set category_id=excluded.category_id,name=excluded.name,description=excluded.description,
+    price_cents=excluded.price_cents,photos=excluded.photos where products.store_id=shop;
+  for option in select * from jsonb_to_recordset(options)
+    as entry(id uuid,label text,stock integer,price_cents integer,photo text,attributes jsonb)
+  loop
+    vid:=option.id;
+    new_stock:=option.stock;
+    if vid is null or new_stock is null or new_stock<0 then
+      raise exception 'Cada variação precisa de identificação e estoque válido'; end if;
+    select v.id into existing_variant from public.variants v
+      where v.id=vid and v.store_id=shop and v.product_id=product for update;
+    if found then
+      update public.variants set label=trim(option.label),price_cents=option.price_cents,
+          photo=option.photo,attributes=coalesce(option.attributes,'{}'::jsonb)
+        where id=vid and store_id=shop and product_id=product;
+    else
+      insert into public.variants(id,store_id,product_id,label,stock,price_cents,photo,attributes)
+        values(vid,shop,product,trim(option.label),0,option.price_cents,option.photo,
+          coalesce(option.attributes,'{}'::jsonb));
+      if new_stock>0 then
+        initial_effect:=public.commerce_apply_stock_operation(shop,'online',
+           'catalog:initial:'||vid::text,'receive',
+           jsonb_build_array(jsonb_build_object('variant_id',vid,'quantity',new_stock)));
+        if initial_effect<>'applied' then raise exception 'STOCK_INIT_FAILED'; end if;
+      end if;
+    end if;
+  end loop;
+  -- Never remove a stocked or audited SKU simply because another tab submitted
+  -- a partial/stale options list; ledger FKs also protect historically sold SKUs.
+  if exists(select 1 from public.variants v where v.store_id=shop and v.product_id=product
+    and not exists(select 1 from jsonb_array_elements(options) entry
+      where entry->>'id'=v.id::text) and v.stock<>0)
+  then raise exception 'Retire o estoque antes de excluir variações'; end if;
+  delete from public.variants v where v.store_id=shop and v.product_id=product and v.stock=0
+    and not exists(select 1 from jsonb_array_elements(options) entry
+      where entry->>'id'=v.id::text);
+  if is_new then
+    if not public.commercial_commit_product_usage(quota_reservation,product,product,auth.uid())
+    then raise exception 'COMMERCIAL_USAGE_COMMIT_DENIED'; end if;
+  end if;
+end $;
+revoke all on function public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb)
+ from public,anon;
+grant execute on function public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb)
+ to authenticated;
+
+
 -- Keep order settlement/stock operations alive even after subscription expiry.
 -- A pure inventory update or hiding a product never increases paid usage.
 CREATE OR REPLACE FUNCTION personalized_private.check_catalog_write()
