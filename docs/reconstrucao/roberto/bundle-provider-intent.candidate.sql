@@ -1,5 +1,8 @@
 -- Canonical Asaas operation reservation. This is transport intent, not another ledger.
 BEGIN;
+-- A single subscription owns multiple independent operations; this old unique
+-- index was correct only for the retired per-operation contract.
+DROP INDEX IF EXISTS commercial_private.commercial_operation_contract_once;
 CREATE TABLE billing_private.bundle_provider_attempts(
  operation_id uuid PRIMARY KEY REFERENCES commercial_private.operations(id),
  subscription_id uuid NOT NULL REFERENCES public.subscriptions(id),
