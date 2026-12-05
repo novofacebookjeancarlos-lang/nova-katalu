@@ -93,23 +93,13 @@ else
  db < scripts/reconstrucao/schema-invariants.sql
  node scripts/reconstrucao/verify.mjs --final --test-plan > "$proof/test-plan.tsv"
  mkdir -m 700 "$proof/pg-test-work"
- while IFS=
+ while IFS=$'\t' read -r -u 3 runner path; do
   case "$runner" in
    pg-sql) db --file=- < "$path";;
-   pg-shell) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true bash "$path" "$name" "$proof/pg-test-work";;
-   pg-node) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node "$path" "$name";;
+   pg-shell) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true bash "$path" "$name" "$proof/pg-test-work" </dev/null;;
+   pg-node) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node "$path" "$name" </dev/null;;
    *) continue;;
   esac
   printf '%s\t%s\tPASS\n' "$runner" "$path" >> "$proof/pg-tests.tsv"
  done 3< "$proof/test-plan.tsv"
-fi
-\t' read -r -u 3 runner path; do
-  case "$runner" in
-   pg-sql) db --file=- < "$path";;
-   pg-shell) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true bash "$path" "$name" "$proof/pg-test-work";;
-   pg-node) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node "$path" "$name";;
-   *) continue;;
-  esac
-  printf '%s\t%s\tPASS\n' "$runner" "$path" >> "$proof/pg-tests.tsv"
- done < "$proof/test-plan.tsv"
 fi

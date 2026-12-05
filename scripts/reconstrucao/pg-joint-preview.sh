@@ -43,7 +43,7 @@ joint_tests(){
  docker exec "$name" createdb -U postgres -T eva_fixture reconstruction
  local kind path
  : > "$proof/joint-results.tsv"
- while IFS=
+ while IFS=$'\t' read -r -u 3 kind path; do
   [[ "$kind" == financeTests ]] || continue
   echo "JOINT FINANCE TEST $path"
   db --file=- < "$path"
@@ -51,9 +51,8 @@ joint_tests(){
  done 3< "$proof/joint-plan.tsv"
  db_name=reconstruction
  db -Atqc 'select id from eva_isolated.marker' | grep -qx synthetic-only
- # The operational concurrency test uses Adão's historical harness contract.
  pg="$name"; temp="$proof"; FELIPE_ROOT="$(pwd)"
- while IFS=$'\t' read -r kind path; do
+ while IFS=$'\t' read -r -u 3 kind path; do
   [[ "$kind" == operationsTests ]] || continue
   echo "JOINT OPERATIONS TEST $path"
   case "$path" in
@@ -68,38 +67,4 @@ joint_tests(){
  actual="$(cut -f1 "$proof/joint-results.tsv")"
  [[ "$expected" = "$actual" ]]
  echo 'JOINT FINANCE AND OPERATIONS PASS — all registered suites executed; synthetic only'
-}
-\t' read -r -u 3 kind path; do
-  [[ "$kind" == financeTests ]] || continue
-  echo "JOINT FINANCE TEST $path"
-  db --file=- < "$path"
-  printf '%s\tPASS\n' "$path" >> "$proof/joint-results.tsv"
- done 3< "$proof/joint-plan.tsv"
- db_name=reconstruction
- db -Atqc 'select id from eva_isolated.marker' | grep -qx synthetic-only
- # The operational concurrency test uses Adão's historical harness contract.
- pg="$name"; temp="$proof"; FELIPE_ROOT="$(pwd)/.eva-joint/felipe"
- while IFS=
-  [[ "$kind" == operationsTests ]] || continue
-  echo "JOINT OPERATIONS TEST $path"
-  case "$path" in
-   *.sql) db --file=- < "$path";;
-   */felipe-concurrency.sh) source "$path";;
-   *) exit 2;;
-  esac
-  printf '%s\tPASS\n' "$path" >> "$proof/joint-results.tsv"
- done 3< "$proof/joint-plan.tsv"
- echo 'JOINT PREVIEW FINANCE AND OPERATIONS PASS — synthetic only, no final acceptance'
-}
-\t' read -r -u 3 kind path; do
-  [[ "$kind" == operationsTests ]] || continue
-  echo "JOINT OPERATIONS TEST $path"
-  case "$path" in
-   *.sql) db --file=- < "$path";;
-   */felipe-concurrency.sh) source "$path";;
-   *) exit 2;;
-  esac
-  printf '%s\tPASS\n' "$path" >> "$proof/joint-results.tsv"
- done 3< "$proof/joint-plan.tsv"
- echo 'JOINT PREVIEW FINANCE AND OPERATIONS PASS — synthetic only, no final acceptance'
 }
