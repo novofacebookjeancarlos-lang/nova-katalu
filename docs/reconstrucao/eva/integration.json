@@ -518,10 +518,14 @@
         "runner": "visual",
         "path": "tests/ui-panel-layout.cjs"
       },
-        {
-          "runner": "visual",
-          "path": "tests/ui-merchant-admin-shell-unified.cjs"
-        }
+      {
+        "runner": "visual",
+        "path": "tests/ui-merchant-admin-shell-unified.cjs"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "tests/product-editor-authenticated.pg17.sh"
+      }
     ],
     "concurrent_import": [
       {
