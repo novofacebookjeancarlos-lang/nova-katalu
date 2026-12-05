@@ -54,12 +54,59 @@ BEGIN
  END IF;
 
  IF allowed_value THEN
+  -- Adão alone determines both limits. Enforce numeric JSON shape, exact
+  -- integer representation and a positive INT4 range BEFORE any cast.
+  IF jsonb_typeof(state->'limits') IS DISTINCT FROM 'object'
+    OR jsonb_typeof(state->'limits'->'products') IS DISTINCT FROM 'number'
+    OR jsonb_typeof(state->'limits'->'photos_per_product') IS DISTINCT FROM 'number'
+    OR (state->'limits'->>'products') !~ '^[0-9]{1,10}
+ RETURN jsonb_build_object(
+  'version',1,'storeId',shop,'operation',operation,
+  'allowed',allowed_value,'code',CASE WHEN allowed_value THEN NULL ELSE code_value END,
+  'revision',pg_catalog.md5(state::text),
+  'limits',CASE WHEN allowed_value THEN caps ELSE NULL END);
+END $body$;
+REVOKE ALL ON FUNCTION public.commercial_operational_access(uuid,text)
+ FROM PUBLIC,anon,authenticated,service_role;
+-- authenticated is only permitted on own tenant (checked inside function).
+-- service_role is used by trusted APIs on behalf of anonymous shoppers.
+GRANT EXECUTE ON FUNCTION public.commercial_operational_access(uuid,text)
+ TO authenticated,service_role;
+COMMIT;
+
+-- Review gate: a production service must NEVER grant access using this adapter
+-- before Adão 01..03 and verified paid/grant evidence have been installed.
+-- Category/variation limits are intentionally absent: Adão hasn't priced or
+-- published those capacities. Existing format hard caps are *not* commercial tiers.
+
+    OR (state->'limits'->>'photos_per_product') !~ '^[0-9]{1,10}
+ RETURN jsonb_build_object(
+  'version',1,'storeId',shop,'operation',operation,
+  'allowed',allowed_value,'code',CASE WHEN allowed_value THEN NULL ELSE code_value END,
+  'revision',pg_catalog.md5(state::text),
+  'limits',CASE WHEN allowed_value THEN caps ELSE NULL END);
+END $body$;
+REVOKE ALL ON FUNCTION public.commercial_operational_access(uuid,text)
+ FROM PUBLIC,anon,authenticated,service_role;
+-- authenticated is only permitted on own tenant (checked inside function).
+-- service_role is used by trusted APIs on behalf of anonymous shoppers.
+GRANT EXECUTE ON FUNCTION public.commercial_operational_access(uuid,text)
+ TO authenticated,service_role;
+COMMIT;
+
+-- Review gate: a production service must NEVER grant access using this adapter
+-- before Adão 01..03 and verified paid/grant evidence have been installed.
+-- Category/variation limits are intentionally absent: Adão hasn't priced or
+-- published those capacities. Existing format hard caps are *not* commercial tiers.
+
+  THEN RAISE EXCEPTION 'COMMERCIAL_LIMIT_UNAVAILABLE' USING errcode='42501'; END IF;
+  IF (state->'limits'->>'products')::numeric NOT BETWEEN 1 AND 2147483647
+    OR (state->'limits'->>'photos_per_product')::numeric NOT BETWEEN 1 AND 2147483647
+  THEN RAISE EXCEPTION 'COMMERCIAL_LIMIT_UNAVAILABLE' USING errcode='42501'; END IF;
   caps:=jsonb_build_object(
    'maxProducts',(state->'limits'->>'products')::integer,
    'maxPhotosPerProduct',(state->'limits'->>'photos_per_product')::integer
   );
-  IF (caps->>'maxProducts') IS NULL OR (caps->>'maxPhotosPerProduct') IS NULL
-   THEN RAISE EXCEPTION 'COMMERCIAL_LIMIT_UNAVAILABLE' USING errcode='42501'; END IF;
  END IF;
  RETURN jsonb_build_object(
   'version',1,'storeId',shop,'operation',operation,
