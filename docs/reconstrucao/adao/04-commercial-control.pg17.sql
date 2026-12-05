@@ -194,6 +194,59 @@ REVOKE ALL ON FUNCTION public.commercial_control_revoke_grant(
 GRANT EXECUTE ON FUNCTION public.commercial_control_revoke_grant(
  uuid,uuid,uuid,text) TO service_role;
 
+-- First 30-day trial is a real, auditable grant without a fake invoice.
+-- A merchant cannot grant themself another trial after a payment/refund or
+-- after any previous trial/courtesy/lifetime grant. Email and ownership checked.
+CREATE FUNCTION public.commercial_start_trial(
+ p_store uuid,p_actor uuid,p_operation uuid,p_consent boolean
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE o commercial_private.operations%ROWTYPE;
+ q commercial_private.quotes%ROWTYPE;
+ trial_row commercial_private.grants%ROWTYPE;
+ today date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
+BEGIN
+ IF p_consent IS DISTINCT FROM true OR p_operation IS NULL OR
+  NOT commercial_private.owner_verified(p_store,p_actor)
+ THEN RAISE EXCEPTION 'COMMERCIAL_TRIAL_NOT_ELIGIBLE' USING errcode='42501';END IF;
+ PERFORM personalized_private.lock_shop(p_store);
+ SELECT * INTO o FROM commercial_private.operations
+ WHERE id=p_operation AND store_id=p_store AND actor_id=p_actor
+  AND operation_kind='initial' FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_TRIAL_INITIAL_ONLY';END IF;
+ SELECT * INTO q FROM commercial_private.quotes WHERE id=o.quote_id
+  AND store_id=p_store AND actor_id=p_actor AND change_kind='initial';
+ IF NOT FOUND THEN RAISE EXCEPTION 'COMMERCIAL_TRIAL_QUOTE_INVALID';END IF;
+ SELECT * INTO trial_row FROM commercial_private.grants
+ WHERE store_id=p_store AND subscription_id=o.contract_id
+  AND quote_id=q.id AND kind='trial' AND revoked_at IS NULL;
+ IF FOUND THEN
+  RETURN jsonb_build_object('trialId',trial_row.id,'startsOn',trial_row.valid_from,
+   'endsExclusive',trial_row.valid_until_exclusive,'reused',true,'paid',false);
+ END IF;
+ IF o.state<>'reserved' OR q.expires_on<today
+  OR EXISTS(SELECT 1 FROM commercial_private.grants WHERE store_id=p_store)
+  OR EXISTS(SELECT 1 FROM public.billing_charges WHERE store_id=p_store)
+  OR EXISTS(SELECT 1 FROM public.personalized_trials WHERE store_id=p_store)
+  OR EXISTS(SELECT 1 FROM commercial_private.coverage WHERE store_id=p_store)
+ THEN RAISE EXCEPTION 'COMMERCIAL_TRIAL_NOT_ELIGIBLE' USING errcode='42501';END IF;
+ INSERT INTO commercial_private.grants(
+  subscription_id,store_id,quote_id,kind,valid_from,valid_until_exclusive,
+  granted_by,audit_reference)
+ VALUES(o.contract_id,p_store,q.id,'trial',today,today+30,p_actor,
+  'self-serve-30-days:merchant-consent:'||p_operation::text)
+ RETURNING * INTO trial_row;
+ INSERT INTO commercial_private.audit(store_id,operation_id,event_type,details)
+ VALUES(p_store,o.id,'trial_self_service',
+  jsonb_build_object('grantId',trial_row.id,'startsOn',today,
+   'endsExclusive',today+30,'actor',p_actor,'noPayment',true));
+ RETURN jsonb_build_object('trialId',trial_row.id,'startsOn',trial_row.valid_from,
+   'endsExclusive',trial_row.valid_until_exclusive,'reused',false,'paid',false);
+END $$;
+REVOKE ALL ON FUNCTION public.commercial_start_trial(uuid,uuid,uuid,boolean)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commercial_start_trial(uuid,uuid,uuid,boolean)
+ TO service_role;
+
 -- Cancellation request is recorded once and handed to Roberto. It never
 -- directly cancels Asaas or removes already paid entitlement.
 CREATE UNIQUE INDEX commercial_audit_cancel_operation_once
