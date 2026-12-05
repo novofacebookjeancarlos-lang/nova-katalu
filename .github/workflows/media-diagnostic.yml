@@ -1,0 +1,88 @@
+name: Diagnostico de mídia publicada da loja de teste
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/media-diagnostic.yml'
+      - 'docs/homologacao/teste-pagamento-media-refs.json'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Comparar somente metadados R2 com referências publicadas
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const refs=JSON.parse(readFileSync('docs/homologacao/teste-pagamento-media-refs.json','utf8'));
+          const account=process.env.CLOUDFLARE_ACCOUNT_ID, token=process.env.CLOUDFLARE_API_TOKEN;
+          const prefix='vitrina-media/8f837f98-70da-4c58-98d5-1d29c648b584/';
+          if(!/^[a-f0-9]{32}$/i.test(account||'')||!token)throw Error('Credencial de inventário indisponível');
+          if(!refs.every(r=>r.key.startsWith(prefix)&&/^(product|logo)\/[a-f0-9-]{36}\.(jpg|png|webp|avif)$/i.test(r.key.slice(prefix.length))))throw Error('Referência fora do escopo');
+          const objects=new Map(); let cursor;
+          for(let page=0;page<10;page++){
+            const u=new URL('https://api.cloudflare.com/client/v4/accounts/'+account+'/r2/buckets/kataluu-media/objects');
+            u.searchParams.set('prefix',prefix);u.searchParams.set('per_page','1000');
+            if(cursor)u.searchParams.set('cursor',cursor);
+            const response=await fetch(u,{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(30000)});
+            if(!response.ok){console.log('R2_INVENTORY_HTTP',response.status);throw Error('Inventário R2 não autorizado ou indisponível');}
+            const data=await response.json();
+            if(!data.success||!Array.isArray(data.result))throw Error('Formato de inventário inesperado');
+            for(const obj of data.result){if(typeof obj.key==='string'&&obj.key.startsWith(prefix))objects.set(obj.key,{size:obj.size,type:obj.http_metadata?.contentType??obj.http_metadata?.content_type??null});}
+            if(!data.result_info?.is_truncated){cursor=undefined;break;}
+            cursor=data.result_info.cursor;if(!cursor)throw Error('Paginação incompleta');
+          }
+          if(cursor)throw Error('Inventário incompleto');
+          const missing=refs.filter(r=>!objects.has(r.key));const zero=refs.filter(r=>objects.get(r.key)?.size===0);
+          const types={};for(const r of refs){const o=objects.get(r.key);if(o)types[o.type??'unknown']=(types[o.type??'unknown']??0)+1;}
+          const result={references:refs.length,objects:objects.size,present:refs.length-missing.length,missing:missing.length,zero:zero.length,types,missingKeys:missing.map(r=>({key:r.key,kinds:r.kinds}))};
+          console.log('R2_INVENTORY',JSON.stringify(result));writeFileSync('r2-inventory.json',JSON.stringify(result,null,2));
+          NODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r2-inventory
+          path: r2-inventory.json
+  public-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Verificar respostas HTTP das imagens da loja de teste
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const refs=JSON.parse(readFileSync('docs/homologacao/teste-pagamento-media-refs.json','utf8'));
+          const health=await fetch('https://kataluu.com.br/api/health',{signal:AbortSignal.timeout(15000)}).then(r=>r.json()).catch(()=>null);
+          let i=0;const results=[];
+          await Promise.all(Array.from({length:4},async()=>{while(i<refs.length){
+            const r=refs[i++];if(!/^vitrina-media\/8f837f98-70da-4c58-98d5-1d29c648b584\/(product|logo)\/[a-f0-9-]{36}\.(jpg|png|webp|avif)$/i.test(r.key))throw Error('Escopo incorreto');
+            const u=new URL('https://kataluu.com.br/api/media');u.searchParams.set('key',r.key);
+            try{const response=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(20000)});const type=response.headers.get('content-type');results.push({...r,status:response.status,type});await response.body?.cancel();}catch{results.push({...r,status:0,type:null});}
+          }}));
+          const counts={};for(const r of results){const k=r.status+' '+r.type;counts[k]=(counts[k]??0)+1;}
+          console.log('MEDIA_PUBLIC',JSON.stringify({sha:health?.release?.gitSha??null,counts,total:results.length}));
+          writeFileSync('media-public.json',JSON.stringify({sha:health?.release?.gitSha,results},null,2));
+          NODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: media-public
+          path: media-public.json
