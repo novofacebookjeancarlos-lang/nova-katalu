@@ -78,9 +78,8 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       if(backup.products.some(p=>countDistinctPhotos(p.photos,p.variants)>cap.maxPhotosPerProduct)){
         setError(`A importação contém produtos acima do limite de ${cap.maxPhotosPerProduct} fotos.`);return;
       }
-      const maxVariants=cap.maxVariantsPerProduct;
-      if(maxVariants!=null && backup.products.some(p=>p.variants.length>maxVariants)){
-        setError("A planilha contém mais variações por produto do que o contrato permite.");return;
+      if(backup.products.some(p=>p.variants.length>200)||backup.categories.length>100){
+        setError("O arquivo excede os limites técnicos de processamento.");return;
       }
       const urls = new Map(uploaded);
       for (const [path, photo] of backup.photos) {
@@ -119,7 +118,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       {!backup ? <>
         <FileArchive size={28} aria-hidden="true" />
         <h2>Escolha um backup</h2>
-        <p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos, categorias, fotos e variações. ZIP de até 25 MB; CSV de até 2 MB.</p>
+        <p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos e fotos por produto; categorias e variações seguem limites técnicos. ZIP até 25 MB; CSV até 2 MB.</p>
         <label className="vt-import-drop" data-dragging={dragging} data-busy={busy}
           onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
           onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
