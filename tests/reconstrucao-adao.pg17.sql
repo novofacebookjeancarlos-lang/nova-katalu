@@ -6,6 +6,7 @@ SELECT environment,'90000000-0000-4000-8000-000000000004',
  '90000000-0000-4000-8000-000000000005'
 FROM public.platform_billing_environment WHERE singleton
 ON CONFLICT DO NOTHING;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
 
 DO $test$
 DECLARE actor uuid:='10000000-0000-4000-8000-000000000004';
