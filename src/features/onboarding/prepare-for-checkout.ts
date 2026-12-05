@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { normalizeStoreSlug, validStoreSlug } from "../../lib/host-routing";
-import { UserError, userErrorMessage } from "../../lib/user-errors";
+import { normalizeStoreSlug, validStoreSlug } from "../../lib/host-routing.ts";
+import { UserError, userErrorMessage } from "../../lib/user-errors.ts";
 import type { PlanId } from "../platform-subscription/plan-account";
 
 type InitialStore = { id: string; slug: string; draft: Record<string, unknown>; onboarding_step: number; sales_mode: string; suspended_at: string | null };
