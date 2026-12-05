@@ -100,6 +100,9 @@ BEGIN
    OR (b.kind='proportional' AND (provider_sub IS NOT NULL OR ref IS DISTINCT FROM 'katalu-commercial-'||b.operation_id::text))
    OR (b.kind<>'proportional' AND provider_sub IS DISTINCT FROM s.provider_id)
   THEN RAISE EXCEPTION 'BILLING_IDENTITY_MISMATCH';END IF;
+  IF b.kind='proportional' AND p_snapshot->>'status' IN ('RECEIVED','CONFIRMED') AND
+    ((p_snapshot->>'paidOn') IS NULL OR (p_snapshot->>'paidOn')::date>b.coverage_from)
+  THEN RAISE EXCEPTION 'BILLING_LATE_PROPORTIONAL_PAYMENT';END IF;
   RETURN b;
  END IF;
  IF provider_sub IS NULL THEN

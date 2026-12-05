@@ -48,13 +48,11 @@ BEGIN
   -- Sum the frozen active quantities and unit prices. Never use the current Control price to
   -- derive money already paid. Only identical-price positive deltas are eligible for immediate Pix.
   WITH old AS (
-    SELECT i.offer_code, min(i.offer_id::text)::uuid offer_id,min(i.price_version) version,
-      min(i.monthly_unit_cents) unit_cents,sum(i.quantity)::integer quantity,
-      sum(i.monthly_line_cents)::bigint total,count(distinct i.offer_id) versions
-    FROM commercial_private.subscription_items i
-    WHERE i.subscription_id=s.id AND i.store_id=q.store_id
-     AND i.starts_on<=today AND (i.ends_on IS NULL OR i.ends_on>today)
-    GROUP BY i.offer_code
+    SELECT x->>'code' offer_code,min(x->>'priceVersion') version,
+      min((x->>'monthlyUnitCents')::integer) unit_cents,sum((x->>'quantity')::integer)::integer quantity,
+      sum((x->>'monthlyUnitCents')::bigint*(x->>'quantity')::bigint) total,
+      count(distinct x->>'priceVersion') versions
+    FROM jsonb_array_elements(q.previous_items) x GROUP BY x->>'code'
   ), desired AS (
     SELECT x.offer_code,x.offer_id,x.price_version version,x.monthly_unit_cents unit_cents,x.quantity,
      x.monthly_line_cents::bigint total,x.kind FROM commercial_private.quote_items x WHERE x.quote_id=q.id
@@ -64,7 +62,7 @@ BEGIN
      coalesce(n.total,0)-coalesce(o.total,0) delta,
      coalesce(o.total,0) prior_total,coalesce(n.total,0) next_total,
      (n.offer_code IS NULL OR coalesce(o.quantity,0)>n.quantity OR
-       (o.offer_code IS NOT NULL AND (o.versions<>1 OR o.offer_id IS DISTINCT FROM n.offer_id OR o.unit_cents IS DISTINCT FROM n.unit_cents))
+       (o.offer_code IS NOT NULL AND (o.versions<>1 OR o.version IS DISTINCT FROM n.version OR o.unit_cents IS DISTINCT FROM n.unit_cents))
        OR (n.kind='base' AND (o.offer_code IS NULL OR o.quantity<>n.quantity))) incompatible
     FROM old o FULL JOIN desired n USING(offer_code)
   )
@@ -145,9 +143,7 @@ BEGIN
  AND environment=p_environment AND account_id=p_account::text FOR SHARE;
  IF q.change_kind='initial' THEN RETURN jsonb_build_object('quoteId',q.id,'operationKind','initial','chargeCents',q.bundle_monthly_cents);END IF;
  SELECT * INTO STRICT s FROM public.subscriptions WHERE store_id=p_store AND kind='plan' AND provider_environment=p_environment FOR UPDATE;
- WITH old AS (SELECT offer_code,sum(quantity)::integer quantity FROM commercial_private.subscription_items
-   WHERE subscription_id=s.id AND starts_on<=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date
-    AND (ends_on IS NULL OR ends_on>(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date) GROUP BY offer_code)
+ WITH old AS (SELECT x->>'code' offer_code,sum((x->>'quantity')::integer)::integer quantity FROM jsonb_array_elements(q.previous_items) x GROUP BY x->>'code')
  SELECT coalesce(jsonb_agg(jsonb_build_object('offerId',qi.offer_id,'code',qi.offer_code,'version',qi.price_version,
  'quantity',qi.quantity-coalesce(o.quantity,0),'unitCents',qi.monthly_unit_cents,
  'lineCents',(qi.quantity-coalesce(o.quantity,0))::bigint*qi.monthly_unit_cents) ORDER BY qi.offer_code)
