@@ -3,6 +3,7 @@ import {blingReturnUrl,type BlingReturn} from "./bling-return";
 import {adminDb} from "../../lib/asaas.server";
 import {seal,unsealBling,randomState,stateDigest} from "../commerce/oauth-crypto.server";
 import {blingEnabled,callbackUrl,blingAuthorize,blingToken,blingProducts,BlingTokenError} from "./bling-provider";
+import {operationalDecision} from "../commerce/operational-authority.server";
 import {merchantErpSession} from "./merchant-session.server";
 type Db=ReturnType<typeof adminDb>;
 const reply=(status:number,data:object,headers:Record<string,string>={})=>Response.json(data,{status,headers:{"Cache-Control":"private,no-store","Referrer-Policy":"no-referrer",...headers}});
@@ -47,7 +48,7 @@ export async function blingCallback(request:Request){
    }
    return redirect(rejected?.providerCode==="invalid_client"||rejected?.status===401?"credentials":"oauth_rejected");
   }
-  if(!await rpc(db,"bling_access",{shop:ctx.shop,actor:ctx.actor}))return redirect("error");
+  if(!(await operationalDecision(db,ctx.shop,"integration.bling")).allowed)return redirect("error");
   try{await saveTokens(db,ctx.shop,tokens,ctx.generation,"connect");}
   catch{
    console.warn("Bling OAuth connection could not be stored");
@@ -94,7 +95,7 @@ export async function blingAccount(request:Request){
   const session=await merchantErpSession(request);
   if(!session.ok)return reply(session.status,{message:session.message});
   const {db,shop,actor}=session;
-  const allowed=blingEnabled()&&await rpc(db,"bling_access",{shop,actor})===true;
+  const allowed=blingEnabled()&&(await operationalDecision(db,shop,"integration.bling")).allowed;
   const state=async()=>{const {data,error}=await db.from("bling_connections").select("state,updated_at,refresh_started_at").eq("store_id",shop).maybeSingle();if(error)throw error;return reply(200,{allowed,retryAt:allowed?await oauthBackoff(db):undefined,connection:data?.refresh_started_at?"reconnect":data?.state??"disconnected"});};
 
   const syncAvailable=process.env.KATALU_BLING_SYNC_ENABLED==="true";
