@@ -77,8 +77,20 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - name: Gitleaks imutável no SHA exato
-        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Gitleaks no SHA exato — evidência apenas de arquivo/regra/linha
+        shell: bash
+        run: |
+          set -uo pipefail
+          rc=0
+          docker run --rm --network none -v "$PWD:/repo:ro" -v "$RUNNER_TEMP:/audit" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100 --report-format=json --report-path=/audit/gitleaks-e1.json || rc=$?
+          if [ -f "$RUNNER_TEMP/gitleaks-e1.json" ]; then
+            GITLEAKS_REPORT="$RUNNER_TEMP/gitleaks-e1.json" node - <<'NODE'
+          const fs=require("node:fs");
+          const hits=JSON.parse(fs.readFileSync(process.env.GITLEAKS_REPORT,"utf8"));
+          for(const x of hits)console.log("GITLEAKS_METADATA "+JSON.stringify({file:x.File,line:x.StartLine,rule:x.RuleID,commit:x.Commit?.slice(0,12)}));
+          NODE
+          fi
+          exit "$rc"
       - name: Semgrep e revisão obrigatória
         shell: bash
         run: |
