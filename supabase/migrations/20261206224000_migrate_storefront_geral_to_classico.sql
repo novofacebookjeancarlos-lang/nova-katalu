@@ -52,14 +52,20 @@ $guard$;
 -- The existing BEFORE UPDATE trigger continues to validate the data.
 -- Never DISABLE TRIGGER or session_replication_role; only six layout values
 -- are expected to change on the current production snapshot.
+-- Rows with a published legacy theme must update the published column so
+-- the existing google_feed_store trigger can record a content change.
 UPDATE public.stores
 SET draft = CASE WHEN draft->>'layoutId' = 'geral'
                  THEN jsonb_set(draft, '{layoutId}', '"classico"'::jsonb, false)
                  ELSE draft END,
-    published = CASE WHEN published->>'layoutId' = 'geral'
-                     THEN jsonb_set(published, '{layoutId}', '"classico"'::jsonb, false)
-                     ELSE published END
-WHERE draft->>'layoutId' = 'geral' OR published->>'layoutId' = 'geral';
+    published = jsonb_set(published, '{layoutId}', '"classico"'::jsonb, false)
+WHERE published->>'layoutId' = 'geral';
+
+-- Other legacy drafts are changed without touching published, avoiding
+-- unnecessary feed-dirty events on draft-only updates.
+UPDATE public.stores
+SET draft = jsonb_set(draft, '{layoutId}', '"classico"'::jsonb, false)
+WHERE draft->>'layoutId' = 'geral';
 
 DO $verify$
 BEGIN
