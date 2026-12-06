@@ -97,7 +97,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     {demoNotice && <p className="virtual-home" role="status">{demoNotice}</p>}
     {current ? <main className="atelier-main">
       <Back slug={slug} preview={preview} goBack={() => setPreviewProduct(undefined)} />
-      {selected ? <><SegmentDetail key={selected.id} product={selected} slug={slug} segment="geral" demo={catalog.id === "demo"} settings={pricing}
+      {selected ? <><SegmentDetail key={selected.id} product={selected} slug={slug} segment="classico" demo={catalog.id === "demo"} settings={pricing}
         onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} footer={settings?.footer} />
         {model.showRelated && selected.category && grid(products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, model.columns))}
       </> : <h1>Produto indisponível</h1>}

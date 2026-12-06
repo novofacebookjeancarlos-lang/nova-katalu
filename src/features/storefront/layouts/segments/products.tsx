@@ -21,9 +21,9 @@ import type { StorefrontSettings } from "../../config/defaults";
 import { productInquiry } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
 
-export type Segment = "geral" | "colecoes" | "sneakers" | "rituais";
+export type Segment = "classico" | "colecoes";
 export type ItemProps = { product: Product; settings?: StorefrontSettings; segment: Segment; demo: boolean; onAdd?: AddProduct; onAddMany?:AddVariants; phone?: string; onDemoContact?: () => void };
-export const segmentLabels: Record<Segment,string> = {geral:"Opções",colecoes:"Tamanho e cor",sneakers:"Numeração",rituais:"Volume ou tonalidade"};
+export const segmentLabels: Record<Segment,string> = {classico:"Opções",colecoes:"Tamanho e cor"};
 const original = (product: Product) => product.sale_price_cents ?? product.price_cents;
 export function getDisplayPrice(product: Product) {
   const amounts = product.variants.filter(v=>v.stock>0).map(v=>v.price_cents ?? original(product)).filter((p):p is number=>p!=null);
@@ -62,7 +62,7 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
   const photo=<Photo sources={productPhotoSources(product)} alt={product.name}/>;
   const name=preview?<button type="button" className="seg-title-button" onClick={open}>{product.name}</button>:
     <Link to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>;
-  const buttonText=settings?.addLabel || (segment==="colecoes"?"Escolher":segment==="sneakers"?"Comprar":"Adicionar à sacola");
+  const buttonText=settings?.addLabel || (segment==="colecoes"?"Escolher":"Adicionar à sacola");
   return <article className="seg-card" data-store-card>
     <div className="seg-card-image">
       {preview?<button className="seg-photo-link" type="button" onClick={open}>{photo}</button>:
@@ -74,7 +74,6 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
       {product.category && <span className="seg-category">{product.category}</span>}
       <h3>{name}</h3>
       <Price product={product} settings={settings} demo={demo}/>
-      {segment==="sneakers" && product.variants.length>1 && <span className="seg-card-variants">{available.length} numerações disponíveis</span>}
       <div className="seg-card-actions">
         {!available.length ? <button type="button" className="seg-buy" disabled>Esgotado</button> : onAdd && (
           product.variants.length===1 ? <button type="button" className="seg-buy" onClick={()=>onAdd(available[0]!.id)}>{buttonText}</button> :
