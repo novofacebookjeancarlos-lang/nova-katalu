@@ -409,6 +409,15 @@
         "20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
         "20261205130028_reconstruction_eva_storefront_persistence_media.sql"
       ]
+    },
+    {
+      "file": "20261206224000_migrate_storefront_geral_to_classico.sql",
+      "owner": "eva",
+      "blob": "b05352ac1310738218aaf2e812bdb76e9cc32d22",
+      "sourcePath": "docs/reconstrucao/eva/storefront-layout-classico.pg17.sql",
+      "requires": [
+        "20261206203000_controlled_initial_sale.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1501,6 +1510,10 @@
     {
       "path": "docs/reconstrucao/eva/controlled-initial-sale.pg17.sql",
       "blob": "34264e2ddeb1c6b68f42b71dec0a5f41a9102404"
+    },
+    {
+      "path": "docs/reconstrucao/eva/storefront-layout-classico.pg17.sql",
+      "blob": "b05352ac1310738218aaf2e812bdb76e9cc32d22"
     }
   ],
   "evaSqlTests": [
