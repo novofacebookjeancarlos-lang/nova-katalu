@@ -11,7 +11,7 @@ import { getThemeId } from "../config/defaults";
 import { purchaseCapabilities } from "../config/capabilities";
 import { CatalogCheckoutFields } from "./catalog-checkout";
 import { ProductImage } from "./product";
-import { EmbeddedPixCheckout, type PixSession } from "../../storefront-checkout/pix-checkout";
+import { EmbeddedPixCheckout, type PixSession } from "../../commercial-ui/pix-checkout";
 import { StorefrontCheckoutForm } from "../../storefront-checkout/checkout-form";
 import "./bag.css";
 
