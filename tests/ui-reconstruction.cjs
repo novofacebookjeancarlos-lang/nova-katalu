@@ -28,6 +28,7 @@ async function capture(page,file,axeScope='body'){
  await page.screenshot({path:path.join(screenshots,file),animations:"disabled",timeout:20000});
 }
 async function fixture(page){
+ let rejectQuote=true;
  await page.route('https://vitrina-test.supabase.co/**',route=>{
   const end=new URL(route.request().url()).pathname.split('/').at(-1);
   const mocks={control_account_allowed:true,merchant_paid_access:false,stores:[],subscriptions:[],products:[],orders:[],categories:[]};
@@ -37,6 +38,7 @@ async function fixture(page){
   const request=route.request();const url=new URL(request.url());
   if(request.method()==='GET')return route.fulfill({json:url.searchParams.get('view')==='state'?{state}:{offers}});
   const body=request.postDataJSON();
+  if(body.action==='quote'&&rejectQuote){rejectQuote=false;return route.fulfill({status:503,json:{message:'Novas contratações indisponíveis.'}});}
   if(body.action==='quote')return route.fulfill({json:{quote:{quoteId:'33333333-3333-4333-8333-333333333333',quoteHash:'a'.repeat(64),monthlyTotalCents:1490,currency:'BRL',mode:'catalog',expiresOn:'2099-01-01',items:[{offerId:offers[0].offerId,code:offers[0].code,version:'1',quantity:1,unitCents:1490,lineCents:1490,kind:'base'}]},terms:{quoteId:'33333333-3333-4333-8333-333333333333',operationKind:'initial',chargeCents:1490}}});
   if(body.action==='accept')return route.fulfill({status:202,json:{finance:'awaiting_verified_provider_observation',accepted:{operationId:body.operationId,state:'pending'}}});
   return route.fulfill({status:410,json:{message:'Indisponível'}});
@@ -56,6 +58,10 @@ async function fixture(page){
   await signed.goto(origin+'/checkout');await signed.getByRole('heading',{name:'Escolha como quer vender.'}).waitFor();await signed.getByRole('radio',{name:'Catálogo'}).waitFor();assert.equal(await signed.getByText('Mensalidade vigente',{exact:true}).count(),0);
   await capture(signed,`contratacao-${width}.png`);
   await signed.getByRole('radio',{name:/Catálogo/}).check();await signed.getByRole('button',{name:'Continuar',exact:true}).click();
+  await signed.getByText('Novas contratações estão temporariamente indisponíveis. Tente novamente mais tarde ou fale com o suporte.',{exact:true}).waitFor();
+  await signed.getByRole('button',{name:'Tentar novamente',exact:true}).click();
+  await signed.getByRole('radio',{name:/Catálogo/}).check();
+  await signed.getByRole('button',{name:'Continuar',exact:true}).click();
   await signed.getByRole('heading',{name:'Confira seu pedido.'}).waitFor();await capture(signed,`cotacao-${width}.png`);
   await signed.getByRole('button',{name:'Continuar para pagamento',exact:true}).click();
   await signed.getByRole('heading',{name:'Finalize sua contratação.'}).waitFor();
