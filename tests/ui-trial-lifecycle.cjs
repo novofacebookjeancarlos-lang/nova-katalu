@@ -51,6 +51,16 @@ async function ready(){for(let i=0;i<100;i++){
     assert.match(body.operationId,/^[0-9a-f-]{36}$/i);
     return route.fulfill({status:202,json:{finance:"awaiting_verified_provider_observation",accepted:{operationId:body.operationId,state:"pending"}}});
    }
+   if(body.action==="payBundle"){
+    assert.equal(body.operationId,sent.find(x=>x.action==="accept").operationId);
+    assert.equal(body.billingName,"Pessoa de teste");
+    assert.equal(body.cpfCnpj,"52998224725");
+    return route.fulfill({json:{operationId:body.operationId,state:"pending",pix:{
+     id:"pay_fixture",amountCents:1490,dueOn:"2099-01-01",expirationDate:"2099-01-01T00:00:00Z",
+     encodedImage:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X1xkAAAAASUVORK5CYII=",
+     payload:"000201FIXTURE-NOT-PAYABLE"
+    }}});
+   }
    return route.fulfill({status:410,json:{message:"Fluxo antigo descontinuado."}});
   });
   await page.route("**/api/**",route=>route.request().url().includes("/api/commercial")?route.fallback():route.fulfill({status:503,json:{message:"Serviço indisponível no teste"}}));
@@ -76,6 +86,16 @@ async function ready(){for(let i=0;i<100;i++){
   assert.deepEqual(sent.map(x=>x.action),["quote","accept"]);
   assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).isDisabled(),true);
   assert.equal(await page.getByRole("button",{name:"Consultar pagamento"}).count(),1);
+  await page.getByLabel("Nome completo ou razão social").fill("Pessoa de teste");
+  await page.getByLabel("CPF ou CNPJ").fill("52998224725");
+  const generate=page.getByRole("button",{name:"Gerar código Pix"});
+  assert.equal(await generate.isEnabled(),true);
+  await generate.click();
+  await page.getByRole("heading",{name:"Pague com Pix"}).waitFor();
+  await page.getByRole("button",{name:"Copiar código Pix"}).waitFor();
+  assert.equal(await page.getByText("Total a pagar",{exact:true}).count(),1);
+  assert.equal(await page.getByText("Seu acesso está vigente").count(),0);
+  assert.deepEqual(sent.map(x=>x.action),["quote","accept","payBundle"]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   console.log(`${width}px: contrato canônico, aceite idempotente pendente e nenhuma concessão sintética`);
   await page.close();
