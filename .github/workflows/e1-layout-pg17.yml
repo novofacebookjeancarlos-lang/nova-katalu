@@ -1,0 +1,63 @@
+name: E1 - Layout Classico PostgreSQL 17 isolado
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261206224000_migrate_storefront_geral_to_classico.sql'
+      - 'tests/e1-layout-classico-*'
+      - '.github/workflows/e1-layout-pg17.yml'
+permissions:
+  contents: read
+jobs:
+  pg17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Ensure isolated PostgreSQL 17 without external credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}" ]]
+          name="e1-layout-pg17-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --rm --network none --name "$name" \
+            -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=e1_fixture postgres:17-bookworm >/dev/null
+          for i in $(seq 1 60); do
+            if docker exec "$name" pg_isready -U postgres -d e1_fixture >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none
+          docker exec "$name" psql -U postgres -d e1_fixture -Atqc \
+            "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999" | grep -qx t
+          run_sql(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d "$1" < "$2"; }
+          run_sql e1_fixture tests/e1-layout-classico-fixture.pg17.sql
+
+          # Create and restore a real fixture-only dump; no production backup claim.
+          docker exec "$name" pg_dump -U postgres -d e1_fixture -Fc > "${RUNNER_TEMP}/e1-fixture.dump"
+          docker exec "$name" createdb -U postgres e1_restored
+          docker exec -i "$name" pg_restore -U postgres -d e1_restored \
+            --no-owner --no-acl < "${RUNNER_TEMP}/e1-fixture.dump"
+          docker exec "$name" psql -U postgres -d e1_restored -Atqc \
+            'SELECT count(*) FROM public.stores' | grep -qx 9
+
+          run_sql e1_restored supabase/migrations/20261206224000_migrate_storefront_geral_to_classico.sql
+          run_sql e1_restored tests/e1-layout-classico-assert.pg17.sql
+
+          # Guardrail: obsolete specialty layouts must fail closed with rollback.
+          docker exec "$name" createdb -U postgres e1_negative
+          docker exec -i "$name" pg_restore -U postgres -d e1_negative \
+            --no-owner --no-acl < "${RUNNER_TEMP}/e1-fixture.dump"
+          docker exec "$name" psql -U postgres -d e1_negative -v ON_ERROR_STOP=1 -c \
+            "UPDATE public.stores SET draft=jsonb_set(draft,'{layoutId}','\"fitness\"'::jsonb,false) WHERE id=(SELECT id FROM public.stores LIMIT 1)" >/dev/null
+          if run_sql e1_negative supabase/migrations/20261206224000_migrate_storefront_geral_to_classico.sql > "${RUNNER_TEMP}/e1-negative.log" 2>&1; then
+            echo "::error::A migration não bloqueou o layout não autorizado"
+            exit 1
+          fi
+          grep -q E1_UNREVIEWED_LEGACY_LAYOUT "${RUNNER_TEMP}/e1-negative.log"
+          docker exec "$name" psql -U postgres -d e1_negative -Atqc \
+            "SELECT count(*) FROM public.stores WHERE draft->>'layoutId'='geral'" | grep -qx 4
+          echo "E1 PG17 isolated: PASS; fixture dump restored; six values migrated; non-layout JSON preserved; unsafe migration rolled back"
