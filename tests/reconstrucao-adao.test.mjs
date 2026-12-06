@@ -72,6 +72,8 @@ test('Control requer identidade MFA no transporte e concessão auditável no SQL
 });
 test('antigas assinaturas independentes e preços personalizados deixam de ter API',async()=>{
  for(const filename of [
+  'src/routes/api.billing.start.ts',
+  'src/features/platform-subscription/billing-start-api.server.ts',
   'src/features/platform-subscription/start-contract.server.ts',
   'src/features/platform-subscription/commercial-gateway.server.ts',
   'src/features/platform-subscription/upgrade-api.server.ts',
@@ -80,12 +82,11 @@ test('antigas assinaturas independentes e preços personalizados deixam de ter A
   'src/features/commercial-core/roberto-compat.server.ts']){
   await assert.rejects(access(filename),{code:'ENOENT'});
  }
- const [start,account,closed]=await Promise.all([
-  readFile('src/features/platform-subscription/billing-start-api.server.ts','utf8'),
+ const [account,closed]=await Promise.all([
   readFile('src/features/platform-subscription/billing-account-api.server.ts','utf8'),
   sql('05-retire-legacy-commercial')]);
- assert.match(start,/commercialPost as billingStart/);
- assert.match(account,/commercialGone/);
+ assert.doesNotMatch(account,/commercialGone|personalizedQuote|params\.get\("upgrades"\)/);
+ assert.match(account,/invalidQuery/);
  assert.match(closed,/reserve_upgrade_contract/);
 });
 test('Roberto é responsável exclusivo por comunicação e confirmação financeira',async()=>{

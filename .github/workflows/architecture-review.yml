@@ -25,6 +25,18 @@ jobs:
             if [ "$rc" -gt 1 ]; then exit "$rc"; fi
             printf 'GREP_EXIT=%s\n' "$rc"
           done
+      - name: Assert production code has no retired payment route or modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git grep -n -I -E '(/api/billing/start|api\.billing\.start|billing-start-api|commercialGone|personalizedQuote|platform-subscription/(pix-payment|pix-checkout|recurrence-provider|canonical-bundle-provider|plan-provider)|storefront-checkout/pix-checkout)' -- src; then
+            echo "Retired reference remains in production code"
+            exit 1
+          else
+            rc=$?
+            [ "$rc" -eq 1 ] || exit "$rc"
+          fi
+          echo "No retired payment reference in src"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
