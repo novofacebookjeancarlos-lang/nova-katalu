@@ -15,7 +15,7 @@ O PG17 isolado usa dados sintéticos com essa distribuição e as **definições
 
 1. Gerar **backup privado integral do PostgreSQL incluindo dados e Auth** com `pg_dump -Fc` e TLS verificado; preservar snapshots de mídia R2 separadamente; registrar checksum e ambiente/horário. Nunca enviar dados privados para PR, artifacts públicos, chat ou repo.
 2. **Restaurar** dump em PostgreSQL 17 isolado e verificar contagens, chaves, integridade de dados, schemas `auth`, `billing_private`, `commercial_private` e `public`. Para R2, testar recuperação separada de objetos. Um dump fictício no CI não atende este critério.
-3. Executar a migration `20261206221000_canonical_storefront_layouts.sql` no clone restaurado, registrar 5+1 conversões e igualdade de `draft - 'layoutId'` e `published - 'layoutId'`, verificar o trigger de Google Feed e `draft_revision`.
+3. Executar a migration `20261206233011_canonical_storefront_layouts.sql` no clone restaurado, registrar 5+1 conversões e igualdade de `draft - 'layoutId'` e `published - 'layoutId'`, verificar o trigger de Google Feed e `draft_revision`.
 4. Validar ledger Git/Supabase, dependências do PR #169, testes de login/painel/vitrine/checkout seguro, arquitetura, Gitleaks, Semgrep e scripts do projeto.
 5. Aplicar a migration **antes de qualquer merge** que remova a compatibilidade com `geral`; 1 alteração de produção por vez; conferir `supabase_migrations.schema_migrations`, health e fumaça.
 
