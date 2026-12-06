@@ -1,14 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { asaas, settle, type Charge, type AsaasEnvironment } from "../../lib/asaas.server.ts";
-import { accountContext } from "./billing-durable-queue.server.ts";
-import { billingControls, canCreateCommercialQuote } from "./billing-durable-policy.ts";
-import { getOrCreateAsaasCustomer, recoverAsaasCustomer } from "./asaas-customer.server.ts";
+import { accountContext } from "../platform-subscription/billing-durable-queue.server.ts";
+import { billingControls, canCreateCommercialQuote } from "../platform-subscription/billing-durable-policy.ts";
+import { getOrCreateAsaasCustomer, recoverAsaasCustomer } from "../platform-subscription/asaas-customer.server.ts";
 import { ensurePlanProvider } from "./plan-provider.server.ts";
-import { centsFromAsaas } from "./asaas-snapshot.ts";
-import { assertCompleteInvoicePage } from "./asaas-verified-payment.ts";
-import { enqueueObservationIfDurable } from "./billing-observation.server.ts";
-import { validBillingIdentity, type BillingIdentity } from "./billing-document.ts";
-import { validPixQr, type PixPayment } from "./pix-payment.ts";
+import { centsFromAsaas } from "../platform-subscription/asaas-snapshot.ts";
+import { assertCompleteInvoicePage } from "../platform-subscription/asaas-verified-payment.ts";
+import { enqueueObservationIfDurable } from "../platform-subscription/billing-observation.server.ts";
+import { validBillingIdentity, type BillingIdentity } from "../platform-subscription/billing-document.ts";
+import { validPixQr, type PixPayment } from "../platform-subscription/pix-payment.ts";
 
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 type Requester=typeof asaas;
