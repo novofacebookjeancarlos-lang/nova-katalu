@@ -3861,13 +3861,13 @@
   },
   {
     "path": "scripts/reconstrucao/verify-results.mjs",
-    "blob": "eb6d345ead69b6b74bb7b56a282101a14bc4cd73",
+    "blob": "e32fd669cb520fedb882c5dcb5761fc8f9ae6b20",
     "line": 27,
     "rule": "eva.file-execution",
     "disposition": "false_positive",
     "reviewer": "EVA",
     "reason": "Escrita exclusiva do relatório JSON de resultados sintéticos em diretório de prova do CI; não executa arquivo.",
-    "evidence": "verify-results.mjs:27 fs.writeFileSync com nome fixo scenario-results.json e JSON.stringify; o argumento do diretório é fornecido pelo workflow, não por requisição de usuário; SHA/tree e todos os resultados são verificados antes da escrita. Nenhum shell ou execução do conteúdo."
+    "evidence": "verify-results.mjs:27 fs.writeFileSync com nome fixo scenario-results.json e JSON.stringify; o argumento do diretório é fornecido pelo workflow, não por requisição de usuário; SHA/tree e todos os resultados são verificados antes da escrita. Nenhum shell ou execução do conteúdo. O PR 166 altera apenas a contagem verificável de cenários, sem alterar a ocorrência na linha 27."
   },
   {
     "path": "scripts/fundacao/configure-production-worker.mjs",
