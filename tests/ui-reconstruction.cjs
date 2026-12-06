@@ -53,17 +53,17 @@ async function fixture(page){
   const signed=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
   await signed.addInitScript(u=>localStorage.setItem('sb-vitrina-test-auth-token',JSON.stringify({access_token:'test-token',token_type:'bearer',refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,user:u})),user);
   await fixture(signed);
-  await signed.goto(origin+'/checkout');await signed.getByRole('heading',{name:'Meu plano'}).waitFor();await signed.getByText('Escolha seu plano').waitFor();
+  await signed.goto(origin+'/checkout');await signed.getByRole('heading',{name:'Escolha como quer vender.'}).waitFor();await signed.getByRole('radio',{name:'Catálogo'}).waitFor();assert.equal(await signed.getByText('Mensalidade vigente',{exact:true}).count(),0);
   await capture(signed,`contratacao-${width}.png`);
-  await signed.getByRole('radio',{name:/Catálogo/}).check();await signed.getByRole('button',{name:/Conferir valores e condições/}).click();
-  await signed.getByRole('heading',{name:'Confira sua contratação'}).waitFor();await capture(signed,`cotacao-${width}.png`);
-  await signed.getByRole('button',{name:/Confirmar contratação/}).click();
-  await signed.getByText(/Solicitação registrada para conciliação/).waitFor();
+  await signed.getByRole('radio',{name:/Catálogo/}).check();await signed.getByRole('button',{name:'Continuar',exact:true}).click();
+  await signed.getByRole('heading',{name:'Confira seu pedido.'}).waitFor();await capture(signed,`cotacao-${width}.png`);
+  await signed.getByRole('button',{name:'Continuar para pagamento',exact:true}).click();
+  await signed.getByRole('heading',{name:'Finalize sua contratação.'}).waitFor();
   // The explanatory warning includes the words "pagamento confirmado" in its
   // NEGATIVE sentence. Inspect the actual status and forbid a paid badge.
-  const pendingNotice=signed.locator('.vt-inline-status[data-tone="warning"]').filter({hasText:'Solicitação registrada para conciliação'});
+  const pendingNotice=signed.locator('.vt-inline-status').filter({hasText:'Pedido recebido.'});
   await pendingNotice.waitFor();
-  assert.match(await pendingNotice.innerText(),/não significa pagamento confirmado/i);
+  assert.match(await pendingNotice.innerText(),/assinatura ainda não está ativa/i);
   assert.equal(await signed.locator('[data-state="paid"],[data-payment-status="paid"],.my-plan-state[data-state="ativo"]').count(),0);
   await capture(signed,`contratacao-pendente-${width}.png`);
   await signed.close();
