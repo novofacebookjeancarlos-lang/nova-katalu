@@ -15,7 +15,7 @@
 .first-checkout-heading h1{margin:0;font-size:clamp(27px,3.2vw,40px);line-height:1.13;letter-spacing:-.045em;font-weight:760;text-wrap:balance}
 .first-checkout-heading p{margin:0;font-size:15px;line-height:1.6;color:var(--vt-muted)}
 .first-checkout-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,330px);gap:24px;align-items:start}
-.first-checkout-grid[data-stage=payment]{grid-template-columns:minmax(0,760px)}
+.first-checkout-grid[data-stage=payment][data-summary=false]{grid-template-columns:minmax(0,760px)}
 .first-checkout-content{min-width:0;display:grid;gap:16px}
 .first-checkout-fieldset{border:0;margin:0;padding:0;min-width:0}
 .first-checkout-fieldset legend{font-size:15px;font-weight:730;margin:0 0 12px}
