@@ -7,9 +7,9 @@ const m=JSON.parse(fs.readFileSync('docs/reconstrucao/eva/integration.json','utf
 const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
 assert.equal(read('sha'),git('rev-parse','HEAD'));
 assert.equal(read('tree'),git('rev-parse','HEAD^{tree}'));
-assert.equal(m.requiredScenarios.length,42);
-assert.equal(new Set(m.requiredScenarios).size,42);
-assert.equal(Object.keys(m.scenarioTests).length,42);
+assert.equal(m.requiredScenarios.length,43);
+assert.equal(new Set(m.requiredScenarios).size,43);
+assert.equal(Object.keys(m.scenarioTests).length,43);
 const pg=new Set(read('pg-tests.tsv').split('\n'));
 const app=new Set(read('app-tests.tsv').split('\n'));
 const scenarios=m.requiredScenarios.map(id=>{
@@ -25,4 +25,4 @@ assert.equal(read('independent-test-status.tsv'),'mp_checkout\t0\npg_recovery\t0
 assert.match(read('recovery-result.txt'),/PG17 logical restore.*: PASS \(synthetic only\)/);
 assert.equal(read('recovery-catalog.diff'),'');
 fs.writeFileSync(p+'/scenario-results.json',JSON.stringify({sha:read('sha'),tree:read('tree'),status:'PASS',scenarios,externalProviders:'synthetic only',productionAuthorized:false},null,2)+'\n');
-console.log('FINAL SCENARIO MATRIX PASS: 42/42, exact tree, registered test executions and recovery evidence');
+console.log('FINAL SCENARIO MATRIX PASS: 43/43, exact tree, registered test executions and recovery evidence');
