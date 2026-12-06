@@ -55,27 +55,27 @@ async function ready(){for(let i=0;i<100;i++){
   });
   await page.route("**/api/**",route=>route.request().url().includes("/api/commercial")?route.fallback():route.fulfill({status:503,json:{message:"Serviço indisponível no teste"}}));
   await page.goto(base+"/checkout");
-  await page.getByRole("heading",{name:"Escolha seu plano"}).waitFor();
+  await page.getByRole("heading",{name:"Escolha como quer vender."}).waitFor();
   assert.equal(await page.locator("[data-plan-builder]").count(),0,"old personalized configurator cannot render");
   await page.getByRole("radio",{name:/Catálogo/}).check();
-  await page.getByRole("button",{name:/Conferir valores e condições/}).click();
-  await page.getByRole("heading",{name:"Confira sua contratação"}).waitFor();
+  await page.getByRole("button",{name:"Continuar",exact:true}).click();
+  await page.getByRole("heading",{name:"Confira seu pedido."}).waitFor();
   await page.getByText(/14,90/).first().waitFor();
   assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
    const style=getComputedStyle(element);
    return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
-  await page.getByRole("button",{name:/Confirmar contratação/}).click();
-  await page.getByText(/Solicitação registrada para conciliação/).waitFor();
-  assert.equal(await page.getByRole("button",{name:/Confirmar contratação/}).count(),0);
+  await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).click();
+  await page.getByText(/Pedido recebido\. Sua assinatura ainda não está ativa/).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).count(),0);
   assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
    const style=getComputedStyle(element);
    return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
   assert.equal(await page.getByText("Seu acesso está vigente").count(),0);
   assert.deepEqual(sent.map(x=>x.action),["quote","accept"]);
-  assert.equal(await page.getByRole("button",{name:"Gerar Pix da operação"}).isDisabled(),true);
-  assert.equal(await page.getByRole("button",{name:"Consultar cobrança existente"}).count(),1);
+  assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"Consultar pagamento"}).count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   console.log(`${width}px: contrato canônico, aceite idempotente pendente e nenhuma concessão sintética`);
   await page.close();
