@@ -3949,5 +3949,55 @@
     "reviewer": "Coordenacao tecnica",
     "reason": "RegExp.exec extrai segmento da categoria; nao executa comandos, processos ou arquivos.",
     "evidence": "Revisao da ocorrencia no SHA 0fbb27773: categoryPage e uma RegExp literal ancorada, exec recebe apenas pathname, decodeURIComponent protegido por try/catch e resultado encaminhado a URL.searchParams.set para rota interna. A alteracao de autenticacao deslocou a linha e mudou o blob, sem mudar esse trecho. Finding confirmado no job 146061898467."
+  },
+  {
+    "path": "scripts/fundacao/configure-production-worker.mjs",
+    "blob": "459cc864007ba5dfb1bb55408157bebea1e50623",
+    "line": 24,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reason": "O writeFileSync serializa JSON em um caminho fixo do build, sem executar arquivos nem aceitar caminhos ou argumentos de uma requisição.",
+    "evidence": "Workflow oficial verifica o Worker nova-katalu e grava o artefato local antes do fingerprint, em runner efêmero. Regressões da configuração e verificação de bindings passaram no job 146239185750.",
+    "reviewer": "Revisão independente da coordenação"
+  },
+  {
+    "path": "supabase/migrations/20261206203000_controlled_initial_sale.sql",
+    "blob": "34264e2ddeb1c6b68f42b71dec0a5f41a9102404",
+    "line": 90,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "A consulta de disponibilidade retorna apenas um booleano e é restrita a service_role. Valida titular, loja, ambiente, conta Asaas e autorização vigente.",
+    "evidence": "SQL estático com search_path vazio. O job 146239185750 passou ACL, isolamento, divergência de valor, concorrência, idempotência, expiração, revogação e reconciliação HTTP sintética no PostgreSQL 17.",
+    "reviewer": "Revisão independente da coordenação"
+  },
+  {
+    "path": "supabase/migrations/20261206203000_controlled_initial_sale.sql",
+    "blob": "34264e2ddeb1c6b68f42b71dec0a5f41a9102404",
+    "line": 137,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "O trigger privado na autoridade canônica exige autorização auditada, vinculada à operação, com oferta base e valor exatos quando as vendas públicas estão fechadas. O vínculo é gravado na transação da operação. Papéis web e service_role não executam diretamente o trigger.",
+    "evidence": "SQL estático com search_path vazio. O job 146239185750 passou ACL, isolamento, divergência de valor, concorrência, idempotência, expiração, revogação e reconciliação HTTP sintética no PostgreSQL 17.",
+    "reviewer": "Revisão independente da coordenação"
+  },
+  {
+    "path": "supabase/migrations/20261206203000_controlled_initial_sale.sql",
+    "blob": "34264e2ddeb1c6b68f42b71dec0a5f41a9102404",
+    "line": 150,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "A RPC existente conserva a ACL de service_role, trava por loja, valida titular e conta e filtra operação, cotação e assinatura pelo escopo. Uma alocação inicial em produção com vendas fechadas exige a autorização exata e vigente. A leitura de reconciliação continua disponível.",
+    "evidence": "SQL estático com search_path vazio. O job 146239185750 passou ACL, isolamento, divergência de valor, concorrência, idempotência, expiração, revogação e reconciliação HTTP sintética no PostgreSQL 17.",
+    "reviewer": "Revisão independente da coordenação"
+  },
+  {
+    "path": "supabase/migrations/20261206203000_controlled_initial_sale.sql",
+    "blob": "34264e2ddeb1c6b68f42b71dec0a5f41a9102404",
+    "line": 204,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "A RPC de service_role valida escopo, etapa, estado, reserva, valor, prazo e autorização sob lock. Cada etapa de criação tem um UPDATE condicional. A revogação veta novos claims, e o webhook e a recorrência preservam a autoridade existente.",
+    "evidence": "SQL estático com search_path vazio. O job 146239185750 passou ACL, isolamento, divergência de valor, concorrência, idempotência, expiração, revogação e reconciliação HTTP sintética no PostgreSQL 17.",
+    "reviewer": "Revisão independente da coordenação"
   }
 ]
