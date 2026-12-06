@@ -3939,4 +3939,15 @@
     "reason": "Read-only media authorization, service-role only, fixed search_path, exact tenant key, active publication and explicit visible media fields.",
     "evidence": "No mutation privileges or caller-supplied SQL. New media RPC denies anon/authenticated execution and validates exact key scope; PG17 regression tests ACL, normalization and invalid key. Production rollback test also checks present public references and private/cross-tenant denial."
   }
+,
+  {
+    "path": "src/lib/host-routing.ts",
+    "blob": "fcfb814400e662f38f4aeb476910b25342c0f96b",
+    "line": 84,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Coordenacao tecnica",
+    "reason": "RegExp.exec extrai segmento da categoria; nao executa comandos, processos ou arquivos.",
+    "evidence": "Revisao da ocorrencia no SHA 0fbb27773: categoryPage e uma RegExp literal ancorada, exec recebe apenas pathname, decodeURIComponent protegido por try/catch e resultado encaminhado a URL.searchParams.set para rota interna. A alteracao de autenticacao deslocou a linha e mudou o blob, sem mudar esse trecho. Finding confirmado no job 146061898467."
+  }
 ]
