@@ -16,6 +16,8 @@ DECLARE actor uuid:='10000000-0000-4000-8000-000000000004';
  base uuid; expansion uuid; photo_exp uuid; op uuid:='b0000000-0000-4000-8000-000000000061';
  grant_id uuid; counter integer; n integer;
 BEGIN
+ IF (SELECT id FROM eva_isolated.marker) IS DISTINCT FROM 'synthetic-only'
+ THEN RAISE EXCEPTION 'ISOLATED_DATABASE_REQUIRED'; END IF;
  SELECT environment INTO env FROM public.platform_billing_environment WHERE singleton;
  shop:=public.commercial_ensure_minimal_store(actor,'nova-rebuild');
  second_shop:=public.commercial_ensure_minimal_store(actor,'some-other-slug');
@@ -60,10 +62,19 @@ BEGIN
  EXCEPTION WHEN OTHERS THEN
   IF SQLERRM<>'COMMERCIAL_QUOTE_TAMPERED' THEN RAISE;END IF;
  END;
+ -- Model the ordinary multi-item path only in this isolated fixture.
+ IF env='production' THEN
+  UPDATE billing_private.accounts SET production_sales_approved=true
+  WHERE environment=env AND account_id=account::uuid AND NOT production_sales_approved;
+  IF NOT FOUND THEN RAISE EXCEPTION 'EXPECTED_CLOSED_SYNTHETIC_SALES_GATE'; END IF;
+ END IF;
  accepted:=public.commercial_accept_bundle(shop,actor,env,account,
   (q->>'quoteId')::uuid,op,q->>'quoteHash');
  replay:=public.commercial_accept_bundle(shop,actor,env,account,
   (q->>'quoteId')::uuid,op,q->>'quoteHash');
+ IF env='production' THEN
+  UPDATE billing_private.accounts SET production_sales_approved=false WHERE environment=env AND account_id=account::uuid;
+ END IF;
  IF (accepted->>'subscriptionId') IS NULL
   OR (replay->>'reused')::boolean IS DISTINCT FROM true
   OR (accepted->>'operationId') IS DISTINCT FROM (replay->>'operationId')
