@@ -138,6 +138,13 @@ SELECT gen_random_uuid(), case when n%2=0 then 'storefront' else 'catalog' end,
        else null end
 FROM generate_series(1,9) AS n;
 
+-- A legacy segment carrying layout-specific settings, to verify relocation.
+INSERT INTO public.stores(id,sales_mode,draft,published)
+VALUES(gen_random_uuid(),'catalog',jsonb_build_object(
+  'layoutId','fitness','name','Synthetic fitness','settingsByLayout',
+  jsonb_build_object('fitness',jsonb_build_object('columns',3)),
+  'settings',jsonb_build_object('showSearch',false)),NULL);
+
 CREATE TABLE fixture_before AS SELECT id,draft,published FROM public.stores;
 DO $pre$
 BEGIN
