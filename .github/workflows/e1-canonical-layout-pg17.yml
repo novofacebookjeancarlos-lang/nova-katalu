@@ -44,3 +44,27 @@ jobs:
           run_sql e1_restored supabase/migrations/20261206233011_canonical_storefront_layouts.sql "--single-transaction"
           run_sql e1_restored tests/e1-canonical-layout-assert.pg17.sql
           echo "E1 canonical PG17 PASS: fake dump restored, 6 Geral converted, old Clássico intact, specialty settings preserved"
+
+  production_health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Consultar saúde pública do Worker sem segredos nem escritas
+        shell: bash
+        run: |
+          set -euo pipefail
+          for host in kataluu.com.br app.kataluu.com.br control.kataluu.com.br demo-moda.kataluu.com.br; do
+            response="$(curl --fail --silent --show-error --max-time 25 "https://${host}/api/health")"
+            HEALTH_RESPONSE="$response" HOST="$host" node -e '
+              const h=JSON.parse(process.env.HEALTH_RESPONSE);
+              if(h.status!=="ok" || !/^[0-9a-f]{40}$/.test(h.release?.gitSha??""))process.exit(1);
+              console.log("HEALTH PASS", process.env.HOST, "SHA", h.release.gitSha);
+            '
+          done
+      - name: Confirmar resposta pública inicial sem disparar pagamentos
+        shell: bash
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --location --max-time 25 --output /dev/null --write-out '%{http_code}' https://kataluu.com.br/)"
+          [[ "$code" = 200 ]]
+          echo "PUBLIC ROOT PASS: HTTP 200"
