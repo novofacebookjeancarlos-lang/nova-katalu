@@ -13,6 +13,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Inventory old layout and CSS dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "AUDITED_SHA=$(git rev-parse HEAD)"
+          rc=0
+          git grep -n -I -E '(^|[^[:alnum:]_])(geral|fitness|sneakers|rituais|SupplementStorefront|SegmentedStorefront|SegmentCard|SegmentDetail|storefrontIds|selectableThemeId|demo-suplementos|demo-tenis|demo-beleza|demo-geral)([^[:alnum:]_]|$)' -- src tests scripts .github/workflows ':!.github/workflows/architecture-review.yml' ':!*.css' || rc=$?
+          [ "$rc" -le 1 ]
+          echo "LAYOUT_GREP_EXIT=$rc"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
