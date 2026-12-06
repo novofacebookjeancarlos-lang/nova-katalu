@@ -3952,8 +3952,8 @@
   },
   {
     "path": "scripts/fundacao/configure-production-worker.mjs",
-    "blob": "459cc864007ba5dfb1bb55408157bebea1e50623",
-    "line": 24,
+    "blob": "0038ae7c87f01c6fbc2b120f5165ea3ac07abcd1",
+    "line": 26,
     "rule": "eva.file-execution",
     "disposition": "false_positive",
     "reason": "O writeFileSync serializa JSON em um caminho fixo do build, sem executar arquivos nem aceitar caminhos ou argumentos de uma requisição.",
