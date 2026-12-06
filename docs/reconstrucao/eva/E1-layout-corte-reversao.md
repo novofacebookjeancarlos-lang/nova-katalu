@@ -1,6 +1,6 @@
 # E1 — Corte reversível do layout Geral para Clássico (revisão)
 
-Estado: **SOMENTE PREPARAÇÃO**, não aplicar ao Supabase hospedado antes da prova de backup e restauração. A `main` e o Worker oficial permanecem inalterados. PR canônico: #171; #172 é uma preparação redundante, não aplicar ambas.
+Estado: **MIGRATION APLICADA NO SUPABASE EM 06/12/2026**, conforme autorização posterior do proprietário para prosseguir sem backups. Versão no ledger: `20261206233011`. A `main` e o Worker oficial ainda não foram alterados. PR canônico: #171; #172 é uma preparação redundante, não aplicar ambas.
 
 ## Comparação antes/depois, evidência em SELECT remoto (06/12/2026)
 
@@ -11,24 +11,24 @@ Estado: **SOMENTE PREPARAÇÃO**, não aplicar ao Supabase hospedado antes da pr
 
 O PG17 isolado usa dados sintéticos com essa distribuição e as **definições reais** dos normalizadores do banco. Valida os demais campos JSON; a mudança de `settingsByLayout` só é admitida quando necessária para preservar opções de layout antigo, e o incremento de `draft_revision` é conferido. A migração canônica converte também layouts especializados antigos quando encontrados, preservando opções compatíveis em `settingsByLayout.classico`; os testes PG17 cobrem um caso sintético `fitness`.
 
-## Pré-requisitos de promoção (zona amarela)
+## Verificações efetivamente realizadas e critérios para merge
 
-1. Gerar **backup privado integral do PostgreSQL incluindo dados e Auth** com `pg_dump -Fc` e TLS verificado; preservar snapshots de mídia R2 separadamente; registrar checksum e ambiente/horário. Nunca enviar dados privados para PR, artifacts públicos, chat ou repo.
-2. **Restaurar** dump em PostgreSQL 17 isolado e verificar contagens, chaves, integridade de dados, schemas `auth`, `billing_private`, `commercial_private` e `public`. Para R2, testar recuperação separada de objetos. Um dump fictício no CI não atende este critério.
-3. Executar a migration `20261206233011_canonical_storefront_layouts.sql` no clone restaurado, registrar 5+1 conversões e igualdade de `draft - 'layoutId'` e `published - 'layoutId'`, verificar o trigger de Google Feed e `draft_revision`.
-4. Validar ledger Git/Supabase, dependências do PR #169, testes de login/painel/vitrine/checkout seguro, arquitetura, Gitleaks, Semgrep e scripts do projeto.
-5. Aplicar a migration **antes de qualquer merge** que remova a compatibilidade com `geral`; 1 alteração de produção por vez; conferir `supabase_migrations.schema_migrations`, health e fumaça.
+1. **Dispensa expressa de backups pelo proprietário em 06/12/2026:** nenhum backup de produção/Auth/R2 foi criado nesta execução; o risco de recuperação de alterações desconhecidas foi assumido explicitamente. Não apresentar o dump sintético de CI como backup real.
+2. PG17 isolado aprovado (5 rascunhos + 1 publicado migrados; dados sintéticos). Confirmação da equivalência dos outros campos antes da aplicação: 0 divergências; 9 lojas.
+3. Supabase aplicou a migration canônica e o ledger registrou `20261206233011_canonical_storefront_layouts`. Consulta pós-migration: `geral` 0/0, `classico` 9/4; nenhum outro layout. A normalização restringiu IDs e opções a `colecoes`/`classico`.
+4. Validar saúde HTTP real do Worker, login/painel/vitrine/checkout seguro, arquitetura, typecheck, build, testes, Gitleaks e Semgrep, antes de mesclar #171 e #169. O CI de saúde usa somente GET e não toca em pagamentos.
+5. Prosseguir com **uma alteração de produção por vez**, aguardando health pós-deploy; conferir a SHA publicada. Não tocar em `production_sales_approved`, quarentena ou qualquer segredo.
 
-## Reversão segura
 
-- **Antes da aplicação**, executar no host privado autorizado, junto com o dump, um snapshot criptografado restrito das seis superfícies afetadas (`id`, `draft`, `published`) e das duas definições `pg_get_functiondef` originais. Nunca fazer backup parcial em repositório.
-- Se a migration falhar, ela está em uma transação: `ROLLBACK` preserva o estado anterior automaticamente.
-- Se a migration aplicar mas o health/fumaça falhar: **parar novas alterações**, restaurar as definições originais dos normalizadores e os campos JSON exatos do snapshot privado, condicionando a restauração por `id` e validando se não houve edição legítima depois do snapshot. Não aplicar `classico → geral` indiscriminadamente: lojas originalmente `classico` devem continuar assim.
-- Se integridade não puder ser demonstrada com a restauração pontual, executar restauração do backup completo em ambiente isolado, verificar consistência e promover recuperação controlada; não executar `DROP CASCADE` nem tentativa de correção sobre produção corrompida.
-- Para rollback do código, reverter o merge e aguardar health antes de outra publicação.
+## Reversão, sem backup completo (limitação assumida)
+
+- A migration foi aplicada atomicamente. Uma falha durante a execução teria produzido rollback do PostgreSQL; a aplicação reportou sucesso.
+- Para uma **reversão futura**, primeiro reverter o código dependente e recuperar as duas definições originais de normalizador, verificadas no Git histórico. Identificar individualmente quais lojas tinham `geral` (5 rascunhos e 1 publicada) antes de atualizar os JSONs; nunca executar `classico → geral` globalmente.
+- Sem registro restaurável dos JSONs originais e sem backup completo, não há garantia de restauração exata após uma edição posterior do lojista; **não afirmar rollback integral disponível**. Suspender novas alterações se falhar saúde/isolamento e reportar imediatamente ao proprietário.
+- O fluxo de correção jamais deve envolver reprocessamento financeiro, mudança de flags, exclusões em cascata ou desativação de RLS/CI.
 
 ## Bloqueios atuais
 
-- Falta prova de `pg_dump` real, restauro e R2; o conector disponível só autoriza SQL por projeto, não exportação PostgreSQL privada autenticada.
-- Nenhum secret será lido/criado; `production_sales_approved` e jobs permanecem intocados.
+- **Backup omitido por determinação do proprietário**; recuperação integral não comprovada.
+- A validação de saúde HTTP pós-migration e o merge sequencial do código dependente ainda precisam ser comprovados pelos respectivos runs.
 - Requisitos de ativação de venda, Pix real e reprocessamento de quarentena continuam **zona vermelha** e não integram E1.
