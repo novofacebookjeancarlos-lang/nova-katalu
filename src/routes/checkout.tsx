@@ -62,7 +62,7 @@ function SubscriptionCheckout(){
   }catch(cause){setError(commercialError(cause));}
   finally{setBusy(false);}
  }
- const stage=checkoutStage(rights,!!quote,!!acceptedId);
+ const stage=checkoutStage(rights,!!quote,!!acceptedId&&acceptedQuote?.terms.operationKind==="initial");
  if(stage!=="account"){
   const operations=rights?.pendingOperations?.filter(op=>op.kind==="initial")??[];
   const initialOperations=operations.length?operations:acceptedId?[{operationId:acceptedId}]:[];
