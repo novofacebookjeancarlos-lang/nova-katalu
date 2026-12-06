@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MailCheck } from "lucide-react";
 import { BrandLink } from "../../components/brand-link";
 import { browserDb } from "../../lib/supabase";
+import { cleanAuthLinkPath } from "../../lib/host-routing";
 import "./access.css";
 
 type State = "loading" | "ready" | "working" | "confirmed" | "login" | "expired" | "used" | "invalid" | "retry";
@@ -20,7 +21,7 @@ export function EmailLink({ kind }: { kind: "signup" | "recovery" }) {
       if (busy.current) return;
       const url = new URL(window.location.href);
       const value = new URLSearchParams(url.hash.slice(1)).get("token_hash") ?? (reuseCaptured ? token.current : "");
-      if (url.hash || url.search) window.history.replaceState(window.history.state, "", url.pathname);
+      if (url.hash || url.search) window.history.replaceState(window.history.state, "", cleanAuthLinkPath(url));
       if (!/^[A-Za-z0-9_-]{32,160}$/.test(value)) {
         token.current = "";
         setState("invalid");
