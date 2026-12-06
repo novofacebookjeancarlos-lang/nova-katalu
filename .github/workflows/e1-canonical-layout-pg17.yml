@@ -68,3 +68,21 @@ jobs:
           code="$(curl --silent --show-error --location --max-time 25 --output /dev/null --write-out '%{http_code}' https://kataluu.com.br/)"
           [[ "$code" = 200 ]]
           echo "PUBLIC ROOT PASS: HTTP 200"
+
+  security_scanners:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Gitleaks imutável no SHA exato
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Semgrep e revisão obrigatória
+        shell: bash
+        run: |
+          set -euo pipefail
+          pipx install semgrep==1.188.0
+          EVA_SEMGREP_EVIDENCE_DIR="$RUNNER_TEMP/e1-semgrep" bash scripts/fundacao/semgrep.sh . || true
+          node scripts/fundacao/semgrep-review.mjs "$RUNNER_TEMP/e1-semgrep" --enforce
