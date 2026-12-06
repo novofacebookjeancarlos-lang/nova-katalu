@@ -38,6 +38,15 @@ export function storeAddress(slug: string, base: string) {
 /** Browser URL is separate from the internal route tree. Auth stays on the app or Control origin. */
 const appAreas = new Set(["acesso","conta","checkout","onboarding","confirmar-email","recuperar-senha"]);
 const legalAreas = new Set(["termos","privacidade"]);
+
+/** Strip auth secrets and unrelated parameters without losing the canonical auth route. */
+export function cleanAuthLinkPath(url: URL): string {
+  const area = url.searchParams.get("area");
+  if (url.pathname === "/" && (area === "confirmar-email" || area === "recuperar-senha")) {
+    return "/?area=" + area;
+  }
+  return url.pathname;
+}
 function atHost(url: URL, host: string, base: string) {
   const result = new URL(url.href);
   result.protocol = "https:";
