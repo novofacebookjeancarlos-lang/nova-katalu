@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validPixQr } from "../src/features/platform-subscription/pix-payment.ts";
+import { validPixQr } from "../src/features/commercial-core/pix-payment.ts";
 test("QR compartilhado rejeita dados inválidos e expirados",()=>{
  const now=Date.parse("2026-12-04T12:00:00Z");
  const qr={encodedImage:"iVBORw0KGgoAAAA=",payload:"000201fixture",expirationDate:"2026-12-04T12:10:00Z"};

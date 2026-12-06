@@ -20,3 +20,11 @@
 .pix-checkout-footer{border-top:1px solid var(--vt-line);display:flex;flex-wrap:wrap;gap:12px 20px;padding:14px 18px;font-size:12px;color:var(--vt-muted)}
 .pix-checkout-footer span{display:flex;align-items:center;gap:6px}
 @media(max-width:620px){.pix-checkout-body{grid-template-columns:1fr}.pix-qr{justify-self:center;width:min(100%,230px)}}
+
+.pix-checkout-body[data-qr=false],.pix-checkout[data-context="storefront"] .pix-checkout-body,.pix-checkout[data-context="topup"] .pix-checkout-body{grid-template-columns:minmax(0,1fr)}
+.pix-checkout[data-context="storefront"],.pix-checkout[data-context="topup"]{margin-top:0}
+.pix-checkout[data-context="storefront"] .pix-qr,.pix-checkout[data-context="topup"] .pix-qr{justify-self:center;width:min(100%,230px);box-sizing:border-box}
+.pix-wait{display:flex;gap:8px;align-items:center}
+.pix-wait svg{flex:none}
+.pix-problem{padding:10px;background:var(--vt-warning-surface);color:var(--vt-warning);border-radius:var(--vt-radius-sm)}
+.pix-copy input{box-sizing:border-box}

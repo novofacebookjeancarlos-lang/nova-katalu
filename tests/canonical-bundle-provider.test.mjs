@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {issueProportionalPix} from "../src/features/platform-subscription/canonical-bundle-provider.server.ts";
+import {issueProportionalPix} from "../src/features/commercial-core/canonical-bundle-provider.server.ts";
 const intent={customer:"cus_fixture",reference:"katalu-commercial-11111111-1111-4111-8111-111111111111",amountCents:700,dueOn:"2026-12-05"};
 const payment={id:"pay_fixture",customer:intent.customer,externalReference:intent.reference,value:7,billingType:"PIX",dueDate:intent.dueOn,status:"PENDING"};
 test("proportional POST timeout uses exact reference to recover without another charge",async()=>{

@@ -4,7 +4,7 @@ import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/rea
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { orderErrorMessage } from "../features/storefront/shared/order-errors";
 import { orderMessage, whatsappContact, type CatalogReceipt } from "../features/storefront/shared/contact";
-import { readPixSession,persistPixSession,type PixSession } from "../features/storefront-checkout/pix-checkout";
+import { readPixSession,persistPixSession,type PixSession } from "../features/commercial-ui/pix-checkout";
 import { ShoppingBag } from "../features/storefront/shared/bag";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";

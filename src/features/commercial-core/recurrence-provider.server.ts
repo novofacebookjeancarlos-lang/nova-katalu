@@ -1,5 +1,5 @@
-import {centsFromAsaas} from "./asaas-snapshot.ts";
-import {assertCompleteInvoicePage} from "./asaas-verified-payment.ts";
+import {centsFromAsaas} from "../platform-subscription/asaas-snapshot.ts";
+import {assertCompleteInvoicePage} from "../platform-subscription/asaas-verified-payment.ts";
 type Requester=<T>(path:string,init?:RequestInit)=>Promise<T>;
 type Remote={id:string;customer:string;externalReference:string;status:string;cycle:string;billingType:string;value:number;nextDueDate:string};
 type Invoice={id:string;subscription:string;customer:string;dueDate:string;status:string;value:number;deleted?:boolean};

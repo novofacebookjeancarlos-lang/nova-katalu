@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {ensurePlanProvider} from "../src/features/platform-subscription/plan-provider.server.ts";
+import {ensurePlanProvider} from "../src/features/commercial-core/plan-provider.server.ts";
 const shop="20000000-0000-4000-8000-000000000001",actor="10000000-0000-4000-8000-000000000001";
 const due="2027-01-02",amount=2290;
 const identity={name:"Loja Teste",cpfCnpj:"12345678901",email:"teste@example.test"};
