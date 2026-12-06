@@ -1,4 +1,4 @@
-import { synchronizeRecurrence, synchronizePlanCancellation, type PlanCancellationIntent, type RecurrenceIntent } from "./recurrence-provider.server.ts";
+import { synchronizeRecurrence, synchronizePlanCancellation, type PlanCancellationIntent, type RecurrenceIntent } from "../commercial-core/recurrence-provider.server.ts";
 import { billingTrace, observeBillingStep, providerFailureOutcome, reportBillingStep, type BillingTrace } from "./billing-diagnostics.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment } from "../../lib/asaas.server.ts";

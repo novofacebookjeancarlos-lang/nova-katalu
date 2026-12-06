@@ -1,6 +1,6 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {parseCommercialCatalog,parseCommercialState,parseQuote,parseInvoices,parseMerchantFinance,type CommercialQuote} from "./contracts";
-import {validPixQr,type PixPayment} from "../platform-subscription/pix-payment";
+import {validPixQr,type PixPayment} from "../commercial-core/pix-payment";
 import {userErrorMessage} from "../../lib/user-errors";
 
 const readableError="Não foi possível consultar as condições comerciais. Recarregue a página e tente novamente. Se continuar, procure o suporte.";

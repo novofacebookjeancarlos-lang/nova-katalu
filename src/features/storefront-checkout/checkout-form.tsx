@@ -8,7 +8,7 @@ import type { Catalog } from "../../lib/catalog";
 import { onlineCheckoutError, paymentProviderMessage } from "../storefront/shared/order-errors";
 import {CardPaymentBrick} from "./card-brick";
 import type {CardData} from "./card-contract";
-import type { PixSession, PixState } from "./pix-checkout";
+import type { PixSession, PixState } from "../commercial-ui/pix-checkout";
 import { validMercadoPagoCheckoutUrl } from "./contracts";
 
 type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string;discountCents?:number};

@@ -7,7 +7,7 @@ import {assertBillingEnvironment,assertCanonicalLifecycle} from "./billing-envir
 import {accountContext} from "./billing-durable-queue.server.ts";
 import {findRenewalInvoice,type BillingOverview,type PlanOption} from "./plan-account";
 import {listSubscriptionInvoices} from "./subscription-invoices.server.ts";
-import {loadPixPayment} from "./pix-payment.server";
+import {loadPixPayment} from "../commercial-core/pix-payment.server";
 
 type Offer={code:string;name:string;mode:string;monthlyUnitCents:number|null;state:string};
 type Rights={allowed:boolean;source?:string;mode?:string;limits?:{products?:number;photos_per_product?:number};

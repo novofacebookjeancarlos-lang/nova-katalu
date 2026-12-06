@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {prorateRecurringItem} from "../src/features/platform-subscription/recurrence-policy.ts";
-import {synchronizeRecurrence} from "../src/features/platform-subscription/recurrence-provider.server.ts";
+import {synchronizeRecurrence} from "../src/features/commercial-core/recurrence-provider.server.ts";
 const cycle={cycleStart:"2026-11-25",cycleEndExclusive:"2026-12-25",now:new Date("2026-12-05T15:00:00Z")};
 test("R$ 3,33 below R$ 5 requires next renewal, no Pix",()=>{
  const q=prorateRecurringItem({...cycle,monthlyCents:500});
