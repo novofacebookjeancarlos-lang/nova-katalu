@@ -32,8 +32,14 @@ export async function accountContext(db:SupabaseClient, environment:AsaasEnviron
     } | null>("/wallets/");
     if(remote?.object!=="list"||remote.totalCount!==1||remote.hasMore!==false||
       !Array.isArray(remote.data)||remote.data.length!==1||remote.data[0]?.object!=="wallet"||
-      requiredAccount(remote.data[0].id)!==wallet)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
-  },ok,"account_verification");
+      typeof remote.data[0]?.id!=="string")throw Error("BILLING_WALLET_PAYLOAD");
+    if(requiredAccount(remote.data[0].id)!==wallet)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+  },ok,"account_verification",error=>{
+    if(error instanceof AsaasHttpError)return providerFailureOutcome(error.status);
+    if(error instanceof SyntaxError||(error instanceof Error&&error.message==="BILLING_WALLET_PAYLOAD"))
+      return {result:"failed",category:"payload"};
+    return {result:"failed",category:error instanceof Error&&error.message==="BILLING_ACCOUNT_NOT_VERIFIED"?"account_verification":"transport"};
+  });
   return account;
 }
 

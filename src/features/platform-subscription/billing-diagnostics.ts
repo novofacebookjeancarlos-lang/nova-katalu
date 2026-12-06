@@ -59,14 +59,14 @@ export function webhookFailureReporter() {
 export const failureCountOutcome = (failed: number, done = 0): Outcome =>
   failed ? { result: done ? "partial" : "failed", category: "reported_failure" } : { result: "ok" };
 export async function observeBillingStep<T>(trace: BillingTrace, stage: string, work: () => PromiseLike<T>,
-  assess: (value: T) => Outcome, fallback: Category = "exception"): Promise<T> {
+  assess: (value: T) => Outcome, fallback: Category = "exception", onFailure?: (error: unknown) => Outcome): Promise<T> {
   const start = Date.now();
   try {
     const value = await work();
     reportBillingStep(trace, stage, start, assess(value));
     return value;
   } catch (error) {
-    reportBillingStep(trace, stage, start, { result: "failed", category: safeCategory(error, fallback) });
+    reportBillingStep(trace, stage, start, onFailure?.(error) ?? { result: "failed", category: safeCategory(error, fallback) });
     throw error;
   }
 }
