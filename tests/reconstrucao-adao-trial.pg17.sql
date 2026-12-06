@@ -9,14 +9,24 @@ DECLARE actor uuid:='10000000-0000-4000-8000-000000000010';
  q jsonb; t jsonb; next_q jsonb; rights jsonb; trial_id uuid;
  today date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
 BEGIN
+ IF (SELECT id FROM eva_isolated.marker) IS DISTINCT FROM 'synthetic-only'
+ THEN RAISE EXCEPTION 'ISOLATED_DATABASE_REQUIRED'; END IF;
  SELECT environment INTO env FROM public.platform_billing_environment WHERE singleton;
  SELECT id INTO base FROM commercial_private.offers WHERE service_code='plan.catalog.base';
  SELECT id INTO addon FROM commercial_private.offers WHERE service_code='addon.custom_domain';
  shop:=public.commercial_ensure_minimal_store(actor,'trial-reconstruction');
  q:=public.commercial_quote_bundle(shop,actor,env,account,
   jsonb_build_array(jsonb_build_object('offerId',base,'quantity',1)));
+ IF env='production' THEN
+  UPDATE billing_private.accounts SET production_sales_approved=true
+  WHERE environment=env AND account_id=account::uuid AND NOT production_sales_approved;
+  IF NOT FOUND THEN RAISE EXCEPTION 'EXPECTED_CLOSED_SYNTHETIC_SALES_GATE'; END IF;
+ END IF;
  PERFORM public.commercial_accept_bundle(shop,actor,env,account,
   (q->>'quoteId')::uuid,op,q->>'quoteHash');
+ IF env='production' THEN
+  UPDATE billing_private.accounts SET production_sales_approved=false WHERE environment=env AND account_id=account::uuid;
+ END IF;
  rights:=commercial_private.rights(shop);
  IF (rights->>'allowed')::boolean THEN RAISE EXCEPTION 'UNPAID_TRIAL_BEFORE_CONSENT';END IF;
  BEGIN
