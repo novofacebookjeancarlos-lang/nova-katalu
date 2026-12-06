@@ -30,7 +30,6 @@ import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as PrivacidadeSolicitacoesRouteImport } from './routes/privacidade_.solicitacoes'
 import { Route as ApiBillingAccountRouteImport } from './routes/api.billing.account'
 import { Route as ApiBillingReconcileRouteImport } from './routes/api.billing.reconcile'
-import { Route as ApiBillingStartRouteImport } from './routes/api.billing.start'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api.billing.webhook'
 import { Route as ApiControlAccountsRouteImport } from './routes/api.control.accounts'
 import { Route as ApiControlBootstrapRouteImport } from './routes/api.control.bootstrap'
@@ -154,11 +153,6 @@ const ApiBillingReconcileRoute = ApiBillingReconcileRouteImport.update({
   path: '/api/billing/reconcile',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiBillingStartRoute = ApiBillingStartRouteImport.update({
-  id: '/api/billing/start',
-  path: '/api/billing/start',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
   id: '/api/billing/webhook',
   path: '/api/billing/webhook',
@@ -269,7 +263,6 @@ export interface FileRoutesByFullPath {
   '/privacidade/solicitacoes': typeof PrivacidadeSolicitacoesRoute
   '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
-  '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
@@ -310,7 +303,6 @@ export interface FileRoutesByTo {
   '/privacidade/solicitacoes': typeof PrivacidadeSolicitacoesRoute
   '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
-  '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
@@ -352,7 +344,6 @@ export interface FileRoutesById {
   '/privacidade_/solicitacoes': typeof PrivacidadeSolicitacoesRoute
   '/api/billing/account': typeof ApiBillingAccountRoute
   '/api/billing/reconcile': typeof ApiBillingReconcileRoute
-  '/api/billing/start': typeof ApiBillingStartRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/control/accounts': typeof ApiControlAccountsRoute
   '/api/control/bootstrap': typeof ApiControlBootstrapRoute
@@ -395,7 +386,6 @@ export interface FileRouteTypes {
     | '/privacidade/solicitacoes'
     | '/api/billing/account'
     | '/api/billing/reconcile'
-    | '/api/billing/start'
     | '/api/billing/webhook'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
@@ -436,7 +426,6 @@ export interface FileRouteTypes {
     | '/privacidade/solicitacoes'
     | '/api/billing/account'
     | '/api/billing/reconcile'
-    | '/api/billing/start'
     | '/api/billing/webhook'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
@@ -477,7 +466,6 @@ export interface FileRouteTypes {
     | '/privacidade_/solicitacoes'
     | '/api/billing/account'
     | '/api/billing/reconcile'
-    | '/api/billing/start'
     | '/api/billing/webhook'
     | '/api/control/accounts'
     | '/api/control/bootstrap'
@@ -519,7 +507,6 @@ export interface RootRouteChildren {
   PrivacidadeSolicitacoesRoute: typeof PrivacidadeSolicitacoesRoute
   ApiBillingAccountRoute: typeof ApiBillingAccountRoute
   ApiBillingReconcileRoute: typeof ApiBillingReconcileRoute
-  ApiBillingStartRoute: typeof ApiBillingStartRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiControlAccountsRoute: typeof ApiControlAccountsRoute
   ApiControlBootstrapRoute: typeof ApiControlBootstrapRoute
@@ -687,13 +674,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingReconcileRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/billing/start': {
-      id: '/api/billing/start'
-      path: '/api/billing/start'
-      fullPath: '/api/billing/start'
-      preLoaderRoute: typeof ApiBillingStartRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/billing/webhook': {
       id: '/api/billing/webhook'
       path: '/api/billing/webhook'
@@ -850,7 +830,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeSolicitacoesRoute: PrivacidadeSolicitacoesRoute,
   ApiBillingAccountRoute: ApiBillingAccountRoute,
   ApiBillingReconcileRoute: ApiBillingReconcileRoute,
-  ApiBillingStartRoute: ApiBillingStartRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiControlAccountsRoute: ApiControlAccountsRoute,
   ApiControlBootstrapRoute: ApiControlBootstrapRoute,

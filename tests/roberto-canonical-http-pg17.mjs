@@ -30,11 +30,11 @@ let vite,server;
 try{
  vite=await viteServer({configFile:false,envFile:false,appType:"custom",server:{middlewareMode:true,hmr:false}});
  const routes={};
- for(const [path,file] of [["/api/commercial","api.commercial"],["/api/billing/start","api.billing.start"],["/api/billing/account","api.billing.account"],["/api/billing/webhook","api.billing.webhook"],["/api/billing/reconcile","api.billing.reconcile"],["/api/control/accounts","api.control.accounts"]]){
+ for(const [path,file] of [["/api/commercial","api.commercial"],["/api/billing/account","api.billing.account"],["/api/billing/webhook","api.billing.webhook"],["/api/billing/reconcile","api.billing.reconcile"],["/api/control/accounts","api.control.accounts"]]){
   const m=await vite.ssrLoadModule("/src/routes/"+file+".ts");routes[path]=m.Route.options.server.handlers;
  }
  server=httpServer(async(req,res)=>{try{
-  const pathname=new URL(req.url,"http://fixture.local").pathname,handler=routes[pathname]?.[req.method];assert(handler);
+  const pathname=new URL(req.url,"http://fixture.local").pathname,handler=routes[pathname]?.[req.method];if(!handler){res.writeHead(404);res.end();return;}
   const chunks=[];for await(const c of req)chunks.push(c);
   const request=new Request("http://fixture.local"+req.url,{method:req.method,headers:req.headers,...(req.method==="POST"?{body:Buffer.concat(chunks)}:{})});
   const out=await handler({request});res.writeHead(out.status,Object.fromEntries(out.headers));res.end(Buffer.from(await out.arrayBuffer()));
@@ -64,7 +64,10 @@ try{
  const acceptance={action:"accept",quoteId:quote.quoteId,operationId:op,expectedHash:quote.quoteHash,confirmed:true};
  assert.equal((await checkout(acceptance,202)).accepted.operationId,op);
  assert.equal((await checkout(acceptance,202)).accepted.reused,true);
- await http("/api/billing/start",{action:"startContract",slug},merchant,410);
+ await http("/api/billing/start",{action:"startContract",slug},merchant,404);
+ await checkout({action:"startContract",slug},410);
+ await http("/api/billing/account?upgrades=1",null,merchant,400);
+ await http("/api/billing/account?personalizedQuote=1",null,merchant,400);
 
  assert.equal((await checkout({action:"payBundle",operationId:op,billingName:"Fixture Customer",cpfCnpj:"52998224725"})).state,"reconciling");
  sql("select billing_private.revoke_initial_sale("+q(approval)+",'Synthetic revocation');");

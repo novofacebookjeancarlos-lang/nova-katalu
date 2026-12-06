@@ -1,7 +1,7 @@
 import {createRoot} from "react-dom/client";
 import {useState} from "react";
 import {StorefrontCheckoutForm} from "../../src/features/storefront-checkout/checkout-form";
-import {EmbeddedPixCheckout,type PixSession} from "../../src/features/storefront-checkout/pix-checkout";
+import {EmbeddedPixCheckout,type PixSession} from "../../src/features/commercial-ui/pix-checkout";
 import type {Catalog} from "../../src/lib/catalog";
 import "../../src/features/storefront/shared/bag.css";
 const catalog:Catalog={id:"shop",slug:"loja-teste",sales_mode:"storefront",theme:{name:"Loja Teste",layoutId:"classico"},products:[]};

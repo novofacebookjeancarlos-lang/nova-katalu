@@ -13,6 +13,30 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Inventory exact references before deduplication
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'AUDITED_SHA=%s\n' "$(git rev-parse HEAD)"
+          for pattern in 'billing-signup|BillingSignup|billing-activation|BillingActivation|billing-messages|upgrade-email\.server|sendUpgradeEmails|upgrade-cancellation\.server|requestUpgradeCancellation|plan-contract-detail|PlanContractDetail|BillingIdentityFields|BillingFeedback|billingMessages|processUpgradeCancellation|reconcileUpgradeCancellations|cancelVerifiedProvider' 'pix-payment|PixPayment|pix-checkout|PixCheckout|EmbeddedPixCheckout|recurrence-provider|canonical-bundle-provider|plan-provider' '/api/billing/start|billing-start-api|personalizedQuote|commercialGone|upgrades=1' 'ApiBillingStartRoute|billingStart|vs-pix-|subscription-pix-code|pix-close|pix-qr|pix-copy' 'bulk-workspace|BulkWorkspace|feed-workspace|GoogleFeedWorkspace|export-workspace|ErpWorkspace|domain-settings|DomainSettings' 'selectableStorefrontIds|~geral|~fitness|~sneakers|~rituais|layouts/(segments|fitness|sneakers|rituals)|getStoreDemo' 'legacy_lifetime_grants|personalized_[a-z_]+|ai_weekly_credit_exclusions|store_addon_pilots|addon_catalog|billing_private|commercial_private|billing_charges|subscriptions'; do
+            printf '\nPATTERN=%s\n' "$pattern"
+            rc=0
+            git grep -n -I -E "$pattern" -- src tests scripts .github/workflows ':!.github/workflows/architecture-review.yml' || rc=$?
+            if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+            printf 'GREP_EXIT=%s\n' "$rc"
+          done
+      - name: Assert production code has no retired payment route or modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git grep -n -I -E '(/api/billing/start|api\.billing\.start|billing-start-api|commercialGone|personalizedQuote|platform-subscription/(pix-payment|pix-checkout|recurrence-provider|canonical-bundle-provider|plan-provider)|storefront-checkout/pix-checkout)' -- src; then
+            echo "Retired reference remains in production code"
+            exit 1
+          else
+            rc=$?
+            [ "$rc" -eq 1 ] || exit "$rc"
+          fi
+          echo "No retired payment reference in src"
       - name: Inventory old layout and CSS dependencies
         shell: bash
         run: |

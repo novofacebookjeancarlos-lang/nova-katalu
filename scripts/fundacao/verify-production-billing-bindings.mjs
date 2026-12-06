@@ -2,6 +2,9 @@ import {pathToFileURL} from "node:url";
 import {productionBillingVars} from "./configure-production-worker.mjs";
 
 export function verifyBillingBindings(settings) {
+  if (!Array.isArray(settings?.compatibility_flags) || !settings.compatibility_flags.includes("fetch_redirect_error")) {
+    throw Error("Proteção contra redirecionamento ausente no Worker publicado.");
+  }
   if (!Array.isArray(settings?.bindings)) throw Error("Cloudflare não retornou os bindings do Worker.");
   const bindings = new Map(settings.bindings.map(binding => [binding.name, binding]));
   for (const [name, expected] of Object.entries(productionBillingVars)) {

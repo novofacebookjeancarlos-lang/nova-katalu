@@ -12,7 +12,9 @@ export const productionBillingVars = Object.freeze({
 export function productionWorkerConfig(config){
  const existing=config.triggers?.crons??[];
  if(!Array.isArray(existing)||existing.some(x=>typeof x!=="string"))throw Error("Invalid generated cron configuration");
- return {...config,vars:{...config.vars,...productionBillingVars},
+ // Authenticated Asaas requests reject redirects before forwarding credentials.
+ return {...config,compatibility_flags:[...new Set([...(config.compatibility_flags??[]),"fetch_redirect_error"])],
+ vars:{...config.vars,...productionBillingVars},
  triggers:{...config.triggers,crons:[...new Set([...existing,"*/15 * * * *","*/5 * * * *"])]},
  observability:{...config.observability,enabled:true,logs:{...config.observability?.logs,enabled:true,invocation_logs:false,head_sampling_rate:1},traces:{...config.observability?.traces,enabled:false}}};
 }

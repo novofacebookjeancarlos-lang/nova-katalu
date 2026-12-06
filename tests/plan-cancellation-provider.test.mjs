@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {synchronizePlanCancellation} from "../src/features/platform-subscription/recurrence-provider.server.ts";
+import {synchronizePlanCancellation} from "../src/features/commercial-core/recurrence-provider.server.ts";
 const intent={action:"cancel",subscriptionId:"sub_test",customerId:"cus_test",shopId:"shop",dueOn:"2026-12-25",operationId:"op",verified:false};
 const fixture=(lost=false,bad=false,prior=false)=>{
  let deleted=false,deletes=0;

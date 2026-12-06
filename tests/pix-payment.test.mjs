@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadPixPayment } from "../src/features/platform-subscription/pix-payment.server.ts";
-import { pixExpiresAt } from "../src/features/platform-subscription/pix-payment.ts";
+import { loadPixPayment } from "../src/features/commercial-core/pix-payment.server.ts";
+import { pixExpiresAt } from "../src/features/commercial-core/pix-payment.ts";
 
 test("checkout Pix consulta a cobrança oficial e só exibe QR aberto da própria assinatura", async () => {
   const code = { encodedImage: "iVBORw0KGgoAAAA", payload: "000201fixture", expirationDate: "2099-01-01 23:59:59" };
