@@ -4,7 +4,7 @@ import {ActionButton,InlineStatus,Panel} from "../../ui/vitrina/primitives";
 import {payment,commercialError} from "./client";
 import {money,shortDate} from "./contracts";
 import {PixCheckout} from "../platform-subscription/pix-checkout";
-import type {PixPayment} from "../platform-subscription/pix-payment";
+import type {PixPayment} from "../commercial-core/pix-payment";
 export function OperationPayment({db,operationId,initial,onRefresh}:{db:SupabaseClient;operationId:string;initial:boolean;onRefresh:()=>void}){
  const [name,setName]=useState(""),[doc,setDoc]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[pix,setPix]=useState<PixPayment|null>(null);
  async function run(create:boolean){

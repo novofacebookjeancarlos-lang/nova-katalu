@@ -8,7 +8,7 @@ import { centsFromAsaas } from "../platform-subscription/asaas-snapshot.ts";
 import { assertCompleteInvoicePage } from "../platform-subscription/asaas-verified-payment.ts";
 import { enqueueObservationIfDurable } from "../platform-subscription/billing-observation.server.ts";
 import { validBillingIdentity, type BillingIdentity } from "../platform-subscription/billing-document.ts";
-import { validPixQr, type PixPayment } from "../platform-subscription/pix-payment.ts";
+import { validPixQr, type PixPayment } from "./pix-payment.ts";
 
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 type Requester=typeof asaas;

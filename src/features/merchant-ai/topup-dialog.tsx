@@ -4,7 +4,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {X,Wallet,Copy,CheckCircle2,RefreshCw,ShieldCheck} from "lucide-react";
 import {aiRequest} from "./client";
 import {centsBRL,formatCredits,type WorkspaceState} from "./contracts";
-import {pixExpiresAt,type PixPayment} from "../platform-subscription/pix-payment";
+import {pixExpiresAt,type PixPayment} from "../commercial-core/pix-payment";
 import "./wallet.css";
 type Payment={id:string;amount_cents:number;state:string;pix:PixPayment|null};
 export function TopupDialog({db,shop,data,onRefresh,disabled}:{db:SupabaseClient;shop:string;data:WorkspaceState|undefined;onRefresh:()=>Promise<void>;disabled:boolean}){

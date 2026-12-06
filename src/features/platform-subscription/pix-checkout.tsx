@@ -4,7 +4,7 @@ import "./pix-checkout.css";
 import { BadgeCheck, Check, Clipboard, Clock3, LockKeyhole, QrCode, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatBillingDate, formatBillingMoney } from "./plan-account";
-import { pixExpiresAt, type PixPayment } from "./pix-payment";
+import { pixExpiresAt, type PixPayment } from "../commercial-core/pix-payment";
 
 export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
   payment: PixPayment;

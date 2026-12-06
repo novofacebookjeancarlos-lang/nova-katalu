@@ -1,6 +1,6 @@
 import { asaas, type Charge } from "../../lib/asaas.server.ts";
 import { validPixQr, type PixPayment } from "./pix-payment.ts";
-import { centsFromAsaas } from "./asaas-snapshot.ts";
+import { centsFromAsaas } from "../platform-subscription/asaas-snapshot.ts";
 
 export async function loadPixPayment(id: string | undefined, subscription: string, expectedCents?: number): Promise<PixPayment> {
   if (!id || !/^pay_[a-zA-Z0-9_]+$/.test(id)) throw new Error("Cobrança inválida.");

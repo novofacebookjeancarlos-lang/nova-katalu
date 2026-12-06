@@ -5,7 +5,7 @@ import {asaas,asaasEnvironment,type Charge} from "../../lib/asaas.server.ts";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server.ts";
 import {accountContext} from "../platform-subscription/billing-durable-queue.server.ts";
 import {saoPauloDate} from "../platform-subscription/access-status.ts";
-import {validPixQr,type PixPayment} from "../platform-subscription/pix-payment.ts";
+import {validPixQr,type PixPayment} from "../commercial-core/pix-payment.ts";
 import {centsFromAsaas} from "../platform-subscription/asaas-snapshot.ts";
 type Topup={id:string;store_id:string;amount_cents:number;customer_ref:string;provider_environment:string;provider_id:string|null;attempted_at:string|null;state:string};
 type PixCharge=Charge & {customer?:string;externalReference?:string;deleted?:boolean};
