@@ -22,9 +22,10 @@ export function ClassicProductCard({ product, slug, preview, open, onAdd, phone,
   const cover = <><ProductImage sources={productPhotoSources(product)} alt={product.name}/>
     {!available ? <span className="virtual-stock">Esgotado</span> : discount > 0 && <span className="virtual-sale">{discount}% OFF</span>}</>;
   const label = pricing?.addLabel || "Adicionar";
+  const photoLabel = `Ver ${product.name}${!available ? " Esgotado" : discount > 0 ? ` ${discount}% OFF` : ""}`;
   return <article className="virtual-product">
-    {preview ? <button type="button" className="virtual-product-photo" onClick={open} aria-label={`Ver ${product.name}`}>{cover}</button>
-      : <Link className="virtual-product-photo" to="/loja/$slug/produto/$product" params={params} aria-label={`Ver ${product.name}`}>{cover}</Link>}
+    {preview ? <button type="button" className="virtual-product-photo" onClick={open} aria-label={photoLabel}>{cover}</button>
+      : <Link className="virtual-product-photo" to="/loja/$slug/produto/$product" params={params} aria-label={photoLabel}>{cover}</Link>}
     <div className="virtual-product-info">
       {preview ? <button type="button" className="virtual-product-name" onClick={open}>{product.name}</button>
         : <Link className="virtual-product-name" to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>}
