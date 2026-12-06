@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'supabase/migrations/20261206221000_canonical_storefront_layouts.sql'
+      - 'supabase/migrations/20261206233011_canonical_storefront_layouts.sql'
       - 'tests/e1-canonical-layout-*'
       - '.github/workflows/e1-canonical-layout-pg17.yml'
 permissions:
@@ -41,6 +41,6 @@ jobs:
             --no-owner --no-acl < "${RUNNER_TEMP}/e1-fixture-only.dump"
           docker exec "$name" psql -U postgres -d e1_restored -Atqc \
             'SELECT count(*) FROM public.stores' | grep -qx 10
-          run_sql e1_restored supabase/migrations/20261206221000_canonical_storefront_layouts.sql "--single-transaction"
+          run_sql e1_restored supabase/migrations/20261206233011_canonical_storefront_layouts.sql "--single-transaction"
           run_sql e1_restored tests/e1-canonical-layout-assert.pg17.sql
           echo "E1 canonical PG17 PASS: fake dump restored, 6 Geral converted, old Clássico intact, specialty settings preserved"
