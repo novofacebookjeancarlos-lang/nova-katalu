@@ -1,0 +1,46 @@
+name: E1 - Validar migration canônica Geral-Clássico em PG17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261206221000_canonical_storefront_layouts.sql'
+      - 'tests/e1-canonical-layout-*'
+      - '.github/workflows/e1-canonical-layout-pg17.yml'
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay synthetic storefront data with real normalization functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}${PGPASSWORD:-}" ]]
+          name="e1-canonical-pg17-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --rm --network none --name "$name" \
+            -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=e1_fixture postgres:17-bookworm >/dev/null
+          for i in $(seq 1 60); do
+            if docker exec "$name" pg_isready -U postgres -d e1_fixture >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none
+          docker exec "$name" psql -U postgres -d e1_fixture -Atqc \
+            "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999" | grep -qx t
+          run_sql(){ docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d "$1" "$3" < "$2"; }
+          run_sql e1_fixture tests/e1-canonical-layout-fixture.pg17.sql ""
+          docker exec "$name" pg_dump -U postgres -d e1_fixture -Fc > "${RUNNER_TEMP}/e1-fixture-only.dump"
+          docker exec "$name" createdb -U postgres e1_restored
+          docker exec -i "$name" pg_restore -U postgres -d e1_restored \
+            --no-owner --no-acl < "${RUNNER_TEMP}/e1-fixture-only.dump"
+          docker exec "$name" psql -U postgres -d e1_restored -Atqc \
+            'SELECT count(*) FROM public.stores' | grep -qx 10
+          run_sql e1_restored supabase/migrations/20261206221000_canonical_storefront_layouts.sql "--single-transaction"
+          run_sql e1_restored tests/e1-canonical-layout-assert.pg17.sql ""
+          echo "E1 canonical PG17 PASS: fake dump restored, 6 Geral converted, old Clássico intact, specialty settings preserved"
