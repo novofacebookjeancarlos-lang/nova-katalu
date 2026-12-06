@@ -9,7 +9,7 @@ type RemotePlan={id:string;customer:string;externalReference:string;cycle:string
 type LocalPlan={id:string;provider_id:string|null;customer_ref:string|null;monthly_cents:number;first_due_on:string|null};
 type TrialConfirmation={shop:string;actor:string;due:string;amount:number};
 const liveDependencies={asaas,getCustomer:getOrCreateAsaasCustomer,settle};
-type ProviderDependencies=typeof liveDependencies;
+type ProviderDependencies=typeof liveDependencies & {reserveSubscription?:(customer:string)=>Promise<boolean>};
 export function planProviderPayload(shop:string,customer:string,cents:number,due:string){
   if(!/^cus_[a-zA-Z0-9_]+$/.test(customer)||!Number.isSafeInteger(cents)||cents<=0||!/^\d{4}-\d{2}-\d{2}$/.test(due))throw Error("Termos de recorrência inválidos.");
   return {customer,externalReference:"vitrina-"+shop,cycle:"MONTHLY",billingType:"PIX",value:cents/100,nextDueDate:due};
@@ -19,6 +19,14 @@ function verify(remote:RemotePlan,provider:string,shop:string,customer:string){
      remote.cycle!=="MONTHLY"||remote.billingType!=="PIX"||remote.status!=="ACTIVE")
     throw Error("Recorrência em conciliação.");
 }
+async function reserveSubscription(db:SupabaseClient,shop:string,local:LocalPlan,customer:string){
+  const {data:claim,error}=await db.from("subscriptions").update({creating_since:new Date().toISOString(),customer_ref:customer})
+    .eq("id",local.id).eq("store_id",shop).eq("kind","plan").is("provider_id",null).is("creating_since",null)
+    .eq("monthly_cents",local.monthly_cents).select("id").maybeSingle();
+  if(error)throw error;
+  return !!claim;
+}
+
 async function resolveProvider(db:SupabaseClient,shop:string,local:LocalPlan,customer:string,due:string,deps:ProviderDependencies) {
   let provider=local.provider_id;
   if(!provider){
@@ -28,11 +36,10 @@ async function resolveProvider(db:SupabaseClient,shop:string,local:LocalPlan,cus
     if(found.hasMore!==false||matching.length>1||matching.length!==found.data.length)throw Error("Busca incompleta ou assinaturas duplicadas no Asaas. Conciliação necessária.");
     provider=matching[0]?.id??null;
     if(!provider){
-      if(!billingControls().newContracts)throw Error("Novas contratações temporariamente indisponíveis.");
-      const {data:claim,error}=await db.from("subscriptions").update({creating_since:new Date().toISOString(),customer_ref:customer})
-        .eq("id",local.id).eq("store_id",shop).eq("kind","plan").is("provider_id",null).is("creating_since",null)
-        .eq("monthly_cents",local.monthly_cents).select("id").maybeSingle();
-      if(error)throw error;
+      if(!deps.reserveSubscription&&!billingControls().newContracts)throw Error("Novas contratações temporariamente indisponíveis.");
+      const claim=deps.reserveSubscription
+        ? await deps.reserveSubscription(customer)
+        : await reserveSubscription(db,shop,local,customer);
       if(!claim)throw Error("A criação está em conciliação. Tente recuperar a cobrança mais tarde.");
       // A resposta incerta nunca libera a reserva; a próxima tentativa consulta externalReference.
       let created:RemotePlan;
@@ -79,6 +86,7 @@ export async function ensurePlanProvider(db:SupabaseClient,shop:string,local:Loc
   if(!/^sub_[a-zA-Z0-9_]+$/.test(provider))throw Error("Assinatura inválida.");
   const remote=await deps.asaas<RemotePlan>("/subscriptions/"+provider);
   verify(remote,provider,shop,customer);
+  if(centsFromAsaas(remote.value)!==local.monthly_cents)throw Error("Valor da recorrência divergente.");
   const {data:payments,hasMore}=await deps.asaas<{data:Charge[];hasMore?:boolean}>(`/subscriptions/${provider}/payments?limit=100`);
   if(!Array.isArray(payments)||payments.some(x=>x.subscription!==provider))throw Error("Cobrança de outra assinatura.");
   if(trial)await verifyTrialBilling(db,shop,trial,provider,remote,payments,hasMore,deps);

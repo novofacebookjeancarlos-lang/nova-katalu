@@ -8,9 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       confirmacao:
-        description: 'Digite PUBLICAR-NOVA-KATALU para implantar o Worker novo'
-        required: true
+        description: 'Digite PUBLICAR-NOVA-KATALU para publicar. Deixe vazio para apenas diagnosticar.'
+        required: false
         type: string
+      diagnosticar_financeiro:
+        description: 'Aguardar o cron e verificar carteira, fila e conciliação no Worker publicado'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -161,3 +166,49 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/health" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const r=JSON.parse(s); if(r.status!=="ok" || r.release?.gitSha!==process.env.GITHUB_SHA) throw Error("Versão publicada divergente");'
+      - name: Conferir flags financeiras publicadas
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/fundacao/verify-production-billing-bindings.mjs
+  diagnostico-financeiro:
+    needs: publicar
+    if: >-
+      ${{ always() && github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && needs.publicar.result == 'success') ||
+           (github.event_name == 'workflow_dispatch' && inputs.diagnosticar_financeiro &&
+            ((inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' && needs.publicar.result == 'success') ||
+             (!inputs.confirmacao && needs.publicar.result == 'skipped')))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    environment: production
+    continue-on-error: true
+    env:
+      WORKER_NAME: ${{ vars.NOVA_KATALU_WORKER_NAME }}
+      HEALTHCHECK_URL: ${{ vars.NOVA_KATALU_PUBLIC_URL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Observar cron financeiro no SHA publicado
+        id: cron
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/fundacao/observe-production-billing-cron.mjs
+      - name: Registrar situação da homologação
+        if: ${{ always() }}
+        env:
+          CRON_OUTCOME: ${{ steps.cron.outcome }}
+        run: |
+          if [[ "$CRON_OUTCOME" == "success" ]]; then
+            echo 'Carteira, drenagem e conciliação responderam com sucesso no cron observado. O pagamento de homologação continua pendente.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Homologação financeira pendente. O diagnóstico não comprovou carteira, drenagem e conciliação no cron observado.' >> "$GITHUB_STEP_SUMMARY"
+          fi

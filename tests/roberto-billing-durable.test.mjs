@@ -49,3 +49,18 @@ test("produção exige autorização separada e fila financeira pronta", () => {
  ]) assert.equal(canCreateCommercialQuote("production", {...ready,[key]:value}), false);
  assert.equal(canCreateCommercialQuote("unknown", ready), false);
 });
+
+
+test("janela controlada disponibiliza o checkout canônico sem habilitar outras contratações", () => {
+ const env = {
+   BILLING_CANONICAL_BUNDLE_ENABLED:"false", BILLING_CONTROLLED_INITIAL_SALE_ENABLED:"true",
+   BILLING_NEW_CONTRACTS_ENABLED:"false", BILLING_COMMERCIAL_GATEWAY_PRODUCTION_ENABLED:"false",
+   BILLING_DURABLE_DRAIN_ENABLED:"true", BILLING_RECONCILE_ENABLED:"true",
+   ASAAS_PLATFORM_ACCOUNT_ID:"fixture", ASAAS_PLATFORM_WALLET_ID:"fixture",
+   ASAAS_WEBHOOK_TOKEN:"fixture-token-long-enough",
+ };
+ assert.equal(canCreateCommercialQuote("production",env),true);
+ assert.equal(canCreateCommercialQuote("sandbox",env),false);
+ assert.equal(canCreateCommercialQuote("production",{...env,BILLING_CONTROLLED_INITIAL_SALE_ENABLED:"false"}),false);
+ assert.equal(canCreateCommercialQuote("production",{...env,BILLING_DURABLE_DRAIN_ENABLED:"false"}),false);
+});
