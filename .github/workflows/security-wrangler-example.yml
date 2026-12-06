@@ -1,0 +1,36 @@
+name: Segurança - Wrangler sem credencial em vars
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.agents/skills/workers-best-practices/references/configuration.md'
+      - '.github/workflows/security-wrangler-example.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Gitleaks obrigatório
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Semgrep obrigatório
+        shell: bash
+        run: |
+          set -euo pipefail
+          pipx install semgrep==1.188.0
+          EVA_SEMGREP_EVIDENCE_DIR="$RUNNER_TEMP/wrangler-semgrep" bash scripts/fundacao/semgrep.sh . || true
+          node scripts/fundacao/semgrep-review.mjs "$RUNNER_TEMP/wrangler-semgrep" --enforce
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
