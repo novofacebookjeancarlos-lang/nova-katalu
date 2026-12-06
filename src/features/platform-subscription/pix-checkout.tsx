@@ -1,5 +1,6 @@
 import { motion,useReducedMotion } from "motion/react";
-import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
+import { ActionButton } from "../../ui/vitrina/primitives";
+import "./pix-checkout.css";
 import { BadgeCheck, Check, Clipboard, Clock3, LockKeyhole, QrCode, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatBillingDate, formatBillingMoney } from "./plan-account";
@@ -38,7 +39,7 @@ export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
 
   return <motion.section initial={reduce?false:{opacity:0,y:16,scale:.985}} animate={{opacity:1,y:0,scale:1}} className="pix-checkout" aria-labelledby="pix-checkout-title">
     <header className="pix-checkout-header">
-      <span className="my-plan-mini-icon"><QrCode size={21} aria-hidden="true" /></span>
+      <span className="pix-checkout-icon"><QrCode size={21} aria-hidden="true" /></span>
       <div>
         <h2 id="pix-checkout-title" tabIndex={-1} ref={title}>Pague com Pix</h2>
         <p>Mensalidade {planName ? `do plano ${planName}` : "da sua assinatura"}</p>
@@ -59,18 +60,18 @@ export function PixCheckout({ payment, planName, busy, onRefresh, onClose }: {
         </div>
         {expired ? <>
           <p>Seu código Pix expirou. Consulte a mensalidade para atualizar o código.</p>
-          <button type="button" className="my-plan-primary" disabled={busy} onClick={onRefresh}>
+          <ActionButton type="button" disabled={busy} onClick={onRefresh}>
             Atualizar código Pix
-          </button>
+          </ActionButton>
         </> : <>
           <p>Abra o app do seu banco e escaneie o QR Code ou use o Pix Copia e Cola.</p>
           <label htmlFor="subscription-pix-code">Pix Copia e Cola</label>
           <div className="pix-copy">
             <input ref={code} id="subscription-pix-code" readOnly value={payment.payload} />
-            <RippleButton type="button" className="my-plan-primary" onClick={() => void copy()}>
+            <ActionButton type="button" onClick={() => void copy()}>
               {copyStatus === "copied" ? <Check size={17} aria-hidden="true" /> : <Clipboard size={17} aria-hidden="true" />}
               {copyStatus === "copied" ? "Código copiado" : "Copiar código Pix"}
-            </RippleButton>
+            </ActionButton>
           </div>
           {copyStatus === "manual" && <p role="status">Código selecionado. Copie pelo menu do seu dispositivo.</p>}
         </>}

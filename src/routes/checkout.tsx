@@ -9,6 +9,8 @@ import {ActionButton,InlineStatus,Panel,StatusBadge} from "../ui/vitrina/primiti
 import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState} from "../features/commercial-ui/client";
 import {MerchantFinancePanel} from "../features/commercial-ui/merchant-finance";
 import {OperationPayment} from "../features/commercial-ui/operation-payment";
+import {InitialCheckout} from "../features/commercial-ui/initial-checkout";
+import {checkoutStage} from "../features/commercial-ui/checkout-stage";
 import {money,shortDate,type CommercialOffer,type CommercialQuote,type CommercialState} from "../features/commercial-ui/contracts";
 import "../features/commercial-ui/commercial-ui.css";
 
@@ -27,12 +29,13 @@ function SubscriptionCheckout(){
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[pending,setPending]=useState(false);
  const [acceptedId,setAcceptedId]=useState<string|null>(null);
+ const [acceptedQuote,setAcceptedQuote]=useState<CommercialQuote|null>(null);
  const reload=useCallback(async()=>{
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
   setLoading(true);setError("");
   try{const [items,current,auth]=await Promise.all([catalog(db),requestState(db),db.auth.getSession()]);
    setOffers(items.filter(x=>x.kind==="base"));setRights(current);
-   if(current.allowed){setAcceptedId(null);setPending(false);}
+   if(current.allowed){setAcceptedId(null);setAcceptedQuote(null);setPending(false);}
    const desired=auth.data.session?.user.user_metadata?.signup_plan;
    if(desired==="catalog"||desired==="storefront")setSelected(existing=>existing||items.find(x=>x.kind==="base"&&x.mode===desired&&x.state==="available")?.offerId||"");
   }catch(cause){setError(commercialError(cause));}
@@ -55,13 +58,22 @@ function SubscriptionCheckout(){
   setBusy(true);setError("");
   try{await acceptQuote(db,quote,operation.current);
    // Accepted operation is NOT evidence of settled payment or activated entitlement.
-   setPending(true);setAcceptedId(operation.current);setQuote(null);await reload();
+   setPending(true);setAcceptedId(operation.current);setAcceptedQuote(quote);setQuote(null);await reload();
   }catch(cause){setError(commercialError(cause));}
   finally{setBusy(false);}
  }
- return <RemoteSettingsShell title="Contratação" subtitle="Condições verificadas no servidor. Sem configuração visual obrigatória.">
+ const stage=checkoutStage(rights,!!quote,!!acceptedId&&acceptedQuote?.terms.operationKind==="initial");
+ if(stage!=="account"){
+  const operations=rights?.pendingOperations?.filter(op=>op.kind==="initial")??[];
+  const initialOperations=operations.length?operations:acceptedId?[{operationId:acceptedId}]:[];
+  return <InitialCheckout stage={stage} offers={offers} selected={selected} quote={stage==="payment"?acceptedQuote:quote} loading={loading} busy={busy} error={error}
+    onSelect={id=>{setSelected(id);setError("");}} onQuote={()=>void makeQuote()} onConfirm={()=>void confirmQuote()}
+    onBack={()=>{setQuote(null);operation.current="";}} onReload={()=>void reload()}
+    payment={db&&initialOperations.length?initialOperations.map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial onRefresh={()=>void reload()}/>):null}/>;
+ }
+ return <RemoteSettingsShell title="Meu plano" subtitle="Acompanhe sua assinatura e seus pagamentos.">
   <div className="commercial-account">
-   <header className="commercial-account-head"><h1>Meu plano</h1><p>Compare as opções e confira os valores antes de confirmar. Todas as cobranças são verificadas pelo servidor.</p></header>
+   
    {!db&&<InlineStatus tone="danger">Conexão indisponível. Faça login novamente para contratar.</InlineStatus>}
    {error&&<InlineStatus tone="danger">{error} <ActionButton variant="secondary" onClick={()=>void reload()}><RefreshCw size={15}/> Atualizar</ActionButton></InlineStatus>}
    {loading&&<p role="status" className="vt-loading-block">Conferindo sua assinatura e os planos publicados…</p>}

@@ -51,31 +51,51 @@ async function ready(){for(let i=0;i<100;i++){
     assert.match(body.operationId,/^[0-9a-f-]{36}$/i);
     return route.fulfill({status:202,json:{finance:"awaiting_verified_provider_observation",accepted:{operationId:body.operationId,state:"pending"}}});
    }
+   if(body.action==="payBundle"){
+    assert.equal(body.operationId,sent.find(x=>x.action==="accept").operationId);
+    assert.equal(body.billingName,"Pessoa de teste");
+    assert.equal(body.cpfCnpj,"52998224725");
+    return route.fulfill({json:{operationId:body.operationId,state:"pending",pix:{
+     id:"pay_fixture",amountCents:1490,dueOn:"2099-01-01",expirationDate:"2099-01-01T00:00:00Z",
+     encodedImage:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X1xkAAAAASUVORK5CYII=",
+     payload:"000201FIXTURE-NOT-PAYABLE"
+    }}});
+   }
    return route.fulfill({status:410,json:{message:"Fluxo antigo descontinuado."}});
   });
   await page.route("**/api/**",route=>route.request().url().includes("/api/commercial")?route.fallback():route.fulfill({status:503,json:{message:"Serviço indisponível no teste"}}));
   await page.goto(base+"/checkout");
-  await page.getByRole("heading",{name:"Escolha seu plano"}).waitFor();
+  await page.getByRole("heading",{name:"Escolha como quer vender."}).waitFor();
   assert.equal(await page.locator("[data-plan-builder]").count(),0,"old personalized configurator cannot render");
   await page.getByRole("radio",{name:/Catálogo/}).check();
-  await page.getByRole("button",{name:/Conferir valores e condições/}).click();
-  await page.getByRole("heading",{name:"Confira sua contratação"}).waitFor();
+  await page.getByRole("button",{name:"Continuar",exact:true}).click();
+  await page.getByRole("heading",{name:"Confira seu pedido."}).waitFor();
   await page.getByText(/14,90/).first().waitFor();
   assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
    const style=getComputedStyle(element);
    return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
-  await page.getByRole("button",{name:/Confirmar contratação/}).click();
-  await page.getByText(/Solicitação registrada para conciliação/).waitFor();
-  assert.equal(await page.getByRole("button",{name:/Confirmar contratação/}).count(),0);
+  await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).click();
+  await page.getByText(/Pedido recebido\. Sua assinatura ainda não está ativa/).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).count(),0);
   assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
    const style=getComputedStyle(element);
    return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
   assert.equal(await page.getByText("Seu acesso está vigente").count(),0);
   assert.deepEqual(sent.map(x=>x.action),["quote","accept"]);
-  assert.equal(await page.getByRole("button",{name:"Gerar Pix da operação"}).isDisabled(),true);
-  assert.equal(await page.getByRole("button",{name:"Consultar cobrança existente"}).count(),1);
+  assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).isDisabled(),true);
+  assert.equal(await page.getByRole("button",{name:"Consultar pagamento"}).count(),1);
+  await page.getByLabel("Nome completo ou razão social").fill("Pessoa de teste");
+  await page.getByLabel("CPF ou CNPJ").fill("52998224725");
+  const generate=page.getByRole("button",{name:"Gerar código Pix"});
+  assert.equal(await generate.isEnabled(),true);
+  await generate.click();
+  await page.getByRole("heading",{name:"Pague com Pix"}).waitFor();
+  await page.getByRole("button",{name:"Copiar código Pix"}).waitFor();
+  assert.equal(await page.getByText("Total a pagar",{exact:true}).count(),1);
+  assert.equal(await page.getByText("Seu acesso está vigente").count(),0);
+  assert.deepEqual(sent.map(x=>x.action),["quote","accept","payBundle"]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   console.log(`${width}px: contrato canônico, aceite idempotente pendente e nenhuma concessão sintética`);
   await page.close();
