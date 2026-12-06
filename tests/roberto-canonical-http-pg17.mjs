@@ -6,9 +6,10 @@ import {createServer as httpServer} from "node:http";
 import {createServer as viteServer} from "vite";
 import {database,fixtureTransport,tokenFor,literal as q,actor,shop,session,admin,adminSession,account,wallet,serviceKey} from "./roberto-http-fixture.mjs";
 const sql=database(process.argv[2]),slug="canonical-http",other=randomUUID(),otherSession=randomUUID(),factor=randomUUID(),op=randomUUID(),cancel=randomUUID();
+const approval=randomUUID();
 const adminEmail="canonical-control@example.invalid";
-sql("update public.platform_billing_environment set environment='sandbox' where singleton;"+
- "insert into billing_private.accounts(environment,account_id,wallet_id) values('sandbox',"+q(account)+","+q(wallet)+");"+
+sql("update public.platform_billing_environment set environment='production' where singleton;"+
+ "insert into billing_private.accounts(environment,account_id,wallet_id) values('production',"+q(account)+","+q(wallet)+");"+
  "insert into auth.users(id,email,email_confirmed_at) values("+q(actor)+",'canonical-http@example.invalid',now()),("+q(other)+",'canonical-other@example.invalid',now()),("+q(admin)+","+q(adminEmail)+",now());"+
  "insert into public.platform_admins(user_id) values("+q(admin)+");"+
  "insert into auth.mfa_factors(id,user_id,factor_type,status) values("+q(factor)+","+q(admin)+",'totp','verified');"+
@@ -17,14 +18,14 @@ sql("update public.platform_billing_environment set environment='sandbox' where 
 sql("CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true),'session_id',current_setting('request.jwt.claim.session_id',true),'exp',current_setting('request.jwt.claim.exp',true)) $$;");
 const baseOffer=sql("select id from commercial_private.offers where service_code='plan.catalog.base';");
 const hook="fixture-webhook-token-00000000",jobKey="fixture-job-token-000000000000";
-delete process.env.ASAAS_PRODUCTION_KEY;
-Object.assign(process.env,{ASAAS_MODE:"sandbox",ASAAS_SANDBOX_KEY:"fixture-asaas-key",ASAAS_PLATFORM_ACCOUNT_ID:account,ASAAS_PLATFORM_WALLET_ID:wallet,
+delete process.env.ASAAS_SANDBOX_KEY;
+Object.assign(process.env,{ASAAS_MODE:"production",ASAAS_PRODUCTION_KEY:"fixture-asaas-key",ASAAS_PLATFORM_ACCOUNT_ID:account,ASAAS_PLATFORM_WALLET_ID:wallet,
  SUPABASE_URL:"https://roberto-fixture.invalid",SUPABASE_SERVICE_ROLE_KEY:serviceKey,VITE_SUPABASE_URL:"https://roberto-fixture.invalid",VITE_SUPABASE_PUBLISHABLE_KEY:"fixture-public-key",
  ASAAS_WEBHOOK_TOKEN:hook,BILLING_JOB_TOKEN:jobKey,BILLING_DURABLE_DRAIN_ENABLED:"true",BILLING_RECONCILE_ENABLED:"true",BILLING_EXTERNAL_EFFECTS_ENABLED:"false",
- BILLING_MAINTENANCE_ENABLED:"false",BILLING_NEW_CONTRACTS_ENABLED:"true",BILLING_CANONICAL_BUNDLE_ENABLED:"true",
+ BILLING_MAINTENANCE_ENABLED:"false",BILLING_NEW_CONTRACTS_ENABLED:"false",BILLING_CONTROLLED_INITIAL_SALE_ENABLED:"true",BILLING_COMMERCIAL_GATEWAY_PRODUCTION_ENABLED:"false",BILLING_CANONICAL_BUNDLE_ENABLED:"true",
  PLATFORM_BOOTSTRAP_EMAIL:adminEmail,KATALU_CONTROL_REFUNDS_ENABLED:"true"});
 const merchant=tokenFor(actor,session,"aal1"),outsider=tokenFor(other,otherSession,"aal1"),adminToken=tokenFor(admin,adminSession,"aal2"),weakAdmin=tokenFor(admin,adminSession,"aal1");
-const transport=fixtureTransport(sql,{canonical:true}),nativeFetch=globalThis.fetch;globalThis.fetch=transport.fetchFixture;
+const transport=fixtureTransport(sql,{canonical:true,environment:"production"}),nativeFetch=globalThis.fetch;globalThis.fetch=transport.fetchFixture;
 let vite,server;
 try{
  vite=await viteServer({configFile:false,envFile:false,appType:"custom",server:{middlewareMode:true,hmr:false}});
@@ -52,6 +53,10 @@ try{
  delete process.env.ASAAS_PLATFORM_WALLET_ID;
  await checkout(choice,503);
  process.env.ASAAS_PLATFORM_WALLET_ID=wallet;
+ await checkout(choice,503);
+ assert.equal(transport.posts.subscription,0);
+ sql("select billing_private.enable_initial_sale("+[approval,shop,actor,account,"plan.catalog.base",1490,"Synthetic owner approval"].map(q).join(",")+");");
+ await checkout(choice,503,outsider);
  const quoted=await checkout(choice);
  assert.equal(quoted.terms.chargeCents,1490);
  const quote=quoted.quote;
@@ -62,7 +67,14 @@ try{
  await http("/api/billing/start",{action:"startContract",slug},merchant,410);
 
  assert.equal((await checkout({action:"payBundle",operationId:op,billingName:"Fixture Customer",cpfCnpj:"52998224725"})).state,"reconciling");
+ sql("select billing_private.revoke_initial_sale("+q(approval)+",'Synthetic revocation');");
+ await checkout(choice,503);
  assert.equal((await checkout({action:"recoverBundle",operationId:op})).pix.amountCents,1490);
+ transport.subscription().value=19.9;
+ assert.equal((await checkout({action:"recoverBundle",operationId:op})).pix,null);
+ transport.subscription().value=14.9;
+ assert.equal(transport.posts.customer,1);
+ assert.equal(sql("select production_sales_approved from billing_private.accounts where environment='production';"),"f");
  assert.equal(transport.posts.subscription,1);
  // This test isolates the durable inbox from the independent reconciliation scanner.
  process.env.BILLING_RECONCILE_ENABLED="false";

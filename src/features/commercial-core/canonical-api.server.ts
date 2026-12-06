@@ -113,6 +113,9 @@ export async function commercialPost(request:Request):Promise<Response>{
        !["immediate","next_renewal"].includes(String(body.activationPreference))))
     return reply(400,{message:"Seleção de ofertas inválida."});
    const provider=await verifiedAccount(session.db);
+   if(provider.environment==="production"&&!await rpc<boolean>(session.db,"billing_initial_sale_allowed",{
+    p_store:shop,p_actor:session.actor,p_account:provider.account,
+   }))return reply(503,{message:"Novas contratações indisponíveis."});
    const quote=await rpc<MapObject>(session.db,"commercial_quote_bundle",{
     p_store:shop,p_actor:session.actor,p_environment:provider.environment,
     p_account:provider.account,p_items:body.items,

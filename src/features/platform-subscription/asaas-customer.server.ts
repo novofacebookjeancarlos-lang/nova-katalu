@@ -59,17 +59,22 @@ export async function recoverAsaasCustomer(db:SupabaseClient,storeId:string):Pro
   return null;
 }
 
-export async function getOrCreateAsaasCustomer(db:SupabaseClient,storeId:string,identity:BillingIdentity):Promise<string>{
-  if (!validBillingIdentity(identity)) throw new Error("Dados de faturamento inválidos.");
-  const recovered=await recoverAsaasCustomer(db,storeId);
-  if(recovered)return recovered;
-  if(!billingControls().newContracts)throw Error("Novas contratações temporariamente indisponíveis.");
+async function reserveCustomer(db:SupabaseClient,storeId:string){
   const { data: claim, error: claimError } = await db.from("subscriptions")
     .update({ customer_creating_since: new Date().toISOString() })
     .eq("store_id", storeId).eq("kind","plan").is("customer_ref", null)
     .is("customer_creating_since", null)
     .select("store_id").maybeSingle();
   if (claimError) throw claimError;
+  return !!claim;
+}
+
+export async function getOrCreateAsaasCustomer(db:SupabaseClient,storeId:string,identity:BillingIdentity,reserve?:()=>Promise<boolean>):Promise<string>{
+  if (!validBillingIdentity(identity)) throw new Error("Dados de faturamento inválidos.");
+  const recovered=await recoverAsaasCustomer(db,storeId);
+  if(recovered)return recovered;
+  if(!reserve&&!billingControls().newContracts)throw Error("Novas contratações temporariamente indisponíveis.");
+  const claim = reserve ? await reserve() : await reserveCustomer(db,storeId);
   if (!claim) throw new Error("Cadastro em conciliação. Verifique a referência antes de repetir.");
 
   // NÃO liberar a reserva se a resposta for incerta: o Asaas pode ter criado.

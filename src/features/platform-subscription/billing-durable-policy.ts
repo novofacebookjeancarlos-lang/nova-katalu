@@ -74,10 +74,11 @@ export function billingControls(env: Record<string,string|undefined> = process.e
 
 export function canCreateCommercialQuote(environment: string, env: Record<string, string | undefined> = process.env) {
   const controls = billingControls(env);
-  if (env.BILLING_CANONICAL_BUNDLE_ENABLED !== "true" || !controls.newContracts || !controls.configured || !controls.drain || !controls.reconcile) return false;
-  if (environment === "sandbox") return true;
+  const canonical = env.BILLING_CANONICAL_BUNDLE_ENABLED === "true";
+  if (!controls.configured || !controls.drain || !controls.reconcile) return false;
+  if (environment === "sandbox") return canonical && controls.newContracts;
   return environment === "production" &&
-    env.BILLING_COMMERCIAL_GATEWAY_PRODUCTION_ENABLED === "true" &&
-    controls.configured && controls.drain && controls.reconcile &&
+    (env.BILLING_CONTROLLED_INITIAL_SALE_ENABLED === "true" ||
+      (canonical && controls.newContracts && env.BILLING_COMMERCIAL_GATEWAY_PRODUCTION_ENABLED === "true")) &&
     (env.ASAAS_WEBHOOK_TOKEN?.length ?? 0) >= 24;
 }

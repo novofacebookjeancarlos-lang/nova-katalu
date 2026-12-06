@@ -399,6 +399,16 @@
       "requires": [
         "20261205130027_reconstruction_eva_unify_product_metadata_writer.sql"
       ]
+    },
+    {
+      "file": "20261206203000_controlled_initial_sale.sql",
+      "owner": "eva",
+      "blob": "34264e2ddeb1c6b68f42b71dec0a5f41a9102404",
+      "sourcePath": "docs/reconstrucao/eva/controlled-initial-sale.pg17.sql",
+      "requires": [
+        "20261205130008_reconstruction_roberto_bundle_provider_intent.sql",
+        "20261205130028_reconstruction_eva_storefront_persistence_media.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -443,7 +453,8 @@
     "whatsapp_order",
     "cancel_and_confirm_return",
     "temporary_media_cleanup",
-    "tenant_isolation"
+    "tenant_isolation",
+    "controlled_initial_sale"
   ],
   "scenarioTests": {
     "minimal_store_provisioning": [
@@ -820,6 +831,16 @@
       {
         "runner": "pg-node",
         "path": "tests/eva-mp-checkout-pg17.mjs"
+      }
+    ],
+    "controlled_initial_sale": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/controlled-initial-sale.pg17.sql"
+      },
+      {
+        "runner": "pg-shell",
+        "path": "tests/controlled-initial-sale-race.pg17.sh"
       }
     ]
   },
@@ -1243,12 +1264,12 @@
       {
         "owner": "adao",
         "path": "tests/reconstrucao-adao.pg17.sql",
-        "blob": "a0b6d93160f9e33a0511a8851048c8f18bac4c03"
+        "blob": "a9cd868edd07ae8c37ef3fb7802793e0ae102085"
       },
       {
         "owner": "adao",
         "path": "tests/reconstrucao-adao-trial.pg17.sql",
-        "blob": "bf7a22f137dfcc970ce239d93bf0650d5f77e115"
+        "blob": "cc265e2586fb6636d399542cc4a6390cd484af64"
       },
       {
         "owner": "felipe",
@@ -1476,6 +1497,10 @@
     {
       "path": "docs/reconstrucao/eva/storefront-persistence-media.pg17.sql",
       "blob": "9c16d58c0369c3b6e5c324fac7907a4a2a9d54fe"
+    },
+    {
+      "path": "docs/reconstrucao/eva/controlled-initial-sale.pg17.sql",
+      "blob": "34264e2ddeb1c6b68f42b71dec0a5f41a9102404"
     }
   ],
   "evaSqlTests": [
