@@ -13,6 +13,18 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Inventory exact references before deduplication
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'AUDITED_SHA=%s\n' "$(git rev-parse HEAD)"
+          for pattern in 'billing-signup|BillingSignup|billing-activation|BillingActivation|billing-messages|upgrade-email\.server|sendUpgradeEmails|upgrade-cancellation\.server|requestUpgradeCancellation|plan-contract-detail|PlanContractDetail' 'pix-payment|PixPayment|pix-checkout|PixCheckout|EmbeddedPixCheckout|recurrence-provider|canonical-bundle-provider|plan-provider' '/api/billing/start|billing-start-api|personalizedQuote|commercialGone|upgrades=1' 'bulk-workspace|BulkWorkspace|feed-workspace|GoogleFeedWorkspace|export-workspace|ErpWorkspace|domain-settings|DomainSettings' 'selectableStorefrontIds|~geral|~fitness|~sneakers|~rituais|layouts/(segments|fitness|sneakers|rituals)|getStoreDemo' 'legacy_lifetime_grants|personalized_[a-z_]+|ai_weekly_credit_exclusions|store_addon_pilots|addon_catalog|billing_private|commercial_private|billing_charges|subscriptions'; do
+            printf '\nPATTERN=%s\n' "$pattern"
+            rc=0
+            git grep -n -I -E "$pattern" -- src tests scripts .github/workflows ':!.github/workflows/architecture-review.yml' || rc=$?
+            if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+            printf 'GREP_EXIT=%s\n' "$rc"
+          done
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
