@@ -25,7 +25,7 @@ test("release preserves financial schedule and configures five-minute GC and san
  const before={name:"nova-katalu",triggers:{crons:["*/15 * * * *"]},compatibility_flags:["nodejs_compat"],vars:{A:"B",BILLING_CANONICAL_BUNDLE_ENABLED:"false",BILLING_NEW_CONTRACTS_ENABLED:"true"}};
  const result=productionWorkerConfig(before);
  assert.deepEqual(result.triggers.crons,["*/15 * * * *","*/5 * * * *"]);
- assert.deepEqual(result.compatibility_flags,before.compatibility_flags);
+ assert.deepEqual(result.compatibility_flags,[...before.compatibility_flags,"fetch_redirect_error"]);
  assert.deepEqual(result.vars,{
    ...before.vars,
    ASAAS_MODE:"production",
@@ -45,11 +45,13 @@ test("release checks deployed billing bindings without requiring secret values",
  const flags=Object.entries(productionBillingVars).map(([name,text])=>({name,text,type:"plain_text"}));
  const account={name:"ASAAS_PLATFORM_ACCOUNT_ID",type:"secret_text"};
  const wallet={name:"ASAAS_PLATFORM_WALLET_ID",type:"plain_text",text:requestKey};
- assert.doesNotThrow(()=>verifyBillingBindings({bindings:[...flags,account,wallet]}));
- assert.throws(()=>verifyBillingBindings({bindings:[...flags,account]}),/ASAAS_PLATFORM_WALLET_ID/);
- assert.throws(()=>verifyBillingBindings({bindings:[...flags,account,{...wallet,text:"invalid"}]}),/ASAAS_PLATFORM_WALLET_ID/);
+ const compatibility_flags=["fetch_redirect_error"];
+ assert.doesNotThrow(()=>verifyBillingBindings({compatibility_flags,bindings:[...flags,account,wallet]}));
+ assert.throws(()=>verifyBillingBindings({bindings:[...flags,account,wallet]}),/redirecionamento/);
+ assert.throws(()=>verifyBillingBindings({compatibility_flags,bindings:[...flags,account]}),/ASAAS_PLATFORM_WALLET_ID/);
+ assert.throws(()=>verifyBillingBindings({compatibility_flags,bindings:[...flags,account,{...wallet,text:"invalid"}]}),/ASAAS_PLATFORM_WALLET_ID/);
  const openSales=flags.map(flag=>flag.name==="BILLING_NEW_CONTRACTS_ENABLED"?{...flag,text:"true"}:flag);
- assert.throws(()=>verifyBillingBindings({bindings:[...openSales,account,wallet]}),/BILLING_NEW_CONTRACTS_ENABLED/);
+ assert.throws(()=>verifyBillingBindings({compatibility_flags,bindings:[...openSales,account,wallet]}),/BILLING_NEW_CONTRACTS_ENABLED/);
 });
 
 test("financial tail keeps only approved cron fields and detects wallet failure",()=>{
