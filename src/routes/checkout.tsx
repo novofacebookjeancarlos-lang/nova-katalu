@@ -29,12 +29,13 @@ function SubscriptionCheckout(){
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[pending,setPending]=useState(false);
  const [acceptedId,setAcceptedId]=useState<string|null>(null);
+ const [acceptedQuote,setAcceptedQuote]=useState<CommercialQuote|null>(null);
  const reload=useCallback(async()=>{
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
   setLoading(true);setError("");
   try{const [items,current,auth]=await Promise.all([catalog(db),requestState(db),db.auth.getSession()]);
    setOffers(items.filter(x=>x.kind==="base"));setRights(current);
-   if(current.allowed){setAcceptedId(null);setPending(false);}
+   if(current.allowed){setAcceptedId(null);setAcceptedQuote(null);setPending(false);}
    const desired=auth.data.session?.user.user_metadata?.signup_plan;
    if(desired==="catalog"||desired==="storefront")setSelected(existing=>existing||items.find(x=>x.kind==="base"&&x.mode===desired&&x.state==="available")?.offerId||"");
   }catch(cause){setError(commercialError(cause));}
@@ -57,7 +58,7 @@ function SubscriptionCheckout(){
   setBusy(true);setError("");
   try{await acceptQuote(db,quote,operation.current);
    // Accepted operation is NOT evidence of settled payment or activated entitlement.
-   setPending(true);setAcceptedId(operation.current);setQuote(null);await reload();
+   setPending(true);setAcceptedId(operation.current);setAcceptedQuote(quote);setQuote(null);await reload();
   }catch(cause){setError(commercialError(cause));}
   finally{setBusy(false);}
  }
@@ -65,7 +66,7 @@ function SubscriptionCheckout(){
  if(stage!=="account"){
   const operations=rights?.pendingOperations?.filter(op=>op.kind==="initial")??[];
   const initialOperations=operations.length?operations:acceptedId?[{operationId:acceptedId}]:[];
-  return <InitialCheckout stage={stage} offers={offers} selected={selected} quote={quote} loading={loading} busy={busy} error={error}
+  return <InitialCheckout stage={stage} offers={offers} selected={selected} quote={stage==="payment"?acceptedQuote:quote} loading={loading} busy={busy} error={error}
     onSelect={id=>{setSelected(id);setError("");}} onQuote={()=>void makeQuote()} onConfirm={()=>void confirmQuote()}
     onBack={()=>{setQuote(null);operation.current="";}} onReload={()=>void reload()}
     payment={db&&initialOperations.length?initialOperations.map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial onRefresh={()=>void reload()}/>):null}/>;
