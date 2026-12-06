@@ -51,6 +51,16 @@ async function fixture(page){
   for(const [url,name,heading] of [['/','landing','Sua loja online, pronta para vender.'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro','Crie sua conta'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
    await page.goto(origin+url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);
   }
+  for(const id of ['colecoes','classico']){
+   await page.goto(origin+'/loja/~'+id);
+   await page.locator('[data-storefront="'+id+'"]').waitFor();
+   assert.equal(await page.locator('[data-storefront]').count(),1);
+   await capture(page,'vitrine-'+id+'-'+width+'.png');
+  }
+  for(const id of ['geral','fitness','sneakers','rituais']){
+   await page.goto(origin+'/loja/~'+id);
+   assert.equal(await page.locator('[data-storefront]').count(),0);
+  }
   await page.close();
   const signed=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
   await signed.addInitScript(u=>localStorage.setItem('sb-vitrina-test-auth-token',JSON.stringify({access_token:'test-token',token_type:'bearer',refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,user:u})),user);

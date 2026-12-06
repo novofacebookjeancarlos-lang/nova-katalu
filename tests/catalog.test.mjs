@@ -9,8 +9,8 @@ function luminosity(hex) {
     .map(x => x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4)
     .reduce((n,x,i) => n + x * [.2126,.7152,.0722][i],0);
 }
-test("seis layouts válidos e contraste mínimo das cores de lojista", () => {
-  assert.deepEqual(storefrontIds, ["geral", "colecoes", "fitness", "sneakers", "rituais", "classico"]);
+test("dois layouts válidos e contraste mínimo das cores de lojista", () => {
+  assert.deepEqual(storefrontIds, ["colecoes", "classico"]);
   for (let i=0;i<=0xffffff;i+=977) {
     const {bg,fg}=readableAccent("#"+i.toString(16).padStart(6,"0"));
     const levels=[luminosity(bg),luminosity(fg)].sort((a,b)=>b-a);
@@ -19,7 +19,7 @@ test("seis layouts válidos e contraste mínimo das cores de lojista", () => {
 });
 
 test("temas já salvos abrem em um dos novos layouts", () => {
-  assert.equal(getThemeId("anterior"), "geral");
+  assert.equal(getThemeId("anterior"), "classico");
   assert.deepEqual(storefrontIds.map(getThemeId), storefrontIds);
 });
 

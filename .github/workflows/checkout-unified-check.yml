@@ -7,6 +7,9 @@ on:
       - 'src/routes/checkout.tsx'
       - 'src/routes/api.billing.*.ts'
       - 'src/features/platform-subscription/**'
+      - 'src/features/commercial-ui/**'
+      - 'src/features/storefront/**'
+      - 'tests/ui-reconstruction.cjs'
       - 'docs/personalized-*.proposed.sql'
       - 'supabase/migrations/**'
       - 'src/features/storefront-checkout/**'
@@ -37,5 +40,6 @@ jobs:
       - run: npm run build
       - run: node scripts/check-client-secrets.mjs
       - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-reconstruction.cjs
       - run: node tests/ui-trial-lifecycle.cjs
       - run: node tests/ui-storefront-transparent.cjs

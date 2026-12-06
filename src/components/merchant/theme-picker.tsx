@@ -2,7 +2,7 @@ import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background"
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, Eye, Monitor, Smartphone, X } from "lucide-react";
 import { useId, useState } from "react";
-import { selectableStorefrontIds, themeNames, type LayoutId } from "../../features/storefront/config/defaults";
+import { storefrontIds, themeNames, type LayoutId } from "../../features/storefront/config/defaults";
 import { getStoreDemo } from "../../features/storefront/demo/catalogs";
 import { StorefrontPreview } from "./storefront-preview";
 import "./theme-picker.css";
@@ -16,16 +16,15 @@ export function ThemePicker({ theme, update, catalog }: { theme: Theme; catalog?
   const previewId = useId();
   const demo = getStoreDemo(`~${selected}`);
   const previewCatalog = {
-    ...(catalog ?? demo ?? { id: "demo", slug: "~geral" }),
+    ...(catalog ?? demo ?? { id: "demo", slug: "~classico" }),
     theme: { ...theme, banner: theme.banner || demo?.theme.banner, layoutId: selected },
     products: catalog?.products.length ? catalog.products : demo?.products ?? [],
   };
 
   return <fieldset className="appearance-options layout-demo-picker">
     <legend>Layout da vitrine</legend>
-    {selected!=="colecoes"&&selected!=="classico"&&<p>Seu layout atual ({themeNames[selected]}) foi preservado. Para trocar, escolha Moda ou Catálogo clássico.</p>}
     <div className="layout-demo-grid">
-      {selectableStorefrontIds.map(id => <motion.div whileHover={reduce?undefined:{y:-3}} whileTap={reduce?undefined:{scale:.985}} className="layout-demo-option" key={id} data-selected={selected === id}>
+      {storefrontIds.map(id => <motion.div whileHover={reduce?undefined:{y:-3}} whileTap={reduce?undefined:{scale:.985}} className="layout-demo-option" key={id} data-selected={selected === id}>
         <label>
           <img src={`/landing/${id}.webp`} width={960} height={600} alt="" loading="lazy" />
           <span><input type="radio" name={`storefront-theme-${previewId}`} checked={selected === id}

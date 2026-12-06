@@ -62,7 +62,7 @@ async function executeMeteredSend(scope:Access,input:SendInput,attachments:Attac
    name:String(draft.name||store.slug).trim().slice(0,120),
    segment:(input.brief?.segment||String(draft.segment??"")).trim().slice(0,120),
    accent:(input.brief?.palette||String(draft.accent??"")).trim().slice(0,120),
-   layoutId:String(draft.layoutId??"geral").slice(0,30),
+   layoutId:String(draft.layoutId??"classico").slice(0,30),
   };
   let references:ReferenceProduct[]=[];
   if(input.mode==="studio"){
