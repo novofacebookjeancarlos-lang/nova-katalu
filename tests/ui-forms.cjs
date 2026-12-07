@@ -51,8 +51,16 @@ async function ready() {
         if (width >= 768) {
           assert.equal(await guest.locator(".access-nav .access-mobile-brand").isVisible(), false,
             "marca exclusiva do celular não deve aparecer ao lado do link desktop");
-          const headingPosition = await guest.getByRole("heading", { name: heading }).boundingBox();
-          assert.ok(headingPosition.y < 300, "formulário de acesso deve começar no topo como a referência");
+          // The approved current access layout centers the card in its grid row.
+          // Verify usable placement, not the retired Remote absolute y-coordinate.
+          await guest.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
+          const geometry=await guest.locator(".ka-auth").evaluate(el=>{
+            const bounds=selector=>{const r=el.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right};};
+            return {nav:bounds(".access-nav"),card:bounds(".access-content"),heading:bounds(".access-heading"),footer:bounds(".access-footer"),submit:bounds(".access-submit"),height:window.innerHeight,width:window.innerWidth};
+          });
+          assert.ok(geometry.card.top>=geometry.nav.bottom && geometry.card.bottom<=geometry.footer.top,"formulário não deve sobrepor navegação ou rodapé: "+JSON.stringify(geometry));
+          assert.ok(geometry.heading.top>=geometry.card.top && geometry.submit.bottom<=geometry.card.bottom && geometry.submit.bottom<=geometry.height,"título e botão precisam caber na área visível: "+JSON.stringify(geometry));
+          assert.ok(geometry.card.left>=0 && geometry.card.right<=geometry.width,"formulário deve caber horizontalmente");
         }
         assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth), width, output + " com rolagem lateral");
         await guest.addScriptTag({ content: axe.source });
