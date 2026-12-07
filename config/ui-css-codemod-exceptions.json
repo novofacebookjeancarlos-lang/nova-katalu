@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "exceptions": [
+    {
+      "file": "src/features/storefront/shared/type.css",
+      "property": "font-size",
+      "value": "0.65rem",
+      "reason": "A vitrine pública herda tipografia do branding da loja; migrar somente espaçamento e não escala de fonte no lote."
+    }
+  ]
+}
