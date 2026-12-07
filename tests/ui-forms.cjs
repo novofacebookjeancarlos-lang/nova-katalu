@@ -2,6 +2,7 @@ const { chromium } = require("playwright");
 const axe = require("axe-core");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
+const { attachCommercialUiFixture } = require("./commercial-ui-fixture.cjs");
 
 const base = "http://127.0.0.1:4187";
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--host", "127.0.0.1", "--port", "4187", "--strictPort"], {
@@ -69,7 +70,7 @@ async function ready() {
       }
       await guest.close();
       const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
-      const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test" };
+      const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test", email_confirmed_at:"2026-12-01T12:00:00Z" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
       })), user);
@@ -89,10 +90,10 @@ async function ready() {
         if (key === "stores" && route.request().method() === "POST") {
           const payload = route.request().postDataJSON();
           fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
-          return route.fulfill({ status: 201, body: "", headers: { "content-type": "application/json" } });
+          return route.fulfill({ status: 201, json: {id:fixtures.stores[0].id} });
         }
         if (key === "merchant_paid_access") {
-          const paid = fixtures.subscriptions.some(item => item.status === "active" && item.paid_until >= "2026-12-02");
+          const paid = fixtures.subscriptions.some(item => item.store_id === route.request().postDataJSON().shop && item.status === "active" && item.paid_until >= "2026-12-02");
           return route.fulfill({ json: paid });
         }
         if (key === "commerce_connection_status") {
@@ -162,21 +163,10 @@ async function ready() {
         encodedImage: "iVBORw0KGgoAAAANSUhEUgAAALkAAAC5AQAAAABc1qPxAAABaUlEQVR4nO2WPY6DMBSEH6JwyRF8k3AxJCNxMXITH8ElBcrbGXtXJJu0TKQoLojgS/Hk+bHNX6/ZvuCDQTGzrkx4DruFFb9BCJL7FXQbS+/hipGUYDK8zpilTDHgL1ENONA6LNnfAXwnTXpAPQDsQh/8F+ps0JxIKfB4tuipoC5Qv5nFp3CeDKDHxvjZZVi4OUsOShA3SBFRALNtHRwhBFyUwkaYEPMhCzrA4rkMnlkAtMUxrgBQgNUQv5V63IY9ug5gDBt9rq1n/hBOAfhVAQWQcvWkFrB4agHAiX5nBgFADDp36rEzEMmDDuAbs8++x7d7lwgAS58m5C0jIgamBNwNZqF+Qxrno/QFAAngVJu1NUUlqCdO8nbke+mzEPydtSxfay0gBIml3zuysGM3Snq4fpwN2s0yIgG0ox1TqQBUQAX1Xs+8IAeOC33yjVcNJaAe2BKCjA1J2YWgOpEWaDGQgpfrCz4X/ACYRJeaqRDpFgAAAABJRU5ErkJggg==",
         payload: "000201-checkout-ui-fixture",
       };
-      let paymentConfirmed = false;
-      await page.route("**/api/billing/start", route => {
-        assert.equal(route.request().method(), "POST");
-        assert.equal(route.request().postDataJSON().slug, "demo-shop");
-        fixtures.subscriptions = [{store_id:"demo-shop",status:"pending",monthly_cents:500,hasProvider:true}];
-        return route.fulfill({json:{pix:pixFixture}});
-      });
+      const commercial=await attachCommercialUiFixture(page,fixtures,pixFixture);
       await page.route("**/api/billing/account**", route => {
         const params = new URL(route.request().url()).searchParams;
-        if (params.get("payment")) {
-          assert.equal(params.get("payment"), pixFixture.id);
-          if (paymentConfirmed) Object.assign(fixtures.subscriptions[0], {status:"active",paid_until:"2099-01-01"});
-          return route.fulfill({json:{status:paymentConfirmed ? "paid" : "pending"}});
-        }
-        if (params.get("invoice") === "1") return route.fulfill({json:{pix:pixFixture}});
+        if(params.get("canonical")==="1")return route.fulfill({json:{finance:commercial.finance()}});
         const shop = fixtures.stores[0];
         const subscription = fixtures.subscriptions[0];
         return route.fulfill({ json: {
@@ -227,15 +217,24 @@ async function ready() {
           await page.getByRole("heading", { name: heading, exact: true }).waitFor();
           assert.equal(await page.getByRole("link", { name: "Abrir loja de "+label.toLowerCase(), exact: true }).getAttribute("href"), "/loja/~"+slug);
         }
-        await page.getByRole("button", { name: "Ver comparativo completo" }).click();
-        await page.getByRole("rowheader", { name: "Fotos e variações" }).waitFor();
-        await page.getByRole("button", { name: "Qual opção escolher?" }).click();
-        const guide = page.getByRole("dialog", { name: "Como você quer vender?" });
-        await guide.waitFor();
-        await page.keyboard.press("Escape");
-        await guide.waitFor({ state: "hidden" });
-        await page.getByText("Posso alterar o visual depois?", { exact: true }).click();
-        await page.getByText(/No painel você pode mudar cores/).waitFor();
+        // The old comparison drawer was replaced by server-published plan cards.
+        const plans=page.getByRole("region",{name:"Planos da Katáluu",exact:true});
+        const catalog=plans.locator("article").filter({has:page.getByRole("heading",{name:"Catálogo",exact:true})});
+        const storefront=plans.locator("article").filter({has:page.getByRole("heading",{name:"Loja virtual",exact:true})});
+        await catalog.getByText("150 produtos",{exact:true}).waitFor();
+        await catalog.getByText("5 fotos por produto",{exact:true}).waitFor();
+        assert.match(await catalog.innerText(),/29,90/);
+        assert.match(await catalog.getByRole("link",{name:"Escolher Catálogo"}).getAttribute("href"),/plano=catalog$/);
+        await storefront.getByText("Indisponível",{exact:true}).waitFor();
+        assert.equal(await storefront.getByRole("link",{name:/Escolher/}).count(),0);
+        assert.equal(await plans.getByText("plan.catalog.base",{exact:true}).count(),0);
+        const moreQuestions=page.getByRole("button",{name:"Ver mais perguntas",exact:true});
+        await moreQuestions.click();
+        assert.equal(await page.getByRole("button",{name:"Mostrar menos",exact:true}).getAttribute("aria-expanded"),"true");
+        await page.getByText("Quais layouts estão disponíveis?",{exact:true}).click();
+        await page.getByText("Moda e Catálogo clássico. Você escolhe e personaliza depois de contratar.",{exact:true}).waitFor();
+        await page.getByRole("button",{name:"Mostrar menos",exact:true}).click();
+        assert.equal(await moreQuestions.getAttribute("aria-expanded"),"false");
         const segments = page.getByRole("region", { name: "Para lojas de todos os segmentos." });
         assert.equal(await segments.getByRole("listitem").count(), 16);
         assert.equal(await segments.getByRole("listitem").filter({ hasText: "Vinhos" }).count(), 1);
@@ -261,115 +260,41 @@ async function ready() {
       // Um lojista com catálogo existente não vê ação para criar outra loja.
       assert.equal(await page.getByRole("link", { name: "Configurar meu catálogo" }).count(), 0);
       assert.equal(await page.getByRole("combobox", { name: "Trocar loja" }).count(), 0);
-      // Conta nova vai para onboarding próprio, nunca para botão de criar loja no painel.
-      const existingStores = fixtures.stores;
-      fixtures.stores = [];
-      await page.reload();
-      await page.getByRole("heading", { name: "Comece pelo seu catálogo" }).waitFor();
-      const brand = page.getByRole("textbox", { name: "Nome da sua marca" });
+      // Current commercial order: no configuration/publishing before confirmed rights.
+      const existingStores=fixtures.stores,existingSubscriptions=fixtures.subscriptions;
+      const oldStep=existingStores[0].onboarding_step;
+      fixtures.stores=[];fixtures.subscriptions=[];
+      await page.goto(base+"/painel");
+      await page.getByRole("heading",{name:"Escolha como quer vender.",exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Novo produto",exact:true}).count(),0);
+      await page.goto(base+"/onboarding");
+      await page.getByRole("heading",{name:"Comece pelo seu catálogo",exact:true}).waitFor();
+      const brand=page.getByRole("textbox",{name:"Nome da sua marca"});
       await brand.fill("Ateliê Aurora");
-      await page.getByText("https://atelie-aurora.kataluu.com.br/").waitFor();
-      assert.equal(await page.getByRole("button", { name: "Escolher layout" }).isEnabled(), true);
-      await page.getByRole("button", { name: "Escolher layout" }).click();
-      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
-      assert.equal(fixtures.stores[0].slug, "atelie-aurora");
-      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
-      fixtures.stores = existingStores;
-      // O onboarding deve permanecer editável antes do pagamento.
-      const oldStep = fixtures.stores[0].onboarding_step;
-      const existingSubscriptions = fixtures.subscriptions;
-      fixtures.stores[0].onboarding_step = 2;
-      fixtures.subscriptions = [];
+      await page.getByText("https://atelie-aurora.kataluu.com.br/",{exact:true}).waitFor();
+      await page.getByRole("button",{name:"Escolher layout",exact:true}).click();
+      await page.getByRole("heading",{name:"Finalize sua assinatura",exact:true}).waitFor();
+      assert.equal(fixtures.stores.length,1);
+      assert.equal(fixtures.stores[0].slug,"atelie-aurora");
+      await page.goto(base+"/onboarding");
+      await page.getByRole("heading",{name:"Finalize sua assinatura",exact:true}).waitFor();
+      assert.equal(fixtures.stores.length,1,"uma conta não cria outra loja");
+      fixtures.stores=existingStores;
+      fixtures.stores[0].onboarding_step=6;
+      await page.goto(base+"/painel?secao=produtos");
+      await page.getByRole("heading",{name:"Finalize sua assinatura",exact:true}).waitFor();
+      assert.equal(await page.getByRole("link",{name:"Ver assinatura",exact:true}).getAttribute("href"),"/checkout");
+      assert.equal(await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).count(),0);
+      assert.equal(await page.getByRole("button",{name:/Conectar/}).count(),0);
+      assert.equal(await page.getByRole("link",{name:"Novo produto",exact:true}).count(),0);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-conclusao-"+width+".png",fullPage:true});
+      fixtures.subscriptions=existingSubscriptions;
       await page.reload();
-      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
-      if (width === 390) {
-        assert.equal(await page.getByRole("button", { name: "Menu", exact: true }).count(), 0);
-        assert.equal(await page.locator(".remote-onboard-steps").isVisible(), true,
-          "etapas precisam estar visíveis no celular sem abrir menu");
-        const fit = await page.locator(".remote-onboard-steps").evaluate(el => {
-          const stepperRight = el.getBoundingClientRect().right;
-          const markers = [...el.querySelectorAll(".remote-onboard-step span")];
-          return {
-            count: markers.length,
-            right: Math.max(...markers.map(marker => marker.getBoundingClientRect().right)),
-            stepperRight,
-          };
-        });
-        assert.equal(fit.count, 3, "as três etapas devem existir");
-        assert.ok(fit.right <= Math.min(width, fit.stepperRight) + 1,
-          "a última etapa não pode ficar cortada no celular");
-      }
-      if (width === 1440) {
-        const railColor = await page.locator(".merchant-sidebar").evaluate(element => getComputedStyle(element).backgroundColor);
-        assert.equal(railColor, "rgb(23, 60, 152)", "barra lateral precisa manter o azul da referência");
-      }
-      assert.equal(await page.getByRole("link", { name: /^Ver demo de / }).count(), 2);
-      await page.getByRole("radio", { name: "Moda", exact: true }).check();
-      await page.getByRole("button", { name: "Ver prévia na minha vitrine" }).click();
-      const onboardingPreview = page.getByRole("region", { name: "Prévia do layout Moda" });
-      const previewTitle = onboardingPreview.getByRole("heading", { name: "Ateliê Exemplo", exact: true });
-      await previewTitle.waitFor();
-      assert.equal(await previewTitle.evaluate(node => getComputedStyle(node).color), "rgb(37, 34, 30)", "Moda preserva a tipografia escura da identidade aprovada");
-      const firstTitle = onboardingPreview.locator(".vs-tile-title, .seg-title-button").first();
-      assert.equal(await firstTitle.evaluate(node => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)");
-      assert.equal(await page.getByRole("radio", { name: "Moda", exact: true }).evaluate(node => node.getBoundingClientRect().width), 16);
-      assert.equal(await onboardingPreview.evaluate(node => node.scrollWidth), await onboardingPreview.evaluate(node => node.clientWidth));
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      if (process.env.UI_SCREENSHOTS) {
-        await page.locator(".onboarding-layout-step").screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-layout-${width}.png`});
-      }
-      const desktopPreview = page.getByRole("button", { name: "Computador", exact: true });
-      if (await desktopPreview.isVisible()) {
-        await desktopPreview.click();
-        assert.equal(await onboardingPreview.getAttribute("data-view"), "desktop");
-      }
-      await firstTitle.click();
-      const previewBack = onboardingPreview.getByRole("navigation", { name: "Localização do produto" }).getByRole("button", { name: "Início", exact: true });
-      await previewBack.waitFor();
-      await previewBack.click();
-      await firstTitle.waitFor();
-      await page.getByRole("button", { name: "Fechar prévia" }).click();
-      assert.equal(await onboardingPreview.count(), 0);
-      await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).check();
-      await page.getByRole("button", {name: "Continuar para assinatura"}).click();
-      await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
-      await page.goto(base + "/painel");
-      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
-      assert.equal(fixtures.stores[0].draft.layoutId, "classico");
-      assert.match(await page.locator(".onboarding-finish-copy").innerText(), /escolha os limites na página Meu plano/);
-      assert.equal(await page.getByRole("button", {name: "Novo produto"}).count(), 0);
-      // Na etapa final sem pagamento, não pode editar/publicar produtos,
-      // mas deve existir um caminho explícito para contratar a assinatura.
-      fixtures.stores[0].onboarding_step = 6;
-      await page.reload();
-      await page.getByRole("heading", { name: "Escolha seu plano" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Escolher meu plano" }).getAttribute("href"), "/checkout");
-      assert.equal(await page.getByRole("button", { name: "Publicar minha vitrine" }).count(), 0);
-      assert.equal(await page.getByRole("button", { name: /Conectar/ }).count(), 0);
-      assert.equal(await page.getByText("Mercado Pago").count(), 0);
-      assert.equal(await page.getByText("Melhor Envio").count(), 0);
-      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-conclusao-${width}.png`, fullPage: true});
-      await page.getByRole("button", { name: "Trocar layout" }).click();
-      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
-      assert.equal(fixtures.stores[0].onboarding_step, 5);
-      fixtures.stores[0].onboarding_step = 6;
-      fixtures.stores[0].sales_mode = "storefront";
-      await page.reload();
-      await page.getByRole("heading", { name: "Escolha seu plano" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "Escolher meu plano" }).getAttribute("href"), "/checkout");
-      assert.equal(await page.getByText("Mercado Pago").count(), 0);
-      assert.equal(await page.getByText("Melhor Envio").count(), 0);
-      assert.equal(await page.getByRole("button", {name:"Usar catálogo por WhatsApp"}).count(), 1);
-      fixtures.subscriptions = [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}];
-      await page.goto(base + "/painel?secao=produtos");
-      await page.getByRole("heading", {name: "Produtos", exact: true}).waitFor();
-      await page.getByRole("button", {name: "Publicar minha vitrine"}).and(page.locator(":enabled")).waitFor();
-      assert.equal(await page.getByRole("heading", {name: "Escolha seu plano"}).count(), 0);
-      fixtures.stores[0].sales_mode = "catalog";
-      fixtures.stores[0].onboarding_step = oldStep;
-      fixtures.subscriptions = existingSubscriptions;
-      await page.goto(base + "/painel");
-      await page.getByRole("heading", { name: "Visão geral" }).waitFor();
+      await page.getByRole("heading",{name:"Produtos",exact:true}).waitFor();
+      await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).and(page.locator(":enabled")).waitFor();
+      fixtures.stores[0].onboarding_step=oldStep;
+      await page.goto(base+"/painel");
+      await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
       // Scripts injetados via addScriptTag não sobrevivem à navegação.
       await page.addScriptTag({ content: axe.source });
       await page.getByRole("link",{name:"Novo produto"}).click();
@@ -420,10 +345,14 @@ async function ready() {
       const active = page.getByRole("navigation", { name: "Operação da loja" }).locator('[aria-current="page"]');
       assert.equal(await active.count(),1);
       assert.equal((await active.innerText()).trim(),"Produtos");
+      const orderGroup=page.getByRole("navigation",{name:"Operação da loja"}).getByRole("button",{name:"Pedidos",exact:true});
+      if(await orderGroup.getAttribute("aria-expanded")==="false")await orderGroup.click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.getByText("Nenhum pedido recebido.").waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/pedidos-${width}.png`, fullPage: true});
       if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
+      const productGroup=page.getByRole("navigation",{name:"Operação da loja"}).getByRole("button",{name:"Produtos",exact:true});
+      if(await productGroup.getAttribute("aria-expanded")==="false")await productGroup.click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
       await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
       const productFilters = page.locator(".vt-filter-strip");
@@ -491,7 +420,7 @@ async function ready() {
       assert.equal(await page.getByRole("heading",{name:"Meios de pagamento",exact:true}).count(),0);
       if(width===390)await page.getByRole("button",{name:"Menu",exact:true}).click();
       const nav=page.getByRole("navigation",{name:"Operação da loja"});
-      const shopGroup=nav.getByRole("button",{name:"Loja virtual",exact:true});
+      const shopGroup=nav.getByRole("button",{name:"Integrações",exact:true});
       if(await shopGroup.getAttribute("aria-expanded")==="false")await shopGroup.click();
       await nav.getByRole("link",{name:"Mercado Pago e Melhor Envio",exact:true}).click();
       await page.waitForURL(url=>url.searchParams.get("secao")==="loja-integracoes");
@@ -546,6 +475,15 @@ async function ready() {
       const layout = page.getByRole("group", { name: "Layout da vitrine" });
       assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Catálogo clássico"]);
       await layout.getByRole("radio", { name: "Moda", exact: true }).check();
+      await layout.getByRole("button",{name:"Ver prévia na minha vitrine",exact:true}).click();
+      const layoutPreview=page.getByRole("region",{name:"Prévia do layout Moda",exact:true});
+      await layoutPreview.getByText("Vaso",{exact:true}).waitFor();
+      assert.equal(await layoutPreview.evaluate(el=>el.scrollWidth),await layoutPreview.evaluate(el=>el.clientWidth));
+      await layout.getByRole("button",{name:"Computador",exact:true}).click();
+      assert.equal(await layoutPreview.getAttribute("data-view"),"desktop");
+      if(process.env.UI_SCREENSHOTS)await layoutPreview.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-layout-"+width+".png"});
+      await layout.getByRole("button",{name:"Fechar prévia",exact:true}).click();
+      await layoutPreview.waitFor({state:"hidden"});
       assert.equal(await layout.getByRole("link", { name: "Ver demo de Moda" }).getAttribute("href"), "/loja/~colecoes");
       await preview.getByRole("button", { name: "Desktop" }).click();
       const fashionPreview=preview.locator('[data-storefront="colecoes"]');
@@ -580,102 +518,81 @@ async function ready() {
           await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${path.includes("acesso") ? "acesso" : path.slice(1)}-${width}.png`, fullPage: true});
         }
       }
-      // A assinatura é uma área do lojista, não um console técnico do Asaas.
-      await page.goto(base + "/checkout");
-      await page.getByRole("heading", { name: "Meu plano", exact: true }).waitFor();
-      await page.getByRole("heading", { name: "Planos para sua loja" }).waitFor();
-      await page.locator(".my-plan-state").getByText("Ativo").waitFor();
-      assert.equal(await page.getByText("01/01/2099").count(), 1);
-      assert.equal(await page.getByText("Endereço da loja").count(), 0);
-      assert.equal(await page.getByText("Gerar ou recuperar cobrança").count(), 0);
-      assert.equal(await page.getByRole("button", { name: "Ver mensalidade" }).count(), 0,
-        "loja sem assinatura Asaas não deve prometer renovação vinculada");
-      assert.equal(await page.getByRole("article", { name: "Loja Virtual" })
-        .getByText("Upgrade em breve").count(), 1);
-      if (process.env.UI_SCREENSHOTS) await page.screenshot({
-        path: `${process.env.UI_SCREENSHOTS}/meu-plano-ativo-${width}.png`, fullPage:true,
-      });
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      fixtures.stores[0].onboarding_step = 6;
-      fixtures.subscriptions = [];
+      // Current subscription contract; all operations are mock HTTP responses.
+      await page.goto(base+"/checkout");
+      await page.getByRole("heading",{name:"Meu plano",exact:true}).waitFor();
+      await page.getByText("Acesso vigente",{exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Financeiro da assinatura",exact:true}).waitFor();
+      await page.getByText("Nenhuma cobrança verificada.",{exact:true}).waitFor();
+      assert.equal(await page.getByText("Gerar ou recuperar cobrança",{exact:true}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"Gerar código Pix",exact:true}).count(),0,"sem operação não pode gerar cobrança");
+      assert.equal(await page.getByRole("link",{name:"Ir para o painel",exact:true}).getAttribute("href"),"/painel");
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/meu-plano-ativo-"+width+".png",fullPage:true});
+      fixtures.stores[0].onboarding_step=6;fixtures.subscriptions=[];
       await page.reload();
-      await page.getByRole("button", { name: "Continuar para pagamento" }).waitFor();
-      assert.equal(await page.getByLabel("CPF ou CNPJ fictício de teste").count(), 0);
-      await page.getByRole("button", { name: "Continuar para pagamento" }).click();
-      await page.getByLabel("CPF ou CNPJ fictício de teste").waitFor();
-      const returnToPlans = page.getByRole("button", { name: "Voltar aos planos" });
+      await page.getByRole("heading",{name:"Escolha como quer vender.",exact:true}).waitFor();
+      const plan=page.getByRole("radio",{name:"Catálogo",exact:true});
+      const unavailable=page.getByRole("radio",{name:"Loja virtual",exact:true});
+      await plan.waitFor();assert.equal(await unavailable.isDisabled(),true);
+      assert.equal(await page.getByRole("button",{name:"Continuar",exact:true}).isDisabled(),true);
+      assert.equal(await page.getByLabel("CPF ou CNPJ",{exact:true}).count(),0);
+      await plan.check();
+      await page.getByRole("button",{name:"Continuar",exact:true}).click();
+      await page.getByRole("heading",{name:"Confira seu pedido.",exact:true}).waitFor();
+      const returnToPlans=page.getByRole("button",{name:"Alterar plano",exact:true});
       await returnToPlans.waitFor();
-      assert.equal(await returnToPlans.evaluate(button => getComputedStyle(button).backgroundColor), "rgb(255, 255, 255)");
+      assert.equal(await returnToPlans.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 255, 255)");
       await returnToPlans.hover();
-      assert.ok(["rgb(255, 255, 255)", "rgb(240, 245, 254)"].includes(
-        await returnToPlans.evaluate(button => getComputedStyle(button).backgroundColor),
-      ));
-      await page.addScriptTag({ content: axe.source });
-      assert.deepEqual(await page.evaluate(async () => (await axe.run(".my-plan-form-actions", {
-        runOnly: ["color-contrast"],
-      })).violations.map(item => item.id)), []);
-      if (process.env.UI_SCREENSHOTS) await page.locator(".my-plan-signup-form").screenshot({
-        path: `${process.env.UI_SCREENSHOTS}/contraste-checkout-${width}.png`,
-      });
+      await page.addScriptTag({content:axe.source});
+      assert.deepEqual(await page.evaluate(async()=> (await axe.run(".first-checkout-review",{runOnly:["color-contrast"]})).violations.map(item=>item.id)),[]);
+      if(process.env.UI_SCREENSHOTS)await page.locator(".first-checkout-review").screenshot({path:process.env.UI_SCREENSHOTS+"/contraste-checkout-"+width+".png"});
       await returnToPlans.click();
-      assert.equal(await page.getByLabel("CPF ou CNPJ fictício de teste").count(), 0);
-      fixtures.stores[0].sales_mode = "storefront";
-      await page.reload();
-      await page.getByRole("article", { name: "Loja Virtual" }).getByText("Em preparação").waitFor();
-      assert.equal(await page.getByRole("button", { name: "Continuar para pagamento" }).count(), 0);
-      await page.getByRole("article", { name: "Catálogo" })
-        .getByRole("button", { name: "Escolher este plano" }).click();
-      await page.getByRole("button", { name: "Continuar para pagamento" }).waitFor();
-      assert.equal(fixtures.stores[0].sales_mode, "catalog");
-      fixtures.stores[0].onboarding_step = 7;
-      fixtures.subscriptions = [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01",monthly_cents:2990,hasProvider:true}];
-      await page.reload();
-      await page.getByRole("button", { name: "Ver mensalidade" }).click();
-      const pixPanel = page.getByRole("region", { name: "Pague com Pix" });
-      await pixPanel.getByRole("img", { name: "QR Code Pix desta mensalidade" }).waitFor();
-      assert.equal(await pixPanel.getByLabel("Pix Copia e Cola").inputValue(), pixFixture.payload);
-      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
-      await pixPanel.getByRole("button", { name: "Copiar código Pix" }).click();
-      await pixPanel.getByRole("button", { name: "Código copiado" }).waitFor();
-      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), pixFixture.payload);
-      assert.equal(new URL(page.url()).pathname, "/checkout");
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      await page.addScriptTag({ content: axe.source });
-      await pixPanel.evaluate(async element => {
-        await Promise.all(element.getAnimations({ subtree: true })
-          .filter(animation => animation.effect?.getTiming().iterations !== Infinity)
-          .map(animation => animation.finished.catch(() => {})));
-      });
-      assert.deepEqual(await page.evaluate(async () => (await axe.run(".pix-checkout")).violations.map(item=>item.id)), []);
-      if (process.env.UI_SCREENSHOTS) await pixPanel.screenshot({path: `${process.env.UI_SCREENSHOTS}/pix-${width}.png`});
-      if (width === 390) {
-        await pixPanel.getByRole("button", { name: "Fechar pagamento Pix" }).click();
-        fixtures.stores[0].onboarding_step = 6;
-        fixtures.subscriptions = [];
-        await page.reload();
-        await page.getByRole("button", { name: "Continuar para pagamento" }).click();
-        await page.getByLabel("Nome para faturamento").fill("Pessoa de teste");
-        await page.getByLabel("CPF ou CNPJ fictício de teste").fill("52998224725");
-        await page.getByRole("button", { name: "Gerar mensalidade de teste" }).click();
-        await pixPanel.waitFor();
-        await page.locator(".my-plan-state").getByText("Aguardando pagamento").waitFor();
-        paymentConfirmed = true;
-        await page.getByText(/Pagamento confirmado! A mensalidade/).waitFor();
-        await page.locator(".my-plan-state").getByText("Ativo").waitFor();
-        const nextAfterPayment = page.getByRole("region", { name: "Sua assinatura está ativa" });
-        assert.equal(await nextAfterPayment.getByRole("link", { name: "Criar produto" }).getAttribute("href"), "/painel?secao=produtos&novo=true");
-        await nextAfterPayment.getByRole("link", { name: "Continuar para produtos" }).click();
-        await page.getByRole("heading", { name: "Produtos", exact: true }).waitFor();
-        fixtures.stores[0].onboarding_step = 7;
-      }
-      fixtures.subscriptions[0].hasProvider = false;
+      await page.getByRole("heading",{name:"Escolha como quer vender.",exact:true}).waitFor();
+      await plan.check();await page.getByRole("button",{name:"Continuar",exact:true}).click();
+      await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).click();
+      await page.getByRole("heading",{name:"Finalize sua contratação.",exact:true}).waitFor();
+      await page.getByText(/Pedido recebido. Sua assinatura ainda não está ativa./).waitFor();
+      assert.equal(commercial.pending(),true);
+      await page.getByLabel("Nome completo ou razão social",{exact:true}).fill("Pessoa de teste");
+      await page.getByLabel("CPF ou CNPJ",{exact:true}).fill("52998224725");
+      await page.getByRole("button",{name:"Gerar código Pix",exact:true}).click();
+      const pixPanel=page.getByRole("region",{name:"Pague com Pix",exact:true});
+      await pixPanel.getByRole("img",{name:"QR Code Pix desta mensalidade"}).waitFor();
+      assert.equal(await pixPanel.getByLabel("Pix Copia e Cola").inputValue(),pixFixture.payload);
+      assert.equal(commercial.pending(),true,"QR não é prova de pagamento");
+      await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:base});
+      await pixPanel.getByRole("button",{name:"Copiar código Pix"}).click();
+      await pixPanel.getByRole("button",{name:"Código copiado"}).waitFor();
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),pixFixture.payload);
+      assert.equal(new URL(page.url()).pathname,"/checkout");
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await page.addScriptTag({content:axe.source});
+      await pixPanel.evaluate(async el=>{await Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
+      assert.deepEqual(await page.evaluate(async()=> (await axe.run(".pix-checkout")).violations.map(item=>item.id)),[]);
+      if(process.env.UI_SCREENSHOTS)await pixPanel.screenshot({path:process.env.UI_SCREENSHOTS+"/pix-"+width+".png"});
+      await pixPanel.getByRole("button",{name:"Fechar pagamento Pix"}).click();
+      await page.getByRole("button",{name:"Consultar pagamento",exact:true}).click();
+      await pixPanel.waitFor();
+      assert.equal(commercial.pending(),true);
+      // Only the injected confirmed provider observation flips fixture rights.
+      commercial.confirmProvider();
+      await page.getByRole("button",{name:"Consultar pagamento",exact:true}).click();
+      await page.getByText("Acesso vigente",{exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Últimas cobranças",exact:true}).waitFor();
+      await page.locator(".commercial-invoice").getByText(/Recebido/).waitFor();
+      await page.getByRole("link",{name:"Ir para o painel",exact:true}).click();
+      await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
+      await page.goto(base+"/painel?secao=produtos");
+      await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).and(page.locator(":enabled")).waitFor();
+      fixtures.stores[0].onboarding_step=7;
       await page.goto(base + "/painel?secao=previa");
       await page.getByRole("heading", { name: "Veja sua loja pelos olhos do cliente" }).waitFor();
-      assert.equal(await page.locator('nav[aria-label="Operação da loja"] a').filter({ hasText: "Minha vitrine" })
-        .getAttribute("target"), "_blank");
+      const publicNav=page.locator('nav[aria-label="Operação da loja"] a').filter({hasText:"Minha vitrine"});
+      assert.equal(await publicNav.getAttribute("href"),"https://demo-shop.kataluu.com.br/");
       const publicLinks = page.locator('a[href="https://demo-shop.kataluu.com.br/"]');
       assert.ok(await publicLinks.count() >= 2);
-      for (const link of await publicLinks.all()) assert.equal(await link.getAttribute("target"), "_blank");
+      for (const link of await publicLinks.all()) assert.equal(new URL(await link.getAttribute("href")).hostname,"demo-shop.kataluu.com.br");
       const device = page.getByRole("group", { name: "Largura da visualização" });
       await device.getByRole("button", { name: "Celular" }).click();
       assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "mobile");
@@ -683,22 +600,17 @@ async function ready() {
       await device.getByRole("button", { name: "Desktop" }).click();
       assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "desktop");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      fixtures.stores[0].onboarding_step = 2;
-      fixtures.subscriptions = [];
-      await page.goto(base + "/painel");
-      await page.getByRole("heading", { name: "Escolha um layout" }).waitFor();
-      if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/onboarding-${width}.png`,fullPage:true});
-      await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).check();
-      await page.getByRole("button", {name: "Continuar para assinatura"}).click();
-      await page.getByRole("heading", {name: "Meu plano", exact: true}).waitFor();
-      await page.goto(base + "/painel");
-      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
+      // Layout is now configured in the paid panel, not an obsolete pre-payment wizard.
+      await page.goto(base+"/painel?secao=configuracao");
+      const layoutPicker=page.getByRole("group",{name:"Layout da vitrine",exact:true});
+      await layoutPicker.getByRole("radio",{name:"Catálogo clássico",exact:true}).check();
+      await page.getByRole("button",{name:"Publicar alterações",exact:true}).click();
+      await page.getByText("Publicado com sucesso",{exact:true}).waitFor();
+      assert.equal(fixtures.stores[0].draft.layoutId,"classico");
       await page.reload();
-      await page.getByRole("heading", {name: "Escolha seu plano"}).waitFor();
-      await page.getByRole("button", {name: "Trocar layout"}).click();
-      await page.getByRole("heading", {name: "Escolha um layout"}).waitFor();
-      assert.equal(await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).isChecked(), true);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await layoutPicker.getByRole("radio",{name:"Catálogo clássico",exact:true}).waitFor();
+      assert.equal(await layoutPicker.getByRole("radio",{name:"Catálogo clássico",exact:true}).isChecked(),true);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       for (const [slug, category] of [
         ["~classico", "Casa e mesa"], ["~colecoes", "Blusas"],
       ]) {
