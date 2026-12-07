@@ -25,3 +25,7 @@ Não alterar banco, cobrança, integrações, permissões ou vitrine pública. E
 O CI publicou PNGs antes/depois em 375/768/1280. Inspeção dos pares mostrou deslocamentos de espaçamento em cards e seletores, sem elementos apagados. Exceções pontuais no arquivo `config/ui-css-visual-exceptions.json`, somente para estes 10 PNGs, com limite entre **13% e 16%**, e razão por arquivo. O padrão de 12% permanece para todos os demais PNGs. Um novo CI deve provar que nenhuma outra imagem ultrapassa o teto. Isso NÃO é permissão para regressão visual futura nem comprova sessão real em produção.
 
 Prova: [artifact de pixel diff anterior](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47812153744/artifacts/16057205756). Não integrar antes dos novos checks verdes.
+
+## Correção específica do Meu Plano móvel
+
+Revisados os PNGs `catalog-meu-plano-375` e `storefront-meu-plano-375`: **antes**, link `Ir para o painel` quebrava letra a letra dentro do alerta verde; **depois**, o link passa a caber na linha seguinte, legível e clicável, com ícone único. A altura do card aumentou por correção, não por perda de conteúdo. Teto individual 14% (medidos 12,87% e 12,91%), sem alterar o padrão 12% dos demais. [Prova de imagens](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47813574357/artifacts/16056658109).
