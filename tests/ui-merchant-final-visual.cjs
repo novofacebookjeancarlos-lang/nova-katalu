@@ -223,7 +223,7 @@ async function assertScreenshot(page,section,mode,width){
       const geometry=await page.evaluate(()=>{
        const finance=[...document.querySelectorAll(".vt-panel")].find(el=>el.querySelector("h2")?.textContent==="Financeiro da assinatura");
        if(!finance)throw Error("Finance panel missing");
-       const action=finance.querySelector(".commercial-action-bar"),title=finance.querySelector(".commercial-section-title"),invoice=finance.querySelector(".commercial-invoice");
+       const action=finance.querySelector(".vt-action-bar"),title=finance.querySelector(".commercial-section-title"),invoice=finance.querySelector(".commercial-invoice");
        if(!action||!title||!invoice)throw Error("Finance actions/history absent");
        const gap=(a,b)=>Math.round(b.getBoundingClientRect().top-a.getBoundingClientRect().bottom);
        return {actionToTitle:gap(action,title),titleToInvoice:gap(title,invoice),
