@@ -36,7 +36,8 @@ export function mercadoLivreOrderFacts(value:unknown,expectedAccount:string,expe
 export function mercadoLivreOrderHint(value:unknown,appId:string){
   const data=record(value);
   if(data.topic!=="orders_v2"||decimalId(data.application_id)!==decimalId(appId))throw invalid();
-  const resource=textField(data.resource,100),match=/^\/orders\/([1-9][0-9]{0,19})$/.exec(resource);
-  if(!match)throw invalid();
-  return {accountId:decimalId(data.user_id),orderId:match[1]};
+  const resource=textField(data.resource,100);
+  if(!resource.startsWith("/orders/"))throw invalid();
+  const orderId=decimalId(resource.slice("/orders/".length));
+  return {accountId:decimalId(data.user_id),orderId};
 }
