@@ -24,7 +24,7 @@ export function MarketplaceSteps(){
   <p>{description}</p>
  </Stack>)}</Stack>;
 }
-export function MarketplaceChannelCard({row,onDetails}:{row:MarketplaceSummaryRow;onDetails:()=>void}){
+export function MarketplaceChannelCard({row,onDetails}:{row:MarketplaceSummaryRow;onDetails:(trigger:HTMLButtonElement)=>void}){
  const {icon:Icon,description}=information[row.channel],label=marketplaceLabels[row.channel];
  return <Card className="vt-panel" aria-label={label}>
   <Stack gap={2}>
@@ -34,12 +34,12 @@ export function MarketplaceChannelCard({row,onDetails}:{row:MarketplaceSummaryRo
   </Stack>
   <p>{connectionText[row.localConnection]}</p>
   {row.reviewJobs!==null&&row.reviewJobs>0&&<InlineStatus tone="warning">Há informações que precisam ser conferidas. Nenhuma ação sua é necessária agora.</InlineStatus>}
-  <ActionButton type="button" variant="secondary" onClick={onDetails} aria-label={"Ver detalhes de "+label}>Ver detalhes <ChevronRight size={16} aria-hidden="true"/></ActionButton>
+  <ActionButton type="button" variant="secondary" onClick={event=>onDetails(event.currentTarget)} aria-label={"Ver detalhes de "+label}>Ver detalhes <ChevronRight size={16} aria-hidden="true"/></ActionButton>
  </Card>;
 }
-export function MarketplaceChannelDetails({row,onClose}:{row:MarketplaceSummaryRow;onClose:()=>void}){
+export function MarketplaceChannelDetails({row,onClose,returnFocus}:{row:MarketplaceSummaryRow;onClose:()=>void;returnFocus:HTMLButtonElement|null}){
  const label=marketplaceLabels[row.channel];
- return <WorkspaceDrawer title={label} description={information[row.channel].description} busy={false} onClose={onClose}>
+ return <WorkspaceDrawer title={label} description={information[row.channel].description} busy={false} onClose={onClose} returnFocus={returnFocus}>
   <Stack gap={4}>
    <InlineStatus tone="info">Ainda não é possível conectar esta conta. A liberação está sendo preparada pela Katáluu. Você não precisa configurar nada neste momento.</InlineStatus>
    <Panel title="Sua conta"><p>{connectionText[row.localConnection]}.</p><p>{information[row.channel].requirements}</p></Panel>
