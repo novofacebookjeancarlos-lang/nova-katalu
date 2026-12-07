@@ -50,6 +50,16 @@
       "file": "storefront-upgrades-375.png",
       "maxChangedFraction": 0.13,
       "reason": "Pequeno deslocamento de cartões de ferramentas e plano na tela móvel por padding unificado; ações e valores preservados."
+    },
+    {
+      "file": "catalog-meu-plano-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Corrigida quebra vertical do link Ir para o painel no alerta de assinatura; espaço normalizado e ícone único, com valores e ações preservados."
+    },
+    {
+      "file": "storefront-meu-plano-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Modo loja virtual corrigiu link Ir para o painel que antes quebrava letra a letra; o alerta ocupa linha extra e preserva cobrança e controles."
     }
   ]
 }
