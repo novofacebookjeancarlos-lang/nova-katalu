@@ -26,6 +26,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Gate de escala e novas violações CSS
         run: npm run check:css
+      - name: Catraca de dívida CSS (por arquivo e limite versionado)
+        run: node scripts/check-css-ratchet.mjs
       - name: Inventário para revisão do PR
         run: |
           mkdir -p artifacts/visual-authority
