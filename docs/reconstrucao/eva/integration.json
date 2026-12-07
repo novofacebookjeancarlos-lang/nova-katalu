@@ -418,6 +418,15 @@
       "requires": [
         "20261206203000_controlled_initial_sale.sql"
       ]
+    },
+    {
+      "file": "20261207004319_billing_scan_unresolved_dedupe.sql",
+      "owner": "eva",
+      "blob": "ef13336b6f21d9e29f707d6c8f32402a4310c760",
+      "sourcePath": "docs/reconstrucao/eva/billing-scan-unresolved-dedupe.pg17.sql",
+      "requires": [
+        "20261206233011_canonical_storefront_layouts.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1514,6 +1523,10 @@
     {
       "path": "docs/reconstrucao/eva/canonical-storefront-layouts.pg17.sql",
       "blob": "de2cd4a98f3ecbb3db330a60627d38fc3af42de7"
+    },
+    {
+      "path": "docs/reconstrucao/eva/billing-scan-unresolved-dedupe.pg17.sql",
+      "blob": "ef13336b6f21d9e29f707d6c8f32402a4310c760"
     }
   ],
   "evaSqlTests": [
