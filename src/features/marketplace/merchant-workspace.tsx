@@ -32,7 +32,7 @@ export function MarketplaceWorkspace({db,storeId}:{db:SupabaseClient;storeId:str
    void load();
    return ()=>controller.abort();
  },[db,storeId,refresh]);
- return <Stack gap={4} aria-label="Gerenciamento multicanal">
+ return <Stack gap={4} role="region" aria-label="Gerenciamento multicanal">
    <Panel title="Canais de venda" description="Gerencie seus anúncios e acompanhe a sincronização de produtos, estoque e pedidos em um só lugar."
      actions={<ActionButton variant="secondary" busy={loading} onClick={()=>setRefresh(n=>n+1)}><RefreshCw size={16} aria-hidden="true"/>Atualizar</ActionButton>}>
      <InlineStatus tone="info">As integrações estão em preparação. Nenhum marketplace pode ser conectado ou receber anúncios antes da homologação.</InlineStatus>
