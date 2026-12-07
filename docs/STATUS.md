@@ -52,3 +52,6 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 
 ## Financeiro P0 — retomada 07/12/2026
 - #193: cron natural do SHA ca6f2ada40c3706991a5e3dc10487cacd8207736 aprovado às 15:30 UTC (run 47850255073, job 146748121417). Consulta somente leitura: 11 pagamentos em quarentena, todos com conta cadastrada no ambiente correto; nenhum possui vínculo em operation_payment_bindings nem observação por job. Não é prova de inexistência de outros vínculos. Duas projeções domain e duas google_feed sem tentativa. Evidência e SQL em docs/financeiro/quarentena-cron-20261207.md, commit 9b85c5cbc42abdc4331442f976b2f0adc51cf5b3. Próximo: correlacionar contratos/topup/legado e snapshot autenticado, reproduzir causa isoladamente, preparar correção e aprovação de replay. Sem mutação, sem deploy; preservar bloqueios.
+
+## Decisões — P1
+- Não alterar production_sales_approved: decisão do dono não preenchida. Alternativa desligar sem autorização descartada; só alterar com ordem explícita. 11 jobs classificados no relatório P1; 10 com cobrança legada, 2 jobs paid local, nenhum binding de contrato/cobertura. Não prova perda de acesso. Projeções elegíveis no DB, flags do Worker não verificadas. Roteiro Pix e pedido de aprovação no relatório. Reversão: PR documental, sem efeito operacional.
