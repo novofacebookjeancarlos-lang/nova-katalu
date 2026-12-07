@@ -7,5 +7,5 @@
 .product-thumbnail-text strong,.product-thumbnail-text small{display:block}
 .product-thumbnail-text strong{font-weight:680;color:var(--vt-ink);line-height:1.35}
 .product-thumbnail-text small{font-size:12px;color:var(--vt-muted);font-weight:500;line-height:1.4;margin-top:3px}
-.product-thumbnail-preview{display:flex;align-items:center;gap:8px;font-size:13px;margin-block:6px;min-width:0}
+.product-thumbnail-preview{display:flex;align-items:center;gap:var(--vt-space-2);font-size:13px;margin-block:6px;min-width:0}
 @media(max-width:520px){.vt-product-list .product-thumbnail{width:36px!important;height:36px!important}}
