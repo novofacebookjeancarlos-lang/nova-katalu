@@ -25,3 +25,15 @@ O checkout vincula o pagador à loja e cria a assinatura no Asaas. Em desenvolvi
 Veja [matriz do MVP](docs/matriz-mvp.md) e [versões das skills](docs/skills.md).
 
 Operação comercial, MFA, pagamentos reais, webhooks e critérios para vender: [Guia de lançamento pago](docs/operacao-producao-asaas.md).
+
+
+## Operação e aceite — atualização de 07/12/2026
+
+Referência de produção verificada: `ca6f2ada40c3706991a5e3dc10487cacd8207736` (release 47850255073). A referência histórica acima não deve ser interpretada como estado atual. A fonte de continuidade é [STATUS](docs/STATUS.md), com provas e pendências; não confundir implementação, CI, merge, deploy e homologação real.
+
+- [Roteiro de homologação do proprietário](docs/roteiro-homologacao-proprietario.md).
+- [Homologação de loja virtual](docs/loja-virtual-homologacao.md).
+- [Privacidade e operação](docs/operacao-privacidade.md).
+- `.env.example` é inventário de configuração, não configuração efetiva. Segredos exclusivamente no ambiente autorizado; nenhuma chave no Git. Inventário exaustivo das variáveis ainda requer cruzamento estático de todos os entrypoints e bindings Cloudflare.
+
+Checklist de release: confirmar escopo/branch, SHA final, CI completo, schema e migrations, restauração comprovada para mudanças de banco, gates sem alterações, deploy único, health check e smoke test, decisão e rollback no STATUS. Não ativar flags nem executar transações reais sem autorização. Em falha de produção, reverter o release primeiro. Runbooks ainda em revisão não são autorização operacional.
