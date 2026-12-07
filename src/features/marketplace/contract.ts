@@ -40,8 +40,10 @@ export class MarketplaceFault extends Error {
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
+export type StockProjection = Readonly<{listingId:string;version:number;quantity:number;externalListingId:string;externalVariantId:string;externalProductId:string|null}>;
+export type StockAck = Readonly<{listingId:string;version:number;quantity:number}>;
 export type JobDisposition =
-  | Readonly<{ state: "done" }>
+  | Readonly<{ state: "done"; stockAck?:StockAck }>
   | Readonly<{ state: "retry"; code: FaultCode; retryAt: number; cooldownUntil?: number }>
   | Readonly<{ state: "quarantined"; code: FaultCode; cooldownUntil?: number }>;
 
@@ -53,6 +55,8 @@ export interface MarketplaceAdapter {
   verifyWebhook(request: Request): Promise<MarketplaceEvent | null>;
   fetchOrder(access: string, scope: MarketplaceScope, resourceKey: string): Promise<OrderSnapshot>;
   execute(access: string, job: MarketplaceJob): Promise<void>;
+  /** Must prove acceptance; an uncertain write throws AMBIGUOUS_WRITE. */
+  setStock?(access:string,scope:MarketplaceScope,projection:StockProjection):Promise<void>;
 }
 
 /** Production implementations MUST bind the existing data authorities.
@@ -73,4 +77,6 @@ export interface MarketplacePorts {
   getAccess(scope: MarketplaceScope): Promise<string>;
   reconcileOrder(job: MarketplaceJob, snapshot: OrderSnapshot): Promise<OrderOutcome>;
   finish(job: MarketplaceJob, disposition: JobDisposition): Promise<boolean>;
+  scheduleStock?(channel:MarketplaceChannel,environment:MarketplaceEnvironment,limit:number):Promise<number>;
+  stockPayload?(job:MarketplaceJob):Promise<StockProjection|null>;
 }

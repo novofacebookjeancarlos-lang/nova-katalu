@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import {
   MarketplaceFault, type FaultCode, type JobDisposition, type MarketplaceAdapter,
   type MarketplaceEnvironment, type MarketplaceJob, type MarketplacePorts,
-  type MarketplaceScope, type OrderSnapshot, type StockAction,
+  type MarketplaceScope, type OrderSnapshot, type StockAction, type StockAck,
 } from "./contract.ts";
 
 const MAX_BATCH = 5;
@@ -81,7 +81,7 @@ function disposition(error: unknown, job: MarketplaceJob, now: number): JobDispo
 }
 
 async function executeJob(adapter: MarketplaceAdapter, ports: MarketplacePorts,
-  job: MarketplaceJob, environment: MarketplaceEnvironment): Promise<void> {
+  job: MarketplaceJob, environment: MarketplaceEnvironment): Promise<StockAck|undefined> {
   if (job.scope.channel !== adapter.channel || job.scope.environment !== environment)
     throw new MarketplaceFault("IDENTITY_MISMATCH");
   const active = await ports.resolveAccount(adapter.channel, environment, job.scope.accountId);
@@ -94,6 +94,13 @@ async function executeJob(adapter: MarketplaceAdapter, ports: MarketplacePorts,
     if (await ports.reconcileOrder(job, snapshot) === "needs_review")
       throw new MarketplaceFault("STOCK_REVIEW");
     return;
+  }
+  if(job.kind==="stock"){
+    if(!adapter.setStock||!ports.stockPayload)throw new MarketplaceFault("UNSUPPORTED_OPERATION");
+    const projection=await ports.stockPayload(job);
+    if(!projection)return undefined;
+    await adapter.setStock(access,active,projection);
+    return {listingId:projection.listingId,version:projection.version,quantity:projection.quantity};
   }
   await adapter.execute(access, job);
 }
@@ -110,8 +117,8 @@ export async function runMarketplaceBatch(adapter: MarketplaceAdapter, ports: Ma
     claimed++;
     let result: JobDisposition;
     try {
-      await executeJob(adapter, ports, job, environment);
-      result = { state: "done" };
+      const stockAck=await executeJob(adapter, ports, job, environment);
+      result = { state: "done", ...(stockAck?{stockAck}:{}) };
     } catch (error) {
       result = disposition(error, job, now());
     }

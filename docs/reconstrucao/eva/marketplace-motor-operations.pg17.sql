@@ -56,11 +56,17 @@ BEGIN
  THEN RETURN NULL; END IF;
  -- Bounded recovery; an expired WRITE lease is uncertain and never replayed.
  FOR n IN 1..5 LOOP
-  SELECT * INTO j FROM public.marketplace_jobs
-  WHERE channel=p_channel AND environment=p_environment AND
-   ((state IN ('queued','retry') AND next_attempt_at<=at_now) OR (state='processing' AND lease_until<=at_now))
-  ORDER BY CASE WHEN state='processing' THEN lease_until ELSE next_attempt_at END,id
-  LIMIT 1 FOR UPDATE SKIP LOCKED;
+  SELECT cand.* INTO j FROM public.marketplace_jobs cand
+  WHERE cand.channel=p_channel AND cand.environment=p_environment AND
+   ((cand.state IN ('queued','retry') AND cand.next_attempt_at<=at_now) OR (cand.state='processing' AND cand.lease_until<=at_now))
+  AND (cand.state='processing' OR cand.kind IN ('webhook','reconcile','orders') OR NOT EXISTS(
+   SELECT 1 FROM public.marketplace_jobs other
+   WHERE other.id<>cand.id AND other.store_id=cand.store_id AND other.channel=cand.channel
+   AND other.environment=cand.environment AND other.channel_account_id=cand.channel_account_id
+   AND other.resource_key=cand.resource_key AND other.kind NOT IN ('webhook','reconcile','orders')
+   AND (other.state='processing' OR (other.state='quarantined' AND other.last_error_code='AMBIGUOUS_WRITE'))))
+  ORDER BY CASE WHEN cand.state='processing' THEN cand.lease_until ELSE cand.next_attempt_at END,cand.id
+  LIMIT 1 FOR UPDATE OF cand SKIP LOCKED;
   IF NOT FOUND THEN RETURN NULL; END IF;
   IF j.attempts>=12 OR (j.state='processing' AND j.kind NOT IN ('webhook','reconcile','orders')) THEN
    UPDATE public.marketplace_jobs SET state='quarantined',lease_id=NULL,lease_until=NULL,finished_at=at_now,

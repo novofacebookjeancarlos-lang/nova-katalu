@@ -1,6 +1,6 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {MarketplaceFault,type MarketplaceChannel,type MarketplaceEnvironment,type MarketplacePorts,
-  type MarketplaceScope,type MarketplaceJob,type OrderSnapshot,type JobDisposition,type MarketplaceEvent,type OrderOutcome} from "./contract.ts";
+  type MarketplaceScope,type MarketplaceJob,type OrderSnapshot,type JobDisposition,type MarketplaceEvent,type OrderOutcome,type StockProjection} from "./contract.ts";
 
 type Dependencies={
   allowed:(scope:MarketplaceScope)=>Promise<boolean>;
@@ -64,7 +64,31 @@ export function createMarketplacePorts(db:SupabaseClient,deps:Dependencies):Mark
       if(data==="applied"||data==="already_applied"||data==="needs_review")return data;
       throw Error("Lease ou reconciliação não confirmada.");
     },
+    async scheduleStock(channel,environment,limit){
+      const {data,error}=await db.rpc("marketplace_schedule_stock",{p_channel:channel,p_environment:environment,p_limit:limit});
+      if(error)rpcFailure(error);
+      if(!Number.isInteger(data)||data<0||data>limit)throw Error("Agendamento de estoque inválido.");
+      return data;
+    },
+    async stockPayload(job){
+      const {data,error}=await db.rpc("marketplace_stock_payload",{p_channel:job.scope.channel,p_environment:job.scope.environment,p_job:job.id,p_lease:job.leaseId});
+      if(error)rpcFailure(error);
+      if(data?.status==="superseded")return null;
+      if(data?.status!=="ready"||data.listingId!==job.resourceKey||data.version!==job.desiredVersion||
+        !Number.isSafeInteger(data.version)||!Number.isSafeInteger(data.quantity)||data.quantity<0||
+        typeof data.externalListingId!=="string"||typeof data.externalVariantId!=="string"||
+        (data.externalProductId!==null&&typeof data.externalProductId!=="string"))throw Error("Projeção de estoque inválida.");
+      return {listingId:data.listingId,version:data.version,quantity:data.quantity,externalListingId:data.externalListingId,
+        externalVariantId:data.externalVariantId,externalProductId:data.externalProductId} as StockProjection;
+    },
     async finish(job:MarketplaceJob,result:JobDisposition){
+      if(result.state==="done"&&result.stockAck){
+        const a=result.stockAck;
+        const {data,error}=await db.rpc("marketplace_finish_stock",{p_channel:job.scope.channel,p_environment:job.scope.environment,
+          p_job:job.id,p_lease:job.leaseId,p_listing:a.listingId,p_version:a.version,p_quantity:a.quantity});
+        if(error)rpcFailure(error);
+        return data===true;
+      }
       const {data,error}=await db.rpc("marketplace_finish",{
         p_channel:job.scope.channel,p_environment:job.scope.environment,p_job:job.id,p_lease:job.leaseId,
         p_state:result.state,p_code:result.state==="done"?null:result.code,

@@ -443,11 +443,20 @@
     {
       "file": "20261207140000_marketplace_motor_operations.sql",
       "owner": "eva",
-      "blob": "4dd485b37733aacb2ca71a1b32308fc9b8b1317e",
+      "blob": "1b8c14f4d358f5e063b800fba142ed3776f828d5",
       "sourcePath": "docs/reconstrucao/eva/marketplace-motor-operations.pg17.sql",
       "requires": [
         "20261207123000_marketplace_motor_foundation.sql",
         "20261205130016_reconstruction_felipe_operational_stock_mutex.sql"
+      ]
+    },
+    {
+      "file": "20261207140100_marketplace_stock_projection.sql",
+      "owner": "eva",
+      "blob": "bad8f52b51366801097b16ca9c8693c48bfa3207",
+      "sourcePath": "docs/reconstrucao/eva/marketplace-stock-projection.pg17.sql",
+      "requires": [
+        "20261207140000_marketplace_motor_operations.sql"
       ]
     }
   ],
@@ -1567,7 +1576,11 @@
     },
     {
       "path": "docs/reconstrucao/eva/marketplace-motor-operations.pg17.sql",
-      "blob": "4dd485b37733aacb2ca71a1b32308fc9b8b1317e"
+      "blob": "1b8c14f4d358f5e063b800fba142ed3776f828d5"
+    },
+    {
+      "path": "docs/reconstrucao/eva/marketplace-stock-projection.pg17.sql",
+      "blob": "bad8f52b51366801097b16ca9c8693c48bfa3207"
     }
   ],
   "evaSqlTests": [
