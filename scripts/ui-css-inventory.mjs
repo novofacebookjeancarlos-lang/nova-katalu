@@ -28,6 +28,13 @@ const usage=ts.map(file=>({file,body:read(file)}));
 const unused=[...selectorMap].filter(([name])=>!usage.some(x=>x.body.includes(name))).map(([name,files])=>({name,files:[...files]}));
 const duplicates=[...selectorMap].filter(([,files])=>files.size>1).map(([name,files])=>({name,files:[...files]}));
 const suspect=[...valueMap].filter(([value])=>!new Set(["0px","4px","8px","12px","16px","24px","32px","44px","48px"]).has(value)).sort((a,b)=>[...b[1].values()].reduce((x,y)=>x+y,0)-[...a[1].values()].reduce((x,y)=>x+y,0));
+if(process.argv.includes("--summary")){
+ const total=arr=>arr.reduce((a,v)=>a+v,0);
+ const formats=[...new Set(inventory.flatMap(x=>x.prefixes))].sort();
+ const violations=total(suspect.map(([,byFile])=>total([...byFile.values()])));
+ process.stdout.write(JSON.stringify({css:css.length,lines:total(inventory.map(x=>x.lines)),outOfScaleOccurrences:violations,important:important.length,prefixes:formats.length,duplicateClassNames:duplicates.length,unusedClassNameCandidates:unused.length})+"\\n");
+ process.exit(0);
+}
 const out=[];
 out.push("# Inventário automático CSS (não substitui revisão de classes dinâmicas)");
 out.push("Gerado do checkout Git "+process.env.GITHUB_SHA?.slice(0,12)+" em "+new Date().toISOString());
