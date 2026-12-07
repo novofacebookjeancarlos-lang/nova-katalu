@@ -11,6 +11,7 @@ import {fakeAdapter,order,webhook} from "./fixtures/marketplace-fake.mjs";
 import {admitMarketplaceWebhook,runMarketplaceBatch,stockEventKey} from "../src/features/marketplace/engine.server.ts";
 import {createMarketplacePorts} from "../src/features/marketplace/postgres-ports.server.ts";
 import {MarketplaceFault} from "../src/features/marketplace/contract.ts";
+import {runMarketplaceCron} from "../src/features/marketplace/cron-runner.server.ts";
 
 const name=process.argv[2],database="eva_marketplace_http";
 assert.equal(process.env.GITHUB_ACTIONS,"true");
@@ -28,7 +29,7 @@ const asyncSql=async statement=>(await promisify(execFile)("docker",[...args(dat
 const ident=s=>{assert.match(s,/^[a-z_][a-z_0-9]*$/);return '"'+s+'"';};
 const prefix="set role service_role;set request.jwt.claim.role='service_role';";
 const fixtureHost="https://marketplace-fixture.invalid";
-const rpcs=new Set(["marketplace_resolve_account","marketplace_admit","marketplace_claim","marketplace_finish","marketplace_reconcile_order","marketplace_stock_key"]);
+const rpcs=new Set(["marketplace_resolve_account","marketplace_admit","marketplace_claim","marketplace_finish","marketplace_reconcile_order","marketplace_stock_key","marketplace_stock_quantity","marketplace_schedule_stock","marketplace_stock_payload","marketplace_finish_stock"]);
 const fields=new Set(["store_id","provider","environment","provider_user_id","connected_at","encrypted_access","encrypted_refresh","expires_at","refresh_started_at"]);
 const writeFields=new Set(["encrypted_access","encrypted_refresh","expires_at","refresh_started_at"]);
 const json=(x,status=200)=>Response.json(x,{status});
@@ -41,7 +42,8 @@ async function bridge(input,init){
     if(rpc){
       assert(rpcs.has(rpc[1]));
       const params=await req.json(),expr=Object.entries(params).map(([k,v])=>ident(k)+"=>"+q(v)).join(",");
-      return json(JSON.parse(await asyncSql(prefix+"select coalesce(to_jsonb(public."+ident(rpc[1])+"("+expr+"))::text,'null');")));
+      const hold=rpc[1]==="marketplace_reconcile_order"&&["o1","o2"].includes(params.p_snapshot?.externalOrderId)?";select pg_sleep(0.4);":"";
+      return json(JSON.parse(await asyncSql(prefix+"select coalesce(to_jsonb(public."+ident(rpc[1])+"("+expr+"))::text,'null')"+hold+";")));
     }
     assert.equal(url.pathname,"/rest/v1/commerce_connections");
     const cols=(url.searchParams.get("select")??"").split(",").map(k=>{assert(fields.has(k));return ident(k);}).join(",");
@@ -198,7 +200,62 @@ try{
   assert.equal(await ports.claim("mercado_livre","sandbox"),null);
   assert.equal(jobState("uncertain-write"),"quarantined");
   assert.equal(sql("select last_error_code from public.marketplace_jobs where job_key='uncertain-write'"),"AMBIGUOUS_WRITE");
-  console.log("MARKETPLACE PG17 PASS: real fenced queue, token CAS, duplicate/collision, two concurrent sales, tenant isolation, lost response, 429, cancellation/inspected return, expired write quarantine; fake provider only");
+  // Stock scheduler, real projection from sole authority, version and fenced ACK.
+  const remote=new Map(),calls=[];
+  f.adapter.setStock=async(_access,active,projection)=>{
+    assert(shops.some(s=>s.storeId===active.storeId&&s.accountId===active.accountId));
+    calls.push({listingId:projection.listingId,quantity:projection.quantity});
+    remote.set(projection.listingId,projection.quantity);
+  };
+  const firstListing=sql("select id from public.marketplace_listings where store_id="+q(a.storeId)+" and external_listing_id='listing-fixture'");
+  const secondListing=randomUUID();
+  sql("update public.marketplace_listings set safety_margin=1 where id="+q(firstListing)+";"+
+    "insert into public.marketplace_listings(id,store_id,channel,environment,channel_account_id,variant_id,external_listing_id,status) values("+[q(secondListing),q(a.storeId),"'mercado_livre'","'sandbox'",q(a.accountId),q(a.variant),"'listing-second'","'active'"].join(",")+");");
+  const addStock=(delta,key)=>sql("select public.commerce_apply_stock_operation("+[q(a.storeId),"'mercado_livre'",q(key),"'receive'",q([{variant_id:a.variant,quantity:delta}])].join(",")+");");
+  assert.equal(addStock(5,"fixture:inventory:receive1"),"applied");assert.equal(stock(a),6);
+  assert.equal(sql("select public.marketplace_stock_quantity("+q(firstListing)+")"),"2");
+  assert.equal(sql("select public.marketplace_stock_quantity("+q(secondListing)+")"),"3");
+  // Disabled registry/sandbox entries do not even call a DB port.
+  const before=Number(sql("select count(*) from public.marketplace_jobs"));
+  assert.equal((await runMarketplaceCron([{adapter:f.adapter,ports,enabled:true,sandboxReady:false}])).claimed,0);
+  assert.equal(Number(sql("select count(*) from public.marketplace_jobs")),before);
+  const cr=await runMarketplaceCron([{adapter:f.adapter,ports,enabled:true,sandboxReady:true}],{maxJobs:1});
+  assert.equal(cr.scheduled,3);assert.equal(cr.claimed,1);assert.equal(cr.completed,1);
+  assert.equal(await ports.scheduleStock("mercado_livre","sandbox",5),0);
+  assert.equal((await run()).completed,2);
+  assert.equal(remote.get(firstListing),2);assert.equal(remote.get(secondListing),3);
+  assert.equal(sql("select last_synced_stock from public.marketplace_listings where id="+q(firstListing)),"2");
+  assert.equal(stock(a),6);assert.equal(stock(b),0);
+  // Two changes between scan and dispatch: obsolete versions never sent.
+  assert.equal(addStock(2,"fixture:inventory:receive2"),"applied");
+  sql("update public.marketplace_listings set stock_checked_at=clock_timestamp()-interval '2 minutes'");
+  assert.equal(await ports.scheduleStock("mercado_livre","sandbox",5),2);
+  assert.equal(addStock(2,"fixture:inventory:receive3"),"applied");
+  calls.length=0;assert.equal((await run()).completed,4);
+  assert.equal(calls.length,2);assert.equal(remote.get(firstListing),4);assert.equal(remote.get(secondListing),5);
+  assert.equal(stock(a),10);
+  assert.equal(sql("select count(*) from public.marketplace_jobs where kind='stock' and state='done'"),"7");
+  const key=stockEventKey(scope,winner,"sale");
+  assert.equal(sql("select public.marketplace_stock_key("+[q(scope.channel),q(scope.environment),q(scope.accountId),q(winner),"'sale'"].join(",")+")"),key);
+  // Unknown write earlier uses a different resource. A lost stock ACK must
+  // prevent every later write on that listing until operator reconciliation.
+  assert.equal(addStock(2,"fixture:inventory:receive4"),"applied");
+  sql("update public.marketplace_listings set stock_checked_at=clock_timestamp()-interval '2 minutes'");
+  assert.equal(await ports.scheduleStock("mercado_livre","sandbox",5),2);
+  const write=await ports.claim("mercado_livre","sandbox");assert(write&&write.kind==="stock");
+  const projection=await ports.stockPayload(write);assert(projection);
+  await f.adapter.setStock("fixture-renewed",write.scope,projection);
+  sql("update public.marketplace_jobs set lease_until=clock_timestamp()-interval '1 second' where id="+q(write.id));
+  assert.equal(await ports.finish(write,{state:"done",stockAck:{listingId:projection.listingId,version:projection.version,quantity:projection.quantity}}),false);
+  const drain=await run();assert.equal(drain.completed,1);
+  assert.equal(sql("select state from public.marketplace_jobs where id="+q(write.id)),"quarantined");
+  assert.equal(sql("select last_error_code from public.marketplace_jobs where id="+q(write.id)),"AMBIGUOUS_WRITE");
+  assert.equal(addStock(2,"fixture:inventory:receive5"),"applied");
+  sql("update public.marketplace_listings set stock_checked_at=clock_timestamp()-interval '2 minutes'");
+  assert.equal(await ports.scheduleStock("mercado_livre","sandbox",5),1);
+  assert.equal((await run()).completed,1);
+  assert.equal(stock(a),14);
+  console.log("MARKETPLACE PG17 PASS: real fenced queue, token CAS, duplicate/collision, two concurrent sales, tenant isolation, lost response, 429, cancellation/inspected return, expired write quarantine, projected stock, superseded revision, fenced ACK and disabled cron; fake provider only");
 }finally{
   if(vite)await vite.close();
   delete process.env.INTEGRATIONS_ENCRYPTION_KEY;

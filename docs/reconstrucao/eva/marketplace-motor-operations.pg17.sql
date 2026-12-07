@@ -169,7 +169,7 @@ END $$;
 CREATE FUNCTION public.marketplace_reconcile_order(p_job uuid,p_lease uuid,p_snapshot jsonb)
 RETURNS text LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE j public.marketplace_jobs%rowtype; o public.orders%rowtype;
- items jsonb; lines jsonb; state_value text; action_value text; effect text; event_key text;
+ items jsonb; lines jsonb; state_value text; action_value text; effect text; stock_key text;
  total bigint; local_return uuid; order_ref text;
 BEGIN
  SELECT * INTO j FROM public.marketplace_jobs WHERE id=p_job;
@@ -228,13 +228,13 @@ BEGIN
   IF lines IS NULL OR NOT EXISTS(SELECT 1 FROM public.storefront_return_cases WHERE id=local_return
    AND store_id=j.store_id AND order_id=o.id AND state IN ('inspected','restocked')) THEN RETURN 'needs_review'; END IF;
  END IF;
- event_key:=public.marketplace_stock_key(j.channel,j.environment,j.channel_account_id,order_ref,action_value,local_return);
+ stock_key:=public.marketplace_stock_key(j.channel,j.environment,j.channel_account_id,order_ref,action_value,local_return);
  SELECT e.result INTO effect FROM public.commerce_stock_effects e WHERE e.store_id=j.store_id AND e.channel=j.channel
-  AND e.event_key=marketplace_reconcile_order.event_key;
+  AND e.event_key=stock_key;
  IF FOUND THEN
   -- Revalidate existing return fingerprint via the canonical stock RPC.
   IF action_value='return' THEN
-   effect:=public.commerce_apply_stock_operation(j.store_id,j.channel,event_key,action_value,lines,o.id,NULL,local_return);
+   effect:=public.commerce_apply_stock_operation(j.store_id,j.channel,stock_key,action_value,lines,o.id,NULL,local_return);
   END IF;
   IF action_value='reserve' AND effect='applied' AND NOT EXISTS(
    SELECT 1 FROM public.storefront_stock_reservations WHERE store_id=j.store_id AND order_id=o.id
@@ -251,7 +251,7 @@ BEGIN
   UPDATE public.orders SET status='canceled' WHERE id=o.id AND store_id=j.store_id;
   RETURN 'applied';
  END IF;
- effect:=public.commerce_apply_stock_operation(j.store_id,j.channel,event_key,action_value,lines,o.id,
+ effect:=public.commerce_apply_stock_operation(j.store_id,j.channel,stock_key,action_value,lines,o.id,
   CASE WHEN action_value='reserve' THEN clock_timestamp()+interval '30 minutes' ELSE NULL END,local_return);
  IF action_value='sale' THEN
   UPDATE public.orders SET status='paid',payment_status='paid',paid_at=coalesce(paid_at,clock_timestamp()),
