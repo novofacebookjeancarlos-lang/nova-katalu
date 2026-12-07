@@ -38,7 +38,7 @@ test("Only existing visual authority: one document, workflow and primitives modu
 test("No second palette aliases remain in platform stylesheets",()=>{
  const dir=new URL("../src",import.meta.url).pathname;
  const walk=p=>readdirSync(p,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(join(p,entry.name)):entry.name.endsWith(".css")?[join(p,entry.name)]:[]);
- const obsolete=/var\\(\\s*--(?:ref-[\\w-]+|canvas|surface|text|muted|line|accent|control|success|warning|danger)\\b/;
+ const obsolete=/var\(\s*--(?:ref-[\w-]+|canvas|surface|text|muted|line|accent|control|success|warning|danger)\b/;
  for(const file of walk(dir))assert.doesNotMatch(readFileSync(file,"utf8"),obsolete,file);
- assert.doesNotMatch(read("src/ui/vitrina/tokens.css"),/^\\s*--(?:ref-[\\w-]+|canvas|surface|text|muted|line|accent)\\s*:/m);
+ assert.doesNotMatch(read("src/ui/vitrina/tokens.css"),/^\s*--(?:ref-[\w-]+|canvas|surface|text|muted|line|accent)\s*:/m);
 });
