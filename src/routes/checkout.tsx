@@ -6,12 +6,13 @@ import {publicStoreDomain,resolveHost} from "../lib/host-routing";
 import {PublicPlans} from "../features/platform-subscription/public-plans";
 import {RemoteSettingsShell} from "../components/remote-settings-shell";
 import {ActionButton,InlineStatus,Panel,StatusBadge} from "../ui/vitrina/primitives";
+import {ActionBar} from "../ui/vitrina/primitives";
 import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState} from "../features/commercial-ui/client";
 import {MerchantFinancePanel} from "../features/commercial-ui/merchant-finance";
 import {OperationPayment} from "../features/commercial-ui/operation-payment";
 import {InitialCheckout} from "../features/commercial-ui/initial-checkout";
 import {checkoutStage} from "../features/commercial-ui/checkout-stage";
-import {money,shortDate,type CommercialOffer,type CommercialQuote,type CommercialState} from "../features/commercial-ui/contracts";
+import {money,shortDate,commercialOfferName,type CommercialOffer,type CommercialQuote,type CommercialState} from "../features/commercial-ui/contracts";
 import "../features/commercial-ui/commercial-ui.css";
 
 export const Route=createFileRoute("/checkout")({component:CheckoutRoute,ssr:false});
@@ -84,8 +85,8 @@ function SubscriptionCheckout(){
      <div><span>Próximo vencimento</span><strong>{shortDate(rights.nextDueOn)}</strong></div>
     </div>
     <Panel title="Assinatura" description="O acesso é liberado somente após pagamento confirmado ou concessão legítima.">
-     <div className="commercial-action-bar"><StatusBadge tone={rights.allowed?"success":"warning"}>{rights.allowed?"Acesso vigente":"Aguardando ativação"}</StatusBadge>
-      <ActionButton variant="secondary" disabled={busy} onClick={()=>void reload()}><RefreshCw size={15}/> Consultar situação</ActionButton></div>
+     <ActionBar><StatusBadge tone={rights.allowed?"success":"warning"}>{rights.allowed?"Acesso vigente":"Aguardando ativação"}</StatusBadge>
+      <ActionButton variant="secondary" disabled={busy} onClick={()=>void reload()}><RefreshCw size={15}/> Consultar situação</ActionButton></ActionBar>
      {rights.allowed?<InlineStatus tone="success">Seu acesso está vigente. Configure sua loja progressivamente no painel. <a href="/painel">Ir para o painel</a></InlineStatus>:null}
      {pending&&<InlineStatus tone="warning">Solicitação registrada para conciliação. Isso não significa pagamento confirmado. Consulte a situação antes de tentar outra contratação.</InlineStatus>}
     </Panel>
@@ -98,13 +99,13 @@ function SubscriptionCheckout(){
       <em>{item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+"/mês":"Indisponível"}</em>
      </label>)}</div>
      {!offers.length&&<InlineStatus tone="warning">Não existem planos publicados para contratação.</InlineStatus>}
-     {!quote&&<div className="commercial-action-bar"><ActionButton busy={busy} disabled={!selected} onClick={()=>void makeQuote()}>Conferir valores e condições <ArrowRight size={16}/></ActionButton></div>}
+     {!quote&&<ActionBar><ActionButton busy={busy} disabled={!selected} onClick={()=>void makeQuote()}>Conferir valores e condições <ArrowRight size={16}/></ActionButton></ActionBar>}
     </Panel>}
     {quote&&<Panel title="Confira sua contratação" description="Esta cotação foi emitida pelo servidor e não é um comprovante de pagamento.">
-      <ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}><span>{row.code} · {row.quantity} unidade</span><strong>{money(row.lineCents)}</strong></li>)}</ul>
+      <ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}><span>{commercialOfferName(row.code)} · {row.quantity} unidade</span><strong>{money(row.lineCents)}</strong></li>)}</ul>
       <div className="commercial-summary"><div><span>Mensalidade consolidada</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Cotação válida até</span><strong>{shortDate(quote.expiresOn)}</strong></div><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div></div>
       <p>Ao confirmar, você solicita a contratação nos termos exibidos. O acesso dependerá da confirmação financeira ou da concessão legítima de cortesia.</p>
-      <div className="commercial-action-bar"><ActionButton busy={busy} onClick={()=>void confirmQuote()}><ShieldCheck size={16}/> Confirmar contratação</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelected("");operation.current="";}}>Alterar seleção</ActionButton></div>
+      <ActionBar><ActionButton busy={busy} onClick={()=>void confirmQuote()}><ShieldCheck size={16}/> Confirmar contratação</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelected("");operation.current="";}}>Alterar seleção</ActionButton></ActionBar>
     </Panel>}
    </>}
   </div>
