@@ -74,8 +74,8 @@ export function ProductPreparation({products}:{products:readonly MerchantProduct
      <div className="vt-kpi"><span>Produtos para revisar</span><strong>{count(summary.pending.length)}</strong></div>
     </StatGrid>
     {summary.pending.length>0?<Stack gap={3}><strong>O que você precisa completar</strong>
-     {summary.pending.slice(0,5).map(row=><Stack gap={2} key={row.id}>
-      <strong className="product-thumbnail-text">{row.name}</strong>
+     {summary.pending.slice(0,5).map(row=><Stack gap={2} key={row.id} style={{overflowWrap:"anywhere"}}>
+      <strong>{row.name}</strong>
       <ul>{row.missing.map(id=><li key={id}>{basicRequirements.find(item=>item.id===id)!.label}</li>)}</ul>
      </Stack>)}
      {summary.pending.length>5&&<p>Há mais {count(summary.pending.length-5)} produtos para revisar na sua lista.</p>}

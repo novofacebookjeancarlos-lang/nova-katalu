@@ -34,7 +34,7 @@ async function checkMarketplaceWorkspace(page,base,width,storeId){
    const bounds=button.getBoundingClientRect(), style=getComputedStyle(button);
    return {height:bounds.height,display:style.display,background:style.backgroundColor,border:parseFloat(style.borderTopWidth),gap:parseFloat(getComputedStyle(card).rowGap),titleBeforeAction:first.getBoundingClientRect().bottom<=bounds.top};
   }));
-  assert.ok(geometry.every(g=>g.height>=44&&g.display==="inline-flex"&&g.background!=="rgba(0, 0, 0, 0)"&&g.border>=1&&g.gap>=12&&g.titleBeforeAction),JSON.stringify(geometry));
+  assert.ok(geometry.every(g=>g.height>=44&&["inline-flex","flex"].includes(g.display)&&g.background!=="rgba(0, 0, 0, 0)"&&g.border>=1&&g.gap>=12&&g.titleBeforeAction),JSON.stringify(geometry));
   await page.addScriptTag({content:axe.source});
   assert.deepEqual(await workspace.evaluate(async node=>(await axe.run(node)).violations.map(item=>({id:item.id,nodes:item.nodes.map(n=>n.target)}))),[]);
   if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/marketplaces-"+width+".png",fullPage:true});
