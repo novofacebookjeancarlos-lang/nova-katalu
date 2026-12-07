@@ -1,5 +1,5 @@
 const requestedWidths=process.env.EVA_VIEWPORTS?.split(',').map(Number)??[390,768,1440,1920];
-if(!requestedWidths.length||requestedWidths.some(w=>![390,768,1440,1920].includes(w)))throw Error('Invalid EVA_VIEWPORTS');
+if(!requestedWidths.length||requestedWidths.some(w=>![375,390,768,1280,1440,1920].includes(w)))throw Error('Invalid EVA_VIEWPORTS');
 const { chromium } = require('playwright');
 const axe = require('axe-core');
 const assert=require('node:assert/strict');
@@ -19,6 +19,15 @@ const offers=[
 const state={allowed:false,panelAllowed:false,publicAllowed:false,reason:'not_contracted',source:'none',mode:null};
 const user={id:'fixture-owner',email:'fixture@example.test',aud:'authenticated',email_confirmed_at:'2026-01-01T00:00:00Z'};
 async function ready(){for(let i=0;i<100&&server.exitCode===null;i++){if(await fetch(origin).then(r=>r.ok,()=>false))return;await new Promise(r=>setTimeout(r,300))}throw Error('Vite não iniciou')}
+async function navigate(page,url){
+ for(let attempt=0;attempt<2;attempt++){
+  try{return await page.goto(origin+url,{waitUntil:'domcontentloaded'});}
+  catch(error){
+   if(!String(error).includes('interrupted by another navigation')||attempt===1)throw error;
+   await page.waitForLoadState('domcontentloaded').catch(()=>{});
+  }
+ }
+}
 async function capture(page,file,axeScope='body'){
  await page.evaluate(()=>document.fonts.ready);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize().width,'Overflow em '+file);
@@ -49,23 +58,23 @@ async function fixture(page){
  try{for(const width of requestedWidths){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await fixture(page);
   for(const [url,name,heading] of [['/','landing','Sua loja online, pronta para vender.'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro','Crie sua conta'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
-   await page.goto(origin+url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);
+   await navigate(page,url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);
   }
   for(const id of ['colecoes','classico']){
-   await page.goto(origin+'/loja/~'+id);
+   await navigate(page,'/loja/~'+id);
    await page.locator('[data-storefront="'+id+'"]').waitFor();
    assert.equal(await page.locator('[data-storefront]').count(),1);
    await capture(page,'vitrine-'+id+'-'+width+'.png');
   }
   for(const id of ['geral','fitness','sneakers','rituais']){
-   await page.goto(origin+'/loja/~'+id);
+   await navigate(page,'/loja/~'+id);
    assert.equal(await page.locator('[data-storefront]').count(),0);
   }
   await page.close();
   const signed=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
   await signed.addInitScript(u=>localStorage.setItem('sb-vitrina-test-auth-token',JSON.stringify({access_token:'test-token',token_type:'bearer',refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,user:u})),user);
   await fixture(signed);
-  await signed.goto(origin+'/checkout');await signed.getByRole('heading',{name:'Escolha como quer vender.'}).waitFor();await signed.getByRole('radio',{name:'Catálogo'}).waitFor();assert.equal(await signed.getByText('Mensalidade vigente',{exact:true}).count(),0);
+  await navigate(signed,'/checkout');await signed.getByRole('heading',{name:'Escolha como quer vender.'}).waitFor();await signed.getByRole('radio',{name:'Catálogo'}).waitFor();assert.equal(await signed.getByText('Mensalidade vigente',{exact:true}).count(),0);
   await capture(signed,`contratacao-${width}.png`);
   await signed.getByRole('radio',{name:/Catálogo/}).check();await signed.getByRole('button',{name:'Continuar',exact:true}).click();
   await signed.getByText('Novas contratações estão temporariamente indisponíveis. Tente novamente mais tarde ou fale com o suporte.',{exact:true}).waitFor();
