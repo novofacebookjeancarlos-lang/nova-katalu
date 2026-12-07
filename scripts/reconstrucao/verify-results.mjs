@@ -7,9 +7,16 @@ const m=JSON.parse(fs.readFileSync('docs/reconstrucao/eva/integration.json','utf
 const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
 assert.equal(read('sha'),git('rev-parse','HEAD'));
 assert.equal(read('tree'),git('rev-parse','HEAD^{tree}'));
-assert.equal(m.requiredScenarios.length,43);
-assert.equal(new Set(m.requiredScenarios).size,43);
-assert.equal(Object.keys(m.scenarioTests).length,43);
+// M2 adds one mandatory scenario; all previous 43 remain required.
+assert.equal(m.requiredScenarios.length,44);
+assert.equal(new Set(m.requiredScenarios).size,44);
+assert.equal(Object.keys(m.scenarioTests).length,44);
+assert.deepEqual(Object.keys(m.scenarioTests).sort(),[...m.requiredScenarios].sort());
+assert(m.requiredScenarios.includes('marketplace_motor_pg17'));
+assert.deepEqual(m.scenarioTests.marketplace_motor_pg17,[
+ {runner:'unit',path:'tests/marketplace-engine.test.mjs'},
+ {runner:'pg-node',path:'tests/marketplace-motor-pg17.mjs'},
+]);
 const pg=new Set(read('pg-tests.tsv').split('\n'));
 const app=new Set(read('app-tests.tsv').split('\n'));
 const scenarios=m.requiredScenarios.map(id=>{
@@ -24,5 +31,6 @@ const scenarios=m.requiredScenarios.map(id=>{
 assert.equal(read('independent-test-status.tsv'),'mp_checkout\t0\npg_recovery\t0');
 assert.match(read('recovery-result.txt'),/PG17 logical restore.*: PASS \(synthetic only\)/);
 assert.equal(read('recovery-catalog.diff'),'');
-fs.writeFileSync(p+'/scenario-results.json',JSON.stringify({sha:read('sha'),tree:read('tree'),status:'PASS',scenarios,externalProviders:'synthetic only',productionAuthorized:false},null,2)+'\n');
-console.log('FINAL SCENARIO MATRIX PASS: 43/43, exact tree, registered test executions and recovery evidence');
+// The verifier is read-only. The CI shell owns the fixed artifact path.
+process.stdout.write(JSON.stringify({sha:read('sha'),tree:read('tree'),status:'PASS',scenarios,externalProviders:'synthetic only',productionAuthorized:false},null,2)+'\n');
+console.error('FINAL SCENARIO MATRIX PASS: 44/44, exact tree, registered test executions and recovery evidence');
