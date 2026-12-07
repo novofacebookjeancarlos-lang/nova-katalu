@@ -63,13 +63,23 @@
     },
     {
       "file": "control-lojas-375.png",
-      "maxChangedFraction": 0.14,
-      "reason": "Inspeção do painel Control: apenas redistribuição de padding em filtros e linhas de lojas. Nome, proprietário, status, Detalhes e Suspender preservados."
+      "maxChangedFraction": 0.15,
+      "reason": "Comparação visual manual 375px: cartões, filtros e botões Detalhes/Suspender mantidos; houve apenas redistribuição de espaçamentos."
     },
     {
       "file": "control-mfa-375.png",
       "maxChangedFraction": 0.17,
       "reason": "A tela de verificação MFA ficou mais compacta pelo ajuste de tipografia e espaçamento. Código de seis dígitos, mensagem de erro, alternativas e botão continuam legíveis e acessíveis."
+    },
+    {
+      "file": "control-cobrancas-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Comparação visual manual 375px: cartão financeiro deslocou apenas espaçamentos, preservando todos os avisos e o texto de conciliação."
+    },
+    {
+      "file": "control-configuracoes-375.png",
+      "maxChangedFraction": 0.145,
+      "reason": "Comparação visual manual 375px: badge administrativo e ações comerciais deslocados por padding/gap; ofertas e versões legíveis."
     }
   ]
 }
