@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ActionButton,InlineStatus,Panel} from "../../ui/vitrina/primitives";
+import {ActionBar} from "../../ui/vitrina/layout";
 import {merchantFinance,cancelPlan,commercialError} from "./client";
 import {money,shortDate,commercialOfferName,commercialPaymentStatusLabel,type MerchantFinance} from "./contracts";
 
@@ -19,7 +20,7 @@ export function MerchantFinancePanel({db,subscriptionId,paid,onRefresh}:{db:Supa
   {finance&&<>
    <div className="commercial-summary"><div><span>Mensalidade com cobertura paga</span><strong>{money(finance.currentMonthlyCents)}</strong></div><div><span>Próxima mensalidade</span><strong>{finance.futureMonthlyCents===null?"Em conciliação":money(finance.futureMonthlyCents)}</strong></div><div><span>Próximo vencimento</span><strong>{shortDate(finance.nextDueOn)}</strong></div></div>
    {(finance.syncReview||finance.recurrencePending)&&<InlineStatus tone="info">A atualização da recorrência está em conciliação. Os direitos dependem de cobertura confirmada.</InlineStatus>}
-   {finance.cancellation?<InlineStatus tone="info">Cancelamento para {shortDate(finance.cancellation.effectiveOn)}. {finance.cancellation.providerVerified?"Confirmado no provedor.":"Aguardando confirmação do provedor."} A cobertura paga não é revogada antecipadamente.</InlineStatus>:paid&&finance.financialStatus!=="canceled"&&<div className="commercial-action-bar"><ActionButton variant="secondary" onClick={()=>setOpen(v=>!v)}>Cancelar na próxima renovação</ActionButton></div>}
+   {finance.cancellation?<InlineStatus tone="info">Cancelamento para {shortDate(finance.cancellation.effectiveOn)}. {finance.cancellation.providerVerified?"Confirmado no provedor.":"Aguardando confirmação do provedor."} A cobertura paga não é revogada antecipadamente.</InlineStatus>:paid&&finance.financialStatus!=="canceled"&&<ActionBar><ActionButton variant="secondary" onClick={()=>setOpen(v=>!v)}>Cancelar na próxima renovação</ActionButton></ActionBar>}
    {open&&!finance.cancellation&&<div className="commercial-pending"><label>Motivo do cancelamento<textarea value={reason} disabled={busy||!!attempt.current} maxLength={240} onChange={e=>setReason(e.target.value)}/></label><label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirmo que solicito o cancelamento da próxima renovação.</label><ActionButton busy={busy} disabled={!confirm||reason.trim().length<8} onClick={()=>void cancel()}>Confirmar cancelamento</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setOpen(false)}>Voltar</ActionButton></div>}
    <h3 className="commercial-section-title">Últimas cobranças</h3>
    {!finance.invoices.length&&<p>Nenhuma cobrança verificada.</p>}
