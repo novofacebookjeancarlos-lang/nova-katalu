@@ -1,4 +1,4 @@
--- Rollback of 20261206235901_billing_scan_unresolved_dedupe.sql only.
+-- Rollback of 20261207004319_billing_scan_unresolved_dedupe.sql only.
 -- Restores the exact pre-change billing_finish_scan function definition captured
 -- from official PostgreSQL (read-only) on 2026-12-06. No job, quarantine,
 -- billing_charges, approvals, wallet, or secrets are updated.
