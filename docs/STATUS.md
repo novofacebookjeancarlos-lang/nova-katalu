@@ -41,5 +41,17 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - A cada redução o teto exato deve baixar no mesmo PR; aumento por arquivo ou aumento do total reprova. `scripts/ui-css-codemod.mjs` processa lotes com exceções justificadas. `scripts/ui-css-pixel-diff.py` compara screenshots 375/768/1280 com tolerância e registra diferença de altura.
 - Matriz dos 37 workflows em docs/fundacao/eva/ci-workflows-consolidation.md. Nenhum removido sem paridade. PRs de lotes #183-187 em draft, ainda não integrados.
 
-## #187 vitrine CSS (draft)
-- 11 CSS, 398 declarações, queda isolada 372; teto 1690, important 37. Somente espaçamento da vitrine pública: tipografia, raios e --shop-* preservados.
+## PR #183 painel (draft)
+- 28 CSS, cerca de 801 declarações normalizadas; teto previsto da escala 2062 → 1296; `!important` 37 ocorrências, sem aumento. Diferenças no Meu Plano explicadas em docs/ui-css-batches/panel.md. CI visual e budget devem passar antes de merge.
+
+## Lote de conta/auth/onboarding — PR #184 (draft)
+- 5 CSS normalizados por codemod, 175 ocorrências fora da escala removidas; teto cumulativo 1.121. Aguardar screenshots e CI do grupo antes de integrar.
+
+## Lote Control — PR #185 (draft)
+- 5 CSS, 194 ocorrências fora de escala reduzidas, limite cumulativo 927. Capturas e pixel diff obrigatórios antes de merge.
+
+## Lote landing — PR #186 (draft)
+- 4 CSS, 181 ocorrências fora da escala removidas, limite cumulativo 746; comparação visual pendente antes de integrar.
+
+## Lote vitrine pública — PR #187 (draft)
+- 11 CSS, somente espaçamento, 372 ocorrências fora da escala removidas, limite cumulativo 374; `--shop-*`, tipografia e branding preservados; CI e pixel diff pendentes.
