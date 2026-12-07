@@ -13,7 +13,7 @@ function stats(file,contents){
  let offscale=0;
  for(const m of css.matchAll(declaration))for(const n of m[2].matchAll(/(?:\d*\.?\d+)(?:px|rem)\b/g))
   if(!allowedSpacing.has(n[0]))offscale++;
- return {offscale,important:css.split("\n").filter(l=>l.includes("!important")).length,selectors:new Set([...css.matchAll(selector)].map(m=>m[1]))};
+ return {offscale,important:(css.match(/!important\b/g)||[]).length,selectors:new Set([...css.matchAll(selector)].map(m=>m[1]))};
 }
 function snapshot(files,load){
  const per={};const owners=new Map();let offscale=0,important=0;
