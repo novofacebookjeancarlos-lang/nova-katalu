@@ -683,7 +683,7 @@ async function ready() {
           await zoomDialog.waitFor({state:"hidden"});
           await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Ampliar foto do produto");
           assert.equal(await zoom.evaluate(e=>document.activeElement===e),true);
-          await store.getByRole("button", { name: /^(Adicionar ao carrinho|Comprar)$/ }).click();
+          await store.locator("[data-store-detail]").getByRole("button", { name: "Adicionar ao carrinho", exact: true }).click();
           const dialog = page.getByRole("dialog", { name: /Minha sacola/ });
           await dialog.waitFor();
           await page.screenshot({path: `${folder}/${slug}-sacola-${width}.png`});
