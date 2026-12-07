@@ -30,3 +30,22 @@ Base: main `244e095c`, 07/12/2026. **Nenhum código financeiro, banco, webhook, 
 5. Só excluir com prova zero chamadores e aprovação das zonas pertinentes; migrar em PR isolado, CI e healthcheck.
 
 **Estado:** PARCIAL (auditoria de código), uso runtime ainda NÃO VERIFICADO. Não executar DROP nem retirar flags neste PR.
+
+## Anexo — diagnóstico financeiro somente leitura (07/12/2026)
+
+### Evidência de produção consultada
+- `billing_private.jobs`: 3 `done`, 5 `quarantined/IDENTITY_MISMATCH`, 6 `quarantined/PAYMENT_RECONCILE`, 2 `queued` (domínio e Google Shopping, tentativas 0). Todas as linhas examinadas pertencem ao ambiente `production`.
+- Quarentena de identidade: 4 dos 5 payment IDs têm `public.billing_charges` correspondente; **nenhum** dos 5 está em `commercial_private.operation_payment_bindings`. Há duas cobranças com status local de recebido/pago; isso **não permite afirmar pagamento real versus teste** sem leitura autorizada do Asaas.
+- Quarentena de conciliação: 6 cobranças locais encontradas, todas sem binding canônico, com 12 tentativas. Não reaplicar nem mudar status com base apenas nesses dados.
+- Jobs em quarentena não possuem uma linha em `billing_private.observations` que discrimine o campo divergente. O código `IDENTITY_MISMATCH` pode derivar de `BILLING_IDENTITY_MISMATCH`, `BILLING_UNLINKED_PAYMENT`, `BILLING_LATE_PROPORTIONAL_PAYMENT`, `AI_TOPUP_MISMATCH`, `BILLING_INVALID_SNAPSHOT` ou `BILLING_INVALID_REFUNDS`. **Campo específico não comprovado.**
+- No último diagnóstico de cron conhecido, o log de execução registrou `billing_wallet=ok`, `durable_queue=failed (reported_failure)`, `incremental_scan=ok`, `internal_http=failed httpStatus=503`. O handler em `billing-reconcile-api.server.ts` retorna HTTP 503 quando `failures>0`; assim o 503 é **consequência da falha agregada**, não prova de rede/DNS ou do campo exato que divergiu.
+- A verificação da carteira via GET `/wallets/` e correspondência de wallet registrada `ok` pelo cron não substitui homologação do processamento e conciliação das cobranças.
+
+### Proposta segura de correção (sem execução até aprovação vermelha)
+1. Diagnóstico observacional sanitizado, sem IDs, tokens ou payloads, com **subcategorias técnicas não sensíveis** em ambiente de homologação; não alterar classificador de quarentena em produção inadvertidamente.
+2. Comparar em leitura isolada o snapshot **real e autenticado** do Asaas com binding, customer, subscription, externalReference, amount e ambiente dos jobs **sem registrar dados pessoais**. Proteger acesso por perfil autorizado.
+3. Revisar motivo do job que falha e comportamento idempotente; preparar migração/schema somente se comprovadamente necessária, com PG17 restaurado e rollback.
+4. Validar `drainBillingQueue` em homologação e confirmar wallet, scanner, fila, reconciliação e cron `200` usando provas reais autorizadas, preservando quarentena.
+5. Solicitar aprovação explícita separada **antes** de reprocessar jobs, reclassificar/quebrar quarentena, alterar cobrança, flags, wallet, credenciais ou schema.
+
+Nada foi liberado ou reprocessado nesta auditoria.
