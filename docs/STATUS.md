@@ -78,11 +78,22 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - UI-ACTION-01 / ARQ-04 / F5/F8: catalog-operations.css repetia flex:none de miniaturas e overflow-x:auto/max-width:100% da tabela compartilhada. Remover as duas regras de miniatura e o overflow global repetido; manter foco/scrollbar/overscroll específicos do estoque. A autoridade existente permanece product-thumbnail.css e primitives.css; consumidores inventory/products importam o componente compartilhado. Orçamento proposto: duplicateClasses 131 -> 130; offscale 1296, important 37, cssFiles 69, sem novas folhas. Teste estrutural impede reaparecimento das duplicações específicas. Alternativa descartada: agrupar todas as folhas em arquivo gigante ou apagar classes apenas por nome. Reversão: revert deste commit.
 - Reforço do gate existente (sem trocar baseline/tolerância): jornada completa check:ui em 390/768/1440/1920 com capturas exportadas. Novo SHA exige CI e revisão de imagens antes de integrar. Não publicar nem alterar banco, financeiro, flags, segredos ou Katálu original. #184–188 continuam dependentes do lote anterior.
 
+
+## Falha do gate ampliado — causa raiz e correção (07/12/2026)
+- CI #183 run 47885217413/job 146860377651 e #203 run 47885046032/job 146859968515: mesma falha em tests/ui-forms.cjs: fundo esperado rgb(243,245,249), efetivo rgb(245,247,251). Todos os passos de geometria e pixel diff anteriores completaram; o novo check:ui completo falhou na primeira asserção de login. A main ca6f2ada já define --vt-canvas:#f5f7fb; access.css em main e candidatos usa var(--vt-canvas). Causa: suite histórica conserva literal da referência aposentada, não regressão de CSS dos lotes. Não restaurar paleta antiga nem desabilitar teste.
+- Escolha: verificar a cor computada contra o token central resolvido no DOM, exigir valor rgb opaco e manter tipografia, axe, geometria, pixel diff e jornada completa. Alternativa rejeitada: mudar CSS para agradar um teste obsoleto, trocar por asserção genérica ou remover a jornada do gate. Reversão: revert deste commit. O teste legado também contém seletores de onboarding e checkout de versões anteriores; verificar contra contratos atuais, sem suprimir cobertura. Próximo CI poderá revelar outras divergências; não declarar aprovado. Nenhum deploy.
+
+
+## Correção de sobreposição real da landing — 07/12/2026
+- #183 CI 47887845935/job 146869680063: 4/5 grupos verdes; geometria, pixel diff e checkout passaram, check:ui falhou no clique Catálogo clássico em 390px. Log identifica imagem decorativa em .kl-identity interceptando ponteiro e sticky header. Artifact 16092500179, forms/landing-390.png aberto: a imagem de formato vertical da colagem ultrapassa o card e invade galeria/CTA acima. Falha de interface real, não apenas teste. UI-ACTION-01/F5/F8, src/features/landing/experience.css, severidade alta (bloqueia ação). Limitar imagens à área da composição, object-fit contain, recortar overflow no contêiner existente e retirar hit-testing de decoração aria-hidden; preservar composição e conteúdo, sem novo seletor/CSS/!important. Teste aguarda decode, comprova geometria/overflow e clique real sem force, com rolagem explícita para não colidir com cabeçalho sticky. Revalidar pixel diff; nenhuma ampliação de tolerância. Alternativa rejeitada: force-click, ocultar galeria, dispensar check:ui. Reversão: revert commit. Orçamento CSS inalterado (propriedades de geometria não contadas no ratchet). Não tocar financeiro/banco.
+
 ## Lote conta/onboarding/auth — PR #184
 - 5 arquivos CSS, orçamento cumulativo previsto de 1.121 valores fora da escala. Aguardando CI de regressão antes de merge.
 
 ## Decisões — continuidade CSS #184
 - Resolução de conflito de branch, não merge em main: preservar todos os blobs exclusivos do lote conta/autenticação/onboarding e a base atual #183. Interseção limitada a STATUS e orçamento; registro anterior #183 preservado após inserções de marketplaces na base. Catraca prevista 1296 → 1121 fora da escala, 130 duplicações, 37 !important, 69 folhas; validar no CI. Reversão: revert do merge na branch. Alternativa descartada: force push/sobrescrever trabalho do painel. Integração à main somente após #183 e gates/visual próprios. Sem alterações operacionais.
+
+- #184 incorpora correções de sobreposição e verificação de paleta do #183; sem alterar seu lote de CSS ou publicar. CI próprio obrigatório. Reversão: revert da integração na branch.
 
 ## Lote Control — PR #185
 - 5 CSS, orçamento cumulativo previsto 927; exceções de três screenshots em 375px justificadas após inspeção manual. CI obrigatório antes de merge.
@@ -90,8 +101,12 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 ## Decisões — continuidade CSS #185
 - Alinhar lote Control à branch #184, preservando blobs, orçamento cumulativo previsto 927/37/130/69. Exceções pontuais de pixel diff JÁ existentes neste lote, sem acrescentar ou ampliar tolerâncias nesta sessão: exigem reinspeção no SHA final; não aceitar mera justificativa como aprovação. Alternativa rejeitada: descartar estilos do painel ou force push. Reversão: revert da integração na branch. Draft, sem merge main/deploy.
 
+- #185 incorpora correções anteriores de sobreposição e testes, sem alterar lote Control. CI próprio e inspeção visual obrigatórios. Sem merge main; reversão por revert da integração.
+
 ## Lote landing — PR #186
 - 4 CSS migrados, orçamento cumulativo previsto 746; CI visual antes de integrar.
 
 ## Decisões — continuidade CSS #186
 - Alinhar lote páginas públicas/landing à branch anterior atualizada, preservar blobs exatos do lote e histórico de STATUS. Orçamento cumulativo previsto 746/37/130/69, a validar no CI. Alternativa descartada: juntar lotes em deploy único ou sobrescrever a base. Reversão: revert do merge na branch. Nenhuma alteração em produção. Cada lote exige CI e comparação visual no SHA final.
+
+- #186: conflito na colagem resolvido com os tokens de raio do lote landing e a contenção/ausência de interceptação da correção #183. Verificação por igualdade exata das demais mudanças do ancestral. Sem ampliar tolerância. CI próprio e inspeção visual obrigatórios; reversão por revert da integração.
