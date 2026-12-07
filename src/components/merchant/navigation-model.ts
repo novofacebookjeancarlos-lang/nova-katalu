@@ -18,6 +18,7 @@ export const sections=[
  {id:"catalogo-config",label:"Pagamento e entrega",icon:SlidersHorizontal},
  {id:"loja-pedidos",label:"Pedidos online",icon:ShoppingBag},
  {id:"loja-integracoes",label:"Mercado Pago e Melhor Envio",icon:PlugZap},
+ {id:"marketplaces",label:"Marketplaces",icon:Store},
  {id:"loja-frete",label:"Frete e retirada",icon:Truck},
  {id:"loja-config",label:"Meios de pagamento",icon:SlidersHorizontal},
  {id:"configuracao",label:"Aparência e dados",icon:Settings},
@@ -35,7 +36,7 @@ export const groups=[
  {id:"clientes",label:"Clientes",icon:UsersRound,items:["clientes"]},
  {id:"marketing",label:"Marketing",icon:Ticket,mode:"storefront",items:["marketing"]},
  {id:"financeiro",label:"Financeiro",icon:ChartNoAxesColumn,items:["faturamento","contas-pagar"]},
- {id:"integracoes",label:"Integrações",icon:PlugZap,mode:"storefront",items:["loja-integracoes"]},
+ {id:"integracoes",label:"Integrações",icon:PlugZap,mode:"storefront",items:["loja-integracoes","marketplaces"]},
  {id:"ia",label:"Inteligência artificial",icon:Sparkles,items:["ia"]},
  {id:"geral",label:"Configurações gerais",icon:Settings,items:["configuracao","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:SalesMode;items:readonly Section[]}[];
