@@ -2,6 +2,8 @@
 
 ## Fonte obrigatória
 
+**Continuidade operacional vigente:** leia [docs/STATUS.md](docs/STATUS.md) primeiro. Ele contém o último release comprovado, decisões atuais do proprietário, tarefas encerradas, bloqueios e fila única de finalização. Não reinicie fases já concluídas por causa de troca de agente. Preserve os contratos e gates de segurança; se uma decisão histórica de execução conflitar com a continuidade atual, registre a divergência e siga a decisão mais recente comprovada do proprietário. Atualize o STATUS no mesmo PR de cada entrega.
+
 Leia também [Plano de ação e execução](docs/plano-acao-execucao.md). Decisões vigentes para a v1: uma conta de lojista tem uma única loja; `paid_until` inclui o dia de vencimento no fuso de São Paulo; a criação da loja faz parte da jornada de cadastro/pré-configuração. As instruções históricas de múltiplas lojas são referência para evolução futura, não autorização para oferecer troca/criação de lojas no painel. A publicação em produção requer autorização do proprietário e os gates essenciais de release. Decisão operacional de 03/12/2026: após autorização de publicação, a suíte completa de regressão/Playwright é executada sob demanda, não em cada push. O release automático da main conserva typecheck, build, scanner de segredos, marcadores de schema, validação de destino e healthcheck. Alterações de cobrança, RLS e migrações continuam exigindo validação específica em ambiente seguro.
 
 
