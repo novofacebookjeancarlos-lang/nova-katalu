@@ -19,7 +19,6 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Gate incremental de escala rodará em CI; dívida histórica ainda não está zerada. Screenhots em 375/768/1280 são capturas de interface renderizada com fixtures, não autenticação real de cliente.
 - PRs #179 e #180 abertos; **sem merge, sem deploy** até checks e inspeção de evidências.
 
-## PR #180 checkout/financeiro, dependente do PR #179
-- Ações usam `ActionBar` consolidada em `primitives`; sem módulo duplicado.
-- Contratos canônicos de rótulos, status e um único ícone são exatamente os da main; sem duplicação.
-- Ajustes de cards e tokens no checkout, com teste de rotas renderizadas em 375/768/1280 antes do merge.
+## Grupo de checkout — PR #180
+- Usa ActionBar de primitives; status e mapa de oferta não foram duplicados. 
+- CSS de cards e layout em progresso; matriz Playwright por CI pendente.
