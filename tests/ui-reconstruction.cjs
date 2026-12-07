@@ -1,5 +1,5 @@
 const requestedWidths=process.env.EVA_VIEWPORTS?.split(',').map(Number)??[390,768,1440,1920];
-if(!requestedWidths.length||requestedWidths.some(w=>![390,768,1440,1920].includes(w)))throw Error('Invalid EVA_VIEWPORTS');
+if(!requestedWidths.length||requestedWidths.some(w=>![375,390,768,1280,1440,1920].includes(w)))throw Error('Invalid EVA_VIEWPORTS');
 const { chromium } = require('playwright');
 const axe = require('axe-core');
 const assert=require('node:assert/strict');
