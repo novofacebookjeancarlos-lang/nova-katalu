@@ -10,7 +10,8 @@ const origin="http://127.0.0.1:"+port;
 const output=process.env.MIGUEL_VISUAL_DIR||"artifacts/miguel/after";
 const baseline=process.env.MIGUEL_VISUAL_BASELINE==="1";
 const widths=process.env.EVA_VIEWPORTS?process.env.EVA_VIEWPORTS.split(",").map(Number):baseline?[390,1440]:[390,768,1440,1920];
-const modes=["catalog","storefront"];
+const marketplaceCapture=process.env.EVA_MARKETPLACE_CAPTURE==="1";
+const modes=marketplaceCapture?["storefront"]:["catalog","storefront"];
 const sections=["produtos","categorias","estoque","pedidos","clientes","faturamento","upgrades","configuracao"];
 const owner={id:"demo-user",email:"fixture@example.test",aud:"authenticated",email_confirmed_at:"2026-12-01T12:00:00Z"};
 const storeId="00000000-0000-4000-8000-000000000031";
@@ -187,6 +188,13 @@ async function assertScreenshot(page,section,mode,width){
      });
      await page.route("**/api/billing/account**",route=>route.fulfill({json:{finance:fixture.finance}}));
      await page.route("**/api/**",route=> /\/api\/(commercial|billing\/account)/.test(route.request().url())?route.fallback():route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
+     if(marketplaceCapture){
+      // Explicit additional journey; normal baseline and merchant coverage stay unchanged.
+      const {checkMarketplaceWorkspace}=require("./marketplace-ui-fixture.cjs");
+      await checkMarketplaceWorkspace(page,origin,width,fixture.store.id);
+      console.log("MARKETPLACE_UI",width,"OK");
+      continue;
+     }
      for(const section of sections){
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();

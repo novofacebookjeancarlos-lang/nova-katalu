@@ -96,3 +96,100 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Run 47900733708 avançou além do clique Ver todos os produtos após sincronização de hidratação. A jornada reprovou no axe em ui-forms.cjs:641: landmark-main-is-top-level, landmark-no-duplicate-main, landmark-unique. Causa confirmada: ShopContent já renderiza main.vs-page, ClassicStorefront renderiza main interno para listagem e detalhe; converter ambos a div com mesma classe/id, preservar scroll-margin-top na regra .atelier-main existente, exigir exatamente um main além de axe. Não mudar CSS visual, layout de compra, financeiro, banco ou tolerâncias. Reversão: revert do commit. Novo SHA exige CI. Sem publicação.
 
 - Run 47909277472: 390px passou jornada integral, 768px reprovou y<300 no login. Access.css atual centraliza card na linha 1fr; teste usa referência retirada. Medir após animações, exigir card sem sobreposição, título e botão visíveis e sem overflow. Preservar checagens axe e captura. Run 47909277490: npm ci com Node22 falhou lock incompatível e fallback npm install sem lock tentou tarball @radix-ui/react-use-size 1.1.7 (404). Alinhar Node24/instalação exata e rebuild offline com workflow integrado, remover fallback não determinístico. Nenhum teste de operações removido, nenhuma tolerância ampliada, sem alterar lock ou dependências. CI novo necessário; reversão revert do commit. Sem mudança de produção.
+
+
+## Lotes CSS complementares — histórico preservado
+
+## Lote conta/onboarding/auth — PR #184
+- 5 arquivos CSS, orçamento cumulativo previsto de 1.121 valores fora da escala. Aguardando CI de regressão antes de merge.
+
+## Decisões — continuidade CSS #184
+- Resolução de conflito de branch, não merge em main: preservar todos os blobs exclusivos do lote conta/autenticação/onboarding e a base atual #183. Interseção limitada a STATUS e orçamento; registro anterior #183 preservado após inserções de marketplaces na base. Catraca prevista 1296 → 1121 fora da escala, 130 duplicações, 37 !important, 69 folhas; validar no CI. Reversão: revert do merge na branch. Alternativa descartada: force push/sobrescrever trabalho do painel. Integração à main somente após #183 e gates/visual próprios. Sem alterações operacionais.
+
+- #184 incorpora correções de sobreposição e verificação de paleta do #183; sem alterar seu lote de CSS ou publicar. CI próprio obrigatório. Reversão: revert da integração na branch.
+
+- #184: sincronizado com as correções da jornada atual e estoque inicial vazio; lote preservado. CI no novo SHA obrigatório.
+
+## Lote Control — PR #185
+- 5 CSS, orçamento cumulativo previsto 927; exceções de três screenshots em 375px justificadas após inspeção manual. CI obrigatório antes de merge.
+
+## Decisões — continuidade CSS #185
+- Alinhar lote Control à branch #184, preservando blobs, orçamento cumulativo previsto 927/37/130/69. Exceções pontuais de pixel diff JÁ existentes neste lote, sem acrescentar ou ampliar tolerâncias nesta sessão: exigem reinspeção no SHA final; não aceitar mera justificativa como aprovação. Alternativa rejeitada: descartar estilos do painel ou force push. Reversão: revert da integração na branch. Draft, sem merge main/deploy.
+
+- #185 incorpora correções anteriores de sobreposição e testes, sem alterar lote Control. CI próprio e inspeção visual obrigatórios. Sem merge main; reversão por revert da integração.
+
+- #185: sincronizado com a jornada corrigida do painel; lote preservado. CI no novo SHA obrigatório.
+
+## Lote landing — PR #186
+- 4 CSS migrados, orçamento cumulativo previsto 746; CI visual antes de integrar.
+
+## Decisões — continuidade CSS #186
+- Alinhar lote páginas públicas/landing à branch anterior atualizada, preservar blobs exatos do lote e histórico de STATUS. Orçamento cumulativo previsto 746/37/130/69, a validar no CI. Alternativa descartada: juntar lotes em deploy único ou sobrescrever a base. Reversão: revert do merge na branch. Nenhuma alteração em produção. Cada lote exige CI e comparação visual no SHA final.
+
+- #186: conflito na colagem resolvido com os tokens de raio do lote landing e a contenção/ausência de interceptação da correção #183. Verificação por igualdade exata das demais mudanças do ancestral. Sem ampliar tolerância. CI próprio e inspeção visual obrigatórios; reversão por revert da integração.
+
+- #186: corrigido colapso de clamp e galeria móvel identificado nas capturas do run 47892573452; mantida contenção da colagem. Orçamento cumulativo recalculado 897/37/130/69; priorizada fidelidade visual em vez de redução numérica máxima. Não há mudança de limiar nem deploy. Reversão: revert deste commit.
+
+- #186: sincronizado com a jornada corrigida do painel; preservada restauração responsiva da landing e orçamento 897. CI no novo SHA obrigatório.
+
+## Lote vitrine — PR #187
+- 11 CSS migrados somente em espaçamento, budget acumulado previsto 374; preservar --shop-* e branding. CI visual antes de integrar.
+
+## Decisões — continuidade CSS #187
+- Alinhar lote vitrine e checkout à branch anterior atualizada, preservar blobs exatos do lote e histórico de STATUS. Orçamento cumulativo previsto 374/37/130/69, a validar no CI. Alternativa descartada: juntar lotes em deploy único ou sobrescrever a base. Reversão: revert do merge na branch. Nenhuma alteração em produção. Cada lote exige CI e comparação visual no SHA final.
+
+- #187 incorpora correções anteriores, preservando lote vitrine/checkout. CI e revisão visual obrigatórios; nenhum merge main/deploy. Reversão: revert da integração na branch.
+
+- #187: sincronizado com a jornada atual e correção responsiva da landing; orçamento cumulativo corrigido 525/37/130/69. Sem alterar os arquivos do próprio lote. CI no novo SHA obrigatório.
+
+## Lote CSS compartilhado — PR #188
+- 12 CSS de suporte com 181 declarações normalizadas; budget cumulativo previsto 190. Conferência Playwright e pixel diff pendente.
+
+## Decisões — continuidade CSS #188
+- Alinhar lote componentes compartilhados à branch anterior atualizada, preservar blobs exatos do lote e histórico de STATUS. Orçamento cumulativo previsto 190/37/130/69, a validar no CI. Alternativa descartada: juntar lotes em deploy único ou sobrescrever a base. Reversão: revert do merge na branch. Nenhuma alteração em produção. Cada lote exige CI e comparação visual no SHA final.
+
+
+## Decisões — uma autoridade para a grade de formulário
+- F5/F8, UI-ACTION-01, ARQ-04: src/styles/merchant-tables.css definia globalmente .form-grid como auto-fit e gap vertical zero; src/styles.css, importador posterior, sobrescrevia a mesma classe com duas colunas e gap 16, mantendo align-items:end do primeiro arquivo. Consolidar as propriedades efetivas em src/styles.css e retirar a definição global concorrente de merchant-tables.css. Preservar regras de campo, layout mobile (<=780px) e exceções locais deliberadas. Não alterar tokens, folhas, budget previsto nem limiar do gate. Nova asserção impede reintrodução da definição concorrente. Alternativa rejeitada: criar override com !important ou ajustar aparência por componente indiscriminadamente. Reversão: revert deste commit. CI/capturas do #188 após sequência, sem aprovação antecipada.
+
+- #188 incorpora correções anteriores e mantém o dono único da grade de formulário. CI próprio e inspeção visual obrigatórios. Sem alteração de produção; reversão por revert da integração.
+
+- #188: sincronizado com a jornada atual e correção responsiva da landing; orçamento cumulativo corrigido 341/37/130/69. Sem alterar os arquivos do próprio lote. CI no novo SHA obrigatório.
+
+
+## Marketplaces — histórico da integração
+- M5 draft #194: atualizado sobre M3 (#199), preservando release M2. Contratos de OAuth TikTok e Shopee, seleção de identidade TikTok e token individual Shopee isolados; assinatura e testes sintéticos anteriores preservados. Sem ligação ao runtime. Revisar docs/marketplaces/m5-oauth-preparation.md. Aprovações externas pendentes. Não publicar nem ativar.
+## Continuidade M3–M6 — 07/12/2026 (auditoria de transferência)
+- Base publicada: `ca6f2ada40c3706991a5e3dc10487cacd8207736`, release [47850255073](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47850255073): candidate e publicar success. Cloudflare painel de deployments: versão ativa df52d790, 100% do tráfego, criada 15:23:30 UTC. Não confundir o ID do Worker com SHA Git.
+- M1 #191 e M2 #192 já integradas. Consulta SQL agregada agora: 142 migrations, 2 conexões, 21 tentativas OAuth, 0 marketplace_jobs e 0 commerce_order_listings. Migrations 20261207123000, 20261207140000, 20261207140100, 20261207140200 presentes. Não reaplicar. Restore de backup real e smoke autenticado MP/ME não comprovados; dispensas anteriores constam no #191, não se estendem a futuras migrations. M0 #190 continua aberto.
+- M2: prova histórica [47830828157/job/146668942727](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47830828157/job/146668942727): 436 testes, MARKETPLACE PG17 PASS com adaptador falso, concorrência, idempotência, isolamento, 429 e ciclo de publicação/estoque. Não é homologação dos canais.
+- #203 reúne #194/#199/#200/#201/#202. SHA de código revisado `57d6ad523d7be9b15f3cb664b750d6c2a0275810`: quatro workflows concluídos success, visual [47876085354](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47876085354) ainda em execução na consulta. O commit de continuidade somente documental exige conferir o CI de seu SHA; não reaproveitar checks do anterior. M3 publicação de teste exige atestação de criação a zero, vendedor test_user e readback; não registrada. UP/famílias, edição, preço, cancelamento/devolução e admissão de notificações não finalizados. M4 consulta e preparação de produtos apenas, sem botões operacionais fictícios; falta inspeção humana das capturas 390/768/1440/1920 e fluxo autorizado. M5 contratos parciais; Shopee readback/detail/publicação e TikTok pedido completo/webhook oficial pendentes. M6 nenhum canal homologado. Não ativar flags ou operações reais.
+- Fontes de handoff recuperadas na biblioteca: Kataluu-marketplaces-autorizacao-e-webhooks.md e Kataluu-marketplaces-schemas-complemento.json (documentação coletada 07/12). As páginas oficiais Mercado Livre de publicação, User Products, vendas e notificações não abriram integralmente nesta sessão; não implementar contratos por memória. A fórmula e ACK de webhook TikTok continuam sem confirmação primária. 
+- Financeiro P0 separado no #193: diagnóstico natural [47850255073/job/146748121417](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47850255073/job/146748121417) em 15:30 UTC confirmou billing_account, billing_wallet, durable_queue, incremental_scan OK e internal_http 200. Consulta atual: 5 IDENTITY_MISMATCH, 6 PAYMENT_RECONCILE em quarentena; 2 domain e 2 google_feed queued com zero tentativa. Cron saudável nessa observação não prova reparo dos pagamentos. Não reabrir filas, mudar flags ou disparar jobs. 
+- Próximos três passos: (1) P0: correlacionar identidade dos 11 pagamentos somente leitura em PR financeiro separado, obter prova de vínculo e causa antes de qualquer reprocessamento; (2) #203: validar CI do SHA efetivo, inspecionar artefatos visuais, revisar propostas RPC e direitos comerciais, completar ações internas seguras e ensaio PG17 sem publicar; (3) recuperar contratos oficiais faltantes, completar adaptadores e executar M6 na ordem ML → TikTok → Shopee apenas em contas de teste autorizadas. Evidência por canal: identidade/scope, anúncio, pedido, estoque antes/depois, cancelamento/devolução, reconciliação, IDs sanitizados e logs; manter status NÃO HOMOLOGADO até ciclo real.
+- Limitação desta sessão: acesso a GitHub via conector, checkout local não disponível (DNS do container não resolve github.com); não foi executada nova suíte local. Nenhum novo código operacional, deploy, migration ou alteração de produção nesta auditoria.
+## Decisões — UX centrada no lojista (07/12/2026)
+- Proprietário autorizou continuidade de marketplaces/UI e rejeitou CSS sobreposto e linguagem técnica. P1 financeiro homologado pelo proprietário; P2 backup adiado. Não tocar financeiro, DB, flags, credenciais ou Katálu original.
+- UI-ACTION-01 / F5 / F8: merchant-guide.tsx expunha contagens técnicas e estado repetido (severidade média de usabilidade); merchant-workspace.tsx usava rótulos técnicos e botão sem feedback textual; navegação chamava Marketplaces. Escolha: Canais de venda, Em breve, instruções acionáveis, lista do que completar, estados vazio/consulta falhou, nenhuma promessa de anúncio aprovado. Reutilizar Vitrina (Panel, Stack, StatGrid, ActionButton); zero folhas CSS novas. Alternativa descartada: novo tema, CSS local de remendo ou tela que simula conexão. Reversão: revert deste commit.
+- Gate visual existente reforçado, sem retirar passos/tolerâncias: executa também jornada completa UI em 390/768/1440/1920 e anexa capturas de canais/estados. Fixture de marketplace verifica tamanho, contraste indireto via axe, borda, espaçamento, texto e ausência de ação falsa. CI do novo SHA PENDENTE; não publicar antes de inspeção de imagens e contratos oficiais. Skills lidas: vitrina-design-system, frontend-design, ui-ux-pro-max, bencium-controlled-ux-designer (decisão delegada pelo dono), composition-patterns, react-best-practices, web-design-guidelines, verification-before-completion.
+## Decisões — gate visual ampliado (07/12/2026)
+- #203 run 47885046032 e #183 run 47885217413 falharam na primeira asserção de login do check:ui histórico: esperado rgb(243,245,249), efetivo rgb(245,247,251). Causa comum: teste anterior à paleta Vitrina, que em main ca6f2ada já usa --vt-canvas:#f5f7fb e access.css usa var(--vt-canvas). Todos os passos anteriores de geometria/pixel diff completaram. Corrigir a asserção para resolver o token no DOM e exigir cor opaca, não restaurar CSS aposentado; sem remover asserções de contraste, tipografia, geometria ou jornada. Testes históricos de onboarding/checkout ainda podem conter contratos substituídos; revisar com evidências, sem pular testes.
+- Adicionar execução focada de marketplace no script visual atual, reutilizando o fixture canônico de loja paga (não o contrato legado de planos) e o checkMarketplaceWorkspace existente, 390/768/1440/1920, antes das capturas mais caras. Modo explícito adicional; execução normal e baseline não alterados, check:ui completo continua obrigatório. Evidências anexadas pelo mesmo workflow. Alternativa descartada: novo workflow, duplicar fixture, retirar o teste completo ou publicar com falha. Reversão: revert do commit. Novo SHA não validado; nenhuma alteração no runtime, produção, banco ou financeiro.
+## Correções comprovadas de UX no gate ampliado — 07/12/2026
+- #203 run 47887951493/job 146870057929: jornada marketplace 390px passou; 768px falhou ao verificar foco no botão após Escape. Artifact 16090899649 baixado, quatro PNGs 390/768; revisão visual da tela confirma composição e mensagens, mas botão Atualizar espremido no cabeçalho. UI-ACTION-01/F5/F8, severidade média: não inferir causa exclusiva do foco a partir de uma falha. Capturar explicitamente o elemento acionador no evento, fornecê-lo ao WorkspaceDrawer opcionalmente, recuperar foco após fechamento sem deslocar a página; manter fallback antigo para outros consumidores. Teste exige foco real com espera do ciclo do Radix, sem force ou retirar asserção. Mover Atualizar para Cluster existente com largura intrínseca e testar geometria. Nenhum CSS novo.
+- #183 run 47887845935 mostrou sobreposição real da colagem da landing (artifact 16092500179, forms/landing-390.png). Mesma correção de experiência e teste do #183 incorporada ao candidato, sem alterações de paleta/contratos, contenção da imagem decorativa. Alternativa rejeitada: ignorar timeout ou desativar testes. Reversão: revert deste commit. Todos os grupos de CI e revisão visual do SHA novo continuam necessários; não ativar canais ou publicar enquanto falha. Dados de teste exclusivamente; nenhuma alteração financeira, DB ou flags.
+- #203 mantém a execução focada de canais antes da jornada ampla, e mantém a chamada do fixture marketplace dentro da jornada completa. A mesma atualização de contratos históricos do #183 foi aplicada por igualdade exata do arquivo anterior, preservando o único delta marketplace. Sem alteração runtime.
+
+
+## Paginação — histórico complementar
+## Decisões — M5 descoberta de pedidos limitada (07/12/2026)
+- ARQ-03/04, SEG-02/07: leitores de página existentes detectavam somente cursor imediatamente repetido e pedidos duplicados dentro da página. Nova coleta única reutiliza request builders e decoders existentes de Shopee/TikTok; deduplica/recusa IDs entre páginas, recusa ciclos não adjacentes, limita 20 páginas/1000 pedidos por janela, só devolve resultado completo, não avança cursor ou grava pedidos. Limites internos conservadores, não limites do fornecedor; lote acima do teto exige janela menor, sem progresso parcial. Transportes injetados, sandbox e identidade verificados pelos builders já existentes. Nenhuma nova rota, tabela, escopo, contrato remoto, registry ou integração de produção.
+- Fontes oficiais tentadas novamente: https://partner.tiktokshop.com/docv2/page/get-authorized-shops-202309 e /authorization-overview-202407 retornam shell JS; https://open.shopee.com/developer-guide/20 e https://developers.mercadolivre.com.br/pt_br/realizacao-de-testes/autenticacao-e-autorizacao inacessíveis. Não inferir contratos ausentes nem registrar chamada nova. Base: contratos já existentes no #203, fixtures e coleta anterior parcial. Este lote melhora segurança da composição, não comprova o contrato Shopee nem homologação.
+- Alternativa rejeitada: retornar lotes parciais, aceitar ciclos/duplicação ou conectar endpoints diretamente no painel. Reversão: revert do PR de preparação. Testes novos de sucesso, limite, ciclo, duplicação, falha, escopo, PII ausente e duas páginas por adaptador; CI e execução ainda pendentes. Nenhum efeito de produção.
+- #209: CI 47886791187 no SHA ca615916 aprovou 497/497 testes, inclusive os cinco de paginação; TypeScript/build/PG17 verdes. Reintegrar somente mudanças do ancestral #203, preservar blobs do coletor e testes. Nenhuma ativação. Novo SHA exige CI próprio. Reversão: revert da integração da branch.
+- #209 incorpora revisão de foco, Atualizar e contenção de colagem do #203. Blobs de paginação e testes preservados. CI anterior 47890085719 verde; novo SHA deve ser validado. Sem publicação, operação externa ou mudança de flag.
+- #209: sincronizado com as correções da jornada atual e estoque inicial vazio; lote preservado. CI no novo SHA obrigatório.
+
+
+## Integração cumulativa autorizada
+- O proprietário solicitou publicar todos os lotes pendentes. Main 50bb7222c821d98ff003bc8835f3ab8a6813fc69 já saudável no run 47914398742 (três hosts, HTTP 200 e SHA exato). Consolidar #184–188, #203, #209 e #210 sobre ela, sem reverter landmark, sem ativar credenciais/conectores, sem instalar proposta SQL ou alterar financeiro/flags. Conflitos resolvidos por preservar a versão atual da jornada com teste marketplace, scroll-margin-top tokenizado em .atelier-main, CSS cumulativo e histórico. Alternativa: seis publicações separadas; consolidar em um candidato preserva histórico de todos os pais e reduz deploys. Validar CI exato e revisão visual antes de liberar. Reversão: revert do merge de integração. Não confundir estado de preparação com homologação real.

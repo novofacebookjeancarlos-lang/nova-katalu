@@ -13,7 +13,7 @@
 .kl-plans { display:grid; grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); gap:1.3rem 3rem; padding-block:clamp(3.5rem,8vw,7rem); align-items:start; }
 .kl-plans .kl-plan-actions { grid-column:2; grid-row:2; }
 .kl-plan-actions .kl-expand { margin-top:0; }
-.kl-plan-actions { row-gap:.5rem; }
+.kl-plan-actions { row-gap:var(--vt-space-2); }
 .kl-table-wrap th:nth-child(2),.kl-table-wrap td:nth-child(2) { background:#eaf5ef; color:#173c31; }
 .kl-table-wrap thead th:nth-child(2) { background:#c9faeb; color:#15382f; }
 .kl-demo { background:#191c37; }
@@ -22,28 +22,28 @@
 .kl-demo-caption .kl-case-copy { animation:kl-expand-in .3s ease-out both; }
 .kl-identity { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); align-items:center; column-gap:clamp(1.5rem,7vw,7rem); padding-block:clamp(3.5rem,9vw,8rem); }
 .kl-identity h2,.kl-studio h2 { font-size:clamp(2.15rem,4vw,4.4rem); line-height:1.06; letter-spacing:-.058em; margin:0; }
-.kl-identity p { color:#554969; line-height:1.55; margin:1rem 0 1.4rem; }
-.kl-collage { position:relative; isolation:isolate; overflow:hidden; aspect-ratio:1.52; background:#ebeffa; border-radius:1.4rem; }
-.kl-collage img { position:absolute; width:66%; height:auto; max-height:82%; object-fit:contain; pointer-events:none; border-radius:.6rem; box-shadow:0 10px 24px #222a4d22; }
+.kl-identity p { color:#554969; line-height:1.55; margin:var(--vt-space-4) 0 var(--vt-space-6); }
+.kl-collage { position:relative; isolation:isolate; overflow:hidden; aspect-ratio:1.52; background:#ebeffa; border-radius:var(--vt-radius-xl); }
+.kl-collage img { position:absolute; width:66%; height:auto; max-height:82%; object-fit:contain; pointer-events:none; border-radius:var(--vt-radius-md); box-shadow:0 10px 24px #222a4d22; }
 .kl-collage img:first-child { top:9%; left:6%; transform:rotate(-5deg); }
 .kl-collage img:last-child { bottom:8%; right:5%; transform:rotate(4deg); }
 .kl-studio { padding-block:clamp(3.4rem,8vw,6.5rem); background:#eaf4ef; }
 .kl-studio-grid { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); align-items:center; gap:clamp(1.35rem,5vw,5rem); }
-.kl-studio-options { margin-top:1.4rem; }
+.kl-studio-options { margin-top:var(--vt-space-6); }
 .kl-studio-options > div { border-bottom:1px solid #c5d8d0; }
-.kl-studio-options button { width:100%; min-height:52px; display:flex; justify-content:flex-start; gap:.7rem; text-align:left; color:#20183b; background:transparent; padding:.55rem 0; }
+.kl-studio-options button { width:100%; min-height:52px; display:flex; justify-content:flex-start; gap:var(--vt-space-3); text-align:left; color:#20183b; background:transparent; padding:var(--vt-space-2) 0; }
 .kl-studio-options button svg:last-child { margin-inline-start:auto; transition:transform .25s; flex:none; }
 .kl-studio-options button[aria-expanded=true] svg:last-child { transform:rotate(90deg); }
-.kl-studio-options p { margin:0 0 1rem; color:#354e47; animation:kl-expand-in .25s; }
-.kl-studio-image { margin:0; display:grid; place-items:center; min-width:0; aspect-ratio:1.48; background:#cce1da; padding:7%; border-radius:1rem; }
-.kl-studio-image img { width:100%; height:auto; max-height:28rem; object-fit:contain; border-radius:.6rem; animation:kl-expand-in .36s ease-out both; }
+.kl-studio-options p { margin:0 0 var(--vt-space-4); color:#354e47; animation:kl-expand-in .25s; }
+.kl-studio-image { margin:0; display:grid; place-items:center; min-width:0; aspect-ratio:1.48; background:#cce1da; padding:7%; border-radius:var(--vt-radius-xl); }
+.kl-studio-image img { width:100%; height:auto; max-height:28rem; object-fit:contain; border-radius:var(--vt-radius-md); animation:kl-expand-in .36s ease-out both; }
 .kl-studio-image[data-mobile=true] img { width:40%; max-height:22rem; }
 .kl-faq { padding-top:clamp(3.4rem,8vw,6.5rem); }
 .kl-footer nav { flex-wrap:wrap; }
 @media(max-width:760px) {
-  .kl-plans,.kl-identity,.kl-studio-grid { grid-template-columns:1fr; row-gap:1.25rem; }
+  .kl-plans,.kl-identity,.kl-studio-grid { grid-template-columns:1fr; row-gap:var(--vt-space-6); }
   .kl-plans .kl-plan-actions { grid-column:auto; grid-row:auto; }
-  .kl-plans .kl-section-intro { margin-bottom:.6rem; }
+  .kl-plans .kl-section-intro { margin-bottom:var(--vt-space-2); }
 }
 @media(max-width:640px) {
   .kl-hero-grid { grid-template-columns:1fr; }

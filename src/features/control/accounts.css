@@ -16,7 +16,7 @@
   gap: var(--vt-space-1);
   min-width: 9rem;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--vt-text-xs);
   font-weight: 650;
 }
 
@@ -33,7 +33,7 @@
   display: block;
   margin-top: var(--vt-space-1);
   color: var(--vt-muted);
-  font-size: 12px;
+  font-size: var(--vt-text-xs);
   overflow-wrap: anywhere;
 }
 
@@ -41,7 +41,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--vt-space-2);
-  margin-block: 14px;
+  margin-block: var(--vt-space-4);
 }
 
 .account-actions button { white-space: normal; }
@@ -78,12 +78,12 @@
 .account-advanced {
   border-top: 1px solid var(--vt-line);
   padding-top: var(--vt-space-3);
-  margin-top: 14px;
+  margin-top: var(--vt-space-4);
 }
 
 .account-advanced:has(> .account-actions:empty:only-child) { display: none; }
 .account-advanced > .account-actions { margin: 0; }
-.account-advanced form { display: grid; gap: 10px; }
+.account-advanced form { display: grid; gap: var(--vt-space-3); }
 .account-advanced li { overflow-wrap: anywhere; }
 .account-advanced .ctrl-action-review { margin-block: var(--vt-space-3); }
 

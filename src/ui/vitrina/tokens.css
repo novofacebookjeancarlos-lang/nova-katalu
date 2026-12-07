@@ -31,7 +31,7 @@
   --vt-radius-xl:16px;
   /* Exceção semântica: cantos inteiramente arredondados para pílulas. */
   --vt-radius-pill:999px;
-  --vt-gap:12px;
+  --vt-gap:var(--vt-space-3);
   --vt-space-1:4px;
   --vt-space-2:8px;
   --vt-space-3:12px;
@@ -62,7 +62,7 @@
   --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
 
 }
-.vitrina-segments{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.vitrina-segments{display:flex;align-items:center;gap:var(--vt-space-1);min-width:0;flex-wrap:wrap}
 .vitrina-segments>button{position:relative;isolation:isolate}
 .vitrina-segment-background{position:absolute;inset:0;border-radius:inherit;background:var(--vt-segment-fill,var(--vt-blue-tint));pointer-events:none}
-.vitrina-segment-label{display:inline-flex;position:relative;align-items:center;gap:6px}
+.vitrina-segment-label{display:inline-flex;position:relative;align-items:center;gap:var(--vt-space-2)}

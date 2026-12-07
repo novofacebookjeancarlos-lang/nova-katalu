@@ -2,6 +2,7 @@ import {adminDb} from "../../lib/admin-db.server";
 import {publicDb} from "../../lib/supabase";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
 import {operationalDecision} from "./operational-authority.server.ts";
+import {readMarketplaceSummary} from "../marketplace/merchant-summary.server.ts";
 import {composeIntegrationStatus,providerOperations,type ProviderKey,type ConnectionState} from "./integration-status.ts";
 
 const providers=Object.keys(providerOperations) as ProviderKey[];
@@ -19,6 +20,8 @@ export async function merchantIntegrationStatus(request:Request):Promise<Respons
   if(!identity)return denied(401,"MERCHANT_SESSION_INVALID","Sessão inválida.");
   if(!await verifyMerchantOwner(db,publicDb(token),shop,identity))
    return denied(403,"MERCHANT_STORE_DENIED","Esta loja não pertence à sua conta.");
+  if(new URL(request.url).searchParams.get("view")==="marketplaces")
+   return Response.json(await readMarketplaceSummary(db,shop),{headers:{"Cache-Control":"private, no-store"}});
   // Each connector has independent availability. One failed status query
   // must not obscure functioning MP, freight, AI or financial operations.
   const safely=<T,>(query:PromiseLike<T>):Promise<T|null>=>Promise.resolve(query).catch(()=>null);
