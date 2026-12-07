@@ -27,3 +27,15 @@ Busca restrita ao domínio oficial também não retornou documentação utilizá
 
 ## Dependências do proprietário
 Criar cadastro de integrador no portal oficial se elegível. Disponibilizar exportação/capturas ou links acessíveis das páginas de autorização, assinatura, teste, produto, estoque/preço, pedidos/push, logística, limites e aprovação para Brasil. Não enviar secrets, tokens, dados de clientes ou senhas. Não iniciar M5 para este canal sem contratos verificáveis. O motor comum pode avançar após autorização M1 sem implementar nenhuma chamada Shopee.
+
+## Revisão 07/12/2026
+Nova tentativa de abrir https://open.shopee.com/documents retornou novamente URL inacessível. Não insistir em loop. Para o proprietário fornecer, preferencialmente exportação oficial por módulo:
+1. Partner registration / BR / app type / approval checklist e limites de seller autorizados.
+2. Auth partner, token get, refresh, revoke, callback, escopos e algoritmo de assinatura com vetores fictícios.
+3. Sandbox/host de teste/usuário de teste/fluxos suportados.
+4. Category tree, attributes, mandatory fields, image upload, item add/update/delete/unlist, model/tier variation, GTIN, moderação.
+5. Stock/price updates por item/modelo/warehouse, quotas e erros.
+6. Order list/detail, push event IDs, assinatura/ACK/retry, estado/pagamento/cancelamento/devolução, logística/etiqueta e SLA.
+7. Rate limits, retry/backoff, idempotency e versionamento.
+8. Região BR, ERP/ISV multi-seller, regras de dados, documentos e aprovação.
+Todos NÃO VERIFICADOS; não usar nomes de endpoints tentados como contratos. M1 não inclui campos específicos deste canal.
