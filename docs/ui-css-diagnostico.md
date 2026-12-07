@@ -1,7 +1,7 @@
 # Diagnóstico CSS — baseline 07/12/2026 (main 244e095c)
 
 ## Método e evidências
-Inventário da árvore GitHub do commit `244e095c`: **70 arquivos CSS** (69 sob `src/` + 1 fixture CSS em `tests/`). O teste existente `tests/ui-visual-authority.cjs` mede espaçamentos de checkout/financeiro, overflow horizontal e quantidade de ícones; não equivale a uma captura real autenticada do painel. O workflow `ui-css-evidence.yml` executará screenshots de fixture em 375/768/1280, de main e PR, anexando artefato ao run. Capturas de todas as rotas autenticadas ainda são **NÃO VERIFICADAS**.
+Inventário da árvore GitHub do commit `244e095c`: **70 arquivos CSS** (69 sob `src/` + 1 fixture CSS em `tests/`). O teste existente `tests/ui-visual-authority.cjs` mede espaçamentos de checkout/financeiro, overflow horizontal e quantidade de ícones; não equivale a uma captura real autenticada do painel. O workflow **já existente** `.github/workflows/visual-authority-gate.yml` agora reúne o gate, inventário e screenshots de fixture e das rotas renderizadas com autenticação **simulada**, em 375/768/1280, para main e PR. A execução é evidência de renderização, **não** de login real de cliente em produção; capturas reais com conta do proprietário ainda são **NÃO VERIFICADAS**.
 
 ## Inventário e responsáveis
 - Entrada única: `src/styles.css`, importa tokens e primitives.
@@ -15,14 +15,14 @@ Inventário da árvore GitHub do commit `244e095c`: **70 arquivos CSS** (69 sob 
 - Fixture: `tests/fixtures/merchant-commerce-harness.css` não é uma folha do produto.
 
 ## Problemas confirmados no código
-- Em `tokens.css` persistem aliases `--canvas`, `--surface`, `--text`, `--accent`, `--ref-*`: são consumidores históricos; excluir sem migrar quebra layout.
+- **Corrigido nesta fundação:** os aliases `--canvas`, `--surface`, `--text`, `--muted`, `--line`, `--accent` e `--ref-*` foram removidos de `tokens.css` após migrar os consumidores CSS identificados em `banner-manager.css`, `merchant-tables.css` e `select.css`. Um teste varre todos os arquivos CSS de `src/` para impedir reaparecimento.
 - Escala declarada contém 4/8/12/16/20/24/28/32/40/48/64px, enquanto a escala-alvo é 4/8/12/16/24/32/48px. `--vt-space-5/7/10/16` permanecem temporariamente para não quebrar consumidores existentes.
-- `commercial-ui.css` usa explicitamente `padding:22px`, `padding:14px`, `gap:9px`, `gap:5px`, `border-radius:9px` e `margin-top` na `.commercial-action-bar`.
+- `commercial-ui.css` ainda usa valores soltos (22px, 14px, 9px, 5px etc.), a serem migrados pelo PR #180. O padrão `margin-top` e seu override de `margin-top:0` da `.commercial-action-bar` **foram removidos na fundação**, conservando o `gap` parental do `Panel`.
 - `primitives.css` já define `.vt-card`, `.vt-panel`, `.vt-button`, `.vt-inline-status`; criar outra implementação dessas classes seria duplicação.
 - `src/styles.css` ainda faz composição entre classes `.button`, `.kat-action`, `.access-submit`, `.kd-primary`; impedir introdução de novo prefixo, migrar consumidores no próprio PR de tela.
 
 ## Inventário quantitativo pendente
-Contagem por valor **em todos os arquivos**, lista de todo `!important`, quem importa cada folha, classes dinâmicas, seletores duplicados e lista de classes sem uso **não foram validados integralmente nesta abertura**; números relatados pelo solicitante (132x 10px, 29 important etc.) são hipóteses de baseline, não medição independente. O comando `npm run check:css -- --inventory` permite gerar os arquivos e suas violações no runner; completar a análise por seletor e className antes de excluir CSS.
+O inventário automatizado (`node scripts/ui-css-inventory.mjs`, opção `--summary`) registra arquivo, linhas, prefixos, valores, `!important`, seletores duplicados e candidatos sem uso. A aferição geral em CI permanece necessária: contagem preliminar de **2.148** ocorrências numéricas fora da escala (regex simplificada; inclui fontes), **37** ocorrências de `!important` na main, e **69 CSS de produto + 1 fixture = 70**. Esses valores não indicam dívida zerada. O novo gate compara, por arquivo e declaração, o CSS do PR com o Git baseline; ele **impede aumento da dívida**, não finge que a dívida histórica desapareceu. Classes dinâmicas exigem revisão manual antes de delete.
 
 ## Componentes repetidos e estratégia
 - Card: `vt-card` já existe; reutilizar em vez de criar novas superfícies.
@@ -30,7 +30,7 @@ Contagem por valor **em todos os arquivos**, lista de todo `!important`, quem im
 - Aviso: `InlineStatus` desenha um ícone; `Alert` novo delega a ele, sem ícone adicional.
 - Campo: `Field` já existe; `Stack` e `Section` agrupam campos e cabeçalhos.
 - Tabela: `DataTable` já existe; `StatGrid` agrega métricas sem definir um segundo card.
-- Remoções de arquivos ou aliases estão bloqueadas até prova de zero uso, busca em classes geradas dinamicamente e regressão visual.
+- Remoções de **outros** arquivos e tokens legados (`--vt-space-5/7/10/16`) continuam bloqueadas até prova de zero uso, busca em classes geradas dinamicamente e regressão visual. A auditoria de aliases sem prefixo está protegida por teste.
 
 ## Riscos e faseamento
-Fundação introduz componentes, tokens sem remoção insegura, gate de regressões e captura em CI. Não representa migração total de ~70 arquivos. Grupo 1 `/checkout` e financeiro usa rótulos centralizados já presentes em `contracts` e precisa de teste com dados realistas sem modificar pagamentos.
+Fundação estende **o mesmo arquivo** de primitives, tokens e gate visual da main; não introduz segundo sistema. Não representa migração total de ~70 arquivos. Grupo 1 `/checkout` e financeiro usa rótulos centralizados já presentes em `contracts` e precisa de teste com dados realistas sem modificar pagamentos.

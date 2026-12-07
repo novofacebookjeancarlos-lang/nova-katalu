@@ -38,3 +38,20 @@ O workflow **existente** `.github/workflows/visual-authority-gate.yml` executa `
 ### Screenshots e aceitação
 
 O mesmo workflow registra, em artefatos de CI, antes/depois (fixture) em 375/768/1280 e executa os testes de painel autenticado simulado e Control já existentes. **Captura com fixture não é sessão real de cliente**. Condição de merge: check verde, teste axe, inspeção humana das três larguras e inexistência de problemas de overflow/ícones duplicados.
+
+## Inventário dos 37 workflows da main — fusão proposta, sem apagar gates
+
+Leitura dos caminhos e de 12 YAMLs relevantes em 07/12/2026. **Base: 37 workflows. Atual: 37**, após remover o workflow duplicado `ui-css-evidence.yml` introduzido no PR #179 e incorporar o que ele fazia a `visual-authority-gate.yml`. A contagem não é meta para desabilitar verificações.
+
+| Sobreposição | Evidência do workflow | Destino proposto | Condição de retirada |
+| --- | --- | --- | --- |
+| `visual-authority-gate.yml` + `miguel-panel-final-ui.yml` | Ambos executam typecheck, build, Playwright e `ui-merchant-final-visual.cjs`; o segundo é acionado somente em branch histórica | Manter o gate visual como autoridade, incluir screenshots da branch antiga como teste registrado | Evidência de matriz completa + PR com todos os checks |
+| `visual-authority-gate.yml` + `miguel-adminshell-unified.yml` | Ambos usam Chromium e testes de painel; adminshell roda em branch específica | Incorporar `ui-merchant-admin-shell-unified.cjs` e `ui-panel-layout.cjs` no gate unificado | Não perder cenários de shell |
+| `reconstruction-miguel-ui.yml` | Roda `ui-reconstruction`, `ui-panel-layout`, `ui-control` e trial, no fluxo de integração | Centralizar testes visuais no gate existente, manter teste de trial no grupo de jornada | Cobertura do CI de integração confirmada |
+| `checkout-unified-check.yml` + `checkout-transparent-ui.yml` | Ambos usam teste de checkout público em Playwright; caminhos/branches diferentes | Execução de checkout no gate visual e de pagamentos no CI financeiro separado | Comparar disparadores e casos sob `tests/`, não colapsar pagamentos na UI |
+| `eva-visual.yml` + `eva-visual-integrated.yml` | Gatilhos exclusivos da branch histórica de Eva, mas comandos e artefatos divergem | Auditar passo a passo contra `reconstruction-integrated.yml` antes de remover | Prova de paridade, não só nome parecido |
+| `quality.yml`, `reconstruction-integrated.yml` e `release-production.yml` | Compartilham build/check, mas quality é reutilizável e release tem gates de schema e publicação | Preservar os três enquanto análise de dependências não estiver completa | **Nunca** desabilitar segurança, PG17, segredos ou deploy healthcheck |
+
+Workflows de PostgreSQL 17, estoque, Auth, Asaas, segurança, backup e publicação são **fora do escopo de remoção visual**. Um workflow específico de uma branch antiga pode continuar sendo disparado manualmente. Não apagar só porque o branch não está ativo.
+
+**Regra de fusão:** cada remoção futura precisa registrar nome/trigger, lista de passos, caminho para equivalência, run verde no mesmo SHA e ausência de cobertura perdida. Até lá, os 37 arquivos permanecem.

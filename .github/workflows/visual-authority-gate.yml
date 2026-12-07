@@ -1,7 +1,7 @@
 name: Autoridade visual — CSS e geometria
 on:
   pull_request:
-    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", ".github/workflows/visual-authority-gate.yml"]
+    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", "scripts/check-ui-css.mjs", "scripts/ui-css-inventory.mjs", ".github/workflows/visual-authority-gate.yml"]
   push:
     branches: [main]
     paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", ".github/workflows/visual-authority-gate.yml"]
@@ -30,6 +30,7 @@ jobs:
         run: |
           mkdir -p artifacts/visual-authority
           node scripts/ui-css-inventory.mjs > artifacts/visual-authority/inventory.md
+          node scripts/ui-css-inventory.mjs --summary
       - name: Contrato único de CSS e espaçamento
         run: node --test tests/design-system-authority.test.mjs
       - name: TypeScript
@@ -42,9 +43,12 @@ jobs:
         run: |
           git worktree add --detach "$RUNNER_TEMP/ui-before" origin/main
           cp tests/ui-visual-authority.cjs "$RUNNER_TEMP/ui-before/tests/ui-visual-authority.cjs"
+          cp scripts/ui-css-inventory.mjs "$RUNNER_TEMP/ui-before/scripts/ui-css-inventory.mjs"
           mkdir -p "$RUNNER_TEMP/ui-before/node_modules"
           cp -a node_modules/. "$RUNNER_TEMP/ui-before/node_modules/"
           cd "$RUNNER_TEMP/ui-before"
+          echo "INVENTÁRIO MAIN ANTES:"
+          node scripts/ui-css-inventory.mjs --summary
           UI_CSS_WIDTHS="375,768,1280" VISUAL_AUTHORITY_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before" node tests/ui-visual-authority.cjs
       - name: Comparar geometria depois (375/768/1280)
         run: UI_CSS_WIDTHS="375,768,1280" VISUAL_AUTHORITY_DIR="artifacts/visual-authority/after" node tests/ui-visual-authority.cjs

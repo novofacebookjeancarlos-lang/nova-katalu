@@ -10,7 +10,16 @@ Não alterar banco, migrações, cobranças, credenciais, plataforma original ne
 Riscos: aliases/valores legados com consumidores, sem remoção até prova. CSS gate inicialmente incremental, não prova dívida zero.
 Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo por arquivo e seletor, (3) PR isolado `/checkout` e financeiro.
 
-## Grupo checkout/financeiro — PR #180 (dependente da fundação)
-- Ajuste de layout: ActionBar canônica e nomes comerciais amigáveis em cotação, cards por tokens.
-- O mapa canônico de nomes e status já existia na main; não o duplicar nem alterar neste PR.
-- Testes reais de código renderizado dependem de CI; telas com dados de fixture não validam cobrança real.
+## Revisão de autoridade única (antes do merge)
+- A autoridade já existia: `docs/fundacao/eva/ui-css-authority.md`, `tests/design-system-authority.test.mjs`, `.github/workflows/visual-authority-gate.yml`.
+- Desfeita a criação paralela de `docs/ui-css.md`, `ui-css-evidence.yml`, `layout.tsx` e `layout.css`; responsabilidades fundidas a `primitives.tsx/.css` e ao gate existente.
+- Aliases sem prefixo e `--ref-*` removidos do token oficial depois de migrar consumidores CSS identificados; teste de regressão verifica todos os CSS em `src/`.
+- Corrigido `margin-top + margin-top:0` de `.commercial-action-bar`; autoridade de espaçamento fica no `Panel`.
+- 37 workflows originais: nenhum workflow histórico removido sem prova; sobreposições inventariadas na autoridade visual.
+- Gate incremental de escala rodará em CI; dívida histórica ainda não está zerada. Screenhots em 375/768/1280 são capturas de interface renderizada com fixtures, não autenticação real de cliente.
+- PRs #179 e #180 abertos; **sem merge, sem deploy** até checks e inspeção de evidências.
+
+## PR #180 checkout/financeiro, dependente do PR #179
+- Ações usam `ActionBar` consolidada em `primitives`; sem módulo duplicado.
+- Contratos canônicos de rótulos, status e um único ícone são exatamente os da main; sem duplicação.
+- Ajustes de cards e tokens no checkout, com teste de rotas renderizadas em 375/768/1280 antes do merge.
