@@ -1,5 +1,5 @@
-.products-menu { z-index:150;min-width:150px;border:1px solid var(--vt-line);border-radius:10px;background:var(--vt-surface);color:var(--vt-ink);font:550 13px var(--vt-font);padding:4px;box-shadow:var(--vt-shadow-floating);transform-origin:var(--radix-dropdown-menu-content-transform-origin);animation:products-menu-in .16s ease-out; }
-.products-menu [role=menuitem] { display:flex;align-items:center;gap:8px;padding:9px;border-radius:6px;cursor:pointer;outline:none; }
+.products-menu { z-index:150;min-width:150px;border:1px solid var(--vt-line);border-radius:10px;background:var(--vt-surface);color:var(--vt-ink);font:550 13px var(--vt-font);padding:var(--vt-space-1);box-shadow:var(--vt-shadow-floating);transform-origin:var(--radix-dropdown-menu-content-transform-origin);animation:products-menu-in .16s ease-out; }
+.products-menu [role=menuitem] { display:flex;align-items:center;gap:var(--vt-space-2);padding:9px;border-radius:6px;cursor:pointer;outline:none; }
 .products-menu [data-highlighted] { background:var(--vt-blue-tint);color:var(--vt-blue-hover); }
 .products-menu [data-disabled] { opacity:.5;cursor:default; }
 .products-menu .vt-menu-danger { color:var(--vt-danger); }
@@ -14,9 +14,9 @@
 @media(prefers-reduced-motion:reduce) { .products-menu,.products-skeleton>span { animation:none; } }
 
 /* Shared thumbnail/name/action alignment for merchant entities. */
-.vt-entity{display:inline-flex;align-items:center;gap:12px;min-width:0;text-align:left}
+.vt-entity{display:inline-flex;align-items:center;gap:var(--vt-space-3);min-width:0;text-align:left}
 .vt-entity-copy{display:grid;gap:3px;min-width:0}
 .vt-entity-copy strong{font-size:14px;line-height:1.35;color:var(--vt-ink);font-weight:700}
 .vt-entity-copy small{font-size:12px;line-height:1.4;color:var(--vt-muted);font-weight:500}
-.vt-entity-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 11px;border:1px solid var(--vt-line-strong);border-radius:8px;background:var(--vt-surface);color:var(--vt-ink);font-weight:650}
+.vt-entity-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:var(--vt-space-2) 11px;border:1px solid var(--vt-line-strong);border-radius:8px;background:var(--vt-surface);color:var(--vt-ink);font-weight:650}
 .vt-entity-action:hover:not(:disabled){border-color:var(--vt-blue);background:var(--vt-blue-tint);color:var(--vt-blue-hover)}
