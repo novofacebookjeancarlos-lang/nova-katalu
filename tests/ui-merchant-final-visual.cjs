@@ -55,7 +55,7 @@ function makeFixtures(mode){
   services:[],nextDueOn:"2099-01-15",activeUntilExclusive:"2099-01-16",projectedItems:[],pendingOperations:[]};
  const finance={subscriptionId,currentMonthlyCents:1990,futureMonthlyCents:1990,projectedMonthlyCents:1990,
   nextDueOn:"2099-01-15",financialStatus:"active",syncReview:false,recurrencePending:false,
-  cancellation:null,operations:[],invoices:[]};
+  cancellation:null,operations:[],invoices:[{payment_id:"pay_demo_real",provider_status:"RECEIVED",result:"applied",amount_cents:1990,refund_done_cents:0,due_on:"2026-12-06",lines:[{offerCode:"plan.storefront.base",quantity:1,allocatedCents:1990}]}]};
  return {store,products,orders,customers,offers,commercial,finance,
   stores:[store],categories:[{id:"category-1",name:"Camisas"},{id:"category-2",name:"Blusas"},{id:"category-3",name:"Acessórios sem foto"}],
   stock_adjustments:[{id:"adj1",variant_id:"variant-1",delta:2,balance:7,reason:"Reposição",created_at:"2026-12-04T10:00:00Z"}],
@@ -214,6 +214,30 @@ async function assertScreenshot(page,section,mode,width){
        await screenshot(page,mode+"-colunas-"+width);
       }
       console.log((baseline?"BEFORE":"AFTER"),width,mode,section,"OK");
+     }
+     // Regressão do checkout pós-pagamento com dados sintéticos; não toca cobranças reais.
+     if(!baseline){
+      await page.goto(origin+"/checkout",{waitUntil:"domcontentloaded"});
+      await page.getByRole("heading",{name:"Financeiro da assinatura"}).waitFor({timeout:15000});
+      await page.locator(".commercial-invoice").first().waitFor();
+      const geometry=await page.evaluate(()=>{
+       const finance=[...document.querySelectorAll(".vt-panel")].find(el=>el.querySelector("h2")?.textContent==="Financeiro da assinatura");
+       if(!finance)throw Error("Finance panel missing");
+       const action=finance.querySelector(".commercial-action-bar"),title=finance.querySelector(".commercial-section-title"),invoice=finance.querySelector(".commercial-invoice");
+       if(!action||!title||!invoice)throw Error("Finance actions/history absent");
+       const gap=(a,b)=>Math.round(b.getBoundingClientRect().top-a.getBoundingClientRect().bottom);
+       return {actionToTitle:gap(action,title),titleToInvoice:gap(title,invoice),
+        horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1,
+        successIcons:document.querySelectorAll('.vt-inline-status[data-tone="success"]>svg').length,
+        showsInternalCode:document.body.textContent.includes("plan.storefront.base")};
+      });
+      assert.ok(geometry.actionToTitle>=12,mode+" "+width+"px: title/action overlap "+JSON.stringify(geometry));
+      assert.ok(geometry.titleToInvoice>=12,mode+" "+width+"px: title/invoice overlap "+JSON.stringify(geometry));
+      assert.equal(geometry.horizontalOverflow,false,mode+" "+width+"px: checkout horizontal overflow");
+      assert.equal(geometry.successIcons,1,mode+" "+width+"px: duplicate success icons");
+      assert.equal(geometry.showsInternalCode,false,mode+" "+width+"px: exposed offer code");
+      await screenshot(page,mode+"-meu-plano-"+width);
+      console.log("ACCOUNT_CHECKOUT",width,mode,JSON.stringify(geometry));
      }
     }finally{await page.close();}
    }
