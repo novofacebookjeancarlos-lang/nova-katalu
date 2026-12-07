@@ -24,13 +24,11 @@
 .vt-search { display:block; position:relative; min-width:0; height:46px; }
 .vt-search svg { position:absolute; width:17px; top:50%; transform:translateY(-50%); left:.75rem; pointer-events:none; color:var(--vt-catalog-muted); }
 .merchant-content .vt-filter-strip .vt-search input { padding-inline-start:var(--vt-space-8); }
-.vt-table-scroll { overflow-x:auto; }
 .vt-table { border-collapse:collapse; width:100%; text-align:left; font-size:var(--vt-text-sm); }
 .vt-table th { font-weight:650; }
 .vt-table :is(th,td) { padding:var(--vt-space-3) var(--vt-space-3); vertical-align:middle; border-top:1px solid var(--vt-catalog-rule); }
 .vt-table thead { background:var(--vt-canvas); }
 .vt-item-name { display:flex; align-items:center; gap:var(--vt-space-3); min-width:9rem; }
-.vt-item-name>.product-thumbnail { flex:none; }
 .vt-item-name>span:last-child{min-width:0;overflow-wrap:anywhere}
 .vt-item-meta { display:block; color:var(--vt-catalog-muted); }
 .vt-stage { background:var(--vt-catalog-soft); padding:var(--vt-space-1) var(--vt-space-2); border-radius:var(--vt-radius-xl); white-space:nowrap; }
@@ -134,7 +132,7 @@
 
 /* Inventory tables must scroll as columns, never compress product names into
  * one character per line on narrow merchant screens. */
-.vt-stock .vt-table-scroll {max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.vt-stock .vt-table-scroll {overscroll-behavior-inline:contain;scrollbar-width:thin}
 .vt-stock .vt-table-scroll:focus-visible {outline:2px solid var(--vt-blue);outline-offset:2px}
 .vt-stock .vt-table {min-width:460px}
 .vt-stock-history .vt-table {min-width:690px}
@@ -165,7 +163,6 @@
   .vt-stock-mobile-card .product-thumbnail-label{
     display:flex;gap:var(--vt-space-3);align-items:center;min-width:0;overflow-wrap:anywhere
   }
-  .vt-stock-mobile-card .product-thumbnail{flex:none}
   .vt-stock-mobile-card .product-thumbnail-text{
     min-width:0;font-size:var(--vt-text-sm);font-weight:650;line-height:1.4;color:var(--vt-ink,#1f2937);
   }
