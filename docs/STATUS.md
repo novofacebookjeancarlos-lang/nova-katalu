@@ -35,3 +35,6 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - #179 merge `2889b3fa6a75b052e396a74508e3c099ac10fa5e`, release `47803852421`: Wrangler e `/api/health` aprovados.
 - #180 merge `676cbd82ba439efb046f8e9b0b311b11d10c250c`, release `47806354085`: primeira tentativa falhou por divergência de SHA no health; reexecução do job aprovou Wrangler, saúde e conferência de bindings no mesmo SHA.
 - #181: exclusivamente relatório de dependências e diagnóstico financeiro em leitura; sem mutações em faturamento, banco, chaves ou filas.
+
+## Lote CSS landing (draft)
+- 4 CSS, 149 declarações normalizadas, 181 ocorrências fora da escala removidas frente à fundação #182; teto isolado 1881. CI visual e inspeção antes do merge. Não publicado.
