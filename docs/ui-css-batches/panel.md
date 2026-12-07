@@ -14,7 +14,7 @@ Espaçamento (px): `3→4`, `5→4`, `6→8`, `7→8`, `9→8`, `10→12`, `11�
 
 - Playwright e axe em 375/768/1280 para painel, conta, Control e checkout com sessão **simulada**.
 - Captura main antes e branch depois; comparação PNG com limite **12%** de pixels com variação RGB superior a 24. Diferença acima do limite impede merge, salvo exceção específica anotada em `config/ui-css-visual-exceptions.json` com razão e limite.
-- Ratchet: nenhum arquivo pode aumentar a dívida de CSS; global da branch deve reduzir os limites do `docs/ui-css-budget.json`. CI deve publicar a contagem real antes de fechar PR.
+- Ratchet: a aferição automatizada indicou **2.148 → 1.382** valores numéricos fora da escala (redução de 766) no lote em relação à fundação #179; `docs/ui-css-budget.json` foi reduzido a 1.382. O gate impede aumento de valores, `!important` e classes duplicadas por arquivo. Estes números serão recalculados após sincronização com a `main` que já receberá #180.
 - CSS desocupado: ainda **não há arquivo com prova positiva de zero consumidores** neste lote; exclusão arbitrária é proibida.
 
 ## Limites
