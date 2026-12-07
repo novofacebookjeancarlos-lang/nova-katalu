@@ -87,6 +87,12 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 ## Correção de sobreposição real da landing — 07/12/2026
 - #183 CI 47887845935/job 146869680063: 4/5 grupos verdes; geometria, pixel diff e checkout passaram, check:ui falhou no clique Catálogo clássico em 390px. Log identifica imagem decorativa em .kl-identity interceptando ponteiro e sticky header. Artifact 16092500179, forms/landing-390.png aberto: a imagem de formato vertical da colagem ultrapassa o card e invade galeria/CTA acima. Falha de interface real, não apenas teste. UI-ACTION-01/F5/F8, src/features/landing/experience.css, severidade alta (bloqueia ação). Limitar imagens à área da composição, object-fit contain, recortar overflow no contêiner existente e retirar hit-testing de decoração aria-hidden; preservar composição e conteúdo, sem novo seletor/CSS/!important. Teste aguarda decode, comprova geometria/overflow e clique real sem force, com rolagem explícita para não colidir com cabeçalho sticky. Revalidar pixel diff; nenhuma ampliação de tolerância. Alternativa rejeitada: force-click, ocultar galeria, dispensar check:ui. Reversão: revert commit. Orçamento CSS inalterado (propriedades de geometria não contadas no ratchet). Não tocar financeiro/banco.
 
+
+## Diagnóstico de suíte histórica e atualização do contrato de teste (07/12/2026)
+- #183 run 47890831930 e #203 run 47890961125: colagem/clique corrigidos, 132 comparações aprovadas; jornada ampliada falhou em Ver comparativo completo, ação retirada da landing pela reconstrução comercial anterior. #203 MARKETPLACE_UI 390/768/1440/1920 OK. Inspeção de código confirmou contratos antigos de plano, onboarding e Pix na mesma suíte (ui-forms.cjs), incompatíveis com src/components/merchant.tsx, landing/commercial.tsx e commercial-ui/initial-checkout.tsx atuais. Não alterar preço, fluxo de cobrança, flags, direitos, runtime financeiro nem produção para satisfazer teste histórico.
+- Atualizar fixtures de UI para /api/commercial e projeção financeira canônica, com dados exclusivamente fictícios, identidade da operação, quote/accept/pay/recover, QR sem ativação, observação de confirmação injetada antes de direitos, bloqueio de operação antiga. Comparativo/FAQ usam cards e perguntas vigentes; cadastro único, bloqueio até contratação, prévia/layout e persistência verificadas no painel pago; navegação por grupos atuais. Preservar testes de produto, estoque, compras, integrações, configuração, vitrine pública, axe, geometria, fotos, zoom, sacola e campos numéricos. Link de vitrine confirma URL/host atuais; contrato de abrir em nova aba não está presente na implementação reconstruída e deve ser decidido separadamente, não fingir que foi preservado.
+- Mover a jornada completa para antes das capturas caras no mesmo workflow (fail-fast), sem retirar qualquer etapa ou tolerância; acrescentar paths dos arquivos de teste. Revisão e CI do novo SHA obrigatórios. Alternativa rejeitada: restaurar checkout/layout/fluxos antigos, desativar teste, alterar autorização financeira, permitir merge com falha. Reversão: revert do commit. Não houve execução local: container sem acesso DNS ao GitHub, CI é a prova de execução.
+
 ## Lote conta/onboarding/auth — PR #184
 - 5 arquivos CSS, orçamento cumulativo previsto de 1.121 valores fora da escala. Aguardando CI de regressão antes de merge.
 
@@ -94,6 +100,8 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Resolução de conflito de branch, não merge em main: preservar todos os blobs exclusivos do lote conta/autenticação/onboarding e a base atual #183. Interseção limitada a STATUS e orçamento; registro anterior #183 preservado após inserções de marketplaces na base. Catraca prevista 1296 → 1121 fora da escala, 130 duplicações, 37 !important, 69 folhas; validar no CI. Reversão: revert do merge na branch. Alternativa descartada: force push/sobrescrever trabalho do painel. Integração à main somente após #183 e gates/visual próprios. Sem alterações operacionais.
 
 - #184 incorpora correções de sobreposição e verificação de paleta do #183; sem alterar seu lote de CSS ou publicar. CI próprio obrigatório. Reversão: revert da integração na branch.
+
+- #184: sincronizado com as correções da jornada atual e estoque inicial vazio; lote preservado. CI no novo SHA obrigatório.
 
 ## Lote Control — PR #185
 - 5 CSS, orçamento cumulativo previsto 927; exceções de três screenshots em 375px justificadas após inspeção manual. CI obrigatório antes de merge.
@@ -103,6 +111,8 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 
 - #185 incorpora correções anteriores de sobreposição e testes, sem alterar lote Control. CI próprio e inspeção visual obrigatórios. Sem merge main; reversão por revert da integração.
 
+- #185: sincronizado com a jornada corrigida do painel; lote preservado. CI no novo SHA obrigatório.
+
 ## Lote landing — PR #186
 - 4 CSS migrados, orçamento cumulativo previsto 746; CI visual antes de integrar.
 
@@ -111,6 +121,10 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 
 - #186: conflito na colagem resolvido com os tokens de raio do lote landing e a contenção/ausência de interceptação da correção #183. Verificação por igualdade exata das demais mudanças do ancestral. Sem ampliar tolerância. CI próprio e inspeção visual obrigatórios; reversão por revert da integração.
 
+- #186: corrigido colapso de clamp e galeria móvel identificado nas capturas do run 47892573452; mantida contenção da colagem. Orçamento cumulativo recalculado 897/37/130/69; priorizada fidelidade visual em vez de redução numérica máxima. Não há mudança de limiar nem deploy. Reversão: revert deste commit.
+
+- #186: sincronizado com a jornada corrigida do painel; preservada restauração responsiva da landing e orçamento 897. CI no novo SHA obrigatório.
+
 ## Lote vitrine — PR #187
 - 11 CSS migrados somente em espaçamento, budget acumulado previsto 374; preservar --shop-* e branding. CI visual antes de integrar.
 
@@ -118,3 +132,5 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Alinhar lote vitrine e checkout à branch anterior atualizada, preservar blobs exatos do lote e histórico de STATUS. Orçamento cumulativo previsto 374/37/130/69, a validar no CI. Alternativa descartada: juntar lotes em deploy único ou sobrescrever a base. Reversão: revert do merge na branch. Nenhuma alteração em produção. Cada lote exige CI e comparação visual no SHA final.
 
 - #187 incorpora correções anteriores, preservando lote vitrine/checkout. CI e revisão visual obrigatórios; nenhum merge main/deploy. Reversão: revert da integração na branch.
+
+- #187: sincronizado com a jornada atual e correção responsiva da landing; orçamento cumulativo corrigido 525/37/130/69. Sem alterar os arquivos do próprio lote. CI no novo SHA obrigatório.
