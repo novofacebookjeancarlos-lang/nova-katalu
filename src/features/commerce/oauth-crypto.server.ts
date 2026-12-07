@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 export type CommerceProvider = "mercadopago" | "melhorenvio";
+export type CredentialProvider = CommerceProvider | "bling" | "mercado_livre" | "shopee" | "tiktok_shop";
 export const commerceProviders: CommerceProvider[] = ["mercadopago", "melhorenvio"];
 
 export const randomState = () => randomBytes(32).toString("base64url");
@@ -16,7 +17,7 @@ function key(): Buffer {
 }
 
 /** AES-256-GCM com escopo da loja/provedor como authenticated additional data. */
-export function seal(secret: string, storeId: string, provider: CommerceProvider | "bling"): string {
+export function seal(secret: string, storeId: string, provider: CredentialProvider): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key(), iv);
   cipher.setAAD(Buffer.from(`${storeId}:${provider}`));
@@ -24,7 +25,7 @@ export function seal(secret: string, storeId: string, provider: CommerceProvider
   return [iv, cipher.getAuthTag(), encrypted].map(part => part.toString("base64url")).join(".");
 }
 
-export function unseal(payload: string, storeId: string, provider: CommerceProvider | "bling"): string {
+export function unseal(payload: string, storeId: string, provider: CredentialProvider): string {
   const parts = payload.split(".");
   if (parts.length !== 3) throw new Error("Credencial inválida.");
   const [iv, tag, value] = parts.map(part => Buffer.from(part, "base64url"));
