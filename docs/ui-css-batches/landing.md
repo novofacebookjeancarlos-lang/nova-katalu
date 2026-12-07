@@ -8,3 +8,6 @@
 - O gate visual da fundação captura before/after e o diff de pixels com limiar de 12% dos pixels com delta RGB >24; exceções precisam de arquivo e justificativa e inspeção humana.
 - Nenhum CSS órfão removido sem prova de zero uso; classes geradas dinamicamente impedem exclusão automática cega.
 - Não houve alteração de contratos, pagamentos, SQL, contas ou plataforma antiga. **Não publicado.**
+
+## Correção de geometria responsiva
+O diff real do run 47892573452 reprovou a landing em 375/768/1280. O mapeamento mecânico colapsou limites fluidos de clamp e a reserva de altura da galeria móvel. Preservados os valores responsivos e a escala editorial original, inclusive o marquee; mantida a contenção da colagem e as normalizações restantes. Não foram ampliadas tolerâncias. Orçamento cumulativo corrigido: 897; redução isolada 30. Exige novo gate visual.
