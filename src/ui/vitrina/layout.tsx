@@ -1,4 +1,4 @@
-import type {CSSProperties, ElementType, HTMLAttributes, ReactNode} from "react";
+import type {CSSProperties, HTMLAttributes, ReactNode} from "react";
 import {InlineStatus} from "./primitives";
 
 type LayoutProps=HTMLAttributes<HTMLElement>&{children:ReactNode};
