@@ -2,6 +2,66 @@
   "version": 1,
   "exceptions": [
     {
+      "file": "catalog-colunas-375.png",
+      "maxChangedFraction": 0.16,
+      "reason": "Ajuste da escala de gaps e padding na grade de colunas; botões 1 a 5, seleção e ordem de seções mantidos após inspeção visual."
+    },
+    {
+      "file": "storefront-colunas-375.png",
+      "maxChangedFraction": 0.16,
+      "reason": "Mesmo formulário de colunas do modo loja; espaçamentos padronizados sem supressão de campo ou alteração de ação."
+    },
+    {
+      "file": "catalog-configuracao-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Cards do editor de cores e configuração reorganizados pelos tokens de distância; campos de cor e seções preservados."
+    },
+    {
+      "file": "storefront-configuracao-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Espaçamento nos cards de configuração da loja padronizado; opções e valores de campos mantidos visualmente."
+    },
+    {
+      "file": "catalog-faturamento-375.png",
+      "maxChangedFraction": 0.135,
+      "reason": "Cards e filtros do relatório financeiro deslocados por padding/gap novos; valores e controles mantidos, sem alteração de regra financeira."
+    },
+    {
+      "file": "catalog-fontes-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Blocos de seleção de fontes e cores mudaram apenas o espaçamento entre opções; escolhas e textos preservados."
+    },
+    {
+      "file": "storefront-fontes-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Grade de fontes e cores da vitrine usa gaps padronizados; cartões, nomes e controles sem alterações de comportamento."
+    },
+    {
+      "file": "catalog-fontes-768.png",
+      "maxChangedFraction": 0.14,
+      "reason": "No tablet, a disposição de fontes e campos foi espaçada pelos tokens; a seleção e a legibilidade continuam preservadas."
+    },
+    {
+      "file": "storefront-fontes-768.png",
+      "maxChangedFraction": 0.14,
+      "reason": "No tablet do modo loja, cards de fontes e campos foram espaçados pelos tokens; conteúdo não alterado."
+    },
+    {
+      "file": "storefront-upgrades-375.png",
+      "maxChangedFraction": 0.13,
+      "reason": "Pequeno deslocamento de cartões de ferramentas e plano na tela móvel por padding unificado; ações e valores preservados."
+    },
+    {
+      "file": "catalog-meu-plano-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Corrigida quebra vertical do link Ir para o painel no alerta de assinatura; espaço normalizado e ícone único, com valores e ações preservados."
+    },
+    {
+      "file": "storefront-meu-plano-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Modo loja virtual corrigiu link Ir para o painel que antes quebrava letra a letra; o alerta ocupa linha extra e preserva cobrança e controles."
+    },
+    {
       "file": "control-lojas-375.png",
       "maxChangedFraction": 0.14,
       "reason": "Inspeção do painel Control: apenas redistribuição de padding em filtros e linhas de lojas. Nome, proprietário, status, Detalhes e Suspender preservados."
