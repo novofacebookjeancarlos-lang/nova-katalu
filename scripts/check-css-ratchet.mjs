@@ -22,7 +22,7 @@ function snapshot(files,load){
   for(const name of s.selectors){if(!owners.has(name))owners.set(name,new Set());owners.get(name).add(file);}
  }
  const duplicateNames=new Set([...owners].filter(([,f])=>f.size>1).map(([n])=>n));
- return {totals:{offscale,important,duplicateClasses:duplicateNames.size,cssFiles:files.length},
+ return {prefixes:new Set([...owners.keys()].map(name=>name.includes("-")?name.slice(0,name.indexOf("-")):name)),totals:{offscale,important,duplicateClasses:duplicateNames.size,cssFiles:files.length},
   per:Object.fromEntries(Object.entries(per).map(([f,s])=>[f,{offscale:s.offscale,important:s.important,duplicated:[...s.selectors].filter(n=>duplicateNames.has(n)).length}]))};
 }
 const currentFiles=walk("src");
@@ -33,6 +33,7 @@ const originalFiles=git("ls-tree","-r","--name-only",baseSha,"src").split("\n").
 const baseline=snapshot(originalFiles,p=>{try{return git("show",baseSha+":"+p);}catch{return "";}});
 const keys=["offscale","important","duplicateClasses"];
 const problems=[];
+for(const prefix of current.prefixes)if(!baseline.prefixes.has(prefix))problems.push("Novo prefixo de classe CSS proibido: "+prefix);
 for(const key of keys)if(current.totals[key]>baseline.totals[key])problems.push(key+" geral aumentou: "+baseline.totals[key]+" -> "+current.totals[key]);
 for(const [file,metric] of Object.entries(current.per)){
  const original=baseline.per[file]||{offscale:0,important:0,duplicated:0};
