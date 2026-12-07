@@ -3,7 +3,7 @@ import {merchantSessionActive} from "../security-foundation/merchant-owner-sessi
 import { oauthNonceName, oauthNonceCookie, oauthCallbackAction, oauthAppCallback } from "./oauth-hosts";
 import { timingSafeEqual } from "node:crypto";
 import { adminDb } from "../../lib/admin-db.server";
-import { stateDigest, seal, type CommerceProvider } from "./oauth-crypto.server";
+import { stateDigest, seal, commerceProviders, type CommerceProvider } from "./oauth-crypto.server";
 import { exchangeAuthorizationCode, providerConfig, providerEnvironment, verifiedProviderUserId, validMerchantPublicKey, OAuthProviderError } from "./oauth-providers.server";
 
 import type { OAuthFailure } from "./oauth-feedback";
@@ -35,7 +35,7 @@ export async function integrationCallback(request:Request){
     const { data: attempt, error } = await db.from("commerce_oauth_attempts")
       .select("store_id,provider,nonce_hash,claimed_at,expires_at,encrypted_verifier")
       .eq("state_hash", stateDigest(state)).maybeSingle();
-    if (error || !attempt || attempt.claimed_at ||
+    if (error || !attempt || !commerceProviders.includes(attempt.provider as CommerceProvider) || attempt.claimed_at ||
         new Date(attempt.expires_at).getTime() <= Date.now()) return back(request);
     const digest = Buffer.from(stateDigest(nonce), "hex");
     const stored = Buffer.from(attempt.nonce_hash, "hex");

@@ -60,6 +60,26 @@
       "file": "storefront-meu-plano-375.png",
       "maxChangedFraction": 0.14,
       "reason": "Modo loja virtual corrigiu link Ir para o painel que antes quebrava letra a letra; o alerta ocupa linha extra e preserva cobrança e controles."
+    },
+    {
+      "file": "control-lojas-375.png",
+      "maxChangedFraction": 0.15,
+      "reason": "Comparação visual manual 375px: painel de filtros, cartões de lojas e botões Detalhes/Suspender usam espaços padronizados, sem ocultar proprietário, status, filtros ou paginação."
+    },
+    {
+      "file": "control-mfa-375.png",
+      "maxChangedFraction": 0.17,
+      "reason": "A tela de verificação MFA ficou mais compacta pelo ajuste de tipografia e espaçamento. Código de seis dígitos, mensagem de erro, alternativas e botão continuam legíveis e acessíveis."
+    },
+    {
+      "file": "control-cobrancas-375.png",
+      "maxChangedFraction": 0.14,
+      "reason": "Comparação visual manual 375px: bordas, cabeçalho e card de financeiro consolidado deslocaram-se por espaçamento de tokens, mas nenhum aviso, indicador ou texto de conciliação foi removido; não há nova funcionalidade financeira."
+    },
+    {
+      "file": "control-configuracoes-375.png",
+      "maxChangedFraction": 0.145,
+      "reason": "Comparação visual manual 375px: badge de acesso administrativo e ações de catálogo comercial deslocaram-se verticalmente após normalização de padding/gap; ofertas, versões, botão Recarregar e Nova definição continuam visíveis."
     }
   ]
 }

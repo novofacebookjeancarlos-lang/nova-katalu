@@ -167,7 +167,18 @@ jobs:
       - name: Conferir versão e saúde publicada
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --retry 3 --max-time 30 "${HEALTHCHECK_URL%/}/api/health" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const r=JSON.parse(s); if(r.status!=="ok" || r.release?.gitSha!==process.env.GITHUB_SHA) throw Error("Versão publicada divergente");'
+          # The edge can briefly serve the previous version after Wrangler returns.
+          # Keep the exact SHA requirement; retry only the read-only verification.
+          for attempt in $(seq 1 18); do
+            if curl --fail --silent --show-error --max-time 10 -H 'Cache-Control: no-cache' "${HEALTHCHECK_URL%/}/api/health" | node --input-type=module -e 'let s=""; for await (const c of process.stdin) s+=c; const r=JSON.parse(s); const sha=r.release?.gitSha; const observed=typeof sha==="string" && /^[a-f0-9]{40}$/.test(sha)?sha:"indisponível"; console.log("SHA observado:",observed,"esperado:",process.env.GITHUB_SHA); if(r.status!=="ok" || sha!==process.env.GITHUB_SHA) process.exitCode=1;'; then
+              echo "Versão publicada e saudável confirmada."
+              exit 0
+            fi
+            echo "Healthcheck ainda não confirmou o SHA esperado (tentativa $attempt/18)."
+            if [ "$attempt" -lt 18 ]; then sleep 10; fi
+          done
+          echo "::error::Versão publicada divergente ou indisponível após verificação limitada."
+          exit 1
       - name: Conferir flags financeiras publicadas
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

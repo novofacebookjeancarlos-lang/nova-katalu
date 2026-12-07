@@ -6,7 +6,7 @@
 .shop-banner-stage>img,.shop-banner-stage>.shop-banner-link>img{display:block;width:100%;height:100%;object-fit:contain}
 .shop-banner-carousel button.shop-banner-arrow{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;background:#fff;color:#202020;border:1px solid #d0d0d0;border-radius:50%;width:44px;height:44px;min-height:44px;padding:0;box-shadow:0 2px 8px #0002}
 .shop-banner-arrow.previous{left:8px}.shop-banner-arrow.next{right:8px}
-.shop-banner-controls{display:flex;justify-content:center;align-items:center;gap:2px;background:#fff}
+.shop-banner-controls{display:flex;justify-content:center;align-items:center;gap:var(--vt-space-1);background:#fff}
 .shop-banner-carousel button.shop-banner-dot,.shop-banner-carousel button.shop-banner-pause{display:grid;place-items:center;width:36px;height:44px;min-height:44px;padding:0;background:transparent;color:#222;border:0}
 .shop-banner-dot span{width:8px;height:8px;border-radius:50%;background:#767676}.shop-banner-dot[aria-pressed=true] span{width:20px;border-radius:8px;background:#202020}
 .shop-banner-carousel button:focus-visible{outline:2px solid #245edb;outline-offset:2px}
@@ -16,4 +16,4 @@
 
 @media(prefers-reduced-motion:no-preference){.shop-banner-carousel button.shop-banner-arrow{transition:box-shadow .2s,scale .2s}.shop-banner-carousel button.shop-banner-arrow:active{scale:.9}.shop-banner-carousel button.shop-banner-arrow:hover{box-shadow:0 5px 16px #0003}}
 
-.shop-banner-fallback{width:100%;height:100%;display:grid;align-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;background:var(--shop-surface,#f5f3ef);color:var(--shop-text,#202020)}.shop-banner-fallback strong{font-size:clamp(22px,3vw,42px);line-height:1.2}.shop-banner-fallback span{font-size:14px}
+.shop-banner-fallback{width:100%;height:100%;display:grid;align-content:center;justify-items:center;gap:var(--vt-space-3);padding:var(--vt-space-6);text-align:center;background:var(--shop-surface,#f5f3ef);color:var(--shop-text,#202020)}.shop-banner-fallback strong{font-size:clamp(22px,3vw,42px);line-height:1.2}.shop-banner-fallback span{font-size:14px}

@@ -1,18 +1,18 @@
-.mv-picker{margin:14px 0;border:1px solid #b8c0c9;border-radius:8px;overflow:hidden;color:inherit;min-width:0;text-transform:none}
-.mv-picker .mv-toggle{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;font:inherit;font-size:13px;font-weight:700;padding:10px 12px;color:inherit;background:transparent;border:0;border-radius:0;box-shadow:none}
+.mv-picker{margin:var(--vt-space-4) 0;border:1px solid #b8c0c9;border-radius:8px;overflow:hidden;color:inherit;min-width:0;text-transform:none}
+.mv-picker .mv-toggle{display:flex;justify-content:space-between;align-items:center;gap:var(--vt-space-2);width:100%;min-height:44px;text-align:left;font:inherit;font-size:13px;font-weight:700;padding:var(--vt-space-3) var(--vt-space-3);color:inherit;background:transparent;border:0;border-radius:0;box-shadow:none}
 .mv-toggle svg{flex:none}.mv-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
-.mv-panel[hidden]{display:none!important}.mv-panel{padding:0 10px 10px}
-.mv-panel>p{font-size:12px;margin:4px 0 12px}
+.mv-panel[hidden]{display:none!important}.mv-panel{padding:0 var(--vt-space-3) var(--vt-space-3)}
+.mv-panel>p{font-size:12px;margin:var(--vt-space-1) 0 var(--vt-space-3)}
 .mv-rows{max-height:360px;overflow-y:auto;overscroll-behavior:contain}
-.mv-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #b8c0c9;padding:9px 2px;min-width:0}
+.mv-row{display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-2);border-top:1px solid #b8c0c9;padding:var(--vt-space-2) var(--vt-space-1);min-width:0}
 .mv-row[data-selected=true]{background:color-mix(in srgb,currentColor 6%,transparent)}
-.mv-info{display:flex;align-items:center;gap:7px;min-width:0}.mv-info>div{min-width:0}.mv-info strong,.mv-info small{display:block;overflow-wrap:anywhere}.mv-info strong{font-size:13px}.mv-info small{font-size:11px;margin-top:3px}
-.mv-quantity{display:flex;align-items:center;flex:none;gap:2px}
+.mv-info{display:flex;align-items:center;gap:var(--vt-space-2);min-width:0}.mv-info>div{min-width:0}.mv-info strong,.mv-info small{display:block;overflow-wrap:anywhere}.mv-info strong{font-size:13px}.mv-info small{font-size:11px;margin-top:var(--vt-space-1)}
+.mv-quantity{display:flex;align-items:center;flex:none;gap:var(--vt-space-1)}
 .mv-picker .mv-quantity button,.mv-picker .mv-quantity input{box-sizing:border-box;width:36px;min-width:0;min-height:36px;height:36px;padding:0;margin:0;background:#fff;color:#18202b;border:1px solid #9ca5b1;border-radius:5px;box-shadow:none;text-align:center;font:inherit;display:grid;place-items:center}
 .mv-picker .mv-quantity input{width:42px;appearance:textfield;-moz-appearance:textfield}.mv-quantity input::-webkit-inner-spin-button,.mv-quantity input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .mv-quantity button:disabled,.mv-quantity input:disabled,.mv-add:disabled{opacity:.5;cursor:not-allowed}
-.mv-summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;padding:12px 2px}
-.mv-picker .mv-add{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px;width:100%;border:0;border-radius:6px;font:inherit;font-size:13px;font-weight:700;text-align:center;text-decoration:none;background:var(--seg-action,var(--fit-green,var(--vs-accent,#223f69)));color:var(--seg-action-text,var(--vs-ink,#fff));box-shadow:none}
+.mv-summary{display:flex;justify-content:space-between;gap:var(--vt-space-2);flex-wrap:wrap;font-size:13px;padding:var(--vt-space-3) var(--vt-space-1)}
+.mv-picker .mv-add{display:flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:46px;padding:var(--vt-space-2);width:100%;border:0;border-radius:6px;font:inherit;font-size:13px;font-weight:700;text-align:center;text-decoration:none;background:var(--seg-action,var(--fit-green,var(--vs-accent,#223f69)));color:var(--seg-action-text,var(--vs-ink,#fff));box-shadow:none}
 .mv-picker :is(button,input,a):focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .fit-purchase .mv-picker :is(button,input):focus-visible{outline-color:#fff;outline-offset:2px}
-@media(max-width:600px){.mv-picker .mv-quantity button{width:44px;height:44px}.mv-picker .mv-quantity input{height:44px}.mv-info>svg,.mv-info>img{max-width:28px}.mv-row{gap:5px}}
+@media(max-width:600px){.mv-picker .mv-quantity button{width:44px;height:44px}.mv-picker .mv-quantity input{height:44px}.mv-info>svg,.mv-info>img{max-width:28px}.mv-row{gap:var(--vt-space-1)}}
