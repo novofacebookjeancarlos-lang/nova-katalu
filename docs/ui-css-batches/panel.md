@@ -1,0 +1,21 @@
+# Lote UI/UX — painel do lojista (codemod em draft)
+
+Base técnica: `ui/css-ratchet-and-bulk-codemod`. **Não apto a merge antes do ratchet, CI verde e inspeção visual.**
+
+## Alterações aplicadas
+
+Foram alterados **28 arquivos CSS**, com **801 declarações CSS** normalizadas (contagem de declarações `margin/padding/gap/font-size/border-radius` em que o valor efetivamente mudou). O codemod preservou cores de marca e fluxo de negócios, e converteu `px/rem` para os tokens `--vt-space-*`, `--vt-text-*` e `--vt-radius-*`. Para raios de pílula acima de 100px foi criado `--vt-radius-pill` na autoridade existente, sem achatar botões arredondados.
+
+### Regra explícita
+
+Espaçamento (px): `3→4`, `5→4`, `6→8`, `7→8`, `9→8`, `10→12`, `11→12`, `13→12`, `14→16`, `15→16`, `17/18/19→16`, `20/21/22/23→24`, `25–28→24/32` conforme distância mais próxima; em empate usa passo maior. Para `font-size` escala 12/14/16/20/24/32/40px; raios 7/10/12/16 e `pill`. `rem` é convertido considerando base 16px. Tokens vêm de `src/ui/vitrina/tokens.css`.
+
+### Matriz de validação obrigatória
+
+- Playwright e axe em 375/768/1280 para painel, conta, Control e checkout com sessão **simulada**.
+- Captura main antes e branch depois; comparação PNG com limite **12%** de pixels com variação RGB superior a 24. Diferença acima do limite impede merge, salvo exceção específica anotada em `config/ui-css-visual-exceptions.json` com razão e limite.
+- Ratchet: nenhum arquivo pode aumentar a dívida de CSS; global da branch deve reduzir os limites do `docs/ui-css-budget.json`. CI deve publicar a contagem real antes de fechar PR.
+- CSS desocupado: ainda **não há arquivo com prova positiva de zero consumidores** neste lote; exclusão arbitrária é proibida.
+
+## Limites
+Não alterar banco, cobrança, integrações, permissões ou vitrine pública. Este lote fica **em draft** até CI e capturas evidenciarem ausência de regressões. 
