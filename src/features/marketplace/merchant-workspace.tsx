@@ -36,18 +36,18 @@ export function MarketplaceWorkspace({db,storeId,products}:{db:SupabaseClient;st
  },[db,storeId,refresh]);
  const current=!loading&&result?.storeId===storeId?result:null;
  const details=current?.channels.find(row=>row.channel===selected);
- return <Stack gap={6} role="region" aria-label="Gerenciamento multicanal">
-   <Panel title="Venda em mais lugares" description="Gerencie seus produtos e acompanhe as vendas de diferentes canais sem sair da Katáluu."
-     actions={<ActionButton type="button" variant="secondary" busy={loading} onClick={()=>setRefresh(n=>n+1)}><RefreshCw size={16} aria-hidden="true"/>Atualizar</ActionButton>}>
-     <InlineStatus tone="info">Estamos preparando os canais de venda. Por enquanto, não é possível conectar contas ou publicar anúncios. Você já pode revisar seus produtos.</InlineStatus>
+ return <Stack gap={6} role="region" aria-label="Venda em outros canais">
+   <Panel title="Venda em outros canais" description="Em breve, você poderá vender no Mercado Livre, na Shopee e no TikTok Shop usando seus produtos da Katáluu."
+     actions={<ActionButton type="button" variant="secondary" busy={loading} onClick={()=>setRefresh(n=>n+1)}>{!loading&&<RefreshCw size={16} aria-hidden="true"/>}{loading?"Atualizando…":"Atualizar"}</ActionButton>}>
+     <InlineStatus tone="info">As conexões ainda não estão disponíveis. Você não precisa configurar nada agora. Comece revisando seus produtos abaixo.</InlineStatus>
      {loading&&<LoadingState label="Consultando canais de venda"/>}
-     {error&&<InlineStatus tone="danger">Não foi possível consultar os canais. Atualize para tentar novamente.</InlineStatus>}
-     {current&&<StatGrid role="region" aria-label="Canais de venda disponíveis para consulta">
+     {error&&<InlineStatus tone="danger">Não foi possível carregar os canais. Clique em Atualizar para tentar novamente.</InlineStatus>}
+     {current&&<StatGrid role="region" aria-label="Canais de venda em breve">
        {current.channels.map(row=><MarketplaceChannelCard key={row.channel} row={row} onDetails={()=>setSelected(row.channel)}/>)}
      </StatGrid>}
    </Panel>
    <ProductPreparation products={products}/>
-   <Panel title="Como vai funcionar" description="Você continuará administrando os produtos e o estoque na sua loja. Veja as etapas planejadas para quando os canais estiverem disponíveis.">
+   <Panel title="Como vai funcionar" description="Quando os canais forem liberados, siga estes três passos. Você continuará cuidando dos seus produtos e estoque na Katáluu.">
      <MarketplaceSteps/>
    </Panel>
    {details&&<MarketplaceChannelDetails row={details} onClose={()=>setSelected(null)}/>}

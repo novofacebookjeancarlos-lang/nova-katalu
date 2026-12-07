@@ -18,7 +18,7 @@ export const sections=[
  {id:"catalogo-config",label:"Pagamento e entrega",icon:SlidersHorizontal},
  {id:"loja-pedidos",label:"Pedidos online",icon:ShoppingBag},
  {id:"loja-integracoes",label:"Mercado Pago e Melhor Envio",icon:PlugZap},
- {id:"marketplaces",label:"Marketplaces",icon:Store},
+ {id:"marketplaces",label:"Canais de venda",icon:Store},
  {id:"loja-frete",label:"Frete e retirada",icon:Truck},
  {id:"loja-config",label:"Meios de pagamento",icon:SlidersHorizontal},
  {id:"configuracao",label:"Aparência e dados",icon:Settings},

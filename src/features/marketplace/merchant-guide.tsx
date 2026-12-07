@@ -1,4 +1,4 @@
-import {ArrowRight,Package,ClipboardCheck,Image,Link2,ShoppingBag,Video,Store,ChevronRight} from "lucide-react";
+import {ArrowRight,Package,ClipboardCheck,Link2,ShoppingBag,Video,Store,ChevronRight} from "lucide-react";
 import {Link} from "@tanstack/react-router";
 import {ActionButton,Card,Cluster,EmptyMessage,InlineStatus,Panel,Stack,StatGrid,StatusBadge} from "../../ui/vitrina/primitives";
 import {WorkspaceDrawer} from "../../ui/vitrina/workspace-drawer";
@@ -12,28 +12,29 @@ const information={
  tiktok_shop:{icon:Video,description:"Venda seus produtos pelo TikTok Shop.",requirements:"Você precisará de uma conta de vendedor no TikTok Shop."},
 };
 const count=(n:number|null)=>n===null?"Indisponível":n.toLocaleString("pt-BR");
-const connectionText={none:"Nenhuma conta conectada",recorded_unverified:"Conexão ainda não confirmada",unknown:"Não foi possível consultar a conexão"};
+const connectionText={none:"Você ainda não conectou uma conta",recorded_unverified:"Sua conexão ainda precisa ser confirmada",unknown:"Não foi possível consultar a conexão"};
 const nextSteps=[
- {icon:Link2,title:"Conectar uma conta",description:"Quando o canal estiver disponível, entre na sua conta de vendedor e autorize a Katáluu. Não será necessário copiar chaves de acesso."},
- {icon:Package,title:"Escolher os produtos",description:"Selecione os itens da sua loja e confira as informações exigidas pelo canal, como categoria, fotos e variações."},
- {icon:ClipboardCheck,title:"Conferir e publicar",description:"Revise os dados antes de enviar. A publicação e a sincronização dependerão da confirmação do marketplace."},
+ {icon:Link2,title:"Conecte sua conta",description:"Entre na sua conta de vendedor e autorize a Katáluu quando a integração estiver disponível."},
+ {icon:Package,title:"Escolha o que vender",description:"Selecione os produtos da sua loja e complete as informações solicitadas pelo canal."},
+ {icon:ClipboardCheck,title:"Confira e envie seus anúncios",description:"Revise os produtos antes de enviar. Você poderá acompanhar a aprovação pelo canal de venda."},
 ];
 export function MarketplaceSteps(){
- return <Stack gap={3}>{nextSteps.map(({icon:Icon,title,description},i)=><Cluster key={title} gap={3}>
-  <Stack gap={1}><Cluster><Icon size={20} aria-hidden="true"/><strong>{i+1}. {title}</strong></Cluster><p>{description}</p></Stack>
- </Cluster>)}</Stack>;
+ return <Stack gap={4}>{nextSteps.map(({icon:Icon,title,description},i)=><Stack key={title} gap={2}>
+  <Cluster gap={2}><Icon size={20} aria-hidden="true"/><strong>{i+1}. {title}</strong></Cluster>
+  <p>{description}</p>
+ </Stack>)}</Stack>;
 }
 export function MarketplaceChannelCard({row,onDetails}:{row:MarketplaceSummaryRow;onDetails:()=>void}){
  const {icon:Icon,description}=information[row.channel],label=marketplaceLabels[row.channel];
  return <Card className="vt-panel" aria-label={label}>
-  <Stack gap={3}>
+  <Stack gap={2}>
    <Cluster gap={3}><Icon size={22} aria-hidden="true"/><h3 translate="no">{label}</h3></Cluster>
+   <Cluster><StatusBadge tone="neutral">Em breve</StatusBadge></Cluster>
    <p>{description}</p>
-   <StatusBadge tone="neutral">Em preparação</StatusBadge>
-   <p >{connectionText[row.localConnection]}</p>
-   {row.reviewJobs!==null&&row.reviewJobs>0&&<InlineStatus tone="warning">{count(row.reviewJobs)} registro(s) precisam de revisão.</InlineStatus>}
-   <ActionButton type="button" variant="secondary" onClick={onDetails} aria-label={"Ver detalhes de "+label}>Ver detalhes <ChevronRight size={16} aria-hidden="true"/></ActionButton>
   </Stack>
+  <p>{connectionText[row.localConnection]}</p>
+  {row.reviewJobs!==null&&row.reviewJobs>0&&<InlineStatus tone="warning">Há informações que precisam ser conferidas. Nenhuma ação sua é necessária agora.</InlineStatus>}
+  <ActionButton type="button" variant="secondary" onClick={onDetails} aria-label={"Ver detalhes de "+label}>Ver detalhes <ChevronRight size={16} aria-hidden="true"/></ActionButton>
  </Card>;
 }
 export function MarketplaceChannelDetails({row,onClose}:{row:MarketplaceSummaryRow;onClose:()=>void}){
@@ -43,35 +44,44 @@ export function MarketplaceChannelDetails({row,onClose}:{row:MarketplaceSummaryR
    <InlineStatus tone="info">Ainda não é possível conectar esta conta. A liberação está sendo preparada pela Katáluu. Você não precisa configurar nada neste momento.</InlineStatus>
    <Panel title="Sua conta"><p>{connectionText[row.localConnection]}.</p><p>{information[row.channel].requirements}</p></Panel>
    <Panel title="Como será a conexão"><MarketplaceSteps/></Panel>
-   <Panel title="Registros da sua loja" description="Estes números são registros internos de produção, não uma confirmação do canal.">
-    <dl className="vt-stack">
-     {([["Anúncios registrados",row.listings],["Anúncios registrados como ativos",row.activeListings],["Atualizações pendentes",row.pendingJobs],["Registros para revisão",row.reviewJobs]] as const).map(([label,value])=><div key={label} className="vt-kpi"><dt>{label}</dt><dd><strong>{count(value)}</strong></dd></div>)}
-    </dl>
-   </Panel>
+   <ChannelActivity row={row}/>
    <ActionButton type="button" onClick={onClose}>Entendi</ActionButton>
   </Stack>
  </WorkspaceDrawer>;
 }
+function ChannelActivity({row}:{row:MarketplaceSummaryRow}){
+ const values=[row.listings,row.activeListings,row.pendingJobs,row.reviewJobs];
+ return <Panel title="Seus anúncios">
+  {values.some(value=>value===null)?<InlineStatus tone="info">Não foi possível conferir os anúncios agora. Volte à tela e clique em Atualizar para tentar novamente.</InlineStatus>:values.every(value=>value===0)?
+   <EmptyMessage title="Nenhum anúncio cadastrado" description="Quando este canal estiver disponível, você poderá enviar os produtos da sua loja por aqui."/>:
+   <Stack gap={3}>
+    <StatGrid>
+     {([["Anúncios cadastrados",row.listings],["Marcados como ativos",row.activeListings],["Atualizações a conferir",row.pendingJobs],["Precisam de atenção",row.reviewJobs]] as const).map(([label,value])=><div key={label} className="vt-kpi"><span>{label}</span><strong>{count(value)}</strong></div>)}
+    </StatGrid>
+    <p>Esses dados foram salvos na Katáluu. A situação atual dos anúncios ainda não foi confirmada pelo canal de venda.</p>
+   </Stack>}
+ </Panel>;
+}
 export function ProductPreparation({products}:{products:readonly MerchantProduct[]|null}){
  const summary=products===null?null:reviewProductBasics(products);
- return <Panel title="Prepare seus produtos" description="Aproveite para revisar as informações da sua loja. Você poderá usá-las quando os canais forem liberados.">
-  {summary===null?<InlineStatus tone="info">As informações dos produtos ainda não estão disponíveis. Confira a lista de produtos.</InlineStatus>:summary.total===0?
-   <EmptyMessage title="Nenhum produto visível na loja" description="Cadastre seus produtos e deixe-os visíveis para iniciar a preparação."/>:
+ return <Panel title="Prepare seus produtos" description="Você já pode deixar seu catálogo organizado para vender em outros canais.">
+  {summary===null?<InlineStatus tone="info">Não foi possível conferir seus produtos aqui. Abra a lista de produtos para revisar as informações.</InlineStatus>:summary.total===0?
+   <EmptyMessage title="Nenhum produto visível na loja" description="Cadastre um produto ou deixe um produto existente visível na sua loja."/>:
    <Stack gap={3}>
     <StatGrid>
      <div className="vt-kpi"><span>Produtos visíveis</span><strong>{count(summary.total)}</strong></div>
-     <div className="vt-kpi"><span>Sem pendências básicas</span><strong>{count(summary.withoutBasicIssues)}</strong></div>
-     <div className="vt-kpi"><span>Para revisar</span><strong>{count(summary.pending.length)}</strong></div>
+     <div className="vt-kpi"><span>Com informações básicas</span><strong>{count(summary.withoutBasicIssues)}</strong></div>
+     <div className="vt-kpi"><span>Produtos para revisar</span><strong>{count(summary.pending.length)}</strong></div>
     </StatGrid>
-    {summary.pending.length>0?<Stack gap={2}><strong>O que precisa de atenção</strong>
-     {summary.pending.slice(0,5).map(row=><Cluster gap={2} key={row.id} >
-      <Image size={18} aria-hidden="true"/><Stack gap={1} ><strong>{row.name}</strong>
-       <p>{row.missing.map(id=>basicRequirements.find(item=>item.id===id)!.label).join(", ")}</p></Stack>
-     </Cluster>)}
-     {summary.pending.length>5&&<p>Mais {count(summary.pending.length-5)} produto(s) para revisar na sua lista.</p>}
-    </Stack>:<InlineStatus tone="success">Os produtos visíveis passaram pela conferência básica.</InlineStatus>}
+    {summary.pending.length>0?<Stack gap={3}><strong>O que você precisa completar</strong>
+     {summary.pending.slice(0,5).map(row=><Stack gap={2} key={row.id}>
+      <strong className="product-thumbnail-text">{row.name}</strong>
+      <ul>{row.missing.map(id=><li key={id}>{basicRequirements.find(item=>item.id===id)!.label}</li>)}</ul>
+     </Stack>)}
+     {summary.pending.length>5&&<p>Há mais {count(summary.pending.length-5)} produtos para revisar na sua lista.</p>}
+    </Stack>:<InlineStatus tone="success">As informações básicas dos seus produtos visíveis estão preenchidas.</InlineStatus>}
    </Stack>}
-  <p>Esta é uma conferência inicial, não uma aprovação de anúncio. Cada marketplace tem regras próprias.</p>
+  <p>Cada canal de venda tem suas próprias regras. Esta revisão não significa que seus anúncios já foram aprovados.</p>
   <Cluster><Link to="/painel" search={{secao:"produtos"}} className="vt-button" data-variant="primary">Revisar meus produtos <ArrowRight size={16} aria-hidden="true"/></Link>
    <Link to="/painel" search={{secao:"estoque"}} className="vt-button" data-variant="secondary">Conferir estoque</Link></Cluster>
  </Panel>;

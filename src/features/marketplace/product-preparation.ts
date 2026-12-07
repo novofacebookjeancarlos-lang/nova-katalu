@@ -1,11 +1,11 @@
 import type {MerchantProduct} from "../../components/merchant/types";
 
 export const basicRequirements=[
- {id:"name",label:"Nome do produto"},
- {id:"photo",label:"Foto do produto"},
- {id:"description",label:"Descrição"},
- {id:"category",label:"Categoria"},
- {id:"price",label:"Preço válido"},
+ {id:"name",label:"Preencha o nome do produto"},
+ {id:"photo",label:"Adicione uma foto do produto"},
+ {id:"description",label:"Escreva uma descrição"},
+ {id:"category",label:"Escolha uma categoria"},
+ {id:"price",label:"Confira o preço e as variações: o valor deve ser maior que zero"},
 ] as const;
 export type BasicRequirement=(typeof basicRequirements)[number]["id"];
 const filled=(v:unknown)=>typeof v==="string"&&v.trim().length>0;

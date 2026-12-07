@@ -98,6 +98,13 @@ jobs:
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-merchant artifacts/visual-authority/merchant artifacts/visual-authority/pixel-merchant.json config/ui-css-visual-exceptions.json
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-control artifacts/visual-authority/control artifacts/visual-authority/pixel-control.json config/ui-css-visual-exceptions.json
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public artifacts/visual-authority/public artifacts/visual-authority/pixel-public.json config/ui-css-visual-exceptions.json
+      - name: Jornada completa e capturas dos canais de venda em quatro larguras
+        run: |
+          mkdir -p artifacts/visual-authority/forms
+          npm run check:ui
+        env:
+          EVA_VIEWPORTS: "390,768,1440,1920"
+          UI_SCREENSHOTS: artifacts/visual-authority/forms
       - name: Evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
