@@ -80,7 +80,7 @@ export function storefrontPageUrl(url: URL, slug: string): URL | undefined {
     result.pathname = "/loja/" + slug + (path === "/" ? "" : path);
     return result;
   }
-  const category = categoryPage.exec(path);
+  const category = path.match(categoryPage);
   if (category) {
     try {
       const name = /^~\.{1,2}$/.test(category[1]) ? category[1].slice(1) : decodeURIComponent(category[1]);
