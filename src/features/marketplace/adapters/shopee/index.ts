@@ -1,10 +1,3 @@
-import { unavailableAdapter, type AdapterRegistration } from "../../adapter-availability.ts";
-
-/** No official API reference accessible; no guessed endpoints or signatures. */
-export const shopeeRegistration: AdapterRegistration = Object.freeze({
-  adapter: unavailableAdapter("shopee"),
-  enabledFlag: "SHOPEE_ENABLED",
-  modeFlag: "SHOPEE_MODE",
-  status: "not_homologated",
-  sandboxReady: false,
-});
+import {unavailableRegistration} from "../../adapter-availability.ts";
+/** Complete official reference inaccessible. No guessed endpoint/signature. */
+export const shopeeRegistration=unavailableRegistration("shopee","SHOPEE_ENABLED","SHOPEE_MODE");

@@ -1,34 +1,15 @@
-import { MarketplaceFault, type MarketplaceAdapter, type MarketplaceChannel,
-  type MarketplaceEnvironment } from "./contract.ts";
+import {MarketplaceFault,type MarketplaceChannel,type MarketplaceAdapter} from "./contract.ts";
+import type {MarketplaceRegistration} from "./registry.server.ts";
 
-export interface AdapterRegistration {
-  readonly adapter: MarketplaceAdapter;
-  readonly enabledFlag: string;
-  readonly modeFlag: string;
-  readonly status: "not_homologated" | "homologated";
-  readonly sandboxReady: boolean;
-}
-
-export function unavailableAdapter(channel: MarketplaceChannel): MarketplaceAdapter {
-  return Object.freeze({
+export type DisabledMarketplaceRegistration=MarketplaceRegistration&Readonly<{status:"not_homologated";sandboxReady:false}>;
+/** Shared unavailable descriptor; no API protocol or side effects. */
+export function unavailableRegistration(channel:MarketplaceChannel,enabledFlag:string,modeFlag:string):DisabledMarketplaceRegistration{
+  const adapter:MarketplaceAdapter=Object.freeze({
     channel,
-    async verifyWebhook() { return null; },
-    async fetchOrder() { throw new MarketplaceFault("UNSUPPORTED_OPERATION"); },
-    async execute() { throw new MarketplaceFault("UNSUPPORTED_OPERATION"); },
+    async verifyWebhook(){return null;},
+    async fetchOrder(){throw new MarketplaceFault("UNSUPPORTED_OPERATION");},
+    async execute(){throw new MarketplaceFault("UNSUPPORTED_OPERATION");},
   });
-}
-
-/** Pure admission guard, not a production binding. No defaults to production.
- * A sandbox still requires documented protocol, approved test access and flag.
- * Production additionally requires real homologation and explicit authorization.
- */
-export function selectAdapter(registration: AdapterRegistration,
-  config: Readonly<Record<string, string | undefined>>,
-  environment: MarketplaceEnvironment, productionAuthorized = false): MarketplaceAdapter | null {
-  if (config[registration.enabledFlag] !== "true") return null;
-  const mode = config[registration.modeFlag] ?? "sandbox";
-  if (mode !== environment || !registration.sandboxReady) return null;
-  if (environment === "production" &&
-      (!productionAuthorized || registration.status !== "homologated")) return null;
-  return registration.adapter;
+  return Object.freeze({adapter,enabledFlag,modeFlag,sandboxReady:false,status:"not_homologated",
+    async refresh(){throw new MarketplaceFault("UNSUPPORTED_OPERATION");}});
 }

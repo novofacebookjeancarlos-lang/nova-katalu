@@ -427,6 +427,46 @@
       "requires": [
         "20261206233011_canonical_storefront_layouts.sql"
       ]
+    },
+    {
+      "file": "20261207123000_marketplace_motor_foundation.sql",
+      "owner": "eva",
+      "blob": "942e5af3e7794b763684552cd9d14435cfd129c4",
+      "sourcePath": "docs/reconstrucao/eva/marketplace-motor-foundation.pg17.sql",
+      "requires": [
+        "20261207004319_billing_scan_unresolved_dedupe.sql",
+        "20261204200009_m09_felipe_10.sql",
+        "20261201203038_commerce_oauth_foundation.sql",
+        "20261202120013_oauth_environment.sql"
+      ]
+    },
+    {
+      "file": "20261207140000_marketplace_motor_operations.sql",
+      "owner": "eva",
+      "blob": "2a5d9b59123cb2062450ebf37688be8f1107ecc0",
+      "sourcePath": "docs/reconstrucao/eva/marketplace-motor-operations.pg17.sql",
+      "requires": [
+        "20261207123000_marketplace_motor_foundation.sql",
+        "20261205130016_reconstruction_felipe_operational_stock_mutex.sql"
+      ]
+    },
+    {
+      "file": "20261207140100_marketplace_stock_projection.sql",
+      "owner": "eva",
+      "blob": "bad8f52b51366801097b16ca9c8693c48bfa3207",
+      "sourcePath": "docs/reconstrucao/eva/marketplace-stock-projection.pg17.sql",
+      "requires": [
+        "20261207140000_marketplace_motor_operations.sql"
+      ]
+    },
+    {
+      "file": "20261207140200_marketplace_publication_intent.sql",
+      "owner": "eva",
+      "blob": "734a30af6d4050d29febf63aecbba0e2a509854b",
+      "sourcePath": "docs/reconstrucao/eva/marketplace-publication-intent.pg17.sql",
+      "requires": [
+        "20261207140100_marketplace_stock_projection.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -472,7 +512,8 @@
     "cancel_and_confirm_return",
     "temporary_media_cleanup",
     "tenant_isolation",
-    "controlled_initial_sale"
+    "controlled_initial_sale",
+    "marketplace_motor_pg17"
   ],
   "scenarioTests": {
     "minimal_store_provisioning": [
@@ -859,6 +900,16 @@
       {
         "runner": "pg-shell",
         "path": "tests/controlled-initial-sale-race.pg17.sh"
+      }
+    ],
+    "marketplace_motor_pg17": [
+      {
+        "runner": "unit",
+        "path": "tests/marketplace-engine.test.mjs"
+      },
+      {
+        "runner": "pg-node",
+        "path": "tests/marketplace-motor-pg17.mjs"
       }
     ]
   },
@@ -1527,6 +1578,22 @@
     {
       "path": "docs/reconstrucao/eva/billing-scan-unresolved-dedupe.pg17.sql",
       "blob": "ef13336b6f21d9e29f707d6c8f32402a4310c760"
+    },
+    {
+      "path": "docs/reconstrucao/eva/marketplace-motor-foundation.pg17.sql",
+      "blob": "942e5af3e7794b763684552cd9d14435cfd129c4"
+    },
+    {
+      "path": "docs/reconstrucao/eva/marketplace-motor-operations.pg17.sql",
+      "blob": "2a5d9b59123cb2062450ebf37688be8f1107ecc0"
+    },
+    {
+      "path": "docs/reconstrucao/eva/marketplace-stock-projection.pg17.sql",
+      "blob": "bad8f52b51366801097b16ca9c8693c48bfa3207"
+    },
+    {
+      "path": "docs/reconstrucao/eva/marketplace-publication-intent.pg17.sql",
+      "blob": "734a30af6d4050d29febf63aecbba0e2a509854b"
     }
   ],
   "evaSqlTests": [

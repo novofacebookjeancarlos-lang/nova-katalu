@@ -8,3 +8,6 @@ PR empilhado em M2a (#192), apenas código desacoplado. Nenhum registro ativo, r
 
 ## Condição de retomada
 Obter documentação oficial completa, não trechos indexados. Aprovação de app e sandbox de cada canal, sem enviar valores secretos no chat. Integrar M2b somente após M1 em produção. Flags propostas SHOPEE_ENABLED, SHOPEE_MODE, TIKTOK_SHOP_ENABLED, TIKTOK_SHOP_MODE; nenhuma ativada. Aprovado para sandbox não equivale a homologado em ciclo real. Não mesclar este PR antes de M2 e revisão.
+
+## Alinhamento à M2b
+Base atualizada para o núcleo persistente #192. Os descritores desabilitados passam a usar o mesmo MarketplaceRegistration e o único registry.server.ts. Nenhuma implementação de autenticação/HTTP inventada; refresh falha fechado. Cron filtra sandboxReady=false antes de construir qualquer acesso ao banco, inclusive com flag true. A M2 permanece pré-requisito e este PR é draft.

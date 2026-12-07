@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import {
   MarketplaceFault, type FaultCode, type JobDisposition, type MarketplaceAdapter,
   type MarketplaceEnvironment, type MarketplaceJob, type MarketplacePorts,
-  type MarketplaceScope, type OrderSnapshot, type StockAction,
+  type MarketplaceScope, type OrderSnapshot, type StockAction, type JobAcknowledgment,
 } from "./contract.ts";
 
 const MAX_BATCH = 5;
@@ -23,9 +23,9 @@ export function stockEventKey(scope: MarketplaceScope, externalOrderId: string,
   if (!safeId(scope.accountId) || !safeId(externalOrderId) ||
       (action === "return" ? !safeId(returnId) : returnId !== undefined))
     throw new MarketplaceFault("INVALID_PROVIDER_DATA");
-  return "marketplace:" + createHash("sha256").update(JSON.stringify([
+  return "marketplace:" + createHash("sha256").update("[" + [
     scope.channel, scope.environment, scope.accountId, externalOrderId, action, returnId ?? null,
-  ])).digest("hex");
+  ].map(value=>JSON.stringify(value)).join(", ") + "]").digest("hex");
 }
 
 /** Quantity is an offer projection, never a second stock balance. */
@@ -41,7 +41,7 @@ export async function admitMarketplaceWebhook(adapter: MarketplaceAdapter,
   Promise<"invalid" | "denied" | "queued" | "duplicate"> {
   const event = await adapter.verifyWebhook(request);
   if (!event || event.environment !== environment || !safeId(event.accountId) ||
-      !safeId(event.eventKey) || !safeId(event.resourceKey, 300)) return "invalid";
+      !safeId(event.eventKey) || !safeId(event.resourceKey)) return "invalid";
   const scope = await ports.resolveAccount(adapter.channel, environment, event.accountId);
   if (!scope || scope.channel !== adapter.channel || scope.environment !== environment ||
       scope.accountId !== event.accountId || !safeId(scope.storeId) ||
@@ -50,7 +50,7 @@ export async function admitMarketplaceWebhook(adapter: MarketplaceAdapter,
 }
 
 function validateSnapshot(job: MarketplaceJob, snapshot: OrderSnapshot): void {
-  if (snapshot.accountId !== job.scope.accountId || snapshot.environment !== job.scope.environment)
+  if (snapshot.accountId !== job.scope.accountId || snapshot.environment !== job.scope.environment || snapshot.externalOrderId !== job.resourceKey)
     throw new MarketplaceFault("IDENTITY_MISMATCH");
   if (!safeId(snapshot.externalOrderId) || !safeId(snapshot.version) ||
       !safeInt(snapshot.totalCents) || !Array.isArray(snapshot.lines) ||
@@ -81,7 +81,7 @@ function disposition(error: unknown, job: MarketplaceJob, now: number): JobDispo
 }
 
 async function executeJob(adapter: MarketplaceAdapter, ports: MarketplacePorts,
-  job: MarketplaceJob, environment: MarketplaceEnvironment): Promise<void> {
+  job: MarketplaceJob, environment: MarketplaceEnvironment): Promise<JobAcknowledgment|undefined> {
   if (job.scope.channel !== adapter.channel || job.scope.environment !== environment)
     throw new MarketplaceFault("IDENTITY_MISMATCH");
   const active = await ports.resolveAccount(adapter.channel, environment, job.scope.accountId);
@@ -94,6 +94,24 @@ async function executeJob(adapter: MarketplaceAdapter, ports: MarketplacePorts,
     if (await ports.reconcileOrder(job, snapshot) === "needs_review")
       throw new MarketplaceFault("STOCK_REVIEW");
     return;
+  }
+  if(job.kind==="stock"){
+    if(!adapter.setStock||!ports.stockPayload)throw new MarketplaceFault("UNSUPPORTED_OPERATION");
+    const projection=await ports.stockPayload(job);
+    if(!projection)return undefined;
+    await adapter.setStock(access,active,projection);
+    return {stockAck:{listingId:projection.listingId,version:projection.version,quantity:projection.quantity}};
+  }
+  if(job.kind==="publish"){
+    if(!adapter.publish||!ports.publicationPayload)throw new MarketplaceFault("UNSUPPORTED_OPERATION");
+    const payload=await ports.publicationPayload(job);
+    const ack=await adapter.publish(access,active,payload);
+    if(ack.variantId!==payload.variantId||ack.requestKey!==job.jobKey||ack.accountId!==active.accountId||
+      ack.environment!==active.environment||ack.confirmedStock!==0||!safeId(ack.externalListingId)||
+      typeof ack.externalVariantId!=="string"||ack.externalVariantId.length>200||
+      (ack.externalProductId!==null&&!safeId(ack.externalProductId))||!["active","paused"].includes(ack.status))
+      throw new MarketplaceFault("AMBIGUOUS_WRITE");
+    return {publicationAck:ack};
   }
   await adapter.execute(access, job);
 }
@@ -110,8 +128,8 @@ export async function runMarketplaceBatch(adapter: MarketplaceAdapter, ports: Ma
     claimed++;
     let result: JobDisposition;
     try {
-      await executeJob(adapter, ports, job, environment);
-      result = { state: "done" };
+      const ack=await executeJob(adapter, ports, job, environment);
+      result = { state: "done", ...ack };
     } catch (error) {
       result = disposition(error, job, now());
     }
