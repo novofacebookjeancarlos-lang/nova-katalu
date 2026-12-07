@@ -25,3 +25,31 @@ export function shopeeOrderDiscovery(value:unknown):OrderDiscovery{
  if(!/^[A-Za-z0-9_-]+$/.test(orderId))throw invalid();
  return {orderId,status:textField(row.order_status,80)};
 }
+
+
+/** Conservative internal cap, not a provider limit. No partial batch can
+ * escape if discovery is incomplete, duplicated, cyclic or interrupted. */
+const discoveryPageLimit=20;
+const discoveryOrderLimit=1000;
+export async function collectOrderDiscoveryPages(readPage:(cursor:string|null)=>Promise<OrderPage>):Promise<readonly OrderDiscovery[]>{
+ const orders:OrderDiscovery[]=[];
+ const orderIds=new Set<string>(),cursors=new Set<string>();
+ let cursor:string|null=null;
+ for(let pageNumber=0;pageNumber<discoveryPageLimit;pageNumber++){
+  const page=await readPage(cursor);
+  const next=cursorValue(page.nextCursor);
+  if(page.orders.length>50||orders.length+page.orders.length>discoveryOrderLimit)throw invalid();
+  for(const order of page.orders){
+   if(orderIds.has(order.orderId))throw invalid();
+   orderIds.add(order.orderId);
+   orders.push(order);
+  }
+  if(next===null)return orders;
+  if(cursors.has(next))throw invalid();
+  cursors.add(next);
+  cursor=next;
+ }
+ // Caller must shorten the discovery window; never advance a checkpoint
+ // or reconcile an incomplete result.
+ throw invalid();
+}

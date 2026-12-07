@@ -1,6 +1,6 @@
 import {MarketplaceFault,type MarketplaceScope} from "../../contract.ts";
-import {decimalId,identityMismatch,integer,invalid,textField} from "../../provider-protocol.server.ts";
-import {checkPage,cursorValue,discoveryWindow,tikTokOrderDiscovery} from "../../order-discovery.ts";
+import {decimalId,identityMismatch,integer,invalid,providerJson,textField} from "../../provider-protocol.server.ts";
+import {checkPage,collectOrderDiscoveryPages,cursorValue,discoveryWindow,tikTokOrderDiscovery} from "../../order-discovery.ts";
 import {signTikTokRequest} from "./signing.ts";
 import {tikTokData,type TikTokApp} from "./oauth.server.ts";
 type Context=Readonly<{scope:MarketplaceScope;shopId:string;shopCipher:string;access:string;scopes:readonly string[];sandboxAppVerified:boolean}>;
@@ -21,4 +21,15 @@ export function tikTokOrderPage(value:unknown,previous:string|null){
  const data=tikTokData(value);
  if(!Array.isArray(data.orders)||data.orders.length>50)throw invalid();
  return checkPage(data.orders.map(tikTokOrderDiscovery),data.next_page_token,previous);
+}
+
+
+/** Prepared sandbox-only read, not registered in the production engine.
+ * Transport and timestamp are injected; no ambient fetch or retry. */
+export function discoverTikTokOrders(app:TikTokApp,ctx:Context,from:number,to:number,
+ send:(request:Request)=>Promise<Response>,nowSeconds:()=>number){
+ return collectOrderDiscoveryPages(async cursor=>{
+  const request=tikTokOrderListRequest(app,ctx,from,to,cursor,nowSeconds());
+  return tikTokOrderPage(await providerJson(request,send),cursor);
+ });
 }

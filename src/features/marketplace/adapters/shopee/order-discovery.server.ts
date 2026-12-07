@@ -1,6 +1,6 @@
 import {MarketplaceFault,type MarketplaceScope} from "../../contract.ts";
-import {decimalId,identityMismatch,integer,invalid,record,textField} from "../../provider-protocol.server.ts";
-import {checkPage,cursorValue,discoveryWindow,shopeeOrderDiscovery} from "../../order-discovery.ts";
+import {decimalId,identityMismatch,integer,invalid,providerJson,record,textField} from "../../provider-protocol.server.ts";
+import {checkPage,collectOrderDiscoveryPages,cursorValue,discoveryWindow,shopeeOrderDiscovery} from "../../order-discovery.ts";
 import {signShopeeRequest} from "./signing.ts";
 import type {ShopeeApp} from "./oauth.server.ts";
 type Context=Readonly<{scope:MarketplaceScope;shopId:string;access:string;sandboxShopVerified:boolean}>;
@@ -21,4 +21,15 @@ export function shopeeOrderPage(value:unknown,previous:string|null){
  const next=cursorValue(data.next_cursor);
  if(data.more!==(next!==null))throw invalid();
  return checkPage(data.order_list.map(shopeeOrderDiscovery),next,previous);
+}
+
+
+/** Prepared sandbox-only read, not registered in the production engine.
+ * Transport and timestamp are injected; no ambient fetch or retry. */
+export function discoverShopeeOrders(app:ShopeeApp,ctx:Context,from:number,to:number,
+ send:(request:Request)=>Promise<Response>,nowSeconds:()=>number){
+ return collectOrderDiscoveryPages(async cursor=>{
+  const request=shopeeOrderListRequest(app,ctx,from,to,cursor,nowSeconds());
+  return shopeeOrderPage(await providerJson(request,send),cursor);
+ });
 }
