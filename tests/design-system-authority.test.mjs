@@ -52,3 +52,11 @@ test("Shared thumbnail and horizontal scroll are defined by their existing visua
  assert.doesNotMatch(catalog,/\.product-thumbnail\s*\{[^}]*flex\s*:\s*none/);
  assert.doesNotMatch(catalog,/\.vt-table-scroll\s*\{[^}]*(?:overflow-x\s*:\s*auto|max-width\s*:\s*100%)/);
 });
+
+
+test("Form grid geometry has one shared owner, with explicit mobile collapse",()=>{
+ const tables=read("src/styles/merchant-tables.css");
+ assert.doesNotMatch(tables,/(?:^|\n)\s*\.form-grid\s*\{/);
+ assert.match(style,/\.form-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:var\(--vt-space-4\);align-items:end\}/);
+ assert.match(style,/@media\(max-width:780px\)\{[^\n]*\.form-grid\{grid-template-columns:1fr\}/);
+});

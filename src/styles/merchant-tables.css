@@ -55,12 +55,6 @@
 }
 :is(form, .shop-settings) textarea { resize: vertical; }
 :is(form, .shop-settings) fieldset { min-inline-size: 0; }
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 0 var(--vt-space-4);
-  align-items: end;
-}
 form.form-actions { align-items: end; }
 form.form-actions label { flex: 1 1 14rem; margin: 0; }
 input[type=file]::file-selector-button {

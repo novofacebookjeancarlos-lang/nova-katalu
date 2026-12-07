@@ -107,3 +107,7 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 
 ## Decisões — continuidade CSS #188
 - Alinhar lote componentes compartilhados à branch anterior atualizada, preservar blobs exatos do lote e histórico de STATUS. Orçamento cumulativo previsto 190/37/130/69, a validar no CI. Alternativa descartada: juntar lotes em deploy único ou sobrescrever a base. Reversão: revert do merge na branch. Nenhuma alteração em produção. Cada lote exige CI e comparação visual no SHA final.
+
+
+## Decisões — uma autoridade para a grade de formulário
+- F5/F8, UI-ACTION-01, ARQ-04: src/styles/merchant-tables.css definia globalmente .form-grid como auto-fit e gap vertical zero; src/styles.css, importador posterior, sobrescrevia a mesma classe com duas colunas e gap 16, mantendo align-items:end do primeiro arquivo. Consolidar as propriedades efetivas em src/styles.css e retirar a definição global concorrente de merchant-tables.css. Preservar regras de campo, layout mobile (<=780px) e exceções locais deliberadas. Não alterar tokens, folhas, budget previsto nem limiar do gate. Nova asserção impede reintrodução da definição concorrente. Alternativa rejeitada: criar override com !important ou ajustar aparência por componente indiscriminadamente. Reversão: revert deste commit. CI/capturas do #188 após sequência, sem aprovação antecipada.
