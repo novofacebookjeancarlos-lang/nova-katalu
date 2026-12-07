@@ -86,7 +86,7 @@ export function InitialCheckout({ stage, offers, selected, quote, loading, busy,
         </li>)}
       </ol>
       <div className="first-checkout-heading"><h1>{headings[stage][0]}</h1><p>{headings[stage][1]}</p></div>
-      {error && <InlineStatus tone="danger">{error} <ActionButton variant="secondary" type="button" onClick={onReload} disabled={busy}>Tentar novamente</ActionButton></InlineStatus>}
+      {error && <InlineStatus tone="danger"><span>{error}</span> <ActionButton variant="secondary" type="button" onClick={onReload} disabled={busy}>Tentar novamente</ActionButton></InlineStatus>}
       {loading && <p className="first-checkout-loading" role="status">Consultando sua contratação…</p>}
       <div className="first-checkout-grid" data-stage={stage} data-summary={stage !== "payment" || !!quote}>
         <div className="first-checkout-content">

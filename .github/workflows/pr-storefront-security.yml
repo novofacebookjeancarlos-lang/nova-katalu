@@ -1,0 +1,33 @@
+name: PR de vitrine - segurança obrigatória
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/storefront/**'
+      - 'src/features/landing/**'
+      - 'src/features/commercial-ui/**'
+      - 'src/components/merchant/**'
+      - 'src/features/platform-subscription/upgrade-marketplace.tsx'
+      - 'src/lib/host-routing.ts'
+      - '.agents/skills/workers-best-practices/references/configuration.md'
+      - '.github/workflows/pr-storefront-security.yml'
+permissions:
+  contents: read
+jobs:
+  scanners:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Gitleaks - segredo e credenciais
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
+      - name: Semgrep - regra e revisão mandatória
+        shell: bash
+        run: |
+          set -euo pipefail
+          pipx install semgrep==1.188.0
+          EVA_SEMGREP_EVIDENCE_DIR="$RUNNER_TEMP/storefront-semgrep" bash scripts/fundacao/semgrep.sh . || true
+          node scripts/fundacao/semgrep-review.mjs "$RUNNER_TEMP/storefront-semgrep" --enforce

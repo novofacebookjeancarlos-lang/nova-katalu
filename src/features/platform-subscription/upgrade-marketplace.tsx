@@ -6,9 +6,15 @@ import {ActionButton,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/prim
 import {catalog,commercialError,state as commercialState,quote as requestQuote,accept,merchantFinance} from "../commercial-ui/client";
 import {OperationPayment} from "../commercial-ui/operation-payment";
 import {money,shortDate,type CommercialOffer,type CommercialState,type CommercialQuote,type MerchantFinance,isScheduledOperation} from "../commercial-ui/contracts";
+import {BulkWorkspace} from "../bulk-ai/bulk-workspace";
+import {GoogleFeedWorkspace} from "../google-feed/feed-workspace";
+import {ErpWorkspace} from "../erp-export/export-workspace";
+import {DomainSettings} from "../custom-domain/domain-settings";
+import {upgrades} from "./upgrade-catalog";
+import type {UpgradeKind} from "./upgrade-policy";
 import "../commercial-ui/commercial-ui.css";
 /** Turbine always reads Adão's published catalog and signed access. No old addon invoices. */
-export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
+export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:UpgradeKind}){
  const [offers,setOffers]=useState<CommercialOffer[]>([]),[rights,setRights]=useState<CommercialState|null>(null);
  const [busy,setBusy]=useState(false),[quote,setQuote]=useState<CommercialQuote|null>(null),[schedule,setSchedule]=useState(false),[selection,setSelection]=useState<CommercialOffer|null>(null),[quantity,setQuantity]=useState(1),[acceptedId,setAcceptedId]=useState<string|null>(null),[operationId,setOperationId]=useState("");
  const [finance,setFinance]=useState<MerchantFinance|null>(null);
@@ -20,7 +26,7 @@ export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
   setFinance(null);
   if(access.subscriptionId){const snapshot=await merchantFinance(db);if(snapshot.subscriptionId!==access.subscriptionId)throw Error('COMMERCIAL_FINANCE_SCOPE');setFinance(snapshot);}
  }catch(e){setError(commercialError(e));}finally{setLoading(false);}},[db]);
- useEffect(()=>{void reload();},[reload]);
+ useEffect(()=>{if(!selected)void reload();},[reload,selected]);
  const shown=offers.filter(o=>o.kind!=="base").filter(o=>(o.name+" "+o.code).toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
  async function makeQuote(){
   if(!rights||!selection||busy||!rights.projectedItems?.length)return;
@@ -44,9 +50,22 @@ export function UpgradeMarketplace({db}:{db:SupabaseClient;selected?:string}){
   try{await accept(db,quote,operationId);setAcceptedId(quote.terms.chargeCents>0?operationId:null);setQuote(null);setSelection(null);setChanges({});await reload();}
   catch(e){setError(commercialError(e));}finally{setBusy(false);}
  }
+ const resource=upgrades.find(item=>item.kind===selected);
+ if(resource)return <section className="commercial-account" aria-label={resource.title}>
+   <header className="commercial-account-head"><h1>{resource.title}</h1><div className="commercial-action-bar"><a className="vt-button" data-variant="secondary" href="/painel?secao=upgrades">Voltar para Turbine seu plano</a></div></header>
+   {resource.kind==="bulk_ai"&&<BulkWorkspace db={db}/>}
+   {resource.kind==="google_feed"&&<GoogleFeedWorkspace db={db}/>}
+   {resource.kind==="erp_export"&&<ErpWorkspace db={db}/>}
+   {resource.kind==="domain"&&<DomainSettings db={db}/>}
+ </section>;
  return <section className="commercial-account" aria-label="Turbine seu plano">
   <header className="commercial-account-head"><h1>Turbine seu plano</h1><p>Mais capacidade e ferramentas, com uma única mensalidade consolidada. Nenhum valor é cobrado nesta página sem a confirmação do contrato.</p></header>
   <div className="commercial-action-bar"><ActionButton variant="secondary" disabled={loading} onClick={()=>void reload()}><RefreshCw size={15}/> Atualizar</ActionButton><a className="vt-button" data-variant="secondary" href="/checkout">Ver meu plano <ArrowUpRight size={15}/></a></div>
+  <Panel title="Gerenciar recursos" description="Acesse as ferramentas existentes. Cada serviço verifica sua disponibilidade e os direitos da sua loja.">
+   <nav className="commercial-action-bar" aria-label="Gerenciar integrações e adicionais">
+    {upgrades.map(item=><a key={item.kind} className="vt-button" data-variant="secondary" href={"/painel?secao=upgrades&upgrade="+item.kind}>{item.title}<ArrowRight size={16} aria-hidden="true"/></a>)}
+   </nav>
+  </Panel>
   {loading&&<p className="vt-loading-block" role="status">Consultando recursos contratados…</p>}
   {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
   {!loading&&rights&&<>

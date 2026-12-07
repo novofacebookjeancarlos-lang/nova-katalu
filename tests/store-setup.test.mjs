@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {normalizedWhatsapp,normalizeBasicTheme,validateSetupStep} from "../src/features/store-setup/basic-settings.ts";
-const theme={name:"  Minha Loja  ",whatsapp:"(62) 99999-9999",layoutId:"geral",logo:"https://example.test/logo.webp",settings:{footer:{payments:["pix"],delivery:true,pickup:false,chargeDelivery:true,deliveryFeeCents:900}}};
+const theme={name:"  Minha Loja  ",whatsapp:"(62) 99999-9999",layoutId:"classico",logo:"https://example.test/logo.webp",settings:{footer:{payments:["pix"],delivery:true,pickup:false,chargeDelivery:true,deliveryFeeCents:900}}};
 test("configuração básica preserva aparência e normaliza contato brasileiro",()=>{
  const result=normalizeBasicTheme(theme);
  assert.equal(result.name,"Minha Loja");assert.equal(result.whatsapp,"5562999999999");assert.equal(result.logo,theme.logo);

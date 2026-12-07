@@ -52,17 +52,13 @@
 .seg-prices del{font-size:12px;color:#737373;}
 .seg-prices strong{font-size:clamp(19px,1.75cqi,25px);font-weight:800;letter-spacing:-.02em;line-height:1.2;color:var(--seg-ink);}
 .seg-prices strong small{font-size:11px;font-weight:600;letter-spacing:0;}
-.seg-prices>span,.seg-card-variants{color:#666;font-size:12px;}
+.seg-prices>span{color:#666;font-size:12px;}
 .seg-card-actions{display:grid;gap:7px;margin-top:auto;padding-top:9px;}
 .seg-buy,.seg-contact{display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;min-height:43px;padding:10px 8px;border:1px solid var(--seg-action);border-radius:var(--seg-radius);font-size:13px;font-weight:750;line-height:1.25;}
 .seg-buy{background:var(--seg-action);color:var(--seg-action-text)!important;}
 .seg-contact{background:#fff;color:var(--seg-ink)!important;border-color:#c6c6c6;}
 .seg-outline .seg-buy{background:#fff;color:var(--seg-ink)!important;}
 .seg-buy:disabled{opacity:.55;}
-.seg-size-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:20px;}
-.seg-size-bar span{font-weight:650;margin-right:10px;}
-.seg-size-bar button,.seg-options button{min-height:37px;min-width:37px;padding:6px 10px;border:1px solid #c9c9c9;border-radius:3px;color:var(--seg-ink);background:#fff;font-size:13px;font-weight:600;}
-.seg-size-bar button[aria-pressed=true],.seg-options button[aria-pressed=true]{background:var(--seg-action);color:var(--seg-action-text);border-color:var(--seg-action);}
 .seg-content{padding-top:22px;}
 .seg-back{display:inline-flex;align-items:center;gap:8px;margin-bottom:24px;padding:5px 0;min-height:35px;background:none;border:0;color:inherit;font-size:13px;font-weight:600;}
 .seg-detail{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4cqi,60px);align-items:start;max-width:1190px;margin:auto;}
@@ -94,20 +90,6 @@
 .seg-description dd{margin:0;}
 .seg-empty,.seg-notice{padding:16px;background:#f4f4f4;color:#333;}
 .seg-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;border-top:1px solid var(--seg-line);padding:25px 36px;color:#666;}
-/* Geral: department-store merchandising. */
-.seg-geral{--seg-line:#dfe4ea;--seg-card-radius:6px;}
-.seg-geral .seg-header{background:var(--seg-accent);color:var(--seg-on-accent);}
-.seg-geral .seg-search svg{color:#444;}
-.seg-geral .seg-count{background:#fff;color:#222;}
-.seg-geral .seg-categories{padding-block:20px;}
-.seg-geral .seg-category-grid{margin-top:12px;gap:12px;}
-.seg-geral .seg-category-grid button{flex-direction:row;align-items:center;background:#f4f6f9;border:1px solid #e1e5ed;border-radius:6px;overflow:hidden;}
-.seg-geral .seg-category-grid img{width:38%;aspect-ratio:1.1;object-fit:contain;}
-.seg-geral .seg-category-grid span{flex:1;padding:9px;font-size:13px;}
-.seg-geral .seg-banner{padding:0 36px;}
-.seg-geral .seg-banner img{border-radius:8px;}
-.seg-geral .seg-card .seg-photo{aspect-ratio:1.15;}
-.seg-geral .seg-card .seg-photo img{padding:8px;}
 /* Moda: editorial typography, portrait tiles and understated cards. */
 .seg-colecoes{--seg-line:#e8e2dd;--seg-ink:#25221e;--seg-card-radius:0px;--seg-radius:0px;--seg-action:#28241f;--seg-action-text:#fff;}
 .seg-colecoes .seg-header-inner{justify-content:center;flex-wrap:wrap;gap:13px;min-height:92px;}
@@ -129,48 +111,11 @@
 .seg-colecoes .seg-favorite{border:0;}
 .seg-colecoes .seg-purchase{border:0;padding:12px 0;}
 .seg-colecoes .seg-gallery>.seg-photo{background:#f5f1ee;border:0;height:clamp(310px,44cqi,540px);}
-/* Tênis: high contrast, bold merchandising and size filters. */
-.seg-sneakers{--seg-ink:#181818;--seg-line:#e3e3e3;--seg-action:#151515;--seg-action-text:#fff;--seg-card-radius:0px;--seg-radius:0px;}
-.seg-sneakers .seg-header{background:#151515;color:#fff;border:0;}
-.seg-sneakers .seg-logo{font:900 italic clamp(26px,3.2cqi,46px)/1 Arial,sans-serif;letter-spacing:-.07em;text-transform:uppercase;}
-.seg-sneakers .seg-search svg{color:#222;}
-.seg-sneakers .seg-nav button{font-weight:800;text-transform:uppercase;}
-.seg-sneakers .seg-count{background:#cefa41;color:#141414;}
-.seg-sneakers .seg-categories h2,.seg-sneakers .seg-list-head h2{font-family:Arial,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:-.04em;}
-.seg-sneakers .seg-category-grid img{aspect-ratio:1.6;object-fit:contain;background:#f4f4f4;}
-.seg-sneakers .seg-category-grid span{background:#171717;color:#fff;padding:12px;}
-.seg-sneakers .seg-card{border:0;border-bottom:1px solid #ddd;}
-.seg-sneakers .seg-card .seg-photo{aspect-ratio:1.25;background:#f2f2f2;}
-.seg-sneakers .seg-card .seg-photo img{padding:10px;}
-.seg-sneakers .seg-card-body{padding:13px 5px 20px;}
-.seg-sneakers .seg-card h3{font-weight:700;min-height:21px;}
-.seg-sneakers .seg-promo{background:#d6fa48;color:#171717;}
-.seg-sneakers .seg-size-bar button[aria-pressed=true]{background:#cefa41;color:#151515;border-color:#9ebf2a;}
-.seg-sneakers .seg-purchase{border:0;padding:10px 0;}
-.seg-sneakers .seg-gallery>.seg-photo{background:#f3f3f3;border:0;}
-/* Beleza: softly rounded categories and polished retail cards. */
-.seg-rituais{--seg-line:#e8dfe2;--seg-ink:#35292e;--seg-card-radius:12px;--seg-radius:6px;}
-.seg-rituais .seg-header{background:#fff;}
-.seg-rituais .seg-logo{font-family:var(--seg-heading,Georgia),Georgia,serif;font-weight:650;color:var(--seg-accent);}
-.seg-rituais .seg-nav>div{justify-content:center;}
-.seg-rituais .seg-categories{text-align:center;}
-.seg-rituais .seg-category-grid{max-width:860px;margin-inline:auto;}
-.seg-rituais .seg-category-grid button{align-items:center;}
-.seg-rituais .seg-category-grid img{width:min(100%,145px);aspect-ratio:1;object-fit:contain;border-radius:50%;background:#f8edee;}
-.seg-rituais .seg-category-grid span{justify-content:center;font-size:14px;}
-.seg-rituais .seg-category-grid span svg{display:none;}
-.seg-rituais .seg-card{border-color:#eee5e8;}
-.seg-rituais .seg-card .seg-photo{background:#fbf5f5;}
-.seg-rituais .seg-card .seg-photo img{padding:10px;}
-.seg-rituais .seg-promo{background:var(--seg-accent);color:var(--seg-on-accent);border-radius:4px;}
-.seg-rituais .seg-prices strong{color:var(--seg-accent);}
-.seg-rituais .seg-purchase{border-radius:12px;background:#fff;}
-.seg-rituais .seg-gallery>.seg-photo{background:#faf3f4;border-radius:12px;}
 @container segment (max-width:1000px){
-.seg-header-inner{padding-inline:20px;gap:18px;}.seg-nav>div{padding-inline:20px;}.seg-listing,.seg-categories,.seg-content{padding-inline:20px;}.seg-grid{grid-template-columns:repeat(min(var(--seg-columns,4),3),minmax(0,1fr));}.seg-geral .seg-banner{padding-inline:20px;}.seg-header-actions{gap:14px;}.seg-header-actions :is(a,button) span{display:none;}.seg-category-grid{gap:9px;}
+.seg-header-inner{padding-inline:20px;gap:18px;}.seg-nav>div{padding-inline:20px;}.seg-listing,.seg-categories,.seg-content{padding-inline:20px;}.seg-grid{grid-template-columns:repeat(min(var(--seg-columns,4),3),minmax(0,1fr));}.seg-header-actions{gap:14px;}.seg-header-actions :is(a,button) span{display:none;}.seg-category-grid{gap:9px;}
 }
 @container segment (max-width:650px){
-.seg-header-inner{flex-wrap:wrap;min-height:60px;padding:12px;gap:10px;}.seg-logo{flex:1;}.seg-search,.seg-colecoes .seg-search{order:3;flex-basis:100%;max-width:none;}.seg-header-actions{margin-left:auto;}.seg-header-actions b{width:16px;height:16px;font-size:10px;}.seg-nav>div{padding:0 12px;gap:14px;justify-content:flex-start!important;}.seg-nav button{min-height:40px;font-size:11px;}.seg-categories,.seg-listing,.seg-content{padding:20px 12px 28px;}.seg-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}.seg-geral .seg-banner{padding-inline:12px;}.seg-geral .seg-category-grid span{font-size:12px;}.seg-geral .seg-category-grid span svg{display:none;}.seg-grid{grid-template-columns:repeat(min(var(--seg-columns,4),2),minmax(0,1fr));gap:9px;}.seg-card-body{padding:9px;gap:5px;}.seg-card h3{font-size:13px;min-height:35px;}.seg-card-variants,.seg-prices>span{font-size:11px;}.seg-prices strong{font-size:19px;}.seg-buy,.seg-contact{min-height:41px;font-size:11px;}.seg-promo{left:6px;top:6px;font-size:10px;}.seg-favorite{width:31px;height:31px;min-height:31px;top:5px;right:5px;}.seg-list-head{margin-bottom:13px;}.seg-detail{grid-template-columns:minmax(0,1fr);gap:14px;}.seg-gallery>.seg-photo,.seg-colecoes .seg-gallery>.seg-photo{height:clamp(240px,80cqi,400px);}.seg-purchase{padding:16px;}.seg-purchase .seg-buy{font-size:15px;}.seg-footer{padding:18px 12px;}.seg-colecoes .seg-header-inner{min-height:60px;}.seg-colecoes .seg-logo{justify-content:flex-start;font-size:28px;}.seg-rituais .seg-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));}.seg-rituais .seg-category-grid img{width:100%;}.seg-rituais .seg-category-grid span{font-size:11px;}.seg-sneakers .seg-category-grid span{padding:8px;font-size:12px;}.seg-sneakers .seg-card-body,.seg-colecoes .seg-card-body{padding:8px 3px 15px;}
+.seg-header-inner{flex-wrap:wrap;min-height:60px;padding:12px;gap:10px;}.seg-logo{flex:1;}.seg-search,.seg-colecoes .seg-search{order:3;flex-basis:100%;max-width:none;}.seg-header-actions{margin-left:auto;}.seg-header-actions b{width:16px;height:16px;font-size:10px;}.seg-nav>div{padding:0 12px;gap:14px;justify-content:flex-start!important;}.seg-nav button{min-height:40px;font-size:11px;}.seg-categories,.seg-listing,.seg-content{padding:20px 12px 28px;}.seg-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}.seg-grid{grid-template-columns:repeat(min(var(--seg-columns,4),2),minmax(0,1fr));gap:9px;}.seg-card-body{padding:9px;gap:5px;}.seg-card h3{font-size:13px;min-height:35px;}.seg-prices>span{font-size:11px;}.seg-prices strong{font-size:19px;}.seg-buy,.seg-contact{min-height:41px;font-size:11px;}.seg-promo{left:6px;top:6px;font-size:10px;}.seg-favorite{width:31px;height:31px;min-height:31px;top:5px;right:5px;}.seg-list-head{margin-bottom:13px;}.seg-detail{grid-template-columns:minmax(0,1fr);gap:14px;}.seg-gallery>.seg-photo,.seg-colecoes .seg-gallery>.seg-photo{height:clamp(240px,80cqi,400px);}.seg-purchase{padding:16px;}.seg-purchase .seg-buy{font-size:15px;}.seg-footer{padding:18px 12px;}.seg-colecoes .seg-header-inner{min-height:60px;}.seg-colecoes .seg-logo{justify-content:flex-start;font-size:28px;}.seg-colecoes .seg-card-body{padding:8px 3px 15px;}
 }
 
 /* Fashion PDP: compact retail header, vertical photo rail, independent color and size controls. */
@@ -246,4 +191,4 @@
 @media(prefers-reduced-motion:reduce){.fashion-collection-image img{transition:none;}}
 
 /* Feedback restrained to each layout; original palette and geometry are retained. */
-@media(prefers-reduced-motion:no-preference){.seg-store :is(.seg-photo-link,.fit-photo-link) img{transition:transform .4s cubic-bezier(.16,1,.3,1)}.seg-store :is(.seg-photo-link,.fit-photo-link):hover img{transform:scale(1.035)}.seg-store :is(.seg-options,.fit-options,.seg-size-bar,.seg-qty,.fit-quantity) button{transition:background-color .18s,border-color .18s,transform .18s}.seg-store :is(.seg-options,.fit-options,.seg-size-bar,.seg-qty,.fit-quantity,.seg-favorite,.fit-favorite) button:not(:disabled):active{transform:scale(.95)}.seg-store :is(.seg-favorite,.fit-favorite):active{transform:scale(.9)}}
+@media(prefers-reduced-motion:no-preference){.seg-store :is(.seg-photo-link) img{transition:transform .4s cubic-bezier(.16,1,.3,1)}.seg-store :is(.seg-photo-link):hover img{transform:scale(1.035)}.seg-store :is(.seg-options,.seg-qty) button{transition:background-color .18s,border-color .18s,transform .18s}.seg-store :is(.seg-options,.seg-qty,.seg-favorite) button:not(:disabled):active{transform:scale(.95)}.seg-store :is(.seg-favorite):active{transform:scale(.9)}}

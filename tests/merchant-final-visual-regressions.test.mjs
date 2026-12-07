@@ -89,3 +89,14 @@ test("12 actual type pairings and column selector 1–5",()=>{
  assert.match(source("src/components/merchant/publish-action.tsx"),/ActionButton/);
  assert.doesNotMatch(source("src/components/merchant/settings.css"),/\.merchant-content \.ms-save-button\s*\{/);
 });
+
+test("existing operational workspaces are reachable from the canonical merchant upgrade page",()=>{
+ const market=source("src/features/platform-subscription/upgrade-marketplace.tsx");
+ const merchant=source("src/components/merchant.tsx");
+ for(const name of ["BulkWorkspace","GoogleFeedWorkspace","ErpWorkspace","DomainSettings"]){
+  assert.match(market,new RegExp("<"+name+" db=\\{db\\}/>", "u"));
+ }
+ assert.match(market,/href=\{"\/painel\?secao=upgrades&upgrade="\+item\.kind\}/);
+ assert.match(merchant,/ready && currentSection === "upgrades"/);
+ assert.match(merchant,/<UpgradeMarketplace db=\{db\} selected=\{upgrade\}/);
+});

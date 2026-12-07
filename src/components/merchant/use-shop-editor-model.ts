@@ -1,7 +1,7 @@
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { userErrorMessage } from "../../lib/user-errors";
 import { variantPhotoIndex } from "../../lib/product-photo";
-import { getThemeId, selectableThemeId } from "../../features/storefront/config/defaults";
+import { getThemeId } from "../../features/storefront/config/defaults";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -44,7 +44,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
 }) {
   const creatingProduct = section === "produtos" && newProduct;
   const navigate = useNavigate({ from: "/painel" });
-  const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft, layoutId: store.onboarding_step<6?selectableThemeId(store.draft?.layoutId):getThemeId(store.draft?.layoutId) });
+  const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft, layoutId: getThemeId(store.draft?.layoutId) });
   const publishInFlight=useRef(false);
   const savedDraftRef=useRef<Partial<Theme>>(store.draft);
   const savedRevisionRef=useRef<number|null>(null);

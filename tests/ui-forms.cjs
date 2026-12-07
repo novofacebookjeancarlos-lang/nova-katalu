@@ -681,14 +681,13 @@ async function ready() {
       assert.equal(await page.getByRole("radio", {name: "Catálogo clássico", exact: true}).isChecked(), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       for (const [slug, category] of [
-        ["~geral", "Casa e mesa"], ["~colecoes", "Blusas"], ["~fitness", "Creatina"],
-        ["~sneakers", "Corrida"], ["~rituais", "Perfumaria"],
+        ["~classico", "Casa e mesa"], ["~colecoes", "Blusas"],
       ]) {
         await page.goto(base + "/loja/" + slug);
-        const store = page.locator(".vs-store, .fit-store, .seg-store");
-        await store.locator(".vs-tile, .fit-card, .seg-card").first().waitFor();
-        assert.equal(await store.locator(".vs-tile, .fit-card, .seg-card").count(), 20);
-        assert.equal(await store.locator(".vs-feature img, .fit-banner img, .seg-banner img").evaluate(async image => {
+        const store = page.locator(".classico-store, .seg-store");
+        await store.locator(".virtual-product, .seg-card").first().waitFor();
+        assert.equal(await store.locator(".virtual-product, .seg-card").count(), 20);
+        assert.equal(await store.locator(".virtual-hero img, .seg-banner img").evaluate(async image => {
           await image.decode();
           return image.naturalWidth > 0;
         }), true);
@@ -699,23 +698,23 @@ async function ready() {
         const categoryButton = page.getByRole("button", { name: category, exact: true }).or(page.getByRole("button", { name: `Ver categoria ${category}`, exact: true })).first();
         for (let attempt = 0; attempt < 5 && (await categoryButton.getAttribute("aria-pressed")) !== "true"; attempt++) {
           await categoryButton.click();
-          await store.locator(".vs-store-intro, .fit-section-title small, [data-store-count]").filter({ hasText: "5 produtos" }).waitFor({ timeout: 800 }).catch(() => {});
+          await store.locator("[data-store-count], .virtual-product-heading").filter({ hasText: "5 produtos" }).waitFor({ timeout: 800 }).catch(() => {});
         }
-        assert.equal(await store.locator(".vs-store-intro, .fit-section-title small, [data-store-count]").innerText(), "5 produtos", slug);
-        assert.equal(await store.locator(".vs-tile, .fit-card, .seg-card").count(), 5);
+        assert.equal(await store.locator("[data-store-count], .virtual-product-heading").innerText(), "5 produtos", slug);
+        assert.equal(await store.locator(".virtual-product, .seg-card").count(), 5);
         if (process.env.UI_SCREENSHOTS && [390, 1440].includes(width)) {
           const folder = process.env.UI_SCREENSHOTS;
           await page.screenshot({path: `${folder}/${slug}-categoria-${width}.png`});
-          await store.locator(".vs-tile h3 a, .fit-card h3 a, .seg-card h3 a").first().click();
-          await store.locator(".vs-detail h1, .fit-detail h1, .seg-detail h1").waitFor();
-          const galleryImage = store.locator(".seg-gallery > .seg-photo img, .fit-gallery > .fit-image-frame img, .vs-gallery > .vs-media img").first();
+          await store.locator(".virtual-product-name, .seg-card h3 a").first().click();
+          await store.locator(".seg-detail h1").waitFor();
+          const galleryImage = store.locator(".seg-gallery > .seg-photo img").first();
           assert.equal(await galleryImage.evaluate(async img => { await img.decode(); return getComputedStyle(img).objectFit; }), "contain", slug + " precisa mostrar a foto inteira");
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " produto com rolagem lateral");
 
           await page.screenshot({path: `${folder}/${slug}-produto-${width}.png`});
           const zoom=store.getByRole("button",{name:"Ampliar foto do produto",exact:true});
           await zoom.click();
-          const title=await store.locator(".fit-detail h1,.seg-detail h1").innerText();
+          const title=await store.locator(".seg-detail h1").innerText();
           const zoomDialog=page.getByRole("dialog",{name:title,exact:true});
           await zoomDialog.waitFor();
           const firstSrc=await zoomDialog.locator(".product-zoom-stage img").getAttribute("src");
@@ -755,8 +754,8 @@ async function ready() {
         }
 
       }
-      await page.goto(base + "/loja/demonstracao");
-      await page.waitForURL("**/loja/~geral");
+      await page.goto(base + "/loja/~classico");
+      await page.waitForURL("**/loja/~classico");
       await page.getByRole("link", { name: "Caneca Índigo", exact: true }).click();
       await page.getByRole("heading", { name: "Caneca Índigo" }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produto-publico-${width}.png`, fullPage: true});

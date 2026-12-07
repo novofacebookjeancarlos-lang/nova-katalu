@@ -1,9 +1,32 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {parseCommercialCatalog,parseCommercialState,parseQuote,parseInvoices,parseMerchantFinance,type CommercialQuote} from "./contracts";
 import {validPixQr,type PixPayment} from "../commercial-core/pix-payment";
-import {userErrorMessage} from "../../lib/user-errors";
+import {apiError, userErrorMessage, UserError} from "../../lib/user-errors";
 
 const readableError="Não foi possível consultar as condições comerciais. Recarregue a página e tente novamente. Se continuar, procure o suporte.";
+const commercialMessages: Readonly<Record<string,string>> = {
+ "Solicitação muito grande.": "Solicitação muito grande.",
+ "Operação comercial indisponível ou em conciliação; consulte o contrato antes de tentar novamente.": "A operação não pôde ser concluída ou está em conciliação. Consulte sua assinatura antes de tentar novamente.",
+ "Consulta inválida.": "Consulta inválida.",
+ "Confirme seu e-mail e entre na conta.": "Confirme seu e-mail e entre na conta.",
+ "Consulta indisponível.": "Consulta indisponível.",
+ "Catálogo comercial indisponível.": "Não foi possível carregar os planos disponíveis. Tente novamente.",
+ "Solicitação inválida.": "Solicitação inválida.",
+ "Endereço da loja inválido.": "Endereço da loja inválido.",
+ "Confirme sua conta e crie sua loja antes de contratar.": "Confirme sua conta e crie sua loja antes de contratar.",
+ "Novas contratações indisponíveis.": "Novas contratações estão temporariamente indisponíveis. Tente novamente mais tarde ou fale com o suporte.",
+ "Seleção de ofertas inválida.": "Seleção de ofertas inválida.",
+ "Operação financeira inválida.": "Operação financeira inválida.",
+ "Cotação inválida.": "Cotação inválida.",
+ "Aceite inválido.": "Aceite inválido.",
+ "O período de cortesia exige consentimento explícito.": "O período de cortesia exige consentimento explícito.",
+ "Informe o motivo e identificador da solicitação.": "Informe o motivo e identificador da solicitação.",
+ "Acesso bloqueado.": "Acesso bloqueado.",
+ "Banco indisponível.": "Banco indisponível.",
+ "Financeiro em conciliação.": "Financeiro em conciliação.",
+ "Cobrança inválida.": "Cobrança inválida.",
+ "Não foi possível consultar o contrato comercial.": "Não foi possível consultar o contrato comercial."
+};
 async function commercialFetch(path:string,db?:SupabaseClient,init?:RequestInit){
  const headers=new Headers(init?.headers);
  if(db){
@@ -12,8 +35,14 @@ async function commercialFetch(path:string,db?:SupabaseClient,init?:RequestInit)
   headers.set("Authorization",`Bearer ${data.session.access_token}`);
  }
  if(init?.body)headers.set("Content-Type","application/json");
- const response=await fetch(path,{...init,headers,cache:"no-store"});
- if(!response.ok)throw new Error("COMMERCIAL_HTTP_"+response.status);
+ let response:Response;
+ try{response=await fetch(path,{...init,headers,cache:"no-store"});}
+ catch{throw new UserError("Não foi possível conectar ao serviço comercial. Confira sua conexão e consulte sua assinatura antes de tentar novamente.");}
+ if(!response.ok){
+  const body:unknown=await response.json().catch(()=>null);
+  const message=body&&typeof body==="object"&&"message" in body?body.message:undefined;
+  throw apiError(response.status,message,commercialMessages,readableError);
+ }
  return response.json() as Promise<unknown>;
 }
 export async function catalog(db?:SupabaseClient){
@@ -39,7 +68,7 @@ export function commercialError(error:unknown){
  if(error instanceof Error&&error.message==="COMMERCIAL_EXPLICIT_SCHEDULE_REQUIRED")return "O valor proporcional não atinge o mínimo do provedor. Escolha expressamente a próxima renovação para solicitar outra cotação.";
  if(error instanceof Error&&error.message==="SESSAO_INDISPONIVEL")return "Entre na sua conta e confirme seu e-mail para continuar.";
  // Do not leak SQLSTATE, Supabase errors, API details or stack traces to tenants.
- return userErrorMessage(null,readableError);
+ return userErrorMessage(error,readableError);
 }
 
 export async function payment(db:SupabaseClient,operationId:string,create:boolean,identity?:{billingName:string;cpfCnpj:string}){
