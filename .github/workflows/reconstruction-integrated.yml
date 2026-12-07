@@ -84,7 +84,8 @@ jobs:
         run: bash scripts/reconstrucao/run-remaining-tests.sh
       - name: Verify every registered scenario execution and recovery evidence
         if: steps.state.outputs.stage == 'integrated'
-        run: node scripts/reconstrucao/verify-results.mjs "$RUNNER_TEMP/reconstruction-proof"
+        run: |
+          node scripts/reconstrucao/verify-results.mjs "$RUNNER_TEMP/reconstruction-proof" > "$RUNNER_TEMP/reconstruction-proof/scenario-results.json"
       - name: Confirm exact candidate tree
         run: git diff --exit-code HEAD --
       - name: Upload synthetic schema only
