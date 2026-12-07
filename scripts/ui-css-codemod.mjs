@@ -18,7 +18,7 @@ function token(property,value){
  const px=value.endsWith("rem")?Number.parseFloat(value)*16:Number.parseFloat(value);
  if(!Number.isFinite(px)||px===0)return value;
  if(property==="font-size"){let t=best(px,fonts);return "var(--vt-text-"+t[1]+")";}
- if(property.startsWith("border-radius")){let t=best(px,radii);return t[1]==="base"?"var(--vt-radius)":"var(--vt-radius-"+t[1]+")";}
+ if(property.startsWith("border-radius")){if(px>=100)return "var(--vt-radius-pill)";let t=best(px,radii);return t[1]==="base"?"var(--vt-radius)":"var(--vt-radius-"+t[1]+")";}
  const t=best(px,spaceSteps);return "var(--vt-space-"+t[1]+")";
 }
 export function convertCss(source,file,group,exceptions=[]){
