@@ -18,3 +18,7 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - 37 workflows originais: nenhum workflow histórico removido sem prova; sobreposições inventariadas na autoridade visual.
 - Gate incremental de escala rodará em CI; dívida histórica ainda não está zerada. Screenhots em 375/768/1280 são capturas de interface renderizada com fixtures, não autenticação real de cliente.
 - PRs #179 e #180 abertos; **sem merge, sem deploy** até checks e inspeção de evidências.
+
+## Lote painel CSS (draft)
+- Branch `ui/css-batch-panel-20261207`: 28 CSS, 801 declarações migradas por codemod; pixel diff 375/768/1280 pendente de CI; nenhum CSS sem uso apagado sem prova.
+- Ratchet versionado em PR preparatório #182; os lotes NÃO devem ser integrados antes dele e de seus gates verdes.
