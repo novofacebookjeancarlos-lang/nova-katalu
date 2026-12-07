@@ -46,3 +46,6 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Evidência em `semgrep/review.json`: três operações novas de escrita em scripts de UI (`check-css-ratchet.mjs` e `ui-css-codemod.mjs`) e parsing parcial da expressão de SHA base em workflow. Aprovações antigas de testes GoTrue/loopback permanecem válidas; não são a causa do bloqueio.
 - Correção nesta branch: ferramentas de CSS ficam estritamente read-only, emitem orçamento JSON ou patch para revisão explícita, e o workflow recebe SHA base por `env`. Não há mudança de regras ou exceções do scanner.
 - Não publicar a nova fundação sem homologação do scanner, deploy e `/api/health` no mesmo SHA. A produção anterior (#181) permanece a última publicação confirmada.
+
+## Financeiro P0 — 07/12/2026, somente leitura
+- Consulta agregada: 5 pagamentos em quarentena IDENTITY_MISMATCH (1 tentativa), 6 PAYMENT_RECONCILE (12 tentativas), 2 domain e 2 google_feed queued (zero tentativas). Causa específica da carteira/cron NÃO VERIFICADA; não reabrir jobs, não disparar rotinas, não mudar flags. Evidências e roteiro em docs/financeiro/quarentena-cron-20261207.md. Próximos passos: validar identidade no Worker sem valores, capturar cron natural sanitizado, revisar vínculo de pagamentos individualmente antes de qualquer mudança.
