@@ -55,3 +55,9 @@ Leitura dos caminhos e de 12 YAMLs relevantes em 07/12/2026. **Base: 37 workflow
 Workflows de PostgreSQL 17, estoque, Auth, Asaas, segurança, backup e publicação são **fora do escopo de remoção visual**. Um workflow específico de uma branch antiga pode continuar sendo disparado manualmente. Não apagar só porque o branch não está ativo.
 
 **Regra de fusão:** cada remoção futura precisa registrar nome/trigger, lista de passos, caminho para equivalência, run verde no mesmo SHA e ausência de cobertura perdida. Até lá, os 37 arquivos permanecem.
+
+## Catraca monotônica da dívida CSS
+
+O limite está armazenado em `docs/ui-css-budget.json` com chaves `offscale`, `important`, `duplicateClasses` e `cssFiles`. `scripts/check-css-ratchet.mjs` mede todos os arquivos `src/**/*.css`, compara com o conteúdo do **merge-base do Git** (não apenas os arquivos alterados), e falha se qualquer **arquivo** aumentar os valores fora da escala, `!important` ou quantidade de classes duplicadas, ou se o total global aumentar. Se as ocorrências caírem, o budget precisa baixar para o valor exato do projeto, senão CI falha. O comando `node scripts/check-css-ratchet.mjs --write` só atualiza o budget quando não há regressão. Isso obriga a diminuir a dívida a cada PR que reduza valores, sem deixar o limite artificialmente alto para futuros PRs. 
+
+Exemplo: limite original `offscale=2148`; após migrar grupo checkout para `2062`, o PR seguinte que instalar a catraca grava o novo teto. Os testes e visuais continuam no mesmo `visual-authority-gate.yml`.
