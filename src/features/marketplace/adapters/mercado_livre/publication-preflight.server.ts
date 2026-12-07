@@ -6,8 +6,8 @@ import {legacyMediaKey,parseMediaReference} from "../../../security-foundation/m
 const origin="https://api.mercadolibre.com";
 const mediaOrigin="https://app.kataluu.com.br";
 type Attribute=Readonly<{id:string;value_id?:string;value_name?:string}>;
-type Configuration=Readonly<{categoryId:string;listingTypeId:string;condition:"new"|"used";attributes:readonly Attribute[]}>;
-type Dependencies=Readonly<{send:(request:Request)=>Promise<Response>;publicMediaAllowed:(shop:string,key:string)=>Promise<boolean>}>;
+export type MercadoLivrePublicationConfiguration=Readonly<{categoryId:string;listingTypeId:string;condition:"new"|"used";attributes:readonly Attribute[]}>;
+export type MercadoLivrePublicationDependencies=Readonly<{send:(request:Request)=>Promise<Response>;publicMediaAllowed:(shop:string,key:string)=>Promise<boolean>}>;
 const unsupported=()=>new MarketplaceFault("UNSUPPORTED_OPERATION");
 const review=()=>new MarketplaceFault("STOCK_REVIEW");
 function request(access:string,path:string,payload?:unknown){
@@ -31,7 +31,7 @@ function attrs(input:readonly Attribute[]){
   return raw.value_id!==undefined?{id,value_id:textField(raw.value_id,100)}:{id,value_name:textField(raw.value_name,255)};
  });
 }
-async function images(scope:MarketplaceScope,payload:PublicationPayload,deps:Dependencies,max:number){
+async function images(scope:MarketplaceScope,payload:PublicationPayload,deps:MercadoLivrePublicationDependencies,max:number){
  const photos=[...new Set([...(payload.variantPhoto?[payload.variantPhoto]:[]),...payload.photos])];
  if(!photos.length||photos.length>max)throw review();
  return Promise.all(photos.map(async raw=>{
@@ -48,18 +48,18 @@ async function images(scope:MarketplaceScope,payload:PublicationPayload,deps:Dep
   return {source:source.href};
  }));
 }
-function requireAttributes(value:unknown,attributes:readonly {id:string}[]){
+function requireAttributes(value:unknown,attributes:readonly {id:string}[],condition:"new"|"used"){
  if(!Array.isArray(value)||value.length>1000)throw invalid();
  const present=new Set(attributes.map(a=>a.id));
  for(const raw of value){
   const row=record(raw),tags=record(row.tags??{});
-  if(tags.required===true&&!present.has(attributeId(row.id)))throw review();
+  if((tags.required===true||condition==="new"&&tags.new_required===true)&&!present.has(attributeId(row.id)))throw review();
  }
 }
 /** Preflight ONLY. Uses canonical M2 payload and selected category/attributes.
  * No call to POST /items, no positive stock fallback, no local listing ACK. */
-export async function preflightMercadoLivrePublication(access:string,scope:MarketplaceScope,payload:PublicationPayload,
- config:Configuration,deps:Dependencies){
+export async function prepareMercadoLivrePublication(access:string,scope:MarketplaceScope,payload:PublicationPayload,
+ config:MercadoLivrePublicationConfiguration,deps:MercadoLivrePublicationDependencies){
  if(scope.channel!=="mercado_livre"||scope.environment!=="sandbox"||payload.initialStock!==0)throw unsupported();
  const me=record(await providerJson(mercadoLivreMeRequest(access),deps.send));
  verifyMercadoLivreIdentity(me,decimalId(scope.accountId));
@@ -81,7 +81,7 @@ export async function preflightMercadoLivrePublication(access:string,scope:Marke
  if(settings.minimum_price!=null&&priceCents<cents(settings.minimum_price))throw review();
  if(settings.maximum_price!=null&&priceCents>cents(settings.maximum_price))throw review();
  if(!/^[a-z][a-z0-9_]{1,40}$/.test(config.listingTypeId))throw invalid();
- const attributes=attrs(config.attributes);requireAttributes(attributeValue,attributes);
+ const attributes=attrs(config.attributes);requireAttributes(attributeValue,attributes,config.condition);
  const pictures=await images(scope,payload,deps,maxPhotos);
  const body={...(up?{family_name:title}:{title}),category_id:id,price:priceCents/100,currency_id:"BRL",
   available_quantity:0,buying_mode:"buy_it_now",listing_type_id:config.listingTypeId,condition:config.condition,pictures,attributes};
@@ -97,5 +97,11 @@ export async function preflightMercadoLivrePublication(access:string,scope:Marke
  if(response.status===429)throw new MarketplaceFault("RATE_LIMIT",60);
  if(response.status===401||response.status===403)throw new MarketplaceFault("AUTH_REQUIRED");
  if(response.status!==204)throw review();
- return {validated:true as const,variantId:payload.variantId,requestKey:payload.requestKey,initialStock:0 as const,model:up?"user_product":"legacy"};
+ return {body,result:{validated:true as const,variantId:payload.variantId,requestKey:payload.requestKey,initialStock:0 as const,model:up?"user_product" as const:"legacy" as const}};
+}
+
+/** Public preflight result deliberately omits the remote request body. */
+export async function preflightMercadoLivrePublication(access:string,scope:MarketplaceScope,payload:PublicationPayload,
+ config:MercadoLivrePublicationConfiguration,deps:MercadoLivrePublicationDependencies){
+ return (await prepareMercadoLivrePublication(access,scope,payload,config,deps)).result;
 }
