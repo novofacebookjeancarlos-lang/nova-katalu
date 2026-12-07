@@ -427,6 +427,18 @@
       "requires": [
         "20261206233011_canonical_storefront_layouts.sql"
       ]
+    },
+    {
+      "file": "20261207123000_marketplace_motor_foundation.sql",
+      "owner": "eva",
+      "blob": "942e5af3e7794b763684552cd9d14435cfd129c4",
+      "sourcePath": "supabase/migrations/20261207123000_marketplace_motor_foundation.sql",
+      "requires": [
+        "20261207004319_billing_scan_unresolved_dedupe.sql",
+        "20261204200009_m09_felipe_10.sql",
+        "20261201203038_commerce_oauth_foundation.sql",
+        "20261202120013_oauth_environment.sql"
+      ]
     }
   ],
   "requiredScenarios": [
