@@ -1,3 +1,4 @@
+BEGIN;
 -- Executed only inside a disposable PG17 transaction after canonical replay.
 -- No legacy addon rows, fake entitlement function, hosted DB or provider calls.
 DO $premium$
@@ -109,3 +110,4 @@ BEGIN
  THEN RAISE EXCEPTION 'PREMIUM_RPC_ACL_CHANGED'; END IF;
  RAISE NOTICE 'PASS premium canonical payment, unpaid, tenant, stale DNS, suspension, checkout, refund, cache bound and ACL';
 END $premium$;
+ROLLBACK;

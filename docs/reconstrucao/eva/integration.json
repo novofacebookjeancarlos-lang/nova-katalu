@@ -467,6 +467,15 @@
       "requires": [
         "20261207140100_marketplace_stock_projection.sql"
       ]
+    },
+    {
+      "file": "20261207222252_premium_cache_authority.sql",
+      "owner": "eva",
+      "blob": "da81a5404306ab27c775f9c5fd5c0547273a6ab4",
+      "sourcePath": "docs/reconstrucao/eva/premium-cache-authority.pg17.sql",
+      "requires": [
+        "20261207140200_marketplace_publication_intent.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -513,7 +522,8 @@
     "temporary_media_cleanup",
     "tenant_isolation",
     "controlled_initial_sale",
-    "marketplace_motor_pg17"
+    "marketplace_motor_pg17",
+    "premium_cache_authority_pg17"
   ],
   "scenarioTests": {
     "minimal_store_provisioning": [
@@ -910,6 +920,12 @@
       {
         "runner": "pg-node",
         "path": "tests/marketplace-motor-pg17.mjs"
+      }
+    ],
+    "premium_cache_authority_pg17": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/reconstrucao-premium-cache.pg17.sql"
       }
     ]
   },
@@ -1594,6 +1610,10 @@
     {
       "path": "docs/reconstrucao/eva/marketplace-publication-intent.pg17.sql",
       "blob": "734a30af6d4050d29febf63aecbba0e2a509854b"
+    },
+    {
+      "path": "docs/reconstrucao/eva/premium-cache-authority.pg17.sql",
+      "blob": "da81a5404306ab27c775f9c5fd5c0547273a6ab4"
     }
   ],
   "evaSqlTests": [

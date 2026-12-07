@@ -5,6 +5,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'supabase/migrations/**'
+      - 'docs/reconstrucao/eva/integration.json'
       - 'docs/reconstrucao/eva/premium-cache-authority.pg17.sql'
       - 'tests/reconstrucao-premium-cache.pg17.sql'
       - 'scripts/reconstrucao/pg-replay.sh'
