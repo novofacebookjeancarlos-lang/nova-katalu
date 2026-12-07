@@ -10,34 +10,34 @@
 }
 .aic-status article {
   display: grid;
-  gap: 6px;
-  padding: 17px;
+  gap: var(--vt-space-2);
+  padding: var(--vt-space-4);
 }
 .aic-status svg {
   color: var(--vt-blue);
 }
 .aic-status small,.aic-panel small {
   color: var(--vt-muted);
-  font-size: 12px;
+  font-size: var(--vt-text-xs);
 }
 .aic-status strong {
-  font-size: 19px;
+  font-size: var(--vt-text-lg);
   overflow-wrap: anywhere;
 }
 .aic-panel {
   display: grid;
   gap: var(--vt-space-3);
   margin: 0;
-  padding: clamp(14px,2vw,var(--vt-space-6));
+  padding: clamp(var(--vt-space-4),2vw,var(--vt-space-6));
   min-width: 0;
 }
 .aic-panel h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--vt-text-lg);
 }
 .aic-panel h3 {
   margin: var(--vt-space-2) 0 0;
-  font-size: 16px;
+  font-size: var(--vt-text-base);
 }
 .aic-panel p {
   margin: 0;
@@ -48,14 +48,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--vt-space-2);
   justify-self: start;
   min-height: 40px;
-  padding: var(--vt-space-2) 13px;
+  padding: var(--vt-space-2) var(--vt-space-3);
   background: var(--vt-blue);
   color: white;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--vt-radius-sm);
 }
 .aic-panel button:disabled {
   opacity: .6;
@@ -71,8 +71,8 @@
   align-items: end;
   min-width: 0;
   margin: 0;
-  gap: 6px;
-  font-size: 13px;
+  gap: var(--vt-space-2);
+  font-size: var(--vt-text-sm);
   color: var(--vt-ink);
 }
 .aic-panel .aic-fields label > :is(input,select),.aic-pilot label > select {
@@ -83,7 +83,7 @@
   padding: 0 var(--vt-space-3);
   background: var(--vt-surface);
   border: 1px solid var(--vt-line-strong);
-  border-radius: 8px;
+  border-radius: var(--vt-radius-sm);
   color: var(--vt-ink);
 }
 .aic-switches {
@@ -109,7 +109,7 @@
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 6px;
+  gap: var(--vt-space-2);
 }
 .aic-list li {
   display: flex;
@@ -119,7 +119,7 @@
   flex-wrap: wrap;
   padding: var(--vt-space-2);
   border: 1px solid var(--vt-line);
-  border-radius: 8px;
+  border-radius: var(--vt-radius-sm);
 }
 .aic-list li button {
   background: white;
@@ -137,7 +137,7 @@
   min-width: 400px;
 }
 .aic-table td,.aic-table th {
-  padding: 9px;
+  padding: var(--vt-space-2);
   border-bottom: 1px solid var(--vt-line);
   overflow-wrap: anywhere;
 }
@@ -145,8 +145,8 @@
   display: flex;
   gap: var(--vt-space-2);
   align-items: flex-start;
-  padding: 10px;
-  border-radius: 8px;
+  padding: var(--vt-space-3);
+  border-radius: var(--vt-radius-sm);
   background: var(--vt-warning-surface);
   color: var(--vt-warning)!important;
 }
@@ -171,18 +171,18 @@
 }
 .aic-financial-grid article {
   display: grid;
-  gap: 5px;
+  gap: var(--vt-space-1);
   border: 1px solid var(--vt-line,#e1e7ef);
-  padding: 14px;
-  border-radius: 10px;
+  padding: var(--vt-space-4);
+  border-radius: var(--vt-radius-md);
 }
 .aic-financial-grid strong {
-  font-size: 20px;
+  font-size: var(--vt-text-lg);
   overflow-wrap: anywhere;
 }
 .aic-store-id {
   display: block;
-  font-size: 11px;
+  font-size: var(--vt-text-xs);
   overflow-wrap: anywhere;
   max-width: 240px;
 }

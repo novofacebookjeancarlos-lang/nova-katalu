@@ -2,9 +2,9 @@
   "version": 1,
   "source": "src/**/*.css",
   "totals": {
-    "offscale": 2062,
+    "offscale": 1296,
     "important": 37,
-    "duplicateClasses": 131,
+    "duplicateClasses": 130,
     "cssFiles": 69
   }
 }

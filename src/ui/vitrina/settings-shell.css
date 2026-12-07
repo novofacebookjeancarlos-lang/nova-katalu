@@ -1,3 +1,3 @@
-.ka-settings{padding:var(--vt-page-gutter);min-width:0;max-width:1200px;margin:auto}.ka-settings-body{display:grid;gap:var(--vt-space-3)}.ka-settings .kd-heading{margin-bottom:17px}
+.ka-settings{padding:var(--vt-page-gutter);min-width:0;max-width:1200px;margin:auto}.ka-settings-body{display:grid;gap:var(--vt-space-3)}.ka-settings .kd-heading{margin-bottom:var(--vt-space-4)}
 .ka-settings :is(.my-plan-page,.account-settings){width:100%}
-@media(max-width:600px){.ka-settings{padding:14px}.ka-settings-body{gap:10px}}
+@media(max-width:600px){.ka-settings{padding:var(--vt-space-4)}.ka-settings-body{gap:var(--vt-space-3)}}
