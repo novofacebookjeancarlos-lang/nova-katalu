@@ -2,6 +2,14 @@ name: Katáluu - reconstrução integrada
 on:
   push:
     branches: [reconstrucao/eva-integracao]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'docs/reconstrucao/eva/integration.json'
+      - 'docs/reconstrucao/eva/premium-cache-authority.pg17.sql'
+      - 'tests/reconstrucao-premium-cache.pg17.sql'
+      - 'scripts/reconstrucao/pg-replay.sh'
   workflow_dispatch:
   workflow_call:
 permissions:
@@ -11,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   candidate:
-    if: github.ref == 'refs/heads/reconstrucao/eva-integracao' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/reconstrucao/eva-integracao' || github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
