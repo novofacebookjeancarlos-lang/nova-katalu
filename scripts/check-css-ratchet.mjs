@@ -45,10 +45,9 @@ for(const [file,metric] of Object.entries(current.per)){
 }
 if(problems.length){console.error("CSS RATCHET BLOQUEADO:\n"+problems.join("\n"));process.exit(1);}
 const expected={version:1,source:"src/**/*.css",totals:current.totals};
-if(process.argv.includes("--write")){
- fs.mkdirSync(path.dirname(budgetPath),{recursive:true});
- fs.writeFileSync(budgetPath,JSON.stringify(expected,null,2)+"\n");
- console.log("Budget gravado:",JSON.stringify(expected));process.exit(0);
+if(process.argv.includes("--print-budget")){
+ process.stdout.write(JSON.stringify(expected,null,2)+"\n");
+ process.exit(0);
 }
 let stored;
 try{stored=JSON.parse(fs.readFileSync(budgetPath,"utf8"));}catch{console.error("Budget ausente/inválido; execute --write no PR.");process.exit(2);}
