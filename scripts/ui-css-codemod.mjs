@@ -38,23 +38,32 @@ export function convertCss(source,file,group,exceptions=[]){
  return {output,changes};
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):e.name.endsWith(".css")?[path.join(dir,e.name)]:[]);}
+function unifiedPatch(file,original,updated){
+ const sourceLines=original.endsWith("\n")?original.slice(0,-1).split("\n"):original.split("\n");
+ const nextLines=updated.endsWith("\n")?updated.slice(0,-1).split("\n"):updated.split("\n");
+ const parts=["--- a/"+file,"+++ b/"+file,"@@ -1,"+sourceLines.length+" +1,"+nextLines.length+" @@"];
+ for(const line of sourceLines)parts.push("-"+line);
+ if(!original.endsWith("\n"))parts.push("\\ No newline at end of file");
+ for(const line of nextLines)parts.push("+"+line);
+ if(!updated.endsWith("\n"))parts.push("\\ No newline at end of file");
+ return parts.join("\n")+"\n";
+}
 function run(){
  const group=process.argv.find((x,i)=>process.argv[i-1]==="--group");
  if(!GROUPS[group])throw Error("Informe --group panel|account|control|landing|storefront");
- const write=process.argv.includes("--write"),reportPath=process.argv.find((x,i)=>process.argv[i-1]==="--report");
+ if(process.argv.includes("--write")||process.argv.includes("--report"))throw Error("Aplicação implícita bloqueada: use --patch e revise com git apply --check; a saída é somente leitura.");
+ const emitPatch=process.argv.includes("--patch");
  const exceptionPath="config/ui-css-codemod-exceptions.json";
  const exceptions=JSON.parse(fs.readFileSync(exceptionPath,"utf8")).exceptions;
  const items=walk("src").filter(p=>GROUPS[group].some(m=>m.test(p)));
- const report={group,mode:write?"write":"dry-run",files:items.length,changes:0,detail:[]};
+ const report={group,mode:"read-only",files:items.length,changes:0,detail:[]},patches=[];
  for(const file of items){
    const original=fs.readFileSync(file,"utf8"),result=convertCss(original,file,group,exceptions);
    if(!result.changes.length)continue;
    report.changes+=result.changes.length;
    report.detail.push({file,changes:result.changes});
-   if(write)fs.writeFileSync(file,result.output);
+   if(emitPatch)patches.push(unifiedPatch(file,original,result.output));
  }
- const json=JSON.stringify(report,null,2)+"\n";
- if(reportPath){fs.mkdirSync(path.dirname(reportPath),{recursive:true});fs.writeFileSync(reportPath,json);}
- process.stdout.write(JSON.stringify({group,files:report.files,changes:report.changes,reportPath:reportPath||null})+"\n");
+ process.stdout.write(emitPatch?patches.join(""):JSON.stringify(report,null,2)+"\n");
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href)run();
