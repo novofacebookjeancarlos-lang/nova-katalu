@@ -432,7 +432,7 @@
       "file": "20261207123000_marketplace_motor_foundation.sql",
       "owner": "eva",
       "blob": "942e5af3e7794b763684552cd9d14435cfd129c4",
-      "sourcePath": "supabase/migrations/20261207123000_marketplace_motor_foundation.sql",
+      "sourcePath": "docs/reconstrucao/eva/marketplace-motor-foundation.pg17.sql",
       "requires": [
         "20261207004319_billing_scan_unresolved_dedupe.sql",
         "20261204200009_m09_felipe_10.sql",
@@ -1539,6 +1539,10 @@
     {
       "path": "docs/reconstrucao/eva/billing-scan-unresolved-dedupe.pg17.sql",
       "blob": "ef13336b6f21d9e29f707d6c8f32402a4310c760"
+    },
+    {
+      "path": "docs/reconstrucao/eva/marketplace-motor-foundation.pg17.sql",
+      "blob": "942e5af3e7794b763684552cd9d14435cfd129c4"
     }
   ],
   "evaSqlTests": [
