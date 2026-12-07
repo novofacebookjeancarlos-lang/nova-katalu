@@ -7,7 +7,6 @@ import {LoadingState} from "../../ui/vitrina/dashboard";
 import {parseMarketplaceSummary,type MarketplaceSummary} from "./merchant-summary";
 import type {MarketplaceChannel} from "./contract";
 import {MarketplaceChannelCard,MarketplaceChannelDetails,MarketplaceSteps,ProductPreparation} from "./merchant-guide";
-import "./merchant-workspace.css";
 
 export function MarketplaceWorkspace({db,storeId,products}:{db:SupabaseClient;storeId:string;products:readonly MerchantProduct[]|null}){
  const [refresh,setRefresh]=useState(0);
@@ -37,7 +36,7 @@ export function MarketplaceWorkspace({db,storeId,products}:{db:SupabaseClient;st
  },[db,storeId,refresh]);
  const current=!loading&&result?.storeId===storeId?result:null;
  const details=current?.channels.find(row=>row.channel===selected);
- return <Stack gap={6} className="marketplace-workspace" role="region" aria-label="Gerenciamento multicanal">
+ return <Stack gap={6} role="region" aria-label="Gerenciamento multicanal">
    <Panel title="Venda em mais lugares" description="Gerencie seus produtos e acompanhe as vendas de diferentes canais sem sair da Katáluu."
      actions={<ActionButton type="button" variant="secondary" busy={loading} onClick={()=>setRefresh(n=>n+1)}><RefreshCw size={16} aria-hidden="true"/>Atualizar</ActionButton>}>
      <InlineStatus tone="info">Estamos preparando os canais de venda. Por enquanto, não é possível conectar contas ou publicar anúncios. Você já pode revisar seus produtos.</InlineStatus>

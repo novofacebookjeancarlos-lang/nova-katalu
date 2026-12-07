@@ -19,19 +19,18 @@ const nextSteps=[
  {icon:ClipboardCheck,title:"Conferir e publicar",description:"Revise os dados antes de enviar. A publicação e a sincronização dependerão da confirmação do marketplace."},
 ];
 export function MarketplaceSteps(){
- return <Stack gap={3}>{nextSteps.map(({icon:Icon,title,description},i)=><Cluster key={title} className="marketplace-step" gap={3}>
-  <span className="marketplace-step-icon"><Icon size={20} aria-hidden="true"/></span>
-  <Stack gap={1} className="marketplace-step-copy"><strong>{i+1}. {title}</strong><p>{description}</p></Stack>
+ return <Stack gap={3}>{nextSteps.map(({icon:Icon,title,description},i)=><Cluster key={title} gap={3}>
+  <Stack gap={1}><Cluster><Icon size={20} aria-hidden="true"/><strong>{i+1}. {title}</strong></Cluster><p>{description}</p></Stack>
  </Cluster>)}</Stack>;
 }
 export function MarketplaceChannelCard({row,onDetails}:{row:MarketplaceSummaryRow;onDetails:()=>void}){
  const {icon:Icon,description}=information[row.channel],label=marketplaceLabels[row.channel];
- return <Card className="marketplace-channel-card" aria-label={label}>
+ return <Card className="vt-panel" aria-label={label}>
   <Stack gap={3}>
-   <Cluster gap={3}><span className="marketplace-step-icon"><Icon size={22} aria-hidden="true"/></span><h3 translate="no">{label}</h3></Cluster>
+   <Cluster gap={3}><Icon size={22} aria-hidden="true"/><h3 translate="no">{label}</h3></Cluster>
    <p>{description}</p>
    <StatusBadge tone="neutral">Em preparação</StatusBadge>
-   <p className="marketplace-connection-label">{connectionText[row.localConnection]}</p>
+   <p >{connectionText[row.localConnection]}</p>
    {row.reviewJobs!==null&&row.reviewJobs>0&&<InlineStatus tone="warning">{count(row.reviewJobs)} registro(s) precisam de revisão.</InlineStatus>}
    <ActionButton type="button" variant="secondary" onClick={onDetails} aria-label={"Ver detalhes de "+label}>Ver detalhes <ChevronRight size={16} aria-hidden="true"/></ActionButton>
   </Stack>
@@ -45,8 +44,8 @@ export function MarketplaceChannelDetails({row,onClose}:{row:MarketplaceSummaryR
    <Panel title="Sua conta"><p>{connectionText[row.localConnection]}.</p><p>{information[row.channel].requirements}</p></Panel>
    <Panel title="Como será a conexão"><MarketplaceSteps/></Panel>
    <Panel title="Registros da sua loja" description="Estes números são registros internos de produção, não uma confirmação do canal.">
-    <dl className="marketplace-details">
-     {([["Anúncios registrados",row.listings],["Anúncios registrados como ativos",row.activeListings],["Atualizações pendentes",row.pendingJobs],["Registros para revisão",row.reviewJobs]] as const).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{count(value)}</dd></div>)}
+    <dl className="vt-stack">
+     {([["Anúncios registrados",row.listings],["Anúncios registrados como ativos",row.activeListings],["Atualizações pendentes",row.pendingJobs],["Registros para revisão",row.reviewJobs]] as const).map(([label,value])=><div key={label} className="vt-kpi"><dt>{label}</dt><dd><strong>{count(value)}</strong></dd></div>)}
     </dl>
    </Panel>
    <ActionButton type="button" onClick={onClose}>Entendi</ActionButton>
@@ -65,8 +64,8 @@ export function ProductPreparation({products}:{products:readonly MerchantProduct
      <div className="vt-kpi"><span>Para revisar</span><strong>{count(summary.pending.length)}</strong></div>
     </StatGrid>
     {summary.pending.length>0?<Stack gap={2}><strong>O que precisa de atenção</strong>
-     {summary.pending.slice(0,5).map(row=><Cluster gap={2} key={row.id} className="marketplace-product-row">
-      <Image size={18} aria-hidden="true"/><Stack gap={1} className="marketplace-step-copy"><strong>{row.name}</strong>
+     {summary.pending.slice(0,5).map(row=><Cluster gap={2} key={row.id} >
+      <Image size={18} aria-hidden="true"/><Stack gap={1} ><strong>{row.name}</strong>
        <p>{row.missing.map(id=>basicRequirements.find(item=>item.id===id)!.label).join(", ")}</p></Stack>
      </Cluster>)}
      {summary.pending.length>5&&<p>Mais {count(summary.pending.length-5)} produto(s) para revisar na sua lista.</p>}
