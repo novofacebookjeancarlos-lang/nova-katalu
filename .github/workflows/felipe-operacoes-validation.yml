@@ -11,6 +11,7 @@ on:
       - "src/components/merchant/**"
       - "tests/operations-*.test.mjs"
       - "tests/mp-durable-authority.test.mjs"
+      - ".github/workflows/felipe-operacoes-validation.yml"
 permissions:
   contents: read
 concurrency:
@@ -29,15 +30,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
-      - name: Record baseline lockfile consistency - known workerd lock mismatch
-        id: lock
-        continue-on-error: true
+      - name: Install exact locked dependencies (same Node version as production)
         run: npm ci --ignore-scripts
-      - name: Isolated dependencies without modifying repository lockfile
-        if: steps.lock.outcome == 'failure'
-        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+      - name: Rebuild locked dependencies offline
+        run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
       - name: Operations contracts, signed merchant events and quota regressions
         run: node --experimental-strip-types --test tests/operations-*.test.mjs tests/mp-durable-authority.test.mjs
       - name: Production build - generate TanStack route tree, never deploy
