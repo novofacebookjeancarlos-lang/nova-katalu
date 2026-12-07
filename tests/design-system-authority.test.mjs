@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync,existsSync} from "node:fs";
+import {join} from "node:path";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const root=read("src/routes/__root.tsx"),style=read("src/styles.css");
 const prim=read("src/ui/vitrina/primitives.tsx"),primCss=read("src/ui/vitrina/primitives.css");
@@ -23,4 +24,21 @@ test("Customer UI never repeats the status icon or exposes raw offer codes",()=>
  assert.match(finance,/commercialOfferName\(line\.offerCode\)/);
  assert.match(finance,/commercialPaymentStatusLabel\(i\.provider_status\)/);
  assert.match(finance,/commercial-section-title/);
+});
+
+test("Only existing visual authority: one document, workflow and primitives module",()=>{
+ assert.equal(existsSync(new URL("../docs/ui-css.md",import.meta.url)),false);
+ assert.equal(existsSync(new URL("../src/ui/vitrina/layout.tsx",import.meta.url)),false);
+ assert.equal(existsSync(new URL("../src/ui/vitrina/layout.css",import.meta.url)),false);
+ assert.equal(existsSync(new URL("../.github/workflows/ui-css-evidence.yml",import.meta.url)),false);
+ for(const key of ["PageShell","Section","Stack","Cluster","Card","ActionBar","StatGrid","Alert"])
+  assert.match(prim,new RegExp("export (?:function|const) "+key+"\\b"),key);
+ assert.match(read("docs/fundacao/eva/ui-css-authority.md"),/Gate de CSS/);
+});
+test("No second palette aliases remain in platform stylesheets",()=>{
+ const dir=new URL("../src",import.meta.url).pathname;
+ const walk=p=>readdirSync(p,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(join(p,entry.name)):entry.name.endsWith(".css")?[join(p,entry.name)]:[]);
+ const obsolete=/var\\(\\s*--(?:ref-[\\w-]+|canvas|surface|text|muted|line|accent|control|success|warning|danger)\\b/;
+ for(const file of walk(dir))assert.doesNotMatch(readFileSync(file,"utf8"),obsolete,file);
+ assert.doesNotMatch(read("src/ui/vitrina/tokens.css"),/^\\s*--(?:ref-[\\w-]+|canvas|surface|text|muted|line|accent)\\s*:/m);
 });
