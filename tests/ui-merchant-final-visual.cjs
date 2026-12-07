@@ -9,7 +9,7 @@ const port=Number(process.env.MIGUEL_VISUAL_PORT||4266);
 const origin="http://127.0.0.1:"+port;
 const output=process.env.MIGUEL_VISUAL_DIR||"artifacts/miguel/after";
 const baseline=process.env.MIGUEL_VISUAL_BASELINE==="1";
-const widths=baseline?[390,1440]:[390,768,1440,1920];
+const widths=process.env.EVA_VIEWPORTS?process.env.EVA_VIEWPORTS.split(",").map(Number):baseline?[390,1440]:[390,768,1440,1920];
 const modes=["catalog","storefront"];
 const sections=["produtos","categorias","estoque","pedidos","clientes","faturamento","upgrades","configuracao"];
 const owner={id:"demo-user",email:"fixture@example.test",aud:"authenticated",email_confirmed_at:"2026-12-01T12:00:00Z"};
