@@ -1,15 +1,15 @@
 /* Merchant-specific navigation without overriding global shell definitions. */
-.merchant-topic-nav{display:grid;gap:1px}
-.merchant-nav-group{display:grid;gap:2px;margin-bottom:7px}
-.merchant-nav-label{padding:6px 11px 5px;color:var(--vt-subtle);font-size:10px;font-weight:700;letter-spacing:.045em}
+.merchant-topic-nav{display:grid;gap:var(--vt-space-1)}
+.merchant-nav-group{display:grid;gap:var(--vt-space-1);margin-bottom:var(--vt-space-2)}
+.merchant-nav-label{padding:var(--vt-space-2) var(--vt-space-3) var(--vt-space-1);color:var(--vt-subtle);font-size:var(--vt-text-xs);font-weight:700;letter-spacing:.045em}
 .merchant-topic-toggle{min-width:0}
 .merchant-topic-toggle .merchant-topic-chevron{width:15px;height:15px;margin-left:auto;transition:transform var(--vt-motion)}
 .merchant-topic-toggle[aria-expanded=true] .merchant-topic-chevron{transform:rotate(180deg)}
 .merchant-topic-toggle[data-active=true]{font-weight:750;color:var(--vt-ink)}
-.merchant-topic-items{display:grid;gap:2px;min-width:0;padding:2px 0 3px var(--vt-space-6)}.merchant-topic-items[hidden]{display:none}
-.merchant-topic-items a{font-size:12px;min-height:37px}.merchant-mode-dot{width:7px;height:7px;background:var(--vt-success);border-radius:50%;margin-left:auto;flex:none}
+.merchant-topic-items{display:grid;gap:var(--vt-space-1);min-width:0;padding:var(--vt-space-1) 0 var(--vt-space-1) var(--vt-space-6)}.merchant-topic-items[hidden]{display:none}
+.merchant-topic-items a{font-size:var(--vt-text-xs);min-height:37px}.merchant-mode-dot{width:7px;height:7px;background:var(--vt-success);border-radius:50%;margin-left:auto;flex:none}
 .merchant-topic-toggle .merchant-mode-dot + .merchant-topic-chevron{margin-left:0}
 .merchant-topic .ka-group{margin-bottom:0}.merchant-upgrade-link{border-top:1px solid var(--vt-line);padding-top:var(--vt-space-2)}
 .katalu-admin[data-collapsed=true] .merchant-topic-items{display:none}.katalu-admin[data-collapsed=true] .merchant-topic-toggle .merchant-topic-chevron,.katalu-admin[data-collapsed=true] .merchant-mode-dot{display:none}
-@media(max-width:760px){.ka-merchant-menu .merchant-topic-items{padding-left:22px}.ka-merchant-menu .merchant-topic-toggle .merchant-topic-chevron{display:block}.ka-merchant-menu .merchant-topic-items a{min-height:41px}}
+@media(max-width:760px){.ka-merchant-menu .merchant-topic-items{padding-left:var(--vt-space-6)}.ka-merchant-menu .merchant-topic-toggle .merchant-topic-chevron{display:block}.ka-merchant-menu .merchant-topic-items a{min-height:41px}}
 @media(prefers-reduced-motion:reduce){.merchant-topic-toggle .merchant-topic-chevron{transition:none}}

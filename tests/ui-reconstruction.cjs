@@ -20,10 +20,10 @@ const state={allowed:false,panelAllowed:false,publicAllowed:false,reason:'not_co
 const user={id:'fixture-owner',email:'fixture@example.test',aud:'authenticated',email_confirmed_at:'2026-01-01T00:00:00Z'};
 async function ready(){for(let i=0;i<100&&server.exitCode===null;i++){if(await fetch(origin).then(r=>r.ok,()=>false))return;await new Promise(r=>setTimeout(r,300))}throw Error('Vite não iniciou')}
 async function navigate(page,url){
- for(let attempt=0;attempt<2;attempt++){
+ for(let attempt=0;attempt<3;attempt++){
   try{return await page.goto(origin+url,{waitUntil:'domcontentloaded'});}
   catch(error){
-   if(!String(error).includes('interrupted by another navigation')||attempt===1)throw error;
+   if(!(/interrupted by another navigation|net::ERR_ABORTED/.test(String(error)))||attempt===2)throw error;
    await page.waitForLoadState('domcontentloaded').catch(()=>{});
   }
  }
