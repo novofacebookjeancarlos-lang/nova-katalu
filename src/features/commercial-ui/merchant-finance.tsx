@@ -2,7 +2,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ActionButton,InlineStatus,Panel} from "../../ui/vitrina/primitives";
 import {merchantFinance,cancelPlan,commercialError} from "./client";
-import {money,shortDate,type MerchantFinance} from "./contracts";
+import {money,shortDate,commercialOfferName,commercialPaymentStatusLabel,type MerchantFinance} from "./contracts";
 
 export function MerchantFinancePanel({db,subscriptionId,paid,onRefresh}:{db:SupabaseClient;subscriptionId:string;paid:boolean;onRefresh:()=>void}){
  const [finance,setFinance]=useState<MerchantFinance|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[reason,setReason]=useState(""),[confirm,setConfirm]=useState(false),[open,setOpen]=useState(false);
@@ -21,9 +21,9 @@ export function MerchantFinancePanel({db,subscriptionId,paid,onRefresh}:{db:Supa
    {(finance.syncReview||finance.recurrencePending)&&<InlineStatus tone="info">A atualização da recorrência está em conciliação. Os direitos dependem de cobertura confirmada.</InlineStatus>}
    {finance.cancellation?<InlineStatus tone="info">Cancelamento para {shortDate(finance.cancellation.effectiveOn)}. {finance.cancellation.providerVerified?"Confirmado no provedor.":"Aguardando confirmação do provedor."} A cobertura paga não é revogada antecipadamente.</InlineStatus>:paid&&finance.financialStatus!=="canceled"&&<div className="commercial-action-bar"><ActionButton variant="secondary" onClick={()=>setOpen(v=>!v)}>Cancelar na próxima renovação</ActionButton></div>}
    {open&&!finance.cancellation&&<div className="commercial-pending"><label>Motivo do cancelamento<textarea value={reason} disabled={busy||!!attempt.current} maxLength={240} onChange={e=>setReason(e.target.value)}/></label><label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/> Confirmo que solicito o cancelamento da próxima renovação.</label><ActionButton busy={busy} disabled={!confirm||reason.trim().length<8} onClick={()=>void cancel()}>Confirmar cancelamento</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setOpen(false)}>Voltar</ActionButton></div>}
-   <h3>Últimas cobranças</h3>
+   <h3 className="commercial-section-title">Últimas cobranças</h3>
    {!finance.invoices.length&&<p>Nenhuma cobrança verificada.</p>}
-   {finance.invoices.map(i=><div className="commercial-pending" key={i.payment_id}><div><strong>{money(i.amount_cents)}</strong> · {shortDate(i.due_on)} · {i.provider_status} {i.result==="applied"?"":"(em conciliação)"}</div>{(i.refund_done_cents??0)>0&&<p>Estornado: {money(i.refund_done_cents!)}</p>}{i.lines.length>0&&<ul className="commercial-quote-list">{i.lines.map((line,k)=><li key={line.offerCode+":"+k}><span>{line.offerCode} · {line.quantity} un.</span><strong>{money(line.allocatedCents)}</strong></li>)}</ul>}</div>)}
+   {finance.invoices.map(i=><article className="commercial-pending commercial-invoice" key={i.payment_id}><div className="commercial-invoice-heading"><strong>{money(i.amount_cents)}</strong><span>{shortDate(i.due_on)} · {commercialPaymentStatusLabel(i.provider_status)} {i.result==="applied"?"":"(em conciliação)"}</span></div>{(i.refund_done_cents??0)>0&&<p>Estornado: {money(i.refund_done_cents!)}</p>}{i.lines.length>0&&<ul className="commercial-quote-list">{i.lines.map((line,k)=><li key={line.offerCode+":"+k}><span>{commercialOfferName(line.offerCode)} · {line.quantity} un.</span><strong>{money(line.allocatedCents)}</strong></li>)}</ul>}</article>)}
   </>}
  </Panel>;
 }

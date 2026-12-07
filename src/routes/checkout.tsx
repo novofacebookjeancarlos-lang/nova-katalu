@@ -1,6 +1,6 @@
 import {createFileRoute} from "@tanstack/react-router";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {ArrowRight,CheckCircle2,RefreshCw,ShieldCheck} from "lucide-react";
+import {ArrowRight,RefreshCw,ShieldCheck} from "lucide-react";
 import {browserDb} from "../lib/supabase";
 import {publicStoreDomain,resolveHost} from "../lib/host-routing";
 import {PublicPlans} from "../features/platform-subscription/public-plans";
@@ -86,7 +86,7 @@ function SubscriptionCheckout(){
     <Panel title="Assinatura" description="O acesso é liberado somente após pagamento confirmado ou concessão legítima.">
      <div className="commercial-action-bar"><StatusBadge tone={rights.allowed?"success":"warning"}>{rights.allowed?"Acesso vigente":"Aguardando ativação"}</StatusBadge>
       <ActionButton variant="secondary" disabled={busy} onClick={()=>void reload()}><RefreshCw size={15}/> Consultar situação</ActionButton></div>
-     {rights.allowed?<InlineStatus tone="success"><CheckCircle2 size={17}/>Seu acesso está vigente. Configure sua loja progressivamente no painel. <a href="/painel">Ir para o painel</a></InlineStatus>:null}
+     {rights.allowed?<InlineStatus tone="success">Seu acesso está vigente. Configure sua loja progressivamente no painel. <a href="/painel">Ir para o painel</a></InlineStatus>:null}
      {pending&&<InlineStatus tone="warning">Solicitação registrada para conciliação. Isso não significa pagamento confirmado. Consulte a situação antes de tentar outra contratação.</InlineStatus>}
     </Panel>
     {db&&rights.subscriptionId&&<MerchantFinancePanel db={db} subscriptionId={rights.subscriptionId} paid={rights.source==="paid"} onRefresh={()=>void reload()}/>}

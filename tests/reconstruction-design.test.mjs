@@ -12,7 +12,11 @@ test('single design token authority, retired root overrides and migrated imports
  assert.equal((tokens.match(/:root\s*\{/g)||[]).length,1);
  for(const name of ['remote-reference-foundation','remote-reference-onboarding','remote-reference-merchant','remote-reference-settings'])assert.ok(!root.includes(name));
  for(const file of ['src/styles/remote-reference-foundation.css','src/styles/remote-workspace.css','src/styles/remote-merchant-components.css','src/styles/remote-settings.css'])assert.equal(existsSync(new URL('../'+file,import.meta.url)),false,file);
- assert.match(root,/primitives.css/);
+ const entry=read('src/styles.css');
+ assert.match(root,/import css from "\.\.\/styles\.css\?url"/);
+ assert.equal((root.match(/rel:\s*"stylesheet"/g)||[]).length,1,'uma entrada CSS global');
+ assert.match(entry,/@import "\.\/ui\/vitrina\/primitives\.css";/);
+ assert.match(entry,/@import "\.\/ui\/vitrina\/tokens\.css";/);
 });
 test('new commercial UI uses server offer IDs and forbids local rates/step six billing gate',()=>{
  assert.match(checkout,/commercial-ui\/client/);

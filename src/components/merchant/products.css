@@ -1,8 +1,8 @@
 .products-status { padding:10px 14px;border-bottom:1px solid var(--vt-line); }
-.merchant-content .products-status button { border:0;background:transparent;color:var(--vt-muted);min-height:34px;padding:6px 12px;border-radius:7px;font-weight:650; }
+.merchant-content .products-status button { border:0;background:transparent;color:var(--vt-muted);min-height:34px;padding:6px var(--vt-space-3);border-radius:7px;font-weight:650; }
 .merchant-content .products-status button[aria-pressed=true] { color:var(--vt-ink); }
 .vt-product-list .vt-table tbody tr:hover { background:#fafbfe; }
-.vt-product-list .vt-table :is(th,td) { padding:10px 12px; }
+.vt-product-list .vt-table :is(th,td) { padding:10px var(--vt-space-3); }
 .products-price { white-space:nowrap;font-variant-numeric:tabular-nums; }
 .products-price :is(strong,del) { display:block; }
 .products-price del { color:var(--vt-muted);font-size:12px; }

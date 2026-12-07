@@ -1,7 +1,7 @@
 /* Integration management follows the existing merchant workspace design system. */
 .merchant-connections {
   display: grid;
-  gap: 16px;
+  gap: var(--vt-space-4);
   min-width: 0;
   color: var(--vt-ink, #172e55);
 }
@@ -10,7 +10,7 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--vt-space-4);
   padding: 0 0 17px;
   border-bottom: 1px solid var(--vt-line, #dbe3ed);
 }
@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--vt-space-3);
   flex: 0 0 auto;
 }
 .merchant-connections-refresh-state {
@@ -45,7 +45,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--vt-space-2);
   min-height: 44px;
   padding: 0 13px;
   border: 1px solid var(--vt-line-strong, #cbd5e1);
@@ -81,7 +81,7 @@
   flex: 1 1 auto;
   align-items: center;
   min-width: 0;
-  gap: 20px;
+  gap: var(--vt-space-5);
 }
 .merchant-provider-brand {
   display: grid;
@@ -89,7 +89,7 @@
   flex: 0 0 132px;
   width: 132px;
   height: 76px;
-  padding: 8px 11px;
+  padding: var(--vt-space-2) 11px;
   background: #fff;
   border: 1px solid #e5eaf0;
   border-radius: 10px;
@@ -102,7 +102,7 @@
   height: auto;
   object-fit: contain;
 }
-.merchant-provider-info { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 4px; }
+.merchant-provider-info { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: var(--vt-space-1); }
 .merchant-provider-info h3 {
   margin: 0;
   color: var(--vt-ink, #18305a);
@@ -112,7 +112,7 @@
   line-height: 1.3;
 }
 .merchant-provider-description {
-  margin: 0 0 4px;
+  margin: 0 0 var(--vt-space-1);
   color: var(--vt-muted, #64748b);
   font-size: 13px;
   line-height: 1.45;
@@ -123,7 +123,7 @@
   width: fit-content;
   gap: 6px;
   min-height: 24px;
-  padding: 2px 8px;
+  padding: 2px var(--vt-space-2);
   border: 1px solid #e0e6ed;
   border-radius: 999px;
   background: #f7f8fb;
@@ -162,7 +162,7 @@
   justify-content: center;
   gap: 7px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--vt-space-4);
   border-radius: 9px;
   font-size: 13px;
   font-weight: 700;
@@ -236,14 +236,14 @@
     min-height: 0;
     padding: 15px;
   }
-  .merchant-connection-main { align-items: center; gap: 12px; }
+  .merchant-connection-main { align-items: center; gap: var(--vt-space-3); }
   .merchant-provider-brand { flex-basis: 102px; width: 102px; height: 66px; padding: 6px; }
   .merchant-provider-info h3 { font-size: 15px; }
   .merchant-provider-description { font-size: 12px; }
   .merchant-connection-actions {
     justify-content: flex-end;
     width: 100%;
-    padding-top: 12px;
+    padding-top: var(--vt-space-3);
     border-top: 1px solid var(--vt-line, #e3e8ef);
   }
   .merchant-connection-actions:has(.merchant-connection-primary) .merchant-connection-primary { width: 100%; }

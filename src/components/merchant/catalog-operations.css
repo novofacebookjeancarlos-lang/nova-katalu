@@ -42,21 +42,21 @@
 .vt-entry-layout { display:grid; grid-template-columns:minmax(0,3fr) minmax(12rem,1fr); gap:1rem; align-items:start; }
 .vt-entry-nav { display:flex; flex-wrap:wrap; gap:.35rem; grid-column:1/-1; }
 .merchant-content .vt-catalog .vt-entry-nav [aria-current=step] { color:var(--vt-catalog-ink); }
-.vt-entry-form,.vt-entry-preview { padding:clamp(16px,2vw,24px); }
-.vt-entry-fields { display:grid;gap:16px;border:0;margin:0;padding:0;min-width:0; }
-.vt-entry-fields legend { font-size:18px;line-height:1.3;font-weight:700;padding:0;margin-bottom:16px; }
+.vt-entry-form,.vt-entry-preview { padding:clamp(var(--vt-space-4),2vw,var(--vt-space-6)); }
+.vt-entry-fields { display:grid;gap:var(--vt-space-4);border:0;margin:0;padding:0;min-width:0; }
+.vt-entry-fields legend { font-size:18px;line-height:1.3;font-weight:700;padding:0;margin-bottom:var(--vt-space-4); }
 .vt-entry-fields[hidden] { display:none; }
 .vt-entry-fields>p { color:var(--vt-muted);font-size:13px;line-height:1.6;max-width:65ch; }
-.vt-entry-submit { justify-content:flex-end;padding:16px 0 0;margin-top:24px;border-top:1px solid var(--vt-line); }
+.vt-entry-submit { justify-content:flex-end;padding:var(--vt-space-4) 0 0;margin-top:var(--vt-space-6);border-top:1px solid var(--vt-line); }
 .vt-editor-actions { gap:10px; }
-.vt-product-entry .vt-catalog-heading>div:first-child { display:grid;justify-items:start;gap:12px;min-width:0; }
+.vt-product-entry .vt-catalog-heading>div:first-child { display:grid;justify-items:start;gap:var(--vt-space-3);min-width:0; }
 .vt-product-entry .vt-catalog-heading h1 { font-size:clamp(24px,2.3vw,30px); }
 .vt-product-entry .vt-catalog-heading p { margin:0;font-size:13px;line-height:1.55; }
 .vt-publication-state { display:flex;align-items:flex-start;gap:14px;padding:18px;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-md);background:var(--vt-surface-alt); }
 .vt-publication-icon { display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:var(--vt-radius-md);background:var(--vt-surface);color:var(--vt-muted); }
 .vt-publication-state[data-visible=true] { border-color:#b9dbc9;background:var(--vt-success-surface); }
 .vt-publication-state[data-visible=true] .vt-publication-icon { color:var(--vt-success); }
-.vt-publication-copy { display:grid;gap:8px;min-width:0; }
+.vt-publication-copy { display:grid;gap:var(--vt-space-2);min-width:0; }
 .vt-publication-copy strong { font:700 15px/1.4 var(--vt-font);color:var(--vt-ink); }
 .vt-publication-copy p { font:400 13px/1.65 var(--vt-font);color:var(--vt-muted);max-width:62ch; }
 .vt-publication-copy .vt-publication-hint { font-size:12px; }
@@ -68,7 +68,7 @@
 .vt-preview-prices { display:flex;flex-wrap:wrap;gap:.65rem; }
 .vt-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
 .vt-photo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;min-width:0;padding:9px;background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:10px}
-.vt-photo img{grid-column:1/-1;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:var(--vt-canvas);border-radius:8px}.vt-photo .vt-photo-cover{font-size:12px;color:var(--vt-success)}.vt-photo button{font-size:12px;padding:8px;min-height:44px}
+.vt-photo img{grid-column:1/-1;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:var(--vt-canvas);border-radius:8px}.vt-photo .vt-photo-cover{font-size:12px;color:var(--vt-success)}.vt-photo button{font-size:12px;padding:var(--vt-space-2);min-height:44px}
 .vt-upload{grid-column:1/-1;width:100%}
 .vt-variants { margin-top:1rem; min-width:0; }
 @media(max-width:960px) { .vt-filter-strip { grid-template-columns:repeat(2,minmax(0,1fr)); } }
@@ -155,9 +155,9 @@
 .vt-stock-mobile-list{display:none;list-style:none}
 @media(max-width:610px){
   .vt-stock .vt-stock-desktop-table{display:none}
-  .vt-stock .vt-stock-mobile-list{display:grid;gap:10px;padding:12px;margin:0}
+  .vt-stock .vt-stock-mobile-list{display:grid;gap:10px;padding:var(--vt-space-3);margin:0}
   .vt-stock-mobile-card{
-    min-width:0;display:grid;gap:12px;padding:14px;
+    min-width:0;display:grid;gap:var(--vt-space-3);padding:14px;
     border:1px solid var(--vt-line,#e6ebf2);border-radius:12px;
     background:var(--vt-surface,#fff);
     box-shadow:0 2px 9px rgba(20,36,65,.035);

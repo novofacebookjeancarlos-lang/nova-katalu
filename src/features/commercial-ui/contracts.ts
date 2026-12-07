@@ -126,3 +126,21 @@ export function parseMerchantFinance(payload:unknown):MerchantFinance{
  return {...f,invoices:parseInvoices(f.invoices)} as MerchantFinance;
 }
 export function isScheduledOperation(op:FinanceOperation){return op.kind!=="initial"&&op.amountCents===0&&op.scheduledFor!==null;}
+
+/** Presentation only: never changes the server's offer identity or financial price. */
+export function commercialOfferName(code:string):string {
+ const labels:Record<string,string>={
+  "plan.storefront.base":"Loja virtual",
+  "plan.catalog.base":"Catálogo",
+  "addon.custom_domain":"Domínio próprio",
+  "addon.google_shopping":"Google Shopping",
+  "addon.bulk_ai":"IA em lote",
+  "addon.erp_export":"Exportação ERP e contador",
+ };
+ return labels[code]??"Serviço contratado";
+}
+/** Translate a verified provider status without changing its canonical code. */
+export function commercialPaymentStatusLabel(status:string):string {
+ const labels:Record<string,string>={RECEIVED:"Recebido",CONFIRMED:"Confirmado",PENDING:"Pendente",OVERDUE:"Vencido",REFUNDED:"Estornado",DELETED:"Cancelado"};
+ return labels[status]??"Em análise";
+}

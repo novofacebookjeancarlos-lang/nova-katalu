@@ -1,9 +1,5 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import css from "../styles.css?url";
-import tables from "../styles/merchant-tables.css?url";
-import typeStyles from "../features/storefront/shared/type.css?url";
-import primitives from "../ui/vitrina/primitives.css?url";
-import identity from "../styles/brand.css?url";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
 import { BrandLink } from "../components/brand-link";
@@ -23,11 +19,7 @@ export const Route = createRootRoute({
     { property: "og:image:alt", content: brand.name },
     { name: "twitter:card", content: "summary_large_image" },
   ], links: [
-    { rel: "stylesheet", href: typeStyles },
     { rel: "stylesheet", href: css },
-    { rel: "stylesheet", href: tables },
-    { rel: "stylesheet", href: primitives },
-    { rel: "stylesheet", href: identity },
     { rel: "icon", type: "image/png", sizes: "16x16", href: "/brand/favicon-16.png" },
     { rel: "icon", type: "image/png", sizes: "32x32", href: "/brand/favicon-32.png" },
     { rel: "apple-touch-icon", sizes: "180x180", href: "/brand/apple-touch-icon.png" },

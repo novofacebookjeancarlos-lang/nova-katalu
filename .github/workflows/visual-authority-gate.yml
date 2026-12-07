@@ -1,0 +1,58 @@
+name: Autoridade visual — CSS e geometria
+on:
+  pull_request:
+    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", ".github/workflows/visual-authority-gate.yml"]
+  push:
+    branches: [main]
+    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", ".github/workflows/visual-authority-gate.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: visual-authority-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Contrato único de CSS e espaçamento
+        run: node --test tests/design-system-authority.test.mjs
+      - name: TypeScript
+        run: npm run check
+      - name: Build
+        run: npm run build
+      - name: Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verificar distâncias, checkout e responsividade
+        run: node tests/ui-visual-authority.cjs
+        env:
+          VISUAL_AUTHORITY_DIR: artifacts/visual-authority
+      - name: Renderizar checkout pós-pagamento e painel em quatro resoluções
+        run: node tests/ui-merchant-final-visual.cjs
+        env:
+          MIGUEL_VISUAL_DIR: artifacts/visual-authority/merchant
+          MIGUEL_VISUAL_PORT: "4266"
+      - name: Validar o Control em quatro resoluções
+        run: node tests/ui-control.cjs
+        env:
+          MIGUEL_SCREENSHOTS: artifacts/visual-authority/control
+      - name: Validar o checkout público
+        run: node tests/ui-storefront-transparent.cjs
+        env:
+          UI_SCREENSHOTS: artifacts/visual-authority/storefront
+      - name: Evidências
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: visual-authority-${{ github.run_id }}
+          path: artifacts/visual-authority/
+          retention-days: 7
+          if-no-files-found: warn

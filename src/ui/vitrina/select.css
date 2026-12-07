@@ -8,14 +8,14 @@ select:disabled { cursor: not-allowed; }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--vt-space-2);
     min-inline-size: 0;
 
     &::picker(select) {
       appearance: base-select;
       max-block-size: min(22rem, 50dvh);
-      margin-block: 4px;
-      padding: 4px;
+      margin-block: var(--vt-space-1);
+      padding: var(--vt-space-1);
       border: 1px solid var(--vt-line, var(--line));
       border-radius: 10px;
       background: var(--vt-surface, var(--surface));
@@ -41,7 +41,7 @@ select:disabled { cursor: not-allowed; }
 
     & > option {
       min-block-size: 40px;
-      padding: 8px 10px;
+      padding: var(--vt-space-2) 10px;
       border-radius: 6px;
       white-space: normal;
       overflow-wrap: anywhere;

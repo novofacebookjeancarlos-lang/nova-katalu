@@ -1,8 +1,12 @@
 /* Common visual behavior. Feature CSS may set layout, not reinvent controls. */
-.vt-card{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);padding:16px;min-width:0}
-.vt-card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
-.vt-card-header h2{margin:0;font-size:17px;font-weight:700}.vt-card-header p{margin:4px 0 0;color:var(--vt-muted);font-size:13px}
-.vt-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:10px 16px;border:1px solid transparent;border-radius:var(--vt-radius-sm);font:700 13px/1.4 var(--vt-font);text-decoration:none;text-align:center;cursor:pointer;transition:background var(--vt-motion),border-color var(--vt-motion);white-space:normal}
+.vt-card{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);padding:var(--vt-space-4);min-width:0}
+/* Panel is the canonical vertical layout primitive for application cards. */
+.vt-panel{display:grid;align-content:start;gap:var(--vt-space-4)}
+.vt-panel>:where(*){min-width:0}
+.vt-panel>.vt-card-header{margin-block-end:0}
+.vt-card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--vt-space-3);margin-bottom:var(--vt-space-4)}
+.vt-card-header h2{margin:0;font-size:17px;font-weight:700}.vt-card-header p{margin:var(--vt-space-1) 0 0;color:var(--vt-muted);font-size:13px}
+.vt-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:44px;min-width:44px;padding:10px var(--vt-space-4);border:1px solid transparent;border-radius:var(--vt-radius-sm);font:700 13px/1.4 var(--vt-font);text-decoration:none;text-align:center;cursor:pointer;transition:background var(--vt-motion),border-color var(--vt-motion);white-space:normal}
 .vt-button svg{flex:none}
 .vt-button[data-variant="primary"]{background:var(--vt-blue);border-color:var(--vt-blue);color:#fff;box-shadow:var(--vt-shadow-soft)}
 .vt-button[data-variant="primary"]:hover:not(:disabled){background:var(--vt-blue-hover);border-color:var(--vt-blue-hover)}
@@ -18,33 +22,33 @@
 .vt-field :is(input,select,textarea){width:100%;margin:0;min-height:42px;background:white;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm);font:400 14px/1.4 var(--vt-font)}
 .vt-field small{font-size:12px;font-weight:450;color:var(--vt-muted)}
 .vt-field [role="alert"]{color:var(--vt-danger);font-size:12px;font-weight:570}
-.vt-inline-status{display:flex;align-items:flex-start;gap:8px;border-radius:var(--vt-radius-sm);padding:11px 13px;font-size:13px;line-height:1.5;border:1px solid var(--vt-line);background:var(--vt-surface-alt);color:var(--vt-ink)}
+.vt-inline-status{display:flex;align-items:flex-start;gap:var(--vt-space-2);border-radius:var(--vt-radius-sm);padding:11px 13px;font-size:13px;line-height:1.5;border:1px solid var(--vt-line);background:var(--vt-surface-alt);color:var(--vt-ink)}
 .vt-inline-status[data-tone="success"]{background:var(--vt-success-surface);border-color:#c7e8d1;color:var(--vt-success)}
 .vt-inline-status[data-tone="warning"]{background:var(--vt-warning-surface);border-color:#f2e3b5;color:var(--vt-warning)}
 .vt-inline-status[data-tone="danger"]{background:var(--vt-danger-surface);border-color:#f4cdd4;color:var(--vt-danger)}
-.vt-badge{display:inline-flex;gap:5px;align-items:center;width:fit-content;padding:4px 9px;border-radius:6px;background:var(--vt-surface-alt);color:var(--vt-muted);font-size:11px;font-weight:680}
+.vt-badge{display:inline-flex;gap:5px;align-items:center;width:fit-content;padding:var(--vt-space-1) 9px;border-radius:6px;background:var(--vt-surface-alt);color:var(--vt-muted);font-size:11px;font-weight:680}
 .vt-badge[data-tone="success"]{background:var(--vt-success-surface);color:var(--vt-success)}
 .vt-badge[data-tone="warning"]{background:var(--vt-warning-surface);color:var(--vt-warning)}
 .vt-badge[data-tone="danger"]{background:var(--vt-danger-surface);color:var(--vt-danger)}
 .vt-table-scroll{max-width:100%;overflow-x:auto;scrollbar-color:var(--vt-line-strong) transparent}
 .vt-data-table{width:100%;border-collapse:collapse;min-width:520px;background:white}
 .vt-data-table th{background:var(--vt-surface-alt);color:var(--vt-muted);font-size:12px;font-weight:680}
-.vt-data-table :is(th,td){padding:11px 12px;border-bottom:1px solid var(--vt-line)}
+.vt-data-table :is(th,td){padding:11px var(--vt-space-3);border-bottom:1px solid var(--vt-line)}
 .vt-data-table tbody tr:last-child :is(th,td){border-bottom:0}
 .vt-empty{display:grid;justify-items:center;text-align:center;gap:7px;padding:30px 14px;color:var(--vt-muted)}
 .vt-empty strong{color:var(--vt-ink);font-size:14px}.vt-empty p{max-width:44ch;font-size:13px}
-.vt-form-stack{display:grid;gap:13px}.vt-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.vt-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.vt-actions-end{justify-content:flex-end}
-.vt-filter-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--vt-line)}
+.vt-form-stack{display:grid;gap:var(--vt-space-3)}.vt-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-3)}
+.vt-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--vt-space-2)}.vt-actions-end{justify-content:flex-end}
+.vt-filter-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:var(--vt-space-3);border-bottom:1px solid var(--vt-line)}
 .vt-tab-list{display:flex;align-items:center;gap:3px;border-bottom:1px solid var(--vt-line);overflow-x:auto}
 .vt-tab-list button{background:transparent;color:var(--vt-muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 13px;min-height:42px}
 .vt-tab-list button[aria-selected="true"]{color:var(--vt-blue);border-color:var(--vt-blue);font-weight:700}
-.vt-dialog-surface{background:#fff;border:1px solid var(--vt-line);border-radius:var(--vt-radius-xl);box-shadow:var(--vt-shadow-floating);padding:20px;max-height:min(88dvh,900px);overflow:auto}
-.vt-dialog-surface h2{margin:0 0 12px}.vt-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
-.vt-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}.vt-page-heading h1{font-size:clamp(23px,2.6vw,30px);margin:0}
+.vt-dialog-surface{background:#fff;border:1px solid var(--vt-line);border-radius:var(--vt-radius-xl);box-shadow:var(--vt-shadow-floating);padding:var(--vt-space-5);max-height:min(88dvh,900px);overflow:auto}
+.vt-dialog-surface h2{margin:0 0 var(--vt-space-3)}.vt-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:var(--vt-space-5)}
+.vt-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--vt-space-3);margin-bottom:18px;flex-wrap:wrap}.vt-page-heading h1{font-size:clamp(23px,2.6vw,30px);margin:0}
 .vt-page-heading p{margin:5px 0 0;color:var(--vt-muted);font-size:13px}
 .vt-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.vt-kpi{padding:14px;border:1px solid var(--vt-line);border-radius:var(--vt-radius);background:#fff;min-width:0}
-.vt-kpi span{font-size:12px;color:var(--vt-muted)}.vt-kpi strong{display:block;margin-top:8px;font-size:clamp(20px,2vw,25px);font-weight:740;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vt-kpi span{font-size:12px;color:var(--vt-muted)}.vt-kpi strong{display:block;margin-top:var(--vt-space-2);font-size:clamp(20px,2vw,25px);font-weight:740;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:980px){.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.vt-form-row{grid-template-columns:1fr}.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vt-card{padding:12px}.vt-dialog-surface{border-radius:12px;padding:16px}}
+@media(max-width:620px){.vt-form-row{grid-template-columns:1fr}.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vt-card{padding:var(--vt-space-3)}.vt-dialog-surface{border-radius:12px;padding:var(--vt-space-4)}}
 @media(prefers-reduced-motion:reduce){.vt-button{transition:none}.vt-button-spinner{animation:none}}

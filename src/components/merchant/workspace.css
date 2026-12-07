@@ -2,17 +2,17 @@
    src/ui/vitrina/admin-shell.css and AdminShell; never branch on subscription
    or onboarding step to mount a different sidebar. */
 .merchant-content{min-width:0;background:var(--vt-canvas)}
-.merchant-content .merchant-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px var(--vt-page-gutter);background:#fff;border-bottom:1px solid var(--vt-line)}
+.merchant-content .merchant-topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-3);min-height:56px;padding:10px var(--vt-page-gutter);background:#fff;border-bottom:1px solid var(--vt-line)}
 .merchant-content .merchant-content-inner{max-width:1570px;margin:0 auto;padding:var(--vt-page-gutter);min-width:0}
 .merchant-identity{display:flex;align-items:center;gap:9px;min-width:0}
 .merchant-identity :is(strong,small){display:block}
 .merchant-identity strong{font-size:13px}
 .merchant-identity small{font-size:11px;color:var(--vt-muted)}
 .merchant-store-avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:8px;background:var(--vt-blue-tint);color:var(--vt-blue)}
-.merchant-page-title{font-size:clamp(23px,2.4vw,29px);letter-spacing:-.035em;line-height:1.2;margin:0 0 16px}
+.merchant-page-title{font-size:clamp(23px,2.4vw,29px);letter-spacing:-.035em;line-height:1.2;margin:0 0 var(--vt-space-4)}
 .merchant-content .kat-outline{background:white;color:var(--vt-ink);border-color:var(--vt-line)}
 .shop-settings{max-width:1100px}
-.variant-picker-actions,.variant-chips{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:9px 0}
+.variant-picker-actions,.variant-chips{display:flex;align-items:center;flex-wrap:wrap;gap:var(--vt-space-2);margin:9px 0}
 .variant-axis{padding:11px;margin-bottom:11px;border-radius:9px;background:var(--vt-surface-alt)}
 .variant-table-wrap{max-width:100%;overflow-x:auto}
 .variant-table{width:100%;border-collapse:collapse;text-align:left;min-width:600px;font-size:12px}
@@ -23,18 +23,18 @@
 .variant-photo{display:flex;align-items:center;gap:5px}
 .variant-color-dot{width:17px;height:17px;border:1px solid rgb(24 38 59 /.2);border-radius:50%}
 /* Restricted account states use a single, deliberately spaced content component. */
-.merchant-status-card{box-sizing:border-box;display:grid;justify-items:start;align-content:start;gap:20px;width:100%;max-width:700px;min-width:0;padding:clamp(20px,3vw,30px);border:1px solid var(--vt-line);border-radius:var(--vt-radius);background:var(--vt-surface)}
+.merchant-status-card{box-sizing:border-box;display:grid;justify-items:start;align-content:start;gap:var(--vt-space-5);width:100%;max-width:700px;min-width:0;padding:clamp(var(--vt-space-5),3vw,30px);border:1px solid var(--vt-line);border-radius:var(--vt-radius);background:var(--vt-surface)}
 .merchant-status-icon{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:12px;background:var(--vt-blue-tint);color:var(--vt-blue)}
 .merchant-status-copy{display:grid;gap:10px;min-width:0}
 .merchant-status-copy h1{margin:0;font:740 clamp(22px,2vw,26px)/1.25 var(--vt-font);letter-spacing:-.03em;color:var(--vt-ink);overflow-wrap:anywhere}
 .merchant-status-copy p{margin:0;max-width:58ch;font:400 14px/1.65 var(--vt-font);color:var(--vt-muted);overflow-wrap:anywhere}
 .merchant-status-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0;max-width:100%}
 .merchant-status-actions :is(a,button){min-height:44px;justify-content:center;white-space:normal;text-align:center}
-.merchant-status-secondary{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);background:var(--vt-surface);color:var(--vt-ink);font:650 13px/1.4 var(--vt-font);cursor:pointer}
+.merchant-status-secondary{display:inline-flex;align-items:center;gap:var(--vt-space-2);padding:10px 14px;border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);background:var(--vt-surface);color:var(--vt-ink);font:650 13px/1.4 var(--vt-font);cursor:pointer}
 .merchant-status-secondary:hover{background:var(--vt-surface-alt)}
 .merchant-status-actions :is(a,button):focus-visible{outline:3px solid var(--vt-focus);outline-offset:2px}
 @media(max-width:520px){.merchant-status-card{gap:18px}.merchant-status-actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%}.merchant-status-actions :is(a,button){width:100%}}
 @media(max-width:760px){
- .merchant-content .merchant-topbar{min-height:52px;padding:8px 14px}
- .merchant-content .merchant-content-inner{padding:16px 14px 24px}
+ .merchant-content .merchant-topbar{min-height:52px;padding:var(--vt-space-2) 14px}
+ .merchant-content .merchant-content-inner{padding:var(--vt-space-4) 14px var(--vt-space-6)}
 }
