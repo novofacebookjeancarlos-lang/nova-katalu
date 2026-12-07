@@ -458,6 +458,15 @@
       "requires": [
         "20261207140000_marketplace_motor_operations.sql"
       ]
+    },
+    {
+      "file": "20261207140200_marketplace_publication_intent.sql",
+      "owner": "eva",
+      "blob": "734a30af6d4050d29febf63aecbba0e2a509854b",
+      "sourcePath": "docs/reconstrucao/eva/marketplace-publication-intent.pg17.sql",
+      "requires": [
+        "20261207140100_marketplace_stock_projection.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1581,6 +1590,10 @@
     {
       "path": "docs/reconstrucao/eva/marketplace-stock-projection.pg17.sql",
       "blob": "bad8f52b51366801097b16ca9c8693c48bfa3207"
+    },
+    {
+      "path": "docs/reconstrucao/eva/marketplace-publication-intent.pg17.sql",
+      "blob": "734a30af6d4050d29febf63aecbba0e2a509854b"
     }
   ],
   "evaSqlTests": [

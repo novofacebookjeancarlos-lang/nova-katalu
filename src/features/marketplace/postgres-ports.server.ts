@@ -1,6 +1,6 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {MarketplaceFault,type MarketplaceChannel,type MarketplaceEnvironment,type MarketplacePorts,
-  type MarketplaceScope,type MarketplaceJob,type OrderSnapshot,type JobDisposition,type MarketplaceEvent,type OrderOutcome,type StockProjection} from "./contract.ts";
+  type MarketplaceScope,type MarketplaceJob,type OrderSnapshot,type JobDisposition,type MarketplaceEvent,type OrderOutcome,type StockProjection,type PublicationPayload} from "./contract.ts";
 
 type Dependencies={
   allowed:(scope:MarketplaceScope)=>Promise<boolean>;
@@ -81,7 +81,31 @@ export function createMarketplacePorts(db:SupabaseClient,deps:Dependencies):Mark
       return {listingId:data.listingId,version:data.version,quantity:data.quantity,externalListingId:data.externalListingId,
         externalVariantId:data.externalVariantId,externalProductId:data.externalProductId} as StockProjection;
     },
+    async enqueuePublication(scope,variantId,requestId){
+      if(!await deps.allowed(scope))throw new MarketplaceFault("CONNECTION_DENIED");
+      const {data,error}=await db.rpc("marketplace_enqueue_publication",{...parameters(scope),p_variant:variantId,p_request:requestId});
+      if(error)rpcFailure(error);
+      if(data!=="queued"&&data!=="duplicate")throw Error("Publicação não admitida.");
+      return data;
+    },
+    async publicationPayload(job){
+      const {data,error}=await db.rpc("marketplace_publication_payload",{p_job:job.id,p_lease:job.leaseId});
+      if(error)rpcFailure(error);
+      if(!data||data.variantId!==job.resourceKey||data.requestKey!==job.jobKey||data.initialStock!==0||
+        typeof data.productId!=="string"||typeof data.name!=="string"||typeof data.label!=="string"||
+        typeof data.description!=="string"||!Number.isSafeInteger(data.priceCents)||data.priceCents<0||
+        !Array.isArray(data.photos)||!data.photos.every((v:unknown)=>typeof v==="string")||
+        !data.attributes||typeof data.attributes!=="object"||Array.isArray(data.attributes))throw Error("Produto inválido.");
+      return data as PublicationPayload;
+    },
     async finish(job:MarketplaceJob,result:JobDisposition){
+      if(result.state==="done"&&result.publicationAck){
+        if(result.stockAck)throw Error("Confirmação ambígua.");
+        const {data,error}=await db.rpc("marketplace_finish_publication",{p_channel:job.scope.channel,p_environment:job.scope.environment,
+          p_job:job.id,p_lease:job.leaseId,p_receipt:result.publicationAck});
+        if(error)rpcFailure(error);
+        return data===true;
+      }
       if(result.state==="done"&&result.stockAck){
         const a=result.stockAck;
         const {data,error}=await db.rpc("marketplace_finish_stock",{p_channel:job.scope.channel,p_environment:job.scope.environment,

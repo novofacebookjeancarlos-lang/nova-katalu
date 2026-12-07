@@ -29,7 +29,7 @@ const asyncSql=async statement=>(await promisify(execFile)("docker",[...args(dat
 const ident=s=>{assert.match(s,/^[a-z_][a-z_0-9]*$/);return '"'+s+'"';};
 const prefix="set role service_role;set request.jwt.claim.role='service_role';";
 const fixtureHost="https://marketplace-fixture.invalid";
-const rpcs=new Set(["marketplace_resolve_account","marketplace_admit","marketplace_claim","marketplace_finish","marketplace_reconcile_order","marketplace_stock_key","marketplace_stock_quantity","marketplace_schedule_stock","marketplace_stock_payload","marketplace_finish_stock"]);
+const rpcs=new Set(["marketplace_resolve_account","marketplace_admit","marketplace_claim","marketplace_finish","marketplace_reconcile_order","marketplace_stock_key","marketplace_stock_quantity","marketplace_schedule_stock","marketplace_stock_payload","marketplace_finish_stock","marketplace_enqueue_publication","marketplace_publication_payload","marketplace_finish_publication"]);
 const fields=new Set(["store_id","provider","environment","provider_user_id","connected_at","encrypted_access","encrypted_refresh","expires_at","refresh_started_at"]);
 const writeFields=new Set(["encrypted_access","encrypted_refresh","expires_at","refresh_started_at"]);
 const json=(x,status=200)=>Response.json(x,{status});
@@ -103,8 +103,7 @@ try{
       "insert into public.commerce_connections(store_id,provider,encrypted_access,encrypted_refresh,expires_at,provider_user_id,environment) values("+[q(s.storeId),"'mercado_livre'",q(seal("old-access",s.storeId,"mercado_livre")),q(seal("old-refresh",s.storeId,"mercado_livre")),"now()-interval '1 hour'",q(s.accountId),"'sandbox'"].join(",")+");"+
       "set request.jwt.claim.sub="+q(s.actor)+";set request.jwt.claim.role='authenticated';"+
       "insert into public.products(id,store_id,name,price_cents,visible) values("+[q(s.product),q(s.storeId),"'Marketplace fixture'",1000,true].join(",")+");"+
-      "insert into public.variants(id,store_id,product_id,label,stock,price_cents) values("+[q(s.variant),q(s.storeId),q(s.product),"'Padrão'",1,1000].join(",")+");"+
-      "insert into public.marketplace_listings(store_id,channel,environment,channel_account_id,variant_id,external_listing_id,status) values("+[q(s.storeId),"'mercado_livre'","'sandbox'",q(s.accountId),q(s.variant),"'listing-fixture'","'active'"].join(",")+");");
+      "insert into public.variants(id,store_id,product_id,label,stock,price_cents) values("+[q(s.variant),q(s.storeId),q(s.product),"'Padrão'",1,1000].join(",")+");");
   }
   // SQL uses the real stock/queue authorities. Marketplace entitlement itself
   // remains blocked for ML before M4; only these two isolated test scopes admitted.
@@ -135,6 +134,23 @@ try{
   assert.equal(unseal(encrypted,a.storeId,"mercado_livre"),"fixture-rotated");
   assert.notEqual(encrypted,"fixture-rotated");
   await assert.rejects(getAccess({...scope,accountId:b.accountId}));
+  // Complete fake publication: real local intent and real transactional ACK.
+  let publishes=0;
+  f.adapter.publish=async(_access,active,payload)=>{
+    const s=shops.find(x=>x.storeId===active.storeId);assert(s&&s.variant===payload.variantId);
+    assert.equal(payload.name,"Marketplace fixture");assert.equal(payload.priceCents,1000);
+    assert.equal(payload.initialStock,0);publishes++;
+    return {variantId:payload.variantId,requestKey:payload.requestKey,accountId:active.accountId,environment:active.environment,
+      externalListingId:"listing-fixture",externalVariantId:"",externalProductId:null,status:"active",confirmedStock:0};
+  };
+  const publicationRequest=randomUUID();
+  assert.equal(await ports.enqueuePublication(scope,a.variant,publicationRequest),"queued");
+  assert.equal(await ports.enqueuePublication(scope,a.variant,publicationRequest),"duplicate");
+  await assert.rejects(ports.enqueuePublication(scope,b.variant,randomUUID()),{message:"IDENTITY_MISMATCH"});
+  assert.equal(await ports.enqueuePublication({...scope,storeId:b.storeId,accountId:b.accountId},b.variant,randomUUID()),"queued");
+  assert.equal((await run()).completed,2);assert.equal(publishes,2);
+  assert.equal(sql("select count(*) from public.marketplace_listings where status='active' and last_synced_stock=0"),"2");
+  assert.equal(stock(a),1);assert.equal(stock(b),1);
   // Real two-worker race: distinct leases, both reach the same tenant mutex
   // in separate PostgreSQL connections. One last-item sale, one quarantine.
   f.snapshots.set("o1",order(a.accountId,"o1"));f.snapshots.set("o2",order(a.accountId,"o2"));
@@ -255,7 +271,7 @@ try{
   assert.equal(await ports.scheduleStock("mercado_livre","sandbox",5),1);
   assert.equal((await run()).completed,1);
   assert.equal(stock(a),14);
-  console.log("MARKETPLACE PG17 PASS: real fenced queue, token CAS, duplicate/collision, two concurrent sales, tenant isolation, lost response, 429, cancellation/inspected return, expired write quarantine, projected stock, superseded revision, fenced ACK and disabled cron; fake provider only");
+  console.log("MARKETPLACE PG17 PASS: real fenced queue, token CAS, duplicate/collision, two concurrent sales, tenant isolation, lost response, 429, cancellation/inspected return, expired write quarantine, fake publication, projected stock, superseded revision, fenced ACK and disabled cron; fake provider only");
 }finally{
   if(vite)await vite.close();
   delete process.env.INTEGRATIONS_ENCRYPTION_KEY;

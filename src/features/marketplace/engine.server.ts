@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import {
   MarketplaceFault, type FaultCode, type JobDisposition, type MarketplaceAdapter,
   type MarketplaceEnvironment, type MarketplaceJob, type MarketplacePorts,
-  type MarketplaceScope, type OrderSnapshot, type StockAction, type StockAck,
+  type MarketplaceScope, type OrderSnapshot, type StockAction, type JobAcknowledgment,
 } from "./contract.ts";
 
 const MAX_BATCH = 5;
@@ -81,7 +81,7 @@ function disposition(error: unknown, job: MarketplaceJob, now: number): JobDispo
 }
 
 async function executeJob(adapter: MarketplaceAdapter, ports: MarketplacePorts,
-  job: MarketplaceJob, environment: MarketplaceEnvironment): Promise<StockAck|undefined> {
+  job: MarketplaceJob, environment: MarketplaceEnvironment): Promise<JobAcknowledgment|undefined> {
   if (job.scope.channel !== adapter.channel || job.scope.environment !== environment)
     throw new MarketplaceFault("IDENTITY_MISMATCH");
   const active = await ports.resolveAccount(adapter.channel, environment, job.scope.accountId);
@@ -100,7 +100,18 @@ async function executeJob(adapter: MarketplaceAdapter, ports: MarketplacePorts,
     const projection=await ports.stockPayload(job);
     if(!projection)return undefined;
     await adapter.setStock(access,active,projection);
-    return {listingId:projection.listingId,version:projection.version,quantity:projection.quantity};
+    return {stockAck:{listingId:projection.listingId,version:projection.version,quantity:projection.quantity}};
+  }
+  if(job.kind==="publish"){
+    if(!adapter.publish||!ports.publicationPayload)throw new MarketplaceFault("UNSUPPORTED_OPERATION");
+    const payload=await ports.publicationPayload(job);
+    const ack=await adapter.publish(access,active,payload);
+    if(ack.variantId!==payload.variantId||ack.requestKey!==job.jobKey||ack.accountId!==active.accountId||
+      ack.environment!==active.environment||ack.confirmedStock!==0||!safeId(ack.externalListingId)||
+      typeof ack.externalVariantId!=="string"||ack.externalVariantId.length>200||
+      (ack.externalProductId!==null&&!safeId(ack.externalProductId))||!["active","paused"].includes(ack.status))
+      throw new MarketplaceFault("AMBIGUOUS_WRITE");
+    return {publicationAck:ack};
   }
   await adapter.execute(access, job);
 }
@@ -117,8 +128,8 @@ export async function runMarketplaceBatch(adapter: MarketplaceAdapter, ports: Ma
     claimed++;
     let result: JobDisposition;
     try {
-      const stockAck=await executeJob(adapter, ports, job, environment);
-      result = { state: "done", ...(stockAck?{stockAck}:{}) };
+      const ack=await executeJob(adapter, ports, job, environment);
+      result = { state: "done", ...ack };
     } catch (error) {
       result = disposition(error, job, now());
     }

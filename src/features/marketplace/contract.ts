@@ -42,8 +42,13 @@ export class MarketplaceFault extends Error {
 }
 export type StockProjection = Readonly<{listingId:string;version:number;quantity:number;externalListingId:string;externalVariantId:string;externalProductId:string|null}>;
 export type StockAck = Readonly<{listingId:string;version:number;quantity:number}>;
+export type PublicationPayload = Readonly<{variantId:string;productId:string;name:string;label:string;description:string;priceCents:number;
+  photos:readonly string[];variantPhoto:string|null;sku:string|null;barcode:string|null;attributes:Record<string,unknown>;requestKey:string;initialStock:0}>;
+export type PublicationAck = Readonly<{variantId:string;requestKey:string;accountId:string;environment:MarketplaceEnvironment;
+  externalListingId:string;externalVariantId:string;externalProductId:string|null;status:"active"|"paused";confirmedStock:0}>;
+export type JobAcknowledgment = {stockAck:StockAck}|{publicationAck:PublicationAck};
 export type JobDisposition =
-  | Readonly<{ state: "done"; stockAck?:StockAck }>
+  | Readonly<{ state: "done"; stockAck?:StockAck; publicationAck?:PublicationAck }>
   | Readonly<{ state: "retry"; code: FaultCode; retryAt: number; cooldownUntil?: number }>
   | Readonly<{ state: "quarantined"; code: FaultCode; cooldownUntil?: number }>;
 
@@ -57,6 +62,8 @@ export interface MarketplaceAdapter {
   execute(access: string, job: MarketplaceJob): Promise<void>;
   /** Must prove acceptance; an uncertain write throws AMBIGUOUS_WRITE. */
   setStock?(access:string,scope:MarketplaceScope,projection:StockProjection):Promise<void>;
+  /** Return only an explicitly verified publication at zero offered quantity. */
+  publish?(access:string,scope:MarketplaceScope,payload:PublicationPayload):Promise<PublicationAck>;
 }
 
 /** Production implementations MUST bind the existing data authorities.
@@ -79,4 +86,6 @@ export interface MarketplacePorts {
   finish(job: MarketplaceJob, disposition: JobDisposition): Promise<boolean>;
   scheduleStock?(channel:MarketplaceChannel,environment:MarketplaceEnvironment,limit:number):Promise<number>;
   stockPayload?(job:MarketplaceJob):Promise<StockProjection|null>;
+  enqueuePublication?(scope:MarketplaceScope,variantId:string,requestId:string):Promise<"queued"|"duplicate">;
+  publicationPayload?(job:MarketplaceJob):Promise<PublicationPayload>;
 }
