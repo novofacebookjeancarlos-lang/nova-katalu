@@ -76,15 +76,24 @@ def run():
         if exception and len(exception.get("reason",""))<25:
             fail.append(f"{filename}: exceção sem justificativa")
         limit=exception.get("maxChangedFraction",default_fraction) if exception else default_fraction
-        if (w1,h1)!=(w2,h2):
-            item["difference"]="dimension_mismatch"
-            if not(exception and exception.get("allowSizeChange") and exception.get("reason")):
-                fail.append(f"{filename}: resolução/tamanho diferente sem explicação")
+        if w1!=w2:
+            item["difference"]="width_mismatch"
+            fail.append(f"{filename}: largura mudou {w1} -> {w2}; revisar layout")
         else:
-            pixels=w1*h1
-            changed=sum(1 for i in range(0,len(a),3) if max(abs(a[i+k]-b[i+k]) for k in range(3))>max_channel_delta)
+            # Compare common rows and count absent bottom rows as changed pixels.
+            # Small scroll-height changes are explicitly recorded; larger changes require
+            # a file-specific, reasoned exception in the reviewed JSON.
+            overlap=min(h1,h2)
+            pixels=w1*max(h1,h2)
+            changed=w1*abs(h1-h2)+sum(
+                1 for i in range(0,w1*overlap*3,3)
+                if max(abs(a[i+k]-b[i+k]) for k in range(3))>max_channel_delta)
+            item["heightDelta"]=h2-h1
             item["changedFraction"]=round(changed/pixels,6)
             item["changedPixels"]=changed
+            if abs(h2-h1)>max(16,int(max(h1,h2)*0.01)):
+                if not(exception and exception.get("allowSizeChange") and exception.get("reason")):
+                    fail.append(f"{filename}: altura mudou {h1} -> {h2} além de 16px/1%; precisa justificativa")
             if changed/pixels>limit:
                 fail.append(f"{filename}: mudança {changed/pixels:.2%} > tolerância {limit:.2%}")
         entries.append(item)
