@@ -1,20 +1,64 @@
 import fs from "node:fs";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
-const cssDir="src";
-const allowedPx=new Set(["0","4","8","12","16","24","32","44","48"]);
-const permittedFunctions=/^(?:var\(|clamp\(|min\(|max\(|calc\(|inherit$|initial$|unset$|auto$|normal$)/;
-const watched=/\b(?:margin(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|padding(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|gap|row-gap|column-gap|font-size|border-radius(?:-(?:top|right|bottom|left)(?:-(?:top|right|bottom|left))?)?)\s*:\s*([^;{}]+)/g;
+
+/** Verifica acréscimos reais por arquivo, inclusive declarações em linhas reformatadas.
+ * Histórico anterior entra no baseline: não é permissão para introduzir nova dívida.
+ * O arquivo novo não tem baseline e deve nascer 100% aderente. */
+const root="src";
+const walk=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>
+ e.isDirectory()?walk(path.join(dir,e.name)):e.name.endsWith(".css")?[path.join(dir,e.name)]:[]);
+const files=walk(root);
+const rules=/\b(margin(?:-[\w-]+)?|padding(?:-[\w-]+)?|gap|row-gap|column-gap|font-size|border-radius(?:-[\w-]+)?)\s*:\s*([^;{}]+)/g;
+const scale=new Set(["0","4","8","12","16","24","32","48"]);
+const typeScale=new Set(["12","14","16","20","24"]);
+const radiusScale=new Set(["0","7","10","12","16"]);
+const legacyPrefix=/\.(?:ka|kd|kt|km|kl|kat|ss|vs|first|commercial|merchant|appearance|orders)-[a-z][\w-]*/g;
+function increment(map,key){map.set(key,(map.get(key)||0)+1);}
+function inspect(file,css){
+ const errors=new Map();
+ for(const m of css.matchAll(rules)){
+  const prop=m[1],value=m[2].trim();
+  if(value.startsWith("var(")||/^(?:inherit|initial|unset|revert|auto|normal|0)$/.test(value))continue;
+  const found=[...value.matchAll(/(?<![\w-])(\d*\.?\d+)(px|rem)\b/g)];
+  for(const n of found){
+   const num=n[1],unit=n[2];
+   const allowed=unit==="px" && (prop.startsWith("font-size")?typeScale:prop.startsWith("border-radius")?radiusScale:scale).has(num);
+   if(!allowed)increment(errors,prop+"="+num+unit);
+  }
+ }
+ for(const _ of css.matchAll(/!important\b/g))increment(errors,"!important");
+ if(file!=="src/ui/vitrina/tokens.css")for(const m of css.matchAll(/#[\da-fA-F]{3,8}\b/g))increment(errors,"hex="+m[0].toLowerCase());
+ for(const m of css.matchAll(legacyPrefix))increment(errors,"legacy-class="+m[0]);
+ return errors;
+}
+const report=files.map(file=>({file,lines:fs.readFileSync(file,"utf8").split("\n").length,issues:[...inspect(file,fs.readFileSync(file,"utf8"))]}));
+if(process.argv.includes("--inventory")){
+ process.stdout.write(JSON.stringify({files:files.length,report},null,2)+"\n");
+ process.exit(0);
+}
+function git(...args){return execFileSync("git",args,{encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim();}
+let base;
+try{
+ const main=git("rev-parse","origin/main"),head=git("rev-parse","HEAD");
+ base=main===head?git("rev-parse","HEAD^"):git("merge-base","origin/main","HEAD");
+}catch(error){console.error("Falha ao determinar baseline Git do CSS: "+error.message);process.exit(2);}
+let changed=[];
+try{changed=git("diff","--name-only","--diff-filter=ACMR",base,"HEAD","--","src").split("\n").filter(x=>x.endsWith(".css"));}
+catch(error){console.error("Falha ao ler diff do CSS: "+error.message);process.exit(2);}
 const failures=[];
-const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):e.name.endsWith(".css")?[path.join(dir,e.name)]:[]);
-const files=walk(cssDir);
-const scan=(file,body)=>{const issues=[];let m;while((m=watched.exec(body))){const value=m[1].trim();if(permittedFunctions.test(value))continue;for(const unit of value.matchAll(/(?:\d*\.\d+|\d+)(?:px|rem)\b/g)){const token=unit[0];if(token.endsWith("rem")||!allowedPx.has(token.slice(0,-2)))issues.push(`${m[0].trim()} [${token}]`);}}watched.lastIndex=0;if(/!important/.test(body))issues.push("!important");if(/#[a-f\d]{3,8}\b/i.test(body)&&file!=="src/ui/vitrina/tokens.css")issues.push("hexadecimal fora de tokens.css");for(const match of body.matchAll(/\.(?:ka|kd|kt|km|kl|kat|ss|vs|commercial|merchant|appearance|orders)-[\w-]+/g)){const selector=match[0];let previous="";try{previous=execFileSync("git",["show","origin/main:"+file],{encoding:"utf8",stdio:["ignore","pipe","ignore"]});}catch{}if(!previous.includes(selector))issues.push("novo prefixo legado: "+selector);}return issues;};
-const inventory=files.map(f=>({file:f,lines:fs.readFileSync(f,"utf8").split("\n").length,issues:scan(f,fs.readFileSync(f,"utf8"))}));
-if(process.argv.includes("--inventory")){process.stdout.write(JSON.stringify(inventory,null,2)+"\n");process.exit(0);}
-let diff;
-try{const base=execFileSync("git",["rev-parse","origin/main"],{encoding:"utf8"}).trim();const head=execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();diff=execFileSync("git",["diff","--unified=0",base===head?"HEAD~1":"origin/main...HEAD","--","src"],{encoding:"utf8"});}catch{try{diff=execFileSync("git",["diff","--unified=0","HEAD~1","HEAD","--","src"],{encoding:"utf8"});}catch{console.error("Não foi possível obter diff para verificar CSS.");process.exit(2);}}
-let filename="",additions=[];const check=()=>{if(!filename.endsWith(".css")||!additions.length)return;const text=additions.join("\n");for(const issue of scan(filename,text))failures.push(`${filename}: ${issue}`);additions=[];};
-for(const line of diff.split("\n")){if(line.startsWith("+++ b/")){check();filename=line.slice(6);}else if(line.startsWith("+++ /dev/null")){check();filename="";}else if(line.startsWith("+")&&!line.startsWith("+++"))additions.push(line.slice(1));else if(line.startsWith("@@")){check();}}
-check();
-if(failures.length){console.error("CSS fora da convenção (adições ao diff):\n"+failures.join("\n"));process.exit(1);}
-console.log(`Gate CSS: nenhuma violação nova em ${files.length} arquivos rastreados.`);
+for(const file of changed){
+ const current=inspect(file,fs.readFileSync(file,"utf8"));
+ let oldText="";
+ try{oldText=git("show",base+":"+file);}catch{}
+ const old=inspect(file,oldText);
+ for(const [key,count] of current){
+  const introduced=count-(old.get(key)||0);
+  if(introduced>0)failures.push(file+": "+key+" ("+introduced+" ocorrência(s) nova(s))");
+ }
+}
+if(failures.length){
+ console.error("Regressão CSS: alterações introduziram regras fora da autoridade:\n"+failures.join("\n"));
+ process.exit(1);
+}
+console.log("CSS: nenhuma regressão nova em "+changed.length+" arquivo(s); inventário "+files.length+" folhas CSS.");
