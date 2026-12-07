@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/**'
       - 'supabase/migrations/20261205130028*'
+      - 'supabase/migrations/20261206233011*'
       - 'tests/**'
       - '.github/workflows/storefront-media-validation.yml'
 permissions:
