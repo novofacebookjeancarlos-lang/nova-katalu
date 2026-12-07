@@ -10,6 +10,6 @@
 .vt-contact-identity strong{font-size:14px;line-height:1.4;color:var(--vt-ink);font-weight:700;overflow-wrap:anywhere}
 .vt-contact-avatar{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:var(--vt-blue-tint);color:var(--vt-blue-hover);border:1px solid var(--vt-line);font-weight:780;font-size:14px}
 .vt-contact-detail{color:var(--vt-ink);font-size:13px;overflow-wrap:anywhere}
-.vt-customers .products-empty{gap:12px;padding:36px 20px}
+.vt-customers .products-empty{gap:var(--vt-space-3);padding:36px var(--vt-space-5)}
 .vt-customers .products-empty p{padding:0}
 @media(max-width:560px){.vt-customers-search label{flex-basis:100%;max-width:none}.vt-customers-search>button{flex:1}.vt-customers .vt-customers-table{min-width:640px}}

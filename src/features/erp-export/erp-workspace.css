@@ -1,9 +1,9 @@
-.erp-workspace{min-width:0;display:grid;gap:16px}
+.erp-workspace{min-width:0;display:grid;gap:var(--vt-space-4)}
 .erp-workspace-tabs{display:flex;gap:5px;flex-wrap:wrap;padding:5px;background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:10px}
-.erp-workspace-tabs button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:42px;padding:9px 16px;border:0;border-radius:7px;background:transparent;color:var(--vt-muted);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.erp-workspace-tabs button{display:flex;justify-content:center;align-items:center;gap:var(--vt-space-2);min-height:42px;padding:9px var(--vt-space-4);border:0;border-radius:7px;background:transparent;color:var(--vt-muted);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
 .erp-workspace-tabs button[aria-pressed=true]{background:var(--vt-blue-tint);color:var(--vt-blue)}
 .erp-reports header{display:grid;gap:6px}.erp-reports form{gap:18px}
-.erp-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}.erp-form-grid>label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:13px;font-weight:550}.erp-form-grid small{font-size:12px;font-weight:400;color:var(--vt-muted);line-height:1.5}
+.erp-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px var(--vt-space-5)}.erp-form-grid>label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:13px;font-weight:550}.erp-form-grid small{font-size:12px;font-weight:400;color:var(--vt-muted);line-height:1.5}
 .erp-consent{display:flex;align-items:flex-start;gap:9px;background:var(--vt-canvas);border:1px solid var(--vt-line);border-radius:9px;padding:13px;line-height:1.5}
-.erp-form-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--vt-line);padding-top:17px;flex-wrap:wrap}.erp-form-footer p{flex:1;min-width:180px;font-size:12px!important}.erp-form-footer .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
-@media(max-width:620px){.erp-form-grid{grid-template-columns:1fr}.erp-workspace-tabs button{flex:1;padding-inline:8px;font-size:12px}.erp-form-footer .button{width:100%}}
+.erp-form-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--vt-line);padding-top:17px;flex-wrap:wrap}.erp-form-footer p{flex:1;min-width:180px;font-size:12px!important}.erp-form-footer .button{display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:44px}
+@media(max-width:620px){.erp-form-grid{grid-template-columns:1fr}.erp-workspace-tabs button{flex:1;padding-inline:var(--vt-space-2);font-size:12px}.erp-form-footer .button{width:100%}}

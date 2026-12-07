@@ -1,12 +1,12 @@
 .ai-control {
   display: grid;
-  gap: 16px;
+  gap: var(--vt-space-4);
   min-width: 0;
 }
 .aic-status {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr));
-  gap: 12px;
+  gap: var(--vt-space-3);
 }
 .aic-status article {
   display: grid;
@@ -26,9 +26,9 @@
 }
 .aic-panel {
   display: grid;
-  gap: 12px;
+  gap: var(--vt-space-3);
   margin: 0;
-  padding: clamp(14px,2vw,24px);
+  padding: clamp(14px,2vw,var(--vt-space-6));
   min-width: 0;
 }
 .aic-panel h2 {
@@ -36,7 +36,7 @@
   font-size: 19px;
 }
 .aic-panel h3 {
-  margin: 8px 0 0;
+  margin: var(--vt-space-2) 0 0;
   font-size: 16px;
 }
 .aic-panel p {
@@ -51,7 +51,7 @@
   gap: 6px;
   justify-self: start;
   min-height: 40px;
-  padding: 8px 13px;
+  padding: var(--vt-space-2) 13px;
   background: var(--vt-blue);
   color: white;
   border: 0;
@@ -63,7 +63,7 @@
 .aic-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr));
-  gap: 12px;
+  gap: var(--vt-space-3);
 }
 .aic-fields label,.aic-pilot label {
   display: grid;
@@ -80,7 +80,7 @@
   width: 100%;
   min-height: 46px;
   margin: 0;
-  padding: 0 12px;
+  padding: 0 var(--vt-space-3);
   background: var(--vt-surface);
   border: 1px solid var(--vt-line-strong);
   border-radius: 8px;
@@ -88,12 +88,12 @@
 }
 .aic-switches {
   display: grid;
-  gap: 4px;
+  gap: var(--vt-space-1);
 }
 .aic-switches label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--vt-space-2);
   margin: 0;
   min-height: 44px;
 }
@@ -115,9 +115,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--vt-space-2);
   flex-wrap: wrap;
-  padding: 8px;
+  padding: var(--vt-space-2);
   border: 1px solid var(--vt-line);
   border-radius: 8px;
 }
@@ -143,7 +143,7 @@
 }
 .aic-note,.aic-error {
   display: flex;
-  gap: 8px;
+  gap: var(--vt-space-2);
   align-items: flex-start;
   padding: 10px;
   border-radius: 8px;
@@ -166,8 +166,8 @@
 .aic-financial-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr));
-  gap: 12px;
-  margin: 16px 0;
+  gap: var(--vt-space-3);
+  margin: var(--vt-space-4) 0;
 }
 .aic-financial-grid article {
   display: grid;
@@ -195,7 +195,7 @@
 .aic-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--vt-space-2);
 }
 .aic-panel button.aic-secondary {
   border: 1px solid var(--vt-line-strong);
@@ -206,7 +206,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 12px;
+  gap: var(--vt-space-3);
 }
 .aic-pilot > button {
   min-height: 46px;

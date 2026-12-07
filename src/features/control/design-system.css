@@ -56,4 +56,4 @@
 .design-gallery :is(button,input,select):focus-visible{outline:3px solid var(--vt-focus);outline-offset:3px}
 @media(max-width:710px){.design-gallery-state-grid,.design-gallery-fields{grid-template-columns:minmax(0,1fr)}}
 
-.design-gallery-interactions{display:grid;gap:14px}.design-gallery-interactions .km-switch-row{padding:12px;border:1px solid var(--vt-line);border-radius:10px;display:flex;gap:10px;align-items:center}.design-gallery-interactions .kd-loading{border:1px solid var(--vt-line);border-radius:10px;max-width:520px}.design-gallery-interactions .kd-loading>span:last-child{height:70px}
+.design-gallery-interactions{display:grid;gap:14px}.design-gallery-interactions .km-switch-row{padding:var(--vt-space-3);border:1px solid var(--vt-line);border-radius:10px;display:flex;gap:10px;align-items:center}.design-gallery-interactions .kd-loading{border:1px solid var(--vt-line);border-radius:10px;max-width:520px}.design-gallery-interactions .kd-loading>span:last-child{height:70px}
