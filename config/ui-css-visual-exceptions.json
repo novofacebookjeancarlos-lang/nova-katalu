@@ -64,7 +64,7 @@
     {
       "file": "control-lojas-375.png",
       "maxChangedFraction": 0.15,
-      "reason": "Comparação visual manual 375px: cartões, filtros e botões Detalhes/Suspender mantidos; houve apenas redistribuição de espaçamentos."
+      "reason": "Comparação visual manual 375px: painel de filtros, cartões de lojas e botões Detalhes/Suspender usam espaços padronizados, sem ocultar proprietário, status, filtros ou paginação."
     },
     {
       "file": "control-mfa-375.png",
@@ -74,12 +74,12 @@
     {
       "file": "control-cobrancas-375.png",
       "maxChangedFraction": 0.14,
-      "reason": "Comparação visual manual 375px: cartão financeiro deslocou apenas espaçamentos, preservando todos os avisos e o texto de conciliação."
+      "reason": "Comparação visual manual 375px: bordas, cabeçalho e card de financeiro consolidado deslocaram-se por espaçamento de tokens, mas nenhum aviso, indicador ou texto de conciliação foi removido; não há nova funcionalidade financeira."
     },
     {
       "file": "control-configuracoes-375.png",
       "maxChangedFraction": 0.145,
-      "reason": "Comparação visual manual 375px: badge administrativo e ações comerciais deslocados por padding/gap; ofertas e versões legíveis."
+      "reason": "Comparação visual manual 375px: badge de acesso administrativo e ações de catálogo comercial deslocaram-se verticalmente após normalização de padding/gap; ofertas, versões, botão Recarregar e Nova definição continuam visíveis."
     }
   ]
 }

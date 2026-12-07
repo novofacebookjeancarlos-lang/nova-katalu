@@ -41,17 +41,23 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - A cada redução o teto exato deve baixar no mesmo PR; aumento por arquivo ou aumento do total reprova. `scripts/ui-css-codemod.mjs` processa lotes com exceções justificadas. `scripts/ui-css-pixel-diff.py` compara screenshots 375/768/1280 com tolerância e registra diferença de altura.
 - Matriz dos 37 workflows em docs/fundacao/eva/ci-workflows-consolidation.md. Nenhum removido sem paridade. PRs de lotes #183-187 em draft, ainda não integrados.
 
-## PR #183 painel (draft)
-- 28 CSS, cerca de 801 declarações normalizadas; teto previsto da escala 2062 → 1296; `!important` 37 ocorrências, sem aumento. Diferenças no Meu Plano explicadas em docs/ui-css-batches/panel.md. CI visual e budget devem passar antes de merge.
+## Bloqueio do release #182 — correção de segurança de tooling (sem bypass)
+- #182 foi integrado na `main` (SHA `fe658c951ecc644eef313aaa7e754732e5e626ad`), com quatro checks de PR verdes, **mas NÃO foi publicado**: release `47818494370` reprovou no scanner Semgrep obrigatório antes do deploy.
+- Evidência em `semgrep/review.json`: três operações novas de escrita em scripts de UI (`check-css-ratchet.mjs` e `ui-css-codemod.mjs`) e parsing parcial da expressão de SHA base em workflow. Aprovações antigas de testes GoTrue/loopback permanecem válidas; não são a causa do bloqueio.
+- Correção nesta branch: ferramentas de CSS ficam estritamente read-only, emitem orçamento JSON ou patch para revisão explícita, e o workflow recebe SHA base por `env`. Não há mudança de regras ou exceções do scanner.
+- Não publicar a nova fundação sem homologação do scanner, deploy e `/api/health` no mesmo SHA. A produção anterior (#181) permanece a última publicação confirmada.
 
-## Lote de conta/auth/onboarding — PR #184 (draft)
-- 5 CSS normalizados por codemod, 175 ocorrências fora da escala removidas; teto cumulativo 1.121. Aguardar screenshots e CI do grupo antes de integrar.
+## PR #183 painel (em revisão)
+- Lote de 28 folhas CSS, 801 declarações normalizadas, budget previsto 1.296. Sem merge/deploy do lote até CI visual verde.
 
-## Lote Control — PR #185 (draft)
-- 5 CSS, 194 ocorrências fora de escala reduzidas, limite cumulativo 927. Capturas e pixel diff obrigatórios antes de merge.
+## Lote conta/onboarding/auth — PR #184
+- 5 arquivos CSS, orçamento cumulativo previsto de 1.121 valores fora da escala. Aguardando CI de regressão antes de merge.
 
-## Lote landing — PR #186 (draft)
-- 4 CSS, 181 ocorrências fora da escala removidas, limite cumulativo 746; comparação visual pendente antes de integrar.
+## Lote Control — PR #185
+- 5 CSS, orçamento cumulativo previsto 927; exceções de três screenshots em 375px justificadas após inspeção manual. CI obrigatório antes de merge.
 
-## Lote vitrine pública — PR #187 (draft)
-- 11 CSS, somente espaçamento, 372 ocorrências fora da escala removidas, limite cumulativo 374; `--shop-*`, tipografia e branding preservados; CI e pixel diff pendentes.
+## Lote landing — PR #186
+- 4 CSS migrados, orçamento cumulativo previsto 746; CI visual antes de integrar.
+
+## Lote vitrine — PR #187
+- 11 CSS migrados somente em espaçamento, budget acumulado previsto 374; preservar --shop-* e branding. CI visual antes de integrar.
