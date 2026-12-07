@@ -36,5 +36,10 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - #180 merge `676cbd82ba439efb046f8e9b0b311b11d10c250c`, release `47806354085`: primeira tentativa falhou por divergência de SHA no health; reexecução do job aprovou Wrangler, saúde e conferência de bindings no mesmo SHA.
 - #181: exclusivamente relatório de dependências e diagnóstico financeiro em leitura; sem mutações em faturamento, banco, chaves ou filas.
 
-## Lote CSS control (draft)
-- 5 CSS, 220 declarações normalizadas, 194 ocorrências fora da escala removidas frente à fundação #182; teto isolado 1868. CI visual e inspeção antes do merge. Não publicado.
+## PR #182 — catraca e codemod (ainda não publicado)
+- Gate versionado `scripts/check-css-ratchet.mjs` compara TODOS os CSS contra `origin/main` por arquivo e total; orçamento exato em `docs/ui-css-budget.json` = 2.062 fora da escala, 37 ocorrências `!important` distribuídas em 25 linhas, 131 classes duplicadas e 69 folhas CSS.
+- A cada redução o teto exato deve baixar no mesmo PR; aumento por arquivo ou aumento do total reprova. `scripts/ui-css-codemod.mjs` processa lotes com exceções justificadas. `scripts/ui-css-pixel-diff.py` compara screenshots 375/768/1280 com tolerância e registra diferença de altura.
+- Matriz dos 37 workflows em docs/fundacao/eva/ci-workflows-consolidation.md. Nenhum removido sem paridade. PRs de lotes #183-187 em draft, ainda não integrados.
+
+## #185 Control CSS (draft)
+- 5 CSS, 220 declarações, queda isolada prevista 194; teto 1868, important 37; exceções móveis justificadas só para lojas e MFA.
