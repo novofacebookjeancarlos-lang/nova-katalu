@@ -2,7 +2,7 @@ import type {CSSProperties, HTMLAttributes, ReactNode} from "react";
 import {InlineStatus} from "./primitives";
 
 type LayoutProps=HTMLAttributes<HTMLElement>&{children:ReactNode};
-type Rhythm=1|2|3|4|5|6|8|12;
+type Rhythm=1|2|3|4|6|8|12;
 const space=(n:Rhythm)=>`var(--vt-space-${n})`;
 function join(base:string,custom?:string){return [base,custom].filter(Boolean).join(" ");}
 export function PageShell({children,className="",...props}:LayoutProps){
