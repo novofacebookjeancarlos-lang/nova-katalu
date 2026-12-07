@@ -29,6 +29,8 @@
   --vt-radius-md:10px;
   --vt-radius:12px;
   --vt-radius-xl:16px;
+  /* Exceção semântica: cantos inteiramente arredondados para pílulas. */
+  --vt-radius-pill:999px;
   --vt-gap:12px;
   --vt-space-1:4px;
   --vt-space-2:8px;

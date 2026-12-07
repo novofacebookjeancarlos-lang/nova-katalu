@@ -9,7 +9,8 @@
     "check": "tsc --noEmit",
     "check:ui": "node tests/ui-forms.cjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "check:css": "node scripts/check-ui-css.mjs"
+    "check:css": "node scripts/check-ui-css.mjs",
+    "check:css:ratchet": "node scripts/check-css-ratchet.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
