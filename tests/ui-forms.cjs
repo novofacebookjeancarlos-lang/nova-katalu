@@ -326,7 +326,7 @@ async function ready() {
       await page.getByRole("button", { name: "Gerar combinações" }).click();
       await page.getByRole("heading", { name: /Combinações \(4\)/ }).waitFor();
       const variantStocks = page.getByRole("spinbutton", { name: /^Estoque de / });
-      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["0", "0", "0", "0"]);
+      assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["", "", "", ""]);
       await page.getByRole("spinbutton", { name: "Estoque por variação" }).fill("12");
       await page.getByRole("button", { name: "Aplicar estoque a todas" }).click();
       assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["12", "12", "12", "12"]);
