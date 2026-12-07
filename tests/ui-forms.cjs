@@ -619,7 +619,18 @@ async function ready() {
         await page.goto(base + "/loja/" + slug);
         const store = page.locator(".classico-store, .seg-store");
         await store.locator(".virtual-product, .seg-card").first().waitFor();
-        assert.equal(await store.locator(".virtual-product, .seg-card").count(), 20);
+        // Classic now starts with three curated shelves (four cards each).
+        if (slug === "~classico") {
+          assert.equal(await store.locator(".atelier-shelf").count(), 3);
+          assert.equal(await store.locator(".virtual-product").count(), 12);
+          await store.getByRole("button", {name:"Ver todos os produtos"}).click();
+          await store.getByRole("heading", {name:"Produtos",exact:true}).waitFor();
+          assert.equal(await store.locator(".virtual-product").count(), 20);
+          await store.getByRole("button", {name:"Voltar à vitrine"}).click();
+          await store.locator(".atelier-shelf").first().waitFor();
+        } else {
+          assert.equal(await store.locator(".seg-card").count(), 20);
+        }
         assert.equal(await store.locator(".virtual-hero img, .seg-banner img").evaluate(async image => {
           await image.decode();
           return image.naturalWidth > 0;
@@ -628,12 +639,17 @@ async function ready() {
         await page.addScriptTag({ content: axe.source });
         assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
         if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${slug}-${width}.png`});
-        const categoryButton = page.getByRole("button", { name: category, exact: true }).or(page.getByRole("button", { name: `Ver categoria ${category}`, exact: true })).first();
-        for (let attempt = 0; attempt < 5 && (await categoryButton.getAttribute("aria-pressed")) !== "true"; attempt++) {
-          await categoryButton.click();
-          await store.locator("[data-store-count], .virtual-product-heading").filter({ hasText: "5 produtos" }).waitFor({ timeout: 800 }).catch(() => {});
+        const categoryButton = slug === "~classico"
+          ? store.getByRole("navigation", {name:"Compre por departamento"}).getByRole("button", {name:category,exact:true})
+          : store.getByRole("navigation", {name:"Categorias"}).getByRole("button", {name:category,exact:true});
+        await categoryButton.click();
+        if (slug === "~classico") {
+          await store.getByRole("heading", {name:category,exact:true}).waitFor();
+        } else {
+          await store.locator("[data-store-count]").filter({hasText:"5 produtos"}).waitFor();
+          assert.equal(await categoryButton.getAttribute("aria-pressed"), "true");
+          assert.equal(await store.locator("[data-store-count]").innerText(), "5 produtos", slug);
         }
-        assert.equal(await store.locator("[data-store-count], .virtual-product-heading").innerText(), "5 produtos", slug);
         assert.equal(await store.locator(".virtual-product, .seg-card").count(), 5);
         if (process.env.UI_SCREENSHOTS && [390, 1440].includes(width)) {
           const folder = process.env.UI_SCREENSHOTS;
