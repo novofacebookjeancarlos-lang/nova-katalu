@@ -5,6 +5,7 @@
 @import "./ui/vitrina/select.css";
 @import "./styles/merchant-tables.css";
 @import "./ui/vitrina/primitives.css";
+@import "./ui/vitrina/layout.css";
 @import "./styles/brand.css";
 /* Clean app foundation. Do not add root overrides in feature stylesheets. */
 @layer base {
