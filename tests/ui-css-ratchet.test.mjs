@@ -20,7 +20,7 @@ test("a catraca falha por valor, important, duplicação e novo prefixo; exige b
   file("a.css",original);file("b.css",secondary);
   git("add",".");git("commit","-m","baseline");
   git("push","-u","origin","main");
-  assert.equal(run("--write").status,0,"baseline budget gerado");
+  const first=run("--print-budget");assert.equal(first.status,0,"budget proposto");writeFileSync(join(repo,"docs/ui-css-budget.json"),first.stdout);
   git("add",".");git("commit","-m","budget");
   git("push","origin","main");
   git("checkout","-b","candidate");
@@ -36,7 +36,7 @@ test("a catraca falha por valor, important, duplicação e novo prefixo; exige b
   expectFail("classe duplicada entre arquivos",".vt-a{gap:10px}.vt-b{padding:8px}",secondary,/duplicateClasses|duplicated/);
   expectFail("prefixo novo",".vt-a{gap:10px}.outro-x{gap:8px}",secondary,/Novo prefixo/);
   expectFail("budget não reduzido",".vt-a{gap:var(--vt-space-3)}",secondary,/BUDGET DESATUALIZADO/);
-  assert.equal(run("--write").status,0,"redução com orçamento regravado");
+  const reduced=run("--print-budget");assert.equal(reduced.status,0,"budget reduzido proposto");writeFileSync(join(repo,"docs/ui-css-budget.json"),reduced.stdout);
   assert.equal(run().status,0,"orçamento e código iguais após redução");
  }finally{rmSync(tmp,{recursive:true,force:true});}
 });
