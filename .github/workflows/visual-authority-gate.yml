@@ -52,15 +52,22 @@ jobs:
         run: node tests/ui-visual-authority.cjs
         env:
           VISUAL_AUTHORITY_DIR: artifacts/visual-authority
+      - name: Capturar painel e conta da main (antes) em três larguras
+        run: |
+          cp tests/ui-merchant-final-visual.cjs "$RUNNER_TEMP/ui-before/tests/ui-merchant-final-visual.cjs"
+          cd "$RUNNER_TEMP/ui-before"
+          EVA_VIEWPORTS="375,768,1280" MIGUEL_VISUAL_BASELINE="1" MIGUEL_VISUAL_PORT="4270" MIGUEL_VISUAL_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before-merchant" node tests/ui-merchant-final-visual.cjs
       - name: Renderizar checkout pós-pagamento e painel em quatro resoluções
         run: node tests/ui-merchant-final-visual.cjs
         env:
           MIGUEL_VISUAL_DIR: artifacts/visual-authority/merchant
           MIGUEL_VISUAL_PORT: "4266"
+          EVA_VIEWPORTS: "375,768,1280"
       - name: Validar o Control em quatro resoluções
         run: node tests/ui-control.cjs
         env:
           MIGUEL_SCREENSHOTS: artifacts/visual-authority/control
+          EVA_VIEWPORTS: "375,768,1280"
       - name: Validar o checkout público
         run: node tests/ui-storefront-transparent.cjs
         env:
