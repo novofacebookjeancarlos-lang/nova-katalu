@@ -31,5 +31,6 @@ const scenarios=m.requiredScenarios.map(id=>{
 assert.equal(read('independent-test-status.tsv'),'mp_checkout\t0\npg_recovery\t0');
 assert.match(read('recovery-result.txt'),/PG17 logical restore.*: PASS \(synthetic only\)/);
 assert.equal(read('recovery-catalog.diff'),'');
-fs.writeFileSync(p+'/scenario-results.json',JSON.stringify({sha:read('sha'),tree:read('tree'),status:'PASS',scenarios,externalProviders:'synthetic only',productionAuthorized:false},null,2)+'\n');
-console.log('FINAL SCENARIO MATRIX PASS: 44/44, exact tree, registered test executions and recovery evidence');
+// The verifier is read-only. The CI shell owns the fixed artifact path.
+process.stdout.write(JSON.stringify({sha:read('sha'),tree:read('tree'),status:'PASS',scenarios,externalProviders:'synthetic only',productionAuthorized:false},null,2)+'\n');
+console.error('FINAL SCENARIO MATRIX PASS: 44/44, exact tree, registered test executions and recovery evidence');
