@@ -47,5 +47,27 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Correção nesta branch: ferramentas de CSS ficam estritamente read-only, emitem orçamento JSON ou patch para revisão explícita, e o workflow recebe SHA base por `env`. Não há mudança de regras ou exceções do scanner.
 - Não publicar a nova fundação sem homologação do scanner, deploy e `/api/health` no mesmo SHA. A produção anterior (#181) permanece a última publicação confirmada.
 
+## Marketplaces M1 — 07/12/2026
+- Proposta aditiva em PR independente da M0 #190: CHECKs de conexão/tentativa, identidade externa, vínculo e fila/inbox única, RLS/ACL. Workflow PG17 isolado com fixture e backup/rollback sintético; aprovação exige resultado do SHA e revisão independente. Nenhuma alteração no banco real; aguardar OK explícito antes de aplicar. M2 não iniciado. Ao integrar M0/M1, preservar ambas as entradas de STATUS.
+
+## Marketplaces M2b — 07/12/2026
+- M1 #191 integrada em e6095101b5ffcc491542ddde0d6665e9f892b7b3, migration instalada por autorização expressa do proprietário sem backup real; ledger 139/139, 2 conexões e 21 tentativas preservadas. Release oficial 47826694750: homologar/candidate e publicar aprovados; SHA e6095101b5ffcc491542ddde0d6665e9f892b7b3 no Worker, diagnóstico financeiro separado em andamento. M2 #192 atualizado com persistência por RPCs sobre marketplace_jobs, commerce_channels, orders, commerce_order_listings e commerce_apply_stock_operation, broker único de OAuth e composição sandbox fail-closed. Duas migrations M2 (RPCs/estoque e projeção) apenas em branch, sem aplicação real. Gates e ensaio concorrente PG17 pendentes. M3/M5 sem APIs inventadas, M4 ainda pendente. Financeiro #193 independente.
+- Próximos passos: (1) validar replay/concorrência M2b em PG17 e revisar segurança/fluxo de token; (2) aplicar nova migration somente após aprovação específica e gates, antes do código dependente; (3) integrar cron/rotas quando existir adapter documentado e direitos canônicos. Nenhum canal homologado.
+
+- M2b CI inicial 47828853382 reprovou em chamada SQL de reconciliação (qualificação indevida de variável event_key, sem alteração de dados reais); corrigida para stock_key inequívoca. Adicionados testes PG17 de projeção de estoque, margem, ACK fenced, supersessão de versão e cron inerte. Revalidar SHA final integralmente. #191 publicado, não ativar nenhum canal.
+
+- Adicionada intenção de publicação e ACK transacional genéricos, sem tabela/rota nova; terceiro SQL M2 e teste de publicação fake antes do ciclo de pedidos. CI deste candidato ainda não verificado. Nenhuma migration M2 aplicada.
+
+## M2 — correção obrigatória do gate de release
+- Migrations M2 instaladas com autorização do proprietário, ledger 142/142, 14 RPCs restritos, 2 conexões/21 tentativas OAuth preservadas. PR #192 integrado em 12dff873a331b8df0d00bb2444805cdce9726983. Release 47832666057 reprovou somente na etapa final verify-results.mjs: contagem fixa 43 versus 44 cenários registrados. O teste integrado MARKETPLACE PG17 PASS, testes e matriz visual executados; Worker não publicado. Prova: https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47832666057/job/146675321294.
+- Correção incrementa o mínimo exato de 43 para 44, exige correspondência de chaves e os dois testes obrigatórios do novo cenário, preserva todos os demais checks/recuperação. Não reexecutar migration nem alterar flags. Novo candidato precisa passar CI e release completo antes de declarar publicação. M3 ainda exige documentação OAuth integral e callback seguro; callback atual só aceita MP/ME, não registrar como ML funcional.
+
+- Release 47846785815: novo bloqueio obrigatório Semgrep (eva.file-execution, scripts/reconstrucao/verify-results.mjs:34). Revisão existente vinculada a blob/linha antigos; não atualizar exceção por conta própria. Removida a capacidade de escrever arquivo do verificador, que passa a produzir JSON em stdout exclusivamente após todas as mesmas verificações. Workflow grava em caminho fixo do runner. Nenhuma regra de scanner, evidência, contagem, SQL ou runtime reduzida. Revalidar candidato.
+
+- Callback: #197 reserva três endereços definitivos no host app, um único ingress que rejeita qualquer código/estado enquanto não houver adapter homologado. Ver docs/marketplaces/oauth-callback-addresses.md. Por decisão de execução, integrar #196 e #197 num único candidato para evitar duas publicações concorrentes e liberar os endereços mais cedo. Nenhuma credencial, flag, conta ou fluxo financeiro alterado. Confirmar CI do candidato conjunto e GET/HEAD no Worker antes de cadastrar; OAuth ainda não funcional.
+
 ## PR #183 painel (em revisão)
 - Lote de 28 folhas CSS, 801 declarações normalizadas, budget previsto 1.296. Sem merge/deploy do lote até CI visual verde.
+
+## Decisões — P4 #183
+- Em andamento: integração da main ca6f2ada no branch #183, único conflito docs/STATUS.md. Comparação completa contra ancestral c63d640 confirmou interseção somente neste documento; todos os 31 demais blobs exatos preservados, base main intacta. Orçamento 2062 → 1296, demais indicadores constantes. Escolhido merge de duas origens sem rebase/force; alternativa sobrescrever main descartada. Reverter com revert do merge na branch ou restaurar a branch anterior após coordenação; nenhum efeito em produção. CI integral e inspeção visual do novo SHA obrigatórios antes de merge; lotes #184–188 aguardam sequência.

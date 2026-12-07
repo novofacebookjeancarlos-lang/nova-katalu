@@ -4,8 +4,11 @@ import {resolveCustomDomainRequest} from "./features/custom-domain/domain-routin
 import {canonicalPageUrl,publicStoreDomain} from "./lib/host-routing";
 import {legacyMediaResponse} from "./features/security-foundation/legacy-media-route";
 import {getMedia} from "./features/commerce/media-service.server";
+import {marketplaceCallbackResponse} from "./features/marketplace/oauth-callback.server";
 
 const canonicalHosts = createMiddleware().server(async ({request,next}) => {
+  const callback=marketplaceCallbackResponse(request);
+  if(callback)return callback;
   const media=await legacyMediaResponse(request,getMedia);
   if(media)return media;
   const base = import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain;
