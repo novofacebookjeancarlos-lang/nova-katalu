@@ -33,9 +33,18 @@ async function ready() {
         await guest.getByRole("heading", { name: heading }).waitFor();
         const accessTokens = await guest.locator(".ka-auth").evaluate(element => {
           const style = getComputedStyle(element);
-          return { canvas: style.backgroundColor, font: style.fontFamily };
+          const probe = document.createElement("span");
+          probe.hidden = true;
+          probe.style.backgroundColor = "var(--vt-canvas)";
+          element.append(probe);
+          const canvas = style.backgroundColor;
+          const expected = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return { canvas, expected, font: style.fontFamily };
         });
-        assert.equal(accessTokens.canvas, "rgb(243, 245, 249)", "fundo de acesso divergente da referência");
+        // The central Vitrina palette supersedes the retired Remote literal.
+        assert.match(accessTokens.expected, /^rgb\(\d+, \d+, \d+\)$/, "token de fundo ausente ou transparente");
+        assert.equal(accessTokens.canvas, accessTokens.expected, "fundo de acesso deve usar o token central --vt-canvas");
         assert.match(accessTokens.font, /DM Sans/, "acesso deve usar a tipografia unificada");
         if (width >= 768) {
           assert.equal(await guest.locator(".access-nav .access-mobile-brand").isVisible(), false,
@@ -203,6 +212,16 @@ async function ready() {
         await page.getByRole("img", { name: "Tela de produtos do painel da Katálu" }).waitFor();
         for (const [label, heading, slug] of [["Moda","Trama Solar","colecoes"],["Catálogo clássico","Catálogo clássico","classico"]]) {
           const gallery = page.getByRole("button", { name: label, exact: true });
+          await page.locator(".kl-collage").evaluate(async node=>{
+            await Promise.all([...node.querySelectorAll("img")].map(img=>img.decode()));
+          });
+          const collageSafe=await page.locator(".kl-collage").evaluate(node=>({
+            overflow:getComputedStyle(node).overflow,
+            images:[...node.querySelectorAll("img")].map(img=>({height:img.offsetHeight,limit:node.clientHeight,pointerEvents:getComputedStyle(img).pointerEvents}))
+          }));
+          assert.equal(collageSafe.overflow,"hidden","colagem não pode invadir o bloco de demonstrações");
+          assert.ok(collageSafe.images.every(img=>img.height<=img.limit&&img.pointerEvents==="none"),"imagens decorativas precisam caber e não bloquear ações");
+          await gallery.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
           await gallery.click();
           assert.equal(await gallery.getAttribute("aria-pressed"),"true");
           await page.getByRole("heading", { name: heading, exact: true }).waitFor();
