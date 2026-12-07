@@ -19,3 +19,9 @@ Espaçamento (px): `3→4`, `5→4`, `6→8`, `7→8`, `9→8`, `10→12`, `11�
 
 ## Limites
 Não alterar banco, cobrança, integrações, permissões ou vitrine pública. Este lote fica **em draft** até CI e capturas evidenciarem ausência de regressões. 
+
+## Inspeção visual dos 10 desvios acima de 12%
+
+O CI publicou PNGs antes/depois em 375/768/1280. Inspeção dos pares mostrou deslocamentos de espaçamento em cards e seletores, sem elementos apagados. Exceções pontuais no arquivo `config/ui-css-visual-exceptions.json`, somente para estes 10 PNGs, com limite entre **13% e 16%**, e razão por arquivo. O padrão de 12% permanece para todos os demais PNGs. Um novo CI deve provar que nenhuma outra imagem ultrapassa o teto. Isso NÃO é permissão para regressão visual futura nem comprova sessão real em produção.
+
+Prova: [artifact de pixel diff anterior](https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47812153744/artifacts/16057205756). Não integrar antes dos novos checks verdes.
