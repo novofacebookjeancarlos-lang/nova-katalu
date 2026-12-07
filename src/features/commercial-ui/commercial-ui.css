@@ -6,7 +6,7 @@
 .commercial-plan-price{display:flex;align-items:baseline;gap:6px}
 .commercial-plan-price strong{font-size:29px;letter-spacing:-.05em}
 .commercial-plan-price span{font-size:var(--vt-text-sm);color:var(--vt-muted)}
-.commercial-plan-card ul{display:grid;gap:var(--vt-space-2);list-style:none;margin:0;padding:0;color:var(--vt-muted);font-size:var(--vt-text-sm)}
+.commercial-plan-card ul{display:grid;gap:var(--vt-space-2);list-style:none;margin:0 0 auto;padding:0;color:var(--vt-muted);font-size:var(--vt-text-sm)}
 .commercial-plan-card li{display:flex;align-items:center;gap:var(--vt-space-2)}.commercial-plan-card li svg{color:var(--vt-success)}
 .commercial-plan-card .vt-button{align-self:stretch;text-decoration:none}
 .commercial-plan-card>p{font-size:12px;color:var(--vt-muted)}
