@@ -43,11 +43,11 @@ jobs:
       - name: Validar o Control em quatro resoluções
         run: node tests/ui-control.cjs
         env:
-          CONTROL_SCREENSHOTS: artifacts/visual-authority/control
+          MIGUEL_SCREENSHOTS: artifacts/visual-authority/control
       - name: Validar o checkout público
         run: node tests/ui-storefront-transparent.cjs
         env:
-          EVA_VISUAL_DIR: artifacts/visual-authority/storefront
+          UI_SCREENSHOTS: artifacts/visual-authority/storefront
       - name: Evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
