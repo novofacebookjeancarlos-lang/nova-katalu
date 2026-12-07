@@ -41,21 +41,24 @@
   --vt-space-10:40px;
   --vt-space-12:48px;
   --vt-space-16:64px;
+  /* Canonical values for all new platform styles; retiring legacy 20/28/40/64 increments. */
+  --vt-text-xs:12px;
+  --vt-text-sm:14px;
+  --vt-text-base:16px;
+  --vt-text-lg:20px;
+  --vt-text-title:24px;
+  --vt-text-display:32px;
+  --vt-text-hero:40px;
+  --vt-weight-regular:400;
+  --vt-weight-medium:500;
+  --vt-weight-semibold:650;
+  --vt-weight-bold:700;
+  --vt-control-min-height:44px;
+  --vt-content-max:1280px;
+  --vt-stat-min-width:220px;
   --vt-page-gutter:clamp(16px,2.3vw,32px);
   --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
-  /* Compatibility names are mapped to the same authority, not a second theme. */
-  --canvas:var(--vt-canvas); --surface:var(--vt-surface); --text:var(--vt-ink);
-  --muted:var(--vt-muted); --line:var(--vt-line); --control:var(--vt-line-strong);
-  --accent:var(--vt-blue); --success:var(--vt-success); --warning:var(--vt-warning);
-  --danger:var(--vt-danger); --kat-accent-tint:var(--vt-blue-tint);
-  --ref-font:var(--vt-font); --ref-rail:var(--vt-rail); --ref-canvas:var(--vt-canvas);
-  --ref-surface:var(--vt-surface); --ref-action:var(--vt-blue);
-  --ref-action-hover:var(--vt-blue-hover); --ref-ink:var(--vt-ink);
-  --ref-muted:var(--vt-muted); --ref-subtle:var(--vt-subtle); --ref-line:var(--vt-line);
-  --ref-field-border:var(--vt-line-strong); --ref-danger:var(--vt-danger);
-  --ref-focus:var(--vt-focus); --ref-radius-field:var(--vt-radius-sm);
-  --ref-radius-panel:var(--vt-radius); --ref-radius-action:var(--vt-radius-sm);
-  --ref-ease:var(--vt-motion);
+
 }
 .vitrina-segments{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
 .vitrina-segments>button{position:relative;isolation:isolate}

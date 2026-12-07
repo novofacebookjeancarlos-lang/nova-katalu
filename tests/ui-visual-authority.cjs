@@ -29,7 +29,7 @@ function document(){
 (async()=>{
  fs.mkdirSync(output,{recursive:true});
  const browser=await chromium.launch({headless:true});
- try{for(const width of [390,768,1440,1920]){
+ try{for(const width of (process.env.UI_CSS_WIDTHS||'375,768,1280').split(',').map(Number)){
    const page=await browser.newPage({viewport:{width,height:900}});
    try{
     await page.setContent(document(),{waitUntil:"load"});

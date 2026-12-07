@@ -31,6 +31,8 @@ jobs:
           node --check scripts/reconstrucao/verify-official-schema.mjs
       - run: npm ci --ignore-scripts --no-fund
       - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: CSS visual authority gate
+        run: node scripts/check-ui-css.mjs
       - run: bash scripts/fundacao/offline-node.sh . npm run build
       - run: bash scripts/fundacao/offline-node.sh . npm run check
       - run: bash scripts/fundacao/offline-node.sh . npm test

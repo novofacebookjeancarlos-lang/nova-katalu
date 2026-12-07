@@ -90,6 +90,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
       - run: npm run check
+      - name: Verificar regressões CSS
+        run: npm run check:css
       - name: Validar regra de acesso do checkout e layouts oferecidos
         run: node --experimental-strip-types --test tests/storefront-availability.test.mjs tests/commerce-oauth-hosts.test.mjs tests/mercadopago-http.test.mjs
       - name: Verificar segredos no histórico Git
