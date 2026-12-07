@@ -1,7 +1,7 @@
 name: Autoridade visual — CSS e geometria
 on:
   pull_request:
-    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", "scripts/check-ui-css.mjs", "scripts/check-css-ratchet.mjs", "scripts/ui-css-inventory.mjs", "scripts/ui-css-codemod.mjs", "scripts/ui-css-pixel-diff.py", ".github/workflows/visual-authority-gate.yml"]
+    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", "scripts/check-ui-css.mjs", "scripts/check-css-ratchet.mjs", "scripts/ui-css-inventory.mjs", "scripts/ui-css-codemod.mjs", "scripts/ui-css-pixel-diff.py", "tests/ui-reconstruction.cjs", ".github/workflows/visual-authority-gate.yml"]
   push:
     branches: [main]
     paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", ".github/workflows/visual-authority-gate.yml"]
@@ -68,6 +68,13 @@ jobs:
           cp tests/ui-control.cjs "$RUNNER_TEMP/ui-before/tests/ui-control.cjs"
           cd "$RUNNER_TEMP/ui-before"
           EVA_VIEWPORTS="375,768,1280" MIGUEL_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/visual-authority/before-control" node tests/ui-control.cjs
+      - name: Capturar landing, autenticação, vitrine e contratação da main
+        run: |
+          cp tests/ui-reconstruction.cjs "$RUNNER_TEMP/ui-before/tests/ui-reconstruction.cjs"
+          cd "$RUNNER_TEMP/ui-before"
+          EVA_VIEWPORTS="375,768,1280" MIGUEL_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/visual-authority/before-public" node tests/ui-reconstruction.cjs
+      - name: Capturar landing, autenticação, vitrine e contratação do PR
+        run: EVA_VIEWPORTS="375,768,1280" MIGUEL_SCREENSHOTS="artifacts/visual-authority/public" node tests/ui-reconstruction.cjs
       - name: Renderizar checkout pós-pagamento e painel em quatro resoluções
         run: node tests/ui-merchant-final-visual.cjs
         env:
@@ -88,6 +95,7 @@ jobs:
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before artifacts/visual-authority/after artifacts/visual-authority/pixel-fixture.json config/ui-css-visual-exceptions.json
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-merchant artifacts/visual-authority/merchant artifacts/visual-authority/pixel-merchant.json config/ui-css-visual-exceptions.json
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-control artifacts/visual-authority/control artifacts/visual-authority/pixel-control.json config/ui-css-visual-exceptions.json
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public artifacts/visual-authority/public artifacts/visual-authority/pixel-public.json config/ui-css-visual-exceptions.json
       - name: Evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
