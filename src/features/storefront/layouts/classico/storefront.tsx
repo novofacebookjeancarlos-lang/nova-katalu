@@ -63,7 +63,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
         <ul>{categories.slice(0, 6).map(name => <li key={name}><button type="button" onClick={() => chooseCategory(name)}>{name}</button></li>)}</ul>
       </nav>
     </div>,
-    products: <main id="produtos" className="atelier-main">
+    products: <div id="produtos" className="atelier-main">
       <h2 className="virtual-product-heading">{curatedHome ? "Compre na loja" : category || "Produtos"}</h2>
       {!home && <button type="button" onClick={() => { chooseCategory(""); setAllProducts(false); }}>Voltar à vitrine</button>}
       {curatedHome ? <div className="atelier-home">
@@ -75,7 +75,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           <button type="button" onClick={() => { setAllProducts(true); scrollToProducts(); }}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>
         </div>
       </div> : results.length ? grid(results) : <p role="status">Nenhum produto encontrado.</p>}
-    </main>,
+    </div>,
   };
   const order = model.sectionOrder ?? layoutSettings.classico.sections;
   return <div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined}
@@ -95,13 +95,13 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       </div>
     </header>
     {demoNotice && <p className="virtual-home" role="status">{demoNotice}</p>}
-    {current ? <main className="atelier-main">
+    {current ? <div className="atelier-main">
       <Back slug={slug} preview={preview} goBack={() => setPreviewProduct(undefined)} />
       {selected ? <><SegmentDetail key={selected.id} product={selected} slug={slug} segment="classico" demo={catalog.id === "demo"} settings={pricing}
         onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} footer={settings?.footer} />
         {model.showRelated && selected.category && grid(products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, model.columns))}
       </> : <h1>Produto indisponível</h1>}
-    </main> : <>
+    </div> : <>
       <h1 className="sr-only">{theme.name}</h1>
       {order.map(id => <div key={id}>{sections[id]}</div>)}
       {!home && !order.includes("products") && sections.products}

@@ -639,6 +639,7 @@ async function ready() {
           return image.naturalWidth > 0;
         }), true);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " com rolagem lateral");
+        assert.equal(await page.getByRole("main").count(),1,"a vitrine deve ter um único landmark principal");
         await page.addScriptTag({ content: axe.source });
         assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
         if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${slug}-${width}.png`});
