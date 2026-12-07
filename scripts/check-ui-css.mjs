@@ -12,7 +12,7 @@ const scan=(file,body)=>{const issues=[];let m;while((m=watched.exec(body))){con
 const inventory=files.map(f=>({file:f,lines:fs.readFileSync(f,"utf8").split("\n").length,issues:scan(f,fs.readFileSync(f,"utf8"))}));
 if(process.argv.includes("--inventory")){process.stdout.write(JSON.stringify(inventory,null,2)+"\n");process.exit(0);}
 let diff;
-try{diff=execFileSync("git",["diff","--unified=0","origin/main...HEAD","--","src"],{encoding:"utf8"});}catch{try{diff=execFileSync("git",["diff","--unified=0","HEAD~1","HEAD","--","src"],{encoding:"utf8"});}catch{console.error("Não foi possível obter diff para verificar CSS.");process.exit(2);}}
+try{const base=execFileSync("git",["rev-parse","origin/main"],{encoding:"utf8"}).trim();const head=execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();diff=execFileSync("git",["diff","--unified=0",base===head?"HEAD~1":"origin/main...HEAD","--","src"],{encoding:"utf8"});}catch{try{diff=execFileSync("git",["diff","--unified=0","HEAD~1","HEAD","--","src"],{encoding:"utf8"});}catch{console.error("Não foi possível obter diff para verificar CSS.");process.exit(2);}}
 let filename="",additions=[];const check=()=>{if(!filename.endsWith(".css")||!additions.length)return;const text=additions.join("\n");for(const issue of scan(filename,text))failures.push(`${filename}: ${issue}`);additions=[];};
 for(const line of diff.split("\n")){if(line.startsWith("+++ b/")){check();filename=line.slice(6);}else if(line.startsWith("+++ /dev/null")){check();filename="";}else if(line.startsWith("+")&&!line.startsWith("+++"))additions.push(line.slice(1));else if(line.startsWith("@@")){check();}}
 check();
