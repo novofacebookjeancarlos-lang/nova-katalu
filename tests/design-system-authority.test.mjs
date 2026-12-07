@@ -14,7 +14,8 @@ test("All Panel children have spacing, including heading and action",()=>{
  assert.match(prim,/\["vt-card","vt-panel",className\]/);
  assert.match(primCss,/\.vt-panel\{display:grid;align-content:start;gap:var\(--vt-space-4\)\}/);
  assert.match(primCss,/\.vt-panel>\.vt-card-header\{margin-block-end:0\}/);
- assert.match(read("src/features/commercial-ui/commercial-ui.css"),/\.vt-panel>\.commercial-action-bar\{margin-top:0\}/);
+ assert.doesNotMatch(read("src/features/commercial-ui/commercial-ui.css"),/\.vt-panel>\.commercial-action-bar\{margin-top:0\}/);
+ assert.doesNotMatch(read("src/features/commercial-ui/commercial-ui.css"),/\.commercial-action-bar\{[^}]*margin-top/);
 });
 test("Customer UI never repeats the status icon or exposes raw offer codes",()=>{
  assert.doesNotMatch(read("src/routes/checkout.tsx"),/<InlineStatus tone="success"><CheckCircle2/);

@@ -10,4 +10,7 @@ Não alterar banco, migrações, cobranças, credenciais, plataforma original ne
 Riscos: aliases/valores legados com consumidores, sem remoção até prova. CSS gate inicialmente incremental, não prova dívida zero.
 Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo por arquivo e seletor, (3) PR isolado `/checkout` e financeiro.
 
-Checkout/financeiro (stacked PR sobre fundação): usa ActionBar vt nos pontos migrados, cards normalizados, nomes de oferta no checkout, rótulos RECEIVED=Pago e PENDING=Aguardando pagamento; testes unitários de tradução adicionados. Sem alteração de dados/serviços. Ainda exige provas visuais autenticadas; script fixture não as substitui.
+## Grupo checkout/financeiro — PR #180 (dependente da fundação)
+- Ajuste de layout: ActionBar canônica e nomes comerciais amigáveis em cotação, cards por tokens.
+- O mapa canônico de nomes e status já existia na main; não o duplicar nem alterar neste PR.
+- Testes reais de código renderizado dependem de CI; telas com dados de fixture não validam cobrança real.

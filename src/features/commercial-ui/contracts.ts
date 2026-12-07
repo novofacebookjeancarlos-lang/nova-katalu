@@ -141,6 +141,6 @@ export function commercialOfferName(code:string):string {
 }
 /** Translate a verified provider status without changing its canonical code. */
 export function commercialPaymentStatusLabel(status:string):string {
- const labels:Record<string,string>={RECEIVED:"Pago",CONFIRMED:"Confirmado",PENDING:"Aguardando pagamento",OVERDUE:"Vencido",REFUNDED:"Estornado",DELETED:"Cancelado"};
+ const labels:Record<string,string>={RECEIVED:"Recebido",CONFIRMED:"Confirmado",PENDING:"Pendente",OVERDUE:"Vencido",REFUNDED:"Estornado",DELETED:"Cancelado"};
  return labels[status]??"Em análise";
 }

@@ -18,11 +18,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Gate de escala e novas violações CSS
+        run: npm run check:css
+      - name: Inventário para revisão do PR
+        run: |
+          mkdir -p artifacts/visual-authority
+          node scripts/ui-css-inventory.mjs > artifacts/visual-authority/inventory.md
       - name: Contrato único de CSS e espaçamento
         run: node --test tests/design-system-authority.test.mjs
       - name: TypeScript
@@ -31,19 +38,36 @@ jobs:
         run: npm run build
       - name: Chromium
         run: npx playwright install --with-deps chromium
+      - name: Baseline main — geometria antes (375/768/1280)
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/ui-before" origin/main
+          cp tests/ui-visual-authority.cjs "$RUNNER_TEMP/ui-before/tests/ui-visual-authority.cjs"
+          mkdir -p "$RUNNER_TEMP/ui-before/node_modules"
+          cp -a node_modules/. "$RUNNER_TEMP/ui-before/node_modules/"
+          cd "$RUNNER_TEMP/ui-before"
+          UI_CSS_WIDTHS="375,768,1280" VISUAL_AUTHORITY_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before" node tests/ui-visual-authority.cjs
+      - name: Comparar geometria depois (375/768/1280)
+        run: UI_CSS_WIDTHS="375,768,1280" VISUAL_AUTHORITY_DIR="artifacts/visual-authority/after" node tests/ui-visual-authority.cjs
       - name: Verificar distâncias, checkout e responsividade
         run: node tests/ui-visual-authority.cjs
         env:
           VISUAL_AUTHORITY_DIR: artifacts/visual-authority
+      - name: Capturar painel e conta da main (antes) em três larguras
+        run: |
+          cp tests/ui-merchant-final-visual.cjs "$RUNNER_TEMP/ui-before/tests/ui-merchant-final-visual.cjs"
+          cd "$RUNNER_TEMP/ui-before"
+          EVA_VIEWPORTS="375,768,1280" MIGUEL_VISUAL_BASELINE="1" MIGUEL_VISUAL_PORT="4270" MIGUEL_VISUAL_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before-merchant" node tests/ui-merchant-final-visual.cjs
       - name: Renderizar checkout pós-pagamento e painel em quatro resoluções
         run: node tests/ui-merchant-final-visual.cjs
         env:
           MIGUEL_VISUAL_DIR: artifacts/visual-authority/merchant
           MIGUEL_VISUAL_PORT: "4266"
+          EVA_VIEWPORTS: "375,768,1280"
       - name: Validar o Control em quatro resoluções
         run: node tests/ui-control.cjs
         env:
           MIGUEL_SCREENSHOTS: artifacts/visual-authority/control
+          EVA_VIEWPORTS: "375,768,1280"
       - name: Validar o checkout público
         run: node tests/ui-storefront-transparent.cjs
         env:
