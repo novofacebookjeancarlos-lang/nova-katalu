@@ -55,3 +55,6 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 
 ## Lote vitrine pública — PR #187 (draft)
 - 11 CSS, somente espaçamento, 372 ocorrências fora da escala removidas, limite cumulativo 374; `--shop-*`, tipografia e branding preservados; CI e pixel diff pendentes.
+
+## Lote de CSS compartilhado — draft #188
+- 12 folhas globais normalizadas (181 declarações); orçamento projetado 190 restantes em vitrine; aguardando CI/Playwright e inspeção.
