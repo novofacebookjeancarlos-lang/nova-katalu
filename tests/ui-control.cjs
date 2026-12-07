@@ -22,7 +22,7 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [1440, 1920, 768, 390])) {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[375,390,768,1280,1440,1920].includes(w)) : [1440, 1920, 768, 390])) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await page.addInitScript(() => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now() / 1000) + 3600,
