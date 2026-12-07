@@ -69,3 +69,21 @@
 **Não colocar em produção comercial:** E04–E06 e funcionalidades relacionadas a pagamento de compradores/frete não implementadas.
 
 Não alegar teste executado se somente leu o código ou se apenas rodou teste automatizado local.
+
+
+## P8 — ciclo real controlado das seis integrações (07/12/2026)
+
+Este complemento substitui instruções operacionais incompatíveis das seções históricas acima. Baseline publicada: ca6f2ada40c3706991a5e3dc10487cacd8207736. Nenhum ciclo real foi executado nesta revisão. Não habilitar flags, usar credenciais reais, gerar cobrança, frete pago, anúncio ou modificar cliente real sem autorização específica. Usar loja de teste isolada e dados sintéticos; se não houver sandbox oficial, interromper antes de efeitos externos. Registrar SHA, ambiente, horário UTC, identificadores redigidos, resultado e evidência antes/depois. Nunca anexar tokens, dados pessoais ou segredos.
+
+| Integração | Procedimento em ordem | Aceite e reversão |
+|---|---|---|
+| Mercado Pago | Conferir configuração oficial de OAuth e webhook; abrir integrações da loja teste, conectar conta de teste autorizada, conferir estado, criar pedido de teste na vitrine, pagar exclusivamente no sandbox oficial, observar webhook e conciliação, voltar à loja e conferir pedido. | Mesmo pedido e valor conferidos pelo servidor, evento repetido sem duplicação, nenhuma alteração de outra loja. Desconectar somente a conta teste; não estornar pagamento real. |
+| Melhor Envio | Conectar conta sandbox, configurar origem e produto com peso/dimensões, cotar CEP de teste, conferir serviços e totais, selecionar entrega e testar fluxo de checkout e rastreamento suportados no sandbox. | Cotação e serviço coerentes, falha clara para CEP inválido, ausência de compra real de etiqueta. Não executar contratação de frete real. |
+| Bling | Conferir callback autorizado no portal (atualmente /api/billing/account?bling_callback=1), conectar conta teste, criar três SKUs sintéticos em ambiente isolado, importar produtos/estoque, repetir sincronização, gerar pedido teste e conferir exportação. | Identidade por SKU/loja, sem duplicação, estoque consistente, erro tratável e reconexão. Não exportar pedidos reais nem sobrescrever estoque real. |
+| Google Shopping | Conferir direito comercial, flag e configuração de feed em ambiente isolado; gerar feed de catálogo sintético e validar XML, preço, URL, disponibilidade e imagens; conferir mudança de estoque e repetir job autorizado de teste. | Feed válido e restrito à loja; sem publicação real no Merchant Center nem reprocessamento de jobs de produção. |
+| Domínio | Usar subdomínio de teste controlado, conferir direito comercial, solicitar domínio no ambiente isolado, configurar DNS de teste conforme destino mostrado, observar certificado e resolução, verificar isolamento e remover apenas o hostname de teste. | Domínio resolve para a loja correta, HTTPS válido, nenhum impacto em domínio de cliente. Não cadastrar hostname que gere custo sem aprovação. |
+| IA | Conferir direito comercial e saldo de teste; em ambiente isolado usar produto fictício para solicitar texto e imagem; conferir autorização, débito de crédito, status, histórico e comportamento em erro. | Operação vinculada à loja e consumo reconciliado, sem acesso cruzado ou dupla cobrança. Usar mock quando não houver orçamento autorizado; consumo real de API exige aprovação. |
+
+Rotas verificadas no código: /api/integrations/status, /api/integrations/start, /api/integrations/disconnect, /api/integrations/callback; Bling ainda usa callback legado acima. Não confundir pagamentos da assinatura SaaS (Asaas) com vendas da loja (Mercado Pago). O roteiro não substitui documentação oficial e não garante disponibilidade de sandbox.
+
+**Registro de aceite:** [ ] acesso e ambiente; [ ] fluxo positivo; [ ] erro e repetição segura; [ ] isolamento; [ ] reconciliação; [ ] evidência; [ ] limpeza controlada. Estado inicial de todos: NÃO VERIFICADO em ciclo real nesta sessão.
