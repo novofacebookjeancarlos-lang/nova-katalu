@@ -19,6 +19,7 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Gate incremental de escala rodará em CI; dívida histórica ainda não está zerada. Screenhots em 375/768/1280 são capturas de interface renderizada com fixtures, não autenticação real de cliente.
 - PRs #179 e #180 abertos; **sem merge, sem deploy** até checks e inspeção de evidências.
 
-## Grupo de checkout — PR #180
-- Usa ActionBar de primitives; status e mapa de oferta não foram duplicados. 
-- CSS de cards e layout em progresso; matriz Playwright por CI pendente.
+## PR #180 checkout/financeiro (dependente de #179)
+- Componente ActionBar único via primitives; nomes amigáveis usam mapa canônico existente.
+- CSS do grupo `commercial-ui`, `initial-checkout` e `pix-checkout` agora usa escala vt sem valores fora da escala, hex soltos ou !important; teste `ui-commercial-css-scale.test.mjs` impede regressão.
+- Provas de tela renderizada e CI completo ainda devem ficar verdes e ser inspecionados. Nenhuma regra financeira mudou.
