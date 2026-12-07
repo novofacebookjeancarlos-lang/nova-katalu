@@ -41,7 +41,7 @@ export async function admitMarketplaceWebhook(adapter: MarketplaceAdapter,
   Promise<"invalid" | "denied" | "queued" | "duplicate"> {
   const event = await adapter.verifyWebhook(request);
   if (!event || event.environment !== environment || !safeId(event.accountId) ||
-      !safeId(event.eventKey) || !safeId(event.resourceKey, 300)) return "invalid";
+      !safeId(event.eventKey) || !safeId(event.resourceKey)) return "invalid";
   const scope = await ports.resolveAccount(adapter.channel, environment, event.accountId);
   if (!scope || scope.channel !== adapter.channel || scope.environment !== environment ||
       scope.accountId !== event.accountId || !safeId(scope.storeId) ||
@@ -50,7 +50,7 @@ export async function admitMarketplaceWebhook(adapter: MarketplaceAdapter,
 }
 
 function validateSnapshot(job: MarketplaceJob, snapshot: OrderSnapshot): void {
-  if (snapshot.accountId !== job.scope.accountId || snapshot.environment !== job.scope.environment)
+  if (snapshot.accountId !== job.scope.accountId || snapshot.environment !== job.scope.environment || snapshot.externalOrderId !== job.resourceKey)
     throw new MarketplaceFault("IDENTITY_MISMATCH");
   if (!safeId(snapshot.externalOrderId) || !safeId(snapshot.version) ||
       !safeInt(snapshot.totalCents) || !Array.isArray(snapshot.lines) ||
