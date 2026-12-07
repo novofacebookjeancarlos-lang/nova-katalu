@@ -9,3 +9,5 @@ CI: workflow `ui-css-evidence.yml` cria screenshots de fixture antes/depois em 3
 Não alterar banco, migrações, cobranças, credenciais, plataforma original nem flag de vendas.
 Riscos: aliases/valores legados com consumidores, sem remoção até prova. CSS gate inicialmente incremental, não prova dívida zero.
 Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo por arquivo e seletor, (3) PR isolado `/checkout` e financeiro.
+
+Checkout/financeiro (stacked PR sobre fundação): usa ActionBar vt nos pontos migrados, cards normalizados, nomes de oferta no checkout, rótulos RECEIVED=Pago e PENDING=Aguardando pagamento; testes unitários de tradução adicionados. Sem alteração de dados/serviços. Ainda exige provas visuais autenticadas; script fixture não as substitui.
