@@ -53,3 +53,53 @@ SELECT *, count(*) AS total FROM q GROUP BY 1,2,3,4,5,6,7 ORDER BY 1,2,3,4,5,6,7
 ```
 Todos os 11 em production: conta do job cadastrada no mesmo ambiente (true); vínculo em operation_payment_bindings do mesmo escopo false; vínculo nessa tabela de outro escopo false; observação durável por job false. Distribuição: IDENTITY_MISMATCH/OVERDUE 1, IDENTITY_MISMATCH/RECONCILE 4, PAYMENT_RECONCILE/RECONCILE 6. Esta ausência não prova pagamento órfão: outros caminhos de contrato/topup/legado devem ser examinados antes de decidir correção. A comparação textual dos IDs serve somente à auditoria, não altera contratos runtime. Primeira consulta somente leitura falhou por tipos text/uuid, corrigida com casts; nenhuma mutação.
 - Próximos passos: correlacionar rotas canônicas de contratos e recarga com snapshot autenticado Asaas sem divulgar identificadores; classificar causa por grupo e reproduzir em PG17; só então propor PR de reparo e aprovação específica para replay. Não criar binding artificial, não reprocessar, não liberar venda, não alterar carteira.
+
+
+## P1 — revisão individual (07/12/2026, somente leitura)
+A flag `production_sales_approved=true` permanece intacta: o novo comando deixou o campo de decisão em branco. Não equivale a autorização para Pix. Há 1 grant histórico, 0 grants disponíveis não usados, 0 aceitos.
+
+Consulta por job, sem divulgar IDs de pagamento/loja/cliente: 11/11 conta/ambiente conferem; 0/11 binding canônico de operação, cobertura comercial, observação durável, classificação de webhook ou topup correspondente. 10/11 possuem cobrança legada e assinatura do mesmo ambiente, mas 0/11 binding de contrato. Jobs podem repetir a mesma cobrança; não são 11 clientes distintos. `store_id=null` no job payment é requisito do contrato, não causa do erro. Data abaixo em UTC.
+
+| Job | Ambiente | Recebido UTC | Erro/tentativas | Cobrança local / contrato | Recebido no Asaas | Impacto e procedimento proposto |
+|---|---|---|---|---|---|---|
+| 1 | production | 05/12 01:01 | IDENTITY_MISMATCH / 1 | sem cobrança nem assinatura vinculada | NÃO VERIFICADO | A: risco alto de vínculo indevido; identificar origem antes de agir |
+| 2 | production | 06/12 22:00 | PAYMENT_RECONCILE / 12 | pending, prazo local vencido/ausente, sem binding | NÃO VERIFICADO | B: risco de acesso indevido ou negado; observar e classificar |
+| 3 | production | 06/12 22:00 | PAYMENT_RECONCILE / 12 | pending, prazo local vencido/ausente, sem binding | NÃO VERIFICADO | B |
+| 4 | production | 06/12 22:00 | IDENTITY_MISMATCH / 1 | pending, prazo local vigente, sem binding | NÃO VERIFICADO | B |
+| 5 | production | 06/12 22:00 | IDENTITY_MISMATCH / 1 | paid, prazo local vigente, sem binding | NÃO VERIFICADO | C: prioridade alta, pagamento local sem cobertura comercial |
+| 6 | production | 06/12 22:15 | IDENTITY_MISMATCH / 1 | paid, prazo local vigente, sem binding | NÃO VERIFICADO | C |
+| 7 | production | 06/12 22:30 | PAYMENT_RECONCILE / 12 | pending, prazo local vencido/ausente, sem binding | NÃO VERIFICADO | B |
+| 8 | production | 06/12 22:30 | PAYMENT_RECONCILE / 12 | pending, prazo local vencido/ausente, sem binding | NÃO VERIFICADO | B |
+| 9 | production | 06/12 22:45 | IDENTITY_MISMATCH / 1 | pending, prazo local vigente, sem binding | NÃO VERIFICADO | B |
+| 10 | production | 06/12 23:15 | PAYMENT_RECONCILE / 12 | pending, prazo local vencido/ausente, sem binding | NÃO VERIFICADO | B |
+| 11 | production | 07/12 00:30 | PAYMENT_RECONCILE / 12 | pending, prazo local vencido/ausente, sem binding | NÃO VERIFICADO | B |
+
+Nenhuma loja encontrada pela cobrança está administrativamente suspensa; direito efetivo e perda de acesso ainda NÃO VERIFICADOS. Não confundir paid_until com direitos comerciais. IDs 5 e 6 podem referir-se à mesma cobrança. Campo remoto divergente NÃO VERIFICADO para todos: o código IDENTITY_MISMATCH agrupa múltiplas causas e PAYMENT_RECONCILE é fallback de retry. Não há conector autenticado Asaas nesta sessão. Solicitar exportação sanitizada do GET /payments/{id} na conta produtiva via operador autorizado (status, ambiente, matches de customer/contrato/externalReference/valor, sem IDs ou PII). A função `applyPaymentJob` já faz GET autenticado antes da RPC fenced; não chamar o worker ou a RPC para obter evidência, pois aplicam efeitos.
+
+Procedimentos (propostas, não executados):
+- A: classificar se pagamento pertence a operação legítima, recarga ou legado; se não houver vínculo verificável, não fabricar. Comparar snapshot com autoridade do contrato; preservar quarentena.
+- B: verificar customer, ambiente, conta, valor, contrato, referência, estado e histórico do provedor; reproduzir falha em PG17 isolado; se identidade válida, propor correção do fluxo canônico e teste de observação fenced. Não criar binding por SQL manual.
+- C: priorizar verificação de pagamento efetivo, cobertura e direito. `commercial_bind_verified_contract` exige observação aplicada para o mesmo job, contrato, cobrança, loja, ambiente e conta; não pode reparar estes casos diretamente (nenhuma observação). `commercial_verify_legacy_contract` é STABLE, exige binding existente, cobrança paid, cobertura vigente, última projeção confirmed/retain e ausência de observação posterior; não é função de concessão nem bypass. Só depois de prova e autorização específica usar o caminho canônico existente; medir direito antes/depois.
+- Distinguir falhas de cobrança real e testes com fonte autenticada. Reprocessamento, estorno ou concessão manual proibidos até aprovação.
+
+### Projeções 14/15/20/21
+Todos due, conta correta, loja existe, nenhum job concorrente processing, zero tentativas. `drainBillingQueue` só chama projeções quando BILLING_EXTERNAL_EFFECTS_ENABLED=true; domínio requer também KATALU_CUSTOM_DOMAINS_ENABLED=true e BILLING_DOMAIN_PROJECTION_APPROVED=true; Google requer feedEnabled() e BILLING_GOOGLE_PROJECTION_APPROVED=true. Isso explica um caminho de não claim, mas flags efetivas do Worker não verificadas nesta sessão. Conferir exclusivamente nomes/booleanos no painel Cloudflare e logs naturais; não habilitar. Cooldown financeiro não bloqueia projeções em billing_claim_job. Não concluir que cron OK prova projeções OK.
+
+### Cron/alerta
+Último cron comprovado em release 47850255073/job/146748121417, 15:30 UTC: HTTP 200 e estágios OK. Causa histórica exata do 503 NÃO VERIFICADA sem log falho correlacionado. O observador existente scripts/fundacao/observe-production-billing-cron.mjs valida SHA publicado, observa cron natural */15, exige wallet/account/queue/scan/internal_http e falha se parcial, ausente ou erro. Reutilizar este gate. Configurar alerta Cloudflare/observabilidade sobre scheduled_job routine=billing com result=failed/partial ou internal_http status>=500; ausência de execução por duas janelas também alerta. Não criar cron financeiro paralelo. A configuração persistente do alerta ainda não foi executada; não prometer garantia. Não disparar drain manual.
+
+### Roteiro do primeiro Pix (operador proprietário; ainda NÃO AUTORIZADO)
+1. Definir explicitamente manter/desligar vendas; confirmar oferta, titular, loja e preço aprovados e janela curta. Grant atual não está disponível. Não reutilizar grant vencido/usado.
+2. Conferir conta/carteira produtiva, webhook e cron natural no SHA publicado; conferir ausência de operação inicial concorrente e flags de controlled initial sale. Autorizar grant único por fluxo administrativo documentado, nunca acesso global por SQL improvisado.
+3. Titular entra na própria conta de teste controlada, escolhe oferta aprovada, revisa valor e validade no checkout; emitir apenas uma cobrança Pix depois de autorização escrita, registrar ID internamente.
+4. Proprietário paga pessoalmente se concordar. Conferir recebimento no Asaas, webhook autêntico, observação fenced, vínculo operação/contrato, cobertura, direitos e painel, inclusive atualização por cron; não simular confirmação nem reenviar pagamento.
+5. Conferir dedup e ausência de nova cobrança, evidência sanitizada, revogação/expiração da concessão e condição de venda após teste. Falha: parar; não estornar/reprocessar sem ordem.
+
+### Zona vermelha — pedido de aprovação (5 linhas)
+1. Informe MANTER LIGADO ou DESLIGAR AGORA para production_sales_approved.
+2. Forneça consulta/exportação sanitizada dos pagamentos no Asaas produtivo, sem credenciais/PII.
+3. Aprove correção/replay individual somente após prova do contrato e do direito afetado.
+4. Confirme titular/loja/oferta/valor e janela de uma contratação Pix real, antes de emitir.
+5. Autorize separadamente eventual alteração de efeitos externos, restituição ou ação em cliente real.
+
+Estado P1: PARCIAL; diagnóstico individual local concluído, remoto e alerta persistente bloqueados. Nenhuma operação, flag, migration ou deploy.
