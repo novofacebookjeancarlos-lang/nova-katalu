@@ -1,0 +1,48 @@
+name: Diagnóstico somente leitura do release
+on:
+  push:
+    branches: [diagnostico/release-health-20261207]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Compare public health across official hosts
+        env:
+          EXPECTED_SHA: "50bb7222c821d98ff003bc8835f3ab8a6813fc69"
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.error, json, os, time
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect())
+          hosts=["kataluu.com.br","app.kataluu.com.br","nova-katalu.novofacebookjeancarlos.workers.dev"]
+          expected=os.environ["EXPECTED_SHA"]
+          good=False
+          for host in hosts:
+              for suffix in ["","?release_probe="+expected[:12]]:
+                  result={"host":host,"cache_bust":bool(suffix)}
+                  try:
+                      req=urllib.request.Request("https://"+host+"/api/health"+suffix,headers={"Accept":"application/json","Cache-Control":"no-cache","User-Agent":"Kataluu-release-verification/1.0"})
+                      try:
+                          response=opener.open(req,timeout=15)
+                      except urllib.error.HTTPError as error:
+                          response=error
+                      with response:
+                          result.update(http=response.code,cache=response.headers.get("CF-Cache-Status"),ray=response.headers.get("CF-Ray"),cache_control=response.headers.get("Cache-Control"))
+                          try:
+                              body=json.loads(response.read(65536))
+                              release=body.get("release") or {}
+                              result.update(status=body.get("status"),gitSha=release.get("gitSha"),releaseId=release.get("releaseId"),schemaContract=release.get("schemaContract"))
+                          except (ValueError,AttributeError):
+                              result["status"]="non_json"
+                      result["match"]=result.get("http")==200 and result.get("status")=="ok" and result.get("gitSha")==expected
+                      if host=="kataluu.com.br" and result["match"]: good=True
+                  except Exception as error:
+                      result["error"]=type(error).__name__
+                  print(json.dumps(result),flush=True)
+          if not good: raise SystemExit("Official domain did not prove expected healthy SHA")
+          PY
