@@ -103,3 +103,6 @@ Todos due, conta correta, loja existe, nenhum job concorrente processing, zero t
 5. Autorize separadamente eventual alteração de efeitos externos, restituição ou ação em cliente real.
 
 Estado P1: PARCIAL; diagnóstico individual local concluído, remoto e alerta persistente bloqueados. Nenhuma operação, flag, migration ou deploy.
+
+### Complemento — origem do HTTP 503
+A auditoria E5 já integrada (docs/reconstrucao/eva/E5-financial-legacy-consumers.md) registra log anterior wallet=ok, durable_queue=failed/reported_failure, incremental_scan=ok, internal_http=503. O handler billing-reconcile-api.server.ts retorna 503 quando failures>0; portanto causa imediata foi falha agregada de processamento, não necessariamente rede/carteira. A recuperação observada para 200 não prova qual mudança eliminou a falha, nem resolução das quarentenas. Não foi localizado nesta sessão o log primário correlacionado nem o diff causal; manter alerta como pendência operacional.
