@@ -2,14 +2,14 @@
   --kl-segment-bg:#eaf2f1;
   color:#182b39;
   background:var(--kl-segment-bg);
-  padding:clamp(var(--vt-space-4),2.5vw,var(--vt-space-8)) 0 clamp(var(--vt-space-4),3vw,var(--vt-space-8));
+  padding:clamp(1rem,2.5vw,2rem) 0 clamp(1.2rem,3vw,2.45rem);
   border-block:1px solid #d3e2de;
 }
 .kl-segment-heading {
-  display:flex; align-items:center; justify-content:space-between; gap:var(--vt-space-3);
-  margin-bottom:clamp(var(--vt-space-3),1.5vw,var(--vt-space-4));
+  display:flex; align-items:center; justify-content:space-between; gap:.65rem;
+  margin-bottom:clamp(.65rem,1.5vw,1rem);
 }
-.kl-segment-heading h2 { font-size:clamp(var(--vt-text-base),1.6vw,var(--vt-text-lg)); line-height:1.25; margin:0; }
+.kl-segment-heading h2 { font-size:clamp(1rem,1.6vw,1.3rem); line-height:1.25; margin:0; }
 .kl-segment-heading .kl-pause {
   position:static; width:44px; flex:none;
   background:transparent; color:#182b39; border:1px solid #b7cdc6; border-radius:50%;
@@ -26,20 +26,20 @@
 .kl-segment-list { display:flex; align-items:center; flex:none; list-style:none; padding:0; margin:0; }
 .kl-segment-list li {
   display:flex; align-items:center; flex:none; white-space:nowrap;
-  font-size:clamp(var(--vt-text-lg),2.55vw,var(--vt-text-hero)); font-weight:650; line-height:1.18;
-  letter-spacing:-.052em; padding-block:clamp(var(--vt-space-4),2.35vw,var(--vt-space-6));
+  font-size:clamp(1.35rem,2.55vw,2.65rem); font-weight:650; line-height:1.18;
+  letter-spacing:-.052em; padding-block:clamp(.9rem,2.35vw,1.6rem);
 }
 .kl-segment-list li::after {
   content:""; display:block; width:.32em; height:.32em; border-radius:50%;
-  background:#147165; margin-inline:clamp(var(--vt-space-4),2.35vw,var(--vt-space-8));
+  background:#147165; margin-inline:clamp(.9rem,2.35vw,2.15rem);
 }
 @keyframes kl-segment-loop { to { transform:translateX(-50%); } }
 
 @media (prefers-reduced-motion:reduce) {
   .kl-segment-window { mask-image:none; }
   .kl-segment-track { width:auto; animation:none; }
-  .kl-segment-list { flex:1; flex-wrap:wrap; justify-content:center; gap:var(--vt-space-2) var(--vt-space-4); padding:var(--vt-space-3) var(--vt-space-4); }
+  .kl-segment-list { flex:1; flex-wrap:wrap; justify-content:center; gap:.45rem .9rem; padding:.85rem 1rem; }
   .kl-segment-list[aria-hidden=true] { display:none; }
-  .kl-segment-list li { font-size:var(--vt-text-base); padding:0; }
+  .kl-segment-list li { font-size:1rem; padding:0; }
   .kl-segment-list li::after { display:none; }
 }

@@ -110,3 +110,5 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Alinhar lote páginas públicas/landing à branch anterior atualizada, preservar blobs exatos do lote e histórico de STATUS. Orçamento cumulativo previsto 746/37/130/69, a validar no CI. Alternativa descartada: juntar lotes em deploy único ou sobrescrever a base. Reversão: revert do merge na branch. Nenhuma alteração em produção. Cada lote exige CI e comparação visual no SHA final.
 
 - #186: conflito na colagem resolvido com os tokens de raio do lote landing e a contenção/ausência de interceptação da correção #183. Verificação por igualdade exata das demais mudanças do ancestral. Sem ampliar tolerância. CI próprio e inspeção visual obrigatórios; reversão por revert da integração.
+
+- #186: corrigido colapso de clamp e galeria móvel identificado nas capturas do run 47892573452; mantida contenção da colagem. Orçamento cumulativo recalculado 897/37/130/69; priorizada fidelidade visual em vez de redução numérica máxima. Não há mudança de limiar nem deploy. Reversão: revert deste commit.
