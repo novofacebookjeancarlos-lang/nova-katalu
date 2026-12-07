@@ -1,7 +1,7 @@
 name: Autoridade visual — CSS e geometria
 on:
   pull_request:
-    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", ".github/workflows/visual-authority-gate.yml"]
+    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", "scripts/check-ui-css.mjs", "scripts/ui-css-inventory.mjs", ".github/workflows/visual-authority-gate.yml"]
   push:
     branches: [main]
     paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", ".github/workflows/visual-authority-gate.yml"]
