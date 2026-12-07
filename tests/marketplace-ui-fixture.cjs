@@ -46,8 +46,11 @@ async function checkMarketplaceWorkspace(page,base,width,storeId){
   assert.deepEqual(await dialog.evaluate(async node=>(await axe.run(node)).violations.map(item=>({id:item.id,nodes:item.nodes.map(n=>n.target)}))),[]);
   if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/marketplaces-detalhes-"+width+".png",fullPage:true});
   await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
+  // Radix returns focus after closing; require the actual trigger to regain it.
+  await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Ver detalhes de Shopee");
   assert.equal(await details.evaluate(el=>el===document.activeElement),true);
   const reload=workspace.getByRole("button",{name:"Atualizar",exact:true});
+  assert.ok(await reload.evaluate(el=>el.getBoundingClientRect().height>=44&&el.scrollWidth<=el.clientWidth),"Atualizar precisa caber no botão");
   outcome="denied";await reload.click();await workspace.getByText("Não foi possível carregar os canais. Clique em Atualizar para tentar novamente.",{exact:true}).waitFor();
   assert.equal(await channels.count(),0);
   outcome="foreign";await reload.click();await workspace.getByText("Não foi possível carregar os canais. Clique em Atualizar para tentar novamente.",{exact:true}).waitFor();

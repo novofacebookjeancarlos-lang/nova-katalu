@@ -23,8 +23,8 @@
 .kl-identity { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); align-items:center; column-gap:clamp(1.5rem,7vw,7rem); padding-block:clamp(3.5rem,9vw,8rem); }
 .kl-identity h2,.kl-studio h2 { font-size:clamp(2.15rem,4vw,4.4rem); line-height:1.06; letter-spacing:-.058em; margin:0; }
 .kl-identity p { color:#554969; line-height:1.55; margin:1rem 0 1.4rem; }
-.kl-collage { position:relative; isolation:isolate; aspect-ratio:1.52; background:#ebeffa; border-radius:1.4rem; }
-.kl-collage img { position:absolute; width:66%; height:auto; border-radius:.6rem; box-shadow:0 10px 24px #222a4d22; }
+.kl-collage { position:relative; isolation:isolate; overflow:hidden; aspect-ratio:1.52; background:#ebeffa; border-radius:1.4rem; }
+.kl-collage img { position:absolute; width:66%; height:auto; max-height:82%; object-fit:contain; pointer-events:none; border-radius:.6rem; box-shadow:0 10px 24px #222a4d22; }
 .kl-collage img:first-child { top:9%; left:6%; transform:rotate(-5deg); }
 .kl-collage img:last-child { bottom:8%; right:5%; transform:rotate(4deg); }
 .kl-studio { padding-block:clamp(3.4rem,8vw,6.5rem); background:#eaf4ef; }
