@@ -34,9 +34,18 @@ async function ready() {
         await guest.getByRole("heading", { name: heading }).waitFor();
         const accessTokens = await guest.locator(".ka-auth").evaluate(element => {
           const style = getComputedStyle(element);
-          return { canvas: style.backgroundColor, font: style.fontFamily };
+          const probe = document.createElement("span");
+          probe.hidden = true;
+          probe.style.backgroundColor = "var(--vt-canvas)";
+          element.append(probe);
+          const canvas = style.backgroundColor;
+          const expected = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return { canvas, expected, font: style.fontFamily };
         });
-        assert.equal(accessTokens.canvas, "rgb(243, 245, 249)", "fundo de acesso divergente da referência");
+        // The central Vitrina palette supersedes the retired Remote literal.
+        assert.match(accessTokens.expected, /^rgb\(\d+, \d+, \d+\)$/, "token de fundo ausente ou transparente");
+        assert.equal(accessTokens.canvas, accessTokens.expected, "fundo de acesso deve usar o token central --vt-canvas");
         assert.match(accessTokens.font, /DM Sans/, "acesso deve usar a tipografia unificada");
         if (width >= 768) {
           assert.equal(await guest.locator(".access-nav .access-mobile-brand").isVisible(), false,
