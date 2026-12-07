@@ -1,7 +1,7 @@
 name: Autoridade visual — CSS e geometria
 on:
   pull_request:
-    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", "scripts/check-ui-css.mjs", "scripts/check-css-ratchet.mjs", "scripts/ui-css-inventory.mjs", "scripts/ui-css-codemod.mjs", "scripts/ui-css-pixel-diff.py", "tests/ui-reconstruction.cjs", ".github/workflows/visual-authority-gate.yml"]
+    paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", "tests/ui-forms.cjs", "tests/commercial-ui-fixture.cjs", "tests/marketplace-ui-fixture.cjs", "scripts/check-ui-css.mjs", "scripts/check-css-ratchet.mjs", "scripts/ui-css-inventory.mjs", "scripts/ui-css-codemod.mjs", "scripts/ui-css-pixel-diff.py", "tests/ui-reconstruction.cjs", ".github/workflows/visual-authority-gate.yml"]
   push:
     branches: [main]
     paths: ["src/**/*.css", "src/**/*.tsx", "src/styles.css", "tests/design-system-authority.test.mjs", "tests/ui-visual-authority.cjs", ".github/workflows/visual-authority-gate.yml"]
@@ -49,6 +49,13 @@ jobs:
           MIGUEL_VISUAL_DIR: artifacts/visual-authority/marketplaces
           UI_SCREENSHOTS: artifacts/visual-authority/marketplaces
           MIGUEL_VISUAL_PORT: "4272"
+      - name: Jornada completa e capturas dos canais de venda em quatro larguras
+        run: |
+          mkdir -p artifacts/visual-authority/forms
+          npm run check:ui
+        env:
+          EVA_VIEWPORTS: "390,768,1440,1920"
+          UI_SCREENSHOTS: artifacts/visual-authority/forms
       - name: Baseline main — geometria antes (375/768/1280)
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -106,13 +113,6 @@ jobs:
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-merchant artifacts/visual-authority/merchant artifacts/visual-authority/pixel-merchant.json config/ui-css-visual-exceptions.json
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-control artifacts/visual-authority/control artifacts/visual-authority/pixel-control.json config/ui-css-visual-exceptions.json
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public artifacts/visual-authority/public artifacts/visual-authority/pixel-public.json config/ui-css-visual-exceptions.json
-      - name: Jornada completa e capturas dos canais de venda em quatro larguras
-        run: |
-          mkdir -p artifacts/visual-authority/forms
-          npm run check:ui
-        env:
-          EVA_VIEWPORTS: "390,768,1440,1920"
-          UI_SCREENSHOTS: artifacts/visual-authority/forms
       - name: Evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
