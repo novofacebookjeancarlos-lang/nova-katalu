@@ -23,3 +23,10 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Componente ActionBar único via primitives; nomes amigáveis usam mapa canônico existente.
 - CSS do grupo `commercial-ui`, `initial-checkout` e `pix-checkout` agora usa escala vt sem valores fora da escala, hex soltos ou !important; teste `ui-commercial-css-scale.test.mjs` impede regressão.
 - Provas de tela renderizada e CI completo ainda devem ficar verdes e ser inspecionados. Nenhuma regra financeira mudou.
+
+### Release da fundação #179 — evidência de produção
+- Merge main: `2889b3fa6a75b052e396a74508e3c099ac10fa5e`.
+- GitHub Actions release `47803852421`: `homologar/candidate=success` e `publicar=success`.
+- Etapas do Worker: Wrangler deploy **success**, `/api/health` com SHA publicado **success**, conferência de flags financeiras **success**.
+- A verificação financeira recorrente é independente do healthcheck e ainda pode falhar; **não** abrir quarantined jobs por este deploy.
+- #180 é o próximo grupo visual, pendente de CI green/merge/healthcheck; #181 docs separado.
