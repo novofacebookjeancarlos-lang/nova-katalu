@@ -1,6 +1,6 @@
 .commercial-plan-area{width:100%;min-width:0}
 .commercial-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-4)}
-.commercial-plan-card{min-width:0;display:flex;flex-direction:column;gap:var(--vt-space-4);background:#fff;border:1px solid var(--vt-line);border-radius:var(--vt-radius);padding:var(--vt-space-4);box-shadow:var(--vt-shadow-soft)}
+.commercial-plan-card{min-width:0;display:flex;flex-direction:column;gap:var(--vt-space-4);background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);padding:var(--vt-space-4);box-shadow:var(--vt-shadow-soft)}
 .commercial-plan-card-top span{display:block;color:var(--vt-blue);font-size:var(--vt-text-xs);font-weight:750}
 .commercial-plan-card h3{font-size:23px;letter-spacing:-.035em}
 .commercial-plan-price{display:flex;align-items:baseline;gap:6px}
@@ -15,7 +15,7 @@
 .commercial-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--vt-space-3)}
 .commercial-summary>div{display:grid;gap:var(--vt-space-1);background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);padding:var(--vt-space-4);min-width:0}
 .commercial-summary span{font-size:12px;color:var(--vt-muted)}.commercial-summary strong{font-size:20px;font-weight:720;overflow-wrap:anywhere}
-.commercial-choice{display:flex;gap:var(--vt-space-3);align-items:flex-start;padding:var(--vt-space-4);border-radius:var(--vt-radius-sm);border:1px solid var(--vt-line);background:#fff;cursor:pointer}
+.commercial-choice{display:flex;gap:var(--vt-space-3);align-items:flex-start;padding:var(--vt-space-4);border-radius:var(--vt-radius-sm);border:1px solid var(--vt-line);background:var(--vt-surface);cursor:pointer}
 .commercial-choice[data-active=true]{border-color:var(--vt-blue);box-shadow:0 0 0 2px var(--vt-blue-tint)}
 .commercial-choice input{margin-top:var(--vt-space-1);accent-color:var(--vt-blue)}
 .commercial-choice>span{display:grid;gap:var(--vt-space-1);flex:1}.commercial-choice strong{font-size:15px}.commercial-choice small{font-size:12px;color:var(--vt-muted)}
