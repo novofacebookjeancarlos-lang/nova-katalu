@@ -17,7 +17,7 @@ select:disabled { cursor: not-allowed; }
       margin-block: var(--vt-space-1);
       padding: var(--vt-space-1);
       border: 1px solid var(--vt-line, var(--vt-line));
-      border-radius: 10px;
+      border-radius: var(--vt-radius-md);
       background: var(--vt-surface, var(--vt-surface));
       color: var(--vt-ink, var(--vt-ink));
       box-shadow: var(--vt-shadow-floating, 0 8px 24px #152b4a22);
@@ -29,7 +29,7 @@ select:disabled { cursor: not-allowed; }
       flex: none;
       inline-size: 7px;
       block-size: 7px;
-      margin-inline: auto 3px;
+      margin-inline: auto var(--vt-space-1);
       border: solid var(--vt-muted, var(--vt-muted));
       border-width: 0 1.5px 1.5px 0;
       transform: translateY(-2px) rotate(45deg);
@@ -41,8 +41,8 @@ select:disabled { cursor: not-allowed; }
 
     & > option {
       min-block-size: 40px;
-      padding: var(--vt-space-2) 10px;
-      border-radius: 6px;
+      padding: var(--vt-space-2) var(--vt-space-3);
+      border-radius: var(--vt-radius-sm);
       white-space: normal;
       overflow-wrap: anywhere;
     }
