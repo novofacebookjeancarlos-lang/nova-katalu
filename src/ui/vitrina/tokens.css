@@ -41,6 +41,19 @@
   --vt-space-10:40px;
   --vt-space-12:48px;
   --vt-space-16:64px;
+  /* Canonical values for all new platform styles; retiring legacy 20/28/40/64 increments. */
+  --vt-text-xs:12px;
+  --vt-text-sm:14px;
+  --vt-text-base:16px;
+  --vt-text-lg:20px;
+  --vt-text-title:24px;
+  --vt-weight-regular:400;
+  --vt-weight-medium:500;
+  --vt-weight-semibold:650;
+  --vt-weight-bold:700;
+  --vt-control-min-height:44px;
+  --vt-content-max:1280px;
+  --vt-stat-min-width:220px;
   --vt-page-gutter:clamp(16px,2.3vw,32px);
   --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
   /* Compatibility names are mapped to the same authority, not a second theme. */
