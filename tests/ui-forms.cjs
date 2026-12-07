@@ -212,6 +212,16 @@ async function ready() {
         await page.getByRole("img", { name: "Tela de produtos do painel da Katálu" }).waitFor();
         for (const [label, heading, slug] of [["Moda","Trama Solar","colecoes"],["Catálogo clássico","Catálogo clássico","classico"]]) {
           const gallery = page.getByRole("button", { name: label, exact: true });
+          await page.locator(".kl-collage").evaluate(async node=>{
+            await Promise.all([...node.querySelectorAll("img")].map(img=>img.decode()));
+          });
+          const collageSafe=await page.locator(".kl-collage").evaluate(node=>({
+            overflow:getComputedStyle(node).overflow,
+            images:[...node.querySelectorAll("img")].map(img=>({height:img.offsetHeight,limit:node.clientHeight,pointerEvents:getComputedStyle(img).pointerEvents}))
+          }));
+          assert.equal(collageSafe.overflow,"hidden","colagem não pode invadir o bloco de demonstrações");
+          assert.ok(collageSafe.images.every(img=>img.height<=img.limit&&img.pointerEvents==="none"),"imagens decorativas precisam caber e não bloquear ações");
+          await gallery.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
           await gallery.click();
           assert.equal(await gallery.getAttribute("aria-pressed"),"true");
           await page.getByRole("heading", { name: heading, exact: true }).waitFor();
