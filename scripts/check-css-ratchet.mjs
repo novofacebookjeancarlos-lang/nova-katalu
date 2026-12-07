@@ -13,7 +13,10 @@ function stats(file,contents){
  let offscale=0;
  for(const m of css.matchAll(declaration))for(const n of m[2].matchAll(/(?:\d*\.?\d+)(?:px|rem)\b/g))
   if(!allowedSpacing.has(n[0]))offscale++;
- return {offscale,important:(css.match(/!important\b/g)||[]).length,selectors:new Set([...css.matchAll(selector)].map(m=>m[1]))};
+ const classNames=[...css.matchAll(selector)].map(m=>m[1]);
+ const occurrences=new Map();for(const name of classNames)occurrences.set(name,(occurrences.get(name)||0)+1);
+ const localDuplicates=[...occurrences.values()].reduce((count,n)=>count+Math.max(0,n-1),0);
+ return {offscale,important:(css.match(/!important\b/g)||[]).length,selectors:new Set(classNames),localDuplicates};
 }
 function snapshot(files,load){
  const per={};const owners=new Map();let offscale=0,important=0;
@@ -23,7 +26,7 @@ function snapshot(files,load){
  }
  const duplicateNames=new Set([...owners].filter(([,f])=>f.size>1).map(([n])=>n));
  return {prefixes:new Set([...owners.keys()].map(name=>name.includes("-")?name.slice(0,name.indexOf("-")):name)),totals:{offscale,important,duplicateClasses:duplicateNames.size,cssFiles:files.length},
-  per:Object.fromEntries(Object.entries(per).map(([f,s])=>[f,{offscale:s.offscale,important:s.important,duplicated:[...s.selectors].filter(n=>duplicateNames.has(n)).length}]))};
+  per:Object.fromEntries(Object.entries(per).map(([f,s])=>[f,{offscale:s.offscale,important:s.important,localDuplicates:s.localDuplicates,duplicated:[...s.selectors].filter(n=>duplicateNames.has(n)).length}]))};
 }
 const currentFiles=walk("src");
 const current=snapshot(currentFiles,p=>fs.readFileSync(p,"utf8"));
@@ -36,8 +39,8 @@ const problems=[];
 for(const prefix of current.prefixes)if(!baseline.prefixes.has(prefix))problems.push("Novo prefixo de classe CSS proibido: "+prefix);
 for(const key of keys)if(current.totals[key]>baseline.totals[key])problems.push(key+" geral aumentou: "+baseline.totals[key]+" -> "+current.totals[key]);
 for(const [file,metric] of Object.entries(current.per)){
- const original=baseline.per[file]||{offscale:0,important:0,duplicated:0};
- for(const key of ["offscale","important","duplicated"])if(metric[key]>original[key])
+ const original=baseline.per[file]||{offscale:0,important:0,duplicated:0,localDuplicates:0};
+ for(const key of ["offscale","important","duplicated","localDuplicates"])if(metric[key]>original[key])
   problems.push(file+": "+key+" aumentou: "+original[key]+" -> "+metric[key]);
 }
 if(problems.length){console.error("CSS RATCHET BLOQUEADO:\n"+problems.join("\n"));process.exit(1);}
