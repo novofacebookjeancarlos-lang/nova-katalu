@@ -41,5 +41,14 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - A cada redução o teto exato deve baixar no mesmo PR; aumento por arquivo ou aumento do total reprova. `scripts/ui-css-codemod.mjs` processa lotes com exceções justificadas. `scripts/ui-css-pixel-diff.py` compara screenshots 375/768/1280 com tolerância e registra diferença de altura.
 - Matriz dos 37 workflows em docs/fundacao/eva/ci-workflows-consolidation.md. Nenhum removido sem paridade. PRs de lotes #183-187 em draft, ainda não integrados.
 
-## #186 Landing CSS (draft)
-- 4 CSS, 149 declarações, queda isolada prevista 181; teto 1881, important 37. CI visual para landing nas 3 larguras obrigatório.
+## PR #183 painel (draft)
+- 28 CSS, cerca de 801 declarações normalizadas; teto previsto da escala 2062 → 1296; `!important` 37 ocorrências, sem aumento. Diferenças no Meu Plano explicadas em docs/ui-css-batches/panel.md. CI visual e budget devem passar antes de merge.
+
+## Lote de conta/auth/onboarding — PR #184 (draft)
+- 5 CSS normalizados por codemod, 175 ocorrências fora da escala removidas; teto cumulativo 1.121. Aguardar screenshots e CI do grupo antes de integrar.
+
+## Lote Control — PR #185 (draft)
+- 5 CSS, 194 ocorrências fora de escala reduzidas, limite cumulativo 927. Capturas e pixel diff obrigatórios antes de merge.
+
+## Lote landing — PR #186 (draft)
+- 4 CSS, 181 ocorrências fora da escala removidas, limite cumulativo 746; comparação visual pendente antes de integrar.
