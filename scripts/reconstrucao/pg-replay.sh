@@ -62,6 +62,17 @@ elif [[ "${1:-}" != --final && "$materialized" = 0 ]]; then
   db --single-transaction --file=- < "$proposal"
  done < "$proof/preview-order.txt"
 fi
+# Review the proposed replacement against the actual canonical schema, then roll back.
+# The hosted schema fingerprint below remains the installed migration set.
+if [[ "${1:-}" == --final ]]; then
+ db -Atqc 'select id from eva_isolated.marker' | grep -qx synthetic-only
+ {
+  printf 'BEGIN;\n'
+  cat docs/reconstrucao/eva/premium-cache-authority.pg17.sql
+  cat tests/reconstrucao-premium-cache.pg17.sql
+  printf '\nROLLBACK;\n'
+ } | db --file=-
+fi
 protected > "$proof/protected-after.txt"
 if [[ "${1:-}" == --joint-preview || "${1:-}" == --final || "$materialized" != 0 ]]; then
  node scripts/reconstrucao/verify-protected-transition.mjs "$proof/protected-before.txt" "$proof/protected-after.txt" "$proof/protected-expected.txt"
