@@ -47,6 +47,9 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Correção nesta branch: ferramentas de CSS ficam estritamente read-only, emitem orçamento JSON ou patch para revisão explícita, e o workflow recebe SHA base por `env`. Não há mudança de regras ou exceções do scanner.
 - Não publicar a nova fundação sem homologação do scanner, deploy e `/api/health` no mesmo SHA. A produção anterior (#181) permanece a última publicação confirmada.
 
+## Marketplaces M1 — 07/12/2026
+- Proposta aditiva em PR independente da M0 #190: CHECKs de conexão/tentativa, identidade externa, vínculo e fila/inbox única, RLS/ACL. Workflow PG17 isolado com fixture e backup/rollback sintético; aprovação exige resultado do SHA e revisão independente. Nenhuma alteração no banco real; aguardar OK explícito antes de aplicar. M2 não iniciado. Ao integrar M0/M1, preservar ambas as entradas de STATUS.
+
 ## Marketplaces M0 — 07/12/2026
 - PR #190: revisão R1 com arquivos/linhas, matrizes a–i e decisões de schema mínimo em docs/marketplaces. Mercado Livre/TikTok PARCIAL (índice oficial; páginas integrais inacessíveis); Shopee NÃO VERIFICADO. Nenhum canal homologado. Sem merge, produção ou alteração financeira. CI do SHA atualizado deve ser conferido antes de integrar. M1 em PR separado, sem aplicação remota.
 
@@ -55,3 +58,6 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Preflight ledger: 138/138 versões, nenhuma divergência. Apply retornou sucesso; versão automática 20261207130035 foi alinhada exclusivamente no registro novo para 20261207123000, sem reaplicar DDL. Postflight: ledger 139/139, zero ausentes/extras; 1 conexão MP, 1 ME, 8 tentativas MP e 13 ME preservadas; novos CHECKs validados; RLS ativo e ACL anon/authenticated negadas; 0 listings/jobs; índice de identidade presente. Sem DROP de dados, cobrança, anúncio ou alteração de estoque.
 - Healthcheck pós-aplicação aprovado nos três hosts novos, SHA publicado c63d640757eef7cae53902b223afbcb6b1af1e1b, job 146652629272 / run 47823065779. Smoke autenticado MP/ME ainda não comprovado; não mergear antes dessa validação. #192 e #194 permanecem propostas desacopladas, sem flags; #193 P0 financeiro separado.
 - Próximos 3 passos: (1) conferir health pós-aplicação e testar conexão MP/ME no painel autenticado sem cobrar ou comprar etiqueta; (2) integrar #191 e #190 somente com os gates e smoke exigidos, conferir SHA/health; (3) completar M2 persistente e concorrência PG17, M4 e adaptadores após documentação oficial integral.
+
+## Marketplaces — autorização de publicação 07/12/2026
+- #191 integrado por autorização expressa do proprietário; merge main e6095101b5ffcc491542ddde0d6665e9f892b7b3. Workflow oficial de release deve confirmar SHA no Worker e gates. Smoke autenticado MP/ME ainda NÃO VERIFICADO; não considerar integração homologada. M2/M5 continuam drafts. Não ativar marketplaces nem vendas.
