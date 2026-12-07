@@ -617,6 +617,9 @@ async function ready() {
         await page.goto(base + "/loja/" + slug);
         const store = page.locator(".classico-store, .seg-store");
         await store.locator(".virtual-product, .seg-card").first().waitFor();
+        // SSR cards can appear before React hydration. The cart button is only
+        // rendered after useStoredBasket restores the browser session.
+        await store.getByRole("button", {name: /^(Abrir carrinho,|Sacola,)/}).waitFor();
         // Classic now starts with three curated shelves (four cards each).
         if (slug === "~classico") {
           assert.equal(await store.locator(".atelier-shelf").count(), 3);
