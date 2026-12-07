@@ -229,13 +229,19 @@ async function assertScreenshot(page,section,mode,width){
        return {actionToTitle:gap(action,title),titleToInvoice:gap(title,invoice),
         horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1,
         successIcons:document.querySelectorAll('.vt-inline-status[data-tone="success"]>svg').length,
-        showsInternalCode:document.body.textContent.includes("plan.storefront.base")};
+        showsInternalCode:document.body.textContent.includes("plan.storefront.base"),
+        showsRawProviderStatus:document.body.textContent.includes("RECEIVED"),
+        hasFriendlyOffer:document.body.textContent.includes("Loja virtual"),
+        hasTranslatedStatus:document.body.textContent.includes("Recebido")||document.body.textContent.includes("Pago")};
       });
       assert.ok(geometry.actionToTitle>=12,mode+" "+width+"px: title/action overlap "+JSON.stringify(geometry));
       assert.ok(geometry.titleToInvoice>=12,mode+" "+width+"px: title/invoice overlap "+JSON.stringify(geometry));
       assert.equal(geometry.horizontalOverflow,false,mode+" "+width+"px: checkout horizontal overflow");
       assert.equal(geometry.successIcons,1,mode+" "+width+"px: duplicate success icons");
       assert.equal(geometry.showsInternalCode,false,mode+" "+width+"px: exposed offer code");
+      assert.equal(geometry.showsRawProviderStatus,false,mode+" "+width+"px: raw provider status");
+      assert.equal(geometry.hasFriendlyOffer,true,mode+" "+width+"px: no friendly offer");
+      assert.equal(geometry.hasTranslatedStatus,true,mode+" "+width+"px: no translated payment status");
       await screenshot(page,mode+"-meu-plano-"+width);
       console.log("ACCOUNT_CHECKOUT",width,mode,JSON.stringify(geometry));
      }
