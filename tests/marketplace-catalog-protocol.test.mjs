@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {tikTokStockRequest,tikTokInventoryReadRequest,tikTokPriceRequest,requireTikTokStockReceipt,verifyTikTokInventory} from "../src/features/marketplace/adapters/tiktok_shop/catalog-protocol.server.ts";
+import {shopeeStockRequest,shopeePriceRequest,requireShopeeStockReceipt} from "../src/features/marketplace/adapters/shopee/catalog-protocol.server.ts";
+import {signTikTokRequest} from "../src/features/marketplace/adapters/tiktok_shop/signing.ts";
+const now=1700000000,projection={listingId:"fixture",version:1,quantity:3,externalListingId:"9007199254740993",externalVariantId:"9007199254740995",externalProductId:null};
+const scope={storeId:"fixture-store",environment:"sandbox",accountId:"123"};
+const tt={appKey:"fixture-app",appSecret:"fixture-secret",serviceId:"fixture-service"};
+const tc={scope:{...scope,channel:"tiktok_shop"},shopId:"123",shopCipher:"fixture-cipher",access:"fixture-access",scopes:["seller.product.basic","seller.product.write"]};
+const sh={partnerId:"123",partnerKey:"fixture-key",environment:"sandbox"};
+const sc={scope:{...scope,channel:"shopee"},shopId:"123",access:"fixture-access"};
+test("TikTok stock projection signs exact bytes and single warehouse",async()=>{
+ const req=tikTokStockRequest(tt,tc,projection,"789",now),url=new URL(req.url),body=await req.text();
+ assert.equal(url.pathname,"/product/202309/products/9007199254740993/inventory/update");
+ assert.deepEqual(JSON.parse(body),{skus:[{id:projection.externalVariantId,inventory:[{warehouse_id:"789",quantity:3}]}]});
+ assert.equal(url.searchParams.get("sign"),signTikTokRequest(tt.appSecret,url.pathname,Object.fromEntries(url.searchParams),new TextEncoder().encode(body)));
+ assert.equal(req.headers.get("x-tts-access-token"),tc.access);assert.equal(req.redirect,"error");
+ assert.throws(()=>tikTokStockRequest(tt,{...tc,scope:{...tc.scope,environment:"production"}},projection,"789",now));
+ assert.throws(()=>tikTokStockRequest(tt,{...tc,scopes:[]},projection,"789",now));
+ assert.throws(()=>tikTokStockRequest(tt,tc,{...projection,quantity:-1},"789",now));
+});
+test("TikTok requires stock receipt and authenticated exact readback",async()=>{
+ const req=tikTokInventoryReadRequest(tt,tc,projection,now);
+ assert.equal(new URL(req.url).pathname,"/product/202309/inventory/search");
+ assert.deepEqual(await req.json(),{product_ids:[projection.externalListingId],sku_ids:[projection.externalVariantId]});
+ const warehouse={warehouse_id:"789",available_quantity:3},sku={id:projection.externalVariantId,total_available_quantity:3,warehouse_inventory:[warehouse]};
+ const product={product_id:projection.externalListingId,skus:[sku]};
+ const payload={code:0,data:{inventory:[product]}};
+ requireTikTokStockReceipt({code:0,data:{errors:[]}});assert.throws(()=>requireTikTokStockReceipt({code:0,data:{errors:[{code:1}]}}),{code:"AMBIGUOUS_WRITE"});
+ verifyTikTokInventory(payload,projection,"789");
+ assert.throws(()=>verifyTikTokInventory(payload,{...projection,quantity:4},"789"),{code:"AMBIGUOUS_WRITE"});
+ assert.throws(()=>verifyTikTokInventory(payload,projection,"456"),{code:"AMBIGUOUS_WRITE"});
+ assert.throws(()=>verifyTikTokInventory({code:0,data:{inventory:[{...product,skus:[{...sku,warehouse_inventory:[warehouse,{warehouse_id:"456",available_quantity:0}]}]}]}},projection,"789"));
+ const price=tikTokPriceRequest(tt,tc,projection.externalListingId,projection.externalVariantId,1999,"sale_price",now);
+ assert.deepEqual(await price.json(),{skus:[{id:projection.externalVariantId,price:{currency:"BRL",sale_price:"19.99"}}]});
+});
+test("Shopee exact integer IDs and cent price, sandbox only",async()=>{
+ const req=shopeeStockRequest(sh,sc,projection,"BR-01",now);
+ assert.equal(new URL(req.url).origin,"https://openplatform.sandbox.test-stable.shopee.sg");
+ assert.equal(await req.text(),'{"item_id":9007199254740993,"stock_list":[{"model_id":9007199254740995,"seller_stock":[{"location_id":"BR-01","stock":3}]}]}');
+ assert.throws(()=>shopeeStockRequest({...sh,environment:"production"},sc,projection,"BR-01",now));
+ assert.throws(()=>shopeeStockRequest(sh,{...sc,shopId:"456"},projection,"BR-01",now));
+ const price=shopeePriceRequest(sh,sc,projection.externalListingId,"",1999,now);
+ assert.equal(await price.text(),'{"item_id":9007199254740993,"price_list":[{"original_price":19.99}]}');
+});
+test("Shopee partial receipt is not success",()=>{
+ const receipt={error:"",response:{failure_list:[],success_list:[{model_id:projection.externalVariantId,location_id:"BR-01",stock:3}]}};
+ requireShopeeStockReceipt(receipt,projection,"BR-01");
+ assert.throws(()=>requireShopeeStockReceipt(receipt,projection,"BR-02"),{code:"AMBIGUOUS_WRITE"});
+ assert.throws(()=>requireShopeeStockReceipt({...receipt,response:{...receipt.response,failure_list:[{model_id:1}]}},projection,"BR-01"),{code:"AMBIGUOUS_WRITE"});
+ assert.throws(()=>requireShopeeStockReceipt(receipt,{...projection,quantity:4},"BR-01"),{code:"AMBIGUOUS_WRITE"});
+});
