@@ -65,3 +65,7 @@ Próximos passos: (1) CI e evidência no PR fundação, (2) inventário completo
 - Release 47846785815: novo bloqueio obrigatório Semgrep (eva.file-execution, scripts/reconstrucao/verify-results.mjs:34). Revisão existente vinculada a blob/linha antigos; não atualizar exceção por conta própria. Removida a capacidade de escrever arquivo do verificador, que passa a produzir JSON em stdout exclusivamente após todas as mesmas verificações. Workflow grava em caminho fixo do runner. Nenhuma regra de scanner, evidência, contagem, SQL ou runtime reduzida. Revalidar candidato.
 
 - Callback: #197 reserva três endereços definitivos no host app, um único ingress que rejeita qualquer código/estado enquanto não houver adapter homologado. Ver docs/marketplaces/oauth-callback-addresses.md. Por decisão de execução, integrar #196 e #197 num único candidato para evitar duas publicações concorrentes e liberar os endereços mais cedo. Nenhuma credencial, flag, conta ou fluxo financeiro alterado. Confirmar CI do candidato conjunto e GET/HEAD no Worker antes de cadastrar; OAuth ainda não funcional.
+
+
+### Decisões — P9 (07/12/2026)
+- Atualizar README e .env.example existentes, sem segunda fonte de configuração. Alternativa descartada: preencher valores presumidos ou declarar inventário completo. Reversão: revert documental. Variáveis verificadas acrescentadas apenas como comentários; nenhuma mudança no runtime. Inventário exaustivo e validação de runbooks ainda pendentes.
