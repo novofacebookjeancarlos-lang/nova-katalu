@@ -1,6 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { AlertCircle, CheckCircle2, Info, LoaderCircle } from "lucide-react";
-import "./primitives.css";
 
 type ButtonVariant="primary"|"secondary"|"danger";
 export function ActionButton({variant="primary",busy=false,children,...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:ButtonVariant;busy?:boolean}){
@@ -9,7 +8,7 @@ export function ActionButton({variant="primary",busy=false,children,...props}:Bu
  </button>;
 }
 export function Panel({title,description,actions,children,className=""}:{title?:string;description?:string;actions?:ReactNode;children:ReactNode;className?:string}){
- return <section className={["vt-card",className].filter(Boolean).join(" ")}>{title&&<header className="vt-card-header"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{actions}</header>}{children}</section>;
+ return <section className={["vt-card","vt-panel",className].filter(Boolean).join(" ")}>{title&&<header className="vt-card-header"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{actions}</header>}{children}</section>;
 }
 export function Field({label,hint,error,children}:{label:string;hint?:string;error?:string;children:ReactNode}){
  return <label className="vt-field">{label}{children}{hint&&<small>{hint}</small>}{error&&<span role="alert">{error}</span>}</label>;

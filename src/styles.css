@@ -1,6 +1,11 @@
+/* One application CSS entry. Feature styles remain locally scoped. */
+@import "./features/storefront/shared/type.css";
 @import "tailwindcss";
 @import "./ui/vitrina/tokens.css";
 @import "./ui/vitrina/select.css";
+@import "./styles/merchant-tables.css";
+@import "./ui/vitrina/primitives.css";
+@import "./styles/brand.css";
 /* Clean app foundation. Do not add root overrides in feature stylesheets. */
 @layer base {
   :root{font:400 16px/1.5 var(--vt-font);background:var(--vt-canvas);color:var(--vt-ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}

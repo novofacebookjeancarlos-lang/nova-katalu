@@ -34,8 +34,13 @@
   --vt-space-2:8px;
   --vt-space-3:12px;
   --vt-space-4:16px;
+  --vt-space-5:20px;
   --vt-space-6:24px;
+  --vt-space-7:28px;
   --vt-space-8:32px;
+  --vt-space-10:40px;
+  --vt-space-12:48px;
+  --vt-space-16:64px;
   --vt-page-gutter:clamp(16px,2.3vw,32px);
   --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
   /* Compatibility names are mapped to the same authority, not a second theme. */
