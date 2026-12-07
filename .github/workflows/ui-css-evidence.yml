@@ -1,0 +1,53 @@
+name: UI CSS evidence (PR only)
+on:
+  pull_request:
+    paths:
+      - "src/**/*.css"
+      - "src/ui/vitrina/**"
+      - "tests/ui-visual-authority.cjs"
+      - "scripts/check-ui-css.mjs"
+      - ".github/workflows/ui-css-evidence.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: CSS gate
+        run: npm run check:css
+      - name: Typecheck and build
+        run: |
+          npm run check
+          npm run build
+      - name: Save before snapshot from current main (isolated fixture)
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/ui-before" origin/main
+          mkdir -p "$RUNNER_TEMP/ui-before/node_modules"
+          cp -a node_modules/. "$RUNNER_TEMP/ui-before/node_modules/"
+          cp tests/ui-visual-authority.cjs "$RUNNER_TEMP/ui-before/tests/ui-visual-authority.cjs"
+          cd "$RUNNER_TEMP/ui-before"
+          UI_CSS_WIDTHS="375,768,1280" VISUAL_AUTHORITY_DIR="$GITHUB_WORKSPACE/artifacts/ui-css/before" node tests/ui-visual-authority.cjs
+      - name: Save after snapshot from PR (isolated fixture)
+        env:
+          UI_CSS_WIDTHS: "375,768,1280"
+          VISUAL_AUTHORITY_DIR: artifacts/ui-css/after
+        run: node tests/ui-visual-authority.cjs
+      - name: Upload evidence artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ui-css-before-after-${{ github.sha }}
+          path: artifacts/ui-css/
+          if-no-files-found: warn
+          retention-days: 14
