@@ -16,10 +16,10 @@ select:disabled { cursor: not-allowed; }
       max-block-size: min(22rem, 50dvh);
       margin-block: var(--vt-space-1);
       padding: var(--vt-space-1);
-      border: 1px solid var(--vt-line, var(--line));
+      border: 1px solid var(--vt-line, var(--vt-line));
       border-radius: 10px;
-      background: var(--vt-surface, var(--surface));
-      color: var(--vt-ink, var(--text));
+      background: var(--vt-surface, var(--vt-surface));
+      color: var(--vt-ink, var(--vt-ink));
       box-shadow: var(--vt-shadow-floating, 0 8px 24px #152b4a22);
       overflow: auto;
     }
@@ -30,7 +30,7 @@ select:disabled { cursor: not-allowed; }
       inline-size: 7px;
       block-size: 7px;
       margin-inline: auto 3px;
-      border: solid var(--vt-muted, var(--muted));
+      border: solid var(--vt-muted, var(--vt-muted));
       border-width: 0 1.5px 1.5px 0;
       transform: translateY(-2px) rotate(45deg);
     }
@@ -49,7 +49,7 @@ select:disabled { cursor: not-allowed; }
 
     & > option:is(:hover, :focus-visible, :checked):not(:disabled) {
       background: var(--vt-blue-tint, #edf2ff);
-      color: var(--vt-blue-hover, var(--accent));
+      color: var(--vt-blue-hover, var(--vt-blue));
     }
   }
 }
