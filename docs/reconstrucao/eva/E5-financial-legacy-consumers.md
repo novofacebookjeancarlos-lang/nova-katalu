@@ -49,3 +49,22 @@ Base: main `244e095c`, 07/12/2026. **Nenhum código financeiro, banco, webhook, 
 5. Solicitar aprovação explícita separada **antes** de reprocessar jobs, reclassificar/quebrar quarentena, alterar cobrança, flags, wallet, credenciais ou schema.
 
 Nada foi liberado ou reprocessado nesta auditoria.
+
+## Consumidores identificados para a futura troca de rota (leitura estática)
+
+| Consumidor | Endpoint atual | Destino pretendido |
+| --- | --- | --- |
+| `src/features/custom-domain/domain-settings.tsx` | `/api/billing/account?domain=1` | `/api/integrations/domain` |
+| `src/features/google-feed/feed-workspace.tsx` | `?google_feed=1&page=` | `/api/integrations/google-feed` |
+| `src/features/erp-export/bling-workspace.tsx` | `?bling=1` | `/api/integrations/bling` |
+| `src/features/erp-export/accountant-settings.tsx` | `?accountant=1` | `/api/integrations/accountant` |
+| `src/features/erp-export/export-workspace.tsx` | `?erp_export=1` | `/api/integrations/erp-export` |
+| `src/features/platform-subscription/billing-cron.server.ts` | `?google_feed_job=1`, `?bling_sync_job=1`, `?accountant_job=1` | Endpoints protegidos de job em `/api/integrations/*` com os mesmos headers/tokens |
+| `src/features/erp-export/bling-provider.ts` | OAuth `https://app.kataluu.com.br/api/billing/account?bling_callback=1` | `/api/integrations/bling/callback` **e atualizar URL permitida no aplicativo OAuth Bling** |
+| `src/features/erp-export/accountant.server.ts` | E-mail enviado contém link assinado `/api/billing/account?accountant_report=...&sig=...` | Nova rota de download; **verificar prazo de expiração dos links já enviados antes de remoção sem alias** |
+| `src/features/commercial-ui/client.ts` | Dois acessos `/api/billing/account?canonical=1` | `/api/commercial?view=finance`, mantendo auth, ownership e snapshot canônico |
+| `src/features/platform-subscription/billing-account-read.server.ts` | Ainda serve `plans`, `canonical`, `payment`, `invoice` e leitura de visão legada | Migrar consumidores para `/api/commercial`, revisar entitlement e status sem mudar preço nem cobrança |
+
+**Bloqueadores de remoção sem alias:** callback OAuth externo do Bling e links de contador previamente emitidos têm URLs absolutas permanentes no código atual. Não apagar `api.billing.account` até comprovar troca da URL permitida no Bling, expiração ou substituição dos links enviados e teste de contrato nos clientes. A instrução de não manter alias é preservada; não mascarar quebra com redirect silencioso.
+
+**Testes exigidos por recurso:** usuário sem autenticação (401), loja de outro dono (403), sem direito comercial (403), com direito ativo (200/resultado seguro), recurso desligado (negativa), job token incorreto (401), callback OAuth com state inválido (negativa), signed report com `sig` inválida (negativa). Nenhuma dessas provas foi executada na conta real nesta auditoria.
