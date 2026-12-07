@@ -23,9 +23,9 @@ export function stockEventKey(scope: MarketplaceScope, externalOrderId: string,
   if (!safeId(scope.accountId) || !safeId(externalOrderId) ||
       (action === "return" ? !safeId(returnId) : returnId !== undefined))
     throw new MarketplaceFault("INVALID_PROVIDER_DATA");
-  return "marketplace:" + createHash("sha256").update(JSON.stringify([
+  return "marketplace:" + createHash("sha256").update("[" + [
     scope.channel, scope.environment, scope.accountId, externalOrderId, action, returnId ?? null,
-  ])).digest("hex");
+  ].map(value=>JSON.stringify(value)).join(", ") + "]").digest("hex");
 }
 
 /** Quantity is an offer projection, never a second stock balance. */

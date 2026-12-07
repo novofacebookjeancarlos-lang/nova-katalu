@@ -223,10 +223,17 @@ BEGIN
    AND store_id=j.store_id AND order_id=o.id AND state IN ('inspected','restocked')) THEN RETURN 'needs_review'; END IF;
  END IF;
  event_key:=public.marketplace_stock_key(j.channel,j.environment,j.channel_account_id,order_ref,action_value,local_return);
- SELECT result INTO effect FROM public.commerce_stock_effects WHERE store_id=j.store_id AND channel=j.channel
-  AND commerce_stock_effects.event_key=marketplace_reconcile_order.event_key;
+ SELECT e.result INTO effect FROM public.commerce_stock_effects e WHERE e.store_id=j.store_id AND e.channel=j.channel
+  AND e.event_key=marketplace_reconcile_order.event_key;
  IF FOUND THEN
-  -- A duplicate reserve must not change the originally hashed expiry.
+  -- Revalidate existing return fingerprint via the canonical stock RPC.
+  IF action_value='return' THEN
+   effect:=public.commerce_apply_stock_operation(j.store_id,j.channel,event_key,action_value,lines,o.id,NULL,local_return);
+  END IF;
+  IF action_value='reserve' AND effect='applied' AND NOT EXISTS(
+   SELECT 1 FROM public.storefront_stock_reservations WHERE store_id=j.store_id AND order_id=o.id
+    AND held_until>clock_timestamp() AND released_at IS NULL AND consumed_at IS NULL)
+  THEN RETURN 'needs_review'; END IF;
   RETURN CASE WHEN effect IN ('applied','already_released') THEN 'already_applied' ELSE 'needs_review' END;
  END IF;
  IF action_value='release' AND o.stock_debited_at IS NOT NULL THEN
