@@ -41,7 +41,7 @@ function SubscriptionCheckout(){
    if(current.allowed){setAcceptedId(null);setAcceptedQuote(null);setPending(false);}
    const desired=auth.data.session?.user.user_metadata?.signup_plan;
    setSelected(existing=>plans.some(x=>x.offerId===existing&&x.state==="available")?existing:plans.find(x=>x.mode===desired&&x.state==="available")?.offerId??"");
-  }catch(cause){setError(commercialError(cause));}
+  }catch(cause){setRights(null);setOffers([]);setError(commercialError(cause));}
   finally{setLoading(false);}
  },[db]);
  useEffect(()=>{void reload();},[reload]);
@@ -83,7 +83,7 @@ function SubscriptionCheckout(){
    {!loading&&rights&&<>
     <PlanOverview rights={rights} onRefresh={()=>void reload()} busy={busy}/>
     {pending&&<InlineStatus tone="warning">Solicitação registrada. Aguarde a confirmação do pagamento antes de tentar outra contratação.</InlineStatus>}
-    {rights.allowed&&rights.source!=="paid"&&<Panel title="Preços dos planos atuais" description="Valores para novas assinaturas. Seu acesso atual não gera uma nova cobrança.">
+    {rights.allowed&&rights.source!=="paid"&&<Panel title="Preços dos planos atuais" description="Valores para novas assinaturas. Consultar os preços não altera seu acesso nem gera cobrança.">
       <div className="commercial-plan-grid">{offers.filter(item=>item.state==="available"&&item.monthlyUnitCents!==null).map(item=><article key={item.code} className="commercial-plan-card">
        <div className="commercial-plan-card-top"><h3>{item.name}</h3></div>
        <div className="commercial-plan-price"><strong>{money(item.monthlyUnitCents!)}</strong><span>/ mês</span></div>

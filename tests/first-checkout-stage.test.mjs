@@ -44,3 +44,9 @@ test("expired access does not show a legacy recurring price or available capacit
  const summary=planAccountSummary({...newMerchant,monthlyTotalCents:500,productsUsed:46,limits:{products:100,photos_per_product:5}});
  assert.equal(summary.monthly,null);assert.equal(summary.remaining,null);
 });
+
+test("missing or malformed active items never substitute the legacy monthly amount",()=>{
+ for(const activeItems of [null,[null],[],[{kind:"addon",quantity:1,monthlyUnitCents:500}]]) {
+  assert.equal(planAccountSummary({...newMerchant,allowed:true,source:"paid",monthlyTotalCents:500,activeItems}).monthly,null);
+ }
+});

@@ -1,5 +1,5 @@
 import {ArrowRight,RefreshCw} from "lucide-react";
-import {ActionButton,ActionBar,InlineStatus,Panel,Stack,StatusBadge} from "../../ui/vitrina/primitives";
+import {ActionButton,ActionBar,InlineStatus,Panel,Stack} from "../../ui/vitrina/primitives";
 import {lastCoveredDate,money,planAccountSummary,shortDate,type CommercialState} from "./contracts";
 
 export function PlanOverview({rights,onRefresh,busy=false}:{rights:CommercialState;onRefresh?:()=>void;busy?:boolean}){
@@ -8,17 +8,18 @@ export function PlanOverview({rights,onRefresh,busy=false}:{rights:CommercialSta
  const end=rights.activeUntilExclusive;
  const date=summary.granted?(end?lastCoveredDate(end):rights.source==="lifetime"?"Sem prazo":"A confirmar"):summary.paid?shortDate(rights.nextDueOn):"Não confirmado";
  return <Panel title="Seu plano atual" description={rights.allowed?(rights.mode==="storefront"?"Venda com checkout online":"Vitrine online e pedidos pelo WhatsApp"):"Consulte sua situação antes de contratar."}>
+  <InlineStatus tone={rights.allowed?"success":"warning"}>{summary.label}</InlineStatus>
   <div className="commercial-summary" aria-label="Situação do plano">
-   <div><span>Plano</span><strong>{name}</strong><StatusBadge tone={rights.allowed?"success":"warning"}>{summary.label}</StatusBadge></div>
+   <div><span>Plano</span><strong>{name}</strong></div>
    <div><span>{summary.granted?"Forma de acesso":"Mensalidade dos itens ativos"}</span><strong>{summary.granted?"Cortesia / benefício":summary.monthly===null?"Não confirmada":money(summary.monthly)}</strong></div>
    <div><span>{summary.granted?"Acesso válido até":"Próximo vencimento"}</span><strong>{date}</strong></div>
   </div>
-  {summary.granted&&<p>O acesso atual é um benefício, não uma assinatura paga. Nenhuma próxima cobrança foi confirmada por este resumo.</p>}
+  {summary.granted&&<p>O acesso atual é um benefício, não uma assinatura paga. Confira abaixo os pagamentos confirmados.</p>}
   <Stack gap={3}>
    <h3 className="commercial-section-title">Limites e utilização</h3>
    <div className="commercial-summary" aria-label="Limites da loja">
     <div><span>Produtos cadastrados</span><strong>{rights.productsUsed??"—"} de {rights.allowed?rights.limits?.products??"—":"—"}</strong>
-     {summary.percent!==null&&<><progress className="commercial-usage-meter" aria-label="Utilização de produtos" max={100} value={summary.percent}/><span>{summary.remaining} vagas disponíveis</span></>}
+     {summary.percent!==null&&<><progress style={{width:"100%",accentColor:"var(--vt-blue)"}} aria-label="Utilização de produtos" max={100} value={summary.percent}/><span>{summary.remaining} vagas disponíveis</span></>}
     </div>
     <div><span>Fotos por produto</span><strong>{rights.allowed?rights.limits?.photos_per_product??"—":"—"}</strong><span>Limite individual de cada produto</span></div>
     <div><span>Serviços adicionais ativos</span><strong>{rights.allowed?rights.services?.length??0:0}</strong></div>
@@ -26,6 +27,6 @@ export function PlanOverview({rights,onRefresh,busy=false}:{rights:CommercialSta
    {summary.remaining===0&&typeof rights.productsUsed==="number"&&rights.limits&&rights.productsUsed>rights.limits.products&&<InlineStatus tone="warning">Você ultrapassou o limite de produtos.</InlineStatus>}
   </Stack>
   {onRefresh&&<ActionBar><ActionButton variant="secondary" disabled={busy} onClick={onRefresh}><RefreshCw size={15} aria-hidden="true"/> Atualizar situação</ActionButton>
-   {rights.allowed&&<a className="vt-button" data-variant="primary" href="/painel?secao=upgrades">Turbine seu plano <ArrowRight size={16} aria-hidden="true"/></a>}</ActionBar>}
+   {rights.allowed&&<><a className="vt-button" data-variant="primary" href="/painel?secao=upgrades">Turbine seu plano <ArrowRight size={16} aria-hidden="true"/></a><a className="vt-button" data-variant="secondary" href="/painel">Ir para o painel</a></>}</ActionBar>}
  </Panel>;
 }

@@ -26,7 +26,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
   setOffers(items);setRights(access);
   setFinance(null);
   if(access.subscriptionId){const snapshot=await merchantFinance(db);if(snapshot.subscriptionId!==access.subscriptionId)throw Error('COMMERCIAL_FINANCE_SCOPE');setFinance(snapshot);}
- }catch(e){setError(commercialError(e));}finally{setLoading(false);}},[db]);
+ }catch(e){setRights(null);setOffers([]);setFinance(null);setError(commercialError(e));}finally{setLoading(false);}},[db]);
  useEffect(()=>{if(!selected)void reload();},[reload,selected]);
  const shown=offers.filter(o=>o.kind!=="base"&&o.private===false).filter(o=>o.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
  async function makeQuote(){

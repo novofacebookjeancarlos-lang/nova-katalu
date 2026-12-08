@@ -531,7 +531,10 @@ async function ready() {
       // Current subscription contract; all operations are mock HTTP responses.
       await page.goto(base+"/checkout");
       await page.getByRole("heading",{name:"Meu plano",exact:true}).waitFor();
-      await page.getByText("Acesso vigente",{exact:true}).waitFor();
+      await page.getByText("Assinatura ativa",{exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Seu plano atual",exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Limites e utilização",exact:true}).waitFor();
+      assert.equal(await page.getByRole("progressbar",{name:"Utilização de produtos"}).getAttribute("value"),"31");
       await page.getByRole("heading",{name:"Financeiro da assinatura",exact:true}).waitFor();
       await page.getByText("Nenhuma cobrança verificada.",{exact:true}).waitFor();
       assert.equal(await page.getByText("Gerar ou recuperar cobrança",{exact:true}).count(),0);

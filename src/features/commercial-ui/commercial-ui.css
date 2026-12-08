@@ -46,5 +46,3 @@
 .commercial-turbine-item .vt-button[data-variant=primary]:not(:disabled){background:var(--vt-blue);border-color:var(--vt-blue);color:white}
 .commercial-pending{display:grid;gap:var(--vt-space-3);padding:var(--vt-space-4);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm)}
 @media(max-width:680px){.commercial-plan-grid,.commercial-turbine-grid,.commercial-summary{grid-template-columns:1fr}.commercial-plan-card{padding:var(--vt-space-3)}.commercial-choice{flex-wrap:wrap}.commercial-choice em{margin-left:var(--vt-space-8)}}
-
-.commercial-usage-meter{width:100%;accent-color:var(--vt-blue)}

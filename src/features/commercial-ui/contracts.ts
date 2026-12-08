@@ -134,6 +134,11 @@ export function commercialOfferName(code:string):string {
   "plan.storefront.base":"Loja virtual",
   "plan.catalog.base":"Catálogo",
   "addon.custom_domain":"Domínio próprio",
+  "addon.bling":"Bling",
+  "addon.tiktok_shop":"TikTok Shop",
+  "expansion.products.plus100":"Pacote +100 produtos",
+  "expansion.photos.plus5":"Pacote +5 fotos por produto",
+  "service.ai.usage":"Uso de IA",
   "addon.google_shopping":"Google Shopping",
   "addon.bulk_ai":"IA em lote",
   "addon.erp_export":"Exportação ERP e contador",
@@ -151,7 +156,7 @@ export function planAccountSummary(s:CommercialState){
  const granted=s.allowed&&["trial","courtesy","lifetime"].includes(s.source);
  const paid=s.allowed&&s.source==="paid";
  const items=paid&&Array.isArray(s.activeItems)?s.activeItems:undefined;
- const monthly=items?.length&&items.filter(i=>i.kind==="base").length===1&&items.every(i=>Number.isSafeInteger(i.monthlyUnitCents)&&i.monthlyUnitCents>=0&&Number.isSafeInteger(i.quantity)&&i.quantity>0)?items.reduce((sum,i)=>sum+i.monthlyUnitCents*i.quantity,0):null;
+ const monthly=items?.length&&items.every(i=>i&&typeof i==="object"&&Number.isSafeInteger(i.monthlyUnitCents)&&i.monthlyUnitCents>=0&&Number.isSafeInteger(i.quantity)&&i.quantity>0)&&items.filter(i=>i.kind==="base").length===1?items.reduce((sum,i)=>sum+i.monthlyUnitCents*i.quantity,0):null;
  const limit=s.allowed?s.limits?.products:undefined, used=s.productsUsed;
  const usageKnown=typeof used==="number"&&Number.isSafeInteger(used)&&used>=0&&typeof limit==="number"&&Number.isSafeInteger(limit)&&limit>0;
  return {granted,paid,monthly:monthly!==null&&Number.isSafeInteger(monthly)?monthly:null,

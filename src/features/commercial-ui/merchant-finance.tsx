@@ -14,7 +14,7 @@ export function MerchantFinancePanel({db,subscriptionId,paid,onRefresh}:{db:Supa
   try{attempt.current??={id:crypto.randomUUID(),reason:reason.trim()};await cancelPlan(db,attempt.current.id,attempt.current.reason);setOpen(false);setConfirm(false);await load();onRefresh();}
   catch(e){setError(commercialError(e));}finally{setBusy(false);}
  }
- return <Panel title="Pagamentos e cobranças" description="Acompanhe os pagamentos confirmados e a próxima cobrança, quando disponível.">
+ return <Panel title="Financeiro da assinatura" description="Acompanhe os pagamentos confirmados e a próxima cobrança, quando disponível.">
   {error&&<InlineStatus tone="warning">{error} <ActionButton variant="secondary" onClick={()=>void load()}>Consultar novamente</ActionButton></InlineStatus>}
   {!finance&&!error&&<p role="status">Consultando cobranças verificadas…</p>}
   {finance&&<>

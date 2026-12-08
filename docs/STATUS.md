@@ -49,3 +49,5 @@ Skills consultadas nesta rodada: writing-plans, systematic-debugging, requesting
 
 ### Meu plano — correção de UX e contrato (08/12/2026)
 - PR #216: R$ 5 confirmado como subscriptions.monthly_cents legado de cortesia, não oferta vigente. Catálogo público: 1490 e 1990 centavos, ambos 100 produtos e 5 fotos; oferta privada de teste 2990 centavos tem sales_enabled=false. Preservar histórico e não modificar direitos/cobranças. Visão compartilhada Meu plano/Turbine usa direitos ativos, não mensalidade legada. Seleção pública exclui ofertas privadas e códigos históricos. CSS usa componentes e tokens existentes; teste da data exclusiva e limite real. CI, inspeção visual e publicação pendentes. Sem alteração do banco. Katáluu IA permanece congelada no #215.
+
+- Gate anterior: revisão de duas declarações SECURITY DEFINER do blob da migração premium em 20261207222252 registrada com ACL observada e PG17 aprovado no job 147028657864. Não é revisão independente por outro agente; não houve alteração de SQL, grants nem regras do scanner. Revalidar todos os checks do novo SHA.
