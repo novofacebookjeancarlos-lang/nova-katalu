@@ -28,6 +28,15 @@ function SubscriptionCheckout(){
  const [selected,setSelected]=useState<string>("");
  const [quote,setQuote]=useState<CommercialQuote|null>(null);
  const operation=useRef<string>("");
+ const awaitingInitialPayment=useRef(false);
+ const [paymentConfirmed,setPaymentConfirmed]=useState(false);
+ const applyRights=useCallback((current:CommercialState)=>{
+  setRights(current);
+  if(current.allowed){
+   if(awaitingInitialPayment.current&&current.source==="paid")setPaymentConfirmed(true);
+   setAcceptedId(null);setAcceptedQuote(null);setPending(false);
+  }
+ },[]);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[pending,setPending]=useState(false);
  const [acceptedId,setAcceptedId]=useState<string|null>(null);
@@ -37,13 +46,12 @@ function SubscriptionCheckout(){
   setLoading(true);setError("");
   try{const [items,current,auth]=await Promise.all([catalog(db),requestState(db),db.auth.getSession()]);
    const plans=publicBasePlans(items);
-   setOffers(plans);setRights(current);
-   if(current.allowed){setAcceptedId(null);setAcceptedQuote(null);setPending(false);}
+   setOffers(plans);applyRights(current);
    const desired=auth.data.session?.user.user_metadata?.signup_plan;
    setSelected(existing=>plans.some(x=>x.offerId===existing&&x.state==="available")?existing:plans.find(x=>x.mode===desired&&x.state==="available")?.offerId??"");
   }catch(cause){setRights(null);setOffers([]);setError(commercialError(cause));}
   finally{setLoading(false);}
- },[db]);
+ },[db,applyRights]);
  useEffect(()=>{void reload();},[reload]);
  async function makeQuote(){
   if(!db||busy)return;
@@ -61,11 +69,41 @@ function SubscriptionCheckout(){
   setBusy(true);setError("");
   try{await acceptQuote(db,quote,operation.current);
    // Accepted operation is NOT evidence of settled payment or activated entitlement.
+   if(quote.terms.operationKind==="initial")awaitingInitialPayment.current=true;
    setPending(true);setAcceptedId(operation.current);setAcceptedQuote(quote);setQuote(null);await reload();
   }catch(cause){setError(commercialError(cause));}
   finally{setBusy(false);}
  }
  const stage=checkoutStage(rights,!!quote,!!acceptedId&&acceptedQuote?.terms.operationKind==="initial");
+ useEffect(()=>{
+  if(!db||stage!=="payment")return;
+  awaitingInitialPayment.current=true;
+  let stopped=false;
+  let timer:number;
+  const check=async()=>{
+   if(document.visibilityState==="visible"){
+    try{
+     const current=await requestState(db);
+     if(!stopped&&current.allowed&&current.source==="paid")applyRights(current);
+    }catch{
+     // Keep the current Pix visible during transient reconciliation failures.
+    }
+   }
+   if(!stopped)timer=window.setTimeout(check,5000);
+  };
+  timer=window.setTimeout(check,5000);
+  return ()=>{stopped=true;window.clearTimeout(timer);};
+ },[db,stage,applyRights]);
+ useEffect(()=>{
+  if(!paymentConfirmed)return;
+  const timer=window.setTimeout(()=>window.location.replace("/conta"),1000);
+  return ()=>window.clearTimeout(timer);
+ },[paymentConfirmed]);
+ if(paymentConfirmed)return <main className="commercial-account">
+  <Panel title="Pagamento confirmado" description="Sua assinatura está ativa. Estamos abrindo seu painel.">
+   <a href="/conta">Ir para meu painel</a>
+  </Panel>
+ </main>;
  if(stage!=="account"){
   const operations=rights?.pendingOperations?.filter(op=>op.kind==="initial")??[];
   const initialOperations=operations.length?operations:acceptedId?[{operationId:acceptedId}]:[];

@@ -76,3 +76,7 @@ Skills consultadas nesta rodada: writing-plans, systematic-debugging, requesting
 - PR #220: confirmada mesma falha TS2551 em três workflows (48069802660, 48069802658, 48069802668). Substituído .catch() sobre PostgrestFilterBuilder por await/try-catch com verificação explícita do erro retornado da auditoria. Falha de auditoria retorna 503 e não orienta repetição automática. Sem alteração da conciliação ou do isolamento. Novo CI obrigatório; infraestrutura Sandbox e E2E ainda pendentes. Nenhum recurso, migração ou pagamento criado.
 
 - PR #220, SHA 80600c8: arquitetura, Control e persistência aprovados; build/TypeScript e jornadas passaram. Run 48071150438 falhou exclusivamente em comparação de control-cobrancas-375.png (15,87% > 14%). Removida renderização do painel e placeholder quando o servidor não confirmar Sandbox; produção permanece visualmente intacta. Teste candidato em 375/768/1280 valida invisibilidade em produção, confirmação explícita, payload, responsividade e acessibilidade com mock. Nenhuma tolerância alterada. CI novo e E2E real pendentes.
+
+### Checkout de homologação após pagamento Pix
+
+- O webhook Sandbox da Loja Virtual de R$ 19,90 entrou na fila enquanto o checkout continuava aberto. O checkout inicial agora consulta os direitos comerciais a cada cinco segundos com a aba visível, mantém o QR Code em falhas transitórias e só libera o painel quando a autoridade comercial confirma acesso pago. Sem migração ou alteração no motor financeiro. CI e publicação Sandbox pendentes na abertura do PR.
