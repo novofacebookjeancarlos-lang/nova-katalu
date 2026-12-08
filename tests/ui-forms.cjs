@@ -604,11 +604,8 @@ async function ready() {
       assert.equal(commercial.pending(),true);
       // Only the injected confirmed provider observation flips fixture rights.
       commercial.confirmProvider();
-      await page.getByRole("button",{name:"Consultar pagamento",exact:true}).click();
-      await page.getByText("Assinatura ativa",{exact:true}).waitFor();
-      await page.getByRole("heading",{name:"Últimas cobranças",exact:true}).waitFor();
-      await page.locator(".commercial-invoice").getByText(/Recebido/).waitFor();
-      await page.getByRole("link",{name:"Ir para o painel",exact:true}).click();
+      await page.getByRole("heading",{name:"Pagamento confirmado",exact:true}).waitFor();
+      await page.waitForURL(url=>url.pathname==="/painel");
       await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
       await page.goto(base+"/painel?secao=produtos");
       await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).and(page.locator(":enabled")).waitFor();
