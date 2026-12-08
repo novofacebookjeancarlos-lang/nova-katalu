@@ -1,0 +1,50 @@
+name: Katáluu IA - foundation isolated
+on:
+  pull_request:
+    paths:
+      - 'services/kataluu-ia-agent/**'
+      - 'docs/whatsapp-ia/**'
+      - 'tests/wa-*.pg17.sql'
+      - '.github/workflows/wa-foundation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: wa_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d wa_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGDATABASE: wa_test
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Node agent unit tests
+        run: node --experimental-strip-types --test services/kataluu-ia-agent/tests/*.test.mjs
+      - name: Isolated PG17 lease candidate
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "SELECT version()" 
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS; CREATE TABLE public.stores(id uuid PRIMARY KEY);"
+          psql -X -v ON_ERROR_STOP=1 -f docs/whatsapp-ia/proposals/lease-foundation.pg17.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/wa-lease-foundation.pg17.sql
+      - name: Secret scanner
+        run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100
