@@ -4018,5 +4018,35 @@
     "reason": "RPC de projeção Google existente. Filtra f.store_id=shop, joins pelo mesmo store_id, checkout Mercado Pago e direitos comerciais efetivos; validade limitada pelo cache de domínio. Token de feed disponível somente à role interna. feed-storage.server.ts usa access por loja, valida revisão/token/host e revoga manifesto quando não permitido; feed-api.server.ts deriva shop de auth.getUser e owner_id. Não há concessão a clientes nem SQL dinâmico.",
     "evidence": "Revisão do blob exato e das permissões instaladas em 08/12/2026: search_path vazio, anon=false, authenticated=false, service_role=true, ACL apenas postgres/service_role. Run 47933720686, job 147028657864: PG17 canonical replay e teste premium (payment, unpaid, tenant, stale DNS, suspension, checkout, refund, cache bound and ACL) PASS. Nenhuma mudança de regra do scanner.",
     "reviewer": "Coordenação técnica — revisão de ocorrência e ACL, 08/12/2026"
+  },
+  {
+    "path": "supabase/migrations/20261208121500_public_product_photo_limit.sql",
+    "blob": "3a0fd83859a2e8265c96b2d5b07f719eb74a3ede",
+    "line": 31,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Replacement of existing scoped RPC CREATE OR REPLACE FUNCTION public.public_catalog(shop_slug text). Existing tenant, publication, service rights and ACL retained; new private invoker helper only reduces public media fields to canonical commercial limit. No dynamic SQL or write to tenant data. Media and feed remain service-only; catalog exposes only designated visible fields.",
+    "evidence": "Static review of exact candidate and installed predecessor ACL. Isolated regression registered as public_photo_limit_pg17; results pending. No new privileged entry point.",
+    "reviewer": "Coordenação técnica — revisão estática 08/12/2026"
+  },
+  {
+    "path": "supabase/migrations/20261208121500_public_product_photo_limit.sql",
+    "blob": "3a0fd83859a2e8265c96b2d5b07f719eb74a3ede",
+    "line": 56,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Replacement of existing scoped RPC CREATE OR REPLACE FUNCTION public.public_media_reference_allowed(p_store uuid, p_key text). Existing tenant, publication, service rights and ACL retained; new private invoker helper only reduces public media fields to canonical commercial limit. No dynamic SQL or write to tenant data. Media and feed remain service-only; catalog exposes only designated visible fields.",
+    "evidence": "Static review of exact candidate and installed predecessor ACL. Isolated regression registered as public_photo_limit_pg17; results pending. No new privileged entry point.",
+    "reviewer": "Coordenação técnica — revisão estática 08/12/2026"
+  },
+  {
+    "path": "supabase/migrations/20261208121500_public_product_photo_limit.sql",
+    "blob": "3a0fd83859a2e8265c96b2d5b07f719eb74a3ede",
+    "line": 83,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Replacement of existing scoped RPC CREATE OR REPLACE FUNCTION public.google_feed_source(shop uuid). Existing tenant, publication, service rights and ACL retained; new private invoker helper only reduces public media fields to canonical commercial limit. No dynamic SQL or write to tenant data. Media and feed remain service-only; catalog exposes only designated visible fields.",
+    "evidence": "Static review of exact candidate and installed predecessor ACL. Isolated regression registered as public_photo_limit_pg17; results pending. No new privileged entry point.",
+    "reviewer": "Coordenação técnica — revisão estática 08/12/2026"
   }
 ]
