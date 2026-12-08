@@ -9,13 +9,9 @@ import { webhookFailureReporter } from "../features/platform-subscription/billin
 export const Route = createFileRoute("/api/billing/webhook")({
   server: { handlers: { POST: async ({ request }) =>
     observeOperation("asaas_webhook", () => receiveAsaasWebhook(
-      request, process.env.ASAAS_WEBHOOK_TOKEN ?? "", readBoundedJson, event=>acceptAsaasEvent(event, schedulePaymentDrain),
+      request, process.env.ASAAS_WEBHOOK_TOKEN ?? "", readBoundedJson, event=>acceptAsaasEvent(event, run=>run()),
       error => error instanceof RequestBodyTooLarge, webhookFailureReporter(),
     ))
   } },
 });
 
-async function schedulePaymentDrain(run:()=>Promise<void>) {
-  const { waitUntil } = await import("cloudflare:workers");
-  waitUntil(run());
-}

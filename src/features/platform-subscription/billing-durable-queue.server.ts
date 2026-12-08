@@ -60,7 +60,7 @@ export async function acceptAsaasEvent(event: AsaasEvent, schedulePaymentDrain?:
       await observeBillingStep(trace,"webhook_payment_drain",async()=>{
         const verified=await accountContext(db,environment,true,trace);
         if(verified!==account)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
-        const result=await runBoundedWorkers({concurrency:2,maxJobs:4,budgetMs:5000},
+        const result=await runBoundedWorkers({concurrency:2,maxJobs:2,budgetMs:5000},
           ()=>step(db,environment,account,"payment",trace));
         if(result.failed)throw Error("BILLING_WEBHOOK_DRAIN_INCOMPLETE");
       },()=>({result:"ok"})).catch(()=>{});
