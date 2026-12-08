@@ -46,3 +46,7 @@ Skills consultadas nesta rodada: writing-plans, systematic-debugging, requesting
 
 ### Continuidade premium — migração instalada em produção
 - Proprietário autorizou aplicação e publicação. PR #214, candidato 89c385e0039989030c8949f8bdb6aefe05ca9baa, run 47931636636: PostgreSQL 17 canônico, build, check, npm test, Gitleaks, Semgrep e MFA aprovados; matriz visual ainda em execução na consulta. Aplicação pelo conector Supabase (CLI local indisponível) retornou sucesso; ledger confirmou versão 20261207222252, nome premium_cache_authority, total 143 migrações. As duas funções consultam commercial_private.rights, não contêm store_addon_pilots e preservam EXECUTE exclusivo de service_role perante anon/authenticated. Nenhuma tabela, flag, pagamento ou registro de loja alterado. Materialização Git: supabase/migrations/20261207222252_premium_cache_authority.sql, blob exato da proposta validada. Cenário premium registrado como 45º teste obrigatório, fixture transacional revertida após execução. Próximo gate: CI e release da árvore materializada, comparação oficial de schema e confirmação do SHA. Não reaplicar migration; não declarar publicação do Worker antes da confirmação.
+
+### Ponytail no Codex — 08/12/2026
+
+- Adicionado em `.agents/skills/ponytail/` com licença MIT. Os blobs de `SKILL.md` e `LICENSE` conferem com a origem `DietrichGebert/ponytail`; a instalação no repositório não inclui hooks. Descoberta em uma nova sessão do Codex ainda não verificada. A instalação integra a branch `chore/ponytail-skill`.
