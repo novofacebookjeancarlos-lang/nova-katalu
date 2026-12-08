@@ -7,10 +7,10 @@ const m=JSON.parse(fs.readFileSync('docs/reconstrucao/eva/integration.json','utf
 const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
 assert.equal(read('sha'),git('rev-parse','HEAD'));
 assert.equal(read('tree'),git('rev-parse','HEAD^{tree}'));
-// Premium adds one mandatory scenario; all previous 44 remain required.
-assert.equal(m.requiredScenarios.length,45);
-assert.equal(new Set(m.requiredScenarios).size,45);
-assert.equal(Object.keys(m.scenarioTests).length,45);
+// Public photo projection adds a mandatory scenario; all previous 45 remain required.
+assert.equal(m.requiredScenarios.length,46);
+assert.equal(new Set(m.requiredScenarios).size,46);
+assert.equal(Object.keys(m.scenarioTests).length,46);
 assert.deepEqual(Object.keys(m.scenarioTests).sort(),[...m.requiredScenarios].sort());
 assert(m.requiredScenarios.includes('marketplace_motor_pg17'));
 assert.deepEqual(m.scenarioTests.marketplace_motor_pg17,[
@@ -18,6 +18,7 @@ assert.deepEqual(m.scenarioTests.marketplace_motor_pg17,[
  {runner:'pg-node',path:'tests/marketplace-motor-pg17.mjs'},
 ]);
 assert.deepEqual(m.scenarioTests.premium_cache_authority_pg17,[{runner:'pg-sql',path:'tests/reconstrucao-premium-cache.pg17.sql'}]);
+assert.deepEqual(m.scenarioTests.public_photo_limit_pg17,[{runner:'pg-sql',path:'tests/reconstrucao-public-photo-limit.pg17.sql'}]);
 const pg=new Set(read('pg-tests.tsv').split('\n'));
 const app=new Set(read('app-tests.tsv').split('\n'));
 const scenarios=m.requiredScenarios.map(id=>{
@@ -34,4 +35,4 @@ assert.match(read('recovery-result.txt'),/PG17 logical restore.*: PASS \(synthet
 assert.equal(read('recovery-catalog.diff'),'');
 // The verifier is read-only. The CI shell owns the fixed artifact path.
 process.stdout.write(JSON.stringify({sha:read('sha'),tree:read('tree'),status:'PASS',scenarios,externalProviders:'synthetic only',productionAuthorized:false},null,2)+'\n');
-console.error('FINAL SCENARIO MATRIX PASS: 45/45, exact tree, registered test executions and recovery evidence');
+console.error('FINAL SCENARIO MATRIX PASS: 46/46, exact tree, registered test executions and recovery evidence');
