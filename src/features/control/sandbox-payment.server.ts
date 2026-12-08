@@ -47,7 +47,14 @@ export async function controlSandboxPayment(scoped:SupabaseClient,session:Verifi
   if(final.error)return reply({message:"Resultado da simulação não registrado na auditoria final. Consulte o Asaas e a fila; não repita automaticamente."},503);
   return reply({status:observed.status,reconciliation:"queued",environment:"sandbox"},202);
  }catch{
-  await auditAccountOutcome(db,session,{target:local.storeId,operation:"reconcile_payment",reason,outcome}).catch(()=>{});
+  // Supabase RPC returns a thenable PostgrestFilterBuilder, not a Promise.
+  // Await it and check both the returned error and a rejected transport.
+  try{
+   const final=await auditAccountOutcome(db,session,{target:local.storeId,operation:"reconcile_payment",reason,outcome});
+   if(final.error)return reply({message:"Auditoria final indisponível. Consulte o Asaas Sandbox e a fila antes de repetir."},503);
+  }catch{
+   return reply({message:"Auditoria final indisponível. Consulte o Asaas Sandbox e a fila antes de repetir."},503);
+  }
   return reply({message:"Resultado da simulação não confirmado. Consulte o Asaas Sandbox e a conciliação antes de repetir."},409);
  }
 }
