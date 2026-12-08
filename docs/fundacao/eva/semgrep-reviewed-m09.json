@@ -4020,7 +4020,7 @@
     "reviewer": "Coordenação técnica — revisão de ocorrência e ACL, 08/12/2026"
   },
   {
-    "path": "supabase/migrations/20261208121500_public_product_photo_limit.sql",
+    "path": "supabase/migrations/20261208123404_public_product_photo_limit.sql",
     "blob": "3a0fd83859a2e8265c96b2d5b07f719eb74a3ede",
     "line": 31,
     "rule": "eva.sql-security-definer-review",
@@ -4030,7 +4030,7 @@
     "reviewer": "Coordenação técnica — revisão estática 08/12/2026"
   },
   {
-    "path": "supabase/migrations/20261208121500_public_product_photo_limit.sql",
+    "path": "supabase/migrations/20261208123404_public_product_photo_limit.sql",
     "blob": "3a0fd83859a2e8265c96b2d5b07f719eb74a3ede",
     "line": 56,
     "rule": "eva.sql-security-definer-review",
@@ -4040,7 +4040,7 @@
     "reviewer": "Coordenação técnica — revisão estática 08/12/2026"
   },
   {
-    "path": "supabase/migrations/20261208121500_public_product_photo_limit.sql",
+    "path": "supabase/migrations/20261208123404_public_product_photo_limit.sql",
     "blob": "3a0fd83859a2e8265c96b2d5b07f719eb74a3ede",
     "line": 83,
     "rule": "eva.sql-security-definer-review",
