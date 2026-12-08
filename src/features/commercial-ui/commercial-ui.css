@@ -46,3 +46,14 @@
 .commercial-turbine-item .vt-button[data-variant=primary]:not(:disabled){background:var(--vt-blue);border-color:var(--vt-blue);color:white}
 .commercial-pending{display:grid;gap:var(--vt-space-3);padding:var(--vt-space-4);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm)}
 @media(max-width:680px){.commercial-plan-grid,.commercial-turbine-grid,.commercial-summary{grid-template-columns:1fr}.commercial-plan-card{padding:var(--vt-space-3)}.commercial-choice{flex-wrap:wrap}.commercial-choice em{margin-left:var(--vt-space-8)}}
+
+.commercial-account-overview{display:grid;gap:var(--vt-space-4);padding:var(--vt-space-4);background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);min-width:0}
+.commercial-account-plan-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--vt-space-3)}
+.commercial-account-plan-head h2{font-size:var(--vt-text-title);line-height:1.2;margin:4px 0}
+.commercial-account-plan-head p,.commercial-account-note{font-size:var(--vt-text-sm);color:var(--vt-muted);line-height:1.5;margin:0}
+.commercial-eyebrow{font-weight:700}.commercial-account-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:var(--vt-space-3);margin:0;padding:var(--vt-space-3) 0;border-block:1px solid var(--vt-line)}
+.commercial-account-facts dt,.commercial-account-usage span{font-size:var(--vt-text-sm);color:var(--vt-muted)}.commercial-account-facts dd{margin:4px 0 0;font-size:var(--vt-text-base);font-weight:700;overflow-wrap:anywhere}
+.commercial-account-actions{display:flex;gap:var(--vt-space-2);flex-wrap:wrap}.commercial-account-usage,.commercial-account-offers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-3)}
+.commercial-account-usage>div,.commercial-account-offers>article{display:grid;gap:var(--vt-space-2);padding:var(--vt-space-3);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);min-width:0}
+.commercial-account-usage strong{font-size:var(--vt-text-title)}.commercial-account-usage strong small{font-size:var(--vt-text-sm);font-weight:500;color:var(--vt-muted)}.commercial-account-usage p,.commercial-account-offers small{color:var(--vt-muted);font-size:var(--vt-text-sm);margin:0}.commercial-account-usage progress{width:100%;height:8px;accent-color:var(--vt-blue)}.commercial-account-offers span{font-weight:700}
+@media(max-width:680px){.commercial-account-usage,.commercial-account-offers{grid-template-columns:1fr}.commercial-account-actions>*{width:100%;justify-content:center}}

@@ -50,6 +50,7 @@ export type CommercialState={
  reason:string;source:string;mode:"catalog"|"storefront"|null;
  subscriptionId?:string;monthlyTotalCents?:number;productsUsed?:number;
  limits?:{products:number;photos_per_product:number}|null;
+ activeItems?:Array<{code:string;kind:string;quantity:number;priceVersion:string;monthlyUnitCents:number;itemId?:string|null}>;
  projectedItems?:Array<{code:string;kind:string;quantity:number;priceVersion:string;monthlyUnitCents:number;offerId?:string}>;
  pendingOperations?:Array<{operationId:string;kind:string;state:string;scheduledFor:string|null;validUntil:string|null}>;
  services?:string[];nextDueOn?:string|null;activeUntilExclusive?:string|null;
@@ -143,4 +144,17 @@ export function commercialOfferName(code:string):string {
 export function commercialPaymentStatusLabel(status:string):string {
  const labels:Record<string,string>={RECEIVED:"Recebido",CONFIRMED:"Confirmado",PENDING:"Pendente",OVERDUE:"Vencido",REFUNDED:"Estornado",DELETED:"Cancelado"};
  return labels[status]??"Em análise";
+}
+
+/** A concession is access, not evidence of recurring debt. Use only covered items for paid access. */
+export function planAccountSummary(s:CommercialState){
+ const granted=s.allowed&&["trial","courtesy","lifetime"].includes(s.source);
+ const paid=s.allowed&&s.source==="paid";
+ const items=paid?s.activeItems:undefined;
+ const monthly=items?.length&&items.every(i=>Number.isSafeInteger(i.monthlyUnitCents)&&i.monthlyUnitCents>=0&&Number.isSafeInteger(i.quantity)&&i.quantity>0)?items.reduce((sum,i)=>sum+i.monthlyUnitCents*i.quantity,0):null;
+ const limit=s.limits?.products, used=s.productsUsed;
+ const usageKnown=typeof used==="number"&&Number.isSafeInteger(used)&&used>=0&&typeof limit==="number"&&Number.isSafeInteger(limit)&&limit>0;
+ return {granted,paid,monthly:monthly!==null&&Number.isSafeInteger(monthly)?monthly:null,
+  label:s.allowed?(s.source==="trial"?"Período de teste":s.source==="courtesy"?"Em cortesia":s.source==="lifetime"?"Acesso vitalício":paid?"Assinatura ativa":"Acesso vigente"):s.reason==="store_suspended"?"Acesso suspenso":s.reason==="awaiting_payment"?"Aguardando pagamento":"Sem acesso ativo",
+  remaining:usageKnown?Math.max(0,limit-used):null, percent:usageKnown?Math.min(100,Math.round(used/limit*100)):null};
 }
