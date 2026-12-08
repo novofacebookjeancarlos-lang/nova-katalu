@@ -11,14 +11,23 @@ export class LeaseGuard {
   private pending: Stamp | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
+  readonly epoch: string;
+  private readonly stopSocket: () => void;
+  private readonly marginMs: number;
+  private readonly time: Clock;
+
   constructor(
-    readonly epoch: string,
+    epoch: string,
     grant: Renewal,
     started: Stamp,
-    private readonly stopSocket: () => void,
-    private readonly marginMs = 10_000,
-    private readonly time: Clock = clock,
+    stopSocket: () => void,
+    marginMs = 10_000,
+    time: Clock = clock,
   ) {
+    this.epoch = epoch;
+    this.stopSocket = stopSocket;
+    this.marginMs = marginMs;
+    this.time = time;
     if (!Number.isSafeInteger(marginMs) || marginMs < 1000) throw new Error("WA_LEASE_MARGIN");
     this.install(grant, started);
   }

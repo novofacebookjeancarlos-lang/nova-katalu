@@ -38,7 +38,8 @@ BEGIN
  WHERE login_role=session_user AND enabled AND NOT draining FOR SHARE;
  IF s IS NULL THEN RAISE EXCEPTION 'WA_SERVER_DENIED' USING ERRCODE='42501'; END IF;
  -- Acquire the row lock before taking the time used for expiration.
- PERFORM 1 FROM wa_private.instances i WHERE i.id=p_instance FOR UPDATE;
+ PERFORM 1 FROM wa_private.instances i WHERE i.id=p_instance AND i.assigned_server_id=s FOR UPDATE;
+ IF NOT FOUND THEN RETURN; END IF;
  t:=clock_timestamp();
  RETURN QUERY UPDATE wa_private.instances i
  SET owner_server_id=s, lease_until=t+interval '45 seconds', fencing_epoch=i.fencing_epoch+1
@@ -54,7 +55,8 @@ BEGIN
  SELECT id INTO s FROM wa_private.servers
  WHERE login_role=session_user AND enabled AND NOT draining FOR SHARE;
  IF s IS NULL THEN RAISE EXCEPTION 'WA_SERVER_DENIED' USING ERRCODE='42501'; END IF;
- PERFORM 1 FROM wa_private.instances i WHERE i.id=p_instance FOR UPDATE;
+ PERFORM 1 FROM wa_private.instances i WHERE i.id=p_instance AND i.assigned_server_id=s AND i.owner_server_id=s FOR UPDATE;
+ IF NOT FOUND THEN RETURN; END IF;
  t:=clock_timestamp();
  RETURN QUERY UPDATE wa_private.instances i SET lease_until=t+interval '45 seconds'
  WHERE i.id=p_instance AND i.owner_server_id=s AND i.assigned_server_id=s
