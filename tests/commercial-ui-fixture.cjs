@@ -16,7 +16,7 @@ async function attachCommercialUiFixture(page,fixtures,pix){
   const paid=active();
   return {allowed:!!paid,panelAllowed:!!paid,publicAllowed:!!paid,reason:paid?"paid":"not_contracted",source:paid?"paid":"none",
    mode:paid?(fixtures.stores[0]?.sales_mode??"catalog"):null,
-   ...(paid?{subscriptionId,monthlyTotalCents:2990,nextDueOn:paid.paid_until,activeUntilExclusive:"2099-01-02",limits:{products:150,photos_per_product:5},services:[],projectedItems:[]}:{}),
+   ...(paid?{subscriptionId,monthlyTotalCents:2990,nextDueOn:paid.paid_until,activeUntilExclusive:"2099-01-02",limits:{products:150,photos_per_product:5},productsUsed:46,services:[],activeItems:[{code:"plan.catalog.base",kind:"base",quantity:1,priceVersion:"1",monthlyUnitCents:2990}],projectedItems:[]}:{}),
    pendingOperations:operation&&!paid?[{operationId:operation,kind:"initial",state:"pending",scheduledFor:null,validUntil:null}]:[]};
  };
  const finance=()=>({subscriptionId,currentMonthlyCents:2990,futureMonthlyCents:2990,projectedMonthlyCents:2990,

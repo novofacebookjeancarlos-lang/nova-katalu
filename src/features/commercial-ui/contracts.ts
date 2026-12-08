@@ -150,11 +150,25 @@ export function commercialPaymentStatusLabel(status:string):string {
 export function planAccountSummary(s:CommercialState){
  const granted=s.allowed&&["trial","courtesy","lifetime"].includes(s.source);
  const paid=s.allowed&&s.source==="paid";
- const items=paid?s.activeItems:undefined;
- const monthly=items?.length&&items.every(i=>Number.isSafeInteger(i.monthlyUnitCents)&&i.monthlyUnitCents>=0&&Number.isSafeInteger(i.quantity)&&i.quantity>0)?items.reduce((sum,i)=>sum+i.monthlyUnitCents*i.quantity,0):null;
- const limit=s.limits?.products, used=s.productsUsed;
+ const items=paid&&Array.isArray(s.activeItems)?s.activeItems:undefined;
+ const monthly=items?.length&&items.filter(i=>i.kind==="base").length===1&&items.every(i=>Number.isSafeInteger(i.monthlyUnitCents)&&i.monthlyUnitCents>=0&&Number.isSafeInteger(i.quantity)&&i.quantity>0)?items.reduce((sum,i)=>sum+i.monthlyUnitCents*i.quantity,0):null;
+ const limit=s.allowed?s.limits?.products:undefined, used=s.productsUsed;
  const usageKnown=typeof used==="number"&&Number.isSafeInteger(used)&&used>=0&&typeof limit==="number"&&Number.isSafeInteger(limit)&&limit>0;
  return {granted,paid,monthly:monthly!==null&&Number.isSafeInteger(monthly)?monthly:null,
   label:s.allowed?(s.source==="trial"?"Período de teste":s.source==="courtesy"?"Em cortesia":s.source==="lifetime"?"Acesso vitalício":paid?"Assinatura ativa":"Acesso vigente"):s.reason==="store_suspended"?"Acesso suspenso":s.reason==="awaiting_payment"?"Aguardando pagamento":"Sem acesso ativo",
   remaining:usageKnown?Math.max(0,limit-used):null, percent:usageKnown?Math.min(100,Math.round(used/limit*100)):null};
+}
+
+/** Only standard public offers enter the self-service plan chooser. Private
+ * offers remain in the authorized server catalog for existing contracts. */
+export function publicBasePlans(offers:CommercialOffer[]):CommercialOffer[]{
+ return offers.filter(o=>o.kind==="base"&&o.private===false&&
+  (o.code==="plan.catalog.base"||o.code==="plan.storefront.base"));
+}
+export function lastCoveredDate(exclusive?:string|null):string {
+ if(!exclusive||!/^\d{4}-\d{2}-\d{2}$/.test(exclusive))return "A confirmar";
+ const day=new Date(exclusive+"T00:00:00Z");
+ if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==exclusive)return "A confirmar";
+ day.setUTCDate(day.getUTCDate()-1);
+ return shortDate(day.toISOString());
 }

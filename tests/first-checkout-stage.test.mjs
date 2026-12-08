@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { planAccountSummary } from "../src/features/commercial-ui/contracts.ts";
+import { planAccountSummary, publicBasePlans, lastCoveredDate } from "../src/features/commercial-ui/contracts.ts";
 import { checkoutStage } from "../src/features/commercial-ui/checkout-stage.ts";
 
 const newMerchant = {allowed:false,panelAllowed:false,publicAllowed:false,reason:"not_contracted",source:"none",mode:null};
@@ -29,4 +29,18 @@ test("paid summary uses covered items, not legacy price or projected items",()=>
  const s=planAccountSummary({...newMerchant,allowed:true,source:"paid",monthlyTotalCents:500,activeItems:[{code:"plan.catalog.base",kind:"base",quantity:1,priceVersion:"1",monthlyUnitCents:1490},{code:"expansion",kind:"expansion",quantity:2,priceVersion:"1",monthlyUnitCents:200}]});
  assert.equal(s.monthly,1890);assert.equal(s.remaining,null);assert.equal(s.label,"Assinatura ativa");
  assert.equal(planAccountSummary({...newMerchant,allowed:true,source:"paid",monthlyTotalCents:500}).monthly,null);
+});
+
+test("self-service selection excludes legacy or private offers even when marked available",()=>{
+ const standard={code:"plan.catalog.base",kind:"base",private:false,mode:"catalog"};
+ assert.deepEqual(publicBasePlans([standard,{...standard,code:"plan.catalog.private_teste_pagamento",private:true},{...standard,code:"plan.catalog.old"},{...standard,kind:"addon"}]),[standard]);
+});
+test("coverage end is exclusive in database and inclusive in Portuguese display",()=>{
+ assert.equal(lastCoveredDate("2027-01-01"),"31/12/2026");
+ assert.equal(lastCoveredDate("2026-02-30"),"A confirmar");
+ assert.equal(lastCoveredDate(null),"A confirmar");
+});
+test("expired access does not show a legacy recurring price or available capacity",()=>{
+ const summary=planAccountSummary({...newMerchant,monthlyTotalCents:500,productsUsed:46,limits:{products:100,photos_per_product:5}});
+ assert.equal(summary.monthly,null);assert.equal(summary.remaining,null);
 });
