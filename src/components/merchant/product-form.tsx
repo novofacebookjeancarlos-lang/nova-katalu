@@ -188,6 +188,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           <ActionButton type="button" variant="danger" aria-label={`Remover foto ${index + 1}`}
             onClick={() => change("photos", current => current.filter(item => item !== url))}><Trash2 size={16} aria-hidden="true" /></ActionButton>
         </motion.div>)}</AnimatePresence>
+        {photoCount>currentPhotoLimit&&<InlineStatus tone="warning">Você tem {photoCount} fotos, mas seu plano permite exibir {currentPhotoLimit}. As excedentes permanecem salvas e privadas. Aumente o limite para voltar a exibi-las.</InlineStatus>}
         {remainingPhotos===0&&<p>Limite de fotos atingido. <a href="/checkout">Aumentar limite do plano</a></p>}
         {remainingPhotos > 0 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={remainingPhotos} onUploadChange={updateUploads}
           onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])])} /></div>}
