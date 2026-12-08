@@ -12,6 +12,8 @@ export const accountOperation=z.discriminatedUnion("op",[
  z.object({op:z.literal("reactivate"),target,reason}).strict(),
  z.object({op:z.literal("revoke_sessions"),target,reason}).strict(),
  z.object({op:z.literal("delete"),target,reason}).strict(),
+ z.object({op:z.literal("sandbox_status")}).strict(),
+ z.object({op:z.literal("sandbox_confirm"),payment:z.string().regex(/^pay_[a-zA-Z0-9_]{1,145}$/),reason:z.string().trim().min(8).max(100),confirmed:z.literal(true),expectedAmountCents:z.number().int().positive().max(2147483647)}).strict(),
  z.object({op:z.literal("payment"),payment:z.string().min(1).max(150)}).strict(),
  z.object({op:z.literal("reconcile_payment"),payment:z.string().min(1).max(150),reason}).strict(),
 ]);
