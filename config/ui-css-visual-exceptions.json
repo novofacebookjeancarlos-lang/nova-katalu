@@ -53,13 +53,13 @@
     },
     {
       "file": "catalog-meu-plano-375.png",
-      "maxChangedFraction": 0.14,
-      "reason": "Corrigida quebra vertical do link Ir para o painel no alerta de assinatura; espaço normalizado e ícone único, com valores e ações preservados."
+      "maxChangedFraction": 0.24,
+      "reason": "PR #216: mudança intencional e inspecionada nas capturas antes/depois do artefato 16160098570 (run 48044338337), modo catalog, 375px. Resumo agora apresenta plano efetivo, situação, mensalidade e vencimento, limites de produtos/fotos e ação de adicionais. Variação medida 22,93%; mesmas dimensões e ausência de overflow; testes de checkout confirmam ações, cobrança e estado. Exceção restrita à imagem, sem alterar tolerância geral."
     },
     {
       "file": "storefront-meu-plano-375.png",
-      "maxChangedFraction": 0.14,
-      "reason": "Modo loja virtual corrigiu link Ir para o painel que antes quebrava letra a letra; o alerta ocupa linha extra e preserva cobrança e controles."
+      "maxChangedFraction": 0.24,
+      "reason": "PR #216: mudança intencional e inspecionada nas capturas antes/depois do artefato 16160098570 (run 48044338337), modo storefront, 375px. Resumo agora apresenta plano efetivo, situação, mensalidade e vencimento, limites de produtos/fotos e ação de adicionais. Variação medida 22,84%; mesmas dimensões e ausência de overflow; testes de checkout confirmam ações, cobrança e estado. Exceção restrita à imagem, sem alterar tolerância geral."
     },
     {
       "file": "control-lojas-375.png",
@@ -80,6 +80,16 @@
       "file": "control-configuracoes-375.png",
       "maxChangedFraction": 0.145,
       "reason": "Comparação visual manual 375px: badge de acesso administrativo e ações de catálogo comercial deslocaram-se verticalmente após normalização de padding/gap; ofertas, versões, botão Recarregar e Nova definição continuam visíveis."
+    },
+    {
+      "file": "catalog-meu-plano-768.png",
+      "maxChangedFraction": 0.18,
+      "reason": "PR #216: mudança intencional e inspecionada nas capturas antes/depois do artefato 16160098570 (run 48044338337), modo catalog, 768px. Resumo agora apresenta plano efetivo, situação, mensalidade e vencimento, limites de produtos/fotos e ação de adicionais. Variação medida 16,61%; mesmas dimensões e ausência de overflow; testes de checkout confirmam ações, cobrança e estado. Exceção restrita à imagem, sem alterar tolerância geral."
+    },
+    {
+      "file": "storefront-meu-plano-768.png",
+      "maxChangedFraction": 0.18,
+      "reason": "PR #216: mudança intencional e inspecionada nas capturas antes/depois do artefato 16160098570 (run 48044338337), modo storefront, 768px. Resumo agora apresenta plano efetivo, situação, mensalidade e vencimento, limites de produtos/fotos e ação de adicionais. Variação medida 16,59%; mesmas dimensões e ausência de overflow; testes de checkout confirmam ações, cobrança e estado. Exceção restrita à imagem, sem alterar tolerância geral."
     }
   ]
 }
