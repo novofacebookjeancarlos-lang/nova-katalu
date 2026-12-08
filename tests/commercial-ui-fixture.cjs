@@ -10,21 +10,24 @@ const offers=[
  {code:"plan.storefront.base",name:"Loja virtual",kind:"base",mode:"storefront",products:150,photosPerProduct:5,service:null,dependencies:[],maxQuantity:1,offerId:null,version:null,monthlyUnitCents:null,state:"unpriced",private:false}
 ];
 async function attachCommercialUiFixture(page,fixtures,pix){
- let operation=null,issued=false,confirmed=false;
+ let operation=null,issued=false,confirmed=false,courtesy=false;
  const active=()=>fixtures.subscriptions.find(row=>row.store_id===fixtures.stores[0]?.id&&row.status==="active"&&row.paid_until>="2026-12-02");
  const state=()=>{
   const paid=active();
+  if(courtesy)return {allowed:true,panelAllowed:true,publicAllowed:true,reason:"active",source:"courtesy",mode:"catalog",subscriptionId,
+   monthlyTotalCents:500,productsUsed:46,limits:{products:100,photos_per_product:5},activeUntilExclusive:"2099-01-05",
+   nextDueOn:null,services:[],activeItems:[{code:"plan.catalog.private_teste_pagamento",kind:"base",quantity:1,priceVersion:"old",monthlyUnitCents:2990}],projectedItems:[],pendingOperations:[]};
   return {allowed:!!paid,panelAllowed:!!paid,publicAllowed:!!paid,reason:paid?"paid":"not_contracted",source:paid?"paid":"none",
    mode:paid?(fixtures.stores[0]?.sales_mode??"catalog"):null,
    ...(paid?{subscriptionId,monthlyTotalCents:2990,nextDueOn:paid.paid_until,activeUntilExclusive:"2099-01-02",limits:{products:150,photos_per_product:5},productsUsed:46,services:[],activeItems:[{code:"plan.catalog.base",kind:"base",quantity:1,priceVersion:"1",monthlyUnitCents:2990}],projectedItems:[]}:{}),
    pendingOperations:operation&&!paid?[{operationId:operation,kind:"initial",state:"pending",scheduledFor:null,validUntil:null}]:[]};
  };
- const finance=()=>({subscriptionId,currentMonthlyCents:2990,futureMonthlyCents:2990,projectedMonthlyCents:2990,
-  nextDueOn:active()?.paid_until??null,financialStatus:"active",syncReview:false,recurrencePending:false,cancellation:null,operations:[],
+ const finance=()=>({subscriptionId,currentMonthlyCents:courtesy?0:2990,futureMonthlyCents:courtesy?null:2990,projectedMonthlyCents:courtesy?null:2990,
+  nextDueOn:courtesy?null:active()?.paid_until??null,financialStatus:"active",syncReview:false,recurrencePending:false,cancellation:null,operations:[],
   invoices:confirmed&&active()?[{payment_id:pix.id,provider_status:"RECEIVED",result:"applied",amount_cents:pix.amountCents,refund_done_cents:0,due_on:pix.dueOn,lines:[{offerCode:offers[0].code,quantity:1,allocatedCents:pix.amountCents}]}]:[]});
  await page.route("**/api/commercial**",route=>{
   const request=route.request(),url=new URL(request.url());
-  if(request.method()==="GET")return route.fulfill({json:url.searchParams.get("view")==="state"?{state:state()}:{offers}});
+  if(request.method()==="GET")return route.fulfill({json:url.searchParams.get("view")==="state"?{state:state()}:{offers:request.headers().authorization?[...offers,{...offers[0],code:"plan.catalog.private_teste_pagamento",name:"Plano antigo de teste",private:true,offerId:"00000000-0000-4000-8000-000000000099",monthlyUnitCents:500}]:offers}});
   assert.equal(request.method(),"POST");
   assert.equal(request.headers().authorization,"Bearer test-token");
   const body=request.postDataJSON();
@@ -55,6 +58,6 @@ async function attachCommercialUiFixture(page,fixtures,pix){
  });
  // An obsolete payment endpoint must never be reached by the current checkout.
  await page.route("**/api/billing/start",()=>{throw Error("Retired checkout used");});
- return {finance,confirmProvider(){assert.ok(issued&&operation);confirmed=true;},pending(){return operation!==null&&!active();}};
+ return {finance,setCourtesy(value){courtesy=value;},confirmProvider(){assert.ok(issued&&operation);confirmed=true;},pending(){return operation!==null&&!active();}};
 }
 module.exports={attachCommercialUiFixture};
