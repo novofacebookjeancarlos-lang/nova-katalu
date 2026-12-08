@@ -187,3 +187,41 @@ export function addonChangeSchedule(projected:CommercialState["projectedItems"],
 export function validAddonQuantity(value:number,max:number):boolean{
  return Number.isSafeInteger(value)&&value>=0&&Number.isSafeInteger(max)&&max>=1&&value<=max;
 }
+
+type ProjectedItem=NonNullable<CommercialState["projectedItems"]>[number];
+type AddonEdit={offer:CommercialOffer;quantity:number};
+function contractedQuantity(offer:CommercialOffer,items:ProjectedItem[]){
+ return items.filter(i=>i.code===offer.code).reduce((n,i)=>n+i.quantity,0);
+}
+export function addonQuantityLimit(offer:CommercialOffer,items:CommercialState["projectedItems"]):number{
+ const existing=(items??[]).filter(i=>i.code===offer.code);
+ const prior=contractedQuantity(offer,existing);
+ const current=offer.state==="available"&&!!offer.offerId&&existing.every(i=>i.priceVersion===offer.version&&i.monthlyUnitCents===offer.monthlyUnitCents);
+ return current?offer.maxQuantity:prior;
+}
+/** Send immutable IDs returned by the server for retained lines. Never substitute
+ * the current price for a contracted price. The server independently validates. */
+export function buildAddonBasket(projected:ProjectedItem[],offers:CommercialOffer[],edits:Record<string,AddonEdit>){
+ const basket=new Map<string,{offerId:string;quantity:number}>();
+ const codes=new Set([...projected.map(i=>i.code),...Object.keys(edits)]);
+ for(const code of codes){
+  const old=projected.filter(i=>i.code===code),edit=edits[code];
+  const oldQty=old.reduce((n,i)=>n+i.quantity,0);
+  const quantity=edit?edit.quantity:oldQty;
+  const current=offers.find(o=>o.code===code);
+  if(!Number.isSafeInteger(quantity)||quantity<0||
+     (edit&&(!current||edit.offer.code!==code||!validAddonQuantity(quantity,addonQuantityLimit(current,projected)))))
+   throw Error("COMMERCIAL_EXISTING_PRICE_UNAVAILABLE");
+  if(quantity===0)continue;
+  if(old.length){
+   const identity=old[0].offerId??(current?.version===old[0].priceVersion&&current?.monthlyUnitCents===old[0].monthlyUnitCents?current.offerId:null);
+   if(!identity||old.some(i=>i.priceVersion!==old[0].priceVersion||i.monthlyUnitCents!==old[0].monthlyUnitCents||(i.offerId&&i.offerId!==identity)))
+    throw Error("COMMERCIAL_EXISTING_PRICE_UNAVAILABLE");
+   basket.set(code,{offerId:identity,quantity});
+  }else{
+   if(!current?.offerId||current.state!=="available")throw Error("COMMERCIAL_EXISTING_PRICE_UNAVAILABLE");
+   basket.set(code,{offerId:current.offerId,quantity});
+  }
+ }
+ return [...basket.values()];
+}

@@ -8,7 +8,7 @@ DECLARE
  admin uuid:='92000000-0000-4000-8000-000000000005';
  account uuid:='92000000-0000-4000-8000-000000000001';
  shop uuid; other_shop uuid; sub uuid; op uuid:=gen_random_uuid();
- base uuid; domain_offer uuid; feed_offer uuid; q jsonb; t jsonb; lease jsonb;
+ base uuid; domain_offer uuid; feed_offer uuid; new_base uuid; new_domain uuid; historic_quote jsonb; q jsonb; t jsonb; lease jsonb;
  payment jsonb; d jsonb; f jsonb; rights jsonb; amount int;
  due date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
  midnight timestamptz:=(due+1)::timestamp AT TIME ZONE 'America/Sao_Paulo';
@@ -94,6 +94,30 @@ BEGIN
  IF (public.custom_domain_route_snapshot(other_shop)->>'active')::boolean IS DISTINCT FROM false
  OR (public.google_feed_access(other_shop)->>'allowed')::boolean IS DISTINCT FROM false
  THEN RAISE EXCEPTION 'PREMIUM_CROSS_TENANT'; END IF;
+
+ -- New Control prices must not replace the contract's existing prices.
+ new_base:=public.commercial_control_publish_price(admin,'plan.storefront.base','premium-reprice-fixture',2990,true,true);
+ new_domain:=public.commercial_control_publish_price(admin,'addon.custom_domain','premium-reprice-fixture',1200,false,true);
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(commercial_private.projected_items(shop)) x
+  WHERE x->>'offerId'=base::text AND (x->>'monthlyUnitCents')::int=1990)
+ THEN RAISE EXCEPTION 'PREMIUM_HISTORIC_ID_MISSING';END IF;
+ historic_quote:=public.commercial_quote_bundle(shop,actor,'sandbox',account::text,jsonb_build_array(
+  jsonb_build_object('offerId',base,'quantity',1),jsonb_build_object('offerId',domain_offer,'quantity',1)),'next_renewal');
+ IF historic_quote->>'changeKind'<>'reduction' OR (historic_quote->>'monthlyTotalCents')::int<>2790
+ THEN RAISE EXCEPTION 'PREMIUM_HISTORIC_PRICE_CHANGED %',historic_quote;END IF;
+ BEGIN
+  PERFORM public.commercial_quote_bundle(other_shop,other,'sandbox',account::text,jsonb_build_array(jsonb_build_object('offerId',base,'quantity',1)));
+  RAISE EXCEPTION 'PREMIUM_HISTORIC_NEW_SALE';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'COMMERCIAL_OFFER_NOT_SELLABLE' THEN RAISE;END IF;
+ END;
+ BEGIN
+  PERFORM public.commercial_quote_bundle(shop,actor,'sandbox',account::text,jsonb_build_array(
+   jsonb_build_object('offerId',new_base,'quantity',1),jsonb_build_object('offerId',domain_offer,'quantity',1)),'next_renewal');
+  RAISE EXCEPTION 'PREMIUM_REPRICE_WITHOUT_POLICY';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'COMMERCIAL_CONTRACT_PRICE_CHANGE_DENIED' THEN RAISE;END IF;
+ END;
  -- Pausing new sales must not revoke already paid rights.
  IF NOT public.commercial_control_availability(admin,'addon.custom_domain',false,true)
  THEN RAISE EXCEPTION 'PREMIUM_CONTROL_PAUSE_FAILED';END IF;
