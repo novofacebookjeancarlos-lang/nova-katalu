@@ -5,14 +5,15 @@ import {browserDb} from "../lib/supabase";
 import {publicStoreDomain,resolveHost} from "../lib/host-routing";
 import {PublicPlans} from "../features/platform-subscription/public-plans";
 import {RemoteSettingsShell} from "../components/remote-settings-shell";
-import {ActionButton,InlineStatus,Panel,StatusBadge} from "../ui/vitrina/primitives";
+import {ActionButton,InlineStatus,Panel} from "../ui/vitrina/primitives";
 import {ActionBar} from "../ui/vitrina/primitives";
 import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState} from "../features/commercial-ui/client";
 import {MerchantFinancePanel} from "../features/commercial-ui/merchant-finance";
 import {OperationPayment} from "../features/commercial-ui/operation-payment";
 import {InitialCheckout} from "../features/commercial-ui/initial-checkout";
+import {PlanOverview} from "../features/commercial-ui/plan-overview";
 import {checkoutStage} from "../features/commercial-ui/checkout-stage";
-import {money,shortDate,commercialOfferName,type CommercialOffer,type CommercialQuote,type CommercialState} from "../features/commercial-ui/contracts";
+import {money,shortDate,commercialOfferName,publicBasePlans,type CommercialOffer,type CommercialQuote,type CommercialState} from "../features/commercial-ui/contracts";
 import "../features/commercial-ui/commercial-ui.css";
 
 export const Route=createFileRoute("/checkout")({component:CheckoutRoute,ssr:false});
@@ -35,11 +36,12 @@ function SubscriptionCheckout(){
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
   setLoading(true);setError("");
   try{const [items,current,auth]=await Promise.all([catalog(db),requestState(db),db.auth.getSession()]);
-   setOffers(items.filter(x=>x.kind==="base"));setRights(current);
+   const plans=publicBasePlans(items);
+   setOffers(plans);setRights(current);
    if(current.allowed){setAcceptedId(null);setAcceptedQuote(null);setPending(false);}
    const desired=auth.data.session?.user.user_metadata?.signup_plan;
-   if(desired==="catalog"||desired==="storefront")setSelected(existing=>existing||items.find(x=>x.kind==="base"&&x.mode===desired&&x.state==="available")?.offerId||"");
-  }catch(cause){setError(commercialError(cause));}
+   setSelected(existing=>plans.some(x=>x.offerId===existing&&x.state==="available")?existing:plans.find(x=>x.mode===desired&&x.state==="available")?.offerId??"");
+  }catch(cause){setRights(null);setOffers([]);setError(commercialError(cause));}
   finally{setLoading(false);}
  },[db]);
  useEffect(()=>{void reload();},[reload]);
@@ -72,25 +74,24 @@ function SubscriptionCheckout(){
     onBack={()=>{setQuote(null);operation.current="";}} onReload={()=>void reload()}
     payment={db&&initialOperations.length?initialOperations.map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial onRefresh={()=>void reload()}/>):null}/>;
  }
- return <RemoteSettingsShell title="Meu plano" subtitle="Acompanhe sua assinatura e seus pagamentos.">
+ return <RemoteSettingsShell title="Meu plano" subtitle="Confira seu acesso, limites e pagamentos em um só lugar.">
   <div className="commercial-account">
    
    {!db&&<InlineStatus tone="danger">Conexão indisponível. Faça login novamente para contratar.</InlineStatus>}
    {error&&<InlineStatus tone="danger">{error} <ActionButton variant="secondary" onClick={()=>void reload()}><RefreshCw size={15}/> Atualizar</ActionButton></InlineStatus>}
    {loading&&<p role="status" className="vt-loading-block">Conferindo sua assinatura e os planos publicados…</p>}
    {!loading&&rights&&<>
-    <div className="commercial-summary" aria-label="Situação do contrato">
-     <div><span>Modalidade</span><strong>{rights.mode==="catalog"?"Catálogo":rights.mode==="storefront"?"Loja virtual":"A contratar"}</strong></div>
-     <div><span>Mensalidade vigente</span><strong>{typeof rights.monthlyTotalCents==="number"?money(rights.monthlyTotalCents):"Sem contrato"}</strong></div>
-     <div><span>Próximo vencimento</span><strong>{shortDate(rights.nextDueOn)}</strong></div>
-    </div>
-    <Panel title="Assinatura" description="O acesso é liberado somente após pagamento confirmado ou concessão legítima.">
-     <ActionBar><StatusBadge tone={rights.allowed?"success":"warning"}>{rights.allowed?"Acesso vigente":"Aguardando ativação"}</StatusBadge>
-      <ActionButton variant="secondary" disabled={busy} onClick={()=>void reload()}><RefreshCw size={15}/> Consultar situação</ActionButton></ActionBar>
-     {rights.allowed?<InlineStatus tone="success">Seu acesso está vigente. Configure sua loja progressivamente no painel. <a href="/painel">Ir para o painel</a></InlineStatus>:null}
-     {pending&&<InlineStatus tone="warning">Solicitação registrada para conciliação. Isso não significa pagamento confirmado. Consulte a situação antes de tentar outra contratação.</InlineStatus>}
-    </Panel>
-    {db&&rights.subscriptionId&&<MerchantFinancePanel db={db} subscriptionId={rights.subscriptionId} paid={rights.source==="paid"} onRefresh={()=>void reload()}/>}
+    <PlanOverview rights={rights} onRefresh={()=>void reload()} busy={busy}/>
+    {pending&&<InlineStatus tone="warning">Solicitação registrada. Aguarde a confirmação do pagamento antes de tentar outra contratação.</InlineStatus>}
+    {rights.allowed&&rights.source!=="paid"&&<Panel title="Preços dos planos atuais" description="Valores para novas assinaturas. Consultar os preços não altera seu acesso nem gera cobrança.">
+      <div className="commercial-plan-grid">{offers.filter(item=>item.state==="available"&&item.monthlyUnitCents!==null).map(item=><article key={item.code} className="commercial-plan-card">
+       <div className="commercial-plan-card-top"><h3>{item.name}</h3></div>
+       <div className="commercial-plan-price"><strong>{money(item.monthlyUnitCents!)}</strong><span>/ mês</span></div>
+       <p>{item.products} produtos · {item.photosPerProduct} fotos por produto</p>
+       <p>{item.mode==="storefront"?"Checkout online":"Pedidos pelo WhatsApp"}</p>
+      </article>)}</div>
+    </Panel>}
+    {db&&rights.subscriptionId&&<MerchantFinancePanel db={db} subscriptionId={rights.subscriptionId} paid={rights.allowed&&rights.source==="paid"} onRefresh={()=>void reload()}/>}
     {db&&(rights.pendingOperations?.length||acceptedId)?<>{(rights.pendingOperations?.length?rights.pendingOperations:[{operationId:acceptedId!,kind:"initial",state:"pending",scheduledFor:null,validUntil:null}]).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={op.kind==="initial"} onRefresh={()=>void reload()}/>)}</>:null}
     {!rights.allowed&&!pending&&!rights.pendingOperations?.length&&<Panel title="Escolha seu plano" description="A confirmação de e-mail antecede a contratação. Layout, produtos e imagens podem ser configurados depois.">
      <div className="commercial-plan-options">{offers.map(item=><label key={item.code} className="commercial-choice" data-active={selected===item.offerId}>

@@ -62,8 +62,8 @@ test("upgrade cards use real brand assets and do not bypass commercial authority
  assert.match(market,/ResourceIcon code=\{item\.code\}/);
  assert.match(market,/rights\.source!=="paid"/);
  assert.match(market,/!item\.offerId/);
- assert.match(market,/Preço não configurado/);
- assert.match(market,/Aguardando Control/);
+ assert.match(market,/Ainda sem preço/);
+ assert.match(market,/Ainda não disponível/);
  for(const name of ["bling","google"])assert.ok(existsSync(new URL("../public/upgrade-brands/"+name+".svg",import.meta.url)));
  assert.ok(existsSync(new URL("../public/storefront-brands/tiktok.svg",import.meta.url)));
  assert.match(icons,/Globe2/);

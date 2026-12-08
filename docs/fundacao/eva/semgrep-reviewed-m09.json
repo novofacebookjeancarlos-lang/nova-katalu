@@ -3938,8 +3938,7 @@
     "reviewer": "Coordenação técnica",
     "reason": "Read-only media authorization, service-role only, fixed search_path, exact tenant key, active publication and explicit visible media fields.",
     "evidence": "No mutation privileges or caller-supplied SQL. New media RPC denies anon/authenticated execution and validates exact key scope; PG17 regression tests ACL, normalization and invalid key. Production rollback test also checks present public references and private/cross-tenant denial."
-  }
-,
+  },
   {
     "path": "src/lib/host-routing.ts",
     "blob": "fcfb814400e662f38f4aeb476910b25342c0f96b",
@@ -3999,5 +3998,25 @@
     "reason": "A RPC de service_role valida escopo, etapa, estado, reserva, valor, prazo e autorização sob lock. Cada etapa de criação tem um UPDATE condicional. A revogação veta novos claims, e o webhook e a recorrência preservam a autoridade existente.",
     "evidence": "SQL estático com search_path vazio. O job 146239185750 passou ACL, isolamento, divergência de valor, concorrência, idempotência, expiração, revogação e reconciliação HTTP sintética no PostgreSQL 17.",
     "reviewer": "Revisão independente da coordenação"
+  },
+  {
+    "path": "supabase/migrations/20261207222252_premium_cache_authority.sql",
+    "blob": "da81a5404306ab27c775f9c5fd5c0547273a6ab4",
+    "line": 6,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "RPC de projeção de domínio existente. A consulta restringe d.store_id=shop, junta stores pelo mesmo ID e consulta commercial_private.rights(s.id); exige direito explícito, publicação, DNS/TLS válidos e limita validade. Consumo server-side por domain-routing.server.ts (syncDomainRoute, refreshDomainRoutes), materialização R2 com host validado; nenhuma nova ACL.",
+    "evidence": "Revisão do blob exato e das permissões instaladas em 08/12/2026: search_path vazio, anon=false, authenticated=false, service_role=true, ACL apenas postgres/service_role. Run 47933720686, job 147028657864: PG17 canonical replay e teste premium (payment, unpaid, tenant, stale DNS, suspension, checkout, refund, cache bound and ACL) PASS. Nenhuma mudança de regra do scanner.",
+    "reviewer": "Coordenação técnica — revisão de ocorrência e ACL, 08/12/2026"
+  },
+  {
+    "path": "supabase/migrations/20261207222252_premium_cache_authority.sql",
+    "blob": "da81a5404306ab27c775f9c5fd5c0547273a6ab4",
+    "line": 31,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "RPC de projeção Google existente. Filtra f.store_id=shop, joins pelo mesmo store_id, checkout Mercado Pago e direitos comerciais efetivos; validade limitada pelo cache de domínio. Token de feed disponível somente à role interna. feed-storage.server.ts usa access por loja, valida revisão/token/host e revoga manifesto quando não permitido; feed-api.server.ts deriva shop de auth.getUser e owner_id. Não há concessão a clientes nem SQL dinâmico.",
+    "evidence": "Revisão do blob exato e das permissões instaladas em 08/12/2026: search_path vazio, anon=false, authenticated=false, service_role=true, ACL apenas postgres/service_role. Run 47933720686, job 147028657864: PG17 canonical replay e teste premium (payment, unpaid, tenant, stale DNS, suspension, checkout, refund, cache bound and ACL) PASS. Nenhuma mudança de regra do scanner.",
+    "reviewer": "Coordenação técnica — revisão de ocorrência e ACL, 08/12/2026"
   }
 ]

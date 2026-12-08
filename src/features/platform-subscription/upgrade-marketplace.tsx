@@ -4,8 +4,9 @@ import {RefreshCw,ArrowUpRight,ArrowRight} from "lucide-react";
 import { ResourceIcon } from "./resource-icon";
 import {ActionButton,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/primitives";
 import {catalog,commercialError,state as commercialState,quote as requestQuote,accept,merchantFinance} from "../commercial-ui/client";
+import {PlanOverview} from "../commercial-ui/plan-overview";
 import {OperationPayment} from "../commercial-ui/operation-payment";
-import {money,shortDate,type CommercialOffer,type CommercialState,type CommercialQuote,type MerchantFinance,isScheduledOperation} from "../commercial-ui/contracts";
+import {money,shortDate,commercialOfferName,type CommercialOffer,type CommercialState,type CommercialQuote,type MerchantFinance,isScheduledOperation} from "../commercial-ui/contracts";
 import {BulkWorkspace} from "../bulk-ai/bulk-workspace";
 import {GoogleFeedWorkspace} from "../google-feed/feed-workspace";
 import {ErpWorkspace} from "../erp-export/export-workspace";
@@ -25,9 +26,9 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
   setOffers(items);setRights(access);
   setFinance(null);
   if(access.subscriptionId){const snapshot=await merchantFinance(db);if(snapshot.subscriptionId!==access.subscriptionId)throw Error('COMMERCIAL_FINANCE_SCOPE');setFinance(snapshot);}
- }catch(e){setError(commercialError(e));}finally{setLoading(false);}},[db]);
+ }catch(e){setRights(null);setOffers([]);setFinance(null);setError(commercialError(e));}finally{setLoading(false);}},[db]);
  useEffect(()=>{if(!selected)void reload();},[reload,selected]);
- const shown=offers.filter(o=>o.kind!=="base").filter(o=>(o.name+" "+o.code).toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
+ const shown=offers.filter(o=>o.kind!=="base"&&o.private===false).filter(o=>o.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
  async function makeQuote(){
   if(!rights||!selection||busy||!rights.projectedItems?.length)return;
   setBusy(true);setError("");setQuote(null);
@@ -69,23 +70,13 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
   {loading&&<p className="vt-loading-block" role="status">Consultando recursos contratados…</p>}
   {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
   {!loading&&rights&&<>
-   <div className="commercial-summary" aria-label="Resumo da assinatura">
-    <div><span>Plano vigente</span><strong>{rights.mode==="catalog"?"Catálogo":rights.mode==="storefront"?"Loja virtual":"Não contratado"}</strong></div>
-    <div><span>Mensalidade consolidada</span><strong>{typeof rights.monthlyTotalCents==="number"?money(rights.monthlyTotalCents):"A confirmar"}</strong></div>
-    <div><span>Próximo vencimento</span><strong>{shortDate(rights.nextDueOn)}</strong></div>
-   </div>
-   <Panel title="Recursos e consumo" description="Os direitos são definidos pelo núcleo comercial, não pelas configurações desta tela.">
-    <div className="commercial-summary"><div><span>Produtos</span><strong>{rights.productsUsed??"—"} / {rights.limits?.products??"—"}</strong></div>
-     <div><span>Fotos por produto</span><strong>{rights.limits?.photos_per_product??"—"}</strong></div>
-     <div><span>Serviços ativos</span><strong>{rights.services?.length??0}</strong></div></div>
-    <div className="commercial-action-bar"><StatusBadge tone={rights.allowed?"success":"warning"}>{rights.allowed?"Contrato vigente":"Sem acesso comercial"}</StatusBadge></div>
-   </Panel>
-   <Panel title="Adicionais disponíveis" description="Os preços e a disponibilidade são publicados no Control. Um adicional sem preço não pode ser contratado.">
+   <PlanOverview rights={rights}/>
+   <Panel title="Adicionais disponíveis" description="Escolha os recursos que deseja adicionar à sua assinatura.">
     <label className="vt-field">Buscar recurso<input type="search" placeholder="Produtos, fotos, domínio, Google Shopping, Bling…" value={query} onChange={event=>setQuery(event.target.value)}/></label>
     <div className="commercial-turbine-grid">{shown.map(item=><article key={item.code} className="commercial-turbine-item">
-      <div className="commercial-resource-top"><ResourceIcon code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Oferta publicada":"Aguardando Control"}</StatusBadge></div>
+      <div className="commercial-resource-top"><ResourceIcon code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Disponível":"Ainda não disponível"}</StatusBadge></div>
       <div className="commercial-resource-description"><h3>{item.name}</h3><p>{item.kind==="expansion"?"Amplie os recursos contratados.":item.kind==="consumption"?"Serviço por consumo.":"Integração ou serviço para sua loja."}</p></div>
-      <div className="commercial-resource-price" data-configured={item.kind==="consumption"||item.state==="available"&&item.monthlyUnitCents!==null}><span>Condição comercial</span><strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" por unidade / mês":"Preço não configurado"}</strong></div>
+      <div className="commercial-resource-price" data-configured={item.kind==="consumption"||item.state==="available"&&item.monthlyUnitCents!==null}><span>Condição comercial</span><strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" por unidade / mês":"Ainda sem preço"}</strong></div>
       {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="primary" disabled={busy||!!quote||!finance||!!finance.cancellation||rights.source!=="paid"||item.state!=="available"||!item.offerId||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection)setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade <ArrowRight size={16} aria-hidden="true"/></ActionButton>}
      </article>)}</div>
      {!shown.length&&<p role="status">Nenhum recurso corresponde à sua busca.</p>}
@@ -95,7 +86,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
      <div className="form-grid"><label>Quantidade<input type="number" min={0} max={selection.maxQuantity} value={quantity} disabled={!!quote} onChange={e=>setQuantity(Number(e.target.value))}/></label><label><input type="checkbox" checked={schedule} disabled={!!quote} onChange={e=>setSchedule(e.target.checked)}/> Agendar para a próxima renovação</label></div>
      {Object.values(changes).filter(c=>c.offer.code!==selection.code).map(c=><p key={c.offer.code}>{c.offer.name}: {c.quantity} un.</p>)}
      {!quote&&<ActionButton busy={busy} disabled={!Number.isSafeInteger(quantity)||quantity<0||quantity>selection.maxQuantity} onClick={()=>void makeQuote()}>Conferir cotação</ActionButton>}
-     {quote&&<><ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}>{row.code} · {row.quantity} <strong>{money(row.lineCents)}</strong></li>)}</ul><div className="commercial-summary"><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div><div><span>Nova mensalidade</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Ativação</span><strong>{shortDate(quote.terms.activationOn)}</strong></div></div><ActionButton busy={busy} onClick={()=>void confirm()}>Confirmar alteração</ActionButton></>}
+     {quote&&<><ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}>{commercialOfferName(row.code)} · {row.quantity} <strong>{money(row.lineCents)}</strong></li>)}</ul><div className="commercial-summary"><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div><div><span>Nova mensalidade</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Ativação</span><strong>{shortDate(quote.terms.activationOn)}</strong></div></div><ActionButton busy={busy} onClick={()=>void confirm()}>Confirmar alteração</ActionButton></>}
      <ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelection(null);setChanges({});}}>Voltar</ActionButton>
    </Panel>}
    {(finance?.operations??[]).filter(op=>op.kind!=="initial"&&!isScheduledOperation(op)).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={false} onRefresh={()=>void reload()}/>)}

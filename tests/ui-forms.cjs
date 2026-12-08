@@ -531,7 +531,10 @@ async function ready() {
       // Current subscription contract; all operations are mock HTTP responses.
       await page.goto(base+"/checkout");
       await page.getByRole("heading",{name:"Meu plano",exact:true}).waitFor();
-      await page.getByText("Acesso vigente",{exact:true}).waitFor();
+      await page.getByText("Assinatura ativa",{exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Seu plano atual",exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Limites e utilização",exact:true}).waitFor();
+      assert.equal(await page.getByRole("progressbar",{name:"Utilização de produtos"}).getAttribute("value"),"31");
       await page.getByRole("heading",{name:"Financeiro da assinatura",exact:true}).waitFor();
       await page.getByText("Nenhuma cobrança verificada.",{exact:true}).waitFor();
       assert.equal(await page.getByText("Gerar ou recuperar cobrança",{exact:true}).count(),0);
@@ -539,12 +542,26 @@ async function ready() {
       assert.equal(await page.getByRole("link",{name:"Ir para o painel",exact:true}).getAttribute("href"),"/painel");
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/meu-plano-ativo-"+width+".png",fullPage:true});
+      // The reported legacy price is a courtesy, not a recurring commercial offer.
+      commercial.setCourtesy(true);
+      await page.reload();
+      await page.getByText("Em cortesia",{exact:true}).waitFor();
+      await page.getByText("46 de 100",{exact:true}).waitFor();
+      await page.getByText("54 vagas disponíveis",{exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Preços dos planos atuais",exact:true}).waitFor();
+      assert.equal(await page.getByRole("progressbar",{name:"Utilização de produtos"}).getAttribute("value"),"46");
+      assert.doesNotMatch(await page.locator(".commercial-account").innerText(),/R\$\s*5,00|Plano antigo de teste|plan\.catalog\.private_teste_pagamento/);
+      assert.equal(await page.getByRole("button",{name:"Gerar código Pix",exact:true}).count(),0);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/meu-plano-cortesia-"+width+".png",fullPage:true});
+      commercial.setCourtesy(false);
       fixtures.stores[0].onboarding_step=6;fixtures.subscriptions=[];
       await page.reload();
       await page.getByRole("heading",{name:"Escolha como quer vender.",exact:true}).waitFor();
       const plan=page.getByRole("radio",{name:"Catálogo",exact:true});
       const unavailable=page.getByRole("radio",{name:"Loja virtual",exact:true});
       await plan.waitFor();assert.equal(await unavailable.isDisabled(),true);
+      assert.equal(await page.getByRole("radio",{name:"Plano antigo de teste",exact:true}).count(),0);
       assert.equal(await page.getByRole("button",{name:"Continuar",exact:true}).isDisabled(),true);
       assert.equal(await page.getByLabel("CPF ou CNPJ",{exact:true}).count(),0);
       await plan.check();
@@ -588,7 +605,7 @@ async function ready() {
       // Only the injected confirmed provider observation flips fixture rights.
       commercial.confirmProvider();
       await page.getByRole("button",{name:"Consultar pagamento",exact:true}).click();
-      await page.getByText("Acesso vigente",{exact:true}).waitFor();
+      await page.getByText("Assinatura ativa",{exact:true}).waitFor();
       await page.getByRole("heading",{name:"Últimas cobranças",exact:true}).waitFor();
       await page.locator(".commercial-invoice").getByText(/Recebido/).waitFor();
       await page.getByRole("link",{name:"Ir para o painel",exact:true}).click();

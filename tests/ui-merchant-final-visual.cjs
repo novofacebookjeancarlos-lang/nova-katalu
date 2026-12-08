@@ -53,7 +53,7 @@ function makeFixtures(mode){
  ];
  const commercial={allowed:true,panelAllowed:true,publicAllowed:true,reason:"paid",source:"paid",mode,
   subscriptionId,monthlyTotalCents:1990,productsUsed:products.length,limits:{products:100,photos_per_product:5},
-  services:[],nextDueOn:"2099-01-15",activeUntilExclusive:"2099-01-16",projectedItems:[],pendingOperations:[]};
+  services:[],activeItems:[{code:mode==="catalog"?"plan.catalog.base":"plan.storefront.base",kind:"base",quantity:1,priceVersion:"1",monthlyUnitCents:1990}],nextDueOn:"2099-01-15",activeUntilExclusive:"2099-01-16",projectedItems:[],pendingOperations:[]};
  const finance={subscriptionId,currentMonthlyCents:1990,futureMonthlyCents:1990,projectedMonthlyCents:1990,
   nextDueOn:"2099-01-15",financialStatus:"active",syncReview:false,recurrencePending:false,
   cancellation:null,operations:[],invoices:[{payment_id:"pay_demo_real",provider_status:"RECEIVED",result:"applied",amount_cents:1990,refund_done_cents:0,due_on:"2026-12-06",lines:[{offerCode:"plan.storefront.base",quantity:1,allocatedCents:1990}]}]};

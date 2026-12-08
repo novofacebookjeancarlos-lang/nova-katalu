@@ -1,14 +1,14 @@
 import {useEffect,useState} from "react";
 import {ArrowRight,Check,RefreshCw} from "lucide-react";
 import {catalog} from "./client";
-import {money,type CommercialOffer} from "./contracts";
+import {money,publicBasePlans,type CommercialOffer} from "./contracts";
 import {InlineStatus,ActionButton} from "../../ui/vitrina/primitives";
 import "./commercial-ui.css";
 
 export function PlanCards({accountHref="/acesso?modo=cadastro"}:{accountHref?:string}){
  const [offers,setOffers]=useState<CommercialOffer[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[revision,setRevision]=useState(0);
  useEffect(()=>{const controller=new AbortController();setLoading(true);setError(false);
-  void catalog().then(items=>{if(!controller.signal.aborted)setOffers(items.filter(item=>item.kind==="base"));})
+  void catalog().then(items=>{if(!controller.signal.aborted)setOffers(publicBasePlans(items));})
    .catch(()=>{if(!controller.signal.aborted)setError(true);})
    .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();
