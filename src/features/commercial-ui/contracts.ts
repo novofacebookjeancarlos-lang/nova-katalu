@@ -177,3 +177,13 @@ export function lastCoveredDate(exclusive?:string|null):string {
  day.setUTCDate(day.getUTCDate()-1);
  return shortDate(day.toISOString());
 }
+
+/** A reduction always takes effect at the next renewal, including mixed baskets.
+ * Presentation only: the server still calculates and validates every term. */
+export function addonChangeSchedule(projected:CommercialState["projectedItems"],changes:Record<string,number>,requested:boolean):boolean{
+ return requested||Object.entries(changes).some(([code,quantity])=>
+  quantity<(projected??[]).filter(item=>item.code===code).reduce((n,item)=>n+item.quantity,0));
+}
+export function validAddonQuantity(value:number,max:number):boolean{
+ return Number.isSafeInteger(value)&&value>=0&&Number.isSafeInteger(max)&&max>=1&&value<=max;
+}

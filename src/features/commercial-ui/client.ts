@@ -66,6 +66,7 @@ export async function accept(db:SupabaseClient,q:CommercialQuote,operationId:str
 }
 export function commercialError(error:unknown){
  if(error instanceof Error&&error.message==="COMMERCIAL_EXPLICIT_SCHEDULE_REQUIRED")return "O valor proporcional não atinge o mínimo do provedor. Escolha expressamente a próxima renovação para solicitar outra cotação.";
+ if(error instanceof Error&&error.message==="COMMERCIAL_EXISTING_PRICE_UNAVAILABLE")return "O preço de um item já contratado não está disponível para esta alteração. Nenhum preço foi substituído. Consulte o suporte antes de continuar.";
  if(error instanceof Error&&error.message==="SESSAO_INDISPONIVEL")return "Entre na sua conta e confirme seu e-mail para continuar.";
  // Do not leak SQLSTATE, Supabase errors, API details or stack traces to tenants.
  return userErrorMessage(error,readableError);

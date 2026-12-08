@@ -6,7 +6,7 @@ import {ActionButton,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/prim
 import {catalog,commercialError,state as commercialState,quote as requestQuote,accept,merchantFinance} from "../commercial-ui/client";
 import {PlanOverview} from "../commercial-ui/plan-overview";
 import {OperationPayment} from "../commercial-ui/operation-payment";
-import {money,shortDate,commercialOfferName,type CommercialOffer,type CommercialState,type CommercialQuote,type MerchantFinance,isScheduledOperation} from "../commercial-ui/contracts";
+import {money,shortDate,commercialOfferName,type CommercialOffer,type CommercialState,type CommercialQuote,type MerchantFinance,isScheduledOperation,addonChangeSchedule,validAddonQuantity} from "../commercial-ui/contracts";
 import {BulkWorkspace} from "../bulk-ai/bulk-workspace";
 import {GoogleFeedWorkspace} from "../google-feed/feed-workspace";
 import {ErpWorkspace} from "../erp-export/export-workspace";
@@ -29,8 +29,9 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
  }catch(e){setRights(null);setOffers([]);setFinance(null);setError(commercialError(e));}finally{setLoading(false);}},[db]);
  useEffect(()=>{if(!selected)void reload();},[reload,selected]);
  const shown=offers.filter(o=>o.kind!=="base"&&o.private===false).filter(o=>o.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
+ const reductionScheduled=selection!==null&&addonChangeSchedule(rights?.projectedItems,{...Object.fromEntries(Object.entries(changes).map(([code,c])=>[code,c.quantity])),[selection.code]:quantity},false);
  async function makeQuote(){
-  if(!rights||!selection||busy||!rights.projectedItems?.length)return;
+  if(!rights||!selection||busy||!rights.projectedItems?.length||!validAddonQuantity(quantity,selection.maxQuantity))return;
   setBusy(true);setError("");setQuote(null);
   try{
    const basket=new Map<string,{offerId:string;quantity:number}>();
@@ -42,7 +43,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
    }
    for(const [code,c] of Object.entries(changes))if(code!==selection.code&&c.quantity>0&&c.offer.offerId)basket.set(code,{offerId:c.offer.offerId,quantity:c.quantity});
    if(quantity>0&&selection.offerId)basket.set(selection.code,{offerId:selection.offerId,quantity});
-   const result=await requestQuote(db,[...basket.values()],schedule?"next_renewal":"immediate");
+   const result=await requestQuote(db,[...basket.values()],(schedule||reductionScheduled)?"next_renewal":"immediate");
    setQuote(result);setOperationId(crypto.randomUUID());
   }catch(e){setError(commercialError(e));}finally{setBusy(false);}
  }
@@ -77,15 +78,18 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
       <div className="commercial-resource-top"><ResourceIcon code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Disponível":"Ainda não disponível"}</StatusBadge></div>
       <div className="commercial-resource-description"><h3>{item.name}</h3><p>{item.kind==="expansion"?"Amplie os recursos contratados.":item.kind==="consumption"?"Serviço por consumo.":"Integração ou serviço para sua loja."}</p></div>
       <div className="commercial-resource-price" data-configured={item.kind==="consumption"||item.state==="available"&&item.monthlyUnitCents!==null}><span>Condição comercial</span><strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" por unidade / mês":"Ainda sem preço"}</strong></div>
-      {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="primary" disabled={busy||!!quote||!finance||!!finance.cancellation||rights.source!=="paid"||item.state!=="available"||!item.offerId||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection)setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade <ArrowRight size={16} aria-hidden="true"/></ActionButton>}
+      {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="primary" disabled={busy||!!quote||!finance||!!finance.cancellation||!rights.allowed||rights.source!=="paid"||item.state!=="available"||!item.offerId||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection&&validAddonQuantity(quantity,selection.maxQuantity))setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade <ArrowRight size={16} aria-hidden="true"/></ActionButton>}
      </article>)}</div>
      {!shown.length&&<p role="status">Nenhum recurso corresponde à sua busca.</p>}
    </Panel>
+   {rights.source==="lifetime"&&<InlineStatus tone="info">Seu acesso vitalício está preservado. A contratação de adicionais para este tipo de acesso ainda não está disponível.</InlineStatus>}
+   {rights.source==="courtesy"&&<InlineStatus tone="info">Seu acesso por cortesia permanece vigente. A contratação de adicionais requer uma assinatura paga.</InlineStatus>}
    {rights.source==="trial"&&<InlineStatus tone="info">A cortesia do plano-base permanece vigente. A contratação de adicionais durante a cortesia depende das condições comerciais.</InlineStatus>}
    {selection&&<Panel title={"Alterar "+selection.name} description="Quantidade total desejada. Zero remove o adicional na próxima renovação. Selecione outros adicionais para combinar uma única cotação.">
-     <div className="form-grid"><label>Quantidade<input type="number" min={0} max={selection.maxQuantity} value={quantity} disabled={!!quote} onChange={e=>setQuantity(Number(e.target.value))}/></label><label><input type="checkbox" checked={schedule} disabled={!!quote} onChange={e=>setSchedule(e.target.checked)}/> Agendar para a próxima renovação</label></div>
+     <div className="form-grid"><label>Quantidade<input type="number" min={0} max={selection.maxQuantity} value={Number.isFinite(quantity)?quantity:""} disabled={!!quote||busy} onChange={e=>setQuantity(e.target.value===""?NaN:Number(e.target.value))}/></label><label><input type="checkbox" checked={schedule||reductionScheduled} disabled={!!quote||busy||reductionScheduled} onChange={e=>setSchedule(e.target.checked)}/> Agendar para a próxima renovação</label></div>
+     {reductionScheduled&&<InlineStatus tone="info">A redução ou remoção entra em vigor na próxima renovação. Os limites pagos permanecem vigentes até lá.</InlineStatus>}
      {Object.values(changes).filter(c=>c.offer.code!==selection.code).map(c=><p key={c.offer.code}>{c.offer.name}: {c.quantity} un.</p>)}
-     {!quote&&<ActionButton busy={busy} disabled={!Number.isSafeInteger(quantity)||quantity<0||quantity>selection.maxQuantity} onClick={()=>void makeQuote()}>Conferir cotação</ActionButton>}
+     {!quote&&<ActionButton busy={busy} disabled={!validAddonQuantity(quantity,selection.maxQuantity)||!!finance?.cancellation} onClick={()=>void makeQuote()}>Conferir cotação</ActionButton>}
      {quote&&<><ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}>{commercialOfferName(row.code)} · {row.quantity} <strong>{money(row.lineCents)}</strong></li>)}</ul><div className="commercial-summary"><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div><div><span>Nova mensalidade</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Ativação</span><strong>{shortDate(quote.terms.activationOn)}</strong></div></div><ActionButton busy={busy} onClick={()=>void confirm()}>Confirmar alteração</ActionButton></>}
      <ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelection(null);setChanges({});}}>Voltar</ActionButton>
    </Panel>}
