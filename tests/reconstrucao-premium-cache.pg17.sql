@@ -8,7 +8,7 @@ DECLARE
  admin uuid:='92000000-0000-4000-8000-000000000005';
  account uuid:='92000000-0000-4000-8000-000000000001';
  shop uuid; other_shop uuid; sub uuid; op uuid:=gen_random_uuid();
- base uuid; domain_offer uuid; feed_offer uuid; q jsonb; t jsonb; lease jsonb;
+ base uuid; domain_offer uuid; feed_offer uuid; new_base uuid; new_domain uuid; historic_quote jsonb; q jsonb; t jsonb; lease jsonb;
  payment jsonb; d jsonb; f jsonb; rights jsonb; amount int;
  due date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
  midnight timestamptz:=(due+1)::timestamp AT TIME ZONE 'America/Sao_Paulo';
@@ -22,13 +22,31 @@ BEGIN
  (actor,'premium-cache@example.invalid',now()),(other,'premium-other@example.invalid',now()),
  (admin,'premium-admin@example.invalid',now());
  INSERT INTO public.platform_admins(user_id) VALUES(admin);
- UPDATE commercial_private.offer_definitions SET status='available'
- WHERE code IN ('addon.custom_domain','addon.google_shopping');
+ -- Exercise the same existing commercial authority used by Control, rather than
+ -- writing draft definitions directly. No hosted data or real prices.
+ PERFORM public.commercial_control_define_offer(admin,'addon.custom_domain','Domínio próprio','addon','any',0,0,'custom_domain',ARRAY[]::text[],1,NULL,'available');
+ PERFORM public.commercial_control_define_offer(admin,'addon.google_shopping','Google Shopping','addon','storefront',0,0,'google_shopping',ARRAY['plan.storefront.base'],1,NULL,'available');
  SELECT id INTO STRICT base FROM commercial_private.offers WHERE service_code='plan.storefront.base';
- domain_offer:=public.commercial_control_publish_price(admin,'addon.custom_domain','premium-fixture',800,true,true);
- feed_offer:=public.commercial_control_publish_price(admin,'addon.google_shopping','premium-fixture',900,true,true);
+ domain_offer:=public.commercial_control_publish_price(admin,'addon.custom_domain','premium-fixture',800,false,true);
+ feed_offer:=public.commercial_control_publish_price(admin,'addon.google_shopping','premium-fixture',900,false,true);
  shop:=public.commercial_ensure_minimal_store(actor,'premium-cache-fixture');
  other_shop:=public.commercial_ensure_minimal_store(other,'premium-other-fixture');
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(public.commercial_catalog(shop)) x
+  WHERE x->>'code' IN ('addon.custom_domain','addon.google_shopping') AND x->>'state'='available')
+ THEN RAISE EXCEPTION 'PREMIUM_PAUSED_OFFER_PUBLIC';END IF;
+ BEGIN
+  PERFORM public.commercial_quote_bundle(shop,actor,'sandbox',account::text,jsonb_build_array(
+   jsonb_build_object('offerId',base,'quantity',1),jsonb_build_object('offerId',domain_offer,'quantity',1)));
+  RAISE EXCEPTION 'PREMIUM_PAUSED_QUOTE_ALLOWED';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'COMMERCIAL_OFFER_NOT_SELLABLE' THEN RAISE;END IF;
+ END;
+ IF NOT public.commercial_control_availability(admin,'addon.custom_domain',true,true)
+ OR NOT public.commercial_control_availability(admin,'addon.google_shopping',true,true)
+ THEN RAISE EXCEPTION 'PREMIUM_CONTROL_ENABLE_FAILED';END IF;
+ IF (SELECT count(*) FROM jsonb_array_elements(public.commercial_catalog(shop)) x
+  WHERE x->>'code' IN ('addon.custom_domain','addon.google_shopping') AND x->>'state'='available')<>2
+ THEN RAISE EXCEPTION 'PREMIUM_CATALOG_NOT_AVAILABLE';END IF;
  q:=public.commercial_quote_bundle(shop,actor,'sandbox',account::text,jsonb_build_array(
   jsonb_build_object('offerId',base,'quantity',1),
   jsonb_build_object('offerId',domain_offer,'quantity',1),
@@ -76,6 +94,36 @@ BEGIN
  IF (public.custom_domain_route_snapshot(other_shop)->>'active')::boolean IS DISTINCT FROM false
  OR (public.google_feed_access(other_shop)->>'allowed')::boolean IS DISTINCT FROM false
  THEN RAISE EXCEPTION 'PREMIUM_CROSS_TENANT'; END IF;
+
+ -- New Control prices must not replace the contract's existing prices.
+ new_base:=public.commercial_control_publish_price(admin,'plan.storefront.base','premium-reprice-fixture',2990,true,true);
+ new_domain:=public.commercial_control_publish_price(admin,'addon.custom_domain','premium-reprice-fixture',1200,false,true);
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(commercial_private.projected_items(shop)) x
+  WHERE x->>'offerId'=base::text AND (x->>'monthlyUnitCents')::int=1990)
+ THEN RAISE EXCEPTION 'PREMIUM_HISTORIC_ID_MISSING';END IF;
+ historic_quote:=public.commercial_quote_bundle(shop,actor,'sandbox',account::text,jsonb_build_array(
+  jsonb_build_object('offerId',base,'quantity',1),jsonb_build_object('offerId',domain_offer,'quantity',1)),'next_renewal');
+ IF historic_quote->>'changeKind'<>'reduction' OR (historic_quote->>'monthlyTotalCents')::int<>2790
+ THEN RAISE EXCEPTION 'PREMIUM_HISTORIC_PRICE_CHANGED %',historic_quote;END IF;
+ BEGIN
+  PERFORM public.commercial_quote_bundle(other_shop,other,'sandbox',account::text,jsonb_build_array(jsonb_build_object('offerId',base,'quantity',1)));
+  RAISE EXCEPTION 'PREMIUM_HISTORIC_NEW_SALE';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'COMMERCIAL_OFFER_NOT_SELLABLE' THEN RAISE;END IF;
+ END;
+ BEGIN
+  PERFORM public.commercial_quote_bundle(shop,actor,'sandbox',account::text,jsonb_build_array(
+   jsonb_build_object('offerId',new_base,'quantity',1),jsonb_build_object('offerId',domain_offer,'quantity',1)),'next_renewal');
+  RAISE EXCEPTION 'PREMIUM_REPRICE_WITHOUT_POLICY';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'COMMERCIAL_CONTRACT_PRICE_CHANGE_DENIED' THEN RAISE;END IF;
+ END;
+ -- Pausing new sales must not revoke already paid rights.
+ IF NOT public.commercial_control_availability(admin,'addon.custom_domain',false,true)
+ THEN RAISE EXCEPTION 'PREMIUM_CONTROL_PAUSE_FAILED';END IF;
+ IF NOT (commercial_private.rights(shop)->'services' ? 'custom_domain')
+ OR (public.custom_domain_route_snapshot(shop)->>'active')::boolean IS DISTINCT FROM true
+ THEN RAISE EXCEPTION 'PREMIUM_PAUSE_REVOKED_PAID_RIGHT';END IF;
  UPDATE public.store_custom_domains SET dns_checked_at=now()-interval '25 hours' WHERE store_id=shop;
  IF (public.custom_domain_route_snapshot(shop)->>'active')::boolean IS DISTINCT FROM false
  OR public.google_feed_access(shop)->>'host' IS DISTINCT FROM 'premium-cache-fixture.kataluu.com.br'

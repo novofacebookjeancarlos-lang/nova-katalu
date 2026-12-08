@@ -4048,5 +4048,25 @@
     "reason": "Replacement of existing scoped RPC CREATE OR REPLACE FUNCTION public.google_feed_source(shop uuid). Existing tenant, publication, service rights and ACL retained; new private invoker helper only reduces public media fields to canonical commercial limit. No dynamic SQL or write to tenant data. Media and feed remain service-only; catalog exposes only designated visible fields.",
     "evidence": "Static review of exact candidate and installed predecessor ACL. Isolated regression registered as public_photo_limit_pg17; results pending. No new privileged entry point.",
     "reviewer": "Coordenação técnica — revisão estática 08/12/2026"
+  },
+  {
+    "path": "supabase/migrations/20261208130118_preserve_contracted_offer_versions.sql",
+    "blob": "fe430dbf827a54f251a4756bea2bc3d40412b834",
+    "line": 4,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Substituição da função privada projected_items. O acesso continua revogado de PUBLIC, anon, authenticated e service_role, search_path vazio. Resolve ID imutável por código, versão e centavos a partir dos direitos da mesma loja; os deltas são filtrados pela assinatura da loja. Nenhuma escrita nem nova permissão.",
+    "evidence": "Revisão estática do blob exato e ACL declarada. Run 48056567976 job 147443642893 concluiu replay PG17 e cenário premium com preservação da versão, negativa de venda histórica e repricing; etapa de segurança reprovou somente estas duas declarações pendentes de revisão. Run 48056568059 job 147443485092 PG17 aprovado. Sem alteração de regras do scanner.",
+    "reviewer": "Coordenação técnica — revisão de ocorrência 08/12/2026"
+  },
+  {
+    "path": "supabase/migrations/20261208130118_preserve_contracted_offer_versions.sql",
+    "blob": "fe430dbf827a54f251a4756bea2bc3d40412b834",
+    "line": 46,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Substituição da RPC existente de cotação, service_role apenas, search_path vazio. Mantém verificação de proprietário, conta/ambiente, trava por loja, versão, escopo privado, dependências, quantidade, hash e cálculo financeiro. Retenção de versão antiga limitada à quantidade projetada do contrato pago; nova venda exige versão corrente habilitada. Não permite repricing de código existente; não altera contratos nem pagamentos.",
+    "evidence": "Revisão estática do blob exato e ACL declarada. Run 48056567976 job 147443642893 concluiu replay PG17 e cenário premium com preservação da versão, negativa de venda histórica e repricing; etapa de segurança reprovou somente estas duas declarações pendentes de revisão. Run 48056568059 job 147443485092 PG17 aprovado. Sem alteração de regras do scanner.",
+    "reviewer": "Coordenação técnica — revisão de ocorrência 08/12/2026"
   }
 ]

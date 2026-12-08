@@ -485,6 +485,15 @@
       "requires": [
         "20261207222252_premium_cache_authority.sql"
       ]
+    },
+    {
+      "file": "20261208130118_preserve_contracted_offer_versions.sql",
+      "owner": "eva",
+      "blob": "fe430dbf827a54f251a4756bea2bc3d40412b834",
+      "sourcePath": "docs/reconstrucao/eva/preserve-contracted-offer-versions.pg17.sql",
+      "requires": [
+        "20261208123404_public_product_photo_limit.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1634,6 +1643,10 @@
     {
       "path": "docs/reconstrucao/eva/public-product-photo-limit.pg17.sql",
       "blob": "3a0fd83859a2e8265c96b2d5b07f719eb74a3ede"
+    },
+    {
+      "path": "docs/reconstrucao/eva/preserve-contracted-offer-versions.pg17.sql",
+      "blob": "fe430dbf827a54f251a4756bea2bc3d40412b834"
     }
   ],
   "evaSqlTests": [
