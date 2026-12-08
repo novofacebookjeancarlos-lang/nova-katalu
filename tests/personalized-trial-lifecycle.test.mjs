@@ -105,3 +105,57 @@ test("teste grátis exige recorrência confirmada, 3/7 dias e reativação manua
   await assert.rejects(db.query("select confirm_trial_billing($1,$2,'sub_trial',1490,current_date)",[a,owner]),/permission denied/);
  }finally{await db.close()}
 });
+
+test("Katálu IA: free trial can reserve image and text credits; unpaid, expired and foreign tenants cannot",async()=>{
+ const db=new PGlite();
+ try{
+  await setup(db);
+  const terms={kind:"plan",price_table_version:"personalized-2026-12-03-v2",sales_mode:"catalog",max_products:50,max_photos_per_product:5,base_cents:1490,product_cents:0,photo_cents:0,rounding_cents:0,monthly_cents:1490};
+  await db.exec("update auth.users set email_confirmed_at=now(),created_at=now();update personalized_trial_campaign set enabled=true,eligible_from=now()-interval '1 day';update ai_config set enabled=true,paid_enabled=true,topups_enabled=true,pilot_only=false,metered_enabled=true");
+  await db.query("update subscriptions set provider_id=null,customer_ref=null where store_id=$1",[a]);
+  const access=async(shop=a,actor=owner)=>(await db.query("select ai_merchant_access($1,$2) ok",[shop,actor])).rows[0].ok;
+  const id=n=>"30000000-0000-4000-8000-"+String(n).padStart(12,"0");
+  const reserve=(n,mode="studio",goal="product",actor=owner)=>db.query("select ai_reserve_metered_v2($1,$2,$3,$4,$5,$6,'teste',null,null) result",[a,actor,id(n),id(100+n),mode,goal]);
+  const credit=async()=>(await db.query("select ai_credit_state($1) result",[a])).rows[0].result;
+  assert.equal(await access(),false);
+  await assert.rejects(reserve(1),/AI_ACCESS/);
+  await db.query("select start_personalized_trial($1,$2,$3::jsonb)",[a,owner,JSON.stringify(terms)]);
+  assert.equal(await access(),false);
+  await db.query("update subscriptions set provider_id='sub_trial',customer_ref='cus_trial' where store_id=$1",[a]);
+  await db.query("select confirm_trial_billing($1,$2,'sub_trial',1490,(select first_due_on from subscriptions where store_id=$1))",[a,owner]);
+  assert.equal(await access(),true);
+  assert.equal(await access(a,other),false);
+  assert.equal(await access(b,other),false);
+  await db.exec("set role authenticated");
+  await assert.rejects(access(),/permission denied/);
+  await assert.rejects(reserve(2),/permission denied/);
+  await db.exec("reset role;set role service_role");
+  await assert.rejects(reserve(3,"studio","product",other),/AI_ACCESS/);
+  const before=await credit();
+  assert.equal(before.free_credits,2083);
+  const image=(await reserve(4)).rows[0].result;
+  assert.equal(image.reserved,true);
+  assert.equal((await credit()).free_credits,before.free_credits-image.reserved_credits);
+  assert.equal((await credit()).balance_credits,before.balance_credits);
+  await db.query("select ai_finish_metered($1,$2,false,null,null,null,null,'{}'::jsonb)",[a,id(4)]);
+  assert.deepEqual(await credit(),before);
+  assert.equal((await reserve(5,"assistant","chat")).rows[0].result.reserved,true);
+  await db.query("select ai_finish_metered($1,$2,false,null,null,null,null,'{}'::jsonb)",[a,id(5)]);
+  await db.exec("reset role");
+  await db.query("update stores set suspended_at=now() where id=$1",[a]);
+  assert.equal(await access(),false);
+  await assert.rejects(reserve(6),/AI_ACCESS/);
+  await db.query("update stores set suspended_at=null where id=$1",[a]);
+  await db.query("update auth.users set email_confirmed_at=null where id=$1",[owner]);
+  assert.equal(await access(),false);
+  await db.query("update auth.users set email_confirmed_at=now() where id=$1",[owner]);
+  await db.query("update personalized_trials set started_at=now()-interval '31 days',ends_at=now()-interval '1 day',first_due_on=(now() at time zone 'America/Sao_Paulo')::date-1 where store_id=$1",[a]);
+  await db.query("update subscriptions set first_due_on=(select first_due_on from personalized_trials where store_id=$1) where store_id=$1",[a]);
+  assert.equal(await access(),false);
+  await assert.rejects(reserve(7),/AI_ACCESS/);
+  await db.query("update personalized_contract_terms set effective_from=(select first_due_on from subscriptions where store_id=$1) where store_id=$1",[a]);
+  assert.equal((await db.query("select apply_billing_snapshot('evt_ai_trial','sub_trial','pay_ai_trial',1490,(select first_due_on from subscriptions where store_id=$1),'paid',now()) ok",[a])).rows[0].ok,true);
+  assert.equal(await access(),true);
+  assert.deepEqual(await credit(),before);
+ }finally{await db.close()}
+});
