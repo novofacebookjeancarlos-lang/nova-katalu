@@ -89,19 +89,19 @@ function SubscriptionCheckout(){
      // Keep the current Pix visible during transient reconciliation failures.
     }
    }
-   if(!stopped)timer=window.setTimeout(check,5000);
+   if(!stopped)timer=window.setTimeout(check,2000);
   };
-  timer=window.setTimeout(check,5000);
+  timer=window.setTimeout(check,2000);
   return ()=>{stopped=true;window.clearTimeout(timer);};
  },[db,stage,applyRights]);
  useEffect(()=>{
   if(!paymentConfirmed)return;
-  const timer=window.setTimeout(()=>window.location.replace("/conta"),1000);
+  const timer=window.setTimeout(()=>window.location.replace("/painel"),1000);
   return ()=>window.clearTimeout(timer);
  },[paymentConfirmed]);
  if(paymentConfirmed)return <main className="commercial-account">
   <Panel title="Pagamento confirmado" description="Sua assinatura está ativa. Estamos abrindo seu painel.">
-   <a href="/conta">Ir para meu painel</a>
+   <a href="/painel">Ir para meu painel</a>
   </Panel>
  </main>;
  if(stage!=="account"){

@@ -43,7 +43,7 @@ export async function accountContext(db:SupabaseClient, environment:AsaasEnviron
   return account;
 }
 
-export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
+export async function acceptAsaasEvent(event: AsaasEvent, schedulePaymentDrain?: (run:()=>Promise<void>)=>Promise<void>): Promise<void> {
   const db=adminDb(), environment=asaasEnvironment();
   const account=await accountContext(db,environment,false);
   if(event.accountId!==account)throw Error("BILLING_WEBHOOK_ACCOUNT_MISMATCH");
@@ -52,6 +52,22 @@ export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
     p_environment:environment,p_account:account,p_event_key:event.id,p_event_type:event.event,p_payment_id:event.paymentId,
   });
   if(error||!["queued","classified","collision"].includes(data))throw Error("BILLING_INBOX_UNAVAILABLE");
+  if(data!=="queued"||!schedulePaymentDrain||!billingControls().drain||
+     !["PAYMENT_RECEIVED","PAYMENT_CONFIRMED"].includes(event.event)) return;
+  const trace=billingTrace("billing");
+  try{
+    await schedulePaymentDrain(async()=>{
+      await observeBillingStep(trace,"webhook_payment_drain",async()=>{
+        const verified=await accountContext(db,environment,true,trace);
+        if(verified!==account)throw Error("BILLING_ACCOUNT_NOT_VERIFIED");
+        const result=await runBoundedWorkers({concurrency:2,maxJobs:4,budgetMs:5000},
+          ()=>step(db,environment,account,"payment",trace));
+        if(result.failed)throw Error("BILLING_WEBHOOK_DRAIN_INCOMPLETE");
+      },()=>({result:"ok"})).catch(()=>{});
+    });
+  }catch{
+    // Admission is committed. The scheduled reconciler will pick up the job.
+  }
 }
 
 async function finish(db:SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob,
