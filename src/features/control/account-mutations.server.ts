@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {adminDb} from "../../lib/asaas.server";
 import type {AccountOperation} from "./accounts-contracts";
 import {controlReply as reply} from "./response.server";
-type AccountMutation=Exclude<AccountOperation,{op:"payment"|"reconcile_payment"}>;
+type AccountMutation=Exclude<AccountOperation,{op:"payment"|"reconcile_payment"|"sandbox_status"|"sandbox_confirm"}>;
 export async function mutateAccount(scoped:SupabaseClient,session:VerifiedControlSession,op:AccountMutation){
  const db=adminDb();
   const target="target" in op?op.target:null;

@@ -34,6 +34,8 @@ export async function controlSandboxPayment(scoped:SupabaseClient,session:Verifi
   // Refresh after admission. Already confirmed payments are observation-only.
   let observed=verifySandboxPayment(await read(),op.payment,local,op.expectedAmountCents);
   if(observed.status==="PENDING"||observed.status==="OVERDUE"){
+   const live=await scoped.rpc("control_verified_admin_session");
+   if(live.error||live.data!==true)throw Error("SANDBOX_ADMIN_SESSION");
    await asaas<unknown>(sandboxConfirmPath(op.payment),{method:"POST"});
    observed=verifySandboxPayment(await read(),op.payment,local,op.expectedAmountCents);
   }
