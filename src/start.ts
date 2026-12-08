@@ -6,6 +6,13 @@ import {legacyMediaResponse} from "./features/security-foundation/legacy-media-r
 import {getMedia} from "./features/commerce/media-service.server";
 import {marketplaceCallbackResponse} from "./features/marketplace/oauth-callback.server";
 
+import {withBrowserHeaders} from "./lib/browser-headers";
+
+const browserHeaders = createMiddleware().server(async ({request,next}) => {
+  const result = await next();
+  return {...result,response:withBrowserHeaders(request,result.response,import.meta.env.VITE_SUPABASE_URL)};
+});
+
 const canonicalHosts = createMiddleware().server(async ({request,next}) => {
   const callback=marketplaceCallbackResponse(request);
   if(callback)return callback;
@@ -24,5 +31,5 @@ const canonicalHosts = createMiddleware().server(async ({request,next}) => {
   return next();
 });
 export const startInstance = createStart(() => ({
-  requestMiddleware:[createCsrfMiddleware({filter:ctx=>ctx.handlerType==="serverFn"}),canonicalHosts],
+  requestMiddleware:[browserHeaders,createCsrfMiddleware({filter:ctx=>ctx.handlerType==="serverFn"}),canonicalHosts],
 }));
