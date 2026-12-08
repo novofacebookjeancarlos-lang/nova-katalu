@@ -103,6 +103,7 @@ jobs:
         env:
           MIGUEL_SCREENSHOTS: artifacts/visual-authority/control
           EVA_VIEWPORTS: "375,768,1280"
+          CONTROL_SANDBOX_UI_TEST: "1"
       - name: Validar o checkout público
         run: node tests/ui-storefront-transparent.cjs
         env:

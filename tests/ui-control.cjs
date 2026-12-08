@@ -36,6 +36,8 @@ async function ready() {
       let registryReads = 0;
       let metricsReads = 0;
       const mutations = [];
+      let sandboxEnabled=false;
+      const sandboxRequests=[];
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if(key==="control_account_allowed")return route.fulfill({json:true});
@@ -74,7 +76,7 @@ async function ready() {
         return route.fulfill({ json: false });
       });
 
-      await page.route("**/api/control/accounts",route=>{const op=route.request().postDataJSON().op;if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,cursor:null,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1,candidateObjects:0,candidateBytes:0}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
+      await page.route("**/api/control/accounts",route=>{const body=route.request().postDataJSON();const op=body.op;if(op==="sandbox_status")return route.fulfill({json:{enabled:sandboxEnabled}});if(op==="payment"&&sandboxEnabled){assert.equal(body.payment,"pay_fixture");return route.fulfill({json:{payment:{status:"PENDING",value:14.9,billingType:"PIX"}}});}if(op==="sandbox_confirm"){sandboxRequests.push(body);assert.equal(sandboxEnabled,true);return route.fulfill({status:202,json:{status:"RECEIVED",reconciliation:"queued",environment:"sandbox"}});}if(op==="platform_status")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",checks:[{name:"Supabase",enabled:true,configured:true,verified:true,detail:"Verificado"}]}});if(op==="storage_inventory")return route.fulfill({json:{checkedAt:"2026-12-01T12:00:00Z",complete:true,cursor:null,pages:1,objects:2,bytes:3072,rows:[{id:store.id,slug:store.slug,objects:2,bytes:3072,productUrls:1,candidateObjects:0,candidateBytes:0}]}});return route.fulfill({json:{owner:true,refundsEnabled:false}});});
       const offers=[{code:"plan.catalog.base",name:"Catálogo",kind:"base",mode:"catalog",
         products:100,photosPerProduct:5,service:null,dependencies:[],maxQuantity:1,
         privateStoreId:null,status:"available",publishedOfferId:"11111111-1111-4111-8111-111111111111",
@@ -135,6 +137,34 @@ async function ready() {
        const issues=await page.evaluate(async()=> (await axe.run(document.body,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(x=>({id:x.id,target:x.nodes[0]?.target})));
        assert.deepEqual(issues,[],`Control ${area} acessibilidade`);
        console.log(`${width}px: Control ${area} validado`);
+      }
+      // Run only on the candidate: the visual workflow also copies this
+      // harness into the baseline, where the simulator does not yet exist.
+      if(process.env.CONTROL_SANDBOX_UI_TEST==="1"){
+       const checked=page.waitForResponse(r=>r.url().endsWith("/api/control/accounts")&&r.request().postDataJSON()?.op==="sandbox_status");
+       await page.goto(base+"/control?secao=cobrancas");await checked;
+       await page.getByText(/A apresentação de mensalidades, reconciliação/).waitFor();
+       assert.equal(await page.getByText("Teste de pagamento — Asaas Sandbox",{exact:true}).count(),0,"Produção não exibe simulador");
+       sandboxEnabled=true;
+       await page.goto(base+"/control?secao=cobrancas");
+       await page.getByText("Teste de pagamento — Asaas Sandbox",{exact:true}).waitFor();
+       await page.getByLabel("ID da cobrança").fill("pay_fixture");
+       await page.getByRole("button",{name:"Consultar cobrança de teste"}).click();
+       await page.getByText(/Custo real: R\$ 0,00/).waitFor();
+       const confirm=page.getByRole("button",{name:"Simular pagamento Pix"});
+       assert.equal(await confirm.isDisabled(),true);
+       await page.getByLabel("Motivo do teste").fill("Validação Sandbox");
+       await page.getByLabel("Confirmo que esta é uma cobrança de teste.").check();
+       assert.equal(await confirm.isEnabled(),true);
+       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"Sandbox responsivo");
+       await page.addScriptTag({content:axe.source});
+       const issues=await page.evaluate(async()=> (await axe.run(document.body,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(x=>({id:x.id,target:x.nodes[0]?.target})));
+       assert.deepEqual(issues,[],`Sandbox ${width}px acessibilidade`);
+       await confirm.click();
+       await page.getByText(/Confirmação observada no Asaas Sandbox/).waitFor();
+       assert.deepEqual(sandboxRequests,[{op:"sandbox_confirm",payment:"pay_fixture",reason:"Validação Sandbox",confirmed:true,expectedAmountCents:1490}]);
+       console.log(`${width}px: Sandbox oculto em produção e confirmação de teste validada (mock)`);
+       sandboxEnabled=false;
       }
       // A tela nunca deve usar status financeiro antigo como confirmação de pagamento.
       assert.equal(metricsReads,0,"Control visual não deve consultar control_metrics legado");
