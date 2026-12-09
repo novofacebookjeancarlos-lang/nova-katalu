@@ -46,6 +46,7 @@ function PlanOption({ offer, selected, busy, onSelect }: { offer: CommercialOffe
       <li><Check size={16} aria-hidden="true"/>{offer.products} produtos</li>
       <li><Check size={16} aria-hidden="true"/>{offer.photosPerProduct} fotos por produto</li>
       <li><Check size={16} aria-hidden="true"/>Vitrine com visual personalizável</li>
+      <li><Check size={16} aria-hidden="true"/>Domínio próprio incluso na assinatura</li>
     </ul>
     <span className="first-checkout-plan-price">{available ? <>{money(offer.monthlyUnitCents!)} <small>/ mês</small></> : "Indisponível"}</span>
   </label>;
