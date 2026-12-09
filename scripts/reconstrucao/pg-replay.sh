@@ -69,6 +69,9 @@ fi
 if ! grep -q '_canonical_store_mode.sql$' "$proof/migration-order.txt"; then
  db --file=- < docs/reconstrucao/eva/canonical-store-mode.pg17.sql
 fi
+if ! grep -q '_product_bulk_editor.sql$' "$proof/migration-order.txt"; then
+ db --file=- < docs/reconstrucao/eva/product-bulk-editor.pg17.sql
+fi
 protected > "$proof/protected-after.txt"
 if [[ "${1:-}" == --joint-preview || "${1:-}" == --final || "$materialized" != 0 ]]; then
  node scripts/reconstrucao/verify-protected-transition.mjs "$proof/protected-before.txt" "$proof/protected-after.txt" "$proof/protected-expected.txt"
@@ -93,6 +96,7 @@ echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extension
 if grep -Fxq '20261209180504_core_simple_commercial_launch.sql' "$proof/migration-order.txt"; then
  db --file=- < tests/reconstrucao-core-plan-domain.pg17.sql
  db --file=- < tests/reconstrucao-core-trial-conversion.pg17.sql
+ db --file=- < tests/reconstrucao-product-bulk-editor.pg17.sql
  db --file=- < tests/reconstrucao-canonical-store-mode.pg17.sql
  db --file=- < tests/reconstrucao-scheduled-trial-billing.pg17.sql
  env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/roberto-trial-billing-http-pg17.mjs "$name" </dev/null

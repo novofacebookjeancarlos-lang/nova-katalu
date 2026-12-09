@@ -32,6 +32,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const [query, setQuery] = useState("");
   const [stockFilter,setStockFilter]=useState("");
   const [bulkSelection,setBulkSelection]=useState<MerchantProduct[]|null>(null);
+  const [bulkInitialVisible,setBulkInitialVisible]=useState<boolean|undefined>();
   const [category, setCategory] = useState("");
   const [visibility, setVisibility] = useState("");
   const [selection, setSelection] = useState<string[]>([]);
@@ -71,7 +72,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const allFilteredSelected=filtered.length>0&&filtered.every(item=>selection.includes(item.id));
   async function updateVisibility(ids: string[], visible: boolean, bulk = false) {
     if (!ids.length || saving) return;
-    if(ids.length>100){setBulkSelection(products.filter(p=>ids.includes(p.id)&&!p.archived_at));return;}
+    if(ids.length>100){setBulkInitialVisible(visible);setBulkSelection(products.filter(p=>ids.includes(p.id)&&!p.archived_at));return;}
     setSaving(true);
     try {
       const {data:{session}}=await db.auth.getSession();
@@ -103,7 +104,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <div><Title>Produtos</Title><p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p></div>
       <div className="vt-actions">
         <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
-        <button type="button" className="vt-secondary" disabled={!selected.length||saving} onClick={()=>setBulkSelection(selected)}>Editar em massa</button>
+        <button type="button" className="vt-secondary" disabled={!selected.length||saving} onClick={()=>{setBulkInitialVisible(undefined);setBulkSelection(selected);}}>Editar em massa</button>
         {full&&<Link to="/checkout" className="button vt-secondary">Aumentar limite do plano</Link>}
       </div>
     </header>
@@ -187,7 +188,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <button className="vt-secondary" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Próxima</button>
     </nav>}
     </div>
-    {bulkSelection&&<BulkProductEditor db={db} shop={shop} products={bulkSelection} categories={categories} salesMode={salesMode} onClose={()=>setBulkSelection(null)} onSaved={async result=>{setBulkSelection(null);setSelection([]);notify(`${result.affectedProducts} produtos atualizados${result.affectedVariants? ` · ${result.affectedVariants} variações`:""}.`);try{await refresh();}catch{toast("error","Alterações salvas. Atualize a página para conferir os dados.");}}}/>}
+    {bulkSelection&&<BulkProductEditor db={db} shop={shop} products={bulkSelection} categories={categories} salesMode={salesMode} initialVisible={bulkInitialVisible} onClose={()=>setBulkSelection(null)} onSaved={async result=>{setBulkSelection(null);setSelection([]);notify(`${result.affectedProducts} produtos atualizados${result.affectedVariants? ` · ${result.affectedVariants} variações`:""}.`);try{await refresh();}catch{toast("error","Alterações salvas. Atualize a página para conferir os dados.");}}}/>}
     {pending&&<WorkspaceDrawer title="Arquivar produto" description="Você pode restaurar o produto em Arquivados." busy={saving} onClose={()=>setPending(undefined)}>
       <p>Arquivar <strong>{pending.name}</strong>? O produto sairá da vitrine e da lista principal. O estoque e o histórico serão preservados. Ele continuará contando no limite do plano.</p>
       <footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setPending(undefined)}>Cancelar</button>

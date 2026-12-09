@@ -44,13 +44,13 @@ function describe(value:unknown,action:BulkAction,categories:Category[]){
  return String(value)||"Vazio";
 }
 
-export function BulkProductEditor({db,shop,products,categories,salesMode,onClose,onSaved}:{
- db:SupabaseClient;shop:string;products:MerchantProduct[];categories:Category[];salesMode:SalesMode;
+export function BulkProductEditor({db,shop,products,categories,salesMode,initialVisible,onClose,onSaved}:{
+ db:SupabaseClient;shop:string;products:MerchantProduct[];categories:Category[];salesMode:SalesMode;initialVisible?:boolean;
  onClose:()=>void;onSaved:(result:BulkPreview)=>Promise<void>;
 }){
- const [action,setAction]=useState<BulkAction>("discount_percent");
+ const [action,setAction]=useState<BulkAction>(initialVisible===undefined?"discount_percent":"visibility");
  const [value,setValue]=useState(""),[text,setText]=useState(""),[category,setCategory]=useState("");
- const [visible,setVisible]=useState(true),[missingOnly,setMissingOnly]=useState(false),[dims,setDims]=useState(emptyDimensions);
+ const [visible,setVisible]=useState(initialVisible??true),[missingOnly,setMissingOnly]=useState(false),[dims,setDims]=useState(emptyDimensions);
  const [preview,setPreview]=useState<BulkPreview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [uncertain,setUncertain]=useState(false);
  const operation=useRef<{id:string;values:BulkValues;action:BulkAction}|null>(null);

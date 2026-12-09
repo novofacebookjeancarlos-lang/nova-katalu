@@ -341,6 +341,7 @@ DECLARE actor uuid:=auth.uid(); ids uuid[]; prior commercial_private.product_bul
  row_product record; row_variant record; stock_group record; expected bigint; before_value jsonb; after_value jsonb;
  examples jsonb:='[]'::jsonb; affected_products integer:=0; affected_variants integer:=0;
  is_price boolean; is_discount boolean; is_stock boolean; offset_index integer;
+ existing_specs uuid[]; updated_specs integer:=0; inserted_specs integer:=0;
 BEGIN
  IF p_store IS NULL OR actor IS NULL OR p_operation IS NULL OR p_apply IS NULL
  OR NOT commercial_private.owner_verified(p_store,actor) OR NOT public.owns_store(p_store)
@@ -410,6 +411,8 @@ BEGIN
   THEN RAISE EXCEPTION 'BULK_VALUE_INVALID' USING errcode='22023';END IF;
   w:=(p_values->>'width_cm')::numeric;h:=(p_values->>'height_cm')::numeric;l:=(p_values->>'length_cm')::numeric;kg:=(p_values->>'weight_kg')::numeric;
   missing_only:=(p_values->>'missingOnly')::boolean;
+  PERFORM 1 FROM public.storefront_shipping_products s WHERE s.store_id=p_store AND s.product_id=ANY(ids) ORDER BY s.product_id FOR UPDATE;
+  SELECT coalesce(array_agg(s.product_id),ARRAY[]::uuid[]) INTO existing_specs FROM public.storefront_shipping_products s WHERE s.store_id=p_store AND s.product_id=ANY(ids);
   IF w NOT BETWEEN 1 AND 1000 OR h NOT BETWEEN 1 AND 1000 OR l NOT BETWEEN 1 AND 1000 OR kg NOT BETWEEN 0.001 AND 1000
   OR w<>round(w,2) OR h<>round(h,2) OR l<>round(l,2) OR kg<>round(kg,3)
   THEN RAISE EXCEPTION 'BULK_DIMENSION_INVALID' USING errcode='22023';END IF;
@@ -493,10 +496,16 @@ BEGIN
   UPDATE public.products p SET sale_price_cents=commercial_private.bulk_price_result(p.price_cents,p_action,value_number) WHERE p.store_id=p_store AND p.id=ANY(ids);
   UPDATE public.variants v SET sale_price_cents=commercial_private.bulk_price_result(v.price_cents,p_action,value_number) WHERE v.store_id=p_store AND v.product_id=ANY(ids);
  ELSIF p_action='shipping' THEN
+  IF NOT missing_only THEN
+   UPDATE public.storefront_shipping_products s SET width_cm=w,height_cm=h,length_cm=l,weight_kg=kg
+    WHERE s.store_id=p_store AND s.product_id=ANY(existing_specs);
+   GET DIAGNOSTICS updated_specs=ROW_COUNT;
+  END IF;
   INSERT INTO public.storefront_shipping_products(store_id,product_id,width_cm,height_cm,length_cm,weight_kg)
-   SELECT p_store,x,w,h,l,kg FROM unnest(ids) x
-   ON CONFLICT(store_id,product_id) DO UPDATE SET width_cm=excluded.width_cm,height_cm=excluded.height_cm,length_cm=excluded.length_cm,weight_kg=excluded.weight_kg
-   WHERE NOT missing_only;
+   SELECT p_store,x,w,h,l,kg FROM unnest(ids) x WHERE NOT(x=ANY(existing_specs))
+   ON CONFLICT(store_id,product_id) DO NOTHING;
+  GET DIAGNOSTICS inserted_specs=ROW_COUNT;
+  IF updated_specs+inserted_specs<>affected_products THEN RAISE EXCEPTION 'BULK_PREVIEW_STALE' USING errcode='40001';END IF;
  ELSIF p_action='visibility' THEN
   FOR offset_index IN 1..cardinality(ids) BY 100 LOOP
    PERFORM public.commercial_set_product_visibility(p_store,actor,ids[offset_index:least(offset_index+99,cardinality(ids))],bool_value);

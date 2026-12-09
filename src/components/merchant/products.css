@@ -14,3 +14,6 @@
   .vt-product-list .vt-item-name :is(img,svg) { width:26px;height:26px; }
   .vt-product-list .vt-table { font-size:var(--vt-text-xs); }
 }
+
+/* Four controls at desktop; reuse the shared list grid on tablets and phones. */
+@media(min-width:961px){.vt-product-list .vt-filter-strip{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));}}
