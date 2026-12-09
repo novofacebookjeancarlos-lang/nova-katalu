@@ -33,7 +33,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
 }) {
   const {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
     panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,setStatus,showSuccess,
-    updateTheme,catalog,refresh,saveTheme,publish}=useShopEditorModel({
+    removeCategory,updateTheme,catalog,refresh,saveTheme,publish}=useShopEditorModel({
       db,store,section,newProduct,subscriptionActive,onSaved,
     });
   return <PrivatePreviewProvider db={db} shop={store.id}>
@@ -71,7 +71,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       </section>}
     </>}
     {panelOpen && section === "categorias" &&
-      <Categories db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={showSuccess} />}
+      <Categories removeCategory={removeCategory} db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={showSuccess} />}
     {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
     {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
     {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}

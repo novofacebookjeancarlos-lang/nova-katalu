@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { brand } from "../../../lib/brand";
 import type { Catalog, Product, Variant } from "../../../lib/catalog";
-import { brandAsset, paymentLabels, paymentNames, safePublicLink, socialLabels, socialNames, type FooterSettings, type SocialName } from "../config/footer";
+import { brandAsset, paymentLabels, paymentNames, validTikTok, safePublicLink, socialLabels, socialNames, type FooterSettings, type SocialName } from "../config/footer";
 import { storefrontSettings } from "../config/schema";
 import { whatsappContact } from "./contact";
 import "./store-footer.css";
@@ -30,7 +30,7 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
   const dark=settings.style==="dark";
   const contact=whatsappContact(theme.whatsapp,settings.whatsappMessage||"Olá! Gostaria de mais informações.");
   const payments=settings.payments??(catalog.sales_mode!=="storefront"?paymentNames:catalog.id==="demo"?["pix","visa","mastercard","elo"] as const:[]);
-  const socials=socialNames.flatMap(name=>{const href=safePublicLink(settings.social?.[name]);return href?[{name,href}]:[];});
+  const socials=socialNames.flatMap(name=>{if(name==="tiktok"&&!validTikTok(settings.social?.[name]))return [];const href=safePublicLink(settings.social?.[name]);return href?[{name,href}]:[];});
   const [policy,setPolicy]=useState<{title:string;text:string}>();
   const policyTrigger=useRef<HTMLButtonElement|null>(null);
   const [security,setSecurity]=useState<{url?:string}>({});

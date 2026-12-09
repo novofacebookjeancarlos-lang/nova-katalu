@@ -9,7 +9,8 @@ import "./products.css";
 import "../../ui/vitrina/workspace-list.css";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Copy, Eye, EyeOff, Image, Pencil, Plus, Search, Ellipsis } from "lucide-react";
+import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import { Archive, ArchiveRestore, Copy, Eye, EyeOff, Image, Pencil, Plus, Search, Ellipsis } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
@@ -33,12 +34,27 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("name");
   const [saving, setSaving] = useState(false);
+  const [pending,setPending]=useState<MerchantProduct>();
+  async function changeArchive(product:MerchantProduct){
+    if(saving)return;
+    setSaving(true);
+    try{
+      const archive=!product.archived_at;
+      const {error}=await db.rpc("merchant_archive_product",{shop,item:product.id,archive});
+      if(error)throw error;
+      setPending(undefined);
+      setSelection([]);
+      await refresh();
+      notify(archive?"Produto arquivado.":"Produto restaurado em Ocultos.");
+    }catch{toast("error","Não foi possível confirmar a alteração. Atualize a lista e tente novamente.");}
+    finally{setSaving(false);}
+  }
   const needle = query.trim().toLocaleLowerCase("pt-BR");
   const filtered = products.filter(product =>
     [product.name, product.sku, product.barcode, ...product.variants.map(variant => variant.sku)]
       .some(value => value?.toLocaleLowerCase("pt-BR").includes(needle)) &&
     (!category || product.category_id === category) &&
-    (!visibility || product.visible === (visibility === "visible")),
+    (visibility==="archived"?!!product.archived_at:!product.archived_at&&(!visibility || product.visible === (visibility === "visible"))),
   ).sort((a, b) => sort === "price" ? a.price_cents - b.price_cents : a.name.localeCompare(b.name, "pt-BR"));
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / 8));
@@ -85,9 +101,9 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     </header>
     <div className="vt-surface">
     <div className="products-status vitrina-segments" role="group" aria-label="Visibilidade dos produtos">
-      <AnimatedBackground activeId={visibility}>{[["", "Todos"], ["visible", "Ativos"], ["hidden", "Ocultos"]].map(([id, label]) =>
+      <AnimatedBackground activeId={visibility}>{[["", "Todos"], ["visible", "Ativos"], ["hidden", "Ocultos"], ["archived","Arquivados"]].map(([id, label]) =>
         <button type="button" key={id} data-id={id} aria-pressed={visibility === id}
-          onClick={() => { setVisibility(id); setPage(1); }}>{label}</button>)}</AnimatedBackground>
+          onClick={() => { setSelection([]); setVisibility(id); setPage(1); }}>{label}</button>)}</AnimatedBackground>
     </div>
     <div className="vt-filter-strip">
       <label>Buscar produto <span className="vt-search"><Search aria-hidden="true" /><input type="search" value={query}
@@ -99,7 +115,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
         <option value="name">Nome</option><option value="price">Menor preço</option>
       </select></label>
     </div>
-    {selected.length > 0 && <div className="vt-bulk">
+    {visibility!=="archived" && selected.length > 0 && <div className="vt-bulk">
       <span>{selected.length} selecionados</span>
       <button type="button" className="vt-secondary" disabled={saving} onClick={() => void updateVisibility(selected.map(item => item.id), true, true)}>Exibir</button>
       <button type="button" className="vt-secondary" disabled={saving} onClick={() => void updateVisibility(selected.map(item => item.id), false, true)}>Ocultar</button>
@@ -116,11 +132,11 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     </div> :
       <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Lista de produtos">
         <table className="vt-table">
-          <thead><tr><th className="vt-select-row" scope="col"><input type="checkbox" aria-label="Selecionar produtos desta página" checked={allSelected}
+          <thead><tr><th className="vt-select-row" scope="col"><input type="checkbox" disabled={visibility==="archived"} aria-label="Selecionar produtos desta página" checked={allSelected}
             onChange={() => setSelection(current => allSelected ? current.filter(id => !pageProducts.some(item => item.id === id)) :
               [...new Set([...current, ...pageProducts.map(item => item.id)])])} /></th>{["Produto / SKU", "Categoria", "Preço", "Estoque", "Status", "Ações"].map((heading, index) => <th scope="col" key={heading} data-product-column={index}>{heading}</th>)}</tr></thead>
           <tbody>{pageProducts.map(product => <tr key={product.id}>
-            <td className="vt-select-row"><input type="checkbox" aria-label={`Selecionar ${product.name}`} checked={selection.includes(product.id)}
+            <td className="vt-select-row"><input type="checkbox" disabled={!!product.archived_at} aria-label={`Selecionar ${product.name}`} checked={selection.includes(product.id)}
               onChange={event => { const checked = event.target.checked; setSelection(current => checked ? [...current, product.id] : current.filter(id => id !== product.id)); }} /></td>
             <th scope="row"><span className="vt-item-name">
               <ProductThumbnail sources={productPhotoSources(product)} alt={product.name}/>
@@ -131,10 +147,11 @@ export function Products({ db, shop, products, categories, refresh, notify, star
               ? <><strong>{money(product.sale_price_cents)}</strong><del>{money(product.price_cents)}</del></>
               : <strong>{money(product.price_cents)}</strong>}</td>
             <td data-product-column="3">{product.variants.reduce((total, variant) => total + variant.stock, 0)} un.</td>
-            <td><span className="vt-stage" data-visible={product.visible}>{product.visible ? "Ativo" : "Oculto"}</span></td>
+            <td><span className="vt-stage" data-visible={product.visible}>{product.archived_at?"Arquivado":product.visible ? "Ativo" : "Oculto"}</span></td>
             <td><Menu.Root>
               <Menu.Trigger className="products-menu-trigger" aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
               <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end" collisionPadding={10}>
+                {product.archived_at?<Menu.Item disabled={saving} onSelect={()=>void changeArchive(product)}><ArchiveRestore size={15} aria-hidden="true"/> Restaurar</Menu.Item>:<>
                 <Menu.Item onSelect={() => setEditor({ product })}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
                 <Menu.Item disabled={full} onSelect={() => setEditor({ product, copy: true })}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
                 <Menu.Separator />
@@ -142,6 +159,8 @@ export function Products({ db, shop, products, categories, refresh, notify, star
                   {product.visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
                   {product.visible ? "Ocultar" : "Exibir"}
                 </Menu.Item>
+                <Menu.Item disabled={saving} onSelect={()=>setPending(product)}><Archive size={15} aria-hidden="true"/> Arquivar</Menu.Item>
+                </>}
               </Menu.Content></Menu.Portal>
             </Menu.Root></td>
           </tr>)}</tbody>
@@ -154,5 +173,10 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <button className="vt-secondary" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Próxima</button>
     </nav>}
     </div>
+    {pending&&<WorkspaceDrawer title="Arquivar produto" description="Você pode restaurar o produto em Arquivados." busy={saving} onClose={()=>setPending(undefined)}>
+      <p>Arquivar <strong>{pending.name}</strong>? O produto sairá da vitrine e da lista principal. O estoque e o histórico serão preservados. Ele continuará contando no limite do plano.</p>
+      <footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setPending(undefined)}>Cancelar</button>
+      <button type="button" disabled={saving} onClick={()=>void changeArchive(pending)}>Arquivar produto</button></footer>
+    </WorkspaceDrawer>}
   </section>;
 }
