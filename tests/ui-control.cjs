@@ -136,6 +136,7 @@ async function ready() {
        assert.deepEqual(issues,[],`Control ${area} acessibilidade`);
        console.log(`${width}px: Control ${area} validado`);
       }
+      if(process.env.MIGUEL_CORE_BEFORE!=="1"){
       // Legacy AI URL must resolve to overview, and no AI entry may remain visible.
       await page.goto(base+"/control?secao=ia");
       await page.getByRole("heading",{name:"Visão geral",exact:true}).first().waitFor();
@@ -144,6 +145,7 @@ async function ready() {
       await adminNav.waitFor();
       assert.equal(await adminNav.getByRole("link",{name:"Gestão de IA",exact:true}).count(),0);
       if(width<=900)await page.getByRole("button",{name:"Fechar menu"}).click();
+      }
       // A tela nunca deve usar status financeiro antigo como confirmação de pagamento.
       assert.equal(metricsReads,0,"Control visual não deve consultar control_metrics legado");
       const readsBeforeLock=registryReads;
