@@ -27,8 +27,8 @@ BEGIN
   shop:=public.commercial_ensure_minimal_store(actor,'controlled-sale-primary');
   other_shop:=public.commercial_ensure_minimal_store(other,'controlled-sale-other');
   expired_shop:=public.commercial_ensure_minimal_store(expired_actor,'controlled-sale-expired');
-  SELECT id INTO STRICT catalog_offer FROM commercial_private.offers WHERE service_code='plan.catalog.base';
-  SELECT id INTO STRICT storefront_offer FROM commercial_private.offers WHERE service_code='plan.storefront.base';
+  SELECT current_offer_id INTO STRICT catalog_offer FROM commercial_private.offer_availability WHERE service_code='plan.catalog.base';
+  SELECT current_offer_id INTO STRICT storefront_offer FROM commercial_private.offer_availability WHERE service_code='plan.storefront.base';
 
   IF public.billing_initial_sale_allowed(shop,actor,account) THEN RAISE EXCEPTION 'UNAPPROVED_ACCESS'; END IF;
   q:=public.commercial_quote_bundle(shop,actor,'production',account::text,

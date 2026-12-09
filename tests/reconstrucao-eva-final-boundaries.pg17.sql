@@ -11,7 +11,7 @@ BEGIN
  SELECT account_id::text INTO STRICT account FROM billing_private.accounts WHERE environment='sandbox';
  INSERT INTO auth.users(id,email,email_confirmed_at) VALUES(actor,'eva-trial-extra@example.invalid',now()),(admin,'eva-trial-admin@example.invalid',now());
  INSERT INTO public.platform_admins(user_id) VALUES(admin);
- SELECT id INTO STRICT base FROM commercial_private.offers WHERE service_code='plan.catalog.base';
+ SELECT current_offer_id INTO STRICT base FROM commercial_private.offer_availability WHERE service_code='plan.catalog.base';
  -- Only test-local publication; the transaction is rolled back.
  PERFORM public.commercial_control_define_offer(admin,'expansion.products.plus100','+100','expansion','any',100,0,NULL,'{}',100,NULL,'available');
  extra:=public.commercial_control_publish_price(admin,'expansion.products.plus100','eva-regression-only',990,true,true);
