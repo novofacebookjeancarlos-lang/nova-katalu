@@ -25,7 +25,7 @@ async function ready(){for(let i=0;i<100;i++){
 }throw Error("Servidor local de checkout não iniciou.");}
 (async()=>{
  await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
- try{for(const width of requestedWidths){
+ try{for(const width of requestedWidths){for(const freeTrial of [false,true]){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
   await page.addInitScript(u=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({
    access_token:"test-token",refresh_token:"test",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user:u,
@@ -34,10 +34,17 @@ async function ready(){for(let i=0;i<100;i++){
    const key=new URL(route.request().url()).pathname.split("/").at(-1);
    return route.fulfill({json:key==="control_account_allowed"?true:key==="stores"?[]:[]});
   });
-  const sent=[];
+  const sent=[];let trialActive=false;
+  const state=()=>{
+   const accepted=sent.find(x=>x.action==="accept");
+   if(!freeTrial||!accepted)return rights;
+   const pendingOperations=[{operationId:accepted.operationId,kind:"initial",state:"reserved",scheduledFor:null,validUntil:null}];
+   if(trialActive)return {...rights,allowed:true,panelAllowed:true,publicAllowed:true,source:"trial",reason:"active",mode:"catalog",limits:{products:500,photos_per_product:5},productsUsed:0,services:[],activeUntilExclusive:"2099-01-08",trialOffer:null,pendingOperations};
+   return {...rights,pendingOperations,trialOffer:{operationId:accepted.operationId,days:7}};
+  };
   await page.route("**/api/commercial**",route=>{
    const req=route.request(),url=new URL(req.url());
-   if(req.method()==="GET")return route.fulfill({json:url.searchParams.get("view")==="state"?{state:rights}:{offers:[offer,storefront]}});
+   if(req.method()==="GET")return route.fulfill({json:url.searchParams.get("view")==="state"?{state:state()}:{offers:[offer,storefront]}});
    const body=req.postDataJSON();sent.push(body);
    if(body.action==="quote"){
     assert.deepEqual(body.items,[{offerId:offer.offerId,quantity:1}],"browser requests only server offer identifiers");
@@ -50,6 +57,11 @@ async function ready(){for(let i=0;i<100;i++){
     assert.equal(body.expectedHash,"a".repeat(64));
     assert.match(body.operationId,/^[0-9a-f-]{36}$/i);
     return route.fulfill({status:202,json:{finance:"awaiting_verified_provider_observation",accepted:{operationId:body.operationId,state:"pending"}}});
+   }
+   if(body.action==="trial"){
+    assert.equal(freeTrial,true);assert.equal(body.confirmed,true);assert.equal(body.operationId,sent.find(x=>x.action==="accept").operationId);
+    assert.equal("billingName" in body,false);assert.equal("cpfCnpj" in body,false);trialActive=true;
+    return route.fulfill({json:{trial:{trialId:"44444444-4444-4444-8444-444444444444",startsOn:"2099-01-01",endsExclusive:"2099-01-08",reused:false,paid:false},finance:"no_fake_payment_or_addon_subscription"}});
    }
    if(body.action==="payBundle"){
     assert.equal(body.operationId,sent.find(x=>x.action==="accept").operationId);
@@ -76,6 +88,18 @@ async function ready(){for(let i=0;i<100;i++){
    return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
   await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).click();
+  if(freeTrial){
+   await page.getByRole("heading",{name:"Teste grátis por 7 dias"}).waitFor();
+   assert.equal(await page.getByLabel("CPF ou CNPJ").count(),0);
+   assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).count(),0);
+   await page.getByRole("button",{name:"Começar teste grátis"}).click();
+   await page.getByRole("link",{name:"Ir para o painel"}).waitFor();
+   await page.getByText(/Você está no período de teste/).waitFor();
+   assert.deepEqual(sent.map(x=>x.action),["quote","accept","trial"]);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   console.log(`${width}px: trial gratuito sem criação de Pix, estado confirmado pelo servidor`);
+   await page.close();continue;
+  }
   await page.getByText(/Pedido recebido\. Sua assinatura ainda não está ativa/).waitFor();
   assert.equal(await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).count(),0);
   assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
@@ -99,5 +123,5 @@ async function ready(){for(let i=0;i<100;i++){
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   console.log(`${width}px: contrato canônico, aceite idempotente pendente e nenhuma concessão sintética`);
   await page.close();
- }}finally{await browser.close();}
+ }}}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.kill());
