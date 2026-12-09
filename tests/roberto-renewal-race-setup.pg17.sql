@@ -6,10 +6,10 @@ DECLARE actor uuid:='91000000-0000-4000-8000-000000000006'; account uuid:='91000
  due date:=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date; renew date; basket jsonb;
 BEGIN
  shop:=public.commercial_ensure_minimal_store(actor,'roberto-race-fixture');
- SELECT id INTO STRICT base FROM commercial_private.offers WHERE service_code='plan.catalog.base';
- SELECT id INTO STRICT products FROM commercial_private.offers WHERE service_code='expansion.products.plus100';
- SELECT id INTO STRICT photos FROM commercial_private.offers WHERE service_code='expansion.photos.plus5';
- SELECT id INTO STRICT domain_offer FROM commercial_private.offers WHERE service_code='addon.custom_domain';
+ SELECT current_offer_id INTO STRICT base FROM commercial_private.offer_availability WHERE service_code='plan.catalog.base';
+ SELECT current_offer_id INTO STRICT products FROM commercial_private.offer_availability WHERE service_code='expansion.products.plus100';
+ SELECT current_offer_id INTO STRICT photos FROM commercial_private.offer_availability WHERE service_code='expansion.photos.plus5';
+ SELECT current_offer_id INTO STRICT domain_offer FROM commercial_private.offer_availability WHERE service_code='addon.custom_domain';
  basket:=jsonb_build_array(jsonb_build_object('offerId',base,'quantity',1),jsonb_build_object('offerId',products,'quantity',1),
    jsonb_build_object('offerId',photos,'quantity',1),jsonb_build_object('offerId',domain_offer,'quantity',1));
  q:=public.commercial_quote_bundle(shop,actor,'sandbox',account::text,basket);op:=gen_random_uuid();
