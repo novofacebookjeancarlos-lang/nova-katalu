@@ -31,10 +31,11 @@ export const groups=[
  {id:"produtos",label:"Produtos",icon:Package,items:["produtos","categorias","estoque","importar","compras"]},
  {id:"pedidos",label:"Pedidos",icon:ShoppingBag,items:["pedidos"]},
  {id:"catalogo",label:"Catálogo",icon:BookOpen,mode:"catalog",items:["catalogo-config"]},
- {id:"loja",label:"Loja virtual",icon:Store,mode:"storefront",items:["loja-config","loja-frete","loja-integracoes"]},
+ {id:"loja",label:"Loja virtual",icon:Store,mode:"storefront",items:["loja-config","loja-frete","loja-integracoes","marketplaces"]},
  {id:"clientes",label:"Clientes",icon:UsersRound,items:["clientes"]},
  {id:"marketing",label:"Marketing",icon:Ticket,mode:"storefront",items:["marketing"]},
  {id:"financeiro",label:"Financeiro",icon:ChartNoAxesColumn,items:["faturamento","contas-pagar"]},
+ {id:"ia",label:"Inteligência artificial",icon:Sparkles,items:["ia"]},
  {id:"geral",label:"Minha loja",icon:Settings,items:["configuracao","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:SalesMode;items:readonly Section[]}[];
 export function isSectionVisible(section: Section): boolean {
@@ -47,6 +48,6 @@ export function primaryNavigationSection(section:Section,mode:SalesMode):Section
 }
 export function visibleGroups(mode:SalesMode){return groups.filter(g=>(!("mode" in g)||g.mode===mode)).map(g=>({
  ...g,items:g.items.filter(item=>isSectionVisible(item)&&!(mode==="catalog"&&item==="contas-pagar")),
-}));}
+})).filter(group=>group.items.length>0);}
 export function groupFor(section:Section,mode:SalesMode){const primary=primaryNavigationSection(section,mode);return visibleGroups(mode).find(g=>(g.items as readonly Section[]).includes(primary))?.id;}
 export function sectionLabel(section:Section,mode:SalesMode){return section==="configurar-loja"?(mode==="catalog"?"Configurar catálogo":"Configurar loja"):sections.find(item=>item.id===section)?.label??"Visão geral";}
