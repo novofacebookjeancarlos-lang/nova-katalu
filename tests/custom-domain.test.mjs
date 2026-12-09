@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {normalizeCustomHostname,suggestCustomHostname,checkCustomDns,routeRecord,domainPathAllowed} from "../src/features/custom-domain/domain-dns.ts";
+import {normalizeCustomHostname,suggestCustomHostname,checkCustomDns,routeRecord,currentDomainRoute,domainPathAllowed} from "../src/features/custom-domain/domain-dns.ts";
 import {cloudflareDomains,verificationDetails} from "../src/features/custom-domain/cloudflare-domain.server.ts";
 const host="www.loja-exemplo.com.br",target="clientes.kataluu.com.br",parent="loja-exemplo.com.br";
 test("somente www/loja externos; sem apex, URL, porta, IP ou domínio da plataforma",()=>{
@@ -77,4 +77,16 @@ test("preserva os TXT já recebidos em consultas sem registros e aceita novos de
   {txt_name:txt.name,txt_value:"first"},{txt_name:txt.name,txt_value:"second"},
  ]}},previous);
  assert.deepEqual(updated.certificates,[txt,{name:txt.name,value:"second"}]);
+});
+
+test("expired or inactive routing cache is refreshed from the exact store, with no redirect to internal host",async()=>{
+ const now=Date.parse("2026-12-09T22:20:00Z"),storeId="20000000-0000-4000-8000-000000000001";
+ const stale={host,slug:"loja-a",storeId,active:false,validUntil:"2026-12-09T22:10:00Z"};
+ const fresh={...stale,slug:"minhaloja",active:true,validUntil:"2026-12-09T22:40:00Z"};
+ let reads=0;const read=async id=>{assert.equal(id,storeId);reads++;return fresh;};
+ assert.deepEqual(await currentDomainRoute(stale,host,now,read),fresh);
+ assert.deepEqual(await currentDomainRoute({...stale,active:true},host,now,read),fresh);
+ assert.deepEqual(await currentDomainRoute(fresh,host,now,read),fresh);assert.equal(reads,2);
+ for(const other of [null,{...fresh,host:"www.outro.com.br"},{...fresh,storeId:"20000000-0000-4000-8000-000000000002"},{...fresh,active:false},{...fresh,validUntil:stale.validUntil}])assert.equal(await currentDomainRoute(stale,host,now,async()=>other),null);
+ await assert.rejects(currentDomainRoute(stale,host,now,async()=>{throw Error("offline");}),/offline/);
 });

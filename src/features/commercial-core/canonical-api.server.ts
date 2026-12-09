@@ -3,6 +3,7 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {adminDb,asaasEnvironment} from "../../lib/asaas.server.ts";
 import {publicDb} from "../../lib/supabase.ts";
+import {validNewStoreSlug} from "../../lib/host-routing.ts";
 import {readBoundedJson,RequestBodyTooLarge} from "../../lib/bounded-json.server.ts";
 import {accountContext} from "../platform-subscription/billing-durable-queue.server.ts";
 import {startCanonicalBundle} from "./canonical-bundle-provider.server.ts";
@@ -45,7 +46,7 @@ async function merchantSession(request:Request){
  if(!scoped)return null;
  const {data:allowed,error:denied}=await scoped.rpc("control_account_allowed");
  if(denied||allowed!==true)return null;
- return {db,actor:data.user.id,token,email:data.user.email};
+ return {db,actor:data.user.id,token,email:data.user.email,signupSlug:data.user.user_metadata?.signup_slug};
 }
 async function storeFor(db:SupabaseClient,actor:string){
  const {data,error}=await db.from("stores").select("id").eq("owner_id",actor).limit(1).maybeSingle();
@@ -79,8 +80,15 @@ export async function commercialGet(request:Request):Promise<Response>{
    if(!session)return reply(401,{message:"Confirme seu e-mail e entre na conta."});
    // After email verification the minimal store is created on the first
    // authenticated commercial read, with no visual configuration prerequisite.
-   const shop=await storeFor(session.db,session.actor)??await rpc<string>(
-    session.db,"commercial_ensure_minimal_store",{p_actor:session.actor,p_slug:null});
+   let shop=await storeFor(session.db,session.actor);
+   if(!shop){
+    const slug=session.signupSlug;
+    if(slug!==undefined&&(typeof slug!=="string"||!validNewStoreSlug(slug)))return reply(409,{message:"Escolha outro endereço para sua loja."});
+    const created=await session.db.rpc("commercial_ensure_minimal_store",{p_actor:session.actor,p_slug:slug??null});
+    if(created.error?.code==="23505")return reply(409,{message:"Escolha outro endereço para sua loja."});
+    if(created.error||!isUuid(created.data))throw Error("COMMERCIAL_STORE_CREATE");
+    shop=created.data;
+   }
    return reply(200,{state:await rpc<unknown>(session.db,"commercial_trial_checkout_state",{p_store:shop,p_actor:session.actor})});
   }
   return reply(404,{message:"Consulta indisponível."});
@@ -97,13 +105,13 @@ export async function commercialPost(request:Request):Promise<Response>{
  const {action}=body;
  try{
   if(action==="ensureStore"){
-   if(body.slug!==undefined&&!text(body.slug,3,64))return reply(400,{message:"Endereço da loja inválido."});
+   if(typeof body.slug!=="string"||!validNewStoreSlug(body.slug))return reply(400,{message:"Endereço da loja inválido."});
    const storeId=await rpc<string>(session.db,"commercial_ensure_minimal_store",{
     p_actor:session.actor,p_slug:body.slug??null});
    return reply(200,{storeId});
   }
   const shop=await storeFor(session.db,session.actor)??(
-   action==="quote"?await rpc<string>(session.db,"commercial_ensure_minimal_store",
+   action==="quote"&&session.signupSlug===undefined?await rpc<string>(session.db,"commercial_ensure_minimal_store",
     {p_actor:session.actor,p_slug:null}):null);
   if(!shop)return reply(409,{message:"Confirme sua conta e crie sua loja antes de contratar."});
   if(action==="quote"){

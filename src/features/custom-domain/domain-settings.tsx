@@ -2,14 +2,14 @@ import {useCallback,useEffect,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowRight,ArrowUpRight,Copy,Globe,RefreshCw,Check,Link2Off} from "lucide-react";
 import {ActionButton,ActionBar,Field,InlineStatus,Panel,Stack,Cluster,StatusBadge} from "../../ui/vitrina/primitives";
-import {publicStoreDomain} from "../../lib/host-routing";
+import {publicStoreDomain,normalizeStoreSlug,validNewStoreSlug} from "../../lib/host-routing";
 import {suggestCustomHostname} from "./domain-dns";
 import "../../ui/vitrina/primitives.css";
 import "../platform-subscription/integration-workspace.css";
 
 type Txt={name:string;value:string};
 type DomainState={
- available:boolean;allowed?:boolean;target?:string;message?:string;storeUrl?:string;published?:boolean;
+ available:boolean;allowed?:boolean;target?:string;message?:string;storeUrl?:string;storeSlug?:string;canChooseAddress?:boolean;published?:boolean;
  domain:null|{hostname:string;hostnameStatus:string;sslStatus:string;dnsReady:boolean;detached:boolean;checking:boolean;
  details?:{dns?:{message:string};ownership?:Txt|null;certificates?:Txt[];errors?:string[]}};
 };
@@ -45,7 +45,8 @@ export function DomainSettings({db}:{db:SupabaseClient}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [confirm,setConfirm]=useState(false),[addressError,setAddressError]=useState("");
  const [prepared,setPrepared]=useState<string|null>(null);
- const request=useCallback(async(body?:{action:"reserve"|"verify"|"detach";hostname?:string;confirm?:boolean})=>{
+ const [chosenSlug,setChosenSlug]=useState("");
+ const request=useCallback(async(body?:{action:"reserve"|"verify"|"detach"|"chooseAddress";hostname?:string;slug?:string;confirm?:boolean})=>{
   setBusy(true);setError("");setMessage("");setAddressError("");
   try{
    const {data}=await db.auth.getSession();if(!data.session)throw Error("Entre novamente na sua conta.");
@@ -60,6 +61,7 @@ export function DomainSettings({db}:{db:SupabaseClient}){
    setState(result);setConfirm(false);setMessage(result.message??"");
    if(body?.action==="reserve"&&result.domain){setPrepared(null);setMessage("Endereço registrado. Configure o CNAME abaixo.");}
    if(body?.action==="verify"&&result.domain)setMessage(result.domain.dnsReady&&result.domain.hostnameStatus==="active"&&result.domain.sslStatus==="active"?"DNS e HTTPS confirmados.":"Verificação concluída. Confira as etapas pendentes abaixo.");
+   if(body?.action==="chooseAddress")setMessage("Novo endereço salvo. O domínio próprio foi preservado.");
    if(body?.action==="detach")setMessage("Domínio desconectado. Seu endereço da Katáluu foi preservado.");
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível confirmar o domínio.");}
   finally{setBusy(false);}
@@ -135,6 +137,9 @@ export function DomainSettings({db}:{db:SupabaseClient}){
     </Stack>
    </Panel>
   </>}
+  {state?.canChooseAddress&&<Panel title="Escolha o endereço da sua loja" description="Substitua o endereço temporário por um nome da sua marca. Links antigos do endereço temporário deixarão de funcionar; o domínio próprio será preservado.">
+    <form onSubmit={e=>{e.preventDefault();if(validNewStoreSlug(chosenSlug))void request({action:"chooseAddress",slug:chosenSlug,confirm:true});}}><Stack gap={3}><Field label="Endereço da loja" hint={(chosenSlug||"minhaloja")+"."+publicStoreDomain}><input name="storeSlug" value={chosenSlug} onChange={e=>setChosenSlug(normalizeStoreSlug(e.target.value))} placeholder="minhaloja" minLength={3} maxLength={32} required disabled={busy}/></Field><ActionBar><ActionButton type="submit" busy={busy} disabled={!validNewStoreSlug(chosenSlug)}>Salvar endereço da loja</ActionButton></ActionBar></Stack></form>
+  </Panel>}
   {state&&<CurrentAddress state={state}/>}
  </Stack>;
 }

@@ -15,6 +15,11 @@ export function normalizeStoreSlug(name: string) {
 export function validStoreSlug(slug: string) {
   return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug) && !reservedHosts.has(slug);
 }
+/** New merchant-selected addresses cannot be platform infrastructure or generated placeholders. */
+export function generatedStoreSlug(slug:string){return /^loja-[a-f0-9]{18}$/.test(slug);}
+export function validNewStoreSlug(slug:string){
+ return slug.length>=3&&slug.length<=32&&validStoreSlug(slug)&&!["dominios","clientes"].includes(slug)&&!generatedStoreSlug(slug);
+}
 export function resolveHost(hostname: string, base: string) {
   const host = hostname.toLowerCase().replace(/\.$/, "");
   const domain = base.toLowerCase().trim();

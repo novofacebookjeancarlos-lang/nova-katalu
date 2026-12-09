@@ -4,6 +4,7 @@ import { assertBillingEnvironment } from "./billing-environment.server";
 import { reconcileIncrementally } from "./billing-incremental-reconcile.server.ts";
 import { drainBillingQueue } from "./billing-durable-queue.server.ts";
 import { billingControls } from "./billing-durable-policy.ts";
+import { refreshDomainRoutes } from "../custom-domain/domain-routing.server.ts";
 import { dispatchDueTrialBilling } from "../commercial-core/trial-billing-dispatch.server.ts";
 
 import { billingTrace, observeBillingStep, failureCountOutcome } from "./billing-diagnostics.ts";
@@ -31,6 +32,12 @@ export async function billingReconcile(request: Request) {
       failures+=trial.failed;checked+=trial.done;
       const scan=await observeBillingStep(trace,"incremental_scan",()=>reconcileIncrementally(db,environment,trace),r=>failureCountOutcome(r.failed,r.done)).catch(()=>({done:0,failed:1}));
       failures+=scan.failed;checked+=scan.done;
+    }
+    // Domain projections expire independently of financial events. Keep them
+    // refreshed even when no payment or publication event has occurred.
+    if(process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true"&&process.env.BILLING_DOMAIN_PROJECTION_APPROVED==="true"){
+      const domainFailures=await observeBillingStep(trace,"domain_route_refresh",()=>refreshDomainRoutes(db),failureCountOutcome).catch(()=>1);
+      failures+=domainFailures;
     }
     return Response.json({checked,failures},{status:failures?503:200,headers:{"Cache-Control":"no-store"}});
 }

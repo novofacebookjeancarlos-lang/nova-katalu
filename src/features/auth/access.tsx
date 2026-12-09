@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, Mail, UserR
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "../../lib/session";
 import { brand } from "../../lib/brand";
+import {normalizeStoreSlug,validNewStoreSlug,publicStoreDomain} from "../../lib/host-routing";
 import { BrandLink } from "../../components/brand-link";
 import { passwordMinimum, submitCredentials } from "./credentials";
 import { TurnstileChallenge, turnstileSiteKey } from "./turnstile";
@@ -30,6 +31,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const needsCaptcha = Boolean(turnstileSiteKey) && modo !== "redefinir";
   const [busy, setBusy] = useState(false);
+  const [storeSlug,setStoreSlug]=useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(modo === "entrar" && confirmacao === "reenviar" ? "" : null);
   const { heading, description, action } = copy[modo];
@@ -98,6 +100,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
         {confirmacao === "ok" && <p className="access-feedback" role="status">Se você já confirmou seu e-mail, entre com sua senha para continuar.</p>}
         {!db ? <p className="access-feedback" role="alert">Banco indisponível.</p> : <form className="access-fields" onSubmit={submit} aria-busy={busy}>
           {modo === "cadastro" && <label>Seu nome<input name="full_name" autoComplete="name" minLength={2} required /></label>}
+          {modo === "cadastro" && <label>Endereço da sua loja<input name="store_slug" required minLength={3} maxLength={32} autoComplete="off" autoCapitalize="none" spellCheck={false} value={storeSlug} onChange={e=>setStoreSlug(normalizeStoreSlug(e.target.value))} placeholder="minhaloja" aria-invalid={!!storeSlug&&!validNewStoreSlug(storeSlug)}/><small>{storeSlug||"minhaloja"}.{publicStoreDomain}{storeSlug&&!validNewStoreSlug(storeSlug)?" · Escolha outro endereço.":""}</small></label>}
           {modo !== "redefinir" && <label>E-mail<input type="email" name="email" autoComplete="email" required /></label>}
           {modo !== "recuperar" && <div className="access-password">
             <label htmlFor="access-password">Senha</label>
@@ -121,7 +124,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
             <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a>. Consulte a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
           </label>}
           {needsCaptcha && <TurnstileChallenge key={captchaAttempt} onToken={setCaptchaToken}/> }
-          <RippleButton className="access-submit" type="submit" disabled={busy || !maySubmit || (needsCaptcha && !captchaToken)}>
+          <RippleButton className="access-submit" type="submit" disabled={busy || !maySubmit || (modo==="cadastro"&&!validNewStoreSlug(storeSlug)) || (needsCaptcha && !captchaToken)}>
             {busy ? <>Aguarde… <LoaderCircle className="access-spinner" size={18} aria-hidden="true" /></> : <>{action} <ArrowRight size={16} aria-hidden="true" /></>}
           </RippleButton>
         </form>}

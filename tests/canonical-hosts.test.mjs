@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {canonicalPageUrl,internalPageUrl,publicStoreDomain,categoryFromSearch} from "../src/lib/host-routing.ts";
+import {canonicalPageUrl,internalPageUrl,publicStoreDomain,categoryFromSearch,validNewStoreSlug,generatedStoreSlug,normalizeStoreSlug} from "../src/lib/host-routing.ts";
 const domain=publicStoreDomain;
 const url=(host,path)=>new URL("https://"+host+path);
 const canonical=(host,path,on=true)=>canonicalPageUrl(url(host,path),domain,on)?.href;
@@ -63,4 +63,12 @@ test("custom storefront keeps its origin for root, categories and products",()=>
   const clean = new URL(output("/loja/teste-pagamento?categoria="+encodeURIComponent("c:"+name)));
   assert.equal(categoryFromSearch(input(clean.pathname).searchParams.get("categoria")),name);
  }
+});
+
+test("merchant chooses a valid address; infrastructure and generated placeholders cannot be selected",()=>{
+ assert.equal(normalizeStoreSlug("Minha Loja"),"minha-loja");
+ assert.equal(validNewStoreSlug("usefloribela"),true);
+ for(const value of ["app","control","dominios","clientes","demo-moda","ab","loja-45a82fb606d74c079a","abc.def","-abc","abc-"])assert.equal(validNewStoreSlug(value),false,value);
+ assert.equal(generatedStoreSlug("loja-45a82fb606d74c079a"),true);
+ assert.equal(generatedStoreSlug("loja-floribela"),false);
 });

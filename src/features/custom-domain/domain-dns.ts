@@ -59,6 +59,13 @@ export function routeRecord(value:unknown,host:string):DomainRoute|null{
    !Number.isFinite(Date.parse(v.validUntil)))return null;
  return v;
 }
+/** Refresh only a known hostname's own route; never use another tenant's snapshot. */
+export async function currentDomainRoute(record:DomainRoute,host:string,now:number,read:(storeId:string)=>Promise<unknown>){
+ if(record.host!==host)return null;
+ if(record.active&&Date.parse(record.validUntil)>now)return record;
+ const current=routeRecord(await read(record.storeId),host);
+ return current?.storeId===record.storeId&&current.active&&Date.parse(current.validUntil)>now?current:null;
+}
 export function domainPathAllowed(url:URL,record:DomainRoute,method:string){
  const path=url.pathname,read=method==="GET"||method==="HEAD";
  const storePath="/loja/"+record.slug;
