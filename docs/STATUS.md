@@ -2,6 +2,15 @@
 
 **Fonte única de continuidade operacional. Atualizado em 07/12/2026.** Antes de abrir outra rodada, leia este arquivo e compare o SHA publicado com a main. Os registros anteriores permanecem no [histórico Git deste documento](https://github.com/novofacebookjeancarlos-lang/nova-katalu/blob/0f7c4ed365cb928ed843d01479aeebe4101d9ad0/docs/STATUS.md), não são uma fila de tarefas vigente. Não reabrir trabalhos concluídos por mudança de agente.
 
+## Núcleo Simples — preparação em 09/12/2026
+
+A prioridade comercial passa a ser Catálogo (R$ 14,90/mês) e Loja virtual (R$ 19,90/mês), ambos com 500 produtos, 5 fotos por produto e conexão de um domínio próprio sem adicional (registro/renovação pelo cliente). Mercado Pago e Melhor Envio permanecem. Somente expansões de produtos e fotos serão extras pagos; preços/termos devem vir da autoridade comercial existente.
+
+- Base Git verificada: 310f449af97601a99ff0b777dfb617ceaa754103. Branch produto/nucleo-simples: escopo central, navegação simplificada, links legados de domínio, filtro de adicionais e testes de escopo. **Em revisão, não publicado.**
+- Esta primeira entrega só altera apresentação e navegação. Não declara desativação de APIs/cron nem domínio gratuito operacional: a autorização de domínio ainda depende do backend. Não publicar isoladamente até verificar direitos ativos e concluir guardas de servidor.
+- Próximos passos: (1) inventariar e verificar direitos existentes e bloquear novos comandos/vendas/jobs em stand-by sem interromper liquidação; revisar Control e página comercial; (2) versionar as ofertas base de 500/5 e o domínio incluído no commercial-core, preservar contratos, configurar preço de expansões e regras de teste/renovação; (3) validar jornada real, segurança, limites e CI integral antes de merge/deploy.
+- Não modificar a plataforma antiga, não recriar o motor Asaas homologado, não adicionar CSS concorrente nem alterar flags de produção nesta entrega. As prioridades históricas abaixo servem como referência; a execução de marketplaces e integrações avançadas está suspensa.
+
 ## Base confirmada e decisões do proprietário
 
 - Repositório novofacebookjeancarlos-lang/nova-katalu; produção exclusivamente Worker nova-katalu, Supabase kzimrbknxnmczssirguu e domínio kataluu.com.br (dois u). Nunca alterar katalu.com.br.
