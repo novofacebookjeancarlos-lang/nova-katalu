@@ -32,7 +32,7 @@ export async function domainAccount(request:Request){
    const {error}=await db.from("store_custom_domains").update({detached_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("store_id",shop.id);
    if(error)throw error;await syncDomainRoute(db,shop.id);row=await read();return state();
   }
-  if(!allowed)return reply(403,{code:"COMMERCIAL_DENIED",message:"A conexão fica disponível após a ativação da assinatura. Você pode preparar os registros DNS sem alterar seu domínio agora."});
+  if(!allowed)return reply(403,{code:"COMMERCIAL_DENIED",message:"A conexão está disponível durante o teste grátis e enquanto o plano estiver ativo. Confira a situação do seu acesso."});
   if(body.action==="reserve"){
    let host:string;try{host=normalizeCustomHostname(body.hostname,process.env.KATALU_SAAS_BASE_DOMAIN||publicStoreDomain);}catch(e){return reply(400,{message:e instanceof Error?e.message:"Domínio inválido."});}
    const {error}=await db.rpc("reserve_custom_domain",{shop:shop.id,host});

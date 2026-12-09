@@ -386,7 +386,7 @@ async function ready() {
       }
 
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
-      // Domain: a bare registered address is explicitly normalized, trial preparation
+      // Domain: a bare registered address is explicitly normalized, inactive access preparation
       // never reserves a hostname, paid setup proceeds to DNS and verified HTTPS.
       await page.goto(base+"/painel?secao=dominio");
       const domainPage=page.locator(".integration-workspace");
@@ -397,7 +397,7 @@ async function ready() {
       await domainPage.getByText("www.exemplo-loja.com.br",{exact:true}).waitFor();
       await domainPage.getByRole("button",{name:"Ver instruções DNS",exact:true}).click();
       await domainPage.getByRole("heading",{name:"2. Registros DNS para preparar"}).waitFor();
-      assert.equal(domainCalls.length,0,"trial preview must not reserve");
+      assert.equal(domainCalls.length,0,"inactive access preview must not reserve");
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       domainAllowed=true;
       await domainPage.getByRole("button",{name:"Atualizar situação do plano"}).click();

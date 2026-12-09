@@ -530,6 +530,15 @@
       "requires": [
         "20261209210353_scheduled_trial_billing.sql"
       ]
+    },
+    {
+      "file": "20261209211635_full_trial_domain.sql",
+      "owner": "eva",
+      "blob": "50de4d345c1c3cb755a43b191d82126dc4ecd8c6",
+      "sourcePath": "docs/reconstrucao/eva/full-trial-domain.pg17.sql",
+      "requires": [
+        "20261209210356_canonical_store_mode.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1699,6 +1708,10 @@
     {
       "path": "docs/reconstrucao/eva/canonical-store-mode.pg17.sql",
       "blob": "35e0cfdd9b7b75f782e393c8845a3ccbd1698c15"
+    },
+    {
+      "path": "docs/reconstrucao/eva/full-trial-domain.pg17.sql",
+      "blob": "50de4d345c1c3cb755a43b191d82126dc4ecd8c6"
     }
   ],
   "evaSqlTests": [
