@@ -391,13 +391,13 @@ BEGIN
     (p_action IN ('price_delta','stock_delta','discount_amount') AND value_number=0)
   THEN RAISE EXCEPTION 'BULK_VALUE_INVALID' USING errcode='22023';END IF;
  ELSIF p_action='category' THEN
-  IF NOT p_values?'categoryId' OR p_values-'categoryId'<>'{}'::jsonb OR jsonb_typeof(p_values->'categoryId') NOT IN ('string','null') THEN RAISE EXCEPTION 'BULK_VALUE_INVALID' USING errcode='22023';END IF;
+  IF NOT (p_values ? 'categoryId') OR p_values-'categoryId'<>'{}'::jsonb OR jsonb_typeof(p_values->'categoryId') NOT IN ('string','null') THEN RAISE EXCEPTION 'BULK_VALUE_INVALID' USING errcode='22023';END IF;
   category_value:=(p_values->>'categoryId')::uuid;
   IF category_value IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.categories c WHERE c.store_id=p_store AND c.id=category_value) THEN RAISE EXCEPTION 'BULK_CATEGORY_SCOPE' USING errcode='42501';END IF;
  ELSIF p_action IN ('description','name_prefix','name_suffix') THEN
   IF jsonb_typeof(p_values->'text') IS DISTINCT FROM 'string' OR p_values-'text'<>'{}'::jsonb THEN RAISE EXCEPTION 'BULK_VALUE_INVALID' USING errcode='22023';END IF;
   text_value:=p_values->>'text';
-  IF length(text_value)>CASE WHEN p_action='description' THEN 10000 ELSE 120 END OR (p_action<>'description' AND length(trim(text_value))=0)
+  IF length(text_value)>(CASE WHEN p_action='description' THEN 10000 ELSE 120 END) OR (p_action<>'description' AND length(trim(text_value))=0)
   THEN RAISE EXCEPTION 'BULK_VALUE_INVALID' USING errcode='22023';END IF;
  ELSIF p_action='visibility' THEN
   IF jsonb_typeof(p_values->'visible') IS DISTINCT FROM 'boolean' OR p_values-'visible'<>'{}'::jsonb THEN RAISE EXCEPTION 'BULK_VALUE_INVALID' USING errcode='22023';END IF;
