@@ -48,8 +48,8 @@
     },
     {
       "file": "storefront-upgrades-375.png",
-      "maxChangedFraction": 0.13,
-      "reason": "Pequeno deslocamento de cartões de ferramentas e plano na tela móvel por padding unificado; ações e valores preservados."
+      "maxChangedFraction": 0.18,
+      "reason": "PR #223, revisão visual das imagens antes/depois do artefato 16323238480 (run 48376514455). Diferença medida 16.61%; dimensões idênticas. Remoção intencional de Gerenciar recursos e simplificação da navegação; resumo do plano sobe, domínio aparece no resumo e somente os dois pacotes de capacidade permanecem. Sem sobreposição ou corte horizontal nas capturas. Limite específico desta imagem; tolerância geral e validações geométricas preservadas."
     },
     {
       "file": "catalog-meu-plano-375.png",
@@ -90,6 +90,41 @@
       "file": "storefront-meu-plano-768.png",
       "maxChangedFraction": 0.18,
       "reason": "PR #216: mudança intencional e inspecionada nas capturas antes/depois do artefato 16160098570 (run 48044338337), modo storefront, 768px. Resumo agora apresenta plano efetivo, situação, mensalidade e vencimento, limites de produtos/fotos e ação de adicionais. Variação medida 16,59%; mesmas dimensões e ausência de overflow; testes de checkout confirmam ações, cobrança e estado. Exceção restrita à imagem, sem alterar tolerância geral."
+    },
+    {
+      "file": "catalog-upgrades-1280.png",
+      "maxChangedFraction": 0.15,
+      "reason": "PR #223, revisão visual das imagens antes/depois do artefato 16323238480 (run 48376514455). Diferença medida 14.33%; dimensões idênticas. Remoção intencional de Gerenciar recursos e simplificação da navegação; resumo do plano sobe, domínio aparece no resumo e somente os dois pacotes de capacidade permanecem. Sem sobreposição ou corte horizontal nas capturas. Limite específico desta imagem; tolerância geral e validações geométricas preservadas."
+    },
+    {
+      "file": "catalog-upgrades-375.png",
+      "maxChangedFraction": 0.18,
+      "reason": "PR #223, revisão visual das imagens antes/depois do artefato 16323238480 (run 48376514455). Diferença medida 16.79%; dimensões idênticas. Remoção intencional de Gerenciar recursos e simplificação da navegação; resumo do plano sobe, domínio aparece no resumo e somente os dois pacotes de capacidade permanecem. Sem sobreposição ou corte horizontal nas capturas. Limite específico desta imagem; tolerância geral e validações geométricas preservadas."
+    },
+    {
+      "file": "catalog-upgrades-768.png",
+      "maxChangedFraction": 0.145,
+      "reason": "PR #223, revisão visual das imagens antes/depois do artefato 16323238480 (run 48376514455). Diferença medida 13.93%; dimensões idênticas. Remoção intencional de Gerenciar recursos e simplificação da navegação; resumo do plano sobe, domínio aparece no resumo e somente os dois pacotes de capacidade permanecem. Sem sobreposição ou corte horizontal nas capturas. Limite específico desta imagem; tolerância geral e validações geométricas preservadas."
+    },
+    {
+      "file": "storefront-upgrades-1280.png",
+      "maxChangedFraction": 0.16,
+      "reason": "PR #223, revisão visual das imagens antes/depois do artefato 16323238480 (run 48376514455). Diferença medida 15.17%; dimensões idênticas. Remoção intencional de Gerenciar recursos e simplificação da navegação; resumo do plano sobe, domínio aparece no resumo e somente os dois pacotes de capacidade permanecem. Sem sobreposição ou corte horizontal nas capturas. Limite específico desta imagem; tolerância geral e validações geométricas preservadas."
+    },
+    {
+      "file": "storefront-upgrades-768.png",
+      "maxChangedFraction": 0.16,
+      "reason": "PR #223, revisão visual das imagens antes/depois do artefato 16323238480 (run 48376514455). Diferença medida 15.34%; dimensões idênticas. Remoção intencional de Gerenciar recursos e simplificação da navegação; resumo do plano sobe, domínio aparece no resumo e somente os dois pacotes de capacidade permanecem. Sem sobreposição ou corte horizontal nas capturas. Limite específico desta imagem; tolerância geral e validações geométricas preservadas."
+    },
+    {
+      "file": "landing-375.png",
+      "maxChangedFraction": 0.33,
+      "reason": "PR #223, revisão visual das imagens antes/depois do artefato 16323238480 (run 48376514455). Diferença medida 32.35%; dimensões idênticas. Texto inicial inclui catálogo, loja virtual e checkout online; quebra de linha desloca botões e imagem de demonstração, sem cortar conteúdo nem ocultar ações. Limite específico desta imagem; tolerância geral e validações geométricas preservadas."
+    },
+    {
+      "file": "landing-768.png",
+      "maxChangedFraction": 0.18,
+      "reason": "PR #223, revisão visual das imagens antes/depois do artefato 16323238480 (run 48376514455). Diferença medida 17.01%; dimensões idênticas. Texto inicial inclui catálogo, loja virtual e checkout online; quebra de linha desloca botões e imagem de demonstração, sem cortar conteúdo nem ocultar ações. Limite específico desta imagem; tolerância geral e validações geométricas preservadas."
     }
   ]
 }
