@@ -62,84 +62,8 @@ elif [[ "${1:-}" != --final && "$materialized" = 0 ]]; then
   db --single-transaction --file=- < "$proposal"
  done < "$proof/preview-order.txt"
 fi
-# Candidate schedule is tested in the disposable replay before production registration.
-if ! grep -q '_scheduled_trial_billing.sql
-if [[ "${1:-}" == --joint-preview || "${1:-}" == --final || "$materialized" != 0 ]]; then
- node scripts/reconstrucao/verify-protected-transition.mjs "$proof/protected-before.txt" "$proof/protected-after.txt" "$proof/protected-expected.txt"
- db --file=- < tests/reconstrucao-protected-signup.pg17.sql
-else
- cmp "$proof/protected-before.txt" "$proof/protected-after.txt"
-fi
-mapfile -t schemas < <(db -Atqc "select nspname from pg_namespace where nspname not in ('pg_catalog','information_schema','auth','storage','extensions','eva_isolated') and nspname not like 'pg_%' order by nspname")
-args=()
-for schema in "${schemas[@]}"; do args+=("--schema=$schema"); done
-docker exec "$name" pg_dump -U postgres -d eva_fixture --schema-only "${args[@]}" > "$proof/schema.sql"
-capture_metadata final
-db -At -F '|' < scripts/reconstrucao/rpc-inventory.sql > "$proof/rpc.tsv"
-git rev-parse HEAD > "$proof/sha"
-git rev-parse 'HEAD^{tree}' > "$proof/tree"
-sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
-echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
-
-# The installed migration is now part of the canonical replay, not a proposal.
-# Assert the new policy on that exact schema before fixture scenarios
-# publish their own synthetic prices.
-if grep -Fxq '20261209180504_core_simple_commercial_launch.sql' "$proof/migration-order.txt"; then
- db --file=- < tests/reconstrucao-core-plan-domain.pg17.sql
- db --file=- < tests/reconstrucao-core-trial-conversion.pg17.sql
- db --file=- < tests/reconstrucao-scheduled-trial-billing.pg17.sql
- env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/roberto-trial-billing-http-pg17.mjs "$name" </dev/null
- echo "Core installed migration: synthetic PG17 PASS" | tee "$proof/core-candidate.txt"
-fi
-if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" != 0 ) ]]; then
- db < scripts/reconstrucao/schema-invariants.sql
- db --file=- < tests/reconstrucao-control-live-mfa.pg17.sql
- db --file=- < tests/reconstrucao-eva-final-boundaries.pg17.sql
- if [[ "${1:-}" != --joint-preview ]]; then
-  env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/roberto-canonical-http-pg17.mjs "$name" </dev/null
-
- fi
- bash scripts/reconstrucao/run-canonical-domain-tests.sh "$name" "$proof"
- mkdir -p "$proof/renewal-race"
- bash tests/roberto-renewal-race.pg17.sh "$name" "$proof/renewal-race" </dev/null
-elif [[ "${1:-}" != --final ]]; then
- node scripts/reconstrucao/verify.mjs --preview-tests > "$proof/preview-tests.txt"
- while IFS= read -r test; do
-  [[ -n "$test" ]] || continue
-  echo "PREVIEW SQL TEST $test"
-  db --file=- < "$test"
- done < "$proof/preview-tests.txt"
-else
- db < scripts/reconstrucao/schema-invariants.sql
- node scripts/reconstrucao/verify.mjs --final --test-plan > "$proof/test-plan.tsv"
- mkdir -m 700 "$proof/pg-test-work"
- while IFS=$'\t' read -r -u 3 runner path; do
-  case "$runner" in
-   pg-sql) db --file=- < "$path";;
-   pg-shell) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true bash "$path" "$name" "$proof/pg-test-work" </dev/null;;
-   pg-node) env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node "$path" "$name" </dev/null;;
-   *) continue;;
-  esac
-  printf '%s\t%s\tPASS\n' "$runner" "$path" >> "$proof/pg-tests.tsv"
- done 3< "$proof/test-plan.tsv"
-fi
-
-# The same logical recovery gate runs in assembly and on the final candidate.
-# Joint preview is review-only; the canonical candidate owns the recovery proof.
-if [[ "$materialized" != 0 && "${1:-}" != --joint-preview ]]; then
- # Keep independent proof collection running if one new gate fails. Never
- # accept a candidate unless BOTH return success.
- mp_status=0; recovery_status=0
- if [[ "${1:-}" != --final ]]; then
-  env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/eva-mp-checkout-pg17.mjs "$name" </dev/null 2>&1 | tee "$proof/mp-checkout.log" || mp_status=$?
- else
-  grep -Fx $'pg-node\ttests/eva-mp-checkout-pg17.mjs\tPASS' "$proof/pg-tests.tsv" >/dev/null || mp_status=$?
- fi
- bash scripts/reconstrucao/pg-recovery.sh "$name" "$proof" || recovery_status=$?
- printf 'mp_checkout\t%s\npg_recovery\t%s\n' "$mp_status" "$recovery_status" > "$proof/independent-test-status.tsv"
- [[ "$mp_status" = 0 && "$recovery_status" = 0 ]]
-fi
- "$proof/migration-order.txt"; then
+# Candidate schedule is tested in disposable replay before production registration.
+if ! grep -q '_scheduled_trial_billing.sql$' "$proof/migration-order.txt"; then
  db --file=- < docs/reconstrucao/eva/scheduled-trial-billing.pg17.sql
 fi
 protected > "$proof/protected-after.txt"
@@ -166,6 +90,8 @@ echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extension
 if grep -Fxq '20261209180504_core_simple_commercial_launch.sql' "$proof/migration-order.txt"; then
  db --file=- < tests/reconstrucao-core-plan-domain.pg17.sql
  db --file=- < tests/reconstrucao-core-trial-conversion.pg17.sql
+ db --file=- < tests/reconstrucao-scheduled-trial-billing.pg17.sql
+ env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/roberto-trial-billing-http-pg17.mjs "$name" </dev/null
  echo "Core installed migration: synthetic PG17 PASS" | tee "$proof/core-candidate.txt"
 fi
 if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" != 0 ) ]]; then
