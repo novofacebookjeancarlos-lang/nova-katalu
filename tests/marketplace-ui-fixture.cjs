@@ -82,7 +82,9 @@ async function checkMarketplaceStandby(page,base,width){
   await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
   await page.waitForFunction(()=>!document.body.textContent.includes("Carregando lojas"));
   await page.getByRole("heading",{name:"Visão geral",exact:true}).first().waitFor();
+  if(width<=760)await page.getByRole("button",{name:"Menu",exact:true}).click();
   const nav=page.getByRole("navigation",{name:"Operação da loja"});
+  await nav.waitFor();
   assert.equal(await nav.locator('a[href*="secao=marketplaces"]').count(),0);
   assert.equal(await page.getByRole("region",{name:"Venda em outros canais",exact:true}).count(),0);
   assert.equal(requests,0,"standby must not request marketplace status");
