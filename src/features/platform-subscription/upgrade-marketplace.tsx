@@ -12,6 +12,7 @@ import {GoogleFeedWorkspace} from "../google-feed/feed-workspace";
 import {ErpWorkspace} from "../erp-export/export-workspace";
 import {DomainSettings} from "../custom-domain/domain-settings";
 import {upgrades} from "./upgrade-catalog";
+import {isFeatureVisible,isPaidExpansionVisible} from "../../lib/product-scope";
 import type {UpgradeKind} from "./upgrade-policy";
 import "../commercial-ui/commercial-ui.css";
 /** Turbine always reads Adão's published catalog and signed access. No old addon invoices. */
@@ -28,7 +29,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
   if(access.subscriptionId){const snapshot=await merchantFinance(db);if(snapshot.subscriptionId!==access.subscriptionId)throw Error('COMMERCIAL_FINANCE_SCOPE');setFinance(snapshot);}
  }catch(e){setRights(null);setOffers([]);setFinance(null);setError(commercialError(e));}finally{setLoading(false);}},[db]);
  useEffect(()=>{if(!selected)void reload();},[reload,selected]);
- const shown=offers.filter(o=>o.kind!=="base"&&o.private===false).filter(o=>o.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
+ const shown=offers.filter(isPaidExpansionVisible).filter(o=>o.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
  const reductionScheduled=selection!==null&&addonChangeSchedule(rights?.projectedItems,{...Object.fromEntries(Object.entries(changes).map(([code,c])=>[code,c.quantity])),[selection.code]:quantity},false);
  async function makeQuote(){
   if(!rights||!selection||busy||!rights.projectedItems?.length||!validAddonQuantity(quantity,addonQuantityLimit(selection,rights?.projectedItems)))return;
@@ -44,7 +45,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
   try{await accept(db,quote,operationId);setAcceptedId(quote.terms.chargeCents>0?operationId:null);setQuote(null);setSelection(null);setChanges({});await reload();}
   catch(e){setError(commercialError(e));}finally{setBusy(false);}
  }
- const resource=upgrades.find(item=>item.kind===selected);
+ const resource=upgrades.find(item=>item.kind===selected&&isFeatureVisible(item.kind));
  if(resource)return <section className="commercial-account" aria-label={resource.title}>
    <header className="commercial-account-head"><h1>{resource.title}</h1><div className="commercial-action-bar"><a className="vt-button" data-variant="secondary" href="/painel?secao=upgrades">Voltar para Turbine seu plano</a></div></header>
    {resource.kind==="bulk_ai"&&<BulkWorkspace db={db}/>}
@@ -53,19 +54,14 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
    {resource.kind==="domain"&&<DomainSettings db={db}/>}
  </section>;
  return <section className="commercial-account" aria-label="Turbine seu plano">
-  <header className="commercial-account-head"><h1>Turbine seu plano</h1><p>Mais capacidade e ferramentas, com uma única mensalidade consolidada. Nenhum valor é cobrado nesta página sem a confirmação do contrato.</p></header>
+  <header className="commercial-account-head"><h1>Turbine seu plano</h1><p>Aumente o limite de produtos e fotos com uma única mensalidade. Nenhum valor é cobrado nesta página sem a confirmação do contrato.</p></header>
   <div className="commercial-action-bar"><ActionButton variant="secondary" disabled={loading} onClick={()=>void reload()}><RefreshCw size={15}/> Atualizar</ActionButton><a className="vt-button" data-variant="secondary" href="/checkout">Ver meu plano <ArrowUpRight size={15}/></a></div>
-  <Panel title="Gerenciar recursos" description="Acesse as ferramentas existentes. Cada serviço verifica sua disponibilidade e os direitos da sua loja.">
-   <nav className="commercial-action-bar" aria-label="Gerenciar integrações e adicionais">
-    {upgrades.map(item=><a key={item.kind} className="vt-button" data-variant="secondary" href={"/painel?secao=upgrades&upgrade="+item.kind}>{item.title}<ArrowRight size={16} aria-hidden="true"/></a>)}
-   </nav>
-  </Panel>
   {loading&&<p className="vt-loading-block" role="status">Consultando recursos contratados…</p>}
   {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
   {!loading&&rights&&<>
    <PlanOverview rights={rights}/>
-   <Panel title="Adicionais disponíveis" description="Escolha os recursos que deseja adicionar à sua assinatura.">
-    <label className="vt-field">Buscar recurso<input type="search" placeholder="Produtos, fotos, domínio, Google Shopping, Bling…" value={query} onChange={event=>setQuery(event.target.value)}/></label>
+   <Panel title="Adicionais disponíveis" description="Aumente a quantidade de produtos ou de fotos por produto.">
+    <label className="vt-field">Buscar expansão<input type="search" placeholder="Produtos ou fotos" value={query} onChange={event=>setQuery(event.target.value)}/></label>
     <div className="commercial-turbine-grid">{shown.map(item=><article key={item.code} className="commercial-turbine-item">
       <div className="commercial-resource-top"><ResourceIcon code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Disponível":"Ainda não disponível"}</StatusBadge></div>
       <div className="commercial-resource-description"><h3>{item.name}</h3><p>{item.kind==="expansion"?"Amplie os recursos contratados.":item.kind==="consumption"?"Serviço por consumo.":"Integração ou serviço para sua loja."}</p></div>
