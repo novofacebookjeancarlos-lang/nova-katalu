@@ -5,11 +5,14 @@ import {operationalDecision} from "./operational-authority.server.ts";
 import {readMarketplaceSummary} from "../marketplace/merchant-summary.server.ts";
 import {composeIntegrationStatus,providerOperations,type ProviderKey,type ConnectionState} from "./integration-status.ts";
 
+import {featureStandbyResponse,isFeatureVisible} from "../../lib/product-scope.ts";
+
 const providers=Object.keys(providerOperations) as ProviderKey[];
 const denied=(status:number,code:string,message:string)=>Response.json({code,message},{status,headers:{"Cache-Control":"private, no-store"}});
 
 /** Read-only, tenant-bound snapshot; never returns tokens, account IDs or approval guesses. */
 export async function merchantIntegrationStatus(request:Request):Promise<Response>{
+ if(new URL(request.url).searchParams.get("view")==="marketplaces"&&!isFeatureVisible("marketplaces"))return featureStandbyResponse();
  const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
  if(!token)return denied(401,"MERCHANT_LOGIN_REQUIRED","Entre para consultar as integrações.");
  const shop=new URL(request.url).searchParams.get("storeId")??"";
