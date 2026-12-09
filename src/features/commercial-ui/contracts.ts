@@ -52,6 +52,7 @@ export type CommercialState={
  limits?:{products:number;photos_per_product:number}|null;
  activeItems?:Array<{code:string;kind:string;quantity:number;priceVersion:string;monthlyUnitCents:number;itemId?:string|null}>;
  projectedItems?:Array<{code:string;kind:string;quantity:number;priceVersion:string;monthlyUnitCents:number;offerId?:string}>;
+ trialOffer?:{operationId:string;days:number}|null;
  pendingOperations?:Array<{operationId:string;kind:string;state:string;scheduledFor:string|null;validUntil:string|null}>;
  services?:string[];nextDueOn?:string|null;activeUntilExclusive?:string|null;
 };
@@ -83,7 +84,8 @@ export function parseCommercialCatalog(payload:unknown):CommercialOffer[]{
 export function parseCommercialState(payload:unknown):CommercialState{
  const s=object(payload)?payload.state:undefined;
  if(!object(s)||typeof s.allowed!=="boolean"||typeof s.panelAllowed!=="boolean"||
-    typeof s.publicAllowed!=="boolean"||typeof s.reason!=="string"||typeof s.source!=="string")
+    typeof s.publicAllowed!=="boolean"||typeof s.reason!=="string"||typeof s.source!=="string"||
+    (s.trialOffer!=null&&(!object(s.trialOffer)||!validUuid.test(String(s.trialOffer.operationId))||!Number.isSafeInteger(s.trialOffer.days)||Number(s.trialOffer.days)<1||Number(s.trialOffer.days)>30)))
   throw new Error("COMMERCIAL_STATE_INVALID");
  return s as CommercialState;
 }
