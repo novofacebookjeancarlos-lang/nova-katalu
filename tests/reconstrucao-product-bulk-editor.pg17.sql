@@ -114,7 +114,7 @@ BEGIN
  basket:=jsonb_build_array(jsonb_build_object('variant_id',v2,'quantity',2));
  INSERT INTO public.storefront_shipping_quotes(store_id,request_key,destination_cep,basket,product_total_cents,service_id,service_name,kind,shipping_cents,expires_at)
  VALUES(shop,request_key,'74000000',basket,24000,'pickup','Retirada','pickup',0,now()+interval '15 minutes') RETURNING id INTO quote;
- order_id:=public.start_storefront_checkout(shop,request_key,'Comprador fixture','fixture@example.invalid',basket,quote);
+ order_id:=public.start_storefront_checkout_coupon(shop,request_key,'Comprador fixture','fixture@example.invalid','62999999999',basket,quote,'{}'::jsonb,'');
  IF (SELECT total_cents FROM public.orders WHERE id=order_id)<>24000 THEN RAISE EXCEPTION 'BULK_CHECKOUT_PRICE';END IF;
  op:=gen_random_uuid();
  BEGIN

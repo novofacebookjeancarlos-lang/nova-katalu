@@ -16,7 +16,8 @@
 .vt-entry-nav button { background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);padding:var(--vt-space-3) var(--vt-space-4);min-height:44px;font:650 13px/1.4 var(--vt-font);color:var(--vt-muted); }
 .vt-entry-nav button[aria-current=step] { border-color:var(--vt-blue);color:var(--vt-blue-hover); }
 .vt-surface,.vt-entry-form,.vt-entry-preview { border:1px solid var(--vt-catalog-rule); border-radius:var(--vt-radius-md); background:var(--vt-surface); min-width:0; }
-.vt-filter-strip { display:grid; grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)); align-items:end; padding:var(--vt-space-4); gap:var(--vt-space-3); }
+.vt-filter-strip { display:grid; grid-template-columns:minmax(0,2fr) repeat(var(--vt-filter-columns,2),minmax(0,1fr)); align-items:end; padding:var(--vt-space-4); gap:var(--vt-space-3); }
+[data-product-filters] { --vt-filter-columns:3; }
 .vt-filter-strip label,.vt-entry-fields label { min-width:0; }
 .vt-filter-strip label { display:grid; gap:var(--vt-space-2); margin:0; }
 .vt-entry-fields :is(input:not([type=checkbox]),select,textarea) { margin-top:var(--vt-space-1); width:100%; }

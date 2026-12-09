@@ -114,7 +114,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
         <button type="button" key={id} data-id={id} aria-pressed={visibility === id}
           onClick={() => { setSelection([]); setVisibility(id); setPage(1); }}>{label}</button>)}</AnimatedBackground>
     </div>
-    <div className="vt-filter-strip">
+    <div className="vt-filter-strip" data-product-filters="">
       <label>Buscar produto <span className="vt-search"><Search aria-hidden="true" /><input type="search" value={query}
         placeholder="Nome, SKU ou código de barras…" onChange={event => { setQuery(event.target.value); setPage(1); setSelection([]); }} /></span></label>
       <label>Categoria <select value={category} onChange={event => { setCategory(event.target.value); setPage(1); setSelection([]); }}>
