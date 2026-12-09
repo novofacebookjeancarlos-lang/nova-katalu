@@ -4188,5 +4188,15 @@
     "reason": "Trigger interno não executável por clientes; consulta somente direitos canônicos da loja da linha OLD e rejeita mudança de modalidade divergente do plano ativo. Não concede direitos nem altera pagamentos.",
     "reviewer": "Eva — revisão de escopo 09/12/2026",
     "evidence": "Candidato exato homologado na execução integrada 48399901120 (PR #225), com replay PG17, cenário de trial HTTP, projeção de modalidade, ACL e isolamento. Migração aplicada no Supabase oficial; ledger conferido."
+  },
+  {
+    "path": "supabase/migrations/20261209211635_full_trial_domain.sql",
+    "blob": "50de4d345c1c3cb755a43b191d82126dc4ecd8c6",
+    "line": 5,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Preserva função privada de direitos, ACL, lock/isolamento existentes e limites; única alteração comercial inclui trial ativo no benefício de domínio dos dois planos padrão. Não concede cobertura nem muda faturamento. Teste transacional revertido e conferência pós-migração: 1 trial elegível, 0 lojas sem acesso com domínio.",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "evidence": "Migration oficial 20261209211635; execute_sql: active_trials=1, domain_enabled_trials=1, unauthorized_domains=0."
   }
 ]

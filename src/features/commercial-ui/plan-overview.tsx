@@ -22,7 +22,7 @@ export function PlanOverview({rights,onRefresh,busy=false}:{rights:CommercialSta
      {summary.percent!==null&&<><progress style={{width:"100%",accentColor:"var(--vt-blue)"}} aria-label="Utilização de produtos" max={100} value={summary.percent}/><span>{summary.remaining} vagas disponíveis</span></>}
     </div>
     <div><span>Fotos por produto</span><strong>{rights.allowed?rights.limits?.photos_per_product??"—":"—"}</strong><span>Limite individual de cada produto</span></div>
-    <div><span>Domínio próprio</span><strong>{rights.allowed&&rights.services?.includes("custom_domain")?"Incluso":rights.source==="trial"?"Após contratar":"Consulte seu plano"}</strong></div>
+    <div><span>Domínio próprio</span><strong>{rights.allowed&&rights.services?.includes("custom_domain")?"Incluso":"Consulte seu plano"}</strong></div>
    </div>
    {summary.remaining===0&&typeof rights.productsUsed==="number"&&rights.limits&&rights.productsUsed>rights.limits.products&&<InlineStatus tone="warning">Você ultrapassou o limite de produtos.</InlineStatus>}
   </Stack>

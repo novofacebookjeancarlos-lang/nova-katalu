@@ -1,11 +1,16 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {normalizeCustomHostname,checkCustomDns,routeRecord,domainPathAllowed} from "../src/features/custom-domain/domain-dns.ts";
+import {normalizeCustomHostname,suggestCustomHostname,checkCustomDns,routeRecord,domainPathAllowed} from "../src/features/custom-domain/domain-dns.ts";
 import {cloudflareDomains,verificationDetails} from "../src/features/custom-domain/cloudflare-domain.server.ts";
 const host="www.loja-exemplo.com.br",target="clientes.kataluu.com.br",parent="loja-exemplo.com.br";
 test("somente www/loja externos; sem apex, URL, porta, IP ou domínio da plataforma",()=>{
  assert.equal(normalizeCustomHostname("WWW.LOJA-EXEMPLO.COM.BR.","kataluu.com.br"),host);
  for(const v of ["loja-exemplo.com.br","www.com.br","https://"+host,host+":80",host+"/a","www.127.0.0.1","www.kataluu.com.br","loja.foo.local","www.a..com.br"])assert.throws(()=>normalizeCustomHostname(v,"kataluu.com.br"));
+});
+test("formulário aceita domínio registrado, mostra www e preserva validação estrita da reserva",()=>{
+ assert.equal(suggestCustomHostname("usefloribela.com.br","kataluu.com.br"),"www.usefloribela.com.br");
+ assert.equal(suggestCustomHostname("LOJA.EXEMPLO.COM.BR","kataluu.com.br"),"loja.exemplo.com.br");
+ for(const value of ["","com.br","https://exemplo.com.br","exemplo.com.br/a","kataluu.com.br","www.kataluu.com.br","127.0.0.1"])assert.throws(()=>suggestCustomHostname(value,"kataluu.com.br"));
 });
 function resolver(mode){
  return async(url)=>{

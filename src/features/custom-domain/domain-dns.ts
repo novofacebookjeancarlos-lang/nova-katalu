@@ -13,6 +13,15 @@ export function normalizeCustomHostname(value:unknown,base:string):string{
    throw Error("Não é permitido usar o domínio raiz.");
  return host;
 }
+/** The form accepts a registered domain and explicitly shows the www address.
+ * The reservation boundary remains strict; the bare root is never provisioned. */
+export function suggestCustomHostname(value:unknown,base:string):string{
+ if(typeof value!=="string")throw Error("Informe seu domínio.");
+ const host=value.trim().toLowerCase().replace(/\.$/,"");
+ if(!host)throw Error("Informe seu domínio.");
+ if(/^(www|loja)\./.test(host))return normalizeCustomHostname(host,base);
+ return normalizeCustomHostname("www."+host,base);
+}
 type RecordRow={name:string;type:number;data:string};
 type DnsReply={Status:number;Answer?:RecordRow[];Authority?:RecordRow[]};
 export type DnsResult={ready:boolean;code:string;message:string;nameservers:string[];observed:string[]};
