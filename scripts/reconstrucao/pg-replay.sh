@@ -80,20 +80,13 @@ git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
 
-# Exercise the core proposal separately, without contaminating the registered
-# migration proof or changing the historical scenario fixtures.
-if [[ "${EVA_CORE_CANDIDATE:-}" == true ]]; then
- [[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none ]]
- db -Atqc 'select id from eva_isolated.marker' | grep -qx synthetic-only
- docker exec "$name" createdb -U postgres -T eva_fixture eva_core_candidate
- db_name=eva_core_candidate
- db --file=- < docs/reconstrucao/eva/core-plan-capacity-domain.pg17.sql
+# The installed migration is now part of the canonical replay, not a proposal.
+# Assert the new policy on that exact schema before fixture scenarios
+# publish their own synthetic prices.
+if grep -Fxq '20261209180504_core_simple_commercial_launch.sql' "$proof/migration-order.txt"; then
  db --file=- < tests/reconstrucao-core-plan-domain.pg17.sql
- db --file=- < docs/reconstrucao/eva/core-trial-conversion.pg17.sql
  db --file=- < tests/reconstrucao-core-trial-conversion.pg17.sql
- db_name=eva_fixture
- docker exec "$name" dropdb -U postgres eva_core_candidate
- echo "Core candidate: synthetic PG17 PASS" | tee "$proof/core-candidate.txt"
+ echo "Core installed migration: synthetic PG17 PASS" | tee "$proof/core-candidate.txt"
 fi
 if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" != 0 ) ]]; then
  db < scripts/reconstrucao/schema-invariants.sql

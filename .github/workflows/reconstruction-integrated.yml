@@ -61,7 +61,6 @@ jobs:
       - name: PostgreSQL 17 canonical replay and registered scenarios
         env:
           EVA_STAGE: ${{ steps.state.outputs.stage }}
-          EVA_CORE_CANDIDATE: ${{ github.event_name == 'pull_request' && github.head_ref == 'produto/nucleo-simples' }}
         run: |
           if [[ "$EVA_STAGE" = integrated ]]; then
             node scripts/reconstrucao/verify.mjs --final
