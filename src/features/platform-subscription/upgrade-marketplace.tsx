@@ -21,7 +21,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
  const [busy,setBusy]=useState(false),[quote,setQuote]=useState<CommercialQuote|null>(null),[schedule,setSchedule]=useState(false),[selection,setSelection]=useState<CommercialOffer|null>(null),[quantity,setQuantity]=useState(1),[acceptedId,setAcceptedId]=useState<string|null>(null),[operationId,setOperationId]=useState("");
  const [finance,setFinance]=useState<MerchantFinance|null>(null);
  const [changes,setChanges]=useState<Record<string,{offer:CommercialOffer;quantity:number}>>({});
- const [loading,setLoading]=useState(true),[error,setError]=useState(""),[query,setQuery]=useState("");
+ const [loading,setLoading]=useState(true),[error,setError]=useState("");
  const reload=useCallback(async()=>{setLoading(true);setError("");try{
   const [items,access]=await Promise.all([catalog(db),commercialState(db)]);
   setOffers(items);setRights(access);
@@ -29,7 +29,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
   if(access.subscriptionId){const snapshot=await merchantFinance(db);if(snapshot.subscriptionId!==access.subscriptionId)throw Error('COMMERCIAL_FINANCE_SCOPE');setFinance(snapshot);}
  }catch(e){setRights(null);setOffers([]);setFinance(null);setError(commercialError(e));}finally{setLoading(false);}},[db]);
  useEffect(()=>{if(!selected)void reload();},[reload,selected]);
- const shown=offers.filter(isPaidExpansionVisible).filter(o=>o.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")));
+ const shown=offers.filter(isPaidExpansionVisible);
  const reductionScheduled=selection!==null&&addonChangeSchedule(rights?.projectedItems,{...Object.fromEntries(Object.entries(changes).map(([code,c])=>[code,c.quantity])),[selection.code]:quantity},false);
  async function makeQuote(){
   if(!rights||!selection||busy||!rights.projectedItems?.length||!validAddonQuantity(quantity,addonQuantityLimit(selection,rights?.projectedItems)))return;
@@ -60,21 +60,22 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
   {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
   {!loading&&rights&&<>
    <PlanOverview rights={rights}/>
-   <Panel title="Adicionais disponíveis" description="Aumente a quantidade de produtos ou de fotos por produto.">
-    <label className="vt-field">Buscar expansão<input type="search" placeholder="Produtos ou fotos" value={query} onChange={event=>setQuery(event.target.value)}/></label>
+   <Panel title="Aumentar capacidade" description="Escolha apenas o que sua loja precisa. Você continua com uma única assinatura.">
     <div className="commercial-turbine-grid">{shown.map(item=><article key={item.code} className="commercial-turbine-item">
       <div className="commercial-resource-top"><ResourceIcon code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Disponível":"Ainda não disponível"}</StatusBadge></div>
-      <div className="commercial-resource-description"><h3>{item.name}</h3><p>{item.kind==="expansion"?"Amplie os recursos contratados.":item.kind==="consumption"?"Serviço por consumo.":"Integração ou serviço para sua loja."}</p></div>
-      <div className="commercial-resource-price" data-configured={item.kind==="consumption"||item.state==="available"&&item.monthlyUnitCents!==null}><span>Condição comercial</span><strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" por unidade / mês":"Ainda sem preço"}</strong></div>
+      <div className="commercial-resource-description"><h3>{item.name}</h3><p>{item.products>0?`Cada pacote libera mais ${item.products} produtos.`:`Cada pacote libera mais ${item.photosPerProduct} fotos por produto.`}</p></div>
+      <div className="commercial-resource-price" data-configured={item.kind==="consumption"||item.state==="available"&&item.monthlyUnitCents!==null}><span>Por pacote</span><strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" / mês":"Ainda sem preço"}</strong></div>
       {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="primary" disabled={busy||!!quote||!finance||!!finance.cancellation||!rights.allowed||rights.source!=="paid"||(!addonQuantityLimit(item,rights.projectedItems)&& (item.state!=="available"||!item.offerId))||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection&&validAddonQuantity(quantity,addonQuantityLimit(selection,rights.projectedItems)))setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade <ArrowRight size={16} aria-hidden="true"/></ActionButton>}
      </article>)}</div>
-     {!shown.length&&<p role="status">Nenhum recurso corresponde à sua busca.</p>}
+     {!shown.length&&<p role="status">Nenhum pacote de capacidade está publicado no momento.</p>}
    </Panel>
    {rights.source==="lifetime"&&<InlineStatus tone="info">Seu acesso vitalício está preservado. A contratação de adicionais para este tipo de acesso ainda não está disponível.</InlineStatus>}
    {rights.source==="courtesy"&&<InlineStatus tone="info">Seu acesso por cortesia permanece vigente. A contratação de adicionais requer uma assinatura paga.</InlineStatus>}
    {rights.source==="trial"&&<InlineStatus tone="info">A cortesia do plano-base permanece vigente. A contratação de adicionais durante a cortesia depende das condições comerciais.</InlineStatus>}
-   {selection&&<Panel title={"Alterar "+selection.name} description="Quantidade total desejada. Zero remove o adicional na próxima renovação. Selecione outros adicionais para combinar uma única cotação.">
-     <div className="form-grid"><label>Quantidade<input type="number" min={0} max={addonQuantityLimit(selection,rights.projectedItems)} value={Number.isFinite(quantity)?quantity:""} disabled={!!quote||busy} onChange={e=>setQuantity(e.target.value===""?NaN:Number(e.target.value))}/></label><label><input type="checkbox" checked={schedule||reductionScheduled} disabled={!!quote||busy||reductionScheduled} onChange={e=>setSchedule(e.target.checked)}/> Agendar para a próxima renovação</label></div>
+   {selection&&<Panel title={"Alterar "+selection.name} description="Informe quantos pacotes deseja manter na assinatura. Zero remove esta expansão na próxima renovação. Os produtos e fotos existentes não serão excluídos.">
+     <div className="form-grid"><label>Quantidade de pacotes<input type="number" min={0} max={addonQuantityLimit(selection,rights.projectedItems)} value={Number.isFinite(quantity)?quantity:""} disabled={!!quote||busy} onChange={e=>setQuantity(e.target.value===""?NaN:Number(e.target.value))}/></label><label><input type="checkbox" checked={schedule||reductionScheduled} disabled={!!quote||busy||reductionScheduled} onChange={e=>setSchedule(e.target.checked)}/> Agendar para a próxima renovação</label></div>
+     {validAddonQuantity(quantity,addonQuantityLimit(selection,rights.projectedItems))&&<p role="status">{selection.products>0?`${quantity*selection.products} produtos adicionais`:`${quantity*selection.photosPerProduct} fotos adicionais por produto`} neste pacote.</p>}
+     <p>O servidor confirma o valor da alteração. Se o pagamento proporcional não atingir o mínimo do provedor, escolha a próxima renovação.</p>
      {addonQuantityLimit(selection,rights.projectedItems)<selection.maxQuantity&&<InlineStatus tone="info">O preço contratado permanece preservado. Você pode manter ou reduzir a quantidade; novas unidades exigem uma oferta compatível com esse preço.</InlineStatus>}
      {reductionScheduled&&<InlineStatus tone="info">A redução ou remoção entra em vigor na próxima renovação. Os limites pagos permanecem vigentes até lá.</InlineStatus>}
      {Object.values(changes).filter(c=>c.offer.code!==selection.code).map(c=><p key={c.offer.code}>{c.offer.name}: {c.quantity} un.</p>)}
