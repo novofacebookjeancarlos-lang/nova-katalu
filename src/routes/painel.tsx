@@ -5,6 +5,8 @@ import { legacyUpgrade, parseUpgrade } from "../features/platform-subscription/u
 import type { UpgradeKind } from "../features/platform-subscription/upgrade-policy";
 import { oauthFailure,type OAuthFailure } from "../features/commerce/oauth-feedback";
 import {readBlingReturn,type BlingReturn} from "../features/erp-export/bling-return";
+import {isSectionVisible} from "../components/merchant/navigation-model";
+import {isFeatureVisible} from "../lib/product-scope";
 import { useSession } from "../lib/session";
 import "../components/merchant/workspace.css";
 
@@ -12,14 +14,19 @@ import "../components/merchant/workspace.css";
 export const Route = createFileRoute("/painel")({
   component: Panel,
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; bling?: BlingReturn; conexao?: "ok"|"erro"; motivo?:OAuthFailure; upgrade?: UpgradeKind } => ({
-    secao: legacyUpgrade(search.secao) ? "upgrades" : sections.find(item => item.id === search.secao)?.id,
-    upgrade: legacyUpgrade(search.secao) ?? (search.secao==="upgrades" ? parseUpgrade(search.upgrade) : undefined),
-    bling: readBlingReturn(new URLSearchParams({secao:String(search.secao??""),upgrade:String(search.upgrade??""),bling:String(search.bling??"")}).toString()),
+  validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; bling?: BlingReturn; conexao?: "ok"|"erro"; motivo?:OAuthFailure; upgrade?: UpgradeKind } => {
+    const upgrade = legacyUpgrade(search.secao) ?? (search.secao==="upgrades" ? parseUpgrade(search.upgrade) : undefined);
+    const requested = legacyUpgrade(search.secao) ? "upgrades" : sections.find(item => item.id === search.secao)?.id;
+    const blocked = (requested && !isSectionVisible(requested)) || (upgrade && !isFeatureVisible(upgrade));
+    return {
+    secao: blocked ? "visao-geral" : requested,
+    upgrade: blocked ? undefined : upgrade,
+    bling: isFeatureVisible("bling") ? readBlingReturn(new URLSearchParams({secao:String(search.secao??""),upgrade:String(search.upgrade??""),bling:String(search.bling??"")}).toString()) : undefined,
     novo: search.novo === true ? true : undefined,
     conexao: search.conexao==="ok"||search.conexao==="erro"?search.conexao:undefined,
     motivo:search.conexao==="erro"?oauthFailure(search.motivo):undefined,
-  }),
+    };
+  },
 });
 
 function Panel() {
