@@ -3,7 +3,7 @@ const axe = require("axe-core");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { attachCommercialUiFixture } = require("./commercial-ui-fixture.cjs");
-const { checkMarketplaceWorkspace } = require("./marketplace-ui-fixture.cjs");
+const { checkMarketplaceStandby } = require("./marketplace-ui-fixture.cjs");
 
 const base = "http://127.0.0.1:4187";
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--host", "127.0.0.1", "--port", "4187", "--strictPort"], {
@@ -466,7 +466,7 @@ async function ready() {
       await page.reload();
       await connections.getByText("Status atualizado",{exact:true}).waitFor();
       assert.equal(await connections.getByRole("button",{name:"Conectar",exact:true}).count(),2);
-      await checkMarketplaceWorkspace(page,base,width,fixtures.stores[0].id);
+      await checkMarketplaceStandby(page,base,width);
       await page.goto(base+"/painel?secao=marketing");
       await page.getByRole("heading",{name:"Campanhas e cupons",exact:true}).waitFor();
       await page.getByRole("button",{name:"Novo cupom",exact:true}).click();
