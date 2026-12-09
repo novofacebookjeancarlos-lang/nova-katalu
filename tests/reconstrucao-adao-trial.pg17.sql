@@ -1,4 +1,4 @@
--- Genuine 30-day business trial (no synthetic monetary evidence).
+-- Genuine business trial (no synthetic monetary evidence).
 INSERT INTO auth.users(id,email,email_confirmed_at)
 VALUES('10000000-0000-4000-8000-000000000010','rebuild-trial@example.invalid',now());
 DO $trial$
@@ -7,12 +7,15 @@ DECLARE actor uuid:='10000000-0000-4000-8000-000000000010';
  op uuid:='b0000000-0000-4000-8000-000000000091';
  shop uuid; base uuid; addon uuid; env text; account text:='90000000-0000-4000-8000-000000000004';
  q jsonb; t jsonb; next_q jsonb; rights jsonb; trial_id uuid;
+ base_units integer; trial_days integer;
  today date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
 BEGIN
  IF (SELECT id FROM eva_isolated.marker) IS DISTINCT FROM 'synthetic-only'
  THEN RAISE EXCEPTION 'ISOLATED_DATABASE_REQUIRED'; END IF;
  SELECT environment INTO env FROM public.platform_billing_environment WHERE singleton;
- SELECT id INTO base FROM commercial_private.offers WHERE service_code='plan.catalog.base';
+ SELECT current_offer_id INTO STRICT base FROM commercial_private.offer_availability WHERE service_code='plan.catalog.base';
+ SELECT product_units INTO STRICT base_units FROM commercial_private.offer_definitions WHERE code='plan.catalog.base';
+ trial_days:=CASE WHEN base_units=500 THEN 7 ELSE 30 END;
  SELECT id INTO addon FROM commercial_private.offers WHERE service_code='addon.custom_domain';
  shop:=public.commercial_ensure_minimal_store(actor,'trial-reconstruction');
  q:=public.commercial_quote_bundle(shop,actor,env,account,
@@ -35,13 +38,13 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
  t:=public.commercial_start_trial(shop,actor,op,true);
  trial_id:=(t->>'trialId')::uuid;
- IF (t->>'endsExclusive')::date<>today+30 OR (t->>'paid')::boolean
- THEN RAISE EXCEPTION 'TRIAL_30_DAY_TERMS_INVALID';END IF;
+ IF (t->>'endsExclusive')::date<>today+trial_days OR (t->>'paid')::boolean
+ THEN RAISE EXCEPTION 'TRIAL_TERMS_INVALID';END IF;
  IF (public.commercial_start_trial(shop,actor,op,true)->>'reused')::boolean IS DISTINCT FROM true
  THEN RAISE EXCEPTION 'TRIAL_IDEMPOTENCY_FAILED';END IF;
  rights:=commercial_private.rights(shop);
  IF (rights->>'source')<>'trial' OR (rights->>'allowed')::boolean IS DISTINCT FROM true
-  OR (rights->'limits'->>'products')::integer<>100
+  OR (rights->'limits'->>'products')::integer<>base_units
   OR (rights->'limits'->>'photos_per_product')::integer<>5
  THEN RAISE EXCEPTION 'TRIAL_GRANT_NOT_AUTHENTIC %',rights;END IF;
  IF addon IS NOT NULL THEN

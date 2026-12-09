@@ -13,11 +13,13 @@ DECLARE actor uuid:='91000000-0000-4000-8000-000000000003'; admin uuid:='9100000
  other uuid:='91000000-0000-4000-8000-000000000004'; account uuid:='91000000-0000-4000-8000-000000000001';
  shop uuid; sub uuid; base uuid; products uuid; photos uuid; domain_offer uuid;
  q jsonb; terms jsonb; target jsonb; rights jsonb; op uuid; op2 uuid; lease jsonb; snapshot jsonb;
+ base_units integer;
  due date:=(clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date; renew date;
  basket jsonb; next_basket jsonb; pay1 text:='pay_canonical_base'; pay2 text:='pay_canonical_bundle'; pay3 text:='pay_canonical_domain';
 BEGIN
  shop:=public.commercial_ensure_minimal_store(actor,'roberto-canonical-fixture');
  SELECT current_offer_id INTO STRICT base FROM commercial_private.offer_availability WHERE service_code='plan.catalog.base';
+ SELECT product_units INTO STRICT base_units FROM commercial_private.offer_definitions WHERE code='plan.catalog.base';
  products:=public.commercial_control_publish_price(admin,'expansion.products.plus100','fixture-only',400,true,true);
  photos:=public.commercial_control_publish_price(admin,'expansion.photos.plus5','fixture-only',300,true,true);
  domain_offer:=public.commercial_control_publish_price(admin,'addon.custom_domain','fixture-only',800,true,true);
@@ -84,7 +86,7 @@ BEGIN
  IF public.billing_apply_fenced_payment('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid,snapshot)<>'applied'
  THEN RAISE EXCEPTION 'DOMAIN_APPLY_FAILED';END IF;
  rights:=commercial_private.rights(shop);
- IF NOT (rights->'services' ? 'custom_domain') OR (rights->'limits'->>'products')::int<>500
+ IF NOT (rights->'services' ? 'custom_domain') OR (rights->'limits'->>'products')::int<>base_units
  OR (rights->'limits'->>'photos_per_product')::int<>5
  THEN RAISE EXCEPTION 'PENDING_RIGHTS_LEAK %',rights;END IF;
  snapshot:=snapshot||jsonb_build_object('paymentId',pay2,'externalReference','katalu-commercial-'||op::text,
@@ -95,7 +97,7 @@ BEGIN
  IF public.billing_apply_fenced_payment('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid,snapshot)<>'applied'
  THEN RAISE EXCEPTION 'COMBINED_APPLY_FAILED';END IF;
  rights:=commercial_private.rights(shop);
- IF (rights->'limits'->>'products')::int<>600 OR (rights->'limits'->>'photos_per_product')::int<>10
+ IF (rights->'limits'->>'products')::int<>base_units+100 OR (rights->'limits'->>'photos_per_product')::int<>10
  OR NOT (rights->'services' ? 'custom_domain') OR (SELECT count(*) FROM public.subscriptions WHERE store_id=shop)<>1
  OR (SELECT count(*) FROM commercial_private.operation_payment_bindings WHERE subscription_id=sub)<>3
  OR EXISTS(SELECT 1 FROM commercial_private.operation_payment_bindings b WHERE b.subscription_id=sub AND
@@ -143,7 +145,7 @@ BEGIN
  IF public.billing_apply_fenced_payment('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid,snapshot)<>'applied'
  THEN RAISE EXCEPTION 'REFUND_FAILED';END IF;
  rights:=commercial_private.rights(shop);
- IF NOT (rights->'services' ? 'custom_domain') OR EXISTS(SELECT 1 FROM commercial_private.subscription_items i WHERE i.subscription_id=sub AND i.offer_code='addon.custom_domain' AND commercial_private.item_paid_at(i.id,due)) OR (rights->'limits'->>'products')::int<>600 OR NOT public.store_access_allowed(shop)
+ IF (rights->'services' ? 'custom_domain') IS DISTINCT FROM (base_units=500) OR EXISTS(SELECT 1 FROM commercial_private.subscription_items i WHERE i.subscription_id=sub AND i.offer_code='addon.custom_domain' AND commercial_private.item_paid_at(i.id,due)) OR (rights->'limits'->>'products')::int<>base_units+100 OR NOT public.store_access_allowed(shop)
  THEN RAISE EXCEPTION 'REFUND_SCOPE_FAILED %',rights;END IF;
  RAISE NOTICE 'PASS proportional refund revokes paid addon evidence; included base domain remains';
 END $$;
