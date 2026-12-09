@@ -45,6 +45,39 @@ FROM commercial_private.offers o
 WHERE o.service_code=a.service_code AND o.price_version='core-2026-12-v1'
  AND a.service_code IN ('plan.catalog.base','plan.storefront.base');
 
+-- Proposed quantity-only packages. Price publication is part of the same
+-- reviewed launch, not a second subscription or a frontend price table.
+-- Fail closed if the actual catalog has been changed meanwhile.
+DO $expansions$
+DECLARE pack record; offer_id uuid;
+BEGIN
+ FOR pack IN SELECT * FROM (VALUES
+   ('expansion.products.plus100',100,0,290,100),
+   ('expansion.photos.plus5',0,5,490,20)
+ ) v(code,products,photos,cents,max_qty)
+ LOOP
+  PERFORM pg_advisory_xact_lock(pg_catalog.hashtextextended(pack.code,92061209));
+  IF NOT EXISTS(SELECT 1 FROM commercial_private.offer_definitions d
+   WHERE d.code=pack.code AND d.kind='expansion' AND d.status='draft'
+    AND d.sales_mode='any' AND d.private_store_id IS NULL AND d.service_key IS NULL
+    AND d.dependencies='{}'::text[] AND d.product_units=pack.products
+    AND d.photo_units=pack.photos AND d.max_item_quantity=pack.max_qty)
+   OR EXISTS(SELECT 1 FROM commercial_private.offers o WHERE o.service_code=pack.code)
+   OR EXISTS(SELECT 1 FROM commercial_private.offer_availability a WHERE a.service_code=pack.code)
+  THEN RAISE EXCEPTION 'CORE_EXPANSION_BASELINE_CHANGED: %',pack.code; END IF;
+  UPDATE commercial_private.offer_definitions SET status='available',updated_at=now()
+   WHERE code=pack.code;
+  INSERT INTO commercial_private.offers(service_code,price_version,label,currency,cycle,
+   unit_cents,min_quantity,max_quantity,limits,sellable,feature_enabled)
+  SELECT d.code,'core-2026-12-v1',d.display_name,'BRL','MONTHLY',pack.cents,1,1,
+   jsonb_build_object('products',d.product_units,'photos_per_product',d.photo_units),true,true
+  FROM commercial_private.offer_definitions d WHERE d.code=pack.code
+  RETURNING id INTO offer_id;
+  INSERT INTO commercial_private.offer_availability(service_code,current_offer_id,sales_enabled,feature_enabled)
+  VALUES(pack.code,offer_id,true,true);
+ END LOOP;
+END $expansions$;
+
 CREATE OR REPLACE FUNCTION commercial_private.rights(shop uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
