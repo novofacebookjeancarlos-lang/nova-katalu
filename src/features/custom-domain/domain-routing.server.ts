@@ -3,7 +3,7 @@ import { adminDb } from "../../lib/admin-db.server.ts";
 import { mediaStore } from "../../lib/r2.server.ts";
 import { canonicalPageUrl, resolveHost, storefrontPageUrl } from "../../lib/host-routing.ts";
 import {domainConfig,cloudflareDomains,verificationDetails} from "./cloudflare-domain.server.ts";
-import {checkCustomDns,routeRecord,domainPathAllowed, type DomainRoute } from "./domain-dns.ts";
+import {checkCustomDns,routeRecord,currentDomainRoute,domainPathAllowed, type DomainRoute } from "./domain-dns.ts";
 const key=(host:string)=>"vitrina-domain-route/"+host+".json";
 export async function syncDomainRoute(db:SupabaseClient,shop:string){
  const {data,error}=await db.rpc("custom_domain_route_snapshot",{shop});
@@ -61,16 +61,13 @@ export async function resolveCustomDomainRequest(request:Request,base:string){
  try{
   const storage=mediaStore();if(!storage)return deny(503);
   const r=await storage(key(host));if(!r.ok)return deny(r.status===404?404:503);
-  let record=routeRecord(await r.json(),host);if(!record)return deny();
-  if(!record.active||Date.parse(record.validUntil)<=Date.now()){
-    const db=adminDb();
-    const {data,error}=await db.rpc("custom_domain_route_snapshot",{shop:record.storeId});
-    if(error)return deny(503);
-    const current=routeRecord(data,host);
-    if(!current||current.storeId!==record.storeId||!current.active||Date.parse(current.validUntil)<=Date.now())return deny(request.method==="GET"||request.method==="HEAD"?404:403);
-    record=current;
-    // Do not write a cached grant after an intervening detach; normal projection owns writes.
-  }
+  const cached=routeRecord(await r.json(),host);if(!cached)return deny();
+  const record=await currentDomainRoute(cached,host,Date.now(),async shop=>{
+    const {data,error}=await adminDb().rpc("custom_domain_route_snapshot",{shop});
+    if(error)throw Error("DOMAIN_SNAPSHOT_UNAVAILABLE");
+    return data;
+  });
+  if(!record)return deny(request.method==="GET"||request.method==="HEAD"?404:403);
   const storefront = { host, slug: record.slug };
   if (request.headers.has("authorization")) return deny(403);
   if (request.method === "GET" || request.method === "HEAD") {
