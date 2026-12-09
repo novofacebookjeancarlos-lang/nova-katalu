@@ -1,6 +1,7 @@
 import {z} from "zod";
 export const blingApi="https://api.bling.com.br/Api/v3";
-export const blingEnabled=()=>process.env.KATALU_BLING_ENABLED==="true"&&!!process.env.BLING_CLIENT_ID&&!!process.env.BLING_CLIENT_SECRET;
+import {isFeatureVisible} from "../../lib/product-scope.ts";
+export const blingEnabled=()=>isFeatureVisible("bling")&&process.env.KATALU_BLING_ENABLED==="true"&&!!process.env.BLING_CLIENT_ID&&!!process.env.BLING_CLIENT_SECRET;
 export const callbackUrl="https://app.kataluu.com.br/api/billing/account?bling_callback=1";
 export function blingAuthorize(clientId:string,state:string){
  const url=new URL("https://bling.com.br/Api/v3/oauth/authorize");

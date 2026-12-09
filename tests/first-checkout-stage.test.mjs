@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { planAccountSummary, publicBasePlans, lastCoveredDate } from "../src/features/commercial-ui/contracts.ts";
+import { planAccountSummary, publicBasePlans, lastCoveredDate, parseCommercialState } from "../src/features/commercial-ui/contracts.ts";
 import { checkoutStage } from "../src/features/commercial-ui/checkout-stage.ts";
 
 const newMerchant = {allowed:false,panelAllowed:false,publicAllowed:false,reason:"not_contracted",source:"none",mode:null};
@@ -48,5 +48,17 @@ test("expired access does not show a legacy recurring price or available capacit
 test("missing or malformed active items never substitute the legacy monthly amount",()=>{
  for(const activeItems of [null,[null],[],[{kind:"addon",quantity:1,monthlyUnitCents:500}]]) {
   assert.equal(planAccountSummary({...newMerchant,allowed:true,source:"paid",monthlyTotalCents:500,activeItems}).monthly,null);
+ }
+});
+
+
+test("free trial choice requires a valid server-provided operation and duration",()=>{
+ const trialOffer={operationId:"11111111-1111-4111-8111-111111111111",days:7};
+ const valid=parseCommercialState({state:{...newMerchant,trialOffer}});
+ assert.deepEqual(valid.trialOffer,trialOffer);
+ assert.equal(valid.allowed,false);
+ assert.equal(parseCommercialState({state:newMerchant}).trialOffer,undefined);
+ for(const bad of [{...trialOffer,operationId:"wrong"},{...trialOffer,days:0},{...trialOffer,days:7.5},{...trialOffer,days:31}]){
+  assert.throws(()=>parseCommercialState({state:{...newMerchant,trialOffer:bad}}),/COMMERCIAL_STATE_INVALID/);
  }
 });

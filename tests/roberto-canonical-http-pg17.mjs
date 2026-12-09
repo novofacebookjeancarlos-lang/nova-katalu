@@ -16,7 +16,7 @@ sql("update public.platform_billing_environment set environment='production' whe
  "insert into auth.sessions(id,user_id,aal,not_after,factor_id) values("+q(adminSession)+","+q(admin)+",'aal2',now()+interval '1 hour',"+q(factor)+"),("+q(session)+","+q(actor)+",'aal1',now()+interval '1 hour',null),("+q(otherSession)+","+q(other)+",'aal1',now()+interval '1 hour',null);"+
  "insert into public.stores(id,owner_id,slug,onboarding_step) values("+q(shop)+","+q(actor)+","+q(slug)+",6);");
 sql("CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT jsonb_build_object('aal',current_setting('request.jwt.claim.aal',true),'session_id',current_setting('request.jwt.claim.session_id',true),'exp',current_setting('request.jwt.claim.exp',true)) $$;");
-const baseOffer=sql("select id from commercial_private.offers where service_code='plan.catalog.base';");
+const baseOffer=sql("select current_offer_id from commercial_private.offer_availability where service_code='plan.catalog.base';");
 const hook="fixture-webhook-token-00000000",jobKey="fixture-job-token-000000000000";
 delete process.env.ASAAS_SANDBOX_KEY;
 Object.assign(process.env,{ASAAS_MODE:"production",ASAAS_PRODUCTION_KEY:"fixture-asaas-key",ASAAS_PLATFORM_ACCOUNT_ID:account,ASAAS_PLATFORM_WALLET_ID:wallet,

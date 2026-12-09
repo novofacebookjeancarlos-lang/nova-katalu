@@ -503,6 +503,15 @@
       "requires": [
         "20261208130118_preserve_contracted_offer_versions.sql"
       ]
+    },
+    {
+      "file": "20261209180504_core_simple_commercial_launch.sql",
+      "owner": "eva",
+      "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73",
+      "sourcePath": "docs/reconstrucao/eva/core-simple-commercial-launch.pg17.sql",
+      "requires": [
+        "20261209110348_catalog_scope_and_product_archive.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1356,7 +1365,7 @@
       {
         "owner": "roberto",
         "path": "tests/roberto-canonical.pg17.sql",
-        "blob": "145af64470910226a6f6a3b3eb190c094b926440"
+        "blob": "35cbdeabe7ce210b2426b5e6a8db912de87d3aa6"
       },
       {
         "owner": "roberto",
@@ -1366,7 +1375,7 @@
       {
         "owner": "roberto",
         "path": "tests/roberto-renewal-group.pg17.sql",
-        "blob": "15dd602016ecd2c6a02208bf95f0ec80cfe78ec0"
+        "blob": "0a57bafdedc09c52801a30a551e29890d8069f89"
       },
       {
         "owner": "roberto",
@@ -1383,17 +1392,17 @@
       {
         "owner": "adao",
         "path": "tests/reconstrucao-adao.pg17.sql",
-        "blob": "a9cd868edd07ae8c37ef3fb7802793e0ae102085"
+        "blob": "eb7a3529ddd1d63ad8a6356ed72cb64e55481c08"
       },
       {
         "owner": "adao",
         "path": "tests/reconstrucao-adao-trial.pg17.sql",
-        "blob": "cc265e2586fb6636d399542cc4a6390cd484af64"
+        "blob": "6cdd369ccf6ea4649ff3f9514525e191534c97e1"
       },
       {
         "owner": "felipe",
         "path": "tests/reconstrucao-felipe.pg17.sql",
-        "blob": "2dae50404aa57832723e8b0a248e5338edba26f1"
+        "blob": "aa82c33d260a9387ddd431680a6ffc81071fbc17"
       },
       {
         "owner": "felipe",
@@ -1408,7 +1417,7 @@
       {
         "owner": "felipe",
         "path": "scripts/reconstrucao/felipe-concurrency.sh",
-        "blob": "72b8a94c35aa3c96c9c2e085cb1d3df39e4a1447"
+        "blob": "cec101fb7856973f7da3703fe8147be63492dfa4"
       },
       {
         "owner": "felipe",
@@ -1660,6 +1669,10 @@
     {
       "path": "docs/reconstrucao/eva/catalog-scope-and-product-archive.pg17.sql",
       "blob": "8c412a95165e9bc5e7590958f842c6fa0cc34691"
+    },
+    {
+      "path": "docs/reconstrucao/eva/core-simple-commercial-launch.pg17.sql",
+      "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73"
     }
   ],
   "evaSqlTests": [

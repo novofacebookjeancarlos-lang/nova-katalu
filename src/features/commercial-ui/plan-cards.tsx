@@ -20,7 +20,7 @@ export function PlanCards({accountHref="/acesso?modo=cadastro"}:{accountHref?:st
   {!loading&&!error&&<div className="commercial-plan-grid">{offers.map(item=><article className="commercial-plan-card" key={item.code}>
    <div className="commercial-plan-card-top"><span>{item.mode==="catalog"?"Para vender pelo WhatsApp":"Para vender com checkout online"}</span><h3>{item.name}</h3></div>
    <div className="commercial-plan-price">{item.state==="available"&&item.monthlyUnitCents!==null?<><strong>{money(item.monthlyUnitCents)}</strong><span>/ mês</span></>:<strong>Indisponível</strong>}</div>
-   <ul><li><Check size={16} aria-hidden="true"/>{item.products} produtos</li><li><Check size={16} aria-hidden="true"/>{item.photosPerProduct} fotos por produto</li><li><Check size={16} aria-hidden="true"/>Visual Moda ou Catálogo clássico</li></ul>
+   <ul><li><Check size={16} aria-hidden="true"/>{item.products} produtos</li><li><Check size={16} aria-hidden="true"/>{item.photosPerProduct} fotos por produto</li><li><Check size={16} aria-hidden="true"/>Visual personalizável</li><li><Check size={16} aria-hidden="true"/>Domínio próprio incluso na assinatura</li><li><Check size={16} aria-hidden="true"/>{item.mode==="storefront"?"Checkout com Pix e cartão":"Pedidos pelo WhatsApp"}</li></ul>
    {item.state==="available"&&item.offerId?<a className="vt-button" data-variant="primary" href={accountHref+(accountHref.includes("?")?"&":"?")+"plano="+(item.mode==="storefront"?"storefront":"catalog")}>Escolher {item.name}<ArrowRight size={17} aria-hidden="true"/></a>:<p role="status">Este plano ainda não pode ser contratado. Consulte novamente mais tarde.</p>}
   </article>)}</div>}
  </section>;

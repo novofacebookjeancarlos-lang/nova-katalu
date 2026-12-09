@@ -67,4 +67,30 @@ async function checkMarketplaceWorkspace(page,base,width,storeId){
   await page.waitForURL(url=>url.searchParams.get("secao")==="produtos");
  }finally{await page.unroute(pattern);}
 }
-module.exports={checkMarketplaceWorkspace};
+/** Launch contract: old channel URLs cannot trigger marketplace requests.
+ * Retain the full workspace fixture above for a future explicit reactivation.
+ */
+async function checkMarketplaceStandby(page,base,width){
+ const pattern="**/api/integrations/status?**";
+ let requests=0;
+ await page.route(pattern,route=>{
+  if(new URL(route.request().url()).searchParams.get("view")==="marketplaces")requests++;
+  return route.fallback();
+ });
+ try{
+  await page.goto(base+"/painel?secao=marketplaces");
+  await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
+  await page.waitForFunction(()=>!document.body.textContent.includes("Carregando lojas"));
+  await page.getByRole("heading",{name:"Visão geral",exact:true}).first().waitFor();
+  if(width<=760)await page.getByRole("button",{name:"Menu",exact:true}).click();
+  const nav=page.getByRole("navigation",{name:"Operação da loja"});
+  await nav.waitFor();
+  assert.equal(await nav.locator('a[href*="secao=marketplaces"]').count(),0);
+  assert.equal(await page.getByRole("region",{name:"Venda em outros canais",exact:true}).count(),0);
+  assert.equal(requests,0,"standby must not request marketplace status");
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  await page.addScriptTag({content:axe.source});
+  assert.deepEqual(await nav.evaluate(async node=>(await axe.run(node)).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))),[]);
+ }finally{await page.unroute(pattern);}
+}
+module.exports={checkMarketplaceWorkspace,checkMarketplaceStandby};

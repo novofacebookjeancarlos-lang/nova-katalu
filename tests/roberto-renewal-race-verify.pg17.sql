@@ -6,8 +6,8 @@ BEGIN
  SELECT f.* INTO STRICT rec FROM eva_isolated.roberto_race f JOIN commercial_private.operations o ON o.id=f.op;
  shop:=rec.shop;actor:=rec.actor;account:=rec.account;
  SELECT s.id,s.renewal_due_on INTO STRICT sub,due FROM public.subscriptions s WHERE s.store_id=shop AND s.kind='plan';
- SELECT id INTO STRICT base FROM commercial_private.offers WHERE service_code='plan.catalog.base';
- SELECT id INTO STRICT products FROM commercial_private.offers WHERE service_code='expansion.products.plus100';
+ SELECT current_offer_id INTO STRICT base FROM commercial_private.offer_availability WHERE service_code='plan.catalog.base';
+ SELECT current_offer_id INTO STRICT products FROM commercial_private.offer_availability WHERE service_code='expansion.products.plus100';
  q:=public.commercial_quote_bundle(shop,actor,'sandbox',account::text,jsonb_build_array(jsonb_build_object('offerId',base,'quantity',1),jsonb_build_object('offerId',products,'quantity',1)),'next_renewal');
  PERFORM public.billing_price_bundle(shop,actor,'sandbox',account,(q->>'quoteId')::uuid);
  q:=public.commercial_quote_details(shop,actor,(q->>'quoteId')::uuid);

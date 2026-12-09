@@ -90,7 +90,7 @@ try{
       "insert into billing_private.accounts(environment,account_id,wallet_id) values('sandbox','91000000-0000-4000-8000-000000000071','91000000-0000-4000-8000-000000000072') on conflict do nothing;");
   const account=sql("select account_id::text from billing_private.accounts where environment='sandbox'");
   assert.match(account,/^[a-f0-9-]{36}$/);
-  const base=sql("select id from commercial_private.offers where service_code='plan.storefront.base'");
+  const base=sql("select current_offer_id from commercial_private.offer_availability where service_code='plan.storefront.base'");
   assert.match(base,/^[a-f0-9-]{36}$/);
   for(const s of shops){
     sql("insert into auth.users(id,email,email_confirmed_at) values("+q(s.actor)+","+q(s.slug+"@example.invalid")+",now());");

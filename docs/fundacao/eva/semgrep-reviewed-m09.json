@@ -4078,5 +4078,55 @@
     "reason": "Arquivamento reversível restrito a authenticated com auth.uid e owner_verified, trava por loja, produto limitado ao mesmo store_id e search_path vazio. Não remove histórico nem concede publicação.",
     "reviewer": "Codex — revisão de escopo de loja em 09/12/2026",
     "evidence": "Revisão da função e ACL do blob indicado. tests/catalog-homologation.test.mjs confirma recusa de outra loja, bloqueio de publicação arquivada e restauração oculta. Arquivamento e restauração testados com rollback no Supabase oficial."
+  },
+  {
+    "path": "src/features/google-feed/feed-storage.server.ts",
+    "blob": "343238bb9bad4c4cf57cdcd8f5ef324e07a3ed31",
+    "line": 113,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "reason": "RegExp.exec é somente o parser de pathname, não execução de comando. A alteração adiciona uma condição de stand-by à função feedEnabled, sem alterar o regex.",
+    "evidence": "Fonte exata: publicGoogleFeed usa regex literal ancorado com token hexadecimal de 64 caracteres e xml/tsv; verifica hostname, método e feedEnabled antes da leitura de R2. Semgrep run 48364049071 job 148518083389 aponta linha 113. A revisão anterior da mesma expressão está preservada."
+  },
+  {
+    "path": "supabase/migrations/20261209180504_core_simple_commercial_launch.sql",
+    "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão de migração Núcleo Simples 09/12/2026",
+    "line": 87,
+    "reason": "rights(shop) é autoridade interna read-only: verifica suspensão, ambiente, cobertura paga ou concessão vigente; domínio é benefício de base padrão, não pagamento. EXECUTE negado a anon/authenticated/service_role.",
+    "evidence": "PG17 CI 48367494699, job 148532718209, etapa PostgreSQL 17 aprovada; conferência SQL pós-migração 20261209180504 verificou grants efetivos."
+  },
+  {
+    "path": "supabase/migrations/20261209180504_core_simple_commercial_launch.sql",
+    "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão de migração Núcleo Simples 09/12/2026",
+    "line": 262,
+    "reason": "commercial_start_trial exige titular verificado, consentimento, operação inicial bloqueada, cotação base única e ausência de tentativas/cobertura; concessão única e auditada. EXECUTE apenas service_role.",
+    "evidence": "PG17 CI 48367494699, job 148532718209, etapa PostgreSQL 17 aprovada; conferência SQL pós-migração 20261209180504 verificou grants efetivos."
+  },
+  {
+    "path": "supabase/migrations/20261209180504_core_simple_commercial_launch.sql",
+    "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão de migração Núcleo Simples 09/12/2026",
+    "line": 323,
+    "reason": "billing_bundle_target preserva identidade loja/ator/conta/ambiente, locks, reserva e autorização de venda; renovação de janela apenas para trial correspondente sem binding/tentativa. Não insere pagamento. EXECUTE apenas service_role.",
+    "evidence": "PG17 CI 48367494699, job 148532718209, etapa PostgreSQL 17 aprovada; conferência SQL pós-migração 20261209180504 verificou grants efetivos."
+  },
+  {
+    "path": "supabase/migrations/20261209180504_core_simple_commercial_launch.sql",
+    "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Eva — revisão de migração Núcleo Simples 09/12/2026",
+    "line": 394,
+    "reason": "commercial_access_snapshot exige owner_verified antes de ler direitos e operações do mesmo tenant; trialOffer é projeção e não concessão. EXECUTE apenas service_role.",
+    "evidence": "PG17 CI 48367494699, job 148532718209, etapa PostgreSQL 17 aprovada; conferência SQL pós-migração 20261209180504 verificou grants efetivos."
   }
 ]

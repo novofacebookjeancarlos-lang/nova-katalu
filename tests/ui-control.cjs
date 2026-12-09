@@ -99,7 +99,7 @@ async function ready() {
       const screens=[
        ["resumo","Visão geral"],["usuarios","Usuários cadastrados"],["lojas","Lojas e proprietários"],
        ["configuracoes","Planos e configurações"],["cobrancas","Financeiro"],["seguranca","Segurança e sessões"],
-       ["ia","Gestão de IA"],["auditoria","Histórico administrativo"]
+       ["auditoria","Histórico administrativo"]
       ];
       for(const [area,heading] of screens){
        await page.goto(base+"/control"+(area==="resumo"?"":"?secao="+area));
@@ -135,6 +135,16 @@ async function ready() {
        const issues=await page.evaluate(async()=> (await axe.run(document.body,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(x=>({id:x.id,target:x.nodes[0]?.target})));
        assert.deepEqual(issues,[],`Control ${area} acessibilidade`);
        console.log(`${width}px: Control ${area} validado`);
+      }
+      if(process.env.MIGUEL_CORE_BEFORE!=="1"){
+      // Legacy AI URL must resolve to overview, and no AI entry may remain visible.
+      await page.goto(base+"/control?secao=ia");
+      await page.getByRole("heading",{name:"Visão geral",exact:true}).first().waitFor();
+      if(width<=900)await page.getByRole("button",{name:"Menu",exact:true}).click();
+      const adminNav=page.getByRole("navigation",{name:"Áreas administrativas"});
+      await adminNav.waitFor();
+      assert.equal(await adminNav.getByRole("link",{name:"Gestão de IA",exact:true}).count(),0);
+      if(width<=900)await page.getByRole("button",{name:"Fechar menu"}).click();
       }
       // A tela nunca deve usar status financeiro antigo como confirmação de pagamento.
       assert.equal(metricsReads,0,"Control visual não deve consultar control_metrics legado");

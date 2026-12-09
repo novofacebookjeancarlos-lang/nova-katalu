@@ -5,7 +5,8 @@ import {mediaStore} from "../../lib/r2.server";
 import {matchesImageSignature,maxImageBytes} from "../../lib/image-types";
 import {operationalDecision} from "../commerce/operational-authority.server.ts";
 
-export const bulkEnabled=()=>process.env.KATALU_BULK_AI_ENABLED==="true"&&aiAvailable();
+import {isFeatureVisible} from "../../lib/product-scope.ts";
+export const bulkEnabled=()=>isFeatureVisible("bulk_ai")&&process.env.KATALU_BULK_AI_ENABLED==="true"&&aiAvailable();
 export type Batch={id:string;store_id:string;actor_id:string;kind:"photo"|"description";prompt:string;cap_each:number};
 type Original={name:string;description:string;photos:string[];category_id:string|null;price_cents:number;visible:boolean};
 type Item={id:string;store_id:string;batch_id:string;product_id:string;original:Original;state:string;expires_at:string|null};

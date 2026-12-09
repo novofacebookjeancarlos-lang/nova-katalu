@@ -7,7 +7,7 @@ SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004'
 SELECT set_config('request.jwt.claim.role','authenticated',false);
 
 DO $setup$
-DECLARE shop uuid; quote uuid; right_json jsonb; result boolean;
+DECLARE shop uuid; quote uuid; right_json jsonb; result boolean; expected_products int;
  product jsonb:=jsonb_build_array(jsonb_build_object(
    'name','Camiseta de teste','description','CSV / ZIP',
    'category','CSV','price_cents',1990,'photos','[]'::jsonb,
@@ -21,8 +21,9 @@ BEGIN
    (now() AT TIME ZONE 'America/Sao_Paulo')::date,
    (now() AT TIME ZONE 'America/Sao_Paulo')::date+2,
    'isolated explicit audit grant for Felipe operational writer');
+ SELECT product_units+100 INTO STRICT expected_products FROM commercial_private.offer_definitions WHERE code='plan.catalog.base';
  right_json:=public.commercial_operational_access(shop,'catalog.import');
- IF right_json->>'allowed'<>'true' OR right_json->'limits'->>'maxProducts'<>'200'
+ IF right_json->>'allowed'<>'true' OR (right_json->'limits'->>'maxProducts')::int<>expected_products
   OR right_json->'limits'->>'maxPhotosPerProduct'<>'10'
   OR right_json->'limits' ? 'maxCategories'
   OR right_json->'limits' ? 'maxVariantsPerProduct'
@@ -105,19 +106,19 @@ BEGIN
    'variants',jsonb_build_array(jsonb_build_object('label','Única','stock',1)))),
    '[]'::jsonb)
  THEN RAISE EXCEPTION 'FELIPE_FILL_B_NOT_APPLIED';END IF;
- -- The 97 remaining records are *fixture data*, not synthetic entitlement or
+ -- The remaining records are *fixture data*, not synthetic entitlement or
  -- finance. Insert a set under the same transactional advisory tenant lock,
  -- and let the real M09 deferred usage triggers count every new product.
  -- This keeps the PG17 last-slot race realistic without spending minutes on
- -- 97 extra HTTP-style product-writer loops already covered by the 100-item ZIP.
+ -- extra HTTP-style product-writer loops already covered by the 100-item ZIP.
  WITH seeded AS(
    INSERT INTO public.products(id,store_id,name,description,price_cents,photos,visible)
    SELECT gen_random_uuid(),shop,'Mercadoria de fixture '||i,
     'Dados de base para disputa do último produto',100,ARRAY[]::text[],true
-   FROM generate_series(1,97) i RETURNING id,store_id
+   FROM generate_series(1,expected_products-103) i RETURNING id,store_id
  )
  INSERT INTO public.variants(id,store_id,product_id,label,stock)
  SELECT gen_random_uuid(),store_id,id,'Padrão',0 FROM seeded;
- IF (SELECT count(*) FROM public.products WHERE store_id=shop)<>199
+ IF (SELECT count(*) FROM public.products WHERE store_id=shop)<>expected_products-1
  THEN RAISE EXCEPTION 'FELIPE_LAST_SLOT_SETUP_WRONG';END IF;
 END $setup$;

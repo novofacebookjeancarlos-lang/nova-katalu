@@ -8,11 +8,12 @@ const questions=[
  ["Posso configurar a loja depois?","Sim. Depois de contratar ou ativar uma cortesia válida, você configura layout, banner, produtos e informações no painel."],
  ["Posso vender pelo WhatsApp?","Sim. O plano Catálogo oferece uma vitrine para organizar produtos e receber pedidos pelo WhatsApp."],
  ["Quais layouts estão disponíveis?","Moda e Catálogo clássico. Você escolhe e personaliza depois de contratar."],
- ["Como sei o preço dos adicionais?","Os preços e condições publicados são informados antes da confirmação de qualquer alteração. Recursos sem preço publicado não podem ser contratados."],
+ ["Posso usar meu próprio domínio?","Sim. A conexão de um domínio próprio está inclusa na assinatura, sem mensalidade extra. Você registra e renova o domínio diretamente com o provedor de sua escolha."],
+ ["E se precisar de mais produtos ou fotos?","Você pode ampliar a capacidade pelo painel. O valor da nova mensalidade é informado antes da confirmação."],
 ];
 export function Plans(){
  return <section className="kl-plan-band" id="planos"><div className="kl-container kl-section kl-plans">
-  <div className="kl-section-intro"><h2>Seu negócio. Seu jeito de vender.</h2><p>Escolha entre Catálogo e Loja virtual com condições atualizadas pelo Control. Sem configurador de preços inventados.</p></div>
+  <div className="kl-section-intro"><h2>Seu negócio. Seu jeito de vender.</h2><p>Escolha o Catálogo para receber pedidos pelo WhatsApp ou a Loja virtual para vender com pagamento online. Amplie a capacidade apenas quando precisar.</p></div>
   <PlanCards accountHref={signup}/>
  </div></section>;
 }

@@ -48,12 +48,12 @@ function Hero() {
       <div className="kl-hero-copy">
         <span className="kl-hero-kicker"><span aria-hidden="true"/> CATÁLOGO DIGITAL · SUA MARCA</span>
         <h1>Sua loja online, pronta para vender.</h1>
-        <p>Monte seu catálogo, escolha a aparência da vitrine e receba pedidos pelo WhatsApp. Tudo pronto para compartilhar em um link.</p>
+        <p>Crie seu catálogo ou sua loja virtual, organize os produtos e comece a vender pelo WhatsApp ou com checkout online. Tudo em um painel simples.</p>
         <div className="kl-hero-actions">
           <a className="kl-button kl-button-mint" href={signup}>Criar minha loja <ArrowRight aria-hidden="true" size={19} /></a>
           <a className="kl-button kl-button-ghost" href="#demos">Ver lojas de demonstração <ArrowDown aria-hidden="true" size={17} /></a>
         </div>
-        <div className="kl-hero-details"><span><Check size={16}/> Layouts personalizáveis</span><span><Check size={16}/> Pedidos pelo WhatsApp</span></div>
+        <div className="kl-hero-details"><span><Check size={16}/> Layouts personalizáveis</span><span><Check size={16}/> Pedidos pelo WhatsApp e online</span></div>
       </div>
       <div className="kl-hero-stage"><div className="kl-hero-visual" aria-hidden="true">
         <div className="kl-orbit" />

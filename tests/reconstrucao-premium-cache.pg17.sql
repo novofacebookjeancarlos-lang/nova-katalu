@@ -26,7 +26,7 @@ BEGIN
  -- writing draft definitions directly. No hosted data or real prices.
  PERFORM public.commercial_control_define_offer(admin,'addon.custom_domain','Domínio próprio','addon','any',0,0,'custom_domain',ARRAY[]::text[],1,NULL,'available');
  PERFORM public.commercial_control_define_offer(admin,'addon.google_shopping','Google Shopping','addon','storefront',0,0,'google_shopping',ARRAY['plan.storefront.base'],1,NULL,'available');
- SELECT id INTO STRICT base FROM commercial_private.offers WHERE service_code='plan.storefront.base';
+ SELECT current_offer_id INTO STRICT base FROM commercial_private.offer_availability WHERE service_code='plan.storefront.base';
  domain_offer:=public.commercial_control_publish_price(admin,'addon.custom_domain','premium-fixture',800,false,true);
  feed_offer:=public.commercial_control_publish_price(admin,'addon.google_shopping','premium-fixture',900,false,true);
  shop:=public.commercial_ensure_minimal_store(actor,'premium-cache-fixture');

@@ -7,7 +7,7 @@ import {PublicPlans} from "../features/platform-subscription/public-plans";
 import {RemoteSettingsShell} from "../components/remote-settings-shell";
 import {ActionButton,InlineStatus,Panel} from "../ui/vitrina/primitives";
 import {ActionBar} from "../ui/vitrina/primitives";
-import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState} from "../features/commercial-ui/client";
+import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState,startTrial} from "../features/commercial-ui/client";
 import {MerchantFinancePanel} from "../features/commercial-ui/merchant-finance";
 import {OperationPayment} from "../features/commercial-ui/operation-payment";
 import {InitialCheckout} from "../features/commercial-ui/initial-checkout";
@@ -31,6 +31,7 @@ function SubscriptionCheckout(){
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[pending,setPending]=useState(false);
  const [acceptedId,setAcceptedId]=useState<string|null>(null);
+ const [payNowOperation,setPayNowOperation]=useState<string|null>(null);
  const [acceptedQuote,setAcceptedQuote]=useState<CommercialQuote|null>(null);
  const reload=useCallback(async()=>{
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
@@ -65,14 +66,30 @@ function SubscriptionCheckout(){
   }catch(cause){setError(commercialError(cause));}
   finally{setBusy(false);}
  }
+ async function startFreeTrial(operationId:string){
+  if(!db||busy||rights?.trialOffer?.operationId!==operationId)return;
+  setBusy(true);setError("");
+  try{
+   await startTrial(db,operationId);
+   const verified=await requestState(db);
+   if(!verified.allowed||verified.source!=="trial"||!verified.panelAllowed)throw Error("COMMERCIAL_TRIAL_UNCONFIRMED");
+   setRights(verified);setAcceptedId(null);setAcceptedQuote(null);setPending(false);setQuote(null);
+  }catch(cause){setError(commercialError(cause));}
+  finally{setBusy(false);}
+ }
  const stage=checkoutStage(rights,!!quote,!!acceptedId&&acceptedQuote?.terms.operationKind==="initial");
  if(stage!=="account"){
   const operations=rights?.pendingOperations?.filter(op=>op.kind==="initial")??[];
   const initialOperations=operations.length?operations:acceptedId?[{operationId:acceptedId}]:[];
+  const trialOffer=rights?.trialOffer;
+  const offerTrial=stage==="payment"&&trialOffer&&payNowOperation!==trialOffer.operationId&&initialOperations.some(op=>op.operationId===trialOffer.operationId);
   return <InitialCheckout stage={stage} offers={offers} selected={selected} quote={stage==="payment"?acceptedQuote:quote} loading={loading} busy={busy} error={error}
     onSelect={id=>{setSelected(id);setError("");}} onQuote={()=>void makeQuote()} onConfirm={()=>void confirmQuote()}
     onBack={()=>{setQuote(null);operation.current="";}} onReload={()=>void reload()}
-    payment={db&&initialOperations.length?initialOperations.map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial onRefresh={()=>void reload()}/>):null}/>;
+    payment={offerTrial&&trialOffer?<Panel title={`Teste grátis por ${trialOffer.days} dias`} description="Explore seu catálogo ou sua loja sem pagar agora. A assinatura só será cobrada se você escolher contratar. Durante o teste, utilize o endereço da Katáluu.">
+      <ActionBar><ActionButton busy={busy} onClick={()=>void startFreeTrial(trialOffer.operationId)}>Começar teste grátis <ArrowRight size={16}/></ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setPayNowOperation(trialOffer.operationId)}>Prefiro contratar agora</ActionButton></ActionBar>
+    </Panel>:db&&initialOperations.length?initialOperations.map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial onRefresh={()=>void reload()}/>):null}
+    trialChoice={!!offerTrial}/>;
  }
  return <RemoteSettingsShell title="Meu plano" subtitle="Confira seu acesso, limites e pagamentos em um só lugar.">
   <div className="commercial-account">

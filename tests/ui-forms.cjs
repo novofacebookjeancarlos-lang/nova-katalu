@@ -3,7 +3,7 @@ const axe = require("axe-core");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { attachCommercialUiFixture } = require("./commercial-ui-fixture.cjs");
-const { checkMarketplaceWorkspace } = require("./marketplace-ui-fixture.cjs");
+const { checkMarketplaceStandby } = require("./marketplace-ui-fixture.cjs");
 
 const base = "http://127.0.0.1:4187";
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", "--host", "127.0.0.1", "--port", "4187", "--strictPort"], {
@@ -429,9 +429,13 @@ async function ready() {
       assert.equal(await page.getByRole("heading",{name:"Meios de pagamento",exact:true}).count(),0);
       if(width===390)await page.getByRole("button",{name:"Menu",exact:true}).click();
       const nav=page.getByRole("navigation",{name:"Operação da loja"});
-      const shopGroup=nav.getByRole("button",{name:"Integrações",exact:true});
+      assert.equal(await nav.getByRole("button",{name:"Integrações",exact:true}).count(),0);
+      assert.equal(await nav.locator('a[href*="secao=ia"]').count(),0);
+      assert.equal(await nav.locator('a[href*="secao=marketplaces"]').count(),0);
+      assert.equal(await nav.locator('a[href*="secao=dominio"]').count(),1);
+      const shopGroup=nav.getByRole("button",{name:"Loja virtual",exact:true});
       if(await shopGroup.getAttribute("aria-expanded")==="false")await shopGroup.click();
-      await nav.getByRole("link",{name:"Mercado Pago e Melhor Envio",exact:true}).click();
+      await nav.getByRole("link",{name:"Conectar pagamento e frete",exact:true}).click();
       await page.waitForURL(url=>url.searchParams.get("secao")==="loja-integracoes");
       const connections=page.getByRole("region",{name:"Integrações",exact:true});
       await connections.waitFor();
@@ -462,7 +466,7 @@ async function ready() {
       await page.reload();
       await connections.getByText("Status atualizado",{exact:true}).waitFor();
       assert.equal(await connections.getByRole("button",{name:"Conectar",exact:true}).count(),2);
-      await checkMarketplaceWorkspace(page,base,width,fixtures.stores[0].id);
+      await checkMarketplaceStandby(page,base,width);
       await page.goto(base+"/painel?secao=marketing");
       await page.getByRole("heading",{name:"Campanhas e cupons",exact:true}).waitFor();
       await page.getByRole("button",{name:"Novo cupom",exact:true}).click();

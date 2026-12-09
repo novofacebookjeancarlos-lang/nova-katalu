@@ -11,10 +11,10 @@ export function PlanOverview({rights,onRefresh,busy=false}:{rights:CommercialSta
   <InlineStatus tone={rights.allowed?"success":"warning"}>{summary.label}</InlineStatus>
   <div className="commercial-summary" aria-label="Situação do plano">
    <div><span>Plano</span><strong>{name}</strong></div>
-   <div><span>{summary.granted?"Forma de acesso":"Mensalidade dos itens ativos"}</span><strong>{summary.granted?"Cortesia / benefício":summary.monthly===null?"Não confirmada":money(summary.monthly)}</strong></div>
+   <div><span>{summary.granted?"Forma de acesso":"Mensalidade dos itens ativos"}</span><strong>{summary.granted?(rights.source==="trial"?"Teste gratuito":"Cortesia / benefício"):summary.monthly===null?"Não confirmada":money(summary.monthly)}</strong></div>
    <div><span>{summary.granted?"Acesso válido até":"Próximo vencimento"}</span><strong>{date}</strong></div>
   </div>
-  {summary.granted&&<p>O acesso atual é um benefício, não uma assinatura paga. Confira abaixo os pagamentos confirmados.</p>}
+  {summary.granted&&<p>{rights.source==="trial"?"Você está no período de teste. Pode contratar seu plano a qualquer momento; nenhuma cobrança foi criada automaticamente.":"O acesso atual é um benefício, não uma assinatura paga. Confira abaixo os pagamentos confirmados."}</p>}
   <Stack gap={3}>
    <h3 className="commercial-section-title">Limites e utilização</h3>
    <div className="commercial-summary" aria-label="Limites da loja">
@@ -22,7 +22,7 @@ export function PlanOverview({rights,onRefresh,busy=false}:{rights:CommercialSta
      {summary.percent!==null&&<><progress style={{width:"100%",accentColor:"var(--vt-blue)"}} aria-label="Utilização de produtos" max={100} value={summary.percent}/><span>{summary.remaining} vagas disponíveis</span></>}
     </div>
     <div><span>Fotos por produto</span><strong>{rights.allowed?rights.limits?.photos_per_product??"—":"—"}</strong><span>Limite individual de cada produto</span></div>
-    <div><span>Serviços adicionais ativos</span><strong>{rights.allowed?rights.services?.length??0:0}</strong></div>
+    <div><span>Domínio próprio</span><strong>{rights.allowed&&rights.services?.includes("custom_domain")?"Incluso":rights.source==="trial"?"Após contratar":"Consulte seu plano"}</strong></div>
    </div>
    {summary.remaining===0&&typeof rights.productsUsed==="number"&&rights.limits&&rights.productsUsed>rights.limits.products&&<InlineStatus tone="warning">Você ultrapassou o limite de produtos.</InlineStatus>}
   </Stack>

@@ -121,10 +121,19 @@ async function assertScreenshot(page,section,mode,width){
  }
  if(section==="upgrades"){
   await page.locator(".commercial-turbine-item").first().waitFor();
-  assert.ok(await page.locator(".commercial-turbine-item").count()>=7,"ofertas do fixture");
-  assert.ok(await page.locator(".commercial-resource-visual").count()>=7);
-  assert.equal(await page.locator(".commercial-resource-visual img").count(),3,"Bling, Google e TikTok usam assets reais");
-  assert.ok(await page.locator(".commercial-resource-price[data-configured=false]").count()>=5);
+  if(process.env.MIGUEL_CORE_BEFORE==="1"){
+   assert.ok(await page.locator(".commercial-turbine-item").count()>=7,"ofertas do fixture anterior");
+   assert.ok(await page.locator(".commercial-resource-visual").count()>=7);
+   assert.equal(await page.locator(".commercial-resource-visual img").count(),3,"assets da versão anterior");
+   assert.ok(await page.locator(".commercial-resource-price[data-configured=false]").count()>=5);
+  }else{
+   assert.equal(await page.locator(".commercial-turbine-item").count(),2,"somente dois pacotes de capacidade");
+   assert.equal(await page.locator(".commercial-resource-visual").count(),2);
+   assert.equal(await page.locator(".commercial-resource-visual img").count(),0,"nenhum conector opcional");
+   assert.equal(await page.locator(".commercial-resource-price[data-configured=false]").count(),1,"fixture de expansão sem preço");
+   assert.equal(await page.getByRole("heading",{name:"Pacote +100 produtos",exact:true}).count(),1);
+   assert.equal(await page.getByRole("heading",{name:"Pacote +5 fotos por produto",exact:true}).count(),1);
+  }
   assert.ok(await page.getByRole("button",{name:/Alterar quantidade/}).count()>=1);
  }
  if(section==="configuracao"){
@@ -190,8 +199,8 @@ async function assertScreenshot(page,section,mode,width){
      await page.route("**/api/**",route=> /\/api\/(commercial|billing\/account)/.test(route.request().url())?route.fallback():route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
      if(marketplaceCapture){
       // Explicit additional journey; normal baseline and merchant coverage stay unchanged.
-      const {checkMarketplaceWorkspace}=require("./marketplace-ui-fixture.cjs");
-      await checkMarketplaceWorkspace(page,origin,width,fixture.store.id);
+      const {checkMarketplaceStandby}=require("./marketplace-ui-fixture.cjs");
+      await checkMarketplaceStandby(page,origin,width);
       console.log("MARKETPLACE_UI",width,"OK");
       continue;
      }

@@ -14,7 +14,7 @@ DECLARE actor uuid:='10000000-0000-4000-8000-000000000004';
  shop uuid; second_shop uuid; account text:='90000000-0000-4000-8000-000000000004';
  env text; catalog jsonb; q jsonb; accepted jsonb; replay jsonb; rights jsonb;
  base uuid; expansion uuid; photo_exp uuid; op uuid:='b0000000-0000-4000-8000-000000000061';
- grant_id uuid; counter integer; n integer;
+ grant_id uuid; counter integer; n integer; base_units integer; core boolean;
 BEGIN
  IF (SELECT id FROM eva_isolated.marker) IS DISTINCT FROM 'synthetic-only'
  THEN RAISE EXCEPTION 'ISOLATED_DATABASE_REQUIRED'; END IF;
@@ -29,14 +29,16 @@ BEGIN
  THEN RAISE EXCEPTION 'STORE_WRONGLY_PREPOPULATED';END IF;
  catalog:=public.commercial_catalog(shop);
  IF jsonb_array_length(catalog)<>9 THEN RAISE EXCEPTION 'UNEXPECTED_CATALOG %',catalog;END IF;
- IF EXISTS(SELECT 1 FROM jsonb_array_elements(catalog) v
-  WHERE v->>'code'='expansion.products.plus100' AND v->>'monthlyUnitCents' IS NOT NULL)
- THEN RAISE EXCEPTION 'UNPRICED_ADDON_GOT_PRICE';END IF;
- SELECT o.id INTO base FROM commercial_private.offers o
- WHERE o.service_code='plan.catalog.base';
+ SELECT product_units INTO STRICT base_units FROM commercial_private.offer_definitions WHERE code='plan.catalog.base';
+ core:=base_units=500;
+ IF (NOT core AND EXISTS(SELECT 1 FROM jsonb_array_elements(catalog) v
+  WHERE v->>'code'='expansion.products.plus100' AND v->>'monthlyUnitCents' IS NOT NULL))
+ OR (core AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(catalog) v WHERE v->>'code'='expansion.products.plus100' AND (v->>'monthlyUnitCents')::int=290))
+ THEN RAISE EXCEPTION 'EXPANSION_CATALOG_PRICE_INVALID';END IF;
+ SELECT current_offer_id INTO STRICT base FROM commercial_private.offer_availability WHERE service_code='plan.catalog.base';
  IF NOT FOUND OR (SELECT unit_cents FROM commercial_private.offers WHERE id=base)<>1490
  THEN RAISE EXCEPTION 'BASE_CATALOG_PRICE_INVALID';END IF;
- IF (SELECT unit_cents FROM commercial_private.offers WHERE service_code='plan.storefront.base')<>1990
+ IF (SELECT o.unit_cents FROM commercial_private.offers o JOIN commercial_private.offer_availability a ON a.current_offer_id=o.id WHERE a.service_code='plan.storefront.base')<>1990
  THEN RAISE EXCEPTION 'BASE_STOREFRONT_PRICE_INVALID'; END IF;
  BEGIN
   PERFORM public.commercial_control_publish_price(actor,'expansion.products.plus100','test-v1',299,true,true);
@@ -95,10 +97,10 @@ BEGIN
   (now() AT TIME ZONE 'America/Sao_Paulo')::date+3,'test courtesy audit case');
  rights:=commercial_private.rights(shop);
  IF (rights->>'allowed')::boolean IS DISTINCT FROM true OR
-  (rights->'limits'->>'products')::integer<>200 OR
+  (rights->'limits'->>'products')::integer<>base_units+100 OR
   (rights->'limits'->>'photos_per_product')::integer<>10
  THEN RAISE EXCEPTION 'INDEPENDENT_EXPANSION_LIMITS_INVALID %',rights;END IF;
- IF (SELECT product_limit FROM personalized_private.current_limits(shop))<>200
+ IF (SELECT product_limit FROM personalized_private.current_limits(shop))<>base_units+100
   OR NOT public.store_access_allowed(shop) OR NOT public.merchant_paid_access(shop)
  THEN RAISE EXCEPTION 'CANONICAL_CONSUMERS_DIVERGE'; END IF;
  IF NOT public.commercial_control_revoke_grant(admin,shop,grant_id,'test admin revoked it')

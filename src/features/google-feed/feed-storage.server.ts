@@ -4,7 +4,9 @@ import {feedImageKey,googleFeed,type FeedSource} from "./feed-format.ts";
 import {imageDimensions} from "./image-dimensions.ts";
 import {operationalDecision} from "../commerce/operational-authority.server.ts";
 
-export const feedEnabled=()=>process.env.KATALU_GOOGLE_FEED_ENABLED==="true";
+import {isFeatureVisible} from "../../lib/product-scope.ts";
+
+export const feedEnabled=()=>isFeatureVisible("google_feed")&&process.env.KATALU_GOOGLE_FEED_ENABLED==="true";
 type Access={allowed:boolean;host:string;revision:number;token:string;verifiedHost:string|null;validUntil:string};
 import {mayReplaceManifest,type Manifest} from "./manifest-policy.ts";
 type Store=NonNullable<ReturnType<typeof mediaStore>>;

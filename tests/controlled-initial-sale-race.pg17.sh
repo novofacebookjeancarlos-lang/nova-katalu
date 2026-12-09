@@ -32,7 +32,7 @@ BEGIN
   PERFORM billing_private.enable_initial_sale(
     '89000000-0000-4000-8000-000000000005','$shop','$actor','$account',
     'plan.catalog.base',1490,'concurrency approval fixture');
-  SELECT id INTO STRICT catalog_offer FROM commercial_private.offers WHERE service_code='plan.catalog.base';
+  SELECT current_offer_id INTO STRICT catalog_offer FROM commercial_private.offer_availability WHERE service_code='plan.catalog.base';
   q:=public.commercial_quote_bundle('$shop','$actor','production','$account',
     jsonb_build_array(jsonb_build_object('offerId',catalog_offer,'quantity',1)));
   PERFORM public.commercial_accept_bundle('$shop','$actor','production','$account',(q->>'quoteId')::uuid,'$op',q->>'quoteHash');

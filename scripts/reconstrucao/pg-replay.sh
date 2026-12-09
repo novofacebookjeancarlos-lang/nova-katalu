@@ -79,6 +79,15 @@ git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
+
+# The installed migration is now part of the canonical replay, not a proposal.
+# Assert the new policy on that exact schema before fixture scenarios
+# publish their own synthetic prices.
+if grep -Fxq '20261209180504_core_simple_commercial_launch.sql' "$proof/migration-order.txt"; then
+ db --file=- < tests/reconstrucao-core-plan-domain.pg17.sql
+ db --file=- < tests/reconstrucao-core-trial-conversion.pg17.sql
+ echo "Core installed migration: synthetic PG17 PASS" | tee "$proof/core-candidate.txt"
+fi
 if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" != 0 ) ]]; then
  db < scripts/reconstrucao/schema-invariants.sql
  db --file=- < tests/reconstrucao-control-live-mfa.pg17.sql
