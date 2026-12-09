@@ -503,6 +503,15 @@
       "requires": [
         "20261208130118_preserve_contracted_offer_versions.sql"
       ]
+    },
+    {
+      "file": "20261209180504_core_simple_commercial_launch.sql",
+      "owner": "eva",
+      "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73",
+      "sourcePath": "docs/reconstrucao/eva/core-simple-commercial-launch.pg17.sql",
+      "requires": [
+        "20261209110348_catalog_scope_and_product_archive.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1660,6 +1669,10 @@
     {
       "path": "docs/reconstrucao/eva/catalog-scope-and-product-archive.pg17.sql",
       "blob": "8c412a95165e9bc5e7590958f842c6fa0cc34691"
+    },
+    {
+      "path": "docs/reconstrucao/eva/core-simple-commercial-launch.pg17.sql",
+      "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73"
     }
   ],
   "evaSqlTests": [
