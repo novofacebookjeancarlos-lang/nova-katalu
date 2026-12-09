@@ -4078,5 +4078,15 @@
     "reason": "Arquivamento reversível restrito a authenticated com auth.uid e owner_verified, trava por loja, produto limitado ao mesmo store_id e search_path vazio. Não remove histórico nem concede publicação.",
     "reviewer": "Codex — revisão de escopo de loja em 09/12/2026",
     "evidence": "Revisão da função e ACL do blob indicado. tests/catalog-homologation.test.mjs confirma recusa de outra loja, bloqueio de publicação arquivada e restauração oculta. Arquivamento e restauração testados com rollback no Supabase oficial."
+  },
+  {
+    "path": "src/features/google-feed/feed-storage.server.ts",
+    "blob": "343238bb9bad4c4cf57cdcd8f5ef324e07a3ed31",
+    "line": 113,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "reason": "RegExp.exec é somente o parser de pathname, não execução de comando. A alteração adiciona uma condição de stand-by à função feedEnabled, sem alterar o regex.",
+    "evidence": "Fonte exata: publicGoogleFeed usa regex literal ancorado com token hexadecimal de 64 caracteres e xml/tsv; verifica hostname, método e feedEnabled antes da leitura de R2. Semgrep run 48364049071 job 148518083389 aponta linha 113. A revisão anterior da mesma expressão está preservada."
   }
 ]
