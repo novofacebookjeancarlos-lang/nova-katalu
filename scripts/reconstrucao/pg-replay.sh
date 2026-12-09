@@ -89,6 +89,8 @@ if [[ "${EVA_CORE_CANDIDATE:-}" == true ]]; then
  db_name=eva_core_candidate
  db --file=- < docs/reconstrucao/eva/core-plan-capacity-domain.pg17.sql
  db --file=- < tests/reconstrucao-core-plan-domain.pg17.sql
+ db --file=- < docs/reconstrucao/eva/core-trial-conversion.pg17.sql
+ db --file=- < tests/reconstrucao-core-trial-conversion.pg17.sql
  db_name=eva_fixture
  docker exec "$name" dropdb -U postgres eva_core_candidate
  echo "Core candidate: synthetic PG17 PASS" | tee "$proof/core-candidate.txt"
