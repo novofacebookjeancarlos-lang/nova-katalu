@@ -20,3 +20,22 @@ export function isPaidExpansionVisible(offer: { kind: string; code: string; priv
     offer.code === "expansion.products.plus100" || offer.code === "expansion.photos.plus5"
   );
 }
+
+/** Billing account multiplexes optional services with core financial reads. */
+const optionalAccountQueries: Readonly<Record<string, StandbyFeature>> = {
+  bling: "bling", bling_callback: "bling", bling_sync_job: "bling",
+  accountant: "erp_export", accountant_report: "erp_export",
+  accountant_job: "erp_export", erp_export: "erp_export",
+  google_feed: "google_feed", google_feed_job: "google_feed",
+};
+
+export function isBillingAccountInScope(params: URLSearchParams): boolean {
+  return Object.entries(optionalAccountQueries).every(([key, feature]) =>
+    !params.has(key) || isFeatureVisible(feature));
+}
+
+export function featureStandbyResponse(): Response {
+  return Response.json({code: "FEATURE_STANDBY", message: "Recurso indisponível."}, {
+    status: 404, headers: {"Cache-Control": "no-store"},
+  });
+}
