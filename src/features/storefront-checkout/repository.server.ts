@@ -31,7 +31,7 @@ export async function resolveStorefrontBasket(
 
   const variantIds=canonical.map(item=>item.variant_id);
   const { data: variants,error: variantError }=await db.from("variants")
-    .select("id,product_id,label,price_cents,stock")
+    .select("id,product_id,label,price_cents,sale_price_cents,stock")
     .eq("store_id",store.id).in("id",variantIds);
   if (variantError || !variants || variants.length!==canonical.length)
     throw new Error("Carrinho contém produto indisponível.");
@@ -54,7 +54,7 @@ export async function resolveStorefrontBasket(
     const product=variant && products.get(variant.product_id);
     if (!variant || !product || !product.visible || variant.stock<item.quantity)
       throw new Error("Produto ou estoque indisponível.");
-    const price=variant.price_cents ?? product.sale_price_cents ?? product.price_cents;
+    const price=variant.sale_price_cents ?? variant.price_cents ?? product.sale_price_cents ?? product.price_cents;
     if (!Number.isSafeInteger(price) || price<0)
       throw new Error("Preço de produto inválido.");
     productTotalCents+=price*item.quantity;

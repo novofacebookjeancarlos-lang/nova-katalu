@@ -92,8 +92,18 @@ async function ready() {
         catalog_expenses: [{id:"expense-fixture",description:"Embalagens",amount_cents:2500,due_date:"2099-01-01",paid_date:null}],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
+      const bulkCalls=[];
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
+        if(key==="merchant_bulk_edit_products"){
+          const payload=route.request().postDataJSON();bulkCalls.push(payload);
+          assert.equal(payload.p_store,fixtures.stores[0].id);
+          const items=fixtures.products.filter(p=>payload.p_products.includes(p.id));
+          assert.equal(items.length,payload.p_products.length);
+          if(payload.p_action==="shipping")assert.equal(fixtures.stores[0].sales_mode,"storefront");
+          if(payload.p_apply){assert.equal(payload.p_preview_token,"a".repeat(32));assert.equal(payload.p_operation,bulkCalls.at(-2).p_operation);if(payload.p_action==="discount_percent")for(const p of items)p.sale_price_cents=Math.round(p.price_cents*(100-payload.p_values.value)/100);}
+          return route.fulfill({json:{selectedProducts:items.length,affectedProducts:items.length,affectedVariants:0,examples:items.slice(0,2).map(p=>({name:p.name,before:p.price_cents,after:Math.round(p.price_cents*.8)})),token:"a".repeat(32),applied:payload.p_apply,reused:false}});
+        }
         if(key==="control_account_allowed")return route.fulfill({json:true});
         if(key==="merchant_plan_limits")return route.fulfill({json:{maxProducts:150,maxPhotos:5,productCount:fixtures.products.length}});
         if (key === "stores" && route.request().method() === "POST") {
@@ -386,6 +396,49 @@ async function ready() {
       }
 
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
+      // Bulk editor: all results across pages, then one-product selection and storefront-only freight.
+      const originalProducts=fixtures.products;
+      fixtures.products=Array.from({length:10},(_,i)=>({id:"bulk-"+i,name:"Produto "+String(i+1).padStart(2,"0"),photos:[],price_cents:10000,visible:true,variants:[{id:"variant-"+i,label:"Padrão",stock:i%2===0?0:5,price_cents:null}]}));
+      await page.goto(base+"/painel?secao=produtos");
+      await page.getByRole("button",{name:"Selecionar todos os 10 resultados",exact:true}).click();
+      await page.getByRole("button",{name:"Editar em massa",exact:true}).click();
+      let bulk=page.getByRole("dialog",{name:"Editar em massa"});
+      assert.equal(await bulk.locator('option[value="shipping"]').count(),0);
+      await bulk.getByLabel("Percentual (%)").fill("20");
+      await bulk.getByRole("button",{name:"Conferir alterações"}).click();
+      await bulk.getByRole("heading",{name:"Confira antes de aplicar"}).waitFor();
+      assert.equal(fixtures.products.filter(p=>p.sale_price_cents!=null).length,0);
+      assert.equal(bulkCalls.at(-1).p_products.length,10);
+      assert.equal(bulkCalls.at(-1).p_values.value,20);
+      await bulk.getByRole("button",{name:"Aplicar alterações"}).click();
+      await bulk.waitFor({state:"hidden"});
+      assert.equal(fixtures.products.filter(p=>p.sale_price_cents===8000).length,10);
+      await page.locator("[data-product-filters]").getByRole("combobox",{name:/Estoque/}).selectOption("empty");
+      await page.getByRole("button",{name:"Selecionar todos os 5 resultados",exact:true}).waitFor();
+      await page.getByRole("checkbox",{name:"Selecionar Produto 01",exact:true}).check();
+      await page.getByRole("button",{name:"Editar em massa",exact:true}).click();
+      bulk=page.getByRole("dialog",{name:"Editar em massa"});
+      await bulk.getByLabel("O que deseja editar?").selectOption("stock_empty");
+      await bulk.getByLabel("Quantidade por variação").fill("10");
+      await bulk.getByRole("button",{name:"Conferir alterações"}).click();
+      await bulk.getByRole("heading",{name:"Confira antes de aplicar"}).waitFor();
+      assert.deepEqual(bulkCalls.at(-1).p_products,["bulk-0"]);
+      await bulk.getByRole("button",{name:"Voltar",exact:true}).click();
+      await bulk.getByRole("button",{name:"Cancelar",exact:true}).click();
+      fixtures.stores[0].sales_mode="storefront";
+      await page.goto(base+"/painel?secao=produtos");
+      await page.getByRole("button",{name:"Selecionar todos os 10 resultados",exact:true}).click();
+      await page.getByRole("button",{name:"Editar em massa",exact:true}).click();
+      bulk=page.getByRole("dialog",{name:"Editar em massa"});
+      await bulk.getByLabel("O que deseja editar?").selectOption("shipping");
+      for(const [label,value] of [["Largura (cm)","20"],["Altura (cm)","10"],["Comprimento (cm)","30"],["Peso (kg)","0.35"]])await bulk.getByLabel(label,{exact:true}).fill(value);
+      await bulk.getByRole("button",{name:"Conferir alterações"}).click();
+      await bulk.getByRole("heading",{name:"Confira antes de aplicar"}).waitFor();
+      assert.deepEqual(bulkCalls.at(-1).p_values,{missingOnly:false,width_cm:20,height_cm:10,length_cm:30,weight_kg:0.35});
+      await bulk.getByRole("button",{name:"Aplicar alterações"}).click();
+      await bulk.waitFor({state:"hidden"});
+      fixtures.products=originalProducts;
+      fixtures.stores[0].sales_mode="catalog";
       // Domain: a bare registered address is explicitly normalized, inactive access preparation
       // never reserves a hostname, paid setup proceeds to DNS and verified HTTPS.
       await page.goto(base+"/painel?secao=dominio");
