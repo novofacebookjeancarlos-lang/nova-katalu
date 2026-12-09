@@ -20,6 +20,7 @@ type Props = {
   onBack: () => void;
   onReload: () => void;
   payment: ReactNode;
+  trialChoice?: boolean;
 };
 
 const steps = ["Plano", "Revisão", "Pagamento"];
@@ -72,7 +73,7 @@ function OrderSummary({ stage, offer, quote, busy, loading, onQuote, onConfirm }
   </aside>;
 }
 
-export function InitialCheckout({ stage, offers, selected, quote, loading, busy, error, onSelect, onQuote, onConfirm, onBack, onReload, payment }: Props) {
+export function InitialCheckout({ stage, offers, selected, quote, loading, busy, error, onSelect, onQuote, onConfirm, onBack, onReload, payment, trialChoice = false }: Props) {
   const active = stageIndex[stage];
   const offer = offers.find(item => item.offerId === (quote?.items[0]?.offerId ?? selected));
   return <div className="first-checkout">
@@ -86,10 +87,10 @@ export function InitialCheckout({ stage, offers, selected, quote, loading, busy,
           <span>{index < active ? <Check size={16} aria-hidden="true"/> : index + 1}</span>{step}
         </li>)}
       </ol>
-      <div className="first-checkout-heading"><h1>{headings[stage][0]}</h1><p>{headings[stage][1]}</p></div>
+      <div className="first-checkout-heading"><h1>{trialChoice ? "Como deseja começar?" : headings[stage][0]}</h1><p>{trialChoice ? "Experimente primeiro ou contrate o plano escolhido." : headings[stage][1]}</p></div>
       {error && <InlineStatus tone="danger"><span>{error}</span> <ActionButton variant="secondary" type="button" onClick={onReload} disabled={busy}>Tentar novamente</ActionButton></InlineStatus>}
       {loading && <p className="first-checkout-loading" role="status">Consultando sua contratação…</p>}
-      <div className="first-checkout-grid" data-stage={stage} data-summary={stage !== "payment" || !!quote}>
+      <div className="first-checkout-grid" data-stage={stage} data-summary={!trialChoice && (stage !== "payment" || !!quote)}>
         <div className="first-checkout-content">
           {stage === "choose" && !loading && !error && <fieldset className="first-checkout-fieldset"><legend>Selecione seu plano</legend>
             <div className="first-checkout-options">{offers.map(item => <PlanOption key={item.code} offer={item} selected={!!item.offerId && selected === item.offerId} busy={busy} onSelect={onSelect}/>)}</div>
@@ -102,9 +103,9 @@ export function InitialCheckout({ stage, offers, selected, quote, loading, busy,
             <p>Os valores apresentados foram confirmados pelo servidor. O pagamento será realizado na próxima etapa.</p>
             <ActionButton type="button" variant="secondary" disabled={busy} onClick={onBack}><ChevronLeft size={17} aria-hidden="true"/> Alterar plano</ActionButton>
           </section>}
-          {stage === "payment" && <><InlineStatus tone="info">Pedido recebido. Sua assinatura ainda não está ativa. Conclua o pagamento para liberar o acesso.</InlineStatus>{payment}</>}
+          {stage === "payment" && <>{!trialChoice&&<InlineStatus tone="info">Pedido recebido. Sua assinatura ainda não está ativa. Conclua o pagamento para liberar o acesso.</InlineStatus>}{payment}</>}
         </div>
-        {(stage !== "payment" || quote) && !loading && !error && <OrderSummary stage={stage} offer={offer} quote={quote} busy={busy} loading={loading} onQuote={onQuote} onConfirm={onConfirm}/>}
+        {(stage !== "payment" || quote) && !trialChoice && !loading && !error && <OrderSummary stage={stage} offer={offer} quote={quote} busy={busy} loading={loading} onQuote={onQuote} onConfirm={onConfirm}/>}
       </div>
     </main>
     <footer className="first-checkout-footer"><span>Katáluu · Plataforma de vendas online</span><span><LockKeyhole size={14} aria-hidden="true"/> Ambiente protegido</span></footer>
