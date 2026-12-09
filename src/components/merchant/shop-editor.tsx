@@ -23,6 +23,7 @@ import { MerchantIntegrations } from "../../features/commerce/merchant-integrati
 import { MarketplaceWorkspace } from "../../features/marketplace/merchant-workspace";
 import { MerchantShipping } from "../../features/storefront-checkout/merchant-shipping";
 import { useShopEditorModel } from "./use-shop-editor-model";
+import { DomainSettings } from "../../features/custom-domain/domain-settings";
 import { BasicStoreSetup } from "../../features/store-setup";
 
 export type Shop = { id: string; slug: string; draft: Partial<Theme>; onboarding_step: number; suspended_at: string | null; sales_mode?: SalesMode };
@@ -58,6 +59,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
         }
         await refresh();
       }}/>} 
+    {panelOpen && section === "dominio" && <DomainSettings db={db} />}
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
     {panelOpen && section === "produtos" && dataReady && !loadFailed && limits && <>
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
