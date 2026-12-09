@@ -88,6 +88,7 @@ if grep -Fxq '20261209180504_core_simple_commercial_launch.sql' "$proof/migratio
  db --file=- < tests/reconstrucao-core-plan-domain.pg17.sql
  db --file=- < tests/reconstrucao-core-trial-conversion.pg17.sql
  db --file=- < tests/reconstrucao-scheduled-trial-billing.pg17.sql
+ env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true node tests/roberto-trial-billing-http-pg17.mjs "$name" </dev/null
  echo "Core installed migration: synthetic PG17 PASS" | tee "$proof/core-candidate.txt"
 fi
 if [[ "${1:-}" == --joint-preview || ( "${1:-}" != --final && "$materialized" != 0 ) ]]; then
