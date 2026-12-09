@@ -70,7 +70,7 @@ async function resolveInitialPix(db:SupabaseClient,t:Target,args:BundleScope,ide
    return payment;
 }
 
-export async function startCanonicalBundle(db:SupabaseClient,environment:AsaasEnvironment,shop:string,actor:{id:string;email:string},body:Record<string,unknown>){
+export async function startCanonicalBundle(db:SupabaseClient,environment:AsaasEnvironment,shop:string,actor:{id:string;email:string},body:Record<string,unknown>,automaticTrial=false){
  const create=body.action==="payBundle";
  if(!create&&body.action!=="recoverBundle")throw Error("BILLING_BUNDLE_ACTION");
  if(typeof body.operationId!=="string"||!uuid.test(body.operationId))throw Error("BILLING_BUNDLE_OPERATION");
@@ -78,7 +78,7 @@ export async function startCanonicalBundle(db:SupabaseClient,environment:AsaasEn
  const account=await accountContext(db,environment,true);
  const args={p_store:shop,p_actor:actor.id,p_environment:environment,p_account:account,p_operation:body.operationId};
  const read=async(allocate:boolean)=>{
-  const {data,error}=await db.rpc("billing_bundle_target",{...args,p_allocate:allocate});
+  const {data,error}=await db.rpc("billing_trial_bundle_target",{...args,p_allocate:allocate,p_automatic:automaticTrial});
   if(error||!data)throw Error("BILLING_BUNDLE_UNAVAILABLE");
   const t=data as Target;
   if(t.operationId!==args.p_operation||t.storeId!==shop||t.environment!==environment||t.accountId!==account||t.reference!=="katalu-commercial-"+t.operationId)throw Error("BILLING_BUNDLE_SCOPE");
@@ -105,7 +105,7 @@ export async function startCanonicalBundle(db:SupabaseClient,environment:AsaasEn
   }
   if(payment)await enqueueObservationIfDurable(db,environment,payment.id);
   const fresh=await read(false);
-  return {operationId:t.operationId,state:fresh.state==="confirmed"?"confirmed":"pending",pix:payment?await qr(payment):null};
+  return {operationId:t.operationId,state:fresh.state==="confirmed"?"confirmed":"pending",pix:payment&&!automaticTrial?await qr(payment):null};
  }catch{
   return {operationId:t.operationId,state:"reconciling",pix:null};
  }

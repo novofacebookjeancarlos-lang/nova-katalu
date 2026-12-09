@@ -79,7 +79,7 @@ export async function commercialGet(request:Request):Promise<Response>{
    // authenticated commercial read, with no visual configuration prerequisite.
    const shop=await storeFor(session.db,session.actor)??await rpc<string>(
     session.db,"commercial_ensure_minimal_store",{p_actor:session.actor,p_slug:null});
-   return reply(200,{state:await rpc<unknown>(session.db,"commercial_access_snapshot",{shop,actor:session.actor})});
+   return reply(200,{state:await rpc<unknown>(session.db,"commercial_trial_checkout_state",{p_store:shop,p_actor:session.actor})});
   }
   return reply(404,{message:"Consulta indisponível."});
  }catch{return reply(503,{message:"Catálogo comercial indisponível."});}
@@ -161,10 +161,31 @@ export async function commercialPost(request:Request):Promise<Response>{
   if(action==="trial"){
    if(!isUuid(body.operationId)||body.confirmed!==true)
     return reply(400,{message:"O período de cortesia exige consentimento explícito."});
+   if(body.automaticBilling===true){
+    if(!canCreateCommercialQuote(asaasEnvironment()))return reply(503,{message:"Novas contratações indisponíveis."});
+    const identity={name:typeof body.billingName==="string"?body.billingName:"",cpfCnpj:typeof body.cpfCnpj==="string"?body.cpfCnpj:"",email:session.email??""};
+    if(!validBillingIdentity(identity))return reply(400,{message:"Informe nome e CPF ou CNPJ válidos para a cobrança futura."});
+    const state=await rpc<MapObject>(session.db,"commercial_trial_checkout_state",{p_store:shop,p_actor:session.actor});
+    const offer=state.trialOffer,billing=state.trialBilling;
+    if(!(isRecord(offer)&&offer.operationId===body.operationId)&&!(isRecord(billing)&&billing.operationId===body.operationId&&!billing.cancelled))
+      return reply(409,{message:"O teste gratuito não está disponível para esta contratação."});
+    const provider=await verifiedAccount(session.db);
+    const customer=await getOrCreateAsaasCustomer(session.db,shop,identity);
+    const result=await rpc<unknown>(session.db,"commercial_start_scheduled_trial",{
+      p_store:shop,p_actor:session.actor,p_environment:provider.environment,p_account:provider.account,
+      p_operation:body.operationId,p_customer:customer,p_consent:true});
+    return reply(200,{trial:result,finance:"no_fake_payment_or_addon_subscription"});
+   }
    const result=await rpc<unknown>(session.db,"commercial_start_trial",{
     p_store:shop,p_actor:session.actor,p_operation:body.operationId,
     p_consent:true});
    return reply(200,{trial:result,finance:"no_fake_payment_or_addon_subscription"});
+  }
+  if(action==="cancelTrialBilling"){
+   if(!isUuid(body.operationId)||body.confirmed!==true)return reply(400,{message:"Confirme o cancelamento da cobrança futura."});
+   const cancelled=await rpc<boolean>(session.db,"commercial_cancel_trial_billing",{
+    p_store:shop,p_actor:session.actor,p_operation:body.operationId,p_consent:true});
+   return reply(200,{cancelled});
   }
   if(action==="cancel"||action==="cancelPlan"){
    await assertCanonicalLifecycle(session.db);

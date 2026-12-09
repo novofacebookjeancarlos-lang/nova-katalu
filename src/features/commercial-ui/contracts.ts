@@ -53,6 +53,8 @@ export type CommercialState={
  activeItems?:Array<{code:string;kind:string;quantity:number;priceVersion:string;monthlyUnitCents:number;itemId?:string|null}>;
  projectedItems?:Array<{code:string;kind:string;quantity:number;priceVersion:string;monthlyUnitCents:number;offerId?:string}>;
  trialOffer?:{operationId:string;days:number}|null;
+ trialEligible?:boolean;
+ trialBilling?:{operationId:string;dueOn:string;monthlyCents:number;cancelled:boolean;canCancel:boolean}|null;
  pendingOperations?:Array<{operationId:string;kind:string;state:string;scheduledFor:string|null;validUntil:string|null}>;
  services?:string[];nextDueOn?:string|null;activeUntilExclusive?:string|null;
 };
@@ -85,7 +87,9 @@ export function parseCommercialState(payload:unknown):CommercialState{
  const s=object(payload)?payload.state:undefined;
  if(!object(s)||typeof s.allowed!=="boolean"||typeof s.panelAllowed!=="boolean"||
     typeof s.publicAllowed!=="boolean"||typeof s.reason!=="string"||typeof s.source!=="string"||
-    (s.trialOffer!=null&&(!object(s.trialOffer)||!validUuid.test(String(s.trialOffer.operationId))||!Number.isSafeInteger(s.trialOffer.days)||Number(s.trialOffer.days)<1||Number(s.trialOffer.days)>30)))
+    (s.trialOffer!=null&&(!object(s.trialOffer)||!validUuid.test(String(s.trialOffer.operationId))||!Number.isSafeInteger(s.trialOffer.days)||Number(s.trialOffer.days)<1||Number(s.trialOffer.days)>30))||
+     (s.trialEligible!==undefined&&typeof s.trialEligible!=="boolean")||
+     (s.trialBilling!=null&&(!object(s.trialBilling)||!validUuid.test(String(s.trialBilling.operationId))||typeof s.trialBilling.dueOn!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s.trialBilling.dueOn)||!Number.isSafeInteger(s.trialBilling.monthlyCents)||Number(s.trialBilling.monthlyCents)<500||typeof s.trialBilling.cancelled!=="boolean"||typeof s.trialBilling.canCancel!=="boolean")))
   throw new Error("COMMERCIAL_STATE_INVALID");
  return s as CommercialState;
 }
