@@ -2,12 +2,12 @@ import {createFileRoute} from "@tanstack/react-router";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {ArrowRight,RefreshCw,ShieldCheck} from "lucide-react";
 import {browserDb} from "../lib/supabase";
-import {publicStoreDomain,resolveHost} from "../lib/host-routing";
+import {publicStoreDomain,resolveHost,normalizeStoreSlug,validNewStoreSlug} from "../lib/host-routing";
 import {PublicPlans} from "../features/platform-subscription/public-plans";
 import {RemoteSettingsShell} from "../components/remote-settings-shell";
 import {ActionButton,InlineStatus,Panel} from "../ui/vitrina/primitives";
 import {ActionBar} from "../ui/vitrina/primitives";
-import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState,startTrial,cancelTrialBilling} from "../features/commercial-ui/client";
+import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState,startTrial,cancelTrialBilling,ensureNamedStore} from "../features/commercial-ui/client";
 import {MerchantFinancePanel} from "../features/commercial-ui/merchant-finance";
 import {OperationPayment} from "../features/commercial-ui/operation-payment";
 import {InitialCheckout} from "../features/commercial-ui/initial-checkout";
@@ -30,6 +30,7 @@ function SubscriptionCheckout(){
  const operation=useRef<string>("");
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[pending,setPending]=useState(false);
+ const [addressRequired,setAddressRequired]=useState(false),[newSlug,setNewSlug]=useState("");
  const [acceptedId,setAcceptedId]=useState<string|null>(null);
  const [billingName,setBillingName]=useState(""),[cpfCnpj,setCpfCnpj]=useState("");
  const [cancelConfirm,setCancelConfirm]=useState(false);
@@ -40,6 +41,7 @@ function SubscriptionCheckout(){
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
   setLoading(true);setError("");
   try{const [items,current,auth]=await Promise.all([catalog(db),requestState(db),db.auth.getSession()]);
+   setAddressRequired(false);
    const plans=publicBasePlans(items);
    setOffers(plans);setRights(current);
    if(current.allowed){setAcceptedId(null);setAcceptedQuote(null);setPending(false);}
@@ -47,7 +49,7 @@ function SubscriptionCheckout(){
    if(typeof fullName==="string")setBillingName(previous=>previous||fullName);
    const desired=auth.data.session?.user.user_metadata?.signup_plan;
    setSelected(existing=>plans.some(x=>x.offerId===existing&&x.state==="available")?existing:plans.find(x=>x.mode===desired&&x.state==="available")?.offerId??"");
-  }catch(cause){setRights(null);setOffers([]);setError(commercialError(cause));}
+  }catch(cause){setRights(null);setOffers([]);const message=commercialError(cause);setAddressRequired(message==="Escolha outro endereço para sua loja.");setError(message);}
   finally{setLoading(false);}
  },[db]);
  useEffect(()=>{void reload();},[reload]);
@@ -98,7 +100,14 @@ function SubscriptionCheckout(){
   <label>CPF ou CNPJ<input name="cpfCnpj" inputMode="numeric" autoComplete="off" value={cpfCnpj} maxLength={18} disabled={busy} onChange={e=>setCpfCnpj(e.target.value)}/></label>
   <p>Dados usados apenas para cadastrar o pagador no Asaas e emitir a cobrança após o teste. Nenhum cartão ou pagamento é solicitado agora.</p>
  </div>;
+ async function chooseAddress(){
+  if(!db||busy||!validNewStoreSlug(newSlug))return;
+  setBusy(true);setError("");
+  try{await ensureNamedStore(db,newSlug);await reload();}
+  catch(cause){setError(commercialError(cause));}finally{setBusy(false);}
+ }
  const stage=checkoutStage(rights,!!quote,!!acceptedId&&acceptedQuote?.terms.operationKind==="initial");
+ if(addressRequired)return <RemoteSettingsShell title="Escolha seu endereço" subtitle="O endereço anterior não está disponível. Escolha outro para continuar com seu plano."><div className="commercial-account"><Panel title="Endereço da sua loja" description="Este será o endereço público da sua vitrine."><form onSubmit={e=>{e.preventDefault();void chooseAddress();}}><div className="form-grid"><label>Endereço da loja<input autoComplete="off" value={newSlug} onChange={e=>setNewSlug(normalizeStoreSlug(e.target.value))} minLength={3} maxLength={32} required/></label><p>{newSlug||"minhaloja"}.{publicStoreDomain}</p></div>{error&&<InlineStatus tone="danger">{error}</InlineStatus>}<ActionBar><ActionButton type="submit" busy={busy} disabled={!validNewStoreSlug(newSlug)}>Salvar endereço e continuar <ArrowRight size={16}/></ActionButton></ActionBar></form></Panel></div></RemoteSettingsShell>;
  if(stage!=="account"){
   const operations=rights?.pendingOperations?.filter(op=>op.kind==="initial")??[];
   const initialOperations=operations.length?operations:acceptedId?[{operationId:acceptedId}]:[];

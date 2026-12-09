@@ -13,6 +13,7 @@ const commercialMessages: Readonly<Record<string,string>> = {
  "Catálogo comercial indisponível.": "Não foi possível carregar os planos disponíveis. Tente novamente.",
  "Solicitação inválida.": "Solicitação inválida.",
  "Endereço da loja inválido.": "Endereço da loja inválido.",
+ "Escolha outro endereço para sua loja.": "Escolha outro endereço para sua loja.",
  "Confirme sua conta e crie sua loja antes de contratar.": "Confirme sua conta e crie sua loja antes de contratar.",
  "Novas contratações indisponíveis.": "Novas contratações estão temporariamente indisponíveis. Tente novamente mais tarde ou fale com o suporte.",
  "Seleção de ofertas inválida.": "Seleção de ofertas inválida.",
@@ -56,6 +57,10 @@ export async function catalog(db?:SupabaseClient){
 export async function state(db:SupabaseClient){
  const payload=await commercialFetch("/api/commercial?view=state",db);
  return parseCommercialState(payload);
+}
+export async function ensureNamedStore(db:SupabaseClient,slug:string){
+ const p=await commercialFetch("/api/commercial",db,{method:"POST",body:JSON.stringify({action:"ensureStore",slug})});
+ if(!p||typeof p!=="object"||!("storeId" in p)||typeof p.storeId!=="string")throw Error("COMMERCIAL_STORE_CREATE");
 }
 export async function quote(db:SupabaseClient,items:Array<{offerId:string;quantity:number}>,activationPreference:"immediate"|"next_renewal"="immediate"):Promise<CommercialQuote>{
  const payload=await commercialFetch("/api/commercial",db,{method:"POST",body:JSON.stringify({action:"quote",items,activationPreference})});
