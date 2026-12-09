@@ -1,4 +1,4 @@
-import {ChartNoAxesColumn,UsersRound,Eye,LayoutDashboard,Package,Settings,ShoppingBag,Store,Tags,Upload,Warehouse,Sparkles,BookOpen,Truck,PlugZap,Ticket,ReceiptText,SlidersHorizontal,Puzzle,ClipboardList} from "lucide-react";
+import {ChartNoAxesColumn,UsersRound,Eye,LayoutDashboard,Package,Settings,ShoppingBag,Store,Tags,Upload,Warehouse,Sparkles,BookOpen,Truck,PlugZap,Ticket,ReceiptText,SlidersHorizontal,Puzzle,ClipboardList,Globe} from "lucide-react";
 import {isFeatureVisible} from "../../lib/product-scope";
 export const sections=[
  {id:"visao-geral",label:"Visão geral",icon:LayoutDashboard},
@@ -23,6 +23,7 @@ export const sections=[
  {id:"loja-frete",label:"Frete e retirada",icon:Truck},
  {id:"loja-config",label:"Meios de pagamento",icon:SlidersHorizontal},
  {id:"configuracao",label:"Aparência e dados",icon:Settings},
+ {id:"dominio",label:"Domínio próprio",icon:Globe},
  {id:"upgrades",label:"Turbine seu plano",icon:Puzzle},
 ] as const;
 export type Section=(typeof sections)[number]["id"];
@@ -36,7 +37,7 @@ export const groups=[
  {id:"marketing",label:"Marketing",icon:Ticket,mode:"storefront",items:["marketing"]},
  {id:"financeiro",label:"Financeiro",icon:ChartNoAxesColumn,items:["faturamento","contas-pagar"]},
  {id:"ia",label:"Inteligência artificial",icon:Sparkles,items:["ia"]},
- {id:"geral",label:"Minha loja",icon:Settings,items:["configuracao","previa"]},
+ {id:"geral",label:"Minha loja",icon:Settings,items:["configuracao","dominio","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:SalesMode;items:readonly Section[]}[];
 export function isSectionVisible(section: Section): boolean {
  return isFeatureVisible(section === "ia" ? "ai" : section);
