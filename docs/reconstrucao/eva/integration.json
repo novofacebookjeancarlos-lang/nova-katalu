@@ -512,6 +512,24 @@
       "requires": [
         "20261209110348_catalog_scope_and_product_archive.sql"
       ]
+    },
+    {
+      "file": "20261209210353_scheduled_trial_billing.sql",
+      "owner": "eva",
+      "blob": "761dc9b2d962084ef1714ca70b2314f71f2bd1fe",
+      "sourcePath": "docs/reconstrucao/eva/scheduled-trial-billing.pg17.sql",
+      "requires": [
+        "20261209180504_core_simple_commercial_launch.sql"
+      ]
+    },
+    {
+      "file": "20261209210356_canonical_store_mode.sql",
+      "owner": "eva",
+      "blob": "35e0cfdd9b7b75f782e393c8845a3ccbd1698c15",
+      "sourcePath": "docs/reconstrucao/eva/canonical-store-mode.pg17.sql",
+      "requires": [
+        "20261209210353_scheduled_trial_billing.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1673,6 +1691,14 @@
     {
       "path": "docs/reconstrucao/eva/core-simple-commercial-launch.pg17.sql",
       "blob": "e008964af5f53f1b9fe74b62f1bad261130bec73"
+    },
+    {
+      "path": "docs/reconstrucao/eva/scheduled-trial-billing.pg17.sql",
+      "blob": "761dc9b2d962084ef1714ca70b2314f71f2bd1fe"
+    },
+    {
+      "path": "docs/reconstrucao/eva/canonical-store-mode.pg17.sql",
+      "blob": "35e0cfdd9b7b75f782e393c8845a3ccbd1698c15"
     }
   ],
   "evaSqlTests": [
