@@ -3,6 +3,7 @@ import {adminDb,asaasConfig,asaasEnvironment} from "../../lib/asaas.server";
 import {mediaBucketList,mediaStore} from "../../lib/r2.server";
 import {assertBillingEnvironment} from "../platform-subscription/billing-environment.server";
 import {aggregateR2,catalogMediaKey,parseR2List,unreferencedMedia,type InventoryEntry} from "./r2-inventory";
+import {isFeatureVisible} from "../../lib/product-scope.ts";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 export async function platformOperation(scoped:SupabaseClient,op:"platform_status"|"storage_inventory",cursor?:string){
  if(op==="platform_status"){
@@ -12,9 +13,9 @@ export async function platformOperation(scoped:SupabaseClient,op:"platform_statu
    {name:"Supabase",enabled:true,configured:true,verified:true,detail:"Autenticação e autorização consultadas com sucesso."},
    {name:"Asaas",enabled:true,configured,verified:billing,detail:"Conferência da configuração e do ambiente no banco; não é teste de transação."},
    {name:"Cloudflare R2",enabled:true,configured:!!mediaStore(),verified:null,detail:"Execute o inventário para testar a leitura real."},
-   {name:"Katálu IA",enabled:process.env.KATALU_AI_ENABLED==="true",configured:!!process.env.OPENAI_API_KEY,verified:null,detail:"Disponibilidade de modelos na área Gestão de IA."},
+   ...(isFeatureVisible("ai")?[{name:"Katálu IA",enabled:process.env.KATALU_AI_ENABLED==="true",configured:!!process.env.OPENAI_API_KEY,verified:null,detail:"Disponibilidade de modelos na área Gestão de IA."}]:[]),
    {name:"Domínios personalizados",enabled:process.env.KATALU_CUSTOM_DOMAINS_ENABLED==="true",configured:!!(process.env.CF_SAAS_ZONE_ID&&process.env.CF_SAAS_CNAME_TARGET&&process.env.CF_SAAS_API_TOKEN),verified:null,detail:"Consulte DNS e SSL no diagnóstico por loja."},
-   {name:"Google Shopping",enabled:process.env.KATALU_GOOGLE_FEED_ENABLED==="true",configured:!!mediaStore(),verified:null,detail:"Verifique geração e revisão por loja."},
+   ...(isFeatureVisible("google_feed")?[{name:"Google Shopping",enabled:process.env.KATALU_GOOGLE_FEED_ENABLED==="true",configured:!!mediaStore(),verified:null,detail:"Verifique geração e revisão por loja."}]:[]),
    {name:"E-mails transacionais",enabled:process.env.KATALU_UPGRADE_EMAIL_ENABLED==="true",configured:!!(process.env.KATALU_RESEND_API_KEY&&process.env.KATALU_TRANSACTIONAL_FROM),verified:null,detail:"Fila e tentativas no monitoramento."},
    {name:"Integrações comerciais",enabled:process.env.ENABLE_COMMERCE_OAUTH==="true",configured:null,verified:null,detail:"Conexões verificadas individualmente por loja."},
   ]});
