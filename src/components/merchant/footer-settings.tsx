@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { CreditCard, Truck, Share2, MessageCircle, FileText } from "lucide-react";
 import { MotionSwitch } from "../../ui/vitrina/motion/switch";
-import { brandAsset, cardPaymentNames, paymentLabels, paymentNames, socialLabels, socialNames, type FooterSettings } from "../../features/storefront/config/footer";
+import { brandAsset, validTikTok, cardPaymentNames, paymentLabels, paymentNames, socialLabels, socialNames, type FooterSettings } from "../../features/storefront/config/footer";
 
 export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,catalogMode=false,scope="all",salesSection="all"}:{scope?:"all"|"general"|"sales";salesSection?:"all"|"payment"|"delivery";catalogMode?:boolean;value?:FooterSettings;onChange:(value:FooterSettings)=>void;whatsapp?:string;onWhatsappChange:(value:string)=>void}){
   const reduce=useReducedMotion();
@@ -42,7 +42,7 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
     </section>}
     {scope!=="sales"&&<><section className="appearance-card">
       <h2><Share2 aria-hidden="true"/> Redes sociais</h2><p>Informe o link dos perfis que deseja exibir no rodapé. Campos vazios não aparecem.</p>
-      <div className="form-grid">{socialNames.map(name=><label key={name}><span className="store-social-field"><img src={brandAsset(name)} alt="" width={20} height={20}/>{socialLabels[name]}</span><input type="url" placeholder="https://" maxLength={500} value={current.social?.[name]??""} onChange={e=>patch({social:{...current.social,[name]:e.target.value}})}/></label>)}</div>
+      <div className="form-grid">{socialNames.map(name=><label key={name}><span className="store-social-field"><img src={brandAsset(name)} alt="" width={20} height={20}/>{socialLabels[name]}</span><input type="url" placeholder="https://" maxLength={500} aria-invalid={name==="tiktok"&&!validTikTok(current.social?.[name])} value={current.social?.[name]??""} onChange={e=>patch({social:{...current.social,[name]:e.target.value}})}/>{name==="tiktok"&&!validTikTok(current.social?.[name])&&<small role="alert">Use um link https://www.tiktok.com/@perfil ou deixe em branco.</small>}</label>)}</div>
     </section>
     <section className="appearance-card">
       <h2><MessageCircle aria-hidden="true"/> WhatsApp e contato</h2>

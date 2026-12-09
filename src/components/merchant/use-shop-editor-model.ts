@@ -1,6 +1,7 @@
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { userErrorMessage } from "../../lib/user-errors";
 import { variantPhotoIndex } from "../../lib/product-photo";
+import { validTikTok } from "../../features/storefront/config/footer";
 import { getThemeId } from "../../features/storefront/config/defaults";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -64,8 +65,11 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   function showError(message:string){setStatus(message);toast("error",message);}
   const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
+  const latestLoad=useRef(0);
   const refresh = useCallback(async () => {
+    const request=++latestLoad.current;
     const [p, o, c, l] = await Promise.all([loadMerchantProducts(db,store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,payment_status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name,photo").eq("store_id", store.id),db.rpc("merchant_plan_limits",{shop:store.id})]);
+    if(request!==latestLoad.current)return;
     setLimits(isMerchantLimits(l.data)?l.data:undefined);
     const loadedProducts = p.data ?? [];
     const images = variantPhotoIndex(loadedProducts);
@@ -77,6 +81,10 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
 
   async function saveTheme(next:number,nextTheme:Theme=theme):Promise<boolean>{
     if(savingStep)return false;
+    const link=nextTheme.settings?.footer?.social?.tiktok;
+    if(!validTikTok(link)&&link!==savedDraftRef.current.settings?.footer?.social?.tiktok){
+      showError("Confira o link do TikTok em Dados e contatos.");return false;
+    }
     setSavingStep(true);setStatus("");
     try{
       const expected=savedDraftRef.current;
@@ -136,5 +144,6 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
 
   return {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
     panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,setStatus,showSuccess,
+    removeCategory:(id:string)=>setCategories(items=>items.filter(item=>item.id!==id)),
     updateTheme,catalog,refresh,saveTheme,publish};
 }

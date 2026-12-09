@@ -9,9 +9,9 @@ import type { Category, MerchantProduct } from "./types";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import { productPhotoSources } from "../../lib/product-photo";
 
-export function Categories({ db, shop, categories, products, refresh, notify }: {
+export function Categories({ db, shop, categories, products, removeCategory, refresh, notify }: {
   db: SupabaseClient; shop: string; categories: Category[]; products: MerchantProduct[];
-  refresh: () => Promise<void>; notify: (message: string) => void;
+  removeCategory:(id:string)=>void; refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [action, setAction] = useState<{ type: "new" } | { type: "edit" | "delete"; category: Category }>();
@@ -56,6 +56,7 @@ export function Categories({ db, shop, categories, products, refresh, notify }: 
           "Não foi possível salvar a alteração.");
         return;
       }
+      if(action.type==="delete")removeCategory(action.category.id);
       setAction(undefined);
       notify(action.type === "delete" ? "Categoria excluída." : "Categoria salva.");
       await refresh();

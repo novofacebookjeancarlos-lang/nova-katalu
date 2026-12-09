@@ -494,6 +494,15 @@
       "requires": [
         "20261208123404_public_product_photo_limit.sql"
       ]
+    },
+    {
+      "file": "20261209110348_catalog_scope_and_product_archive.sql",
+      "owner": "eva",
+      "blob": "8c412a95165e9bc5e7590958f842c6fa0cc34691",
+      "sourcePath": "docs/reconstrucao/eva/catalog-scope-and-product-archive.pg17.sql",
+      "requires": [
+        "20261208130118_preserve_contracted_offer_versions.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1647,6 +1656,10 @@
     {
       "path": "docs/reconstrucao/eva/preserve-contracted-offer-versions.pg17.sql",
       "blob": "fe430dbf827a54f251a4756bea2bc3d40412b834"
+    },
+    {
+      "path": "docs/reconstrucao/eva/catalog-scope-and-product-archive.pg17.sql",
+      "blob": "8c412a95165e9bc5e7590958f842c6fa0cc34691"
     }
   ],
   "evaSqlTests": [

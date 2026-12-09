@@ -4068,5 +4068,15 @@
     "reason": "Substituição da RPC existente de cotação, service_role apenas, search_path vazio. Mantém verificação de proprietário, conta/ambiente, trava por loja, versão, escopo privado, dependências, quantidade, hash e cálculo financeiro. Retenção de versão antiga limitada à quantidade projetada do contrato pago; nova venda exige versão corrente habilitada. Não permite repricing de código existente; não altera contratos nem pagamentos.",
     "evidence": "Revisão estática do blob exato e ACL declarada. Run 48056567976 job 147443642893 concluiu replay PG17 e cenário premium com preservação da versão, negativa de venda histórica e repricing; etapa de segurança reprovou somente estas duas declarações pendentes de revisão. Run 48056568059 job 147443485092 PG17 aprovado. Sem alteração de regras do scanner.",
     "reviewer": "Coordenação técnica — revisão de ocorrência 08/12/2026"
+  },
+  {
+    "path": "supabase/migrations/20261209110348_catalog_scope_and_product_archive.sql",
+    "blob": "8c412a95165e9bc5e7590958f842c6fa0cc34691",
+    "line": 19,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Arquivamento reversível restrito a authenticated com auth.uid e owner_verified, trava por loja, produto limitado ao mesmo store_id e search_path vazio. Não remove histórico nem concede publicação.",
+    "reviewer": "Codex — revisão de escopo de loja em 09/12/2026",
+    "evidence": "Revisão da função e ACL do blob indicado. tests/catalog-homologation.test.mjs confirma recusa de outra loja, bloqueio de publicação arquivada e restauração oculta. Arquivamento e restauração testados com rollback no Supabase oficial."
   }
 ]

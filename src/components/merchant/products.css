@@ -1,4 +1,4 @@
-.products-status { padding:var(--vt-space-3) var(--vt-space-4);border-bottom:1px solid var(--vt-line); }
+.products-status { overflow-x:auto;max-width:100%;padding:var(--vt-space-3) var(--vt-space-4);border-bottom:1px solid var(--vt-line); }
 .merchant-content .products-status button { border:0;background:transparent;color:var(--vt-muted);min-height:34px;padding:var(--vt-space-2) var(--vt-space-3);border-radius:var(--vt-radius-sm);font-weight:650; }
 .merchant-content .products-status button[aria-pressed=true] { color:var(--vt-ink); }
 .vt-product-list .vt-table tbody tr:hover { background:#fafbfe; }
