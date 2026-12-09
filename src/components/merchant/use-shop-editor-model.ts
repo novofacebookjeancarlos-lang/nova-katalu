@@ -50,7 +50,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const savedDraftRef=useRef<Partial<Theme>>(store.draft);
   const savedRevisionRef=useRef<number|null>(null);
   const [savingStep, setSavingStep] = useState(false);
-  const [salesMode, setSalesMode] = useState<SalesMode>(store.sales_mode ?? "catalog");
+  const salesMode:SalesMode=store.sales_mode??"catalog";
   const step = Math.max(2, store.onboarding_step);
   const panelOpen = subscriptionActive;
   const [products, setProducts] = useState<MerchantProduct[]>([]);
@@ -64,7 +64,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   function showSuccess(message:string){setStatus(message);toast("success",message);}
   function showError(message:string){setStatus(message);toast("error",message);}
   const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
-  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
+  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible).map(product=>({...product,variants:product.variants.map(v=>({...v,price_cents:v.sale_price_cents??v.price_cents,regular_price_cents:v.price_cents}))})) };
   const latestLoad=useRef(0);
   const refresh = useCallback(async () => {
     const request=++latestLoad.current;

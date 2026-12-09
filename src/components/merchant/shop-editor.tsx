@@ -64,7 +64,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "produtos" && dataReady && !loadFailed && limits && <>
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
-        db={db} shop={store.id} products={products} categories={categories} limits={limits} refresh={refresh} notify={showSuccess} />
+        db={db} shop={store.id} products={products} categories={categories} limits={limits} salesMode={salesMode} refresh={refresh} notify={showSuccess} />
       {step < 7 && !creatingProduct && <section className="vt-surface" aria-label="Publicação da vitrine">
         <InlineStatus>{products.some(product => product.visible) ? "Sua vitrine pode ser publicada." : "Cadastre um produto visível para publicar sua vitrine."}</InlineStatus>
         <ActionButton type="button" variant="primary" disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>

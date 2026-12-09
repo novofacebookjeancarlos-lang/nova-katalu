@@ -15,10 +15,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
 import type { Category, MerchantProduct } from "./types";
+import type { SalesMode } from "../../lib/catalog";
+import { BulkProductEditor } from "./bulk-product-editor";
 
-export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding, loading, limits }: {
+export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding, loading, limits, salesMode = "catalog" }: {
   db: SupabaseClient; shop: string; products: MerchantProduct[]; categories: Category[]; limits: MerchantLimits;
-  loading?: boolean; onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
+  salesMode?: SalesMode; loading?: boolean; onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   const toast=useActionNotification();
@@ -28,6 +30,8 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     if (startNew) onCloseNew?.();
   }
   const [query, setQuery] = useState("");
+  const [stockFilter,setStockFilter]=useState("");
+  const [bulkSelection,setBulkSelection]=useState<MerchantProduct[]|null>(null);
   const [category, setCategory] = useState("");
   const [visibility, setVisibility] = useState("");
   const [selection, setSelection] = useState<string[]>([]);
@@ -54,6 +58,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     [product.name, product.sku, product.barcode, ...product.variants.map(variant => variant.sku)]
       .some(value => value?.toLocaleLowerCase("pt-BR").includes(needle)) &&
     (!category || product.category_id === category) &&
+    (stockFilter==="empty"?product.variants.every(v=>v.stock===0):stockFilter==="partial"?product.variants.some(v=>v.stock===0):stockFilter==="available"?product.variants.some(v=>v.stock>0):true) &&
     (visibility==="archived"?!!product.archived_at:!product.archived_at&&(!visibility || product.visible === (visibility === "visible"))),
   ).sort((a, b) => sort === "price" ? a.price_cents - b.price_cents : a.name.localeCompare(b.name, "pt-BR"));
 
@@ -62,9 +67,11 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const pageProducts = filtered.slice((currentPage - 1) * 8, currentPage * 8);
 
   const allSelected = pageProducts.length > 0 && pageProducts.every(item => selection.includes(item.id));
-  const selected = products.filter(item => selection.includes(item.id));
+  const selected = products.filter(item => selection.includes(item.id)&&!item.archived_at);
+  const allFilteredSelected=filtered.length>0&&filtered.every(item=>selection.includes(item.id));
   async function updateVisibility(ids: string[], visible: boolean, bulk = false) {
     if (!ids.length || saving) return;
+    if(ids.length>100){setBulkSelection(products.filter(p=>ids.includes(p.id)&&!p.archived_at));return;}
     setSaving(true);
     try {
       const {data:{session}}=await db.auth.getSession();
@@ -96,6 +103,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <div><Title>Produtos</Title><p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p></div>
       <div className="vt-actions">
         <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
+        <button type="button" className="vt-secondary" disabled={!selected.length||saving} onClick={()=>setBulkSelection(selected)}>Editar em massa</button>
         {full&&<Link to="/checkout" className="button vt-secondary">Aumentar limite do plano</Link>}
       </div>
     </header>
@@ -107,19 +115,25 @@ export function Products({ db, shop, products, categories, refresh, notify, star
     </div>
     <div className="vt-filter-strip">
       <label>Buscar produto <span className="vt-search"><Search aria-hidden="true" /><input type="search" value={query}
-        placeholder="Nome, SKU ou código de barras…" onChange={event => { setQuery(event.target.value); setPage(1); }} /></span></label>
-      <label>Categoria <select value={category} onChange={event => { setCategory(event.target.value); setPage(1); }}>
+        placeholder="Nome, SKU ou código de barras…" onChange={event => { setQuery(event.target.value); setPage(1); setSelection([]); }} /></span></label>
+      <label>Categoria <select value={category} onChange={event => { setCategory(event.target.value); setPage(1); setSelection([]); }}>
         <option value="">Todas as categorias</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></label>
+      <label>Estoque <select value={stockFilter} onChange={event=>{setStockFilter(event.target.value);setPage(1);setSelection([]);}}>
+        <option value="">Todos os saldos</option><option value="empty">Produtos sem estoque</option><option value="partial">Com variações zeradas</option><option value="available">Com estoque</option>
       </select></label>
       <label>Ordem <select value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}>
         <option value="name">Nome</option><option value="price">Menor preço</option>
       </select></label>
     </div>
-    {visibility!=="archived" && selected.length > 0 && <div className="vt-bulk">
+    {visibility!=="archived" && filtered.length>0 && <div className="vt-bulk">
+      <button type="button" className="vt-secondary" disabled={saving} onClick={()=>setSelection(allFilteredSelected?[]:filtered.map(item=>item.id))}>{allFilteredSelected?"Desmarcar todos":`Selecionar todos os ${filtered.length} resultados`}</button>
+      {selected.length>0&&<>
       <span>{selected.length} selecionados</span>
       <button type="button" className="vt-secondary" disabled={saving} onClick={() => void updateVisibility(selected.map(item => item.id), true, true)}>Exibir</button>
       <button type="button" className="vt-secondary" disabled={saving} onClick={() => void updateVisibility(selected.map(item => item.id), false, true)}>Ocultar</button>
       <button type="button" className="vt-secondary" onClick={() => setSelection([])}>Limpar</button>
+      </>}
     </div>}
     {loading ? <div className="products-skeleton" role="status" aria-label="Carregando produtos">
       {Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}
@@ -127,7 +141,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <Image size={25} aria-hidden="true" />
       <h3>{products.length ? "Nenhum produto encontrado." : "Cadastre o primeiro produto da loja."}</h3>
       {products.length > 0 && <button type="button" className="vt-secondary" onClick={() => {
-        setQuery(""); setCategory(""); setVisibility(""); setPage(1);
+        setQuery(""); setCategory(""); setVisibility(""); setStockFilter(""); setSelection([]); setPage(1);
       }}>Limpar filtros</button>}
     </div> :
       <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Lista de produtos">
@@ -173,6 +187,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <button className="vt-secondary" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Próxima</button>
     </nav>}
     </div>
+    {bulkSelection&&<BulkProductEditor db={db} shop={shop} products={bulkSelection} categories={categories} salesMode={salesMode} onClose={()=>setBulkSelection(null)} onSaved={async result=>{setBulkSelection(null);setSelection([]);notify(`${result.affectedProducts} produtos atualizados${result.affectedVariants? ` · ${result.affectedVariants} variações`:""}.`);try{await refresh();}catch{toast("error","Alterações salvas. Atualize a página para conferir os dados.");}}}/>}
     {pending&&<WorkspaceDrawer title="Arquivar produto" description="Você pode restaurar o produto em Arquivados." busy={saving} onClose={()=>setPending(undefined)}>
       <p>Arquivar <strong>{pending.name}</strong>? O produto sairá da vitrine e da lista principal. O estoque e o histórico serão preservados. Ele continuará contando no limite do plano.</p>
       <footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setPending(undefined)}>Cancelar</button>
