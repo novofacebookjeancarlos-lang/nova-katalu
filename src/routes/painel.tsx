@@ -16,11 +16,11 @@ export const Route = createFileRoute("/painel")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; bling?: BlingReturn; conexao?: "ok"|"erro"; motivo?:OAuthFailure; upgrade?: UpgradeKind } => {
     const upgrade = legacyUpgrade(search.secao) ?? (search.secao==="upgrades" ? parseUpgrade(search.upgrade) : undefined);
-    const requested = legacyUpgrade(search.secao) ? "upgrades" : sections.find(item => item.id === search.secao)?.id;
+    const requested = upgrade === "domain" ? "dominio" : legacyUpgrade(search.secao) ? "upgrades" : sections.find(item => item.id === search.secao)?.id;
     const blocked = (requested && !isSectionVisible(requested)) || (upgrade && !isFeatureVisible(upgrade));
     return {
     secao: blocked ? "visao-geral" : requested,
-    upgrade: blocked ? undefined : upgrade,
+    upgrade: blocked || requested === "dominio" ? undefined : upgrade,
     bling: isFeatureVisible("bling") ? readBlingReturn(new URLSearchParams({secao:String(search.secao??""),upgrade:String(search.upgrade??""),bling:String(search.bling??"")}).toString()) : undefined,
     novo: search.novo === true ? true : undefined,
     conexao: search.conexao==="ok"||search.conexao==="erro"?search.conexao:undefined,
