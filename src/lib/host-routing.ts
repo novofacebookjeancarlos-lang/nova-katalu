@@ -8,7 +8,7 @@ const demoHosts = new Map([
 // Retired platform-owned hostnames remain reserved against tenant takeover, not routed as demos.
 const retiredDemoHosts = ["demo-suplementos","demo-tenis","demo-beleza","demo-geral"];
 
-export const reservedHosts = new Set(["www","app","admin","api","painel","auth","static","cdn","img","control","demo","assets","mail","email","checkout","support","login","dashboard","suporte","register","cadastro","onboarding","plans","plano","planos","pagamento","pagamentos","webhook","webhooks","katalu","root","help","sobre","contato","public","status","catalogo","formulario","pagina-loja","send","rsend","dominios","clientes",...demoHosts.keys(),...retiredDemoHosts]);
+export const reservedHosts = new Set(["www","app","admin","api","painel","auth","static","cdn","img","control","demo","assets","mail","email","checkout","support","login","dashboard","suporte","register","cadastro","onboarding","plans","plano","planos","pagamento","pagamentos","webhook","webhooks","katalu","root","help","sobre","contato","public","status","catalogo","formulario","pagina-loja","send","rsend",...demoHosts.keys(),...retiredDemoHosts]);
 export function normalizeStoreSlug(name: string) {
   return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/g, "");
 }
@@ -18,7 +18,7 @@ export function validStoreSlug(slug: string) {
 /** New merchant-selected addresses cannot be platform infrastructure or generated placeholders. */
 export function generatedStoreSlug(slug:string){return /^loja-[a-f0-9]{18}$/.test(slug);}
 export function validNewStoreSlug(slug:string){
- return slug.length>=3&&slug.length<=32&&validStoreSlug(slug)&&!generatedStoreSlug(slug);
+ return slug.length>=3&&slug.length<=32&&validStoreSlug(slug)&&!["dominios","clientes"].includes(slug)&&!generatedStoreSlug(slug);
 }
 export function resolveHost(hostname: string, base: string) {
   const host = hostname.toLowerCase().replace(/\.$/, "");

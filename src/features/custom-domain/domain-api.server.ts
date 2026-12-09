@@ -1,5 +1,5 @@
 import {adminDb} from "../../lib/asaas.server.ts";
-import { publicStoreDomain,storeAddress } from "../../lib/host-routing.ts";
+import { publicStoreDomain,storeAddress,generatedStoreSlug,validNewStoreSlug } from "../../lib/host-routing.ts";
 import {normalizeCustomHostname,checkCustomDns} from "./domain-dns.ts";
 import {domainConfig,cloudflareDomains,verificationDetails} from "./cloudflare-domain.server.ts";
 import {syncDomainRoute} from "./domain-routing.server.ts";
@@ -19,20 +19,34 @@ export async function domainAccount(request:Request){
  try{
   const ctx=await domainContext(request);if(!ctx)return reply(401,{message:"Entre na conta."});
   const {db,shop,allowed}=ctx;
-  const storeUrl=storeAddress(shop.slug,process.env.KATALU_SAAS_BASE_DOMAIN||publicStoreDomain);
-  const config=domainConfig();if(!config)return reply(200,{available:false,allowed,storeUrl,published:!!shop.published,domain:null,message:"A conexão de domínios está indisponível no momento."});
+  const base=process.env.KATALU_SAAS_BASE_DOMAIN||publicStoreDomain;
+  const storeUrl=()=>storeAddress(shop.slug,base);
+  const config=domainConfig();if(!config)return reply(200,{available:false,allowed,storeUrl:storeUrl(),storeSlug:shop.slug,canChooseAddress:allowed&&generatedStoreSlug(shop.slug),published:!!shop.published,domain:null,message:"A conexão de domínios está indisponível no momento."});
   const read=async()=>{const {data,error}=await db.from("store_custom_domains").select(fields).eq("store_id",shop.id).maybeSingle();if(error)throw error;return data;};
   let row=await read();
-  const state=()=>reply(200,{available:true,allowed,storeUrl,published:!!shop.published,target:config.target,domain:row?{hostname:row.hostname,hostnameStatus:row.hostname_status,sslStatus:row.ssl_status,dnsReady:row.dns_ready,details:row.details,detached:!!row.detached_at,checking:!!row.creation_started_at&&!row.cloudflare_id}:null});
+  const state=()=>reply(200,{available:true,allowed,storeUrl:storeUrl(),storeSlug:shop.slug,canChooseAddress:allowed&&generatedStoreSlug(shop.slug),published:!!shop.published,target:config.target,domain:row?{hostname:row.hostname,hostnameStatus:row.hostname_status,sslStatus:row.ssl_status,dnsReady:row.dns_ready,details:row.details,detached:!!row.detached_at,checking:!!row.creation_started_at&&!row.cloudflare_id}:null});
   if(request.method==="GET")return state();
   const body=await request.json().catch(()=>null);
-  if(!body||!["reserve","verify","detach"].includes(body.action))return reply(400,{message:"Operação inválida."});
+  if(!body||!["reserve","verify","detach","chooseAddress"].includes(body.action))return reply(400,{message:"Operação inválida."});
   if(body.action==="detach"){
    if(!row||body.confirm!==true)return reply(400,{message:"Confirme a desconexão."});
    const {error}=await db.from("store_custom_domains").update({detached_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("store_id",shop.id);
    if(error)throw error;await syncDomainRoute(db,shop.id);row=await read();return state();
   }
   if(!allowed)return reply(403,{code:"COMMERCIAL_DENIED",message:"A conexão está disponível durante o teste grátis e enquanto o plano estiver ativo. Confira a situação do seu acesso."});
+  if(body.action==="chooseAddress"){
+   if(typeof body.slug!=="string"||!validNewStoreSlug(body.slug)||body.confirm!==true)return reply(400,{message:"Informe um endereço válido e confirme a alteração."});
+   if(shop.slug!==body.slug){
+    if(!generatedStoreSlug(shop.slug))return reply(409,{message:"O endereço da loja já foi escolhido."});
+    const {data:changed,error}=await db.from("stores").update({slug:body.slug}).eq("id",shop.id).eq("slug",shop.slug).is("suspended_at",null).select("slug").maybeSingle();
+    if(error?.code==="23505")return reply(409,{message:"Este endereço já está em uso. Escolha outro."});
+    if(error||!changed)return reply(409,{message:"Não foi possível confirmar a alteração do endereço. Atualize a página."});
+    shop.slug=changed.slug;
+   }
+   // The existing TLS registration is preserved; only its store route changes.
+   if(row)await syncDomainRoute(db,shop.id);
+   row=await read();return state();
+  }
   if(body.action==="reserve"){
    let host:string;try{host=normalizeCustomHostname(body.hostname,process.env.KATALU_SAAS_BASE_DOMAIN||publicStoreDomain);}catch(e){return reply(400,{message:e instanceof Error?e.message:"Domínio inválido."});}
    const {error}=await db.rpc("reserve_custom_domain",{shop:shop.id,host});
