@@ -102,9 +102,9 @@ export function DomainSettings({ db }: { db: SupabaseClient }) {
     <header className="upgrade-surface integration-panel integration-hero">
       <div className="integration-heading">
         <span className="integration-icon"><Globe size={22} aria-hidden="true"/></span>
-        <div><h2>Conectar domínio</h2><p>{domain?.hostname ?? "Use um endereço que você já registrou para abrir a sua vitrine."}</p></div>
+        <div><h2>Conectar domínio</h2><p>{domain?.hostname ?? "Conecte um domínio que você já possui para abrir a sua vitrine. A conexão está inclusa no plano; o registro e a renovação do domínio são por sua conta."}</p></div>
         {domain && <span className="integration-status" data-active={ready} role="status">
-          {ready ? "Domínio ativo" : domain.detached ? "Desconectado" : !state?.allowed ? "Acesso ao upgrade suspenso" : !domain.dnsReady ? "Aguardando CNAME" : "Aguardando HTTPS"}
+          {ready ? "Domínio ativo" : domain.detached ? "Desconectado" : !state?.allowed ? "Domínio indisponível no momento" : !domain.dnsReady ? "Aguardando CNAME" : "Aguardando HTTPS"}
         </span>}
       </div>
       {state?.available && <ol className="integration-steps" aria-label="Etapas de configuração">
@@ -118,7 +118,7 @@ export function DomainSettings({ db }: { db: SupabaseClient }) {
     {!state ? <section className="upgrade-surface integration-panel">
       {busy ? <p role="status">Consultando o domínio…</p> : <div className="integration-actions"><button type="button" className="upgrade-secondary" onClick={() => void request()}>Tentar novamente</button></div>}
     </section> : state.available && <>
-      {!state.allowed && <div className="integration-note"><strong>Regularize o upgrade para alterar ou verificar o domínio.</strong></div>}
+      {!state.allowed && <div className="integration-note"><strong>O domínio próprio precisa de uma assinatura vigente ou de uma cortesia autorizada. Durante o teste gratuito, use o endereço da Katáluu.</strong></div>}
       {!domain ? <section className="upgrade-surface integration-panel">
         <h3>Qual endereço você quer usar?</h3>
         <form onSubmit={event => { event.preventDefault(); void request({ action: "reserve", hostname }); }}>
