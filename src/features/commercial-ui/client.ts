@@ -23,6 +23,7 @@ const commercialMessages: Readonly<Record<string,string>> = {
  "Informe nome e CPF ou CNPJ válidos para a cobrança futura.": "Informe nome e CPF ou CNPJ válidos para a cobrança futura.",
  "O teste gratuito não está disponível para esta contratação.": "O teste gratuito não está disponível para esta contratação.",
  "Confirme o cancelamento da cobrança futura.": "Confirme o cancelamento da cobrança futura.",
+ "Confirme o agendamento da primeira cobrança após o teste gratuito.": "Confirme o agendamento da primeira cobrança após o teste gratuito.",
  "Informe o motivo e identificador da solicitação.": "Informe o motivo e identificador da solicitação.",
  "Acesso bloqueado.": "Acesso bloqueado.",
  "Banco indisponível.": "Banco indisponível.",

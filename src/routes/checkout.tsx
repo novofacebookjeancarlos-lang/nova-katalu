@@ -66,7 +66,7 @@ function SubscriptionCheckout(){
   if(!db||!trialReady)throw Error("TRIAL_IDENTITY_REQUIRED");
   await startTrial(db,operationId,trialIdentity);
   const verified=await requestState(db);
-  if(!verified.allowed||verified.source!=="trial"||!verified.panelAllowed||verified.trialBilling?.operationId!==operationId||verified.trialBilling.cancelled)throw Error("COMMERCIAL_TRIAL_UNCONFIRMED");
+  if(!verified.allowed||verified.source!=="trial"||!verified.panelAllowed||!verified.trialBilling||verified.trialBilling.operationId!==operationId||verified.trialBilling.cancelled)throw Error("COMMERCIAL_TRIAL_UNCONFIRMED");
   setRights(verified);setAcceptedId(null);setAcceptedQuote(null);setPending(false);setQuote(null);setCpfCnpj("");
  }
  async function confirmQuote(){
@@ -121,7 +121,7 @@ function SubscriptionCheckout(){
    {!loading&&rights&&<>
     <PlanOverview rights={rights} onRefresh={()=>void reload()} busy={busy}/>
     {pending&&<InlineStatus tone="warning">Solicitação registrada. Aguarde a confirmação do pagamento antes de tentar outra contratação.</InlineStatus>}
-    {rights.allowed&&rights.source!=="paid"&&<Panel title="Preços dos planos atuais" description="Valores para novas assinaturas. Consultar os preços não altera seu acesso nem gera cobrança.">
+    {rights.allowed&&rights.source!=="paid"&&rights.source!=="trial"&&<Panel title="Preços dos planos atuais" description="Valores para novas assinaturas. Consultar os preços não altera seu acesso nem gera cobrança.">
       <div className="commercial-plan-grid">{offers.filter(item=>item.state==="available"&&item.monthlyUnitCents!==null).map(item=><article key={item.code} className="commercial-plan-card">
        <div className="commercial-plan-card-top"><h3>{item.name}</h3></div>
        <div className="commercial-plan-price"><strong>{money(item.monthlyUnitCents!)}</strong><span>/ mês</span></div>

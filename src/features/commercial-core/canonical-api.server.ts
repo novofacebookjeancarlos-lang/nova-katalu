@@ -161,7 +161,8 @@ export async function commercialPost(request:Request):Promise<Response>{
   if(action==="trial"){
    if(!isUuid(body.operationId)||body.confirmed!==true)
     return reply(400,{message:"O período de cortesia exige consentimento explícito."});
-   if(body.automaticBilling===true){
+   if(body.automaticBilling!==true)return reply(400,{message:"Confirme o agendamento da primeira cobrança após o teste gratuito."});
+   {
     if(!canCreateCommercialQuote(asaasEnvironment()))return reply(503,{message:"Novas contratações indisponíveis."});
     const identity={name:typeof body.billingName==="string"?body.billingName:"",cpfCnpj:typeof body.cpfCnpj==="string"?body.cpfCnpj:"",email:session.email??""};
     if(!validBillingIdentity(identity))return reply(400,{message:"Informe nome e CPF ou CNPJ válidos para a cobrança futura."});
@@ -176,10 +177,6 @@ export async function commercialPost(request:Request):Promise<Response>{
       p_operation:body.operationId,p_customer:customer,p_consent:true});
     return reply(200,{trial:result,finance:"no_fake_payment_or_addon_subscription"});
    }
-   const result=await rpc<unknown>(session.db,"commercial_start_trial",{
-    p_store:shop,p_actor:session.actor,p_operation:body.operationId,
-    p_consent:true});
-   return reply(200,{trial:result,finance:"no_fake_payment_or_addon_subscription"});
   }
   if(action==="cancelTrialBilling"){
    if(!isUuid(body.operationId)||body.confirmed!==true)return reply(400,{message:"Confirme o cancelamento da cobrança futura."});
