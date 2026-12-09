@@ -190,8 +190,8 @@ async function assertScreenshot(page,section,mode,width){
      await page.route("**/api/**",route=> /\/api\/(commercial|billing\/account)/.test(route.request().url())?route.fallback():route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
      if(marketplaceCapture){
       // Explicit additional journey; normal baseline and merchant coverage stay unchanged.
-      const {checkMarketplaceWorkspace}=require("./marketplace-ui-fixture.cjs");
-      await checkMarketplaceWorkspace(page,origin,width,fixture.store.id);
+      const {checkMarketplaceStandby}=require("./marketplace-ui-fixture.cjs");
+      await checkMarketplaceStandby(page,origin,width);
       console.log("MARKETPLACE_UI",width,"OK");
       continue;
      }
