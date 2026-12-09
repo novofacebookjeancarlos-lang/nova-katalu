@@ -64,6 +64,15 @@ export async function accept(db:SupabaseClient,q:CommercialQuote,operationId:str
  if(!("accepted" in payload)||!payload.accepted||typeof payload.accepted!=="object"||!("operationId" in payload.accepted)||payload.accepted.operationId!==operationId)throw Error("COMMERCIAL_ACCEPT_IDENTITY");
  return payload;
 }
+export async function startTrial(db:SupabaseClient,operationId:string){
+ const payload=await commercialFetch("/api/commercial",db,{method:"POST",body:JSON.stringify({action:"trial",operationId,confirmed:true})});
+ if(!payload||typeof payload!=="object"||!("finance" in payload)||payload.finance!=="no_fake_payment_or_addon_subscription"||
+    !("trial" in payload)||!payload.trial||typeof payload.trial!=="object"||
+    !("paid" in payload.trial)||payload.trial.paid!==false||
+    !("endsExclusive" in payload.trial)||typeof payload.trial.endsExclusive!=="string"||
+    !/^\d{4}-\d{2}-\d{2}$/.test(payload.trial.endsExclusive))throw Error("COMMERCIAL_TRIAL_INVALID");
+ return payload.trial;
+}
 export function commercialError(error:unknown){
  if(error instanceof Error&&error.message==="COMMERCIAL_EXPLICIT_SCHEDULE_REQUIRED")return "O valor proporcional não atinge o mínimo do provedor. Escolha expressamente a próxima renovação para solicitar outra cotação.";
  if(error instanceof Error&&["COMMERCIAL_CONTRACT_PRICE_CHANGE_DENIED","COMMERCIAL_CONTRACT_PRICE_MISSING","COMMERCIAL_EXISTING_PRICE_UNAVAILABLE"].includes(error.message))return "O preço de um item já contratado não está disponível para esta alteração. Nenhum preço foi substituído. Consulte o suporte antes de continuar.";
