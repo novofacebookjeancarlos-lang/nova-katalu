@@ -7,7 +7,7 @@ import {PublicPlans} from "../features/platform-subscription/public-plans";
 import {RemoteSettingsShell} from "../components/remote-settings-shell";
 import {ActionButton,InlineStatus,Panel} from "../ui/vitrina/primitives";
 import {ActionBar} from "../ui/vitrina/primitives";
-import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState,startTrial} from "../features/commercial-ui/client";
+import {catalog,commercialError,quote as requestQuote,accept as acceptQuote,state as requestState,startTrial,cancelTrialBilling} from "../features/commercial-ui/client";
 import {MerchantFinancePanel} from "../features/commercial-ui/merchant-finance";
 import {OperationPayment} from "../features/commercial-ui/operation-payment";
 import {InitialCheckout} from "../features/commercial-ui/initial-checkout";
@@ -31,7 +31,10 @@ function SubscriptionCheckout(){
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [error,setError]=useState(""),[pending,setPending]=useState(false);
  const [acceptedId,setAcceptedId]=useState<string|null>(null);
- const [payNowOperation,setPayNowOperation]=useState<string|null>(null);
+ const [billingName,setBillingName]=useState(""),[cpfCnpj,setCpfCnpj]=useState("");
+ const [cancelConfirm,setCancelConfirm]=useState(false);
+ const trialReady=billingName.trim().length>=3&&[11,14].includes(cpfCnpj.replace(/\D/g,"").length);
+ const trialIdentity={billingName,cpfCnpj};
  const [acceptedQuote,setAcceptedQuote]=useState<CommercialQuote|null>(null);
  const reload=useCallback(async()=>{
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
@@ -40,6 +43,8 @@ function SubscriptionCheckout(){
    const plans=publicBasePlans(items);
    setOffers(plans);setRights(current);
    if(current.allowed){setAcceptedId(null);setAcceptedQuote(null);setPending(false);}
+   const fullName=auth.data.session?.user.user_metadata?.full_name;
+   if(typeof fullName==="string")setBillingName(previous=>previous||fullName);
    const desired=auth.data.session?.user.user_metadata?.signup_plan;
    setSelected(existing=>plans.some(x=>x.offerId===existing&&x.state==="available")?existing:plans.find(x=>x.mode===desired&&x.state==="available")?.offerId??"");
   }catch(cause){setRights(null);setOffers([]);setError(commercialError(cause));}
@@ -57,39 +62,55 @@ function SubscriptionCheckout(){
   }catch(cause){setError(commercialError(cause));}
   finally{setBusy(false);}
  }
+ async function activateTrial(operationId:string){
+  if(!db||!trialReady)throw Error("TRIAL_IDENTITY_REQUIRED");
+  await startTrial(db,operationId,trialIdentity);
+  const verified=await requestState(db);
+  if(!verified.allowed||verified.source!=="trial"||!verified.panelAllowed||verified.trialBilling?.operationId!==operationId||verified.trialBilling.cancelled)throw Error("COMMERCIAL_TRIAL_UNCONFIRMED");
+  setRights(verified);setAcceptedId(null);setAcceptedQuote(null);setPending(false);setQuote(null);setCpfCnpj("");
+ }
  async function confirmQuote(){
-  if(!db||!quote||busy||!operation.current||pending)return;
+  if(!db||!quote||busy||!operation.current||pending||(rights?.trialEligible&&!trialReady))return;
   setBusy(true);setError("");
   try{await acceptQuote(db,quote,operation.current);
    // Accepted operation is NOT evidence of settled payment or activated entitlement.
-   setPending(true);setAcceptedId(operation.current);setAcceptedQuote(quote);setQuote(null);await reload();
-  }catch(cause){setError(commercialError(cause));}
+   setPending(true);setAcceptedId(operation.current);setAcceptedQuote(quote);setQuote(null);
+   if(rights?.trialEligible)await activateTrial(operation.current);else await reload();
+  }catch(cause){await reload();setError(commercialError(cause));}
   finally{setBusy(false);}
  }
  async function startFreeTrial(operationId:string){
-  if(!db||busy||rights?.trialOffer?.operationId!==operationId)return;
+  if(!db||busy||!trialReady||rights?.trialOffer?.operationId!==operationId)return;
   setBusy(true);setError("");
   try{
-   await startTrial(db,operationId);
-   const verified=await requestState(db);
-   if(!verified.allowed||verified.source!=="trial"||!verified.panelAllowed)throw Error("COMMERCIAL_TRIAL_UNCONFIRMED");
-   setRights(verified);setAcceptedId(null);setAcceptedQuote(null);setPending(false);setQuote(null);
+   await activateTrial(operationId);
   }catch(cause){setError(commercialError(cause));}
   finally{setBusy(false);}
  }
+ async function cancelFutureCharge(){
+  if(!db||busy||!rights?.trialBilling?.canCancel||!cancelConfirm)return;
+  setBusy(true);setError("");
+  try{await cancelTrialBilling(db,rights.trialBilling.operationId);setCancelConfirm(false);await reload();}
+  catch(cause){setError(commercialError(cause));}finally{setBusy(false);}
+ }
+ const trialForm=<div className="form-grid">
+  <label>Nome completo ou razão social<input name="billingName" autoComplete="name" value={billingName} maxLength={120} disabled={busy} onChange={e=>setBillingName(e.target.value)}/></label>
+  <label>CPF ou CNPJ<input name="cpfCnpj" inputMode="numeric" autoComplete="off" value={cpfCnpj} maxLength={18} disabled={busy} onChange={e=>setCpfCnpj(e.target.value)}/></label>
+  <p>Dados usados apenas para cadastrar o pagador no Asaas e emitir a cobrança após o teste. Nenhum cartão ou pagamento é solicitado agora.</p>
+ </div>;
  const stage=checkoutStage(rights,!!quote,!!acceptedId&&acceptedQuote?.terms.operationKind==="initial");
  if(stage!=="account"){
   const operations=rights?.pendingOperations?.filter(op=>op.kind==="initial")??[];
   const initialOperations=operations.length?operations:acceptedId?[{operationId:acceptedId}]:[];
   const trialOffer=rights?.trialOffer;
-  const offerTrial=stage==="payment"&&trialOffer&&payNowOperation!==trialOffer.operationId&&initialOperations.some(op=>op.operationId===trialOffer.operationId);
+  const offerTrial=stage==="payment"&&trialOffer&&initialOperations.some(op=>op.operationId===trialOffer.operationId);
   return <InitialCheckout stage={stage} offers={offers} selected={selected} quote={stage==="payment"?acceptedQuote:quote} loading={loading} busy={busy} error={error}
     onSelect={id=>{setSelected(id);setError("");}} onQuote={()=>void makeQuote()} onConfirm={()=>void confirmQuote()}
     onBack={()=>{setQuote(null);operation.current="";}} onReload={()=>void reload()}
-    payment={offerTrial&&trialOffer?<Panel title={`Teste grátis por ${trialOffer.days} dias`} description="Explore seu catálogo ou sua loja sem pagar agora. A assinatura só será cobrada se você escolher contratar. Durante o teste, utilize o endereço da Katáluu.">
-      <ActionBar><ActionButton busy={busy} onClick={()=>void startFreeTrial(trialOffer.operationId)}>Começar teste grátis <ArrowRight size={16}/></ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setPayNowOperation(trialOffer.operationId)}>Prefiro contratar agora</ActionButton></ActionBar>
-    </Panel>:db&&initialOperations.length?initialOperations.map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial onRefresh={()=>void reload()}/>):null}
-    trialChoice={!!offerTrial}/>;
+    payment={offerTrial&&trialOffer?<Panel title={`Teste grátis por ${trialOffer.days} dias`} description="Confirme os dados do pagador. A primeira cobrança Pix será emitida no fim do teste, salvo cancelamento antes do vencimento. Nenhum pagamento agora.">
+      {trialForm}<ActionBar><ActionButton busy={busy} disabled={!trialReady} onClick={()=>void startFreeTrial(trialOffer.operationId)}>Começar teste grátis <ArrowRight size={16}/></ActionButton></ActionBar>
+    </Panel>:db&&initialOperations.length?initialOperations.map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial prepared={rights?.trialBilling?.operationId===op.operationId} onRefresh={()=>void reload()}/>):null}
+    trialChoice={!!offerTrial} trialFlow={rights?.trialEligible===true&&stage!=="payment"} trialReady={trialReady} trialForm={trialForm}/>;
  }
  return <RemoteSettingsShell title="Meu plano" subtitle="Confira seu acesso, limites e pagamentos em um só lugar.">
   <div className="commercial-account">
@@ -108,8 +129,12 @@ function SubscriptionCheckout(){
        <p>{item.mode==="storefront"?"Checkout online":"Pedidos pelo WhatsApp"}</p>
       </article>)}</div>
     </Panel>}
-    {db&&rights.subscriptionId&&<MerchantFinancePanel db={db} subscriptionId={rights.subscriptionId} paid={rights.allowed&&rights.source==="paid"} onRefresh={()=>void reload()}/>}
-    {db&&(rights.pendingOperations?.length||acceptedId)?<>{(rights.pendingOperations?.length?rights.pendingOperations:[{operationId:acceptedId!,kind:"initial",state:"pending",scheduledFor:null,validUntil:null}]).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={op.kind==="initial"} onRefresh={()=>void reload()}/>)}</>:null}
+    {rights.source==="trial"&&rights.trialBilling&&<Panel title="Seu teste grátis" description={rights.trialBilling.cancelled?"A cobrança futura foi cancelada. Seu acesso gratuito continua até o fim do teste.":"Nenhum pagamento foi realizado. A primeira cobrança será emitida automaticamente após o teste."}>
+      <div className="commercial-summary"><div><span>Primeira mensalidade</span><strong>{money(rights.trialBilling.monthlyCents)}</strong></div><div><span>{rights.trialBilling.cancelled?"Teste termina em":"Primeira cobrança em"}</span><strong>{shortDate(rights.trialBilling.dueOn)}</strong></div></div>
+      {rights.trialBilling.canCancel&&<><ActionButton variant="secondary" disabled={busy} onClick={()=>setCancelConfirm(v=>!v)}>Cancelar cobrança futura</ActionButton>{cancelConfirm&&<><p>Seu teste continua até a data de término. Nenhuma cobrança será gerada automaticamente.</p><ActionBar><ActionButton busy={busy} onClick={()=>void cancelFutureCharge()}>Confirmar cancelamento</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setCancelConfirm(false)}>Voltar</ActionButton></ActionBar></>}</>}
+    </Panel>}
+    {db&&rights.subscriptionId&&rights.source!=="trial"&&<MerchantFinancePanel db={db} subscriptionId={rights.subscriptionId} paid={rights.allowed&&rights.source==="paid"} onRefresh={()=>void reload()}/>}
+    {db&&rights.source!=="trial"&&(rights.pendingOperations?.length||acceptedId)?<>{(rights.pendingOperations?.length?rights.pendingOperations:[{operationId:acceptedId!,kind:"initial",state:"pending",scheduledFor:null,validUntil:null}]).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={op.kind==="initial"} onRefresh={()=>void reload()}/>)}</>:null}
     {!rights.allowed&&!pending&&!rights.pendingOperations?.length&&<Panel title="Escolha seu plano" description="A confirmação de e-mail antecede a contratação. Layout, produtos e imagens podem ser configurados depois.">
      <div className="commercial-plan-options">{offers.map(item=><label key={item.code} className="commercial-choice" data-active={selected===item.offerId}>
       <input type="radio" name="plan" value={item.offerId??""} checked={selected===item.offerId} disabled={item.state!=="available"||!item.offerId||busy||!!quote} onChange={()=>{setSelected(item.offerId??"");setError("");}}/>

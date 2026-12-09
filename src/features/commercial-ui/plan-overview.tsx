@@ -14,7 +14,7 @@ export function PlanOverview({rights,onRefresh,busy=false}:{rights:CommercialSta
    <div><span>{summary.granted?"Forma de acesso":"Mensalidade dos itens ativos"}</span><strong>{summary.granted?(rights.source==="trial"?"Teste gratuito":"Cortesia / benefício"):summary.monthly===null?"Não confirmada":money(summary.monthly)}</strong></div>
    <div><span>{summary.granted?"Acesso válido até":"Próximo vencimento"}</span><strong>{date}</strong></div>
   </div>
-  {summary.granted&&<p>{rights.source==="trial"?"Você está no período de teste. Pode contratar seu plano a qualquer momento; nenhuma cobrança foi criada automaticamente.":"O acesso atual é um benefício, não uma assinatura paga. Confira abaixo os pagamentos confirmados."}</p>}
+  {summary.granted&&<p>{rights.source==="trial"?"Você está no período de teste. Nenhum pagamento foi realizado.":"O acesso atual é um benefício, não uma assinatura paga. Confira abaixo os pagamentos confirmados."}</p>}
   <Stack gap={3}>
    <h3 className="commercial-section-title">Limites e utilização</h3>
    <div className="commercial-summary" aria-label="Limites da loja">
@@ -27,6 +27,6 @@ export function PlanOverview({rights,onRefresh,busy=false}:{rights:CommercialSta
    {summary.remaining===0&&typeof rights.productsUsed==="number"&&rights.limits&&rights.productsUsed>rights.limits.products&&<InlineStatus tone="warning">Você ultrapassou o limite de produtos.</InlineStatus>}
   </Stack>
   {onRefresh&&<ActionBar><ActionButton variant="secondary" disabled={busy} onClick={onRefresh}><RefreshCw size={15} aria-hidden="true"/> Atualizar situação</ActionButton>
-   {rights.allowed&&<><a className="vt-button" data-variant="primary" href="/painel?secao=upgrades">Turbine seu plano <ArrowRight size={16} aria-hidden="true"/></a><a className="vt-button" data-variant="secondary" href="/painel">Ir para o painel</a></>}</ActionBar>}
+   {rights.allowed&&<>{rights.source!=="trial"&&<a className="vt-button" data-variant="primary" href="/painel?secao=upgrades">Turbine seu plano <ArrowRight size={16} aria-hidden="true"/></a>}<a className="vt-button" data-variant={rights.source==="trial"?"primary":"secondary"} href="/painel">Ir para o painel</a></>}</ActionBar>}
  </Panel>;
 }
