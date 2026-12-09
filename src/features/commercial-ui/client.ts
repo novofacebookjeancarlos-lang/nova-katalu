@@ -20,6 +20,10 @@ const commercialMessages: Readonly<Record<string,string>> = {
  "Cotação inválida.": "Cotação inválida.",
  "Aceite inválido.": "Aceite inválido.",
  "O período de cortesia exige consentimento explícito.": "O período de cortesia exige consentimento explícito.",
+ "Informe nome e CPF ou CNPJ válidos para a cobrança futura.": "Informe nome e CPF ou CNPJ válidos para a cobrança futura.",
+ "O teste gratuito não está disponível para esta contratação.": "O teste gratuito não está disponível para esta contratação.",
+ "Confirme o cancelamento da cobrança futura.": "Confirme o cancelamento da cobrança futura.",
+ "Confirme o agendamento da primeira cobrança após o teste gratuito.": "Confirme o agendamento da primeira cobrança após o teste gratuito.",
  "Informe o motivo e identificador da solicitação.": "Informe o motivo e identificador da solicitação.",
  "Acesso bloqueado.": "Acesso bloqueado.",
  "Banco indisponível.": "Banco indisponível.",
@@ -64,14 +68,18 @@ export async function accept(db:SupabaseClient,q:CommercialQuote,operationId:str
  if(!("accepted" in payload)||!payload.accepted||typeof payload.accepted!=="object"||!("operationId" in payload.accepted)||payload.accepted.operationId!==operationId)throw Error("COMMERCIAL_ACCEPT_IDENTITY");
  return payload;
 }
-export async function startTrial(db:SupabaseClient,operationId:string){
- const payload=await commercialFetch("/api/commercial",db,{method:"POST",body:JSON.stringify({action:"trial",operationId,confirmed:true})});
+export async function startTrial(db:SupabaseClient,operationId:string,identity:{billingName:string;cpfCnpj:string}){
+ const payload=await commercialFetch("/api/commercial",db,{method:"POST",body:JSON.stringify({action:"trial",operationId,confirmed:true,automaticBilling:true,...identity})});
  if(!payload||typeof payload!=="object"||!("finance" in payload)||payload.finance!=="no_fake_payment_or_addon_subscription"||
     !("trial" in payload)||!payload.trial||typeof payload.trial!=="object"||
     !("paid" in payload.trial)||payload.trial.paid!==false||
     !("endsExclusive" in payload.trial)||typeof payload.trial.endsExclusive!=="string"||
     !/^\d{4}-\d{2}-\d{2}$/.test(payload.trial.endsExclusive))throw Error("COMMERCIAL_TRIAL_INVALID");
  return payload.trial;
+}
+export async function cancelTrialBilling(db:SupabaseClient,operationId:string){
+ const p=await commercialFetch("/api/commercial",db,{method:"POST",body:JSON.stringify({action:"cancelTrialBilling",operationId,confirmed:true})});
+ if(!p||typeof p!=="object"||!("cancelled" in p)||p.cancelled!==true)throw Error("TRIAL_CANCEL_UNCONFIRMED");
 }
 export function commercialError(error:unknown){
  if(error instanceof Error&&error.message==="COMMERCIAL_EXPLICIT_SCHEDULE_REQUIRED")return "O valor proporcional não atinge o mínimo do provedor. Escolha expressamente a próxima renovação para solicitar outra cotação.";

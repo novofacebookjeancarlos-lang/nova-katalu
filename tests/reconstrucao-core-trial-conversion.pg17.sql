@@ -42,11 +42,16 @@ BEGIN
  IF state->>'source' IS DISTINCT FROM 'trial' OR (state->>'allowed')::boolean IS DISTINCT FROM true
   OR (state->'limits'->>'products')::int IS DISTINCT FROM 500
   OR (state->'limits'->>'photos_per_product')::int IS DISTINCT FROM 5
-  OR state->'services' ? 'custom_domain' OR state->'trialOffer' IS DISTINCT FROM 'null'::jsonb
+  OR NOT (state->'services' ? 'custom_domain') OR state->'trialOffer' IS DISTINCT FROM 'null'::jsonb
   OR EXISTS(SELECT 1 FROM billing_private.bundle_provider_attempts WHERE operation_id=op)
   OR EXISTS(SELECT 1 FROM commercial_private.coverage WHERE store_id=shop)
   OR EXISTS(SELECT 1 FROM public.billing_charges WHERE store_id=shop)
  THEN RAISE EXCEPTION 'CORE_TRIAL_NOT_FREE_OR_RIGHTS_INVALID %',state;END IF;
+ IF NOT public.upgrade_entitlement_allowed(shop,'domain') THEN RAISE EXCEPTION 'TRIAL_DOMAIN_DENIED';END IF;
+ PERFORM public.reserve_custom_domain(shop,'www.core-trial.example.net');
+ UPDATE public.stores SET published='{}'::jsonb WHERE id=shop;
+ UPDATE public.store_custom_domains SET cloudflare_id='trial_fixture',hostname_status='active',ssl_status='active',dns_ready=true,dns_checked_at=now() WHERE store_id=shop;
+ IF (public.custom_domain_route_snapshot(shop)->>'active')::boolean IS DISTINCT FROM true THEN RAISE EXCEPTION 'TRIAL_DOMAIN_NOT_ACTIVE';END IF;
  -- Simulate passage of time only in this disposable database. No coverage or
  -- provider proof is fabricated. Old quote/acceptance is no longer timely.
  UPDATE commercial_private.grants SET valid_from=today-8,valid_until_exclusive=today-1
@@ -55,6 +60,7 @@ BEGIN
  state:=public.commercial_access_snapshot(shop,actor);
  IF (state->>'allowed')::boolean IS DISTINCT FROM false OR state->'trialOffer' IS DISTINCT FROM 'null'::jsonb
  THEN RAISE EXCEPTION 'CORE_EXPIRED_TRIAL_STILL_ALLOWED';END IF;
+ IF public.upgrade_entitlement_allowed(shop,'domain') OR (public.custom_domain_route_snapshot(shop)->>'active')::boolean IS DISTINCT FROM false THEN RAISE EXCEPTION 'EXPIRED_TRIAL_DOMAIN_STILL_ACTIVE';END IF;
  t:=public.commercial_start_trial(shop,actor,op,true);
  IF (t->>'endsExclusive')::date IS DISTINCT FROM today-1 OR (t->>'reused')::boolean IS DISTINCT FROM true
  THEN RAISE EXCEPTION 'CORE_EXPIRED_TRIAL_RESTARTED';END IF;

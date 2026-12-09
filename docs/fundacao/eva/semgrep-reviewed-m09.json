@@ -4128,5 +4128,75 @@
     "line": 394,
     "reason": "commercial_access_snapshot exige owner_verified antes de ler direitos e operações do mesmo tenant; trialOffer é projeção e não concessão. EXECUTE apenas service_role.",
     "evidence": "PG17 CI 48367494699, job 148532718209, etapa PostgreSQL 17 aprovada; conferência SQL pós-migração 20261209180504 verificou grants efetivos."
+  },
+  {
+    "path": "supabase/migrations/20261209210353_scheduled_trial_billing.sql",
+    "blob": "761dc9b2d962084ef1714ca70b2314f71f2bd1fe",
+    "line": 15,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Projeção privada de estado: commercial_access_snapshot verifica titular; leitura limitada à operação, grant e cotação do mesmo tenant.",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "evidence": "Candidato exato homologado na execução integrada 48399901120 (PR #225), com replay PG17, cenário de trial HTTP, projeção de modalidade, ACL e isolamento. Migração aplicada no Supabase oficial; ledger conferido."
+  },
+  {
+    "path": "supabase/migrations/20261209210353_scheduled_trial_billing.sql",
+    "blob": "761dc9b2d962084ef1714ca70b2314f71f2bd1fe",
+    "line": 42,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Agendamento exige titular, conta/ambiente verificados, consentimento explícito, customer_ref do contrato e lock; preserva autoridade comercial e não emite pagamento.",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "evidence": "Candidato exato homologado na execução integrada 48399901120 (PR #225), com replay PG17, cenário de trial HTTP, projeção de modalidade, ACL e isolamento. Migração aplicada no Supabase oficial; ledger conferido."
+  },
+  {
+    "path": "supabase/migrations/20261209210353_scheduled_trial_billing.sql",
+    "blob": "761dc9b2d962084ef1714ca70b2314f71f2bd1fe",
+    "line": 80,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Cancelamento exige titular verificado, operação e grant no mesmo tenant, antes do vencimento e sem tentativa financeira; preserva teste.",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "evidence": "Candidato exato homologado na execução integrada 48399901120 (PR #225), com replay PG17, cenário de trial HTTP, projeção de modalidade, ACL e isolamento. Migração aplicada no Supabase oficial; ledger conferido."
+  },
+  {
+    "path": "supabase/migrations/20261209210353_scheduled_trial_billing.sql",
+    "blob": "761dc9b2d962084ef1714ca70b2314f71f2bd1fe",
+    "line": 102,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Claim service_role somente, conta/ambiente, autorização de vendas, vencimento, grant, owner_verified, cooldown e SKIP LOCKED; sem dados pessoais do pagador.",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "evidence": "Candidato exato homologado na execução integrada 48399901120 (PR #225), com replay PG17, cenário de trial HTTP, projeção de modalidade, ACL e isolamento. Migração aplicada no Supabase oficial; ledger conferido."
+  },
+  {
+    "path": "supabase/migrations/20261209210353_scheduled_trial_billing.sql",
+    "blob": "761dc9b2d962084ef1714ca70b2314f71f2bd1fe",
+    "line": 137,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Wrapper service_role somente, tenant/ator/ambiente/conta, vencimento e consentimento para cron; delega valor e reserva à autoridade canônica.",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "evidence": "Candidato exato homologado na execução integrada 48399901120 (PR #225), com replay PG17, cenário de trial HTTP, projeção de modalidade, ACL e isolamento. Migração aplicada no Supabase oficial; ledger conferido."
+  },
+  {
+    "path": "supabase/migrations/20261209210356_canonical_store_mode.sql",
+    "blob": "35e0cfdd9b7b75f782e393c8845a3ccbd1698c15",
+    "line": 55,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Trigger interno não executável por clientes; consulta somente direitos canônicos da loja da linha OLD e rejeita mudança de modalidade divergente do plano ativo. Não concede direitos nem altera pagamentos.",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "evidence": "Candidato exato homologado na execução integrada 48399901120 (PR #225), com replay PG17, cenário de trial HTTP, projeção de modalidade, ACL e isolamento. Migração aplicada no Supabase oficial; ledger conferido."
+  },
+  {
+    "path": "supabase/migrations/20261209211635_full_trial_domain.sql",
+    "blob": "50de4d345c1c3cb755a43b191d82126dc4ecd8c6",
+    "line": 5,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reason": "Preserva função privada de direitos, ACL, lock/isolamento existentes e limites; única alteração comercial inclui trial ativo no benefício de domínio dos dois planos padrão. Não concede cobertura nem muda faturamento. Teste transacional revertido e conferência pós-migração: 1 trial elegível, 0 lojas sem acesso com domínio.",
+    "reviewer": "Eva — revisão de escopo 09/12/2026",
+    "evidence": "Migration oficial 20261209211635; execute_sql: active_trials=1, domain_enabled_trials=1, unauthorized_domains=0."
   }
 ]

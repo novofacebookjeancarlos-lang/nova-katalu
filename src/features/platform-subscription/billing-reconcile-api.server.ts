@@ -4,6 +4,7 @@ import { assertBillingEnvironment } from "./billing-environment.server";
 import { reconcileIncrementally } from "./billing-incremental-reconcile.server.ts";
 import { drainBillingQueue } from "./billing-durable-queue.server.ts";
 import { billingControls } from "./billing-durable-policy.ts";
+import { dispatchDueTrialBilling } from "../commercial-core/trial-billing-dispatch.server.ts";
 
 import { billingTrace, observeBillingStep, failureCountOutcome } from "./billing-diagnostics.ts";
 
@@ -26,6 +27,8 @@ export async function billingReconcile(request: Request) {
     let failures=await observeBillingStep(trace,"durable_queue",()=>drainBillingQueue(db,environment,trace),failureCountOutcome).catch(()=>1);
     let checked=0;
     if(controls.reconcile){
+      const trial=await observeBillingStep(trace,"trial_billing_dispatch",()=>dispatchDueTrialBilling(db,environment),r=>failureCountOutcome(r.failed,r.done)).catch(()=>({done:0,failed:1}));
+      failures+=trial.failed;checked+=trial.done;
       const scan=await observeBillingStep(trace,"incremental_scan",()=>reconcileIncrementally(db,environment,trace),r=>failureCountOutcome(r.failed,r.done)).catch(()=>({done:0,failed:1}));
       failures+=scan.failed;checked+=scan.done;
     }

@@ -10,7 +10,7 @@ const base = "http://127.0.0.1:4197";
 const server = spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port","4197","--strictPort"],{
   env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"ignore",
 });
-const offer={code:"plan.catalog.base",name:"Catálogo",kind:"base",mode:"catalog",products:100,photosPerProduct:5,
+const offer={code:"plan.catalog.base",name:"Catálogo",kind:"base",mode:"catalog",products:500,photosPerProduct:5,
  service:null,dependencies:[],maxQuantity:1,offerId:"11111111-1111-4111-8111-111111111111",
  version:"1",monthlyUnitCents:1490,state:"available",private:false};
 const storefront={...offer,code:"plan.storefront.base",name:"Loja virtual",mode:"storefront",
@@ -34,13 +34,14 @@ async function ready(){for(let i=0;i<100;i++){
    const key=new URL(route.request().url()).pathname.split("/").at(-1);
    return route.fulfill({json:key==="control_account_allowed"?true:key==="stores"?[]:[]});
   });
-  const sent=[];let trialActive=false;
+  const sent=[];let trialActive=false,cancelled=false;
   const state=()=>{
    const accepted=sent.find(x=>x.action==="accept");
-   if(!freeTrial||!accepted)return rights;
+   if(!freeTrial)return rights;
+   if(!accepted)return {...rights,trialEligible:true};
    const pendingOperations=[{operationId:accepted.operationId,kind:"initial",state:"reserved",scheduledFor:null,validUntil:null}];
-   if(trialActive)return {...rights,allowed:true,panelAllowed:true,publicAllowed:true,source:"trial",reason:"active",mode:"catalog",limits:{products:500,photos_per_product:5},productsUsed:0,services:[],activeUntilExclusive:"2099-01-08",trialOffer:null,pendingOperations};
-   return {...rights,pendingOperations,trialOffer:{operationId:accepted.operationId,days:7}};
+   if(trialActive)return {...rights,allowed:true,panelAllowed:true,publicAllowed:true,source:"trial",reason:"active",mode:"catalog",limits:{products:500,photos_per_product:5},productsUsed:0,services:[],activeUntilExclusive:"2099-01-08",trialOffer:null,trialEligible:false,trialBilling:{operationId:accepted.operationId,dueOn:"2099-01-08",monthlyCents:1490,cancelled,canCancel:!cancelled},pendingOperations};
+   return {...rights,pendingOperations,trialEligible:true,trialOffer:{operationId:accepted.operationId,days:7}};
   };
   await page.route("**/api/commercial**",route=>{
    const req=route.request(),url=new URL(req.url());
@@ -60,8 +61,12 @@ async function ready(){for(let i=0;i<100;i++){
    }
    if(body.action==="trial"){
     assert.equal(freeTrial,true);assert.equal(body.confirmed,true);assert.equal(body.operationId,sent.find(x=>x.action==="accept").operationId);
-    assert.equal("billingName" in body,false);assert.equal("cpfCnpj" in body,false);trialActive=true;
+    assert.equal(body.automaticBilling,true);assert.equal(body.billingName,"Pessoa de teste");assert.equal(body.cpfCnpj,"52998224725");trialActive=true;
     return route.fulfill({json:{trial:{trialId:"44444444-4444-4444-8444-444444444444",startsOn:"2099-01-01",endsExclusive:"2099-01-08",reused:false,paid:false},finance:"no_fake_payment_or_addon_subscription"}});
+   }
+   if(body.action==="cancelTrialBilling"){
+    assert.equal(body.confirmed,true);assert.equal(body.operationId,sent.find(x=>x.action==="accept").operationId);cancelled=true;
+    return route.fulfill({json:{cancelled:true}});
    }
    if(body.action==="payBundle"){
     assert.equal(body.operationId,sent.find(x=>x.action==="accept").operationId);
@@ -80,26 +85,34 @@ async function ready(){for(let i=0;i<100;i++){
   await page.getByRole("heading",{name:"Escolha como quer vender."}).waitFor();
   assert.equal(await page.locator("[data-plan-builder]").count(),0,"old personalized configurator cannot render");
   await page.getByRole("radio",{name:/Catálogo/}).check();
-  await page.getByRole("button",{name:"Continuar",exact:true}).click();
-  await page.getByRole("heading",{name:"Confira seu pedido."}).waitFor();
+  await page.getByRole("button",{name:freeTrial?"Continuar para teste grátis":"Continuar",exact:true}).click();
+  await page.getByRole("heading",{name:freeTrial?"Comece seus 7 dias grátis":"Confira seu pedido."}).waitFor();
   await page.getByText(/14,90/).first().waitFor();
   assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
    const style=getComputedStyle(element);
    return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
   }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
-  await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).click();
   if(freeTrial){
-   await page.getByRole("heading",{name:"Teste grátis por 7 dias"}).waitFor();
-   assert.equal(await page.getByLabel("CPF ou CNPJ").count(),0);
+   assert.equal(await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).count(),0);
    assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).count(),0);
+   assert.equal(await page.getByRole("button",{name:"Começar teste grátis"}).isDisabled(),true);
+   await page.getByLabel("Nome completo ou razão social").fill("Pessoa de teste");
+   await page.getByLabel("CPF ou CNPJ").fill("52998224725");
    await page.getByRole("button",{name:"Começar teste grátis"}).click();
    await page.getByRole("link",{name:"Ir para o painel"}).waitFor();
    await page.getByText(/Você está no período de teste/).waitFor();
    assert.deepEqual(sent.map(x=>x.action),["quote","accept","trial"]);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-   console.log(`${width}px: trial gratuito sem criação de Pix, estado confirmado pelo servidor`);
+   assert.equal(await page.getByLabel("CPF ou CNPJ").count(),0);
+   assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).count(),0);
+   await page.getByRole("button",{name:"Cancelar cobrança futura",exact:true}).click();
+   await page.getByRole("button",{name:"Confirmar cancelamento",exact:true}).click();
+   await page.getByText(/A cobrança futura foi cancelada/).waitFor();
+   assert.deepEqual(sent.map(x=>x.action),["quote","accept","trial","cancelTrialBilling"]);
+   console.log(`${width}px: trial sem Pix antecipado, dados mínimos e cancelamento confirmado`);
    await page.close();continue;
   }
+  await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).click();
   await page.getByText(/Pedido recebido\. Sua assinatura ainda não está ativa/).waitFor();
   assert.equal(await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).count(),0);
   assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {

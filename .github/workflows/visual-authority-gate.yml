@@ -58,7 +58,7 @@ jobs:
           UI_SCREENSHOTS: artifacts/visual-authority/forms
       - name: Baseline main — geometria antes (375/768/1280)
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/ui-before" "${PR_BASE_SHA:-origin/main}"
           cp tests/ui-visual-authority.cjs "$RUNNER_TEMP/ui-before/tests/ui-visual-authority.cjs"
@@ -79,12 +79,16 @@ jobs:
         run: |
           cp tests/ui-merchant-final-visual.cjs "$RUNNER_TEMP/ui-before/tests/ui-merchant-final-visual.cjs"
           cd "$RUNNER_TEMP/ui-before"
-          EVA_VIEWPORTS="375,768,1280" MIGUEL_CORE_BEFORE="1" MIGUEL_VISUAL_BASELINE="0" MIGUEL_VISUAL_PORT="4270" MIGUEL_VISUAL_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before-merchant" node tests/ui-merchant-final-visual.cjs
+          core_before=1
+          if [ -f src/lib/product-scope.ts ]; then core_before=0; fi
+          EVA_VIEWPORTS="375,768,1280" MIGUEL_CORE_BEFORE="$core_before" MIGUEL_VISUAL_BASELINE="0" MIGUEL_VISUAL_PORT="4270" MIGUEL_VISUAL_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before-merchant" node tests/ui-merchant-final-visual.cjs
       - name: Capturar Control base para comparação
         run: |
           cp tests/ui-control.cjs "$RUNNER_TEMP/ui-before/tests/ui-control.cjs"
           cd "$RUNNER_TEMP/ui-before"
-          EVA_VIEWPORTS="375,768,1280" MIGUEL_CORE_BEFORE="1" MIGUEL_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/visual-authority/before-control" node tests/ui-control.cjs
+          core_before=1
+          if [ -f src/lib/product-scope.ts ]; then core_before=0; fi
+          EVA_VIEWPORTS="375,768,1280" MIGUEL_CORE_BEFORE="$core_before" MIGUEL_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/visual-authority/before-control" node tests/ui-control.cjs
       - name: Capturar landing, autenticação, vitrine e contratação da main
         run: |
           cp tests/ui-reconstruction.cjs "$RUNNER_TEMP/ui-before/tests/ui-reconstruction.cjs"

@@ -173,8 +173,18 @@ async function ready() {
         payload: "000201-checkout-ui-fixture",
       };
       const commercial=await attachCommercialUiFixture(page,fixtures,pixFixture);
+      let domainAllowed=false,domainFixture=null;const domainCalls=[];
       await page.route("**/api/billing/account**", route => {
         const params = new URL(route.request().url()).searchParams;
+        if(params.get("domain")==="1"){
+          if(route.request().method()==="POST"){
+            const body=route.request().postDataJSON();domainCalls.push(body);
+            if(body.action==="reserve"){assert.equal(domainAllowed,true);assert.equal(body.hostname,"www.exemplo-loja.com.br");domainFixture={hostname:body.hostname,hostnameStatus:"pending",sslStatus:"pending",dnsReady:false,detached:false,checking:false,details:{}};}
+            if(body.action==="verify"){assert.ok(domainFixture);domainFixture={...domainFixture,hostnameStatus:"active",sslStatus:"active",dnsReady:true};}
+            if(body.action==="detach"){assert.equal(body.confirm,true);domainFixture={...domainFixture,detached:true};}
+          }
+          return route.fulfill({json:{available:true,allowed:domainAllowed,target:"clientes.kataluu.com.br",storeUrl:"https://demo-shop.kataluu.com.br/",published:true,domain:domainFixture}});
+        }
         if(params.get("canonical")==="1")return route.fulfill({json:{finance:commercial.finance()}});
         const shop = fixtures.stores[0];
         const subscription = fixtures.subscriptions[0];
@@ -376,6 +386,31 @@ async function ready() {
       }
 
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
+      // Domain: a bare registered address is explicitly normalized, inactive access preparation
+      // never reserves a hostname, paid setup proceeds to DNS and verified HTTPS.
+      await page.goto(base+"/painel?secao=dominio");
+      const domainPage=page.locator(".integration-workspace");
+      await domainPage.getByRole("button",{name:"Ver instruções DNS",exact:true}).waitFor();
+      await domainPage.getByRole("button",{name:"Ver instruções DNS",exact:true}).click();
+      await domainPage.getByRole("alert").waitFor();
+      await domainPage.getByRole("textbox",{name:/Domínio/}).fill("exemplo-loja.com.br");
+      await domainPage.getByText("www.exemplo-loja.com.br",{exact:true}).waitFor();
+      await domainPage.getByRole("button",{name:"Ver instruções DNS",exact:true}).click();
+      await domainPage.getByRole("heading",{name:"2. Registros DNS para preparar"}).waitFor();
+      assert.equal(domainCalls.length,0,"inactive access preview must not reserve");
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      domainAllowed=true;
+      await domainPage.getByRole("button",{name:"Atualizar situação do plano"}).click();
+      await domainPage.getByRole("button",{name:"Conectar domínio",exact:true}).click();
+      await domainPage.getByRole("heading",{name:"2. Configure seu DNS"}).waitFor();
+      assert.equal(domainCalls.length,1);
+      await domainPage.getByRole("button",{name:"Verificar DNS e HTTPS"}).click();
+      await domainPage.locator('a[href="https://www.exemplo-loja.com.br"]').waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await domainPage.getByRole("button",{name:"Desconectar domínio",exact:true}).click();
+      await domainPage.getByRole("button",{name:"Confirmar desconexão",exact:true}).click();
+      await domainPage.getByRole("button",{name:"Reconectar e verificar"}).waitFor();
+      assert.deepEqual(domainCalls.map(x=>x.action),["reserve","verify","detach"]);
       // Configuração essencial do catálogo é independente da aparência e persiste por etapa.
       await page.goto(base + "/painel?secao=configurar-loja");
       const setup=page.locator(".basic-setup");
