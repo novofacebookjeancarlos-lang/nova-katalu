@@ -5,7 +5,7 @@ DECLARE
  actor uuid; shop uuid; other_shop uuid; base uuid; historical uuid; sub uuid; op uuid;
  account uuid:='92000000-0000-4000-8000-000000000001';
  mode_value text; q jsonb; t jsonb; lease jsonb; payment jsonb; r jsonb;
- amount int; due date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
+ amount int; products_offer uuid; photos_offer uuid; expansion_q jsonb; expansion_terms jsonb; expansion_details jsonb; expansion_op uuid; due date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date;
 BEGIN
  IF (SELECT id FROM eva_isolated.marker) IS DISTINCT FROM 'synthetic-only'
  THEN RAISE EXCEPTION 'ISOLATED_DATABASE_REQUIRED';END IF;
@@ -59,6 +59,31 @@ BEGIN
    OR (SELECT count(*) FROM public.subscriptions WHERE store_id=shop)<>1
    OR (SELECT count(*) FROM commercial_private.subscription_items WHERE subscription_id=sub)<>1
   THEN RAISE EXCEPTION 'CORE_PAID_RIGHTS_INVALID %',r;END IF;
+  -- Real canonical quote + financial terms, not a browser-calculated charge.
+  SELECT current_offer_id INTO STRICT products_offer FROM commercial_private.offer_availability
+   WHERE service_code='expansion.products.plus100';
+  SELECT current_offer_id INTO STRICT photos_offer FROM commercial_private.offer_availability
+   WHERE service_code='expansion.photos.plus5';
+  expansion_q:=public.commercial_quote_bundle(shop,actor,'sandbox',account::text,
+   jsonb_build_array(jsonb_build_object('offerId',base,'quantity',1),
+    jsonb_build_object('offerId',products_offer,'quantity',1),
+    jsonb_build_object('offerId',photos_offer,'quantity',1)),'next_renewal');
+  IF (expansion_q->>'monthlyTotalCents')::int IS DISTINCT FROM amount+780
+   OR (expansion_q->>'monthlyDeltaCents')::int IS DISTINCT FROM 780
+   OR expansion_q->>'changeKind' IS DISTINCT FROM 'increase'
+  THEN RAISE EXCEPTION 'CORE_EXPANSION_QUOTE_INVALID %',expansion_q; END IF;
+  expansion_terms:=public.billing_price_bundle(shop,actor,'sandbox',account,(expansion_q->>'quoteId')::uuid);
+  IF (expansion_terms->>'chargeCents')::int IS DISTINCT FROM 0
+  THEN RAISE EXCEPTION 'CORE_SCHEDULED_EXPANSION_CHARGE %',expansion_terms; END IF;
+  expansion_details:=public.commercial_quote_details(shop,actor,(expansion_q->>'quoteId')::uuid);
+  expansion_op:=gen_random_uuid();
+  PERFORM public.commercial_accept_bundle(shop,actor,'sandbox',account::text,
+   (expansion_q->>'quoteId')::uuid,expansion_op,expansion_details->>'quoteHash');
+  r:=commercial_private.rights(shop);
+  IF (r->'limits'->>'products')::int IS DISTINCT FROM 500
+   OR (r->'limits'->>'photos_per_product')::int IS DISTINCT FROM 5
+   OR (SELECT count(*) FROM public.subscriptions WHERE store_id=shop)<>1
+  THEN RAISE EXCEPTION 'CORE_UNPAID_EXPANSION_ACTIVATED';END IF;
   UPDATE public.stores SET suspended_at=now() WHERE id=shop;
   IF (public.custom_domain_route_snapshot(shop)->>'active')::boolean IS DISTINCT FROM false
   THEN RAISE EXCEPTION 'CORE_SUSPENSION_DOMAIN_ALLOWED';END IF;
@@ -77,6 +102,6 @@ BEGIN
    OR (public.custom_domain_route_snapshot(shop)->>'active')::boolean IS DISTINCT FROM false
   THEN RAISE EXCEPTION 'CORE_REFUND_DOMAIN_ALLOWED';END IF;
  END LOOP;
- RAISE NOTICE 'PASS core plan price, quota, base-only domain, unpaid, suspension, DNS expiry and refund';
+ RAISE NOTICE 'PASS core plan price, quota, base-only domain, expansion quote, unpaid, suspension, DNS expiry and refund';
 END $core$;
 ROLLBACK;
