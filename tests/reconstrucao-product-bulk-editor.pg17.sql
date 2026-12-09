@@ -36,8 +36,10 @@ BEGIN
  jsonb_build_array(jsonb_build_object('id',v1,'label','P','stock',0),jsonb_build_object('id',v2,'label','G','stock',4,'price_cents',15000)),NULL,NULL,NULL,5000);
  PERFORM public.save_catalog_product_cost(shop,p2,NULL,'Calça','Original',20000,ARRAY[]::text[],
  jsonb_build_array(jsonb_build_object('id',v3,'label','Padrão','stock',0)),NULL,NULL,NULL,NULL);
- IF has_table_privilege('authenticated','public.variants','UPDATE') OR has_table_privilege('authenticated','commercial_private.product_bulk_receipts','SELECT')
- THEN RAISE EXCEPTION 'BULK_DIRECT_WRITE';END IF;
+ IF has_table_privilege('authenticated','public.variants','UPDATE') THEN RAISE EXCEPTION 'BULK_DIRECT_WRITE';END IF;
+ BEGIN
+  PERFORM 1 FROM commercial_private.product_bulk_receipts LIMIT 1;
+  RAISE EXCEPTION 'BULK_RECEIPT_READ_BYPASS';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
  op:=gen_random_uuid();args:='{"value":20}';
  preview:=public.merchant_bulk_edit_products(shop,selected,op,'discount_percent',args,false);
  IF preview->>'applied'<>'false' OR (preview->>'affectedProducts')::int<>2 OR (preview->>'affectedVariants')::int<>1
