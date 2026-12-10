@@ -1,0 +1,25 @@
+name: Diagnóstico pontual da cotação em produção
+on:
+  push:
+    branches: [diagnostico/frete-20261210]
+permissions:
+  contents: read
+jobs:
+  quote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Cotar sem criar pedido nem comprar frete
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import {randomUUID} from 'node:crypto';
+          const host='https://kataluu.com.br';
+          const h=await fetch(host+'/api/health',{signal:AbortSignal.timeout(15000)});
+          const health=await h.json();
+          console.log('SHA publicado:',health.release?.gitSha);
+          const result=await fetch(host+'/api/storefront/quote',{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'loja-45a82fb606d74c079a',requestKey:randomUUID(),destinationCep:'01310100',basket:[{variant_id:'6af26b38-cfed-4210-9a2b-544032b28e64',quantity:1}]})});
+          const data=await result.json();
+          console.log(JSON.stringify({http:result.status,notice:data.shippingNotice,message:data.message,quotes:data.quotes?.map(q=>({kind:q.kind,service:q.service,priceCents:q.priceCents}))}));
+          NODE
