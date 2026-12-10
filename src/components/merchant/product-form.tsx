@@ -148,7 +148,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         setError("O novo limite não permite aumentar as fotos. Você pode manter ou reduzir as existentes.");return;
       }
       if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
-      const result = await db.rpc(shippingMeasures?"save_catalog_product_with_shipping":"save_catalog_product_cost", {
+      const hasBulkVariantPromotion=Boolean(product?.variants.some(variant=>variant.bulk_regular_price_cents!=null));
+      const result = await db.rpc(shippingMeasures||hasBulkVariantPromotion?"save_catalog_product_with_shipping":"save_catalog_product_cost", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),
         promotional_price: form.get("promotion") === "" ? null : Math.round(Number(form.get("promotion")) * 100),
@@ -242,6 +243,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           <label>Código de barras <input name="barcode" maxLength={120} value={draft.barcode} onChange={event => change("barcode", event.target.value)} /></label>
         </div>
         {editingExisting && <InlineStatus>A edição de nome, preço, descrição e fotos não altera o estoque. Movimente os saldos na página Estoque para registrar o histórico.</InlineStatus>}
+        {product?.variants.some(variant=>variant.bulk_regular_price_cents!=null)&&<InlineStatus>As variações com preço próprio podem estar em promoção em massa. O preço exibido abaixo é o preço atual; para restaurar todos os preços normais, use Remover promoções na edição em massa.</InlineStatus>}
         <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
           <legend>Combinações</legend>
           <VariantEditor basePhotos={photos} photoLimit={currentPhotoLimit} cover={photos[0]} db={db} shop={shop} options={options} stockEditable={!editingExisting} onChange={value => change("options", value)} onUploadChange={updateUploads} />
