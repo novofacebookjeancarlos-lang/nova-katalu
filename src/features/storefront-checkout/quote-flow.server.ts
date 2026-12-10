@@ -74,7 +74,10 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
           const fields=error instanceof ShippingQuoteError?error.rejectedFields:[];
           const reason=error instanceof ShippingQuoteError?error.reason:undefined;
           console.warn("storefront.shipping_quote", {code,status,fields,reason});
-          const message=code==="ME_AUTHORIZATION"?"A autorização do Melhor Envio precisa ser verificada pela loja."
+          const message=reason==="APP_SERVICES_EMPTY"||reason==="APP_SERVICES_DISABLED"
+            ?"Nenhuma transportadora está habilitada para o aplicativo do Melhor Envio desta loja."
+            :reason==="APP_SETTINGS_NOT_FOUND"?"A configuração de transportadoras do aplicativo ainda não foi localizada no Melhor Envio."
+            :code==="ME_AUTHORIZATION"?"A autorização do Melhor Envio precisa ser verificada pela loja."
             :code==="ME_CONFIGURATION"?"A configuração da entrega precisa ser revisada pela loja."
             :code==="ME_HTTP"&&status===422?"O Melhor Envio recusou os dados desta cotação. Consulte a loja."
             :"Não foi possível consultar o Melhor Envio agora. Tente novamente.";

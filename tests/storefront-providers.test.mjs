@@ -165,3 +165,20 @@ test("Melhor Envio: extrai classificação segura de erros aninhados sem expor m
   assert.deepEqual(shippingValidationDetails({error:{message:"Nenhum serviço de transportadora disponível"},access_token:"private"}),{fields:[],reason:"SERVICE"});
   assert.deepEqual(shippingValidationDetails({errors:{"products.0.weight":["Peso inválido"],"unknown-secret-field":["private"]}}),{fields:["products.0.weight"],reason:"MEASURES"});
 });
+
+
+test("Melhor Envio: identifica lista de serviços configurados sem revelar dados da conta",async()=>{
+  const {configuredShippingServices,inspectShippingAppSettings}=await import("../src/features/storefront-checkout/melhorenvio.server.ts");
+  assert.equal(configuredShippingServices({data:{services:[]}}),"empty");
+  assert.equal(configuredShippingServices({services:[{id:1,active:false},{id:2,enabled:0}]}),"disabled");
+  assert.equal(configuredShippingServices({services:[{id:1,active:true}]}),"present");
+  assert.equal(configuredShippingServices({data:{unknown:[]}}),"unknown");
+  let calls=0;
+  assert.equal(await inspectShippingAppSettings("https://melhorenvio.com.br","fake","test",async(url,init)=>{
+    calls++;assert.equal(init.method,"GET");assert.equal(init.redirect,"manual");
+    return Response.json({services:[]});
+  }),"APP_SERVICES_EMPTY");
+  assert.equal(calls,1);
+  assert.equal(await inspectShippingAppSettings("https://melhorenvio.com.br","fake","test",async()=>new Response(null,{status:404})),"APP_SETTINGS_NOT_FOUND");
+  assert.equal(await inspectShippingAppSettings("https://melhorenvio.com.br","fake","test",async()=>new Response(null,{status:302,headers:{location:"https://evil.example/api/v2/me/shipment/app-settings"}})),"APP_SETTINGS_REDIRECT");
+});

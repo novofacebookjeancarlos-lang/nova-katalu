@@ -139,6 +139,61 @@ export async function requestShippingQuote(origin:string,token:string,userAgent:
   throw new ShippingQuoteError("ME_REDIRECT");
 }
 
+/** The app-settings resource is read-only and returns the merchant's own carrier configuration.
+ * Never forward arbitrary redirects or expose names, credentials, agency/address data. */
+export function configuredShippingServices(value:unknown):"empty"|"disabled"|"present"|"unknown"{
+  const lists:unknown[][]=[];
+  function visit(raw:unknown,depth=0){
+    if(depth>5||!raw||typeof raw!=="object")return;
+    if(Array.isArray(raw)){for(const item of raw.slice(0,100))visit(item,depth+1);return;}
+    for(const [key,item] of Object.entries(raw).slice(0,100)){
+      if(/^(services|shipping_services|shippingServices)$/i.test(key)&&Array.isArray(item))lists.push(item);
+      else if(item&&typeof item==="object")visit(item,depth+1);
+    }
+  }
+  visit(value);
+  if(!lists.length)return "unknown";
+  const entries=lists.flat();
+  if(!entries.length)return "empty";
+  const explicit=entries.map(item=>{
+    if(!item||typeof item!=="object")return undefined;
+    const row=item as Record<string,unknown>;
+    const val=row.enabled??row.active??row.selected??row.is_active??row.is_enabled;
+    return val===true||val===1||val==="1"||val==="true"?true:
+      val===false||val===0||val==="0"||val==="false"?false:undefined;
+  });
+  if(explicit.every(x=>x===false))return "disabled";
+  return "present";
+}
+export async function inspectShippingAppSettings(origin:string,token:string,userAgent:string,request:typeof fetch=fetch):Promise<string>{
+  const path="/api/v2/me/shipment/app-settings";
+  const allowed=new Set(origin==="https://melhorenvio.com.br"?[origin,"https://www.melhorenvio.com.br"]:[origin]);
+  let url=new URL(path,origin);
+  const signal=AbortSignal.timeout(7000);
+  const headers={Authorization:"Bearer "+token,Accept:"application/json","User-Agent":userAgent};
+  for(let hop=0;hop<3;hop++){
+    let response:Response;
+    try{response=await request(url.toString(),{method:"GET",redirect:"manual",signal,headers});}
+    catch{return "APP_SETTINGS_UNAVAILABLE";}
+    if([301,302,303,307,308].includes(response.status)){
+      try{
+        const location=response.headers.get("location");if(!location)return "APP_SETTINGS_REDIRECT";
+        const next=new URL(location,url);
+        if(!allowed.has(next.origin)||next.username||next.password||next.search||next.hash||next.pathname.replace(/\/$/,"")!==path)return "APP_SETTINGS_REDIRECT";
+        url=next;continue;
+      }catch{return "APP_SETTINGS_REDIRECT";}
+    }
+    if(response.status===404)return "APP_SETTINGS_NOT_FOUND";
+    if(response.status===401||response.status===403)return "APP_SETTINGS_AUTHORIZATION";
+    if(!response.ok)return "APP_SETTINGS_HTTP_"+response.status;
+    try{
+      const state=configuredShippingServices(await response.json());
+      return state==="empty"?"APP_SERVICES_EMPTY":state==="disabled"?"APP_SERVICES_DISABLED":state==="present"?"APP_SERVICES_PRESENT":"APP_SETTINGS_UNKNOWN";
+    }catch{return "APP_SETTINGS_INVALID_RESPONSE";}
+  }
+  return "APP_SETTINGS_REDIRECT";
+}
+
 /** Cota por produto. Todos os pesos, dimensões e preços vêm do banco. */
 export async function calculateShipping(
   storeId:string,originCep:string,destinationCep:string,products:PackageLine[],
@@ -161,15 +216,13 @@ export async function calculateShipping(
   let result:unknown;
   try{result=await requestShippingQuote(origin,token,userAgent,payload);}
   catch(error){
-    // For a single measured item, its exact shipping dimensions already define one volume.
-    // The provider documents both product and volume calculation. No estimated dimensions,
-    // carrier overrides, paid operations or retry of ambiguous transport failures.
-    const line=products.length===1&&products[0].quantity===1?products[0]:undefined;
-    if(!(error instanceof ShippingQuoteError)||error.status!==422||!line||
-      error.reason==="AUTHORIZATION"||error.reason==="ACCOUNT"||error.reason==="CEP"||error.reason==="APPLICATION"||error.reason==="USER_AGENT")throw error;
-    const {width,height,length,weight,insurance_value}=shippingProduct(line);
-    const volumePayload={from:payload.from,to:payload.to,volumes:[{width,height,length,weight,insurance:insurance_value}],options:payload.options};
-    result=await requestShippingQuote(origin,token,userAgent,volumePayload);
+    // Do not retry a rejected quote with another guessed format. Check the
+    // merchant's documented carrier settings, without changing those settings.
+    if(!(error instanceof ShippingQuoteError)||error.status!==422)throw error;
+    const settings=await inspectShippingAppSettings(origin,token,userAgent);
+    throw new ShippingQuoteError(error.code,error.status,error.rejectedFields,
+      settings==="APP_SERVICES_EMPTY"||settings==="APP_SERVICES_DISABLED"||settings==="APP_SETTINGS_NOT_FOUND"
+        ?settings:(error.reason??"VALIDATION_UNSPECIFIED")+"/"+settings);
   }
   try{return parseShippingRates(result);}catch{throw new ShippingQuoteError("ME_RESPONSE");}
 }
