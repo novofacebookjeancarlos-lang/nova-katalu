@@ -10,7 +10,6 @@
 .merchant-identity small{font-size:var(--vt-text-xs);color:var(--vt-muted)}
 .merchant-store-avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:var(--vt-radius-sm);background:var(--vt-blue-tint);color:var(--vt-blue)}
 .merchant-page-title{font-size:clamp(var(--vt-text-title),2.4vw,var(--vt-text-display));letter-spacing:-.035em;line-height:1.2;margin:0 0 var(--vt-space-4)}
-.merchant-content .kat-outline{background:white;color:var(--vt-ink);border-color:var(--vt-line)}
 .shop-settings{max-width:1100px}
 .variant-picker-actions,.variant-chips{display:flex;align-items:center;flex-wrap:wrap;gap:var(--vt-space-2);margin:var(--vt-space-2) 0}
 .variant-axis{padding:var(--vt-space-3);margin-bottom:var(--vt-space-3);border-radius:var(--vt-radius-md);background:var(--vt-surface-alt)}

@@ -20,3 +20,13 @@
 }
 .kl-page[data-paused=true] :is(.kl-desktop,.kl-phone,.kl-live,.kl-revealed,.kl-features article,.kl-hero-copy h1,.kl-hero-copy p,.kl-hero-actions){animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.kl-page *,.kl-page *::before,.kl-page *::after{animation:none!important;transition:none!important}.kl-pause{display:none}}
+
+@media (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .kl-reading-progress { display:block; animation:kl-progress linear both; animation-timeline:scroll(root block); }
+    .kl-hero-stage { animation:kl-hero-depth linear both; animation-timeline:view(block); animation-range:exit 0% exit 100%; }
+    .kl-page[data-paused=true] :is(.kl-reading-progress,.kl-hero-stage) { animation:none; }
+  }
+}
+@keyframes kl-progress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes kl-hero-depth { from { transform:translateY(0); } to { transform:translateY(56px); } }

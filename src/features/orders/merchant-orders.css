@@ -2,7 +2,7 @@
 .orders-workspace,.order-drawer { color:var(--vt-ink);font-family:var(--vt-font); }
 .orders-workspace { display:grid;gap:var(--vt-space-5);min-width:0; }
 .order-drawer-icon { display:grid;place-items:center;width:39px;height:39px;border-radius:var(--vt-radius);border:1px solid var(--vt-line);background:var(--vt-surface);color:var(--vt-muted);flex:none; }
-.order-drawer-header h2 { color:inherit;margin:0;font-size:clamp(var(--vt-text-title),3vw,var(--vt-text-display));letter-spacing:-.04em;line-height:1.15; }
+.order-drawer-header h2{ color:inherit;margin:0;letter-spacing:-.04em;line-height:1.15; }
 .order-drawer-header p { margin:var(--vt-space-1) 0 0;color:var(--vt-muted);font-size:var(--vt-text-sm); }
 .orders-filters { flex-wrap:wrap;padding:var(--vt-space-3) var(--vt-space-3);border-bottom:1px solid var(--vt-line); }
 .orders-filters button { display:inline-flex;align-items:center;min-height:34px;padding:var(--vt-space-1) var(--vt-space-2);color:var(--vt-muted);background:transparent;border:0;border-radius:var(--vt-radius-sm);font-size:var(--vt-text-sm);font-weight:620; }
@@ -42,7 +42,9 @@
 .order-drawer-body { position:relative;overflow:auto;overscroll-behavior:contain;padding:var(--vt-space-3) var(--vt-space-4); }
 .order-step { display:grid;gap:var(--vt-space-3); }
 .order-detail-meta { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--vt-space-2);font-size:var(--vt-text-sm);color:var(--vt-muted); }
-.order-detail-block,.order-review,.order-receipt { display:grid;gap:var(--vt-space-2);border-radius:var(--vt-radius-md);border:1px solid var(--vt-line);background:var(--vt-surface);padding:var(--vt-space-3);overflow-wrap:anywhere; }
+.order-detail-block{ display:grid;gap:var(--vt-space-2);border-radius:var(--vt-radius-md);border:1px solid var(--vt-line);background:var(--vt-surface);padding:var(--vt-space-3);overflow-wrap:anywhere; }
+.order-review{ display:grid;gap:var(--vt-space-2);border-radius:var(--vt-radius-md);border:1px solid var(--vt-line);background:var(--vt-surface);overflow-wrap:anywhere; }
+.order-receipt{ display:grid;gap:var(--vt-space-2);border-radius:var(--vt-radius-md);border:1px solid var(--vt-line);overflow-wrap:anywhere; }
 .order-detail-block h3 { display:flex;align-items:center;gap:var(--vt-space-2);font-size:var(--vt-text-base);margin:0; }
 .order-detail-block h3 span { margin-left:auto;color:var(--vt-muted);font-weight:500;font-size:var(--vt-text-sm); }
 .order-detail-block a { display:inline-flex;align-items:center;gap:var(--vt-space-2);color:var(--vt-success);font-weight:650; }

@@ -37,7 +37,7 @@ export function MultiVariantPicker({product,onAddMany,showPrice,phone,slug}:{pro
      const label=variant.label;
      return <div key={variant.id} className="mv-row" data-selected={quantity>0}>
        <div className="mv-info">{variant.photo&&<ProductThumbnail src={productPhoto(product,variant)} size={34}/>}<div><strong>{label}</strong><small>{max?showPrice&&unit!=null?money(unit)+" / un.":"Disponível":"Esgotado"}</small></div></div>
-       <div className="mv-quantity" role="group" aria-label={"Quantidade de "+label}>
+       <div className="mv-quantity vt-quantity" role="group" aria-label={"Quantidade de "+label}>
         <button type="button" disabled={!quantity} aria-label={"Diminuir "+label} onClick={()=>update(variant.id,quantity-1,max)}><Minus size={15} aria-hidden="true"/></button>
         <input type="number" inputMode="numeric" min={0} max={max} step={1} disabled={!max} aria-label={"Quantidade de "+label} placeholder="0" value={drafts[variant.id]??""} onChange={e=>update(variant.id,e.target.value,max)}/>
         <button type="button" disabled={quantity>=max} aria-label={"Aumentar "+label} onClick={()=>update(variant.id,quantity+1,max)}><Plus size={15} aria-hidden="true"/></button>
@@ -46,8 +46,8 @@ export function MultiVariantPicker({product,onAddMany,showPrice,phone,slug}:{pro
    })}</div>
    <div className="mv-summary" aria-live="polite"><span>{count} {count===1?"unidade":"unidades"} · {lines.length} {lines.length===1?"variação":"variações"}</span>{showPrice&&count>0&&allPriced&&<strong>{money(subtotal)}</strong>}</div>
    {tooMany&&<p role="alert">Escolha até 50 variações por pedido.</p>}
-   {onAddMany?<button type="button" className="mv-add" disabled={!count||tooMany} onClick={()=>{if(onAddMany(Object.fromEntries(lines.map(line=>[line.variant.id,line.quantity])))){setDrafts({});setOpen(false);}}}><ShoppingBag size={17} aria-hidden="true"/> Adicionar selecionados à sacola</button>:
-    inquiry?<a className="mv-add" href={inquiry} target="_blank" rel="noopener noreferrer">Enviar seleção pelo WhatsApp</a>:<button type="button" className="mv-add" disabled>Enviar seleção pelo WhatsApp</button>}
+   {onAddMany?<button type="button" className="mv-add vt-button" data-variant="primary" disabled={!count||tooMany} onClick={()=>{if(onAddMany(Object.fromEntries(lines.map(line=>[line.variant.id,line.quantity])))){setDrafts({});setOpen(false);}}}><ShoppingBag size={17} aria-hidden="true"/> Adicionar selecionados à sacola</button>:
+    inquiry?<a className="mv-add vt-button" data-variant="primary" href={inquiry} target="_blank" rel="noopener noreferrer">Enviar seleção pelo WhatsApp</a>:<button type="button" className="mv-add vt-button" data-variant="primary" disabled>Enviar seleção pelo WhatsApp</button>}
   </div>
  </section>;
 }

@@ -19,10 +19,9 @@
 }
 
 :is(.seg-store, .fit-store, .classico-store)[data-storefront-palette]
-  :is(.seg-nav, .seg-card, .seg-photo, .seg-purchase, .seg-banner-fallback, .seg-empty,
+  :is(.seg-nav, .seg-card, .seg-banner-fallback, .seg-empty,
     .seg-category-grid button, .seg-category-grid img, .fashion-collection-image, .seg-search input,
-    .seg-options button, .seg-thumbs button, .seg-qty button, .seg-qty input,
-    .seg-favorite, .fashion-wishlist, .seg-contact, .fit-nav, .fit-banner-fallback, .fit-card,
+    .seg-thumbs button, .seg-favorite, .fit-nav, .fit-banner-fallback, .fit-card,
     .fit-photo-link, .fit-image-frame, .fit-purchase, .fit-search input, .fit-favorite, .fit-options button,
     .fit-contact, .fit-quantity input, .virtual-header, .virtual-search, .virtual-departments button,
     .virtual-product, .virtual-product-photo, .virtual-bag, .virtual-product-cta button:not(.classic-buy),
@@ -33,9 +32,8 @@
 }
 
 :is(.seg-store, .fit-store, .classico-store)[data-storefront-palette]
-  :is(.seg-buy, .fit-buy, .seg-count, .fit-bag-count, .fit-ribbon.normal,
-    .virtual-product-cta .classic-buy, .seg-options button[aria-pressed=true]:not(.fashion-swatch),
-    .fit-options button[aria-pressed=true], .seg-size-bar button[aria-pressed=true],
+  :is(.fit-buy, .seg-count, .fit-bag-count, .fit-ribbon.normal,
+    .virtual-product-cta .classic-buy, .fit-options button[aria-pressed=true], .seg-size-bar button[aria-pressed=true],
     .seg-announcement, .fit-announcement, .virtual-notice) {
   background-color: var(--shop-primary);
   color: var(--shop-on-primary);
@@ -49,13 +47,13 @@
 }
 
 :is(.seg-store, .fit-store, .classico-store)[data-storefront-palette]
-  :is(.seg-prices, .fit-prices, .virtual-pricing) strong { color: var(--shop-text); }
+  :is(.seg-card .seg-prices, .fit-prices, .virtual-pricing) strong { color: var(--shop-text); }
 
 :is(.seg-store, .fit-store, .classico-store)[data-storefront-palette]
-  :is(.seg-prices, .fit-prices, .virtual-pricing):has(del) strong { color: var(--shop-promotion-text); }
+  :is(.seg-card .seg-prices, .fit-prices, .virtual-pricing):has(del) strong { color: var(--shop-promotion-text); }
 
 :is(.seg-store, .fit-store, .classico-store)[data-storefront-palette]
-  :is(.seg-prices, .fit-prices, .virtual-pricing) del { color: var(--shop-muted); }
+  :is(.seg-card .seg-prices, .fit-prices, .virtual-pricing) del { color: var(--shop-muted); }
 
 .fit-store[data-storefront-palette] :is(.fit-header, .fit-header-actions a, .fit-header-actions button, .fit-logo),
 .seg-store[data-storefront-palette] :is(.seg-header, .seg-category-grid span) {
@@ -65,19 +63,14 @@
 
 .fit-store[data-storefront-palette] .fit-logo { color: var(--shop-on-primary) !important; }
 .fit-store[data-storefront-palette] :is(.fit-purchase .fit-payment, .fit-purchase .fit-title, .fit-purchase .fit-price-main) { color: var(--shop-text); }
-:is(.seg-store, .fit-store, .classico-store)[data-storefront-palette] :is(.seg-contact, .fit-contact, .atelier-section-title button, .seg-nav button[aria-pressed=true], .fit-nav button[aria-pressed=true]) { color: var(--shop-primary-text); }
+:is(.seg-store, .fit-store, .classico-store)[data-storefront-palette] :is(.fit-contact, .atelier-section-title button, .seg-nav button[aria-pressed=true], .fit-nav button[aria-pressed=true]) { color: var(--shop-primary-text); }
 
 :is(.seg-store, .fit-store, .classico-store)[data-storefront-palette] :is(a, button, input):focus-visible { outline-color: var(--shop-primary); }
 
-.seg-store.seg-outline[data-storefront-palette] .seg-buy {
-  background-color: var(--shop-surface);
-  color: var(--shop-primary-text);
-  border-color: var(--shop-primary);
-}
 .seg-store[data-storefront-palette] .seg-header :is(.seg-logo, .seg-header-actions) { color: var(--shop-on-primary); }
 .seg-store[data-storefront-palette] .seg-category-grid span { color: var(--shop-text); background-color: var(--shop-surface); }
 :is(.seg-store, .fit-store, .classico-store)[data-storefront-palette]
-  :is(.mv-picker, .mv-row, .mv-picker input, .seg-qty button, .fit-quantity button, .seg-size-bar button:not([aria-pressed=true])) {
+  :is(.fit-quantity button, .seg-size-bar button:not([aria-pressed=true])) {
   background-color: var(--shop-surface);
   color: var(--shop-text);
   border-color: var(--shop-border);
