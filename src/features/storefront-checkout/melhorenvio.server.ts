@@ -69,9 +69,25 @@ export function parseShippingRates(body:unknown):ShippingRate[] {
 }
 
 export class ShippingQuoteError extends Error {
-  constructor(readonly code:"ME_NETWORK"|"ME_REDIRECT"|"ME_AUTHORIZATION"|"ME_HTTP"|"ME_RESPONSE"|"ME_CONFIGURATION",readonly status?:number){
+  constructor(readonly code:"ME_NETWORK"|"ME_REDIRECT"|"ME_AUTHORIZATION"|"ME_HTTP"|"ME_RESPONSE"|"ME_CONFIGURATION",readonly status?:number,readonly rejectedFields:readonly string[]=[],readonly reason?:string){
     super(code);this.name="ShippingQuoteError";
   }
+}
+
+/** Only fixed field names and categories may cross the provider diagnostic boundary. */
+export function shippingValidationDetails(raw:unknown):{fields:string[];reason?:string}{
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return {fields:[]};
+  const data=raw as Record<string,unknown>;
+  const errors=data.errors;
+  const entries=errors&&typeof errors==="object"&&!Array.isArray(errors)?Object.entries(errors):[];
+  const fields=entries.map(([key])=>key)
+    .filter(key=>/^(?:from\.postal_code|to\.postal_code|products(?:\.\d{1,2}(?:\.(?:id|width|height|length|weight|insurance_value|quantity))?)?|volumes(?:\.\d{1,2}(?:\.(?:width|height|length|weight|insurance))?)?|options(?:\.(?:receipt|own_hand))?|services)$/.test(key)).slice(0,12);
+  const messages=[typeof data.message==="string"?data.message:"",...entries.flatMap(([,value])=>Array.isArray(value)?value.filter((s):s is string=>typeof s==="string"):typeof value==="string"?[value]:[])].join(" ").slice(0,2000).toLowerCase();
+  const reason=/postal|\bcep\b/.test(messages)?"CEP":/\b(id|identifier)\b/.test(messages)&&/max|maior|length|caract|characters/.test(messages)?"ID_LENGTH":
+    /permiss|autoriz|scope|permission/.test(messages)?"AUTHORIZATION":/conta|account|cadastro|profile/.test(messages)?"ACCOUNT":
+    /segur|insurance/.test(messages)?"INSURANCE":/peso|weight|dimens|height|width|length|altura|largura|comprimento/.test(messages)?"MEASURES":
+    /servi[cç]|service|transportadora/.test(messages)?"SERVICE":undefined;
+  return {fields,reason};
 }
 
 /** Keep a POST only on the official quote endpoint; never forward credentials to an arbitrary redirect. */
@@ -95,7 +111,11 @@ export async function requestShippingQuote(origin:string,token:string,userAgent:
       url=next;continue;
     }
     if(response.status>=300&&response.status<400)throw new ShippingQuoteError("ME_REDIRECT",response.status);
-    if(!response.ok)throw new ShippingQuoteError(response.status===401||response.status===403?"ME_AUTHORIZATION":"ME_HTTP",response.status);
+    if(!response.ok){
+      let details:{fields:string[];reason?:string}={fields:[]};
+      if(response.status===422){try{details=shippingValidationDetails(await response.json());}catch{/* malformed errors remain generic */}}
+      throw new ShippingQuoteError(response.status===401||response.status===403?"ME_AUTHORIZATION":"ME_HTTP",response.status,details.fields,details.reason);
+    }
     try{return await response.json();}catch{throw new ShippingQuoteError("ME_RESPONSE",response.status);}
   }
   throw new ShippingQuoteError("ME_REDIRECT");
@@ -115,7 +135,9 @@ export async function calculateShipping(
   catch{throw new ShippingQuoteError("ME_AUTHORIZATION");}
   const payload={
     from:{postal_code:originCep},to:{postal_code:destinationCep},
-    products:products.map(shippingProduct),
+    // These IDs are only package-calculation references, not catalog identifiers.
+    // Keep them unique within the request and short; the provider never needs our UUIDs.
+    products:products.map((line,index)=>shippingProduct({...line,id:"item-"+(index+1)})),
     options:{receipt:false,own_hand:false},
   };
   const result=await requestShippingQuote(origin,token,userAgent,payload);

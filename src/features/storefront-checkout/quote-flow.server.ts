@@ -71,12 +71,15 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
           const code=error instanceof ShippingQuoteError?error.code:"ME_CONFIGURATION";
           const status=error instanceof ShippingQuoteError?error.status:undefined;
           // Diagnostic fields are bounded: no token, response body, CEP or buyer information.
-          console.warn("storefront.shipping_quote", {code,status});
+          const fields=error instanceof ShippingQuoteError?error.rejectedFields:[];
+          const reason=error instanceof ShippingQuoteError?error.reason:undefined;
+          console.warn("storefront.shipping_quote", {code,status,fields,reason});
           const message=code==="ME_AUTHORIZATION"?"A autorização do Melhor Envio precisa ser verificada pela loja."
             :code==="ME_CONFIGURATION"?"A configuração da entrega precisa ser revisada pela loja."
             :code==="ME_HTTP"&&status===422?"O Melhor Envio recusou os dados desta cotação. Consulte a loja."
             :"Não foi possível consultar o Melhor Envio agora. Tente novamente.";
-          shippingNotice=message+" (Código: "+code+(status?" / HTTP "+status:"")+")";
+          const fieldNotice=fields.length?" / Campos: "+fields.join(", "):"";
+          shippingNotice=message+" (Código: "+code+(status?" / HTTP "+status:"")+(reason?" / "+reason:"")+fieldNotice+")";
           await recordOperationOutcome("shipping_quote","error").catch(()=>{});
         }
       } else if(!basket.shippingEnabled){
