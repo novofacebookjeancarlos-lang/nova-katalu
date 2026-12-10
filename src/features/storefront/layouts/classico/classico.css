@@ -256,17 +256,6 @@
 .classico-store .virtual-product-cta button:not(.classic-buy) { background: #fff; color: inherit; }
 .classico-store .virtual-product-photo { border-radius: 0; }
 
-.classico-store .seg-purchase .fashion-options {
-  margin: var(--vt-space-4) 0 var(--vt-space-6);
-  gap: var(--vt-space-3);
-}
-.classico-store .seg-purchase .fashion-options button {
-  min-height: 44px;
-}
-.classico-store .seg-purchase .fashion-colors button.fashion-swatch {
-  width: 44px;
-  height: 44px;
-}
 
 .classico-store {
   container: segment classic / inline-size;

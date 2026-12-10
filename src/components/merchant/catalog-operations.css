@@ -11,11 +11,9 @@
 .vt-catalog h1 { font-size:clamp(var(--vt-text-title),4vw,var(--vt-text-display)); }
 .vt-catalog-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:var(--vt-space-4); margin-bottom:var(--vt-space-6); }
 .vt-catalog-heading p { color:var(--vt-catalog-muted); margin-top:var(--vt-space-2); }
-.vt-catalog :is(button,.vt-primary) { display:inline-flex; align-items:center; justify-content:center; gap:var(--vt-space-2); }
-.merchant-content .vt-catalog .vt-secondary { background:var(--vt-surface);border-color:var(--vt-line-strong);color:var(--vt-ink); }
 .vt-entry-nav button { background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);padding:var(--vt-space-3) var(--vt-space-4);min-height:44px;font:650 13px/1.4 var(--vt-font);color:var(--vt-muted); }
 .vt-entry-nav button[aria-current=step] { border-color:var(--vt-blue);color:var(--vt-blue-hover); }
-.vt-surface,.vt-entry-form,.vt-entry-preview { border:1px solid var(--vt-catalog-rule); border-radius:var(--vt-radius-md); background:var(--vt-surface); min-width:0; }
+.vt-entry-form,.vt-entry-preview { border:1px solid var(--vt-catalog-rule); border-radius:var(--vt-radius-md); background:var(--vt-surface); min-width:0; }
 .vt-filter-strip { display:grid; grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)); align-items:end; padding:var(--vt-space-4); gap:var(--vt-space-3); }
 .vt-filter-strip label,.vt-entry-fields label { min-width:0; }
 .vt-filter-strip label { display:grid; gap:var(--vt-space-2); margin:0; }
@@ -36,7 +34,6 @@
 .vt-bulk,.vt-pagination,.vt-entry-submit { display:flex; align-items:center; flex-wrap:wrap; gap:var(--vt-space-2); padding:var(--vt-space-3) var(--vt-space-4); }
 .vt-pagination { justify-content:flex-end; }
 .vt-pagination small { margin-right:auto; }
-.vt-surface > p { padding:var(--vt-space-6); }
 .vt-entry-layout { display:grid; grid-template-columns:minmax(0,3fr) minmax(12rem,1fr); gap:var(--vt-space-4); align-items:start; }
 .vt-entry-nav { display:flex; flex-wrap:wrap; gap:var(--vt-space-1); grid-column:1/-1; }
 .merchant-content .vt-catalog .vt-entry-nav [aria-current=step] { color:var(--vt-catalog-ink); }
@@ -119,16 +116,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.merchant-content .vt-pagination .vt-secondary {
-  border: 1px solid var(--vt-line);
-  background: var(--vt-surface);
-  color: var(--vt-ink);
-}
-
-.merchant-content .vt-pagination .vt-secondary:hover:not(:disabled) {
-  background: var(--vt-blue-tint);
-  color: var(--vt-blue-hover);
-}
 
 /* Inventory tables must scroll as columns, never compress product names into
  * one character per line on narrow merchant screens. */

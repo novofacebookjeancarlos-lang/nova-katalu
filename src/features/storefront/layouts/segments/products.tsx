@@ -49,10 +49,11 @@ function Promo({product,settings}:Pick<ItemProps,"product"|"settings">) {
   return settings && settings.showPromotion!==false && product.price_cents && amount!=null && amount<product.price_cents ?
     <span className="seg-promo">-{Math.floor(100*(product.price_cents-amount)/product.price_cents)}%</span>:null;
 }
-function Contact({product,phone,onDemoContact,slug,variant,showPrice,quantity}:Pick<ItemProps,"product"|"phone"|"onDemoContact"> & {slug:string;variant?:Variant;showPrice?:boolean;quantity?:number}) {
+function Contact({product,phone,onDemoContact,slug,variant,showPrice,quantity,detail=false}:Pick<ItemProps,"product"|"phone"|"onDemoContact"> & {slug:string;variant?:Variant;showPrice?:boolean;quantity?:number;detail?:boolean}) {
   const contact=productInquiry(phone,slug,product,variant,showPrice,quantity);
-  return contact ? <a className="seg-contact" href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a> :
-    onDemoContact ? <button type="button" className="seg-contact" onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>:null;
+  const className=detail?"vt-button seg-contact":"seg-contact";
+  return contact ? <a className={className} data-variant={detail?"secondary":undefined} href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a> :
+    onDemoContact ? <button type="button" className={className} data-variant={detail?"secondary":undefined} onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>:null;
 }
 export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoContact,slug,preview,open,favorite,toggleFavorite}:ItemProps & {
   slug:string;preview?:boolean;open:()=>void;favorite:boolean;toggleFavorite:()=>void;
@@ -132,17 +133,17 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
         {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}
           onClick={()=>{setId(v.id);setQuantityInput("");setPhoto(undefined);}}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}
       </fieldset>}
-      {onAdd && <><div className="seg-qty"><span>Quantidade</span>
+      <p className="seg-stock" data-available={stock>0} role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
+      {onAdd && <><div className="seg-qty"><span>Quantidade</span><div className="vt-quantity" role="group" aria-label="Quantidade do produto">
         <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>setQuantityInput(String(Math.max(1,quantity-1)))}><Minus size={16}/></button>
         <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>setQuantityInput(quantityDraft(e.target.value,Math.min(stock,999),1))}/>
         <button type="button" disabled={quantity>=Math.min(stock,999)} aria-label="Aumentar quantidade" onClick={()=>setQuantityInput(String(Math.min(stock,999,quantity+1)))}><Plus size={16}/></button>
-      </div><div className={fashion?"fashion-purchase-actions":undefined}>
-        {fashion && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
-        <RippleButton className="seg-buy" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
-      {fashion && !onAdd && toggleFavorite && <button type="button" className="fashion-wishlist" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
+      </div></div><div className="fashion-purchase-actions">
+        {fashion && toggleFavorite && <button type="button" className="vt-button fashion-wishlist" data-variant="secondary" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
+        <RippleButton className="vt-button seg-buy" data-variant="primary" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
+      {fashion && !onAdd && toggleFavorite && <button type="button" className="vt-button fashion-wishlist" data-variant="secondary" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
       <MultiVariantPicker product={product} onAddMany={onAddMany} showPrice={!!settings} phone={phone} slug={slug}/>
-      <Contact product={product} phone={phone} slug={slug} variant={variant} quantity={quantity} showPrice={!!settings} onDemoContact={onDemoContact}/>
-      <p className="seg-stock" role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
+      <Contact detail product={product} phone={phone} slug={slug} variant={variant} quantity={quantity} showPrice={!!settings} onDemoContact={onDemoContact}/>
       <ProductInformation product={product} variant={variant} footer={footer}/>
     </section>
   </article>;
