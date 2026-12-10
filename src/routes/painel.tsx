@@ -14,7 +14,7 @@ import "../components/merchant/workspace.css";
 export const Route = createFileRoute("/painel")({
   component: Panel,
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; bling?: BlingReturn; conexao?: "ok"|"erro"; motivo?:OAuthFailure; upgrade?: UpgradeKind } => {
+  validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; bling?: BlingReturn; conexao?: "ok"|"erro"|"pendente"; motivo?:OAuthFailure; upgrade?: UpgradeKind } => {
     const upgrade = legacyUpgrade(search.secao) ?? (search.secao==="upgrades" ? parseUpgrade(search.upgrade) : undefined);
     const requested = upgrade === "domain" ? "dominio" : legacyUpgrade(search.secao) ? "upgrades" : sections.find(item => item.id === search.secao)?.id;
     const blocked = (requested && !isSectionVisible(requested)) || (upgrade && !isFeatureVisible(upgrade));
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/painel")({
     upgrade: blocked || requested === "dominio" ? undefined : upgrade,
     bling: isFeatureVisible("bling") ? readBlingReturn(new URLSearchParams({secao:String(search.secao??""),upgrade:String(search.upgrade??""),bling:String(search.bling??"")}).toString()) : undefined,
     novo: search.novo === true ? true : undefined,
-    conexao: search.conexao==="ok"||search.conexao==="erro"?search.conexao:undefined,
+    conexao: search.conexao==="ok"||search.conexao==="erro"||search.conexao==="pendente"?search.conexao:undefined,
     motivo:search.conexao==="erro"?oauthFailure(search.motivo):undefined,
     };
   },
