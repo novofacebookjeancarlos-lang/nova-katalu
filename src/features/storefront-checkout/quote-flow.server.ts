@@ -5,7 +5,7 @@ import { adminDb } from "../../lib/asaas.server";
 import { sameCanonicalBasket, quoteRequestSchema } from "./contracts";
 import { resolveStorefrontBasket } from "./repository.server";
 import { PublicRateLimitExceeded, requirePublicRateLimit } from "./rate.server";
-import { calculateShipping, type ShippingRate } from "./melhorenvio.server";
+import { calculateShipping, ShippingQuoteError, type ShippingRate } from "./melhorenvio.server";
 import { storefrontFeatureEnabled } from "./mercadopago.server";
 
 const unavailable=() => Response.json({message:"Frete ainda não disponível nesta loja."},
@@ -67,8 +67,16 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
           }
           if(!rates.some(rate=>rate.kind==="melhorenvio"))
             shippingNotice="O Melhor Envio não retornou serviços compatíveis com este carrinho. Consulte a loja.";
-        } catch {
-          shippingNotice="Não foi possível consultar o Melhor Envio agora. Tente novamente.";
+        } catch (error) {
+          const code=error instanceof ShippingQuoteError?error.code:"ME_CONFIGURATION";
+          const status=error instanceof ShippingQuoteError?error.status:undefined;
+          // Diagnostic fields are bounded: no token, response body, CEP or buyer information.
+          console.warn("storefront.shipping_quote", {code,status});
+          const message=code==="ME_AUTHORIZATION"?"A autorização do Melhor Envio precisa ser verificada pela loja."
+            :code==="ME_CONFIGURATION"?"A configuração da entrega precisa ser revisada pela loja."
+            :code==="ME_HTTP"&&status===422?"O Melhor Envio recusou os dados desta cotação. Consulte a loja."
+            :"Não foi possível consultar o Melhor Envio agora. Tente novamente.";
+          shippingNotice=message+" (Código: "+code+(status?" / HTTP "+status:"")+")";
           await recordOperationOutcome("shipping_quote","error").catch(()=>{});
         }
       } else if(!basket.shippingEnabled){
