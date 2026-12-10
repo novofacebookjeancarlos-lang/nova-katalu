@@ -162,7 +162,7 @@ jobs:
       ${{ always() && github.ref == 'refs/heads/main' &&
           github.event_name == 'workflow_dispatch' && inputs.diagnosticar_financeiro &&
           ((inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' && needs.publicar.result == 'success') ||
-           (!inputs.confirmacao && needs.publicar.result == 'skipped'))) }}
+           (!inputs.confirmacao && needs.publicar.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 23
     environment: production
