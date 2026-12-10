@@ -17,12 +17,15 @@ import { MediaField } from "../media-field";
 import { VariantEditor } from "../variant-editor";
 import type { Category, MerchantProduct } from "./types";
 import { productSections, useProductDraft } from "./product-draft";
+import { emptyMeasures,measuresFromRow,readShippingMeasures,ShippingMeasureFields,type ShippingMeasures } from "./product-shipping-fields";
+import { Ruler } from "lucide-react";
 
 const sections = [
   ["identity", "Informações", ClipboardList],
   ["photos", "Fotos", Camera],
   ["prices", "Preços", Tag],
   ["stock", "Estoque", Layers],
+  ["shipping", "Peso e dimensões", Ruler],
   ["visibility", "Publicação", Eye],
 ] as const;
 type Section = (typeof sections)[number][0];
@@ -68,6 +71,22 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [measures,setMeasures]=useState(emptyMeasures);
+  const originalMeasures=useRef(emptyMeasures);
+  const [measuresLoading,setMeasuresLoading]=useState(Boolean(product));
+  const [measuresError,setMeasuresError]=useState("");
+  useEffect(()=>{
+    let active=true;
+    if(!product){setMeasuresLoading(false);return;}
+    setMeasuresLoading(true);
+    void db.from("storefront_shipping_products").select("width_cm,height_cm,length_cm,weight_kg").eq("store_id",shop).eq("product_id",product.id).maybeSingle().then(({data,error})=>{
+      if(!active)return;
+      if(error)setMeasuresError("Não foi possível carregar as medidas existentes. Reabra o editor para alterá-las.");
+      else{const values=measuresFromRow(data);originalMeasures.current=values;setMeasures(values);}
+      setMeasuresLoading(false);
+    },()=>{if(active){setMeasuresError("Não foi possível carregar as medidas existentes.");setMeasuresLoading(false);}});
+    return()=>{active=false;};
+  },[db,shop,product?.id]);
   const [uploads, setUploads] = useState(0);
   const updateUploads = (active: boolean) => setUploads(current => current + (active ? 1 : -1));
 
@@ -112,6 +131,14 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       setError(violation.message);
       return;
     }
+    let shippingMeasures:ShippingMeasures|null=null;
+    try{
+      const shippingChanged=copying||JSON.stringify(measures)!==JSON.stringify(originalMeasures.current);
+      if(shippingChanged){
+        shippingMeasures=readShippingMeasures(measures);
+        if(!shippingMeasures&&Object.values(originalMeasures.current).some(Boolean)&&!copying)throw Error("Informe as quatro medidas para alterar o frete.");
+      }
+    }catch(e){navigateSection("shipping");setError(e instanceof Error?e.message:"Confira as medidas.");return;}
     setBusy(true);
     setError("");
     try {
@@ -121,7 +148,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         setError("O novo limite não permite aumentar as fotos. Você pode manter ou reduzir as existentes.");return;
       }
       if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
-      const result = await db.rpc("save_catalog_product_cost", {
+      const hasBulkVariantPromotion=Boolean(product?.variants.some(variant=>variant.bulk_regular_price_cents!=null));
+      const result = await db.rpc(shippingMeasures||hasBulkVariantPromotion?"save_catalog_product_with_shipping":"save_catalog_product_cost", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),
         promotional_price: form.get("promotion") === "" ? null : Math.round(Number(form.get("promotion")) * 100),
@@ -129,6 +157,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         product_sku: form.get("sku"), product_barcode: form.get("barcode"),
         product_price: Math.round(Number(form.get("price")) * 100), photo_urls: photos,
         options: withOptions ? options : [{ ...simpleVariant, sku: copying ? null : simpleVariant?.sku, id: defaultVariantId, label: "Padrão", stock: Number(form.get("stock")) }],
+        ...(shippingMeasures?{measures:shippingMeasures}:{}),
       });
       if (result.error) { setError(userErrorMessage(result.error, "Não foi possível salvar o produto. Confira os campos e tente novamente.")); return; }
       clear();
@@ -214,10 +243,17 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           <label>Código de barras <input name="barcode" maxLength={120} value={draft.barcode} onChange={event => change("barcode", event.target.value)} /></label>
         </div>
         {editingExisting && <InlineStatus>A edição de nome, preço, descrição e fotos não altera o estoque. Movimente os saldos na página Estoque para registrar o histórico.</InlineStatus>}
+        {product?.variants.some(variant=>variant.bulk_regular_price_cents!=null)&&<InlineStatus>As variações com preço próprio podem estar em promoção em massa. O preço exibido abaixo é o preço atual; para restaurar todos os preços normais, use Remover promoções na edição em massa.</InlineStatus>}
         <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
           <legend>Combinações</legend>
           <VariantEditor basePhotos={photos} photoLimit={currentPhotoLimit} cover={photos[0]} db={db} shop={shop} options={options} stockEditable={!editingExisting} onChange={value => change("options", value)} onUploadChange={updateUploads} />
         </fieldset>
+      </fieldset>
+      <fieldset className="vt-entry-fields" data-section="shipping" hidden={section !== "shipping"} id={`product-${id}-shipping`} disabled={busy||measuresLoading||!!measuresError}>
+        <legend>Peso e dimensões para frete</legend>
+        <p>Informe o peso em kg e as dimensões em cm do produto com a embalagem. Essas informações são usadas pelo Melhor Envio no cálculo do frete.</p>
+        {measuresLoading?<InlineStatus>Carregando medidas…</InlineStatus>:measuresError?<InlineStatus tone="danger">{measuresError}</InlineStatus>:<ShippingMeasureFields values={measures} change={(key,value)=>setMeasures(old=>({...old,[key]:value}))}/>}
+        <p>Opcional para cadastrar o produto. Preencha as quatro medidas antes de oferecer entrega pelo Melhor Envio.</p>
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>
         <legend>Visibilidade no catálogo</legend>
