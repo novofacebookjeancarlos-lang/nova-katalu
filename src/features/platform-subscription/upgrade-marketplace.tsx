@@ -18,7 +18,7 @@ import "../commercial-ui/commercial-ui.css";
 /** Turbine always reads Adão's published catalog and signed access. No old addon invoices. */
 export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:UpgradeKind}){
  const [offers,setOffers]=useState<CommercialOffer[]>([]),[rights,setRights]=useState<CommercialState|null>(null);
- const [busy,setBusy]=useState(false),[quote,setQuote]=useState<CommercialQuote|null>(null),[schedule,setSchedule]=useState(false),[selection,setSelection]=useState<CommercialOffer|null>(null),[quantity,setQuantity]=useState(1),[acceptedId,setAcceptedId]=useState<string|null>(null),[operationId,setOperationId]=useState("");
+ const [busy,setBusy]=useState(false),[quote,setQuote]=useState<CommercialQuote|null>(null),[schedule,setSchedule]=useState(false),[acceptedId,setAcceptedId]=useState<string|null>(null),[operationId,setOperationId]=useState("");
  const [finance,setFinance]=useState<MerchantFinance|null>(null);
  const [changes,setChanges]=useState<Record<string,{offer:CommercialOffer;quantity:number}>>({});
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
@@ -30,19 +30,30 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
  }catch(e){setRights(null);setOffers([]);setFinance(null);setError(commercialError(e));}finally{setLoading(false);}},[db]);
  useEffect(()=>{if(!selected)void reload();},[reload,selected]);
  const shown=offers.filter(isPaidExpansionVisible);
- const reductionScheduled=selection!==null&&addonChangeSchedule(rights?.projectedItems,{...Object.fromEntries(Object.entries(changes).map(([code,c])=>[code,c.quantity])),[selection.code]:quantity},false);
+ const prior=(item:CommercialOffer)=>rights?.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)??0;
+ const qty=(item:CommercialOffer)=>changes[item.code]?.quantity??prior(item);
+ const canEdit=!!rights?.allowed&&rights.source==="paid"&&!!finance&&!finance.cancellation&&!rights.pendingOperations?.length;
+ const dirty=Object.values(changes).some(c=>c.quantity!==prior(c.offer));
+ const valid=Object.values(changes).every(c=>c.quantity===prior(c.offer)||validAddonQuantity(c.quantity,addonQuantityLimit(c.offer,rights?.projectedItems)));
+ const reductionScheduled=addonChangeSchedule(rights?.projectedItems,Object.fromEntries(Object.entries(changes).map(([code,c])=>[code,c.quantity])),false);
+ const changeQuantity=(item:CommercialOffer,value:number)=>{setChanges(prev=>({...prev,[item.code]:{offer:item,quantity:value}}));setQuote(null);setError("");};
+ const preview=shown.map(item=>({item,quantity:qty(item),price:rights?.projectedItems?.find(x=>x.code===item.code)?.monthlyUnitCents??item.monthlyUnitCents}));
+ const previewValid=preview.every(x=>Number.isSafeInteger(x.quantity)&&x.quantity>=0&&(x.quantity===0||x.price!==null));
+ const baseAndOther=rights?.projectedItems?.filter(x=>!shown.some(o=>o.code===x.code)).reduce((n,x)=>n+x.quantity*x.monthlyUnitCents,0)??null;
+ const monthlyPreview=previewValid&&baseAndOther!==null?baseAndOther+preview.reduce((n,x)=>n+x.quantity*(x.price??0),0):null;
  async function makeQuote(){
-  if(!rights||!selection||busy||!rights.projectedItems?.length||!validAddonQuantity(quantity,addonQuantityLimit(selection,rights?.projectedItems)))return;
+  if(!rights||!canEdit||busy||!rights.projectedItems?.length||!dirty||!valid)return;
   setBusy(true);setError("");setQuote(null);
   try{
-   const basket=buildAddonBasket(rights.projectedItems,offers,{...changes,[selection.code]:{offer:selection,quantity}});
+   const edits=Object.fromEntries(Object.entries(changes).filter(([,c])=>c.quantity!==prior(c.offer)));
+   const basket=buildAddonBasket(rights.projectedItems,offers,edits);
    const result=await requestQuote(db,basket,(schedule||reductionScheduled)?"next_renewal":"immediate");
    setQuote(result);setOperationId(crypto.randomUUID());
   }catch(e){setError(commercialError(e));}finally{setBusy(false);}
  }
  async function confirm(){
   if(!quote||busy||!operationId)return;setBusy(true);setError("");
-  try{await accept(db,quote,operationId);setAcceptedId(quote.terms.chargeCents>0?operationId:null);setQuote(null);setSelection(null);setChanges({});await reload();}
+  try{await accept(db,quote,operationId);setAcceptedId(quote.terms.chargeCents>0?operationId:null);setQuote(null);setChanges({});setSchedule(false);await reload();}
   catch(e){setError(commercialError(e));}finally{setBusy(false);}
  }
  const resource=upgrades.find(item=>item.kind===selected&&isFeatureVisible(item.kind));
@@ -65,24 +76,30 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
       <div className="commercial-resource-top"><ResourceIcon code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Disponível":"Ainda não disponível"}</StatusBadge></div>
       <div className="commercial-resource-description"><h3>{item.name}</h3><p>{item.products>0?`Cada pacote libera mais ${item.products} produtos.`:`Cada pacote libera mais ${item.photosPerProduct} fotos por produto.`}</p></div>
       <div className="commercial-resource-price" data-configured={item.kind==="consumption"||item.state==="available"&&item.monthlyUnitCents!==null}><span>Por pacote</span><strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" / mês":"Ainda sem preço"}</strong></div>
-      {item.kind==="consumption"?<StatusBadge tone={rights.services?.includes("ai_usage")?"success":"warning"}>{rights.services?.includes("ai_usage")?"Disponível no painel de IA":"Não habilitado"}</StatusBadge>:<ActionButton variant="primary" disabled={busy||!!quote||!finance||!!finance.cancellation||!rights.allowed||rights.source!=="paid"||(!addonQuantityLimit(item,rights.projectedItems)&& (item.state!=="available"||!item.offerId))||!(item.mode==="any"||item.mode===rights.mode)} onClick={()=>{if(selection&&validAddonQuantity(quantity,addonQuantityLimit(selection,rights.projectedItems)))setChanges(prev=>({...prev,[selection.code]:{offer:selection,quantity}}));setSelection(item);setQuantity(changes[item.code]?.quantity??(rights.projectedItems?.filter(x=>x.code===item.code).reduce((n,x)=>n+x.quantity,0)||1));setSchedule(false);setError("");}}>Alterar quantidade <ArrowRight size={16} aria-hidden="true"/></ActionButton>}
+      <label>Quantidade de pacotes
+       <input type="number" min={0} max={addonQuantityLimit(item,rights.projectedItems)} step={1} inputMode="numeric" value={Number.isFinite(qty(item))?qty(item):""}
+        disabled={busy||!!quote||!canEdit||addonQuantityLimit(item,rights.projectedItems)<1||!(item.mode==="any"||item.mode===rights.mode)}
+        onChange={e=>changeQuantity(item,e.target.value===""?NaN:Number(e.target.value))}/>
+      </label>
+      <p>Já contratados: {prior(item)} pacote(s). {Number.isSafeInteger(qty(item))&&qty(item)>=0?`Seleção: +${qty(item)*(item.products||item.photosPerProduct)} ${item.products?"produtos":"fotos por produto"}.`:"Informe uma quantidade inteira."}</p>
+      {addonQuantityLimit(item,rights.projectedItems)<item.maxQuantity&&prior(item)>0&&<InlineStatus tone="info">Seu preço contratado está preservado. Novas unidades dependem de uma oferta compatível.</InlineStatus>}
      </article>)}</div>
      {!shown.length&&<p role="status">Nenhum pacote de capacidade está publicado no momento.</p>}
    </Panel>
    {rights.source==="lifetime"&&<InlineStatus tone="info">Seu acesso vitalício está preservado. A contratação de adicionais para este tipo de acesso ainda não está disponível.</InlineStatus>}
    {rights.source==="courtesy"&&<InlineStatus tone="info">Seu acesso por cortesia permanece vigente. A contratação de adicionais requer uma assinatura paga.</InlineStatus>}
    {rights.source==="trial"&&<InlineStatus tone="info">A cortesia do plano-base permanece vigente. A contratação de adicionais durante a cortesia depende das condições comerciais.</InlineStatus>}
-   {selection&&<Panel title={"Alterar "+selection.name} description="Informe quantos pacotes deseja manter na assinatura. Zero remove esta expansão na próxima renovação. Os produtos e fotos existentes não serão excluídos.">
-     <div className="form-grid"><label>Quantidade de pacotes<input type="number" min={0} max={addonQuantityLimit(selection,rights.projectedItems)} value={Number.isFinite(quantity)?quantity:""} disabled={!!quote||busy} onChange={e=>setQuantity(e.target.value===""?NaN:Number(e.target.value))}/></label><label><input type="checkbox" checked={schedule||reductionScheduled} disabled={!!quote||busy||reductionScheduled} onChange={e=>setSchedule(e.target.checked)}/> Agendar para a próxima renovação</label></div>
-     {validAddonQuantity(quantity,addonQuantityLimit(selection,rights.projectedItems))&&<p role="status">{selection.products>0?`${quantity*selection.products} produtos adicionais`:`${quantity*selection.photosPerProduct} fotos adicionais por produto`} neste pacote.</p>}
-     <p>O servidor confirma o valor da alteração. Se o pagamento proporcional não atingir o mínimo do provedor, escolha a próxima renovação.</p>
-     {addonQuantityLimit(selection,rights.projectedItems)<selection.maxQuantity&&<InlineStatus tone="info">O preço contratado permanece preservado. Você pode manter ou reduzir a quantidade; novas unidades exigem uma oferta compatível com esse preço.</InlineStatus>}
-     {reductionScheduled&&<InlineStatus tone="info">A redução ou remoção entra em vigor na próxima renovação. Os limites pagos permanecem vigentes até lá.</InlineStatus>}
-     {Object.values(changes).filter(c=>c.offer.code!==selection.code).map(c=><p key={c.offer.code}>{c.offer.name}: {c.quantity} un.</p>)}
-     {!quote&&<ActionButton busy={busy} disabled={!validAddonQuantity(quantity,addonQuantityLimit(selection,rights.projectedItems))||!!finance?.cancellation} onClick={()=>void makeQuote()}>Conferir cotação</ActionButton>}
-     {quote&&<><ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}>{commercialOfferName(row.code)} · {row.quantity} <strong>{money(row.lineCents)}</strong></li>)}</ul><div className="commercial-summary"><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div><div><span>Nova mensalidade</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Ativação</span><strong>{shortDate(quote.terms.activationOn)}</strong></div></div><ActionButton busy={busy} onClick={()=>void confirm()}>Confirmar alteração</ActionButton></>}
-     <ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setSelection(null);setChanges({});}}>Voltar</ActionButton>
+   {canEdit&&<Panel title="Resumo do upgrade" description="Escolha produtos, fotos ou os dois juntos. Zero mantém o plano sem aquele adicional ou solicita a remoção do pacote existente na renovação.">
+    <ul className="commercial-quote-list">{preview.map(({item,quantity,price})=><li key={item.code}><span>{item.name} · {Number.isFinite(quantity)?quantity:"—"} pacote(s)</span><strong>{price!==null&&Number.isSafeInteger(quantity)&&quantity>=0?money(price*quantity)+"/mês":"—"}</strong></li>)}</ul>
+    <div className="commercial-summary"><div><span>Nova mensalidade estimada</span><strong>{monthlyPreview===null?"—":money(monthlyPreview)}</strong></div></div>
+    <label><input type="checkbox" checked={schedule||reductionScheduled} disabled={!!quote||busy||reductionScheduled} onChange={e=>setSchedule(e.target.checked)}/> Ativar na próxima renovação</label>
+    <p>O valor final será confirmado pelo servidor. Se o pagamento proporcional for inferior ao mínimo do Asaas, escolha a próxima renovação.</p>
+    {reductionScheduled&&<InlineStatus tone="info">Reduções entram em vigor na renovação. Os limites pagos permanecem até lá.</InlineStatus>}
+    {!quote&&<ActionButton busy={busy} disabled={!dirty||!valid||!rights.projectedItems?.length} onClick={()=>void makeQuote()}>Conferir valores <ArrowRight size={16}/></ActionButton>}
+    {quote&&<><ul className="commercial-quote-list">{quote.items.map(row=><li key={row.offerId}>{commercialOfferName(row.code)} · {row.quantity} <strong>{money(row.lineCents)}</strong></li>)}</ul><div className="commercial-summary"><div><span>Pagamento agora</span><strong>{money(quote.terms.chargeCents)}</strong></div><div><span>Nova mensalidade</span><strong>{money(quote.monthlyTotalCents)}</strong></div><div><span>Ativação</span><strong>{shortDate(quote.terms.activationOn)}</strong></div></div><ActionButton busy={busy} onClick={()=>void confirm()}>Confirmar alteração</ActionButton></>}
+    {(dirty||quote)&&<ActionButton variant="secondary" disabled={busy} onClick={()=>{setQuote(null);setChanges({});setSchedule(false);}}>Limpar seleção</ActionButton>}
    </Panel>}
+   {rights.allowed&&rights.source==="paid"&&!canEdit&&<InlineStatus tone="info">Consulte as operações e cobranças pendentes antes de solicitar outro upgrade.</InlineStatus>}
    {(finance?.operations??[]).filter(op=>op.kind!=="initial"&&!isScheduledOperation(op)).map(op=><OperationPayment key={op.operationId} db={db} operationId={op.operationId} initial={false} onRefresh={()=>void reload()}/>)}
    {acceptedId&&(!finance||finance.operations.some(x=>x.operationId===acceptedId))&&!finance?.operations.some(x=>x.operationId===acceptedId)&&<OperationPayment db={db} operationId={acceptedId} initial={false} onRefresh={()=>void reload()}/>}
    {(finance?.operations??[]).filter(isScheduledOperation).map(op=><InlineStatus key={op.operationId} tone="info">Alteração agendada: {shortDate(op.scheduledFor)}. Direitos sujeitos à confirmação financeira.</InlineStatus>)}
