@@ -82,11 +82,23 @@ export function shippingValidationDetails(raw:unknown):{fields:string[];reason?:
   const entries=errors&&typeof errors==="object"&&!Array.isArray(errors)?Object.entries(errors):[];
   const fields=entries.map(([key])=>key)
     .filter(key=>/^(?:from\.postal_code|to\.postal_code|products(?:\.\d{1,2}(?:\.(?:id|width|height|length|weight|insurance_value|quantity))?)?|volumes(?:\.\d{1,2}(?:\.(?:width|height|length|weight|insurance))?)?|options(?:\.(?:receipt|own_hand))?|services)$/.test(key)).slice(0,12);
-  const messages=[typeof data.message==="string"?data.message:"",...entries.flatMap(([,value])=>Array.isArray(value)?value.filter((s):s is string=>typeof s==="string"):typeof value==="string"?[value]:[])].join(" ").slice(0,2000).toLowerCase();
+  // Some provider responses use error, detail or nested error objects instead of Laravel's errors map.
+  const strings:string[]=[];
+  function collect(value:unknown,depth=0){
+    if(depth>4||strings.length>=30)return;
+    if(typeof value==="string"){strings.push(value.slice(0,300));return;}
+    if(Array.isArray(value)){for(const item of value.slice(0,20))collect(item,depth+1);return;}
+    if(value&&typeof value==="object"){for(const [key,item] of Object.entries(value).slice(0,20))
+      if(!/token|secret|authorization|password|email|document|address|phone/i.test(key))collect(item,depth+1);}
+  }
+  collect(raw);
+  const messages=strings.join(" ").slice(0,3000).toLowerCase();
   const reason=/postal|\bcep\b/.test(messages)?"CEP":/\b(id|identifier)\b/.test(messages)&&/max|maior|length|caract|characters/.test(messages)?"ID_LENGTH":
     /permiss|autoriz|scope|permission/.test(messages)?"AUTHORIZATION":/conta|account|cadastro|profile/.test(messages)?"ACCOUNT":
     /segur|insurance/.test(messages)?"INSURANCE":/peso|weight|dimens|height|width|length|altura|largura|comprimento/.test(messages)?"MEASURES":
-    /servi[cç]|service|transportadora/.test(messages)?"SERVICE":undefined;
+    /servi[cç]|service|transportadora|carrier/.test(messages)?"SERVICE":
+    /user.agent|contato t[eé]cnico/.test(messages)?"USER_AGENT":/homolog|application|aplica[cç][aã]o|integration|integra[cç][aã]o/.test(messages)?"APPLICATION":
+    /json|payload|request body|corpo da requisi[cç][aã]o/.test(messages)?"REQUEST_FORMAT":undefined;
   return {fields,reason};
 }
 
@@ -113,7 +125,13 @@ export async function requestShippingQuote(origin:string,token:string,userAgent:
     if(response.status>=300&&response.status<400)throw new ShippingQuoteError("ME_REDIRECT",response.status);
     if(!response.ok){
       let details:{fields:string[];reason?:string}={fields:[]};
-      if(response.status===422){try{details=shippingValidationDetails(await response.json());}catch{/* malformed errors remain generic */}}
+      if(response.status===422){
+        try{
+          const raw:unknown=await response.json();
+          details=shippingValidationDetails(Array.isArray(raw)?{errors:raw}:raw);
+          if(!details.reason&&!details.fields.length)details.reason=raw&&typeof raw==="object"?"VALIDATION_UNSPECIFIED":"VALIDATION_NON_OBJECT";
+        }catch{details.reason="VALIDATION_NON_JSON";}
+      }
       throw new ShippingQuoteError(response.status===401||response.status===403?"ME_AUTHORIZATION":"ME_HTTP",response.status,details.fields,details.reason);
     }
     try{return await response.json();}catch{throw new ShippingQuoteError("ME_RESPONSE",response.status);}
@@ -140,6 +158,18 @@ export async function calculateShipping(
     products:products.map((line,index)=>shippingProduct({...line,id:"item-"+(index+1)})),
     options:{receipt:false,own_hand:false},
   };
-  const result=await requestShippingQuote(origin,token,userAgent,payload);
+  let result:unknown;
+  try{result=await requestShippingQuote(origin,token,userAgent,payload);}
+  catch(error){
+    // For a single measured item, its exact shipping dimensions already define one volume.
+    // The provider documents both product and volume calculation. No estimated dimensions,
+    // carrier overrides, paid operations or retry of ambiguous transport failures.
+    const line=products.length===1&&products[0].quantity===1?products[0]:undefined;
+    if(!(error instanceof ShippingQuoteError)||error.status!==422||!line||
+      error.reason==="AUTHORIZATION"||error.reason==="ACCOUNT"||error.reason==="CEP"||error.reason==="APPLICATION"||error.reason==="USER_AGENT")throw error;
+    const {width,height,length,weight,insurance_value}=shippingProduct(line);
+    const volumePayload={from:payload.from,to:payload.to,volumes:[{width,height,length,weight,insurance:insurance_value}],options:payload.options};
+    result=await requestShippingQuote(origin,token,userAgent,volumePayload);
+  }
   try{return parseShippingRates(result);}catch{throw new ShippingQuoteError("ME_RESPONSE");}
 }

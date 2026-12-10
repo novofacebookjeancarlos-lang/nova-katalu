@@ -158,3 +158,10 @@ test("Melhor Envio: cotação mantém POST e autorização apenas em redireciona
   await assert.rejects(requestShippingQuote("https://melhorenvio.com.br","fake-token","test",{products:[]},async()=>new Response(null,{status:302,headers:{location:"https://evil.example/api/v2/me/shipment/calculate"}})),e=>e.code==="ME_REDIRECT");
   await assert.rejects(requestShippingQuote("https://melhorenvio.com.br","fake-token","test",{products:[]},async()=>new Response(null,{status:403})),e=>e.code==="ME_AUTHORIZATION"&&e.status===403);
 });
+
+
+test("Melhor Envio: extrai classificação segura de erros aninhados sem expor mensagem",async()=>{
+  const {shippingValidationDetails}=await import("../src/features/storefront-checkout/melhorenvio.server.ts");
+  assert.deepEqual(shippingValidationDetails({error:{message:"Nenhum serviço de transportadora disponível"},access_token:"private"}),{fields:[],reason:"SERVICE"});
+  assert.deepEqual(shippingValidationDetails({errors:{"products.0.weight":["Peso inválido"],"unknown-secret-field":["private"]}}),{fields:["products.0.weight"],reason:"MEASURES"});
+});
