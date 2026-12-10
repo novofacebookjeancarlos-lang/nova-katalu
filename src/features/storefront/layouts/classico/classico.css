@@ -201,7 +201,7 @@
 .classico-store .atelier-see-all p { margin-bottom: var(--vt-space-3); }
 .classico-store .atelier-see-all { text-align: center; color: var(--atelier-muted); font-size: .85rem; }
 .classico-store .atelier-see-all button { display: inline-flex; align-items: center; gap: var(--vt-space-4); border: 1px solid currentColor; min-height: 44px; padding-inline: var(--vt-space-4); }
-.classico-store .virtual-product-photo { --vt-media-fit:contain; --vt-media-bg:transparent; }
+.classico-store .virtual-product-photo { --vt-media-height:100%;--vt-media-fit:contain; --vt-media-bg:transparent; }
 .classico-store .virtual-product-name { width: fit-content; text-align: start; font-size: .875rem; }
 .classico-store .virtual-product-cta { display: grid; gap: var(--vt-space-2); min-width: 0; }
 .classico-store .virtual-product-cta :is(a, button) {

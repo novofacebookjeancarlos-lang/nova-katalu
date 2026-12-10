@@ -14,7 +14,7 @@
 .vs-bag .vs-bag-items{list-style:none;padding:0;margin:0}
 .vs-bag .vs-bag-items li{display:grid;grid-template-columns:82px minmax(0,1fr) auto;align-items:start;gap:var(--vt-space-4);padding:var(--vt-space-6) var(--vt-space-6);border-bottom:1px solid var(--bag-line);min-width:0}
 .vs-bag-thumb{width:82px;height:94px;overflow:hidden;border-radius:.6rem;background:#f4f6f8}
-.vs-bag-thumb{--vt-media-ratio:auto;--vt-media-fit:cover;--vt-media-bg:transparent;}
+.vs-bag-thumb{--vt-media-ratio:auto;--vt-media-height:100%;--vt-media-fit:cover;--vt-media-bg:transparent;}
 .vs-bag-item-info{display:grid;align-content:start;gap:var(--vt-space-1);min-width:0}
 .vs-bag-item-info>strong{font-size:.9rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 .vs-bag-item-info>span{font-size:.79rem;color:var(--bag-muted);overflow-wrap:anywhere}
