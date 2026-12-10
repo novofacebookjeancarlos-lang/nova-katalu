@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Variant } from "../../lib/catalog";
 import type { MerchantProduct } from "./types";
 
-export const productSections = ["identity", "photos", "prices", "stock", "visibility"] as const;
+export const productSections = ["identity", "photos", "prices", "stock", "shipping", "visibility"] as const;
 type Section = (typeof productSections)[number];
 
 function currencyInput(value?: number | null) {
