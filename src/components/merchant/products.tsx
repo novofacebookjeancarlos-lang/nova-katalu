@@ -14,6 +14,7 @@ import { Archive, ArchiveRestore, Copy, Eye, EyeOff, Image, Pencil, Plus, Search
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
+import { BulkProductEditor } from "./bulk-product-editor";
 import type { Category, MerchantProduct } from "./types";
 
 export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding, loading, limits }: {
@@ -31,6 +32,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const [category, setCategory] = useState("");
   const [visibility, setVisibility] = useState("");
   const [selection, setSelection] = useState<string[]>([]);
+  const [bulkEditor,setBulkEditor]=useState(false);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("name");
   const [saving, setSaving] = useState(false);
@@ -62,7 +64,8 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const pageProducts = filtered.slice((currentPage - 1) * 8, currentPage * 8);
 
   const allSelected = pageProducts.length > 0 && pageProducts.every(item => selection.includes(item.id));
-  const selected = products.filter(item => selection.includes(item.id));
+  const selected = products.filter(item => !item.archived_at&&selection.includes(item.id));
+  const allFilteredSelected=filtered.length>0&&filtered.every(item=>selection.includes(item.id));
   async function updateVisibility(ids: string[], visible: boolean, bulk = false) {
     if (!ids.length || saving) return;
     setSaving(true);
@@ -115,11 +118,15 @@ export function Products({ db, shop, products, categories, refresh, notify, star
         <option value="name">Nome</option><option value="price">Menor preço</option>
       </select></label>
     </div>
-    {visibility!=="archived" && selected.length > 0 && <div className="vt-bulk">
+    {visibility!=="archived"&&filtered.length>0&&<div className="vt-bulk">
       <span>{selected.length} selecionados</span>
-      <button type="button" className="vt-secondary" disabled={saving} onClick={() => void updateVisibility(selected.map(item => item.id), true, true)}>Exibir</button>
-      <button type="button" className="vt-secondary" disabled={saving} onClick={() => void updateVisibility(selected.map(item => item.id), false, true)}>Ocultar</button>
-      <button type="button" className="vt-secondary" onClick={() => setSelection([])}>Limpar</button>
+      <button type="button" className="vt-secondary" disabled={saving||bulkEditor||allFilteredSelected} onClick={()=>setSelection(filtered.map(item=>item.id))}>Selecionar todos ({filtered.length})</button>
+      {selected.length>0&&<>
+        <button type="button" className="vt-primary" disabled={saving} onClick={()=>setBulkEditor(true)}>Editar em massa</button>
+        <button type="button" className="vt-secondary" disabled={saving||selected.length>100} onClick={() => void updateVisibility(selected.map(item => item.id), true, true)}>Exibir</button>
+        <button type="button" className="vt-secondary" disabled={saving||selected.length>100} onClick={() => void updateVisibility(selected.map(item => item.id), false, true)}>Ocultar</button>
+        <button type="button" className="vt-secondary" onClick={() => setSelection([])}>Limpar</button>
+      </>}
     </div>}
     {loading ? <div className="products-skeleton" role="status" aria-label="Carregando produtos">
       {Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}
@@ -173,6 +180,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <button className="vt-secondary" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Próxima</button>
     </nav>}
     </div>
+    {bulkEditor&&<BulkProductEditor db={db} shop={shop} products={selected} close={()=>setBulkEditor(false)} onSaved={async message=>{setBulkEditor(false);setSelection([]);notify(message);await refresh();}}/>}
     {pending&&<WorkspaceDrawer title="Arquivar produto" description="Você pode restaurar o produto em Arquivados." busy={saving} onClose={()=>setPending(undefined)}>
       <p>Arquivar <strong>{pending.name}</strong>? O produto sairá da vitrine e da lista principal. O estoque e o histórico serão preservados. Ele continuará contando no limite do plano.</p>
       <footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setPending(undefined)}>Cancelar</button>
