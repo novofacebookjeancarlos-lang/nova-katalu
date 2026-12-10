@@ -1,6 +1,6 @@
 import {unsealOAuthAttempt} from "./oauth-attempt.server";
 import {merchantSessionActive} from "../security-foundation/merchant-owner-session.server";
-import { oauthNonceName, oauthNonceCookie, oauthCallbackAction, oauthAppCallback, oauthPanelReturn } from "./oauth-hosts";
+import { oauthNonceName, oauthNonceCookie, oauthCallbackAction, oauthAppCallback, oauthPanelReturn, allowedOAuthStart } from "./oauth-hosts";
 import { timingSafeEqual } from "node:crypto";
 import { adminDb } from "../../lib/admin-db.server";
 import { stateDigest, seal, commerceProviders, type CommerceProvider } from "./oauth-crypto.server";
@@ -53,7 +53,7 @@ export async function integrationCallback(request:Request){
       const action=oauthCallbackAction(url.origin,new URL(config.redirectUri).origin,nonceMatches);
       // A repeated navigation must not exchange the single-use code again or
       // erase another callback's nonce. It can only show the real stored status.
-      if(attempt.claimed_at&&(action==="bridge"||action==="finish"))return pending(request);
+      if(attempt.claimed_at&&allowedOAuthStart(url.origin,new URL(config.redirectUri).origin))return pending(request);
       if(action==="bridge")return new Response(null,{status:303,headers:{Location:oauthAppCallback(url).toString(),"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
       if(action!=="finish"){console.warn("commerce_oauth_callback_rejected",{provider,stage:"nonce_or_origin"});return back(request);}
       const { data: claimed, error: claimError } = await db.from("commerce_oauth_attempts")
