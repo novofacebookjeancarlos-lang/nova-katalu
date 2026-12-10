@@ -12,7 +12,6 @@ import { DemoGallery } from "./demos";
 import { CommercialSections, Plans } from "./commercial";
 import { Showcase, StoreIdentity } from "./showcase";
 import "./landing.css";
-import "./experience.css";
 import "./motion.css";
 
 const navigation = [

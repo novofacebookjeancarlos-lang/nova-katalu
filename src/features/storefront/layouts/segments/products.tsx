@@ -3,7 +3,7 @@ import { quantityDraft,quantityValue } from "../../../../lib/numeric-input";
 import { MultiVariantPicker } from "../../shared/multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
 import {selectedFeedVariant} from "../../../google-feed/feed-format";
-import { ProductPhotoContent, ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
+import { ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
 import { productPhoto,productPhotoSources } from "../../../../lib/product-photo";
 import { BrandIcon, ProductInformation } from "../../shared/store-footer";
 import type { FooterSettings } from "../../config/footer";
@@ -19,7 +19,7 @@ import { money } from "../../../../lib/brand";
 import type { Product, Variant } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
 import { productInquiry } from "../../shared/contact";
-import type { AddProduct } from "../../shared/product";
+import { ProductImage, type AddProduct } from "../../shared/product";
 
 export type Segment = "classico" | "colecoes";
 export type ItemProps = { product: Product; settings?: StorefrontSettings; segment: Segment; demo: boolean; onAdd?: AddProduct; onAddMany?:AddVariants; phone?: string; onDemoContact?: () => void };
@@ -30,7 +30,7 @@ export function getDisplayPrice(product: Product) {
   return amounts.length ? Math.min(...amounts) : original(product);
 }
 export function Photo({ src, sources, alt, eager, children }: {src?:string|null;sources?:readonly string[];alt:string;eager?:boolean;children?:ReactNode}) {
-  return <span className="seg-photo"><ProductPhotoContent src={src} sources={sources} alt={alt} eager={eager} fallbackSize={40} />{children}</span>;
+  return <ProductImage className="seg-photo" src={src} sources={sources} alt={alt} eager={eager}>{children}</ProductImage>;
 }
 function Price({ product, settings, demo, exact }: Pick<ItemProps,"product"|"settings"|"demo"> & {exact?:number|null}) {
   const amount=exact ?? getDisplayPrice(product);

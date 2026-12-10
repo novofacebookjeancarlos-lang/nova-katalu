@@ -19,7 +19,7 @@
 }
 
 :is(.seg-store, .fit-store, .classico-store)[data-storefront-palette]
-  :is(.seg-nav, .seg-card, .seg-photo, .seg-banner-fallback, .seg-empty,
+  :is(.seg-nav, .seg-card, .seg-banner-fallback, .seg-empty,
     .seg-category-grid button, .seg-category-grid img, .fashion-collection-image, .seg-search input,
     .seg-thumbs button, .seg-favorite, .fit-nav, .fit-banner-fallback, .fit-card,
     .fit-photo-link, .fit-image-frame, .fit-purchase, .fit-search input, .fit-favorite, .fit-options button,
