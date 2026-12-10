@@ -68,26 +68,56 @@ export function parseShippingRates(body:unknown):ShippingRate[] {
   return rates.sort((a,b)=>a.priceCents-b.priceCents);
 }
 
+export class ShippingQuoteError extends Error {
+  constructor(readonly code:"ME_NETWORK"|"ME_REDIRECT"|"ME_AUTHORIZATION"|"ME_HTTP"|"ME_RESPONSE"|"ME_CONFIGURATION",readonly status?:number){
+    super(code);this.name="ShippingQuoteError";
+  }
+}
+
+/** Keep a POST only on the official quote endpoint; never forward credentials to an arbitrary redirect. */
+export async function requestShippingQuote(origin:string,token:string,userAgent:string,payload:unknown,request:typeof fetch=fetch):Promise<unknown>{
+  const path="/api/v2/me/shipment/calculate";
+  const allowed=new Set(origin==="https://melhorenvio.com.br"?[origin,"https://www.melhorenvio.com.br"]:[origin]);
+  let url=new URL(path,origin);
+  const signal=AbortSignal.timeout(15000);
+  const headers={Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json","User-Agent":userAgent};
+  const body=JSON.stringify(payload);
+  for(let hop=0;hop<3;hop++){
+    let response:Response;
+    try{response=await request(url.toString(),{method:"POST",redirect:"manual",signal,headers,body});}
+    catch{throw new ShippingQuoteError("ME_NETWORK");}
+    if([301,302,307,308].includes(response.status)){
+      let next:URL;
+      try{const location=response.headers.get("location");if(!location)throw new Error();next=new URL(location,url);}
+      catch{throw new ShippingQuoteError("ME_REDIRECT",response.status);}
+      if(!allowed.has(next.origin)||next.username||next.password||next.search||next.hash||next.pathname.replace(/\/$/,"")!==path)
+        throw new ShippingQuoteError("ME_REDIRECT",response.status);
+      url=next;continue;
+    }
+    if(response.status>=300&&response.status<400)throw new ShippingQuoteError("ME_REDIRECT",response.status);
+    if(!response.ok)throw new ShippingQuoteError(response.status===401||response.status===403?"ME_AUTHORIZATION":"ME_HTTP",response.status);
+    try{return await response.json();}catch{throw new ShippingQuoteError("ME_RESPONSE",response.status);}
+  }
+  throw new ShippingQuoteError("ME_REDIRECT");
+}
+
 /** Cota por produto. Todos os pesos, dimensões e preços vêm do banco. */
 export async function calculateShipping(
   storeId:string,originCep:string,destinationCep:string,products:PackageLine[],
 ):Promise<ShippingRate[]> {
   if (!/^\d{8}$/.test(originCep) || !/^\d{8}$/.test(destinationCep) ||
       products.length<1 || products.length>50) throw new Error("Origem, destino ou carrinho inválidos.");
-  const token=await getMerchantProviderToken(storeId,"melhorenvio");
-  const userAgent=melhorEnvioUserAgent();
-  const response=await fetch(meShippingOrigin()+"/api/v2/me/shipment/calculate",{
-    method:"POST",signal:AbortSignal.timeout(15_000),
-    headers:{
-      Authorization:"Bearer "+token,"Content-Type":"application/json",
-      Accept:"application/json","User-Agent":userAgent,
-    },
-    body:JSON.stringify({
-      from:{postal_code:originCep},to:{postal_code:destinationCep},
-      products:products.map(shippingProduct),
-      options:{receipt:false,own_hand:false},
-    }),
-  });
-  if (!response.ok) throw new Error("Cotação indisponível no Melhor Envio.");
-  return parseShippingRates(await response.json());
+  let origin:string,userAgent:string;
+  try{origin=meShippingOrigin();userAgent=melhorEnvioUserAgent();}
+  catch{throw new ShippingQuoteError("ME_CONFIGURATION");}
+  let token:string;
+  try{token=await getMerchantProviderToken(storeId,"melhorenvio");}
+  catch{throw new ShippingQuoteError("ME_AUTHORIZATION");}
+  const payload={
+    from:{postal_code:originCep},to:{postal_code:destinationCep},
+    products:products.map(shippingProduct),
+    options:{receipt:false,own_hand:false},
+  };
+  const result=await requestShippingQuote(origin,token,userAgent,payload);
+  try{return parseShippingRates(result);}catch{throw new ShippingQuoteError("ME_RESPONSE");}
 }

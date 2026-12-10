@@ -140,3 +140,21 @@ test("Mercado Pago: diagnóstico seguro distingue autorização e restrição da
  assert.match(paymentProviderMessage("MP_AUTHORIZATION",403),/renovada.*HTTP 403/);
  assert.equal(paymentProviderMessage("unknown"),undefined);
 });
+
+
+test("Melhor Envio: cotação mantém POST e autorização apenas em redirecionamento oficial",async()=>{
+  const {requestShippingQuote}=await import("../src/features/storefront-checkout/melhorenvio.server.ts");
+  const calls=[];
+  const result=await requestShippingQuote("https://melhorenvio.com.br","fake-token","Katalu (teste@example.test)",{products:[]},async(url,init)=>{
+    calls.push({url,init});
+    if(calls.length===1)return new Response(null,{status:301,headers:{location:"https://www.melhorenvio.com.br/api/v2/me/shipment/calculate"}});
+    return Response.json([]);
+  });
+  assert.deepEqual(result,[]);
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].init.method,"POST");
+  assert.equal(calls[1].init.headers.Authorization,"Bearer fake-token");
+  assert.equal(calls[1].init.body,calls[0].init.body);
+  await assert.rejects(requestShippingQuote("https://melhorenvio.com.br","fake-token","test",{products:[]},async()=>new Response(null,{status:302,headers:{location:"https://evil.example/api/v2/me/shipment/calculate"}})),e=>e.code==="ME_REDIRECT");
+  await assert.rejects(requestShippingQuote("https://melhorenvio.com.br","fake-token","test",{products:[]},async()=>new Response(null,{status:403})),e=>e.code==="ME_AUTHORIZATION"&&e.status===403);
+});

@@ -1,6 +1,6 @@
 import { ActionFeedback, useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
 import { motion,useReducedMotion } from "motion/react";
-import { Truck,Store,LoaderCircle,ShieldCheck } from "lucide-react";
+import { Truck,Store,LoaderCircle,ShieldCheck,QrCode,CreditCard,ExternalLink } from "lucide-react";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { money } from "../../lib/brand";
@@ -52,6 +52,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
   const [complement,setComplement]=useState("");
   const [requestKey,setRequestKey]=useState("");
   const [quotes,setQuotes]=useState<Quote[]>([]);
+  const [shippingNotice,setShippingNotice]=useState("");
   const [selected,setSelected]=useState("");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
@@ -59,7 +60,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
   const cartSignature=JSON.stringify(basketItems(cart));
 
   useEffect(()=>{
-    setRequestKey("");setQuotes([]);setSelected("");setOfficialTotal(undefined);setMessage("");
+    setRequestKey("");setQuotes([]);setShippingNotice("");setSelected("");setOfficialTotal(undefined);setMessage("");
   },[cartSignature]);
 
   const chosen=quotes.find(q=>q.id===selected);
@@ -72,7 +73,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
   function changeCep(value:string){
     setCepError("");
     setCep(value.replace(/\D/g,"").slice(0,8));
-    setQuotes([]);setSelected("");setRequestKey("");setMessage("");
+    setQuotes([]);setShippingNotice("");setSelected("");setRequestKey("");setMessage("");
   }
   async function quote(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -82,7 +83,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
     setBusy(true);setOperation("quote");setError(false);setMessage("");
     // Each explicit calculation must obtain current rates, not replay an older pickup-only quote.
     const key=crypto.randomUUID();
-    setRequestKey("");setQuotes([]);setSelected("");
+    setRequestKey("");setQuotes([]);setShippingNotice("");setSelected("");
     try{
       const response=await fetch("/api/storefront/quote",{
         method:"POST",headers:{"Content-Type":"application/json"},
@@ -95,6 +96,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
       setMaxInstallments(payload.maxInstallments??1);
       setRequestKey(key);
       setQuotes(payload.quotes);
+      setShippingNotice(payload.shippingNotice??"");
       setSelected(payload.quotes[0].id);
       if(payload.quotes.some(rate=>rate.kind==="melhorenvio"))notify("success","Opções de entrega atualizadas. Escolha como deseja receber seu pedido.");
       else notify("info",payload.shippingNotice??"Entrega por transportadora indisponível neste momento. A retirada na loja continua disponível.");
@@ -171,15 +173,15 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
         autoComplete="postal-code" disabled={busy} placeholder="Somente números"/>
       {cepError&&<small id="checkout-cep-error" className="kt-field-error">{cepError}</small>}
     </label>
-    <label>Cupom de desconto (opcional)<input maxLength={32} value={coupon} disabled={busy} onChange={e=>{setCoupon(e.target.value.toUpperCase());setQuotes([]);setSelected("");setRequestKey("");setMessage("");}} placeholder="Código do cupom"/></label>
+    <label>Cupom de desconto (opcional)<input maxLength={32} value={coupon} disabled={busy} onChange={e=>{setCoupon(e.target.value.toUpperCase());setQuotes([]);setShippingNotice("");setSelected("");setRequestKey("");setMessage("");}} placeholder="Código do cupom"/></label>
     <div className="vs-bag-total-row"><span>Produtos</span><strong>{money(subtotal)}</strong></div>
     <RippleButton className="vs-bag-checkout" type="submit" disabled={busy}>
       {operation==="quote"?<><LoaderCircle className="vs-checkout-spin" size={17}/> Conferindo…</>:quotes.length?"Recalcular frete":"Calcular frete"}
     </RippleButton>
     {quotes.length>0 && <motion.fieldset className="vs-checkout-services" initial={reduce?false:{y:8}} animate={{y:0}}> 
       <legend>Escolha a entrega</legend>
-      {quotes.every(rate=>rate.kind==="pickup")&&<p className="vs-checkout-feedback" role="status">Entrega por transportadora indisponível neste momento. Confira o CEP ou consulte a loja. A retirada continua disponível.</p>}
-      {quotes.map(item=><label key={item.id} className="vs-checkout-service">
+      {quotes.every(rate=>rate.kind==="pickup")&&shippingNotice&&<p className="vs-checkout-shipping-notice" role="status">{shippingNotice} A retirada na loja continua disponível.</p>}
+      {quotes.map(item=><label key={item.id} className="vs-checkout-service" data-kind="shipping">
         <input type="radio" name="shipping" value={item.id} checked={selected===item.id}
           onChange={()=>setSelected(item.id)} disabled={busy}/>
         <span className="vs-checkout-service-icon">{item.kind==="pickup"?<Store size={20}/>:<Truck size={20}/>}</span><span className="vs-checkout-service-name">{item.service}</span><strong>{item.priceCents===0?"Grátis":money(item.priceCents)}</strong>
@@ -219,9 +221,9 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
       <strong>{money((officialTotal??subtotal)+chosen.priceCents-(chosen.discountCents??0))}</strong>
     </div>}
     {chosen && (pixEnabled||cardPublicKey) && <fieldset className="vs-checkout-services"><legend>3. Forma de pagamento</legend>
-      {pixEnabled&&<label className="vs-checkout-service"><input type="radio" name="paymentMethod" checked={method==="pix"} onChange={()=>setMethod("pix")} disabled={busy}/><span>Pix</span><span>Na própria loja</span></label>}
-      {cardPublicKey&&<label className="vs-checkout-service"><input type="radio" name="paymentMethod" checked={method==="card"} onChange={()=>setMethod("card")} disabled={busy}/><span>Cartão</span><span>Na própria loja</span></label>}
-      <label className="vs-checkout-service"><input type="radio" name="paymentMethod" checked={method==="pro"} onChange={()=>setMethod("pro")} disabled={busy}/><span>Outras formas</span><span>Mercado Pago</span></label>
+      {pixEnabled&&<label className="vs-checkout-service" data-kind="payment"><input type="radio" name="paymentMethod" checked={method==="pix"} onChange={()=>setMethod("pix")} disabled={busy}/><span className="vs-checkout-service-icon"><QrCode size={20} aria-hidden="true"/></span><span className="vs-checkout-payment-copy"><strong>Pix</strong><small>Na própria loja</small></span></label>}
+      {cardPublicKey&&<label className="vs-checkout-service" data-kind="payment"><input type="radio" name="paymentMethod" checked={method==="card"} onChange={()=>setMethod("card")} disabled={busy}/><span className="vs-checkout-service-icon"><CreditCard size={20} aria-hidden="true"/></span><span className="vs-checkout-payment-copy"><strong>Cartão de crédito ou débito</strong><small>Na própria loja</small></span></label>}
+      <label className="vs-checkout-service" data-kind="payment"><input type="radio" name="paymentMethod" checked={method==="pro"} onChange={()=>setMethod("pro")} disabled={busy}/><span className="vs-checkout-service-icon"><ExternalLink size={20} aria-hidden="true"/></span><span className="vs-checkout-payment-copy"><strong>Outras formas de pagamento</strong><small>Mercado Pago</small></span></label>
       {usePix&&<><label>Documento<select value={documentType} disabled={busy} onChange={e=>{setDocumentType(e.target.value==="CNPJ"?"CNPJ":"CPF");setDocument("");}}><option>CPF</option><option>CNPJ</option></select></label>
       <label>Número do {documentType}<input inputMode="numeric" autoComplete="off" value={document} disabled={busy} onChange={e=>setDocument(e.target.value.replace(/\D/g,"").slice(0,documentType==="CPF"?11:14))} placeholder="Somente números"/></label></>}
     </fieldset>}
