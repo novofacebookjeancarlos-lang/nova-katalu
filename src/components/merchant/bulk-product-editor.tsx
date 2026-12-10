@@ -13,7 +13,6 @@ const operations=[
 ] as const;
 type Operation=typeof operations[number][0];
 const errors:Record<string,string>={
- BULK_VARIANT_PROMO_UNSUPPORTED:"Há produtos com preço próprio por variação. Para esses produtos, use a redução do preço normal ou edite as variações individualmente.",
  BULK_PRICE_INVALID:"A alteração deixaria algum preço inválido. Confira o desconto ou valor informado.",
  BULK_AMOUNT_INVALID:"Informe um valor válido para a alteração.",
  BULK_DIMENSIONS_INVALID:"Confira as quatro medidas do produto.",
@@ -31,7 +30,6 @@ export function BulkProductEditor({db,shop,products,close,onSaved}:{db:SupabaseC
  const shipping=operation==="shipping";
  const clear=operation==="promo_clear";
  const promotion=operation==="promo_percent"||operation==="promo_fixed";
- const hasCustomPrices=promotion&&products.some(p=>p.variants.some(v=>v.price_cents!=null));
  const numeric=Number(amount.replace(",","."));
  function nextPrice(cents:number){
   if(!Number.isFinite(numeric)||numeric<=0)return null;
@@ -46,7 +44,6 @@ export function BulkProductEditor({db,shop,products,close,onSaved}:{db:SupabaseC
   try{
    if(shipping){shippingValues=readShippingMeasures(measures);if(!shippingValues)throw Error("Preencha peso, altura, largura e comprimento.");}
    else if(!clear&&(!amount.trim()||!Number.isFinite(numeric)||numeric<=0||(percent&&numeric>100)))throw Error("Informe um valor válido.");
-   if(hasCustomPrices)throw Error(errors.BULK_VARIANT_PROMO_UNSUPPORTED);
   }catch(e){setError(e instanceof Error?e.message:"Confira os campos.");return;}
   setBusy(true);
   try{
@@ -62,12 +59,11 @@ export function BulkProductEditor({db,shop,products,close,onSaved}:{db:SupabaseC
     {shipping?<><p>As mesmas medidas serão aplicadas aos produtos selecionados. Informe o tamanho e o peso de cada produto já embalado.</p><ShippingMeasureFields values={measures} disabled={busy} change={(key,value)=>setMeasures(old=>({...old,[key]:value}))}/></>:
      clear?<p>Os preços normais serão mantidos e os preços promocionais serão removidos.</p>:
      <><label>{percent?"Percentual (%)":"Valor (R$)"}<input type="number" min="0.01" max={percent?"100":"21474836.47"} step="0.01" value={amount} required disabled={busy} onChange={e=>setAmount(e.target.value)}/></label>
-     {promotion?<p>O desconto é calculado sobre o preço normal, sem acumular promoções anteriores.</p>:<p>Altera o preço normal, inclusive os preços próprios das variações, e remove promoções anteriores dos produtos selecionados.</p>}
-     {hasCustomPrices&&<InlineStatus tone="warning">{errors.BULK_VARIANT_PROMO_UNSUPPORTED}</InlineStatus>}
+     {promotion?<p>O desconto é aplicado sobre o preço normal de cada produto e das suas variações, sem acumular promoções anteriores.</p>:<p>Altera o preço normal, inclusive os preços próprios das variações, e remove promoções anteriores dos produtos selecionados.</p>}
      {amount.trim()&&numeric>0&&<div className="vt-surface"><strong>Prévia de preços</strong>{products.slice(0,3).map(product=>{const next=nextPrice(product.price_cents);return <p key={product.id}>{product.name}: {money(product.price_cents)} → {next!==null&&next>0&&next<=2147483647?money(next):"Valor inválido"}</p>;})}{products.length>3&&<p>e mais {products.length-3} produto(s).</p>}</div>}</>}
     {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
    </div>
-   <footer><button type="button" className="vt-secondary" disabled={busy} onClick={close}>Cancelar</button><ActionButton type="submit" variant="primary" busy={busy} disabled={busy||hasCustomPrices}>{busy?"Aplicando…":"Aplicar alterações"}</ActionButton></footer>
+   <footer><button type="button" className="vt-secondary" disabled={busy} onClick={close}>Cancelar</button><ActionButton type="submit" variant="primary" busy={busy} disabled={busy}>{busy?"Aplicando…":"Aplicar alterações"}</ActionButton></footer>
   </form>
  </WorkspaceDrawer>;
 }
