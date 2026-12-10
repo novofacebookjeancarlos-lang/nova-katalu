@@ -154,9 +154,7 @@
   justify-content: flex-end;
   gap: var(--vt-space-2);
 }
-.merchant-content .merchant-connection-primary,
-.merchant-content .merchant-connection-secondary,
-.merchant-content .merchant-connection-link {
+.merchant-content .merchant-connection-primary,.merchant-content .merchant-connection-secondary{
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -166,6 +164,17 @@
   border-radius: var(--vt-radius-md);
   font-size: var(--vt-text-sm);
   font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.merchant-content .merchant-connection-link{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vt-space-2);
+  min-height: 44px;
+  border-radius: var(--vt-radius-md);
+  font-size: var(--vt-text-sm);
   line-height: 1.3;
   white-space: nowrap;
 }

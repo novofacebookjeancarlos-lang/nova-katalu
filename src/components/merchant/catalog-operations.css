@@ -31,7 +31,8 @@
 .vt-item-meta { display:block; color:var(--vt-catalog-muted); }
 .vt-stage { background:var(--vt-catalog-soft); padding:var(--vt-space-1) var(--vt-space-2); border-radius:var(--vt-radius-xl); white-space:nowrap; }
 .vt-stage[data-visible=true] { background:var(--vt-success-surface); color:var(--vt-success); }
-.vt-bulk,.vt-pagination,.vt-entry-submit { display:flex; align-items:center; flex-wrap:wrap; gap:var(--vt-space-2); padding:var(--vt-space-3) var(--vt-space-4); }
+.vt-bulk,.vt-pagination{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--vt-space-2); padding:var(--vt-space-3) var(--vt-space-4); }
+.vt-entry-submit{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--vt-space-2); }
 .vt-pagination { justify-content:flex-end; }
 .vt-pagination small { margin-right:auto; }
 .vt-entry-layout { display:grid; grid-template-columns:minmax(0,3fr) minmax(12rem,1fr); gap:var(--vt-space-4); align-items:start; }

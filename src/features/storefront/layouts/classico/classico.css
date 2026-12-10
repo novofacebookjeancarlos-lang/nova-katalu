@@ -5,10 +5,11 @@
   color: var(--virtual-ink);
 }
 
-.classico-store.virtual-store .virtual-masthead,
-.classico-store.virtual-store .virtual-home,
-.classico-store.virtual-store .atelier-main {
+.classico-store.virtual-store .virtual-masthead,.classico-store.virtual-store .virtual-home{
   width: min(1280px, calc(100% - clamp(28px, 5vw, 72px)));
+  margin-inline: auto;
+}
+.classico-store.virtual-store .atelier-main{
   margin-inline: auto;
 }
 
@@ -154,18 +155,15 @@
   gap: var(--vt-space-12);
 }
 
-.classico-store .atelier-section-title {
+.classico-store .atelier-section-title{
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--vt-space-2);
   margin-bottom: var(--vt-space-8);
 }
 
-.classico-store .atelier-section-title h2 {
-  font-size: 29px;
+.classico-store .atelier-section-title h2{
   line-height: 1.2;
-  font-weight: 500;
   text-transform: capitalize;
   letter-spacing: -0.6px;
   margin: 0;

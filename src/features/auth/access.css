@@ -15,7 +15,8 @@
 .ka-auth .access-fields input:not([type=checkbox]){display:block;width:100%;min-height:44px;margin:0;background:white;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm);font-weight:450;font-size:var(--vt-text-sm)}
 .ka-auth .access-fields input:focus-visible{border-color:var(--vt-blue)}.ka-auth .access-fields input[aria-invalid=true]{border-color:var(--vt-danger)}
 .ka-auth .access-password>div{position:relative}.ka-auth .access-password>div input{padding-right:var(--vt-space-12)}.ka-auth .access-password-toggle{position:absolute;right:2px;top:2px;width:40px;min-height:40px;display:grid;place-items:center;border:0;background:transparent;color:var(--vt-muted);border-radius:var(--vt-radius-sm)}
-.ka-auth .access-recover,.ka-auth .access-password small{font-size:var(--vt-text-xs);color:var(--vt-blue)}.ka-auth .access-password small{color:var(--vt-muted)}
+.ka-auth .access-recover{font-size:var(--vt-text-xs);color:var(--vt-blue)}
+.ka-auth .access-password small{font-size:var(--vt-text-xs)}.ka-auth .access-password small{color:var(--vt-muted)}
 .ka-auth .access-submit,.access-confirmation .access-submit{display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);width:100%;min-height:44px;border:1px solid var(--vt-blue);background:var(--vt-blue);color:#fff;border-radius:var(--vt-radius-sm);font-size:var(--vt-text-sm);font-weight:730;text-decoration:none}
 .ka-auth .access-submit:hover,.access-confirmation .access-submit:hover{background:var(--vt-blue-hover)}
 .ka-auth .access-feedback{margin:0;padding:var(--vt-space-3) var(--vt-space-3);background:var(--vt-blue-tint);color:var(--vt-blue);border-radius:var(--vt-radius-sm);font-size:var(--vt-text-sm);overflow-wrap:anywhere}.ka-auth .access-feedback[data-error=true]{background:var(--vt-danger-surface);color:var(--vt-danger)}
