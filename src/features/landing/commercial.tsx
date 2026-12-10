@@ -5,10 +5,10 @@ import {PlanCards} from "../commercial-ui/plan-cards";
 
 const questions=[
  ["Como funciona a contratação?","Escolha um plano, crie sua conta e confirme o e-mail. A contratação acontece antes da personalização da vitrine."],
- ["Posso configurar a loja depois?","Sim. Depois de contratar ou ativar uma cortesia válida, você configura layout, banner, produtos e informações no painel."],
+ ["Posso configurar a loja depois?","Sim. Depois de contratar, você configura layout, banner, produtos e informações no painel."],
  ["Posso vender pelo WhatsApp?","Sim. O plano Catálogo oferece uma vitrine para organizar produtos e receber pedidos pelo WhatsApp."],
  ["Quais layouts estão disponíveis?","Moda e Catálogo clássico. Você escolhe e personaliza depois de contratar."],
- ["Posso usar meu próprio domínio?","Sim. A conexão de um domínio próprio está inclusa no teste grátis e na assinatura, sem mensalidade extra. Você registra e renova o domínio diretamente com o provedor de sua escolha."],
+ ["Posso usar meu próprio domínio?","Sim. A conexão de um domínio próprio está inclusa na assinatura, sem mensalidade extra. Você registra e renova o domínio diretamente com o provedor de sua escolha."],
  ["E se precisar de mais produtos ou fotos?","Você pode ampliar a capacidade pelo painel. O valor da nova mensalidade é informado antes da confirmação."],
 ];
 export function Plans(){

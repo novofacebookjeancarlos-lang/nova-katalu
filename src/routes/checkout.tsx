@@ -75,7 +75,8 @@ function SubscriptionCheckout(){
   try{await acceptQuote(db,quote,operation.current);
    // Accepted operation is NOT evidence of settled payment or activated entitlement.
    setPending(true);setAcceptedId(operation.current);setAcceptedQuote(quote);setQuote(null);
-   if(rights?.trialEligible)await activateTrial(operation.current);else await reload();
+   const latest=await requestState(db);
+   if(latest.trialEligible&&latest.trialOffer?.operationId===operation.current&&trialReady)await activateTrial(operation.current);else await reload();
   }catch(cause){await reload();setError(commercialError(cause));}
   finally{setBusy(false);}
  }

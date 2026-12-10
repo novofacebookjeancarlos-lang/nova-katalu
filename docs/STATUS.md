@@ -110,3 +110,9 @@ Skills consultadas nesta rodada: writing-plans, systematic-debugging, requesting
 - HML-01 (P1) reproduzido com claims JSON e corrigido na versão 20261209110348, instalada no Supabase oficial. A autorização comercial continua obrigatória. Pedidos de retirada e entrega repetidos com a mesma chave retornaram o mesmo pedido por cenário, com rollback. Envio de WhatsApp não exercitado.
 - HML-03 (P2) arquivamento reversível com estoque, histórico e consumo de cota preservados. Restauração mantém oculto. RPC testada em transação revertida. HML-04 (P2) remove categoria após confirmação SQL e ignora cargas anteriores. HML-05 (P3) removido Instagram do campo TikTok no rascunho e na publicação da Demo. Validação de URL no painel e rodapé. HML-02 fora do escopo.
 - TypeScript, build e regressão local de escopo, direitos e links. Verificar o release da main e repetir as interações no navegador publicado. Revisão de permissões, Supabase, composição React e verificação de entrega.
+
+
+### 2026-12-10 — Contratação paga
+- Campanha de novos testes desativada no banco e respeitada pelas funções canônicas. Benefícios concedidos e cobranças existentes preservados.
+- Catálogo R$ 14,90; Loja virtual R$ 19,90; +100 produtos R$ 2,90 e +5 fotos por produto R$ 4,90. Seleção de adicionais independente ou conjunta, com cotação canônica e uma assinatura.
+- Deploy configura explicitamente gateway de produção e novas contratações. Nenhuma nova rota de cobrança.
