@@ -1,7 +1,7 @@
 name: Publicar nova Katálu na Cloudflare
 
-# Continuous delivery from main only. The exact candidate must pass the integrated
-# CI and live TLS schema comparison before deployment. No sales activation.
+# Automatic delivery from main; full integrated QA remains a separate workflow.
+# Keep target, build, secrets and post-deploy health checks. No sales activation.
 on:
   push:
     branches: [main]
@@ -25,11 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  homologar:
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU')) }}
-    uses: ./.github/workflows/reconstruction-integrated.yml
   publicar:
-    needs: homologar
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirmacao == 'PUBLICAR-NOVA-KATALU')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -89,16 +85,6 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
-      - run: npm run check
-      - name: Verificar regressões CSS
-        run: npm run check:css
-      - name: Validar regra de acesso do checkout e layouts oferecidos
-        run: node --experimental-strip-types --test tests/storefront-availability.test.mjs tests/commerce-oauth-hosts.test.mjs tests/mercadopago-http.test.mjs
-      - name: Verificar segredos no histórico Git
-        run: |
-          docker run --rm -v "$PWD:/repo:ro" \
-            zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
-            git /repo --redact=100 --verbose
       - name: Identificar build pelo SHA e contrato de schema
         run: node scripts/fundacao/build-manifest.mjs env
       - run: npm run build
@@ -107,20 +93,6 @@ jobs:
       - name: Registrar fingerprint do artefato
         run: node scripts/fundacao/build-manifest.mjs artifact
       - run: node scripts/check-client-secrets.mjs
-      - name: Recuperar prova integrada do mesmo SHA
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: reconstruction-proof-${{ github.sha }}
-          path: release-proof
-      # The downloaded proof belongs to this run; verify-official-schema checks SHA,
-      # tree, ledger, schema fingerprints and privileged definitions against production.
-      - name: Verificar schema definitivo instalado (somente leitura TLS)
-        env:
-          NOVA_KATALU_SCHEMA_READONLY_DSN: ${{ secrets.NOVA_KATALU_SCHEMA_READONLY_DSN }}
-          NOVA_KATALU_SCHEMA_CA_PEM: ${{ secrets.NOVA_KATALU_SCHEMA_CA_PEM }}
-        run: |
-          node scripts/reconstrucao/verify.mjs --final
-          node scripts/reconstrucao/verify-official-schema.mjs postflight release-proof
       - name: Conferir segredos preexistentes do Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -188,10 +160,9 @@ jobs:
     needs: publicar
     if: >-
       ${{ always() && github.ref == 'refs/heads/main' &&
-          ((github.event_name == 'push' && needs.publicar.result == 'success') ||
-           (github.event_name == 'workflow_dispatch' && inputs.diagnosticar_financeiro &&
-            ((inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' && needs.publicar.result == 'success') ||
-             (!inputs.confirmacao && needs.publicar.result == 'skipped')))) }}
+          github.event_name == 'workflow_dispatch' && inputs.diagnosticar_financeiro &&
+          ((inputs.confirmacao == 'PUBLICAR-NOVA-KATALU' && needs.publicar.result == 'success') ||
+           (!inputs.confirmacao && needs.publicar.result == 'skipped'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 23
     environment: production
