@@ -13,7 +13,7 @@ export function PublishAction({publish,label,revision,disabled=false}:{publish:(
     <ActionButton type="button" variant="primary" className="ms-save-button" busy={state==="busy"} disabled={disabled} onClick={async()=>{
       if(running.current)return;
       running.current=true;setState("busy");
-      try{const ok=await publish();if(ok)setSavedRevision(revision);setState(ok?"saved":"error");notify(ok?"success":"error",ok?"Alterações publicadas com sucesso.":"Não foi possível publicar. Confira o aviso na página e tente novamente.");}catch{setState("error");notify("error","Não foi possível publicar. Confira sua conexão e tente novamente.");}finally{running.current=false;}
+      try{const ok=await publish();if(ok)setSavedRevision(revision);setState(ok?"saved":"error");/* The shared editor owns save/publish notifications. */}catch{setState("error");notify("error","Não foi possível publicar. Confira sua conexão e tente novamente.");}finally{running.current=false;}
     }}>
       {state==="busy"?"Publicando…":<><Send size={17} aria-hidden="true"/>{label}</>}
     </ActionButton>

@@ -47,6 +47,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const navigate = useNavigate({ from: "/painel" });
   const [theme, setTheme] = useState<Theme>({ ...defaultTheme, name: "", segment: "", ...store.draft, layoutId: getThemeId(store.draft?.layoutId) });
   const publishInFlight=useRef(false);
+  const saveInFlight=useRef(false);
   const savedDraftRef=useRef<Partial<Theme>>(store.draft);
   const savedRevisionRef=useRef<number|null>(null);
   const [savingStep, setSavingStep] = useState(false);
@@ -79,13 +80,13 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   }, [db, store.id]);
   useEffect(() => { if (panelOpen) void refresh(); }, [panelOpen, refresh]);
 
-  async function saveTheme(next:number,nextTheme:Theme=theme):Promise<boolean>{
-    if(savingStep)return false;
+  async function saveTheme(next:number,nextTheme:Theme=theme,notifySuccess=true):Promise<boolean>{
+    if(saveInFlight.current)return false;
     const link=nextTheme.settings?.footer?.social?.tiktok;
     if(!validTikTok(link)&&link!==savedDraftRef.current.settings?.footer?.social?.tiktok){
       showError("Confira o link do TikTok em Dados e contatos.");return false;
     }
-    setSavingStep(true);setStatus("");
+    saveInFlight.current=true;setSavingStep(true);setStatus("");
     try{
       const expected=savedDraftRef.current;
       const patch=editableThemePatch(expected,nextTheme);
@@ -95,7 +96,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
       if(error||!data||typeof data!=="object"||!data.draft||
         !Number.isSafeInteger(Number(data.revision))){
         if(error?.message?.includes("STORE_CONCURRENT_EDIT"))
-          showError("Outra aba alterou estas informações. Suas edições continuam aqui; confira e atualize a página antes de tentar novamente.");
+          showError("As informações foram alteradas desde a última leitura. Suas edições continuam aqui; copie os campos editados antes de atualizar a página.");
         else if(error?.message?.includes("STORE_SESSION_INVALID"))
           showError("Sua sessão foi encerrada. Entre novamente para salvar.");
         else showError(userErrorMessage(error,"Não foi possível confirmar o salvamento."));
@@ -108,20 +109,21 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
       const freshTheme={...defaultTheme,...persisted,layoutId:getThemeId(persisted.layoutId)};
       setTheme(freshTheme);
       onSaved(freshTheme,next);
-      showSuccess("Configuração salva e confirmada.");
+      if(notifySuccess)showSuccess("Configuração salva e confirmada.");
       return true;
     }catch{
       showError("Não foi possível salvar a alteração. Confira sua conexão.");
       return false;
-    }finally{setSavingStep(false);}
+    }finally{saveInFlight.current=false;setSavingStep(false);}
   }
 
   async function publish():Promise<boolean>{
-    if(publishInFlight.current)return false;
+    if(publishInFlight.current||saveInFlight.current)return false;
     publishInFlight.current=true;
     setStatus("");
     try{
-      if(!await saveTheme(Math.max(6,step),theme))return false;
+      if(!await saveTheme(Math.max(6,step),theme,false))return false;
+      setSavingStep(true);
       const revision=savedRevisionRef.current;
       if(revision===null){showError("Salvamento não confirmado. Tente novamente.");return false;}
       const {data,error}=await db.rpc("publish_store_if_revision",{
@@ -139,7 +141,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     }catch{
       showError("Não foi possível publicar a loja. Tente novamente.");
       return false;
-    }finally{publishInFlight.current=false;}
+    }finally{publishInFlight.current=false;setSavingStep(false);}
   }
 
   return {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
