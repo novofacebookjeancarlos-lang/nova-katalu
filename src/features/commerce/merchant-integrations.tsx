@@ -35,7 +35,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
   const [busy, setBusy] = useState<CommerceProvider>();
   const [notice, setNotice] = useState("");
   const [checks,setChecks]=useState<Partial<Record<CommerceProvider,{environment:string;checkedAt:string}>>>({});
-  useEffect(()=>{const params=new URLSearchParams(window.location.search);const value=params.get("conexao");if(value==="ok")setNotice("Conta conectada. Use Testar conexão para verificar o acesso.");else if(value==="erro")setNotice(oauthMessages[oauthFailure(params.get("motivo"))??"denied"]);},[]);
+  useEffect(()=>{const params=new URLSearchParams(window.location.search);const value=params.get("conexao");if(value==="ok")setNotice("Conta conectada. Use Testar conexão para verificar o acesso.");else if(value==="pendente")setNotice("Autorização já recebida. Estamos consultando o status da conexão; se ela não aparecer, clique em Conectar novamente.");else if(value==="erro")setNotice(oauthMessages[oauthFailure(params.get("motivo"))??"denied"]);},[]);
   const load = useCallback(async () => {
     setLoading(true);setLoadError(false);
     try {
@@ -46,7 +46,12 @@ export function MerchantIntegrations({ db, storeId, provider }: {
     finally{setLoading(false);}
   }, [db, storeId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    if(new URLSearchParams(window.location.search).get("conexao")!=="pendente")return;
+    const timers=[1500,4000,8000,15000].map(delay=>window.setTimeout(()=>void load(),delay));
+    return()=>timers.forEach(timer=>window.clearTimeout(timer));
+  }, [load]);
 
   async function act(provider: CommerceProvider, disconnect: boolean) {
     if (busy) return;

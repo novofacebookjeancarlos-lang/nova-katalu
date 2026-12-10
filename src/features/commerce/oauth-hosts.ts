@@ -21,3 +21,12 @@ export function oauthAppCallback(url:URL){
   for(const key of ["state","code"]){const value=url.searchParams.get(key);if(value)target.searchParams.set(key,value);}
   return target;
 }
+
+/** OAuth returns to the merchant origin, never the marketing or Control host. */
+export function oauthPanelReturn(origin:string,result:"ok"|"erro"|"pendente",reason?:string){
+  const target=new URL(origin===root||origin===app?"/":"/painel",origin===root||origin===app?app:origin);
+  target.searchParams.set("secao","loja-integracoes");
+  target.searchParams.set("conexao",result);
+  if(result==="erro"&&reason)target.searchParams.set("motivo",reason);
+  return target;
+}
