@@ -12,6 +12,7 @@ import {billingCanonicalInvoices} from "../platform-subscription/billing-control
 import {assertCanonicalLifecycle} from "../platform-subscription/billing-environment.server.ts";
 import {canCreateCommercialQuote} from "../platform-subscription/billing-durable-policy.ts";
 import {verifyControlSession} from "../control/admin-session.server.ts";
+import {validChosenStoreSlug,provisionalStoreSlug} from "../../lib/host-routing.ts";
 
 type MapObject = Record<string,unknown>;
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -97,16 +98,18 @@ export async function commercialPost(request:Request):Promise<Response>{
  const {action}=body;
  try{
   if(action==="ensureStore"){
-   if(body.slug!==undefined&&!text(body.slug,3,64))return reply(400,{message:"Endereço da loja inválido."});
-   const storeId=await rpc<string>(session.db,"commercial_ensure_minimal_store",{
-    p_actor:session.actor,p_slug:body.slug??null});
-   return reply(200,{storeId});
+   if(!text(body.name,2,100)||typeof body.slug!=="string"||!validChosenStoreSlug(body.slug))return reply(400,{message:"Informe um nome e endereço válidos para sua loja."});
+   const {data,error}=await session.db.rpc("commercial_set_store_identity",{p_actor:session.actor,p_name:body.name.trim(),p_slug:body.slug});
+   if(error?.code==="23505")return reply(409,{message:"Este endereço já está em uso. Escolha outro."});
+   if(error?.message==="COMMERCIAL_IDENTITY_ALREADY_SET")return reply(409,{message:"Sua loja já possui um endereço definido. Atualize a página."});
+   if(error||!data)return reply(409,{message:"Não foi possível salvar a identidade da loja."});
+   return reply(200,data);
   }
-  const shop=await storeFor(session.db,session.actor)??(
-   action==="quote"?await rpc<string>(session.db,"commercial_ensure_minimal_store",
-    {p_actor:session.actor,p_slug:null}):null);
+  const shop=await storeFor(session.db,session.actor);
   if(!shop)return reply(409,{message:"Confirme sua conta e crie sua loja antes de contratar."});
   if(action==="quote"){
+   const identity=await session.db.from("stores").select("slug").eq("id",shop).eq("owner_id",session.actor).single();
+   if(identity.error||!identity.data||provisionalStoreSlug(identity.data.slug,session.actor))return reply(409,{message:"Escolha o endereço da sua loja antes de contratar."});
    if(!canCreateCommercialQuote(asaasEnvironment()))return reply(503,{message:"Novas contratações indisponíveis."});
    if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50||
       !body.items.every(x=>isRecord(x)&&isUuid(x.offerId)&&Number.isSafeInteger(x.quantity)&&

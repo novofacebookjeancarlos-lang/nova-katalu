@@ -13,6 +13,11 @@ const commercialMessages: Readonly<Record<string,string>> = {
  "Catálogo comercial indisponível.": "Não foi possível carregar os planos disponíveis. Tente novamente.",
  "Solicitação inválida.": "Solicitação inválida.",
  "Endereço da loja inválido.": "Endereço da loja inválido.",
+ "Informe um nome e endereço válidos para sua loja.": "Informe um nome e endereço válidos para sua loja.",
+ "Este endereço já está em uso. Escolha outro.": "Este endereço já está em uso. Escolha outro.",
+ "Sua loja já possui um endereço definido. Atualize a página.": "Sua loja já possui um endereço definido. Atualize a página.",
+ "Não foi possível salvar a identidade da loja.": "Não foi possível salvar a identidade da loja.",
+ "Escolha o endereço da sua loja antes de contratar.": "Escolha o endereço da sua loja antes de contratar.",
  "Confirme sua conta e crie sua loja antes de contratar.": "Confirme sua conta e crie sua loja antes de contratar.",
  "Novas contratações indisponíveis.": "Novas contratações estão temporariamente indisponíveis. Tente novamente mais tarde ou fale com o suporte.",
  "Seleção de ofertas inválida.": "Seleção de ofertas inválida.",
@@ -48,6 +53,11 @@ async function commercialFetch(path:string,db?:SupabaseClient,init?:RequestInit)
   throw apiError(response.status,message,commercialMessages,readableError);
  }
  return response.json() as Promise<unknown>;
+}
+export async function saveStoreIdentity(db:SupabaseClient,name:string,slug:string){
+ const result=await commercialFetch("/api/commercial",db,{method:"POST",body:JSON.stringify({action:"ensureStore",name,slug})});
+ if(!result||typeof result!=="object"||!("storeId" in result)||typeof result.storeId!=="string"||!("slug" in result)||result.slug!==slug)throw Error("STORE_IDENTITY_UNCONFIRMED");
+ return result;
 }
 export async function catalog(db?:SupabaseClient){
  const payload=await commercialFetch("/api/commercial?view=catalog",db);

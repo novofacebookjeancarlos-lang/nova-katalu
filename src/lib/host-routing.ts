@@ -12,6 +12,9 @@ export const reservedHosts = new Set(["www","app","admin","api","painel","auth",
 export function normalizeStoreSlug(name: string) {
   return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/g, "");
 }
+/** The former billing placeholder is not a chosen public address. */
+export function provisionalStoreSlug(slug:string,owner:string){return slug==="loja-"+owner.replace(/-/g,"").slice(0,18);}
+export function validChosenStoreSlug(slug:string){return slug.length>=3&&slug.length<=32&&validStoreSlug(slug)&&!/^loja-[0-9a-f]{18}$/.test(slug);}
 export function validStoreSlug(slug: string) {
   return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug) && !reservedHosts.has(slug);
 }

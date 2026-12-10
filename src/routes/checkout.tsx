@@ -2,7 +2,7 @@ import {createFileRoute} from "@tanstack/react-router";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {ArrowRight,RefreshCw,ShieldCheck} from "lucide-react";
 import {browserDb} from "../lib/supabase";
-import {publicStoreDomain,resolveHost} from "../lib/host-routing";
+import {publicStoreDomain,resolveHost,provisionalStoreSlug} from "../lib/host-routing";
 import {PublicPlans} from "../features/platform-subscription/public-plans";
 import {RemoteSettingsShell} from "../components/remote-settings-shell";
 import {ActionButton,InlineStatus,Panel} from "../ui/vitrina/primitives";
@@ -39,7 +39,14 @@ function SubscriptionCheckout(){
  const reload=useCallback(async()=>{
   if(!db){setError("Não foi possível verificar sua sessão. Entre novamente na conta.");setLoading(false);return;}
   setLoading(true);setError("");
-  try{const [items,current,auth]=await Promise.all([catalog(db),requestState(db),db.auth.getSession()]);
+  try{
+   const auth=await db.auth.getSession();
+   const user=auth.data.session?.user;
+   if(!user){window.location.replace("/acesso?modo=entrar");return;}
+   const identity=await db.from("stores").select("slug").eq("owner_id",user.id).limit(1).maybeSingle();
+   if(identity.error)throw identity.error;
+   if(!identity.data||provisionalStoreSlug(identity.data.slug,user.id)){window.location.replace("/onboarding");return;}
+   const [items,current]=await Promise.all([catalog(db),requestState(db)]);
    const plans=publicBasePlans(items);
    setOffers(plans);setRights(current);
    if(current.allowed){setAcceptedId(null);setAcceptedQuote(null);setPending(false);}

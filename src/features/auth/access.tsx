@@ -16,7 +16,7 @@ import "./access.css";
 
 const copy = {
   entrar: { heading: "Acesse seu painel", description: `Entre para gerenciar suas lojas na ${brand.name}.`, action: "Entrar no painel" },
-  cadastro: { heading: "Crie sua conta", description: `Escolha seu plano, confirme seu e-mail e prepare sua loja depois da contratação.`, action: "Criar minha conta" },
+  cadastro: { heading: "Crie sua conta", description: `Confirme seu e-mail, escolha o nome e endereço da sua loja e contrate seu plano.`, action: "Criar minha conta" },
   recuperar: { heading: "Recupere sua senha", description: `Informe o e-mail que você usa para acessar a ${brand.name}.`, action: "Enviar link de recuperação" },
   redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;

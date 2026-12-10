@@ -1,5 +1,5 @@
 import { userErrorMessage } from "../lib/user-errors";
-import { publicStoreDomain, storeAddress } from "../lib/host-routing";
+import { publicStoreDomain, storeAddress, provisionalStoreSlug } from "../lib/host-routing";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CreditCard, ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
@@ -79,7 +79,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
 
   if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><MerchantStatusCard title="Acesso bloqueado" description="Fale com o suporte para regularizar e liberar sua conta." icon={<LockKeyhole size={23}/>}><a className="kd-primary" href="/checkout">Consultar mensalidade</a></MerchantStatusCard></Workspace>;
-  if (!loading && !store && !message) return <Navigate to="/checkout" replace />;
+  if (!loading && !message && (!store || (!store.suspended_at && provisionalStoreSlug(store.slug,user)))) return <Navigate to="/onboarding" replace />;
 
   const showUpgrades = ready && currentSection === "upgrades";
   const showAIWorkspace = ready && currentSection === "ia";
