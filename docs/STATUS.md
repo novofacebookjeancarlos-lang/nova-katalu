@@ -116,3 +116,7 @@ Skills consultadas nesta rodada: writing-plans, systematic-debugging, requesting
 - Campanha de novos testes desativada no banco e respeitada pelas funções canônicas. Benefícios concedidos e cobranças existentes preservados.
 - Catálogo R$ 14,90; Loja virtual R$ 19,90; +100 produtos R$ 2,90 e +5 fotos por produto R$ 4,90. Seleção de adicionais independente ou conjunta, com cotação canônica e uma assinatura.
 - Deploy configura explicitamente gateway de produção e novas contratações. Nenhuma nova rota de cobrança.
+
+
+### 2026-12-11 — Campanha de sete dias
+- Reativação solicitada da configuração existente. Novos elegíveis veem sete dias grátis, mensalidade posterior, confirmação de dados e ativação; após confirmação canônica seguem ao painel. Checkout pago continua disponível para renovações e contas não elegíveis. Nenhum novo motor ou rota de cobrança.

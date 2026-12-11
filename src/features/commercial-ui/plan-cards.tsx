@@ -1,14 +1,14 @@
 import {useEffect,useState} from "react";
 import {ArrowRight,Check,RefreshCw} from "lucide-react";
-import {catalog} from "./client";
+import {catalogPresentation} from "./client";
 import {money,publicBasePlans,type CommercialOffer} from "./contracts";
 import {InlineStatus,ActionButton} from "../../ui/vitrina/primitives";
 import "./commercial-ui.css";
 
 export function PlanCards({accountHref="/acesso?modo=cadastro"}:{accountHref?:string}){
- const [offers,setOffers]=useState<CommercialOffer[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[revision,setRevision]=useState(0);
+ const [offers,setOffers]=useState<CommercialOffer[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[revision,setRevision]=useState(0),[trial,setTrial]=useState(false);
  useEffect(()=>{const controller=new AbortController();setLoading(true);setError(false);
-  void catalog().then(items=>{if(!controller.signal.aborted)setOffers(publicBasePlans(items));})
+  void catalogPresentation().then(result=>{if(!controller.signal.aborted){setOffers(publicBasePlans(result.offers));setTrial(result.trialCampaignEnabled);}})
    .catch(()=>{if(!controller.signal.aborted)setError(true);})
    .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();
@@ -20,8 +20,9 @@ export function PlanCards({accountHref="/acesso?modo=cadastro"}:{accountHref?:st
   {!loading&&!error&&<div className="commercial-plan-grid">{offers.map(item=><article className="commercial-plan-card" key={item.code}>
    <div className="commercial-plan-card-top"><span>{item.mode==="catalog"?"Para vender pelo WhatsApp":"Para vender com checkout online"}</span><h3>{item.name}</h3></div>
    <div className="commercial-plan-price">{item.state==="available"&&item.monthlyUnitCents!==null?<><strong>{money(item.monthlyUnitCents)}</strong><span>/ mês</span></>:<strong>Indisponível</strong>}</div>
+   {trial&&item.state==="available"&&<p><strong>7 dias grátis para novos clientes elegíveis.</strong> Sem pagamento antecipado.</p>}
    <ul><li><Check size={16} aria-hidden="true"/>{item.products} produtos</li><li><Check size={16} aria-hidden="true"/>{item.photosPerProduct} fotos por produto</li><li><Check size={16} aria-hidden="true"/>Visual personalizável</li><li><Check size={16} aria-hidden="true"/>Domínio próprio incluso na assinatura</li><li><Check size={16} aria-hidden="true"/>{item.mode==="storefront"?"Checkout com Pix e cartão":"Pedidos pelo WhatsApp"}</li></ul>
-   {item.state==="available"&&item.offerId?<a className="vt-button" data-variant="primary" href={accountHref+(accountHref.includes("?")?"&":"?")+"plano="+(item.mode==="storefront"?"storefront":"catalog")}>Escolher {item.name}<ArrowRight size={17} aria-hidden="true"/></a>:<p role="status">Este plano ainda não pode ser contratado. Consulte novamente mais tarde.</p>}
+   {item.state==="available"&&item.offerId?<a className="vt-button" data-variant="primary" href={accountHref+(accountHref.includes("?")?"&":"?")+"plano="+(item.mode==="storefront"?"storefront":"catalog")}>{trial?"Testar 7 dias grátis":"Escolher "+item.name}<ArrowRight size={17} aria-hidden="true"/></a>:<p role="status">Este plano ainda não pode ser contratado. Consulte novamente mais tarde.</p>}
   </article>)}</div>}
  </section>;
 }

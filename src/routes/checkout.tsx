@@ -75,6 +75,7 @@ function SubscriptionCheckout(){
   const verified=await requestState(db);
   if(!verified.allowed||verified.source!=="trial"||!verified.panelAllowed||!verified.trialBilling||verified.trialBilling.operationId!==operationId||verified.trialBilling.cancelled)throw Error("COMMERCIAL_TRIAL_UNCONFIRMED");
   setRights(verified);setAcceptedId(null);setAcceptedQuote(null);setPending(false);setQuote(null);setCpfCnpj("");
+  window.location.replace("/painel");
  }
  async function confirmQuote(){
   if(!db||!quote||busy||!operation.current||pending||(rights?.trialEligible&&!trialReady))return;
@@ -83,7 +84,9 @@ function SubscriptionCheckout(){
    // Accepted operation is NOT evidence of settled payment or activated entitlement.
    setPending(true);setAcceptedId(operation.current);setAcceptedQuote(quote);setQuote(null);
    const latest=await requestState(db);
-   if(latest.trialEligible&&latest.trialOffer?.operationId===operation.current&&trialReady)await activateTrial(operation.current);else await reload();
+   if(latest.trialEligible&&latest.trialOffer?.operationId===operation.current&&trialReady)await activateTrial(operation.current);
+   else if(rights?.trialEligible){await reload();throw Error("COMMERCIAL_TRIAL_UNCONFIRMED");}
+   else await reload();
   }catch(cause){await reload();setError(commercialError(cause));}
   finally{setBusy(false);}
  }

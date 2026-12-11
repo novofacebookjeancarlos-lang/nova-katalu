@@ -27,6 +27,7 @@ const commercialMessages: Readonly<Record<string,string>> = {
  "O período de cortesia exige consentimento explícito.": "O período de cortesia exige consentimento explícito.",
  "Informe nome e CPF ou CNPJ válidos para a cobrança futura.": "Informe nome e CPF ou CNPJ válidos para a cobrança futura.",
  "O teste gratuito não está disponível para esta contratação.": "O teste gratuito não está disponível para esta contratação.",
+ "Ative seu teste gratuito antes da primeira cobrança.": "Ative seu teste gratuito antes da primeira cobrança.",
  "Confirme o cancelamento da cobrança futura.": "Confirme o cancelamento da cobrança futura.",
  "Confirme o agendamento da primeira cobrança após o teste gratuito.": "Confirme o agendamento da primeira cobrança após o teste gratuito.",
  "Informe o motivo e identificador da solicitação.": "Informe o motivo e identificador da solicitação.",
@@ -59,9 +60,12 @@ export async function saveStoreIdentity(db:SupabaseClient,name:string,slug:strin
  if(!result||typeof result!=="object"||!("storeId" in result)||typeof result.storeId!=="string"||!("slug" in result)||result.slug!==slug)throw Error("STORE_IDENTITY_UNCONFIRMED");
  return result;
 }
-export async function catalog(db?:SupabaseClient){
+export async function catalogPresentation(db?:SupabaseClient){
  const payload=await commercialFetch("/api/commercial?view=catalog",db);
- return parseCommercialCatalog(payload);
+ return {offers:parseCommercialCatalog(payload),trialCampaignEnabled:!!payload&&typeof payload==="object"&&"trialCampaignEnabled" in payload&&payload.trialCampaignEnabled===true};
+}
+export async function catalog(db?:SupabaseClient){
+ return (await catalogPresentation(db)).offers;
 }
 export async function state(db:SupabaseClient){
  const payload=await commercialFetch("/api/commercial?view=state",db);
