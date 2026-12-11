@@ -1,17 +1,16 @@
 .commercial-plan-area{width:100%;min-width:0}
 .commercial-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-4)}
-.commercial-plan-card{min-width:0;display:flex;flex-direction:column;gap:var(--vt-space-4);background:var(--vt-surface);border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-xl);padding:var(--vt-space-6);box-shadow:var(--vt-shadow-soft)}
+.commercial-plan-card{min-width:0;display:flex;flex-direction:column;gap:var(--vt-space-3);background:var(--vt-surface);border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-xl);padding:var(--vt-space-6);box-shadow:var(--vt-shadow-soft)}
 .commercial-plan-card[data-mode=storefront]{border-color:var(--vt-blue);box-shadow:0 0 0 1px var(--vt-blue)}
 .commercial-plan-card-top{display:grid;gap:var(--vt-space-1)}
-.commercial-plan-highlight{justify-self:start;background:var(--vt-blue-tint);color:var(--vt-blue);padding:var(--vt-space-1) var(--vt-space-2);border-radius:var(--vt-radius-pill);font-size:var(--vt-text-xs);font-weight:var(--vt-weight-semibold)}
 .commercial-plan-card-top span{display:block;color:var(--vt-blue);font-size:var(--vt-text-xs);font-weight:750}
 .commercial-plan-card h3{margin:0;font-size:var(--vt-text-title);letter-spacing:-.035em;font-weight:var(--vt-weight-bold)}
-.commercial-plan-price{display:flex;align-items:baseline;gap:var(--vt-space-2)}
+.commercial-plan-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--vt-space-2)}
 .commercial-plan-price strong{font-size:var(--vt-text-hero);letter-spacing:-.05em;line-height:1.1;font-weight:var(--vt-weight-bold)}
 .commercial-plan-price span{font-size:var(--vt-text-sm);color:var(--vt-muted)}
-.commercial-plan-card ul{display:grid;gap:var(--vt-space-3);list-style:none;margin:0 0 auto;padding:var(--vt-space-4) 0 0;border-top:1px solid var(--vt-line);color:var(--vt-muted);font-size:var(--vt-text-sm)}
+.commercial-plan-card ul{display:grid;gap:var(--vt-space-2);list-style:none;margin:0 0 auto;padding:var(--vt-space-4) 0 0;border-top:1px solid var(--vt-line);color:var(--vt-muted);font-size:var(--vt-text-sm)}
 .commercial-plan-card li{display:flex;align-items:center;gap:var(--vt-space-2)}.commercial-plan-card li svg{color:var(--vt-success)}
-.commercial-plan-card .vt-button{align-self:stretch;text-decoration:none}
+.commercial-plan-card .vt-button{align-self:stretch;min-height:var(--vt-space-12);text-decoration:none}
 .commercial-plan-card>p{margin:0;font-size:var(--vt-text-xs);color:var(--vt-muted)}
 .commercial-plan-card>.commercial-plan-trial{display:flex;align-items:flex-start;gap:var(--vt-space-2);color:var(--vt-success);font-weight:var(--vt-weight-semibold)}
 .commercial-plan-trial svg{flex:none}

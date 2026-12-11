@@ -22,7 +22,7 @@ function ProductPreview(){
  const demo=demos[selected];
  return <figure className="kl-product">
   <div className="kl-product-stage">
-   <div className="kl-preview-heading"><span><Monitor size={17} aria-hidden="true"/>Sua vitrine online</span><span className="kl-preview-status"><i aria-hidden="true"/> Exemplos de layouts</span></div>
+   <div className="kl-preview-heading"><span><Monitor size={17} aria-hidden="true"/>Veja como sua loja pode ficar</span><span className="kl-preview-status"><i aria-hidden="true"/> Prévia</span></div>
    <div className="kl-preview-options" role="group" aria-label="Exemplos de layouts">
     {demos.map((item,index)=><button key={item.label} type="button" aria-pressed={selected===index} onClick={()=>setSelected(index)}>{item.label}</button>)}
    </div>
@@ -32,7 +32,7 @@ function ProductPreview(){
    </div>
    <div className="kl-preview-footer"><span><Smartphone size={16} aria-hidden="true"/> Adaptada ao celular</span><a href={liveDemo} target="_blank" rel="noopener noreferrer">Abrir loja demo <ArrowUpRight size={15} aria-hidden="true"/></a></div>
   </div>
-  <figcaption>Exemplos de layouts da plataforma. Abra a loja demo real para explorar os produtos.</figcaption>
+  <figcaption>Prévia dos layouts. Explore os produtos na loja demo real.</figcaption>
  </figure>;
 }
 export function Landing(){
@@ -42,20 +42,20 @@ export function Landing(){
  const available=offers.filter(o=>o.state==="available"&&o.offerId&&o.monthlyUnitCents!==null);
  const min=available.length?Math.min(...available.map(o=>o.monthlyUnitCents!)):null;
  const action=ready&&trial?"Testar 7 dias grátis":"Criar minha loja";
- const note=ready&&trial?"Sem cartão de crédito ou pagamento antecipado.":"Confira as condições antes de contratar.";
+ const note=ready&&trial?"Sem cartão. Sem pagamento antecipado.":"Confira as condições antes de contratar.";
  const canStart=ready&&available.length>0;
  return <div className="kl-page">
-  <header className="kl-header"><div className="kl-container kl-nav"><BrandLink/><nav aria-label="Navegação principal"><a className="kl-nav-plan" href="#planos">Planos</a><a className="kl-login" href={login}>Entrar</a><a className="vt-button kl-header-cta" data-variant="primary" href={canStart||loading?signup:"#planos"}>{action}<ArrowRight size={16} aria-hidden="true"/></a></nav></div></header>
+  <header className="kl-header"><div className="kl-container kl-nav"><BrandLink/><nav aria-label="Navegação principal"><a className="kl-nav-plan" href="#planos">Planos</a><a className="kl-login" href={login}>Entrar</a><a className="vt-button kl-header-cta" data-variant="primary" href={canStart||loading?signup:"#planos"}>{ready&&trial?"Testar grátis":"Começar"}<ArrowRight size={16} aria-hidden="true"/></a></nav></div></header>
   <main>
    <section className="kl-hero"><div className="kl-container kl-hero-grid">
     <div className="kl-hero-copy">
      <p className="kl-kicker"><span aria-hidden="true"/> PARA QUEM VENDE PRODUTOS</p>
      <h1>Tenha sua própria <span>loja virtual profissional.</span></h1>
-     <p className="kl-lead">Crie sua vitrine, cadastre seus produtos e comece a receber pedidos. Tudo em um só lugar, sem precisar programar.</p>
-     {ready&&min!==null&&<div className="kl-offer">
+     <p className="kl-lead">Venda pelo WhatsApp ou com pagamento online. Monte sua loja em poucos passos, sem programar.</p>
+     <div className="kl-offer" aria-live="polite" aria-atomic="true">{ready&&min!==null?<>
       {trial&&<strong><CheckCircle2 size={19} aria-hidden="true"/> 7 dias grátis</strong>}
       <span>{trial?"Depois, a partir de":"Planos a partir de"} <b>{money(min)}</b><small>/mês</small></span>
-     </div>}
+     </>:<span>{loading?"Consultando planos e ofertas…":error?"Consulte os planos disponíveis abaixo.":"Nenhum plano disponível no momento."}</span>}</div>
      <div className="kl-hero-actions"><a className="vt-button kl-cta" data-variant="primary" href={canStart||loading?signup:"#planos"}>{canStart||loading?action:"Consultar planos"}<ArrowRight size={20} aria-hidden="true"/></a><a className="vt-button kl-demo-cta" data-variant="secondary" href={liveDemo} target="_blank" rel="noopener noreferrer">Ver loja demo <ArrowUpRight size={17} aria-hidden="true"/></a></div>
      <p className="kl-note"><CheckCircle2 size={16} aria-hidden="true"/>{loading?"Confira os planos e condições no cadastro.":error?"Consulte a disponibilidade dos planos.":note}{ready&&trial?" Para novos clientes elegíveis.":""}</p>
     </div>
@@ -63,9 +63,9 @@ export function Landing(){
    </div></section>
    <section className="kl-container kl-benefits" aria-label="O que você recebe">{benefits.map(({icon:Icon,title,description})=><article key={title}><span className="kl-benefit-icon"><Icon size={24} aria-hidden="true"/></span><div><h2>{title}</h2><p>{description}</p></div></article>)}</section>
    <section id="planos" className="kl-plan-band"><div className="kl-container kl-plans"><div className="kl-intro">
-    <p className="kl-kicker">PLANOS MENSAIS</p><h2>{ready&&trial?"Escolha seu plano. Teste antes de pagar.":"Escolha seu plano."}</h2><p>{ready&&trial?"Experimente os recursos do plano escolhido por 7 dias.":"Do catálogo à loja virtual, escolha como quer vender."}</p>
+    <p className="kl-kicker">PLANOS MENSAIS</p><h2>{ready&&trial?"Escolha seu plano":"Escolha seu plano."}</h2><p>{ready&&trial?"7 dias grátis, com os recursos incluídos no plano escolhido.":"Do catálogo à loja virtual, escolha como quer vender."}</p>
    </div><PublishedPlanCards accountHref={signup} presentation={presentation}/></div></section>
-   <section className="kl-container kl-faq" aria-labelledby="duvidas"><div className="kl-intro"><h2 id="duvidas">Dúvidas frequentes</h2><p>O essencial para começar com confiança.</p></div><div className="kl-questions">
+   <section className="kl-container kl-faq" aria-labelledby="duvidas"><div className="kl-intro"><h2 id="duvidas">Dúvidas frequentes</h2><p>Tudo o que você precisa saber para começar.</p></div><div className="kl-questions">
     {ready&&trial&&<details><summary>Como funcionam os 7 dias grátis?<ChevronDown size={20} aria-hidden="true"/></summary><p>Crie sua conta, confirme seu e-mail, escolha o endereço da loja e o plano. Você ativa o teste sem pagamento antecipado. A primeira cobrança Pix é prevista para o fim do período; você pode cancelar a cobrança futura antes do vencimento pelo painel.</p></details>}
     <details><summary>Qual é a diferença entre Catálogo e Loja virtual?<ChevronDown size={20} aria-hidden="true"/></summary><p>No Catálogo, os clientes enviam pedidos pelo WhatsApp. Na Loja virtual, você pode configurar também o checkout online.</p></details>
     <details><summary>Preciso saber programar?<ChevronDown size={20} aria-hidden="true"/></summary><p>Não. Escolha um layout, personalize as informações, cadastre seus produtos e publique pelo painel.</p></details>
