@@ -11,9 +11,10 @@ const benefits=[
  {icon:LayoutGrid,title:"Gerencie tudo em um painel",description:"Produtos, preços, estoque e pedidos."},
  {icon:Globe,title:"Uma loja com a sua marca",description:"Personalize o visual e tenha seu próprio link."},
 ];
+const liveDemo="https://teste-pagamento.kataluu.com.br/";
 const demos=[
- {label:"Moda",src:"/landing/colecoes.webp",href:"/loja/~colecoes",alt:"Loja de moda de demonstração da Katálu"},
- {label:"Catálogo clássico",src:"/landing/classico.webp",href:"/loja/~classico",alt:"Catálogo clássico de demonstração da Katálu"},
+ {label:"Moda",src:"/landing/colecoes.webp",alt:"Loja de moda de demonstração da Katálu"},
+ {label:"Catálogo clássico",src:"/landing/classico.webp",alt:"Catálogo clássico de demonstração da Katálu"},
 ] as const;
 
 function ProductPreview(){
@@ -21,17 +22,17 @@ function ProductPreview(){
  const demo=demos[selected];
  return <figure className="kl-product">
   <div className="kl-product-stage">
-   <div className="kl-preview-heading"><span><Monitor size={17} aria-hidden="true"/>Sua vitrine online</span><span className="kl-preview-status"><i aria-hidden="true"/> Demonstração</span></div>
-   <div className="kl-preview-options" role="group" aria-label="Escolha a demonstração">
+   <div className="kl-preview-heading"><span><Monitor size={17} aria-hidden="true"/>Sua vitrine online</span><span className="kl-preview-status"><i aria-hidden="true"/> Exemplos de layouts</span></div>
+   <div className="kl-preview-options" role="group" aria-label="Exemplos de layouts">
     {demos.map((item,index)=><button key={item.label} type="button" aria-pressed={selected===index} onClick={()=>setSelected(index)}>{item.label}</button>)}
    </div>
    <div className="kl-preview-canvas">
     <div className="kl-desktop"><div className="kl-window" aria-hidden="true"><i/><i/><i/><span><Globe size={12}/> Sua loja</span></div><img key={demo.src} src={demo.src} alt={demo.alt} width={960} height={600} fetchPriority="high"/></div>
     {selected===0&&<div className="kl-phone"><img src="/landing/product-mobile.webp" alt="Página de produto da demonstração no celular" width={320} height={738}/></div>}
    </div>
-   <div className="kl-preview-footer"><span><Smartphone size={16} aria-hidden="true"/> Adaptada ao celular</span><a href={demo.href} target="_blank" rel="noopener noreferrer">Abrir loja demo <ArrowUpRight size={15} aria-hidden="true"/></a></div>
+   <div className="kl-preview-footer"><span><Smartphone size={16} aria-hidden="true"/> Adaptada ao celular</span><a href={liveDemo} target="_blank" rel="noopener noreferrer">Abrir loja demo <ArrowUpRight size={15} aria-hidden="true"/></a></div>
   </div>
-  <figcaption>Exemplos de lojas feitas com a plataforma.</figcaption>
+  <figcaption>Exemplos de layouts da plataforma. Abra a loja demo real para explorar os produtos.</figcaption>
  </figure>;
 }
 export function Landing(){
@@ -55,7 +56,7 @@ export function Landing(){
       {trial&&<strong><CheckCircle2 size={19} aria-hidden="true"/> 7 dias grátis</strong>}
       <span>{trial?"Depois, a partir de":"Planos a partir de"} <b>{money(min)}</b><small>/mês</small></span>
      </div>}
-     <div className="kl-hero-actions"><a className="vt-button kl-cta" data-variant="primary" href={canStart||loading?signup:"#planos"}>{canStart||loading?action:"Consultar planos"}<ArrowRight size={20} aria-hidden="true"/></a><a className="vt-button kl-demo-cta" data-variant="secondary" href="/loja/~colecoes" target="_blank" rel="noopener noreferrer">Ver loja demo <ArrowUpRight size={17} aria-hidden="true"/></a></div>
+     <div className="kl-hero-actions"><a className="vt-button kl-cta" data-variant="primary" href={canStart||loading?signup:"#planos"}>{canStart||loading?action:"Consultar planos"}<ArrowRight size={20} aria-hidden="true"/></a><a className="vt-button kl-demo-cta" data-variant="secondary" href={liveDemo} target="_blank" rel="noopener noreferrer">Ver loja demo <ArrowUpRight size={17} aria-hidden="true"/></a></div>
      <p className="kl-note"><CheckCircle2 size={16} aria-hidden="true"/>{loading?"Confira os planos e condições no cadastro.":error?"Consulte a disponibilidade dos planos.":note}{ready&&trial?" Para novos clientes elegíveis.":""}</p>
     </div>
     <ProductPreview/>
