@@ -5,7 +5,7 @@ import {money,publicBasePlans,type CommercialOffer} from "./contracts";
 import {InlineStatus,ActionButton} from "../../ui/vitrina/primitives";
 import "./commercial-ui.css";
 
-export function PlanCards({accountHref="/acesso?modo=cadastro"}:{accountHref?:string}){
+export function usePublishedPlans(){
  const [offers,setOffers]=useState<CommercialOffer[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[revision,setRevision]=useState(0),[trial,setTrial]=useState(false);
  useEffect(()=>{const controller=new AbortController();setLoading(true);setError(false);
   void catalogPresentation().then(result=>{if(!controller.signal.aborted){setOffers(publicBasePlans(result.offers));setTrial(result.trialCampaignEnabled);}})
@@ -13,9 +13,17 @@ export function PlanCards({accountHref="/acesso?modo=cadastro"}:{accountHref?:st
    .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   return()=>controller.abort();
  },[revision]);
+ return {offers,loading,error,trial,retry:()=>setRevision(n=>n+1)};
+}
+export function PlanCards({accountHref="/acesso?modo=cadastro"}:{accountHref?:string}){
+ const presentation=usePublishedPlans();
+ return <PublishedPlanCards accountHref={accountHref} presentation={presentation}/>;
+}
+export function PublishedPlanCards({accountHref,presentation}:{accountHref:string;presentation:ReturnType<typeof usePublishedPlans>}){
+ const {offers,loading,error,trial,retry}=presentation;
  return <section className="commercial-plan-area" aria-label="Planos da Katáluu">
   {loading&&<div role="status" className="vt-loading-block">Consultando planos publicados…</div>}
-  {error&&<InlineStatus tone="danger">Os planos não estão disponíveis para consulta agora. <ActionButton variant="secondary" onClick={()=>setRevision(n=>n+1)}><RefreshCw size={15}/> Tentar novamente</ActionButton></InlineStatus>}
+  {error&&<InlineStatus tone="danger">Os planos não estão disponíveis para consulta agora. <ActionButton variant="secondary" onClick={retry}><RefreshCw size={15}/> Tentar novamente</ActionButton></InlineStatus>}
   {!loading&&!error&&!offers.length&&<InlineStatus tone="warning">Nenhum plano está publicado para contratação neste momento.</InlineStatus>}
   {!loading&&!error&&<div className="commercial-plan-grid">{offers.map(item=><article className="commercial-plan-card" key={item.code}>
    <div className="commercial-plan-card-top"><span>{item.mode==="catalog"?"Para vender pelo WhatsApp":"Para vender com checkout online"}</span><h3>{item.name}</h3></div>
