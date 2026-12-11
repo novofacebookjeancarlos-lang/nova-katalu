@@ -72,8 +72,11 @@ export async function commercialGet(request:Request):Promise<Response>{
   if(view==="catalog"){
    const session=await merchantSession(request);
    const shop=session?await storeFor(session.db,session.actor):null;
-   const catalog=await rpc<unknown>(adminDb(),"commercial_catalog",{shop});
-   return reply(200,{offers:catalog});
+   const db=adminDb();
+   const catalog=await rpc<unknown>(db,"commercial_catalog",{shop});
+   const campaign=await db.from("personalized_trial_campaign").select("enabled").eq("singleton",true).single();
+   if(campaign.error)throw Error("COMMERCIAL_CAMPAIGN_UNAVAILABLE");
+   return reply(200,{offers:catalog,trialCampaignEnabled:campaign.data?.enabled===true});
   }
   if(view==="state"){
    const session=await merchantSession(request);
@@ -141,6 +144,9 @@ export async function commercialPost(request:Request):Promise<Response>{
   if(action==="payBundle"||action==="recoverBundle"){
    await assertCanonicalLifecycle(session.db);
    if(!isUuid(body.operationId)||!session.email)return reply(400,{message:"Operação financeira inválida."});
+   const state=await rpc<MapObject>(session.db,"commercial_trial_checkout_state",{p_store:shop,p_actor:session.actor});
+   if(state.trialEligible===true&&isRecord(state.trialOffer)&&state.trialOffer.operationId===body.operationId)
+    return reply(409,{message:"Ative seu teste gratuito antes da primeira cobrança."});
    const result=await startCanonicalBundle(session.db,asaasEnvironment(),shop,{id:session.actor,email:session.email},body);
    return reply(200,result);
   }

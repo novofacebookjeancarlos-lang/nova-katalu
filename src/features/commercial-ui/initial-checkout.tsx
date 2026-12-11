@@ -34,7 +34,7 @@ const headings = {
   payment: ["Finalize sua contratação.", "Informe seus dados de cobrança e pague com Pix para ativar sua assinatura."],
 };
 
-function PlanOption({ offer, selected, busy, onSelect }: { offer: CommercialOffer; selected: boolean; busy: boolean; onSelect: (id: string) => void }) {
+function PlanOption({ offer, selected, busy, onSelect, trialFlow }: { offer: CommercialOffer; selected: boolean; busy: boolean; onSelect: (id: string) => void; trialFlow: boolean }) {
   const available = offer.state === "available" && !!offer.offerId && offer.monthlyUnitCents !== null;
   const store = offer.mode === "storefront";
   const Icon = store ? ShoppingBag : MessageCircle;
@@ -52,7 +52,7 @@ function PlanOption({ offer, selected, busy, onSelect }: { offer: CommercialOffe
       <li><Check size={16} aria-hidden="true"/>Vitrine com visual personalizável</li>
       <li><Check size={16} aria-hidden="true"/>Domínio próprio incluso na assinatura</li>
     </ul>
-    <span className="first-checkout-plan-price">{available ? <>{money(offer.monthlyUnitCents!)} <small>/ mês</small></> : "Indisponível"}</span>
+    <span className="first-checkout-plan-price">{available ? <>{trialFlow ? <><strong>7 dias grátis</strong><small>Depois, {money(offer.monthlyUnitCents!)}/mês</small></> : <>{money(offer.monthlyUnitCents!)} <small>/ mês</small></>}</> : "Indisponível"}</span>
   </label>;
 }
 
@@ -70,7 +70,7 @@ function OrderSummary({ stage, offer, quote, busy, loading, onQuote, onConfirm, 
     </dl>
     <div className="first-checkout-total"><span>{trialFlow ? "Pagamento hoje" : quote ? "Pagamento agora" : "Total mensal"}</span><strong>{trialFlow ? money(0) : quote ? money(quote.terms.chargeCents) : monthly == null ? "—" : money(monthly)}</strong></div>
     {stage === "choose" && <ActionButton type="button" busy={busy} disabled={!available || loading} onClick={onQuote}>{trialFlow ? "Continuar para teste grátis" : "Continuar"} <ArrowRight size={18} aria-hidden="true"/></ActionButton>}
-    {stage === "review" && <ActionButton type="button" busy={busy} disabled={loading || !quote || (trialFlow && !trialReady)} onClick={onConfirm}>{trialFlow ? "Começar teste grátis" : "Continuar para pagamento"} <ArrowRight size={18} aria-hidden="true"/></ActionButton>}
+    {stage === "review" && <ActionButton type="button" busy={busy} disabled={loading || !quote || (trialFlow && !trialReady)} onClick={onConfirm}>{trialFlow ? "Ativar meu teste de 7 dias" : "Continuar para pagamento"} <ArrowRight size={18} aria-hidden="true"/></ActionButton>}
     <p className="first-checkout-secure"><ShieldCheck size={17} aria-hidden="true"/> {trialFlow ? "7 dias grátis. Sem cartão ou Pix agora. A primeira cobrança será gerada no fim do teste." : "Pagamento processado pelo Asaas. Ativação após confirmação."}</p>
     <p className="first-checkout-legal">{trialFlow ? "Ao iniciar, você aceita os" : "Ao contratar, você aceita os"} <a href="https://kataluu.com.br/termos" target="_blank" rel="noreferrer">Termos de uso</a> e a <a href="https://kataluu.com.br/privacidade" target="_blank" rel="noreferrer">Política de privacidade</a>.</p>
   </aside>;
@@ -96,7 +96,7 @@ export function InitialCheckout({ stage, offers, selected, quote, loading, busy,
       <div className="first-checkout-grid" data-stage={stage} data-summary={!trialChoice && (stage !== "payment" || !!quote)}>
         <div className="first-checkout-content">
           {stage === "choose" && !loading && !error && <fieldset className="first-checkout-fieldset"><legend>Selecione seu plano</legend>
-            <div className="first-checkout-options">{offers.map(item => <PlanOption key={item.code} offer={item} selected={!!item.offerId && selected === item.offerId} busy={busy} onSelect={onSelect}/>)}</div>
+            <div className="first-checkout-options">{offers.map(item => <PlanOption key={item.code} offer={item} selected={!!item.offerId && selected === item.offerId} busy={busy} onSelect={onSelect} trialFlow={trialFlow}/>)}</div>
             {!offers.length && <InlineStatus tone="warning">Não há planos disponíveis no momento. Consulte novamente mais tarde.</InlineStatus>}
           </fieldset>}
           {stage === "review" && quote && <section className="first-checkout-review">
