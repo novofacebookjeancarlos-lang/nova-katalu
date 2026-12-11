@@ -120,3 +120,7 @@ Skills consultadas nesta rodada: writing-plans, systematic-debugging, requesting
 
 ### 2026-12-11 — Campanha de sete dias
 - Reativação solicitada da configuração existente. Novos elegíveis veem sete dias grátis, mensalidade posterior, confirmação de dados e ativação; após confirmação canônica seguem ao painel. Checkout pago continua disponível para renovações e contas não elegíveis. Nenhum novo motor ou rota de cobrança.
+
+
+### 2026-12-11 — Landing de aquisição low ticket
+- Substituída a home institucional por quatro blocos: oferta/demonstração, benefícios, planos e dúvidas. Oferta e CTA leem a campanha comercial vigente e os preços publicados. Capturas reais existentes, links canônicos e cards comerciais compartilhados. Sem alterações no checkout, assinaturas ou lojas.
