@@ -10,6 +10,7 @@ import { FileArchive, Upload } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { readBackup } from "../../lib/catalog-import/archive";
 import {uploadImportImage,cancelImportImages} from "../../lib/media";
+import {planCatalogImportBatches} from "../../lib/catalog-import/chunks";
 
 function ImportProductPreview({name,file}:{name:string;file?:File}) {
   const [src,setSrc]=useState<string>();
@@ -59,11 +60,18 @@ export function CatalogImport({ db, shop, refresh, limits }: {
     if (!backup || busy || !operation) return;
     setBusy(true);
     setError("");
+    let importedCount=0;
     try {
+      // Each SQL call is an atomic 100-product transaction. The whole ZIP may
+      // contain 1000 products and is resumable if a later batch fails.
+      const batches=await planCatalogImportBatches(backup.products,backup.digest);
       const { data: previous, error: lookupError } = await db.from("catalog_imports")
-        .select("digest").eq("store_id", shop).eq("digest", backup.digest).maybeSingle();
+        .select("digest").eq("store_id", shop).in("digest",batches.map(batch=>batch.digest));
       if (lookupError) throw lookupError;
-      if (previous) { setProgress("Este arquivo já foi importado nesta loja."); return; }
+      const completed=new Set((previous??[]).map(row=>row.digest));
+      const pending=batches.filter(batch=>!completed.has(batch.digest));
+      if (!pending.length) { setProgress("Este arquivo já foi importado nesta loja."); return; }
+      const pendingProducts=pending.flatMap(batch=>batch.products);
 
       // This is only an early UI diagnostic. The database must lock the store,
       // recheck Adão's latest commercial revision and commit the batch atomically.
@@ -75,40 +83,50 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       const cap=right.limits;
       const {count,error:countError}=await db.from("products").select("id",{head:true,count:"exact"}).eq("store_id",shop);
       if(countError||count===null){setError("Não foi possível conferir o número atual de produtos.");return;}
-      if(count+backup.products.length>cap.maxProducts){
+      if(count+pendingProducts.length>cap.maxProducts){
         setError(`A importação ultrapassa o limite de ${cap.maxProducts} produtos contratado.`);return;
       }
-      if(backup.products.some(p=>countDistinctPhotos(p.photos,p.variants)>cap.maxPhotosPerProduct)){
+      if(pendingProducts.some(p=>countDistinctPhotos(p.photos,p.variants)>cap.maxPhotosPerProduct)){
         setError(`A importação contém produtos acima do limite de ${cap.maxPhotosPerProduct} fotos.`);return;
       }
-      if(backup.products.some(p=>p.variants.length>200)||backup.categories.length>100){
+      if(pendingProducts.some(p=>p.variants.length>200)||backup.categories.length>100){
         setError("O arquivo excede os limites técnicos de processamento.");return;
       }
       const urls = new Map(uploaded);
+      const required=new Set([
+        ...backup.categoryPhotos.map(item=>item.photo),
+        ...pendingProducts.flatMap(product=>[...product.photos,...product.variants.map(variant=>variant.photo).filter((v):v is string=>Boolean(v))]),
+      ]);
       for (const [path, photo] of backup.photos) {
-        if (urls.has(path)) continue;
+        if (!required.has(path)||urls.has(path)) continue;
         setProgress(`Enviando foto ${urls.size + 1} de ${backup.photos.size}…`);
         urls.set(path, await uploadImportImage(db,shop,operation,photo));
         setUploaded(new Map(urls));
       }
-      setProgress("Gravando catálogo…");
-      const { data, error } = await db.rpc("commercial_import_catalog_atomic", {
-        shop, backup_digest: backup.digest, category_names: backup.categories,
-        category_photos: backup.categoryPhotos.map(({ name, photo }) => ({ name, photo: urls.get(photo) })),
-        products: backup.products.map(product => ({
-          ...product, photos: product.photos.map(path => urls.get(path)),
-          variants: product.variants.map(variant => ({ ...variant, photo: urls.get(variant.photo) ?? null })),
-        })),
-      });
-      if (error) throw error;
-      setProgress(data ? `${backup.products.length} produtos importados.` : "Este arquivo já foi importado nesta loja.");
+      for(const [index,batch] of pending.entries()){
+        setProgress(`Gravando lote ${index+1} de ${pending.length}…`);
+        const {data,error}=await db.rpc("commercial_import_catalog_atomic",{
+          shop,backup_digest:batch.digest,category_names:backup.categories,
+          category_photos:backup.categoryPhotos.map(({name,photo})=>({name,photo:urls.get(photo)})),
+          products:batch.products.map(product=>({
+            ...product,photos:product.photos.map(path=>urls.get(path)),
+            variants:product.variants.map(variant=>({...variant,photo:urls.get(variant.photo)??null})),
+          })),
+        });
+        if(error)throw error;
+        if(data)importedCount+=batch.products.length;
+      }
+      setProgress(`${importedCount} produtos importados. Total deste arquivo: ${backup.products.length}.`);
       setBackup(undefined);
       void cancelImportImages(db,shop,operation).catch(()=>false);
       setOperation(null);
       await refresh();
     } catch (problem) {
       setProgress("");
-      setError(userErrorMessage(problem, "Não foi possível importar o backup. Confira o arquivo e tente novamente."));
+      const message=userErrorMessage(problem,"Não foi possível importar o backup. Confira o arquivo e tente novamente.");
+      setError(importedCount>0
+        ?`${importedCount} produtos foram salvos antes da interrupção. Repita o mesmo arquivo para continuar sem duplicar os lotes anteriores. ${message}`
+        :message);
       // Final images are retained for safe retry; only temporary objects are
       // cancelled and asynchronously evicted under the database lease.
       void cancelImportImages(db,shop,operation).catch(()=>false);
@@ -126,7 +144,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       {!backup ? <>
         <FileArchive size={28} aria-hidden="true" />
         <h2>Escolha um backup</h2>
-        <p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos e fotos por produto; categorias e variações seguem limites técnicos. ZIP até 150 MB; JSON até 5 MB; CSV até 2 MB.</p>
+        <p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos e fotos por produto; categorias e variações seguem limites técnicos. ZIP até 150 MB (até 1.000 produtos por arquivo); JSON até 5 MB; CSV até 2 MB.</p>
         <label className="vt-import-drop" data-dragging={dragging} data-busy={busy}
           onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
           onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
