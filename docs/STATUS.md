@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 12/12/2026 — cadastro vitalício manual (rascunho, NÃO publicar)
+
+Nova decisão do proprietário: reabrir cadastro, manter identidade da loja, escolher Catálogo ou Loja virtual vitalícios, entrar com painel bloqueado e aguardar liberação manual no Control. Sem novo checkout, teste ou recorrência. Preservar contratos existentes e a Katálu original. Alterações de interface/API e candidato SQL em `docs/reconstrucao/eva/manual-lifetime-onboarding.candidate.sql`; sem migração aplicada. O motor de direitos existente é a autoridade; a solicitação não concede acesso. O candidato usa snapshot de quota do plano base, sem cobrança, operação ou agenda. Preços vitalícios não foram informados e não são exibidos. Gates pendentes: registrar migração com CLI, PG17 isolado (MFA, RLS, idempotência, ausência de cobrança, revogação, compatibilidade com contrato anterior), typecheck/build e visual. A sessão não tem clone local/rede Git nem Supabase CLI; alterações via API GitHub. Não publicar nem aplicar ao banco até aprovação dos gates e autorização de release. DAD-02, SEG-10, SEG-11, ARQ-03.
+
+
 **Fonte única de continuidade operacional. Atualizado em 07/12/2026.** Antes de abrir outra rodada, leia este arquivo e compare o SHA publicado com a main. Os registros anteriores permanecem no [histórico Git deste documento](https://github.com/novofacebookjeancarlos-lang/nova-katalu/blob/0f7c4ed365cb928ed843d01479aeebe4101d9ad0/docs/STATUS.md), não são uma fila de tarefas vigente. Não reabrir trabalhos concluídos por mudança de agente.
 
 ## Núcleo Simples — preparação em 09/12/2026

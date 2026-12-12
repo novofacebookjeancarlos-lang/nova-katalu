@@ -122,3 +122,19 @@ export async function invoices(db:SupabaseClient){
 }
 
 export async function merchantFinance(db:SupabaseClient){return parseMerchantFinance(await commercialFetch("/api/billing/account?canonical=1",db));}
+
+export type LifetimeSelection={required:boolean;mode:"catalog"|"storefront"|null;status:"none"|"pending"|"active"|"legacy"|"revoked"};
+function lifetimeSelection(payload:unknown):LifetimeSelection{
+ const v=payload&&typeof payload==="object"&&"selection" in payload?payload.selection:null;
+ if(!v||typeof v!=="object"||!("required" in v)||typeof v.required!=="boolean"||
+    !("mode" in v)||(v.mode!==null&&v.mode!=="catalog"&&v.mode!=="storefront")||
+    !("status" in v)||!["none","pending","active","legacy","revoked"].includes(String(v.status)))
+   throw Error("LIFETIME_SELECTION_INVALID");
+ return v as LifetimeSelection;
+}
+export async function getLifetimeSelection(db:SupabaseClient){
+ return lifetimeSelection(await commercialFetch("/api/commercial?view=lifetimeStatus",db));
+}
+export async function requestLifetimePlan(db:SupabaseClient,mode:"catalog"|"storefront"){
+ return lifetimeSelection(await commercialFetch("/api/commercial",db,{method:"POST",body:JSON.stringify({action:"lifetimeRequest",mode})}));
+}

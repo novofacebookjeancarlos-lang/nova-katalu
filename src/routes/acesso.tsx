@@ -7,7 +7,7 @@ export const Route = createFileRoute("/acesso")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { modo: Mode; plano?: PlanId; confirmacao?: "ok" | "reenviar" } => ({
     confirmacao: search.confirmacao === "ok" || search.confirmacao === "reenviar" ? search.confirmacao : undefined,
-    modo: modes.find(mode => mode !== "cadastro" && mode === search.modo) ?? "entrar",
+    modo: modes.find(mode => mode === search.modo) ?? "entrar",
     plano: undefined,
   }),
   component: AccessRoute,

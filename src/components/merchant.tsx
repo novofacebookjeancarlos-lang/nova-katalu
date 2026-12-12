@@ -1,3 +1,4 @@
+import { getLifetimeSelection } from "../features/commercial-ui/client";
 import { userErrorMessage } from "../lib/user-errors";
 import { publicStoreDomain, storeAddress, provisionalStoreSlug } from "../lib/host-routing";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -34,7 +35,9 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   const [accountBlocked,setAccountBlocked]=useState(false);
   const [message, setMessage] = useState("");
   const [paidAccess, setPaidAccess] = useState(false);
+  const [selectionRequired,setSelectionRequired]=useState(false);
   const load = useCallback(async () => {
+    setMessage("");setSelectionRequired(false);
     const guard=await db.rpc("control_account_allowed");
     if(guard.data===false&&!guard.error){setAccountBlocked(true);setLoading(false);return;}
     setAccountBlocked(false);
@@ -48,6 +51,10 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
       const grant = await db.rpc("merchant_paid_access", { shop: firstStore.id });
       entitled = !grant.error && grant.data === true;
       accessError = grant.error ? userErrorMessage(grant.error, "Não foi possível verificar o acesso à sua loja. Tente novamente.") : null;
+    }
+    if(firstStore&&!entitled&&!accessError&&!firstStore.suspended_at&&!provisionalStoreSlug(firstStore.slug,user)){
+      try{setSelectionRequired((await getLifetimeSelection(db)).required);}
+      catch{accessError="Não foi possível verificar sua solicitação de plano.";}
     }
     setPaidAccess(entitled);
     setStores(shopList.data ?? []);
@@ -78,7 +85,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
 
   if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><MerchantStatusCard title="Acesso bloqueado" description="Fale com o suporte para regularizar e liberar sua conta." icon={<LockKeyhole size={23}/>}>{null}</MerchantStatusCard></Workspace>;
-  if (!loading && !message && (!store || (!store.suspended_at && provisionalStoreSlug(store.slug,user)))) return <Navigate to="/onboarding" replace />;
+  if (!loading && !message && (!store || (!store.suspended_at && (provisionalStoreSlug(store.slug,user)||selectionRequired)))) return <Navigate to="/onboarding" replace />;
 
   const showAIWorkspace = ready && currentSection === "ia";
 
@@ -99,7 +106,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
         }} /> :
           <MerchantStatusCard
             title={store?.suspended_at ? "Loja suspensa" : store ? "Licença pendente" : "Seu catálogo ainda não foi criado"}
-            description={store ? (store.suspended_at ? "Esta loja está suspensa." : "Sua loja está cadastrada. Fale com o parceiro responsável para ativar sua licença.") : undefined}
+            description={store ? (store.suspended_at ? "Esta loja está suspensa." : "Sua loja está cadastrada e aguarda a liberação manual da licença. Assim que a equipe da Katálu aprovar, seu painel será desbloqueado.") : undefined}
             icon={<LockKeyhole size={23}/>}
           >
             {store && <>

@@ -72,6 +72,11 @@ export async function commercialGet(request:Request):Promise<Response>{
  const view=params.get("view")??"catalog";
  if (!merchantSelfServiceAllowed(view)) return reply(404,{message:"Recurso indisponível."});
  try{
+  if(view==="lifetimeStatus"){
+   const session=await merchantSession(request);
+   if(!session)return reply(401,{message:"Confirme seu e-mail e entre na conta."});
+   return reply(200,{selection:await rpc<unknown>(session.db,"merchant_lifetime_status",{p_actor:session.actor})});
+  }
   if(view==="catalog"){
    const session=await merchantSession(request);
    const shop=session?await storeFor(session.db,session.actor):null;
@@ -104,6 +109,10 @@ export async function commercialPost(request:Request):Promise<Response>{
  const {action}=body;
  if (!merchantSelfServiceAllowed(action)) return reply(404,{message:"Recurso indisponível."});
  try{
+  if(action==="lifetimeRequest"){
+   if(body.mode!=="catalog"&&body.mode!=="storefront")return reply(400,{message:"Escolha Catálogo ou Loja virtual."});
+   return reply(200,{selection:await rpc<unknown>(session.db,"merchant_lifetime_request",{p_actor:session.actor,p_mode:body.mode})});
+  }
   if(action==="ensureStore"){
    if(!text(body.name,2,100)||typeof body.slug!=="string"||!validChosenStoreSlug(body.slug))return reply(400,{message:"Informe um nome e endereço válidos para sua loja."});
    const {data,error}=await session.db.rpc("commercial_set_store_identity",{p_actor:session.actor,p_name:body.name.trim(),p_slug:body.slug});
@@ -234,13 +243,18 @@ export async function commercialControl(request:Request):Promise<Response>{
     store?rpc<unknown>(db,"commercial_control_store_snapshot_verified",
      {p_actor:actor,p_store:store,...proof}):Promise.resolve(null),
    ]);
-   return reply(200,{offers,state});
+   const lifetime=store?await rpc<unknown>(db,"control_lifetime_status_verified",{p_actor:actor,p_store:store,...proof}):null;
+   return reply(200,{offers,state,lifetime});
   }catch{return reply(503,{message:"Catálogo do Control indisponível."});}
  }
  let body:MapObject|null;
  try{body=await readBody(request);}catch(e){return apiError(e);}
  if(!body)return reply(400,{message:"Operação inválida."});
  try{
+  if(body.action==="lifetimeApprove"){
+   if(!isUuid(body.storeId)||!text(body.reason,8,240))return reply(400,{message:"Informe a loja e o motivo da liberação."});
+   return reply(200,{grantId:await rpc<string>(db,"control_lifetime_approve_verified",{...proof,p_actor:actor,p_store:body.storeId,p_reason:body.reason})});
+  }
   if(body.action==="define"){
    if(!code(body.code)||!text(body.name,2,140)||!["base","expansion","addon","consumption"].includes(String(body.kind))||
     !["catalog","storefront","any"].includes(String(body.mode))||!Number.isInteger(body.products)||!Number.isInteger(body.photos)||

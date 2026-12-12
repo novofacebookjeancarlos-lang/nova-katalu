@@ -42,6 +42,6 @@ export function featureStandbyResponse(): Response {
 
 // Partner provisioning keeps identity setup and existing cancellation rights.
 export function merchantSelfServiceAllowed(action: unknown): boolean {
-  return action === "ensureStore" || action === "cancel" ||
+  return action === "ensureStore" || action === "lifetimeStatus" || action === "lifetimeRequest" || action === "cancel" ||
     action === "cancelPlan" || action === "cancelTrialBilling";
 }
