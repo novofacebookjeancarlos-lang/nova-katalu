@@ -4330,7 +4330,7 @@
     "evidence": "Inspeção do pg_get_functiondef atual anterior à migração, consultas reais no Supabase: logo publicado autorizado, dois banners V2 publicados mas inativos negados. Aplicada a migração 20261212210357; teste SQL em transação isolada com layout V2 ativado temporariamente validou ambos os banners como permitidos e uma chave não publicada como negada, seguido de ROLLBACK. Sem ampliação a rascunhos, chaves de outras lojas, layout inativo ou objetos privados."
   },
   {
-    "path": "supabase/migrations/20261212224000_vitrine2_page_sections.sql",
+    "path": "supabase/migrations/20261212211959_vitrine2_page_sections.sql",
     "blob": "e78a2bbb7516d67eab5e2ff5da758a4a78521650",
     "line": 116,
     "rule": "eva.sql-security-definer-review",
