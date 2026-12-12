@@ -4338,5 +4338,25 @@
     "reviewer": "Revisão técnica de autorização de mídia V2 em 12/12/2026",
     "reason": "A função existente SECURITY DEFINER mantém escopo estrito por loja, estado comercial autorizado, suspensão, publicação e validação da chave. São adicionadas apenas seis referências de banner do layout Vitrine V2 efetivamente publicado. URLs de rascunhos e outros layouts continuam bloqueadas.",
     "evidence": "Inspecionada a função canônica public.public_media_reference_allowed: WHERE s.id=p_store, s.suspended_at IS NULL, s.published IS NOT NULL, public.shop_available(s.id), (rights.state->>'allowed')::boolean IS TRUE e comparação exata de URL. Referências heroDesktop, heroMobile, middleDesktop, middleMobile, bottomDesktop e bottomMobile só são extraídas se s.published->>'layoutId'='vitrine2'. Migração mantém products, categories e Classic ativos como antes."
+  },
+  {
+    "path": "supabase/migrations/20261212214626_public_catalog_rights_once.sql",
+    "blob": "7065ac81f96cf69268f1f62504a95722290a418c",
+    "line": 6,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Hotfix de incidente produção em 12/12/2026",
+    "reason": "A função SECURITY DEFINER public_catalog já existia com a mesma assinatura, owner e gates. Esta alteração não introduz novos privilégios: armazena rights e, na migração seguinte, configurações de tema em variáveis de PL/pgSQL para evitar cálculo repetido, preservando shop_available(s.id), rights.state.allowed, a filtragem por s.slug, fotos e preços.",
+    "evidence": "Incidente: HTTP 500 em RPC public_catalog com SQLSTATE 57014 e timeout 3s no Supabase. Validação produção: antes 3933.716ms, depois 283.973ms; anon com statement_timeout 3s passou; JSON completo md5 loja-demo2 994d6e627d6e3bf9aea8a65023814705 e jean-carlos cd12e2cf902357f80a0189ea492992ba iguais à versão anterior; loja sem contrato permanece null. SQL inspecionado no arquivo exatamente neste SHA; nenhuma mudança de ACL, RLS, autorização, contrato ou preços."
+  },
+  {
+    "path": "supabase/migrations/20261212214704_public_catalog_theme_once.sql",
+    "blob": "fb09c046591f86b3020342d3406c2f8fbb491f8e",
+    "line": 6,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Hotfix de incidente produção em 12/12/2026",
+    "reason": "A função SECURITY DEFINER public_catalog já existia com a mesma assinatura, owner e gates. Esta alteração não introduz novos privilégios: armazena rights e, na migração seguinte, configurações de tema em variáveis de PL/pgSQL para evitar cálculo repetido, preservando shop_available(s.id), rights.state.allowed, a filtragem por s.slug, fotos e preços.",
+    "evidence": "Incidente: HTTP 500 em RPC public_catalog com SQLSTATE 57014 e timeout 3s no Supabase. Validação produção: antes 3933.716ms, depois 283.973ms; anon com statement_timeout 3s passou; JSON completo md5 loja-demo2 994d6e627d6e3bf9aea8a65023814705 e jean-carlos cd12e2cf902357f80a0189ea492992ba iguais à versão anterior; loja sem contrato permanece null. SQL inspecionado no arquivo exatamente neste SHA; nenhuma mudança de ACL, RLS, autorização, contrato ou preços."
   }
 ]
