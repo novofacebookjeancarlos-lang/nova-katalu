@@ -25,7 +25,7 @@ test("release preserves financial schedule and configures five-minute GC and san
  const before={name:"nova-katalu",triggers:{crons:["*/15 * * * *"]},compatibility_flags:["nodejs_compat"],vars:{A:"B",BILLING_CANONICAL_BUNDLE_ENABLED:"false",BILLING_NEW_CONTRACTS_ENABLED:"true"}};
  const result=productionWorkerConfig(before);
  assert.deepEqual(result.triggers.crons,["*/15 * * * *","*/5 * * * *"]);
- assert.deepEqual(result.compatibility_flags,[...before.compatibility_flags,"fetch_redirect_error"]);
+ assert.deepEqual(result.compatibility_flags,[...before.compatibility_flags,"fetch_redirect_error","nodejs_compat_populate_process_env"]);
  assert.deepEqual(result.vars,{
    ...before.vars,
    ASAAS_MODE:"production",
