@@ -11,7 +11,9 @@ import {
 import type { Catalog, Product } from "../../../../lib/catalog";
 import { money } from "../../../../lib/brand";
 import { productPhotoSources } from "../../../../lib/product-photo";
-import { getBanners } from "../../config/banners";
+import { getVitrine2Banners } from "../../config/banners";
+import { typePair } from "../../config/identity";
+import { storefrontPaletteStyle } from "../../config/palette";
 import { resolveStorefront } from "../../config/resolve";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { ProductImage } from "../../shared/product";
@@ -89,6 +91,7 @@ function Rail({
 export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   const { catalog, preview, cartCount, onOpenBag } = props;
   const { theme, slug } = catalog;
+  const fonts = typePair(theme.font);
   const [category, select] = useStorefrontCategory(slug, preview);
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<"menu" | "search">();
@@ -109,7 +112,8 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
     settings?.showCategories === false || !order.includes("categories")
       ? []
       : categories;
-  const banners = getBanners(theme);
+  const desktopBanners=getVitrine2Banners(theme,"desktop");
+  const mobileBanners=getVitrine2Banners(theme,"mobile");
   const info = settings?.footer;
   const sizeOf = (v: Product["variants"][number]) =>
     v.attributes?.["Tamanho"] ?? v.label;
@@ -186,7 +190,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   const selected = preview && products.find((item) => item.id === detail);
   if (selected)
     return (
-      <div className="classico-store atelier-store virtual-store">
+      <div className="classico-store atelier-store virtual-store" style={{ "--seg-heading": fonts.heading, "--seg-body": fonts.body } as CSSProperties}>
         <div className="atelier-main">
           <button
             className="seg-back"
@@ -209,6 +213,15 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   const cover = (name: string) =>
     catalog.categoryPhotos?.[name] ??
     productPhotoSources(products.find((p) => p.category === name))[0];
+  function responsiveBanner(from:number,remaining=false){
+    const desktop=remaining?desktopBanners.slice(from):desktopBanners.slice(from,from+1);
+    const mobile=remaining?mobileBanners.slice(from):mobileBanners.slice(from,from+1);
+    if(!desktop.length&&!mobile.length)return null;
+    return <div className="v2-device-banners">
+      {desktop.length>0&&<div className="v2-device-banner-desktop"><BannerCarousel urls={desktop} title={theme.headline||theme.name}/></div>}
+      {mobile.length>0&&<div className="v2-device-banner-mobile"><BannerCarousel urls={mobile} title={theme.headline||theme.name}/></div>}
+    </div>;
+  }
   const hero = demo ? (
     <a href="#produtos" className="v2-demo">
       <span>
@@ -218,12 +231,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
         <em>VER LANÇAMENTOS</em>
       </span>
     </a>
-  ) : banners.length > 0 ? (
-    <BannerCarousel
-      urls={banners.slice(0, 1)}
-      title={theme.headline || theme.name}
-    />
-  ) : null;
+  ) : responsiveBanner(0);
   const sections = {
     banner: <div key="banner">{hero}</div>,
     products: (
@@ -307,7 +315,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
     ),
   };
   return (
-    <>
+    <div className="v2-shell" style={{...storefrontPaletteStyle(theme.palette), "--v2-font-heading":fonts.heading, "--v2-font-body":fonts.body} as CSSProperties}>
       <div
         data-storefront="vitrine2"
         className="v2-home"
@@ -420,12 +428,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
                           </span>
                         </button>
                       ) : (
-                        banners[1] && (
-                          <BannerCarousel
-                            urls={[banners[1]]}
-                            title={theme.name}
-                          />
-                        )
+                        responsiveBanner(1)
                       ))}
                     <Rail title={name} more={() => choose(name)}>
                       {products
@@ -440,13 +443,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
                 </button>
               </>
             )}
-            {order.includes("banner") &&
-              banners.length > (groups.length > 3 ? 2 : 1) && (
-                <BannerCarousel
-                  urls={banners.slice(groups.length > 3 ? 2 : 1)}
-                  title={theme.name}
-                />
-              )}
+            {order.includes("banner")&&responsiveBanner(groups.length>3?2:1,true)}
             {demo && order.includes("banner") && (
               <button
                 className="v2-promo v2-final"
@@ -481,6 +478,6 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
         )}
       </div>
       <StoreFooter catalog={catalog} preview={preview} />
-    </>
+    </div>
   );
 }

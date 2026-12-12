@@ -15,6 +15,7 @@ import { type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import { PaletteEditor } from "./palette-editor";
 import { BannerManager } from "./banner-manager";
+import { Vitrine2BannerManager } from "./vitrine2-banner-manager";
 import "./appearance.css";
 
 export function Appearance({ db, catalog, update, publish, saving=false }: {
@@ -47,7 +48,7 @@ export function Appearance({ db, catalog, update, publish, saving=false }: {
         </section>
         <section className="appearance-card" id="edit-brand">
           <h2><Image aria-hidden="true" /> Logo e banners</h2>
-          <p>Imagens exibidas no topo da vitrine.</p>
+          <p>{theme.layoutId==="vitrine2"?"Banners independentes para desktop e celular, inclusive no meio da home.":"Imagens exibidas no topo da vitrine."}</p>
           <div className="appearance-upload" data-area="logo">
             <div className="appearance-image">{theme.logo ? <PreviewImage src={theme.logo} alt="Logo atual" /> : <Image size={24} aria-hidden="true" />}</div>
             <MediaField db={db} shop={catalog.id} area="logo"
@@ -56,7 +57,9 @@ export function Appearance({ db, catalog, update, publish, saving=false }: {
               onUploaded={([url]) => update({ logo: url })} />
             {theme.logo && <button className="appearance-quiet" type="button" onClick={() => update({ logo: undefined })}>Remover logo</button>}
           </div>
-          <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy => updateUpload("banners", busy)} />
+          {theme.layoutId==="vitrine2"
+            ? <Vitrine2BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>
+            : <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>}
         </section>
         <section className="appearance-card" id="edit-style">
           <h2><Palette aria-hidden="true" /> Cores da vitrine</h2>
