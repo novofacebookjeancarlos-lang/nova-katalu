@@ -27,6 +27,19 @@ try{
  const db=adminDb(),headers={authorization:"Bearer "+token,"content-type":"application/json"};
  const get=async()=>{const r=await api.commercialGet(new Request("http://fixture.local/api/commercial?view=state",{headers}));assert.equal(r.status,200);return (await r.json()).state;};
  const post=async(body,status=200)=>{const r=await api.commercialPost(new Request("http://fixture.local/api/commercial",{method:"POST",headers,body:JSON.stringify(body)}));const data=await r.json();assert.equal(r.status,status,JSON.stringify(data));return data;};
+ const partnerGet=await api.commercialGet(new Request("http://fixture.local/api/commercial?view=state",{headers}));
+ if(partnerGet.status===404){
+  for(const view of ["catalog","state"]){
+   const res=await api.commercialGet(new Request("http://fixture.local/api/commercial?view="+view,{headers}));
+   assert.equal(res.status,404,"merchant catalog/state must be unavailable to partners");
+  }
+  for(const action of ["quote","accept","trial","payBundle","recoverBundle","quoteDetails"]){
+   await post({action,operationId:op,confirmed:true},404);
+  }
+  assert.equal(transport.posts.customer,0);
+  assert.equal(transport.posts.subscription,0);
+  console.log("PARTNER HTTP PASS no public merchant contracts, quote, trial, payment or provider effects");
+ }else{
  assert.equal((await get()).trialEligible,true);
  const base=sql("select current_offer_id from commercial_private.offer_availability where service_code='plan.catalog.base';");
  const quoted=await post({action:"quote",items:[{offerId:base,quantity:1}]});
@@ -62,4 +75,5 @@ try{
  assert.equal((await get()).allowed,true);
  assert.equal(transport.posts.subscription,1);
  console.log("TRIAL HTTP PASS trial-first consent, customer only, no early invoice, due-only dispatch, lost response recovery, verified paid rights");
+}
 }finally{globalThis.fetch=nativeFetch;await vite?.close();}
