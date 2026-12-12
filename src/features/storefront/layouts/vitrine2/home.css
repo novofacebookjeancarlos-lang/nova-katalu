@@ -60,10 +60,11 @@
   min-width: 32px;
 }
 .v2-header .v2-menu {
-  display: none;
+  display: flex;
 }
 .v2-header .v2-logo {
-  max-width: 25%;
+  max-width: 58%;
+  margin-right: auto;
   font-weight: 1000;
   font-size: 40px;
   letter-spacing: -2px;
@@ -78,15 +79,29 @@
   object-fit: contain;
 }
 .v2-header nav {
-  flex: 1;
+  display: none;
+  flex-direction: column;
+  position: absolute;
+  inset: 100% var(--edge) auto;
+  max-height: min(65vh, 28rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px;
+  border: 1px solid #e3e5e9;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 12px 26px #0002;
+  background: var(--shop-surface, white);
+  z-index: 5;
+}
+.v2-header nav[data-open="true"] {
   display: flex;
-  overflow: auto;
-  scrollbar-width: none;
-  justify-content: safe center;
 }
 .v2-header nav button {
   flex: none;
-  padding: 8px 16px;
+  padding: 10px 16px;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
   font-size: 15px;
   font-weight: 600;
 }
@@ -104,9 +119,14 @@
   border-radius: 12px;
   padding: 12px;
 }
-.v2-home .shop-banner-stage,
 .v2-home .v2-demo {
   aspect-ratio: 3;
+}
+.v2-home .v2-device-banner-desktop .shop-banner-stage {
+  aspect-ratio: 8 / 3;
+}
+.v2-home .v2-device-banner-mobile .shop-banner-stage {
+  aspect-ratio: 4 / 5;
 }
 .v2-home .shop-banner-carousel {
   max-width: none;
@@ -360,28 +380,14 @@
     gap: 8px;
     padding: 0 16px;
   }
-  .v2-header .v2-menu {
-    display: flex;
-  }
+  /* Compact menu is shared by desktop and mobile. */
   .v2-header .v2-logo {
     max-width: 58%;
     margin-right: auto;
     font-size: 30px;
   }
   .v2-header nav {
-    display: none;
-  }
-  .v2-header nav[data-open="true"] {
-    display: flex;
-    flex-direction: column;
-    position: absolute;
-    inset: 100% 0 auto;
-    background: white;
-    max-height: 55vh;
-    box-shadow: 0 8px 20px #0002;
-  }
-  .v2-header nav button {
-    text-align: left;
+    inset-inline: 8px;
   }
   .v2-home .v2-strip {
     font-size: 12px;
