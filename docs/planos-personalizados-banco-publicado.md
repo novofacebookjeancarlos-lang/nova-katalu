@@ -1,0 +1,4 @@
+# Fundação de planos personalizados — 03/12/2026
+Migração `20261203145202_personalized_plans_inactive_foundation` aplicada e conferida no Supabase oficial `kzimrbknxnmczssirguu`. 11 tabelas com RLS, 3 contratos e 1 cobrança preservados, campanha desativada, nenhuma cortesia concedida. Ambiente Asaas continua production; o índice `subscriptions_legacy_store_unique` permanece. A campanha terá adesões ilimitadas e 30 dias individuais quando ativada, sem término automático.
+
+Este release registra somente a estrutura já instalada; não substitui predicados de acesso, webhook, checkout ou habilita contratação/vídeos. A branch #88 continua responsável pelo fluxo funcional; precisa reconciliar os SQLs candidatos com a migration aplicada, preservar a main e comprovar a conversão/upgrade em Sandbox antes da ativação comercial. Não reaplicar o SQL de criação das tabelas. Nenhuma cobrança real de teste.

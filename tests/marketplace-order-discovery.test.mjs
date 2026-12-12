@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHmac} from "node:crypto";
+import {tikTokOrderListRequest,tikTokOrderPage} from "../src/features/marketplace/adapters/tiktok_shop/order-discovery.server.ts";
+import {shopeeOrderListRequest,shopeeOrderPage} from "../src/features/marketplace/adapters/shopee/order-discovery.server.ts";
+import {decodeShopeeAuthorizationPush} from "../src/features/marketplace/adapters/shopee/authorization-push.server.ts";
+const now=1700000000,scope={storeId:"fixture",environment:"sandbox",accountId:"123"};
+const tt={appKey:"fixture-app",appSecret:"fixture-secret",serviceId:"fixture-service"},tc={scope:{...scope,channel:"tiktok_shop"},shopId:"123",shopCipher:"fixture-cipher",access:"fixture-access",scopes:["seller.order.info"],sandboxAppVerified:true};
+const sh={partnerId:"456",partnerKey:"fixture-key",environment:"sandbox"},sc={scope:{...scope,channel:"shopee"},shopId:"123",access:"fixture-access",sandboxShopVerified:true};
+test("TikTok order discovery signed scoped request; response does not retain PII or infer payment",async()=>{
+ const req=tikTokOrderListRequest(tt,tc,now-60,now,"cursor-fixture",now),url=new URL(req.url);
+ assert.equal(url.pathname,"/order/202309/orders/search");assert.equal(url.searchParams.get("page_token"),"cursor-fixture");
+ assert.equal(req.headers.get("x-tts-access-token"),tc.access);assert.deepEqual(await req.json(),{update_time_ge:now-60,update_time_lt:now});
+ assert.throws(()=>tikTokOrderListRequest(tt,{...tc,scopes:[]},now-60,now,null,now));
+ assert.throws(()=>tikTokOrderListRequest(tt,{...tc,sandboxAppVerified:false},now-60,now,null,now));
+ const payload={code:0,data:{orders:[{id:"9007199254740993",status:"AWAITING_SHIPMENT",update_time:now,cpf:"fixture-private",recipient_address:{phone_number:"fixture-private"}}],next_page_token:"next"}};
+ assert.deepEqual(tikTokOrderPage(payload,null),{orders:[{orderId:"9007199254740993",status:"AWAITING_SHIPMENT",updatedAt:now}],nextCursor:"next"});
+ assert.throws(()=>tikTokOrderPage(payload,"next"));
+});
+test("Shopee listing pagination, sandbox only and no buyer data",()=>{
+ const req=shopeeOrderListRequest(sh,sc,now-60,now,null,now),url=new URL(req.url);
+ assert.equal(req.method,"GET");assert.equal(url.origin,"https://openplatform.sandbox.test-stable.shopee.sg");assert.equal(url.searchParams.get("time_range_field"),"update_time");
+ assert.throws(()=>shopeeOrderListRequest({...sh,environment:"production"},sc,now-60,now,null,now));
+ const result={error:"",response:{more:true,next_cursor:"next",order_list:[{order_sn:"BR123",order_status:"READY_TO_SHIP",buyer_username:"fixture-private"}]}};
+ assert.deepEqual(shopeeOrderPage(result,null),{orders:[{orderId:"BR123",status:"READY_TO_SHIP"}],nextCursor:"next"});
+ assert.throws(()=>shopeeOrderPage(result,"next"));assert.throws(()=>shopeeOrderPage({...result,response:{...result.response,next_cursor:""}},null));
+});
+const config={url:"https://app.kataluu.com.br/api/integrations/marketplace/webhook/shopee",partnerId:"456",partnerKey:"fixture-key",environment:"sandbox"};
+const bytes=value=>new TextEncoder().encode(JSON.stringify(value));
+const signature=raw=>createHmac("sha256",config.partnerKey).update(config.url+"|").update(raw).digest("hex");
+test("Shopee signature checked before decoding; authorization metadata only, no revoke action",()=>{
+ const raw=bytes({partner_id:456,code:2,timestamp:now,data:[{shop_id:123,shop_id_list:[123,"9007199254740993"],extra:"fixture-private"}]});
+ const result=decodeShopeeAuthorizationPush(config,raw,signature(raw));
+ assert.equal(result.kind,"revoked");assert.deepEqual(result.shopIds,["123","9007199254740993"]);
+ assert.equal(result.eventKey,decodeShopeeAuthorizationPush(config,raw,signature(raw)).eventKey);
+ assert(!JSON.stringify(result).includes("fixture-private"));
+ assert.throws(()=>decodeShopeeAuthorizationPush(config,raw,"0".repeat(64)));
+ assert.throws(()=>decodeShopeeAuthorizationPush({...config,url:config.url+"/other"},raw,signature(raw)));
+ const foreign=bytes({partner_id:999,code:2,timestamp:now,data:[{shop_id:123}]});
+ assert.throws(()=>decodeShopeeAuthorizationPush(config,foreign,signature(foreign)));
+ const expiry=bytes({code:12,timestamp:now,data:[{page_no:1,total_page:2,expire_before:now+86400,shop_expire_soon:[123]}]});
+ assert.equal(decodeShopeeAuthorizationPush(config,expiry,signature(expiry)).expiryPages[0].total,2);
+});

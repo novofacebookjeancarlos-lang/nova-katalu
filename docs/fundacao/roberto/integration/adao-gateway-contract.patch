@@ -1,0 +1,67 @@
+diff --git a/src/features/commercial-core/contracts.ts b/src/features/commercial-core/contracts.ts
+--- a/src/features/commercial-core/contracts.ts
++++ b/src/features/commercial-core/contracts.ts
+@@ -1,3 +1,4 @@
++import type { FinancialObservation } from './coverage.ts';
+ /** Commercial domain only: no provider SDK, browser, database or framework imports. */
+ export type IsoDay = string;
+ export type ServiceCode = string;
+@@ -108,7 +109,7 @@
+   loadGrants(storeId: string, provider: ProviderScope): Promise<readonly AccessGrant[]>;
+   loadUsage(storeId: string, provider: ProviderScope): Promise<readonly ResourceUsage[]>;
+   loadCoverage(storeId: string, provider: ProviderScope): Promise<readonly CoveragePeriod[]>;
+-  loadFinancialObservations?(storeId: string, provider: ProviderScope): Promise<readonly import('./coverage.ts').FinancialObservation[]>;
++  loadFinancialObservations?(storeId: string, provider: ProviderScope): Promise<readonly FinancialObservation[]>;
+   verifyLegacyPaidUntil?(storeId: string, contractId: string, provider: ProviderScope): Promise<boolean>;
+ }
+ /** Transactions, uniqueness, lock and recovery belong to persistent adapters. */
+@@ -129,6 +130,7 @@
+ /** Roberto's boundary: this module never calls Asaas or writes financial evidence. */
+ export interface CommercialFinancePort {
+   prepareIntent(intent: CommercialIntent): Promise<{operationId: string; state: 'pending' | 'reconciling' | 'confirmed'}>;
++  recoverIntent?(intent: CommercialIntent): Promise<{operationId:string;state:'pending'|'reconciling'|'confirmed'}>;
+   getVerifiedEvidence(context: TrustedCommercialContext, operationId: string): Promise<readonly VerifiedPaymentEvidence[]>;
+ }
+ export type UsageReservation = Readonly<{
+diff --git a/src/features/commercial-core/roberto-compat.server.ts b/src/features/commercial-core/roberto-compat.server.ts
+--- a/src/features/commercial-core/roberto-compat.server.ts
++++ b/src/features/commercial-core/roberto-compat.server.ts
+@@ -1,3 +1,6 @@
++import type { SupabaseClient } from '@supabase/supabase-js';
++import {createCommercialBillingGateway} from '../platform-subscription/commercial-gateway.server.ts';
++import type {BillingIdentity} from '../platform-subscription/billing-document.ts';
+ /** Integration boundary pinned to Roberto financial-facts.ts @49fa902a80a54cd5f1ed43811c550f92477b548e.
+  * FinancialFact has NO sourceJobId and no provider revision: a server-verified
+  * billing_private.observations(job_id) is required before projection.
+@@ -29,6 +32,11 @@
+ /** Strictly delegates all charge creation to Roberto and retries through recovery first. */
+ export function createRobertoFinancePort(gateway:RobertoCommercialGateway):CommercialFinancePort{
+  return {
++  async recoverIntent(intent){
++   const recovered=await gateway.recover(intent);
++   if(recovered&&recovered.operationId!==intent.operationId)throw Error('ROBERTO_RECOVERY_MISMATCH');
++   return recovered??{operationId:intent.operationId,state:'reconciling'};
++  },
+   async prepareIntent(intent){
+    assertUuid(intent.operationId);if(!intent.externalReference||!intent.quoteId)throw Error('COMMERCIAL_INTENT_INVALID');
+    const recovered=await gateway.recover(intent);
+@@ -71,3 +79,8 @@
+   return 'projected';
+  }
+ }
++
++/** Production cutover remains closed; the existing Asaas provider is the only gateway. */
++export function createPersistedRobertoFinancePort(db:SupabaseClient,identity?:BillingIdentity):CommercialFinancePort{
++ return createRobertoFinancePort(createCommercialBillingGateway(db,identity));
++}
+diff --git a/src/features/commercial-core/use-cases.ts b/src/features/commercial-core/use-cases.ts
+--- a/src/features/commercial-core/use-cases.ts
++++ b/src/features/commercial-core/use-cases.ts
+@@ -95,5 +95,6 @@
+  if(!operation)return null;
+  if(operation.storeId!==context.storeId||operation.actorId!==context.actorId||
+   !sameProvider(operation.provider,context.provider))throw Error('COMMERCIAL_OPERATION_SCOPE_MISMATCH');
+- return {operation,financial:await finance.prepareIntent(operation.intent)};
++ if(!finance.recoverIntent)throw Error('COMMERCIAL_RECOVERY_UNAVAILABLE');
++ return {operation,financial:await finance.recoverIntent(operation.intent)};
+ }

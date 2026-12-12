@@ -1,0 +1,29 @@
+create function public.save_catalog_product(
+ shop uuid, product uuid, category uuid, product_name text, product_description text,
+ product_price integer, photo_urls text[], options jsonb
+) returns void language plpgsql security definer set search_path=''
+as $$
+declare option record; existing_store uuid;
+begin
+ if not public.owns_store(shop) then raise exception 'Loja indisponível'; end if;
+ if coalesce(jsonb_typeof(options),'null') <> 'array' or jsonb_array_length(options) not between 1 and 30
+ or cardinality(photo_urls)>5
+ then raise exception 'Verifique fotos e variações'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(product::text,0));
+ select store_id into existing_store from public.products where id=product;
+ if existing_store is not null and existing_store<>shop then raise exception 'Produto indisponível'; end if;
+ insert into public.products(id,store_id,category_id,name,description,price_cents,photos,visible)
+ values(product,shop,category,trim(product_name),product_description,product_price,photo_urls,true)
+ on conflict(id) do update set category_id=excluded.category_id,name=excluded.name,description=excluded.description,
+ price_cents=excluded.price_cents,photos=excluded.photos,visible=true where products.store_id=shop;
+ for option in select * from jsonb_to_recordset(options) as entry(id uuid,label text,stock integer,price_cents integer)
+ loop
+  insert into public.variants(id,store_id,product_id,label,stock,price_cents)
+  values(coalesce(option.id,gen_random_uuid()),shop,product,trim(option.label),option.stock,option.price_cents)
+  on conflict(id) do update set label=excluded.label,stock=excluded.stock,price_cents=excluded.price_cents
+  where variants.store_id=shop and variants.product_id=product;
+  if not found then raise exception 'Variação indisponível'; end if;
+ end loop;
+end $$;
+revoke all on function public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb) from public;
+grant execute on function public.save_catalog_product(uuid,uuid,uuid,text,text,integer,text[],jsonb) to authenticated;

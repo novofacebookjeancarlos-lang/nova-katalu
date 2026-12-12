@@ -1,0 +1,50 @@
+name: Felipe - integrated real PostgreSQL 17 (no production)
+on:
+  push:
+    branches: [reconstrucao/felipe-operacoes]
+    paths:
+      - "docs/reconstrucao/felipe/**"
+      - "scripts/reconstrucao/felipe-*"
+      - "tests/reconstrucao-felipe*"
+      - ".github/workflows/felipe-reconstruction-pg17.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: felipe-integrated-pg17-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    env:
+      DATABASE_URL: ""
+      SUPABASE_DB_URL: ""
+      PGHOST: ""
+      PGSERVICE: ""
+      ADAO_SHA: 7ab45a5572efa6885380f1bdc9dd4c3f09683f53
+      ROBERTO_SHA: c10b55d5bc23be2bc232145163e95fdba5c64236
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: felipe
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 7ab45a5572efa6885380f1bdc9dd4c3f09683f53
+          path: adao
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: c10b55d5bc23be2bc232145163e95fdba5c64236
+          path: roberto
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Real PostgreSQL 17 - canonical source pinned, no payments or external services
+        env:
+          ADAO_ROOT: ${{ github.workspace }}/adao
+          ROBERTO_ROOT: ${{ github.workspace }}/roberto
+          FELIPE_ROOT: ${{ github.workspace }}/felipe
+        run: bash felipe/scripts/reconstrucao/felipe-integrated-pg17.sh

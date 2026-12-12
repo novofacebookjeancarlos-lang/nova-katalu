@@ -1,0 +1,100 @@
+name: E1 - Validar migration canônica Geral-Clássico em PG17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261206233011_canonical_storefront_layouts.sql'
+      - 'tests/e1-canonical-layout-*'
+      - '.github/workflows/e1-canonical-layout-pg17.yml'
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay synthetic storefront data with real normalization functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}${PGPASSWORD:-}" ]]
+          name="e1-canonical-pg17-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --rm --network none --name "$name" \
+            -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=e1_fixture postgres:17-bookworm >/dev/null
+          for i in $(seq 1 60); do
+            if docker exec "$name" pg_isready -U postgres -d e1_fixture >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none
+          docker exec "$name" psql -U postgres -d e1_fixture -Atqc \
+            "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999" | grep -qx t
+          run_sql(){ local db="$1" file="$2"; shift 2; docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d "$db" "$@" < "$file"; }
+          run_sql e1_fixture tests/e1-canonical-layout-fixture.pg17.sql
+          docker exec "$name" pg_dump -U postgres -d e1_fixture -Fc > "${RUNNER_TEMP}/e1-fixture-only.dump"
+          docker exec "$name" createdb -U postgres e1_restored
+          docker exec -i "$name" pg_restore -U postgres -d e1_restored \
+            --no-owner --no-acl < "${RUNNER_TEMP}/e1-fixture-only.dump"
+          docker exec "$name" psql -U postgres -d e1_restored -Atqc \
+            'SELECT count(*) FROM public.stores' | grep -qx 10
+          run_sql e1_restored supabase/migrations/20261206233011_canonical_storefront_layouts.sql "--single-transaction"
+          run_sql e1_restored tests/e1-canonical-layout-assert.pg17.sql
+          echo "E1 canonical PG17 PASS: fake dump restored, 6 Geral converted, old Clássico intact, specialty settings preserved"
+
+  production_health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Consultar saúde pública do Worker sem segredos nem escritas
+        shell: bash
+        run: |
+          set -euo pipefail
+          for host in kataluu.com.br app.kataluu.com.br control.kataluu.com.br demo-moda.kataluu.com.br; do
+            response="$(curl --fail --silent --show-error --max-time 25 "https://${host}/api/health")"
+            HEALTH_RESPONSE="$response" HOST="$host" node -e '
+              const h=JSON.parse(process.env.HEALTH_RESPONSE);
+              if(h.status!=="ok" || !/^[0-9a-f]{40}$/.test(h.release?.gitSha??""))process.exit(1);
+              console.log("HEALTH PASS", process.env.HOST, "SHA", h.release.gitSha);
+            '
+          done
+      - name: Confirmar resposta pública inicial sem disparar pagamentos
+        shell: bash
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --location --max-time 25 --output /dev/null --write-out '%{http_code}' https://kataluu.com.br/)"
+          [[ "$code" = 200 ]]
+          echo "PUBLIC ROOT PASS: HTTP 200"
+
+  security_scanners:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Gitleaks no SHA exato — evidência apenas de arquivo/regra/linha
+        shell: bash
+        run: |
+          set -uo pipefail
+          rc=0
+          docker run --rm --network none -v "$PWD:/repo:ro" -v "$RUNNER_TEMP:/audit" zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 git /repo --redact=100 --report-format=json --report-path=/audit/gitleaks-e1.json || rc=$?
+          if [ -f "$RUNNER_TEMP/gitleaks-e1.json" ]; then
+            GITLEAKS_REPORT="$RUNNER_TEMP/gitleaks-e1.json" node - <<'NODE'
+          const fs=require("node:fs");
+          const hits=JSON.parse(fs.readFileSync(process.env.GITLEAKS_REPORT,"utf8"));
+          for(const x of hits)console.log("GITLEAKS_METADATA "+JSON.stringify({file:x.File,line:x.StartLine,rule:x.RuleID,commit:x.Commit?.slice(0,12)}));
+          NODE
+          fi
+          exit "$rc"
+      - name: Semgrep e revisão obrigatória
+        shell: bash
+        run: |
+          set -euo pipefail
+          pipx install semgrep==1.188.0
+          EVA_SEMGREP_EVIDENCE_DIR="$RUNNER_TEMP/e1-semgrep" bash scripts/fundacao/semgrep.sh . || true
+          node scripts/fundacao/semgrep-review.mjs "$RUNNER_TEMP/e1-semgrep" --enforce

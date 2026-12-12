@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "source": "src/**/*.css",
+  "totals": {
+    "offscale": 123,
+    "important": 29,
+    "duplicateClasses": 83,
+    "cssFiles": 65
+  }
+}

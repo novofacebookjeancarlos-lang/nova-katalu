@@ -1,0 +1,94 @@
+name: Qualidade
+
+# Suíte completa sob demanda: Actions > Qualidade > Run workflow.
+concurrency:
+  group: qualidade-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-ux-stability-v3
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: node scripts/check-architecture.mjs
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/check-client-secrets.mjs
+      - name: Instalar navegador Playwright
+        id: browser
+        run: npx playwright install --with-deps chromium
+      - name: Preparar evidências visuais
+        run: mkdir -p artifacts/screenshots
+      - name: Validar simulador de planos em quatro larguras
+        run: node tests/ui-personalized-plans.cjs
+        env:
+          PLAN_SCREENSHOTS: artifacts/screenshots
+      - name: Validar prévia isolada sem flag comercial
+        run: node tests/ui-personalized-plans.cjs
+        env:
+          PLAN_PREVIEW_ONLY: "true"
+      - name: Validar loja de upgrades em quatro larguras
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: node tests/ui-upgrades.cjs
+        env:
+          UPGRADE_SCREENSHOTS: artifacts/screenshots
+      - name: Validar Katálu IA em quatro larguras
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: node tests/ui-ai.cjs
+        env:
+          AI_SCREENSHOTS: artifacts/screenshots
+      - name: Validar fluxo de pedidos em seis larguras
+        run: node tests/ui-orders.cjs
+        env:
+          ORDER_EVIDENCE: artifacts/screenshots/orders
+      - name: Validar interface em quatro larguras
+        run: npm run check:ui
+        env:
+          UI_SCREENSHOTS: artifacts/screenshots
+          APPEARANCE_SCREENSHOTS: artifacts/screenshots
+      - name: Validar Control em quatro larguras
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: node tests/ui-control.cjs
+        env:
+          CONTROL_SCREENSHOTS: artifacts/screenshots
+      - name: Publicar evidências de homologação visual
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vitrina-ui-${{ github.run_id }}
+          path: artifacts/screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verificar segredos no histórico Git
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" \
+            zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
+            git /repo --redact=100 --verbose
+
+# A suíte completa não é mais pré-requisito automático da publicação. Apenas release-production.yml publica Workers.

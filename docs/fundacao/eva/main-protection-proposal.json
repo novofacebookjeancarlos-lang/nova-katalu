@@ -1,0 +1,34 @@
+{
+  "status": "proposal-only-not-applied",
+  "observed": {
+    "mainProtected": false,
+    "visibleRulesets": [],
+    "protectionDetail": "403 integration permission"
+  },
+  "recommended": {
+    "target": "refs/heads/main",
+    "enforcement": "active",
+    "bypass_actors": [],
+    "required_pull_request": {
+      "required_approving_review_count": 2,
+      "dismiss_stale_reviews_on_push": true,
+      "require_code_owner_review": true,
+      "require_last_push_approval": true,
+      "required_review_thread_resolution": true
+    },
+    "required_status_checks": {
+      "strict_required_status_checks_policy": true,
+      "contexts": [
+        "Architecture review / structural",
+        "integrated CI and visual/security gates on exact merge candidate (configure actual check names after approved PR)"
+      ]
+    },
+    "non_fast_forward": true,
+    "deletion": true,
+    "productionEnvironment": {
+      "deploymentBranch": "main",
+      "reviewers": "independent coordinator-approved accounts",
+      "preventSelfReview": true
+    }
+  }
+}

@@ -1,0 +1,8 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {parseMerchantFinance,isScheduledOperation} from "../src/features/commercial-ui/contracts.ts";
+const id="11111111-1111-4111-8111-111111111111";
+const op={operationId:id,state:"pending",kind:"increase",amountCents:700,scheduledFor:"2026-12-05",renewalOn:"2027-01-05",validUntil:"2026-12-06T03:00:00Z"};
+const f={subscriptionId:id,currentMonthlyCents:1490,futureMonthlyCents:2190,projectedMonthlyCents:2190,nextDueOn:"2027-01-05",financialStatus:"active",syncReview:false,recurrencePending:false,cancellation:null,operations:[op],invoices:[{payment_id:"pay_test",provider_status:"PENDING",result:"observed",amount_cents:700,refund_done_cents:null,due_on:"2026-12-05",lines:[]}]};
+test("canonical finance retains pending proportional Pix, null refund and verified totals",()=>{assert.deepEqual(parseMerchantFinance({finance:f}),f);assert.equal(isScheduledOperation(op),false);assert.equal(isScheduledOperation({...op,amountCents:0}),true);assert.equal(isScheduledOperation({...op,kind:"initial",amountCents:null}),false);});
+test("unknown amount is not converted to zero; malformed cancellation and invoices fail closed",()=>{assert.equal(parseMerchantFinance({finance:{...f,futureMonthlyCents:null}}).futureMonthlyCents,null);assert.throws(()=>parseMerchantFinance({finance:{...f,currentMonthlyCents:"1490"}}));assert.throws(()=>parseMerchantFinance({finance:{...f,cancellation:{operationId:id,effectiveOn:"bad",providerVerified:true}}}));assert.throws(()=>parseMerchantFinance({finance:{...f,invoices:[{...f.invoices[0],amount_cents:"700"}]}}));});

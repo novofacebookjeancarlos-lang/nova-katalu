@@ -1,0 +1,34 @@
+.katalu-brand {
+  display:inline-flex;
+  align-items:center;
+  width:fit-content;
+  max-width:100%;
+  min-height:44px;
+  text-decoration:none;
+  flex:none;
+}
+
+.katalu-brand img {
+  display:block;
+  width:clamp(7rem,13vw,9.25rem);
+  max-width:100%;
+  height:auto;
+  object-fit:contain;
+}
+
+.katalu-brand:focus-visible {
+  outline:2px solid currentColor;
+  outline-offset:3px;
+}
+
+.control-brand-line .control-brand-link img {
+  width:clamp(6rem,10vw,7.4rem);
+}
+
+.katalu-store-credit {
+  margin-inline-start:auto;
+}
+
+.katalu-store-credit img {
+  width:6.5rem;
+}

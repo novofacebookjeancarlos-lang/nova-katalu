@@ -1,0 +1,2 @@
+# Reexecução do release comercial
+O run 47220539764 falhou antes de implantar por parameter properties de TypeScript incompatíveis com strip-only. Corrige a classe sem alterar seu contrato e mantém o teste obrigatório. A ativação explícita dos dois switches continua restrita ao commit de publicação deste arquivo; valida status público real após implantação, sem pedido ou cobrança. Não reexecutar este release após desligar os switches manualmente.

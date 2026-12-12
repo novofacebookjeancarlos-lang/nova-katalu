@@ -1,0 +1,712 @@
+{
+  "base": "de948c1e544663159453e8d522ef903213d4d36c",
+  "owner": "miguel",
+  "branch": "reconstrucao/miguel-interface",
+  "sourceFinalSha": "039944cb7d91636a28c11f1ec839d6c262caf926",
+  "pr": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/149",
+  "protocol": "docs/reconstrucao/eva/HANDOFF.md (reconstrucao/eva-integracao @ 12bd8876cc37a96435b9e5a640017826643fcf39)",
+  "status": "ready_for_eva_semantic_integration_not_production",
+  "replacements": [
+    {
+      "old": "src/features/platform-subscription/personalized-pricing/plan-builder.css",
+      "new": "src/ui/vitrina/primitives.css",
+      "consumers": [
+        "planos personalizados antigos"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/platform-subscription/upgrade-marketplace.css",
+      "new": "src/features/commercial-ui/commercial-ui.css",
+      "consumers": [
+        "Turbine seu plano"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/merchant-pix.css",
+      "new": "src/ui/vitrina/primitives.css",
+      "consumers": [
+        "contratação/cobrança; não equivalência de autorização financeira"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/merchant-plan.css",
+      "new": "src/features/commercial-ui/commercial-ui.css",
+      "consumers": [
+        "Meu plano"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/remote-merchant-components.css",
+      "new": "src/ui/vitrina/primitives.css",
+      "consumers": [
+        "painel do lojista"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/remote-reference-control.css",
+      "new": "src/ui/vitrina/admin-shell.css",
+      "consumers": [
+        "Control visual"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/remote-reference-foundation.css",
+      "new": "src/ui/vitrina/tokens.css",
+      "consumers": [
+        "estilos globais"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/remote-reference-merchant.css",
+      "new": "src/components/merchant/workspace.css",
+      "consumers": [
+        "workspace lojista"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/remote-reference-onboarding.css",
+      "new": "src/features/auth/access.css",
+      "consumers": [
+        "login/cadastro/onboarding"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/remote-reference-settings.css",
+      "new": "src/ui/vitrina/settings-shell.css",
+      "consumers": [
+        "configurações"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/remote-settings.css",
+      "new": "src/ui/vitrina/settings-shell.css",
+      "consumers": [
+        "configurações"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles/remote-workspace.css",
+      "new": "src/components/merchant/workspace.css",
+      "consumers": [
+        "workspace lojista"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/control/finance.tsx",
+      "new": "src/features/control/commercial-control.tsx",
+      "consumers": [
+        "Control: operações financeiras legadas removidas; financeiro consolidado aguarda DTO Roberto"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/control/plan-settings.tsx",
+      "new": "src/features/control/commercial-control.tsx",
+      "consumers": [
+        "Control: catálogo versionado"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/control/store-upgrades.tsx",
+      "new": "src/features/control/store-contract.tsx",
+      "consumers": [
+        "Control: direitos por loja"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/control/subscription-operations.tsx",
+      "new": "src/features/control/store-contract.tsx",
+      "consumers": [
+        "Control: evitar operações financeiras paralelas"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx",
+      "new": "src/features/commercial-ui/plan-cards.tsx",
+      "consumers": [
+        "cards de ofertas publicadas"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/platform-subscription/personalized-pricing/preview-state.ts",
+      "new": "src/features/commercial-ui/client.ts",
+      "consumers": [
+        "eliminado estado preview de autoridade comercial"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/platform-subscription/personalized-pricing/trial-confirmation.tsx",
+      "new": "src/routes/checkout.tsx",
+      "consumers": [
+        "checkout/termos, sem trial ou confirmação de pagamento fictício"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx",
+      "new": "src/features/commercial-ui/plan-cards.tsx",
+      "consumers": [
+        "seleção de plano servidor"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/platform-subscription/plan-sections.tsx",
+      "new": "src/features/platform-subscription/public-plans.tsx",
+      "consumers": [
+        "planos públicos sem faturamento derivado localmente"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/platform-subscription/upgrade-mark.tsx",
+      "new": "src/features/platform-subscription/upgrade-marketplace.tsx",
+      "consumers": [
+        "apresentação de adicionais"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/platform-subscription/upgrade-screen.tsx",
+      "new": "src/features/platform-subscription/upgrade-marketplace.tsx",
+      "consumers": [
+        "tela de adicionais bloqueada sem cotação financeira"
+      ],
+      "evidence": [
+        "docs/reconstrucao/miguel/ENTREGA.md",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/components/merchant/navigation-model.ts (main)",
+      "new": "src/components/merchant/navigation-model.ts",
+      "consumers": [
+        "src/components/merchant/navigation.tsx",
+        "src/components/merchant.tsx"
+      ],
+      "evidence": [
+        "visibleGroups e grupos separados Catálogo/Loja virtual/Configurações gerais",
+        "tests/reconstruction-design.test.mjs",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/components/merchant/overview.tsx + src/components/merchant/sales-spotlight.tsx (main)",
+      "new": "src/components/merchant/sales-spotlight.tsx",
+      "consumers": [
+        "src/components/merchant/overview.tsx"
+      ],
+      "evidence": [
+        "resumo sem gráfico redundante para zero vendas confirmadas",
+        "tests/reconstruction-design.test.mjs",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/routes/checkout.tsx (main)",
+      "new": "src/routes/checkout.tsx",
+      "consumers": [
+        "src/features/commercial-ui/client.ts",
+        "src/features/commercial-ui/contracts.ts"
+      ],
+      "evidence": [
+        "quote/accept canônicos, aceite pendente, sem sucesso financeiro presumido",
+        "tests/reconstruction-design.test.mjs",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/styles.css (main)",
+      "new": "src/ui/vitrina/tokens.css",
+      "consumers": [
+        "src/styles.css",
+        "src/ui/vitrina/primitives.tsx"
+      ],
+      "evidence": [
+        "tokens únicos/importação global",
+        "tests/reconstruction-design.test.mjs",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/control/design-system.tsx (main)",
+      "new": "src/features/control/design-system.tsx",
+      "consumers": [
+        "src/features/control/index.tsx"
+      ],
+      "evidence": [
+        "cores computadas e visual Control, sem segundo tema global",
+        "tests/reconstruction-design.test.mjs",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/storefront/layouts/classico/classico.css (main)",
+      "new": "src/features/storefront/layouts/classico/classico.css",
+      "consumers": [
+        "layout Catálogo clássico"
+      ],
+      "evidence": [
+        "layout compacto e controle de tamanho",
+        "tests/reconstruction-design.test.mjs",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    },
+    {
+      "old": "src/features/storefront/layouts/segments/segments.css (main)",
+      "new": "src/features/storefront/layouts/segments/segments.css",
+      "consumers": [
+        "layout Moda e segmentos"
+      ],
+      "evidence": [
+        "layout compacto e tipografia",
+        "tests/reconstruction-design.test.mjs",
+        "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600"
+      ]
+    }
+  ],
+  "migrations": [],
+  "sharedChanges": [
+    {
+      "path": "src/routes/checkout.tsx",
+      "owner": "miguel-visual / adao-api / roberto-financeiro / eva-integracao",
+      "agreement": "contrato de responsabilidades registrado; aceite de merge pela Eva pendente",
+      "detail": "checkout só aceita quote/accept da API comercial; migrar para quoteDetails/financeQuote quando homologado"
+    },
+    {
+      "path": "src/routes/__root.tsx; src/routes/acesso.tsx; src/routes/painel.tsx",
+      "owner": "miguel-visual / eva-routeTree",
+      "agreement": "Eva coordena integração; acordo de merge pendente",
+      "detail": "rotas visuais alteradas; routeTree.gen.ts NÃO foi modificado"
+    },
+    {
+      "path": "src/features/control/",
+      "owner": "eva-acesso / adao-comercial / roberto-financeiro / miguel-UI",
+      "agreement": "documentado em docs/reconstrucao/eva/integration.json; homologação Eva pendente",
+      "detail": "Control publica versões e exibe direitos; financeiro consolidado só com DTO de Roberto"
+    },
+    {
+      "path": "src/features/platform-subscription/",
+      "owner": "roberto-servidor / adao-contrato / miguel-UI",
+      "agreement": "documentado em docs/reconstrucao/eva/integration.json; homologação semântica pendente",
+      "detail": "upgrade-marketplace só apresenta catálogo e direitos; não reintroduzir finance.tsx/plan-sections nem writers"
+    },
+    {
+      "path": "src/styles.css",
+      "owner": "miguel-design-system / eva-integracao",
+      "agreement": "atribuído a Miguel para design e Eva para integração; aceite Eva pendente",
+      "detail": "uma importação de tokens; preservar a ordem de estilos e evitar CSS Remote legado"
+    },
+    {
+      "path": "src/features/storefront/layouts/classico/classico.css; src/features/storefront/layouts/segments/segments.css",
+      "owner": "miguel-vitrines / felipe-operacoes",
+      "agreement": "impacto visual comunicado no handoff; inspeção integrada pendente",
+      "detail": "verificar Moda e Catálogo clássico com produtos/categorias reais de teste"
+    },
+    {
+      "path": "src/features/orders/merchant-orders.css; src/components/variant-editor.tsx",
+      "owner": "felipe-operacoes / miguel-apresentacao",
+      "agreement": "alteração de apresentação, aceite Felipe/Eva pendente",
+      "detail": "Felipe preserva escrita canônica, estoque e pedidos; Miguel não alterou writers"
+    },
+    {
+      "path": ".github/workflows/reconstruction-miguel-ui.yml",
+      "owner": "eva-CI / miguel-evidencia",
+      "agreement": "workflow isolado; Eva deve decidir incorporação ao CI integrado",
+      "detail": "4 resoluções e 112 capturas; fixture não equivale pagamento real"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/reconstruction-design.test.mjs",
+      "runner": "unit",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+      "scope": "tokens, dependências CSS, contratos visuais canônicos"
+    },
+    {
+      "path": "tests/control-design-token.test.mjs",
+      "runner": "unit",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+      "scope": "tokens acessíveis e cores Control"
+    },
+    {
+      "path": "tests/control-commercial-contract.test.mjs",
+      "runner": "unit",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+      "scope": "parse DTO privado Control vs público; oferta sem preço falha fechado"
+    },
+    {
+      "path": "tests/sales-spotlight-zero.test.mjs",
+      "runner": "unit",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+      "scope": "estado real zero vendas; não renderizar redundância"
+    },
+    {
+      "path": "tests/ui-reconstruction.cjs",
+      "runner": "visual",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+      "scope": "landing/autenticação/cotação/aceite pendente; WCAG 2.1 AA, overflow, screenshots em 4 viewports"
+    },
+    {
+      "path": "tests/ui-panel-layout.cjs",
+      "runner": "visual",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+      "scope": "navegação e páginas do painel nas 4 viewports; evidência visual sem overflow"
+    },
+    {
+      "path": "tests/ui-control.cjs",
+      "runner": "visual",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+      "scope": "Control e catálogo comercial, MFA inválido, acesso negado, axe e 4 viewports"
+    },
+    {
+      "path": "tests/ui-trial-lifecycle.cjs",
+      "runner": "visual",
+      "result": "success em execução CI do SHA 039944cb7d91636a28c11f1ec839d6c262caf926",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520791648",
+      "scope": "fluxo/trial legado revisto, browser de teste com transporte simulado"
+    }
+  ],
+  "removedRuntimeSymbols": [
+    "src/features/control/finance.tsx::Finance",
+    "src/features/control/plan-settings.tsx::PlanSettings",
+    "src/features/control/store-upgrades.tsx::StoreUpgrades",
+    "src/features/control/subscription-operations.tsx::SubscriptionOperations",
+    "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx::PlanBuilderCard",
+    "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx::LimitPlanPreview",
+    "src/features/platform-subscription/personalized-pricing/preview-state.ts::personalizedPreviewEnabled",
+    "src/features/platform-subscription/personalized-pricing/preview-state.ts::isIsolatedPlanPreview",
+    "src/features/platform-subscription/personalized-pricing/preview-state.ts::readPreview",
+    "src/features/platform-subscription/personalized-pricing/preview-state.ts::savePreview",
+    "src/features/platform-subscription/personalized-pricing/trial-confirmation.tsx::BillingDetails",
+    "src/features/platform-subscription/personalized-pricing/trial-confirmation.tsx::TrialConfirmation",
+    "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx::PlanAction",
+    "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx::UnifiedPlanOptions",
+    "src/features/platform-subscription/plan-sections.tsx::CurrentPlan",
+    "src/features/platform-subscription/plan-sections.tsx::AvailablePlans",
+    "src/features/platform-subscription/plan-sections.tsx::BillingHistory",
+    "src/features/platform-subscription/upgrade-mark.tsx::UpgradeMark",
+    "src/features/platform-subscription/upgrade-screen.tsx::UpgradeDetail"
+  ],
+  "removedRuntimeFiles": [
+    "src/features/platform-subscription/personalized-pricing/plan-builder.css",
+    "src/features/platform-subscription/upgrade-marketplace.css",
+    "src/styles/merchant-pix.css",
+    "src/styles/merchant-plan.css",
+    "src/styles/remote-merchant-components.css",
+    "src/styles/remote-reference-control.css",
+    "src/styles/remote-reference-foundation.css",
+    "src/styles/remote-reference-merchant.css",
+    "src/styles/remote-reference-onboarding.css",
+    "src/styles/remote-reference-settings.css",
+    "src/styles/remote-settings.css",
+    "src/styles/remote-workspace.css",
+    "src/features/control/finance.tsx",
+    "src/features/control/plan-settings.tsx",
+    "src/features/control/store-upgrades.tsx",
+    "src/features/control/subscription-operations.tsx",
+    "src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx",
+    "src/features/platform-subscription/personalized-pricing/preview-state.ts",
+    "src/features/platform-subscription/personalized-pricing/trial-confirmation.tsx",
+    "src/features/platform-subscription/personalized-pricing/unified-plan-options.tsx",
+    "src/features/platform-subscription/plan-sections.tsx",
+    "src/features/platform-subscription/upgrade-mark.tsx",
+    "src/features/platform-subscription/upgrade-screen.tsx"
+  ],
+  "removedDatabaseObjects": [],
+  "configuration": {
+    "required": [
+      {
+        "name": "VITE_SUPABASE_URL",
+        "context": "runtime existente e fixture Playwright",
+        "missing": "sem cliente Supabase funcional; não autoriza venda ou direito"
+      },
+      {
+        "name": "VITE_SUPABASE_PUBLISHABLE_KEY",
+        "context": "runtime existente e fixture Playwright",
+        "missing": "sem sessão/consulta canônica; ação indisponível"
+      }
+    ],
+    "introducedProduction": [],
+    "removed": [],
+    "ciOnly": [
+      {
+        "name": "MIGUEL_SCREENSHOTS",
+        "purpose": "pasta de evidência Playwright"
+      },
+      {
+        "name": "EVA_VIEWPORTS",
+        "purpose": "390,768,1440,1920"
+      },
+      {
+        "name": "CHROMIUM_EXECUTABLE",
+        "purpose": "caminho opcional do Chromium em runner"
+      }
+    ],
+    "failClosed": "Ausência/falha de /api/commercial e /api/control/commercial exibe indisponibilidade; sem valores locais, sem direitos calculados, sem pagamento suposto."
+  },
+  "contracts": {
+    "canonical": "docs/reconstrucao/eva/CONTRATOS.md",
+    "commercial": "docs/reconstrucao/adao/DTO-INTEGRACAO-FELIPE-MIGUEL-EVA.md",
+    "financial": "docs/reconstrucao/roberto/INTEGRACAO.md",
+    "expectedEndpoints": [
+      "GET /api/commercial?view=catalog",
+      "GET /api/commercial?view=state",
+      "POST /api/commercial action=quote",
+      "POST /api/commercial action=quoteDetails (nova integração pendente)",
+      "POST /api/commercial action=accept",
+      "GET /api/control/commercial",
+      "POST /api/control/commercial action=define|publish|availability"
+    ],
+    "currentFrontend": "src/features/commercial-ui/contracts.ts; src/features/commercial-ui/client.ts; src/features/control/commercial-control.tsx",
+    "invariant": "UI não calcula pró-rata, não declara pagamento confirmado sem observação financeira, não concede direitos e não cria writer de cobrança/estoque."
+  },
+  "screenshots": {
+    "sourceSha": "039944cb7d91636a28c11f1ec839d6c262caf926",
+    "sourceRunId": 47520788600,
+    "sourceArtifactId": 15933751106,
+    "sourceArtifactName": "miguel-reconstruction-evidence-47520788600",
+    "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600/artifacts/15933751106",
+    "apiUrl": "https://api.github.com/repos/novofacebookjeancarlos-lang/nova-katalu/actions/artifacts/15933751106",
+    "archiveDigestSha256": "5302b7a3960de3e71418d760bd987797cb4fd1750ba2ab68d728082c77c31987",
+    "count": 112,
+    "viewports": [
+      390,
+      768,
+      1440,
+      1920
+    ],
+    "screenshotsPerViewport": 28,
+    "expiresAtUtc": "2026-12-12T12:45:56Z",
+    "note": "Este é o artefato do SHA final; pacotes anteriores (p.ex. f1bc0d8) são obsoletos. Upload de Actions tem retenção limitada. As imagens foram obtidas com fixtures e não demonstram faturamento real."
+  },
+  "ci": {
+    "sourceSha": "039944cb7d91636a28c11f1ec839d6c262caf926",
+    "workflows": [
+      {
+        "name": "Miguel — reconstrução visual isolada",
+        "id": 47520788600,
+        "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520788600",
+        "result": "success"
+      },
+      {
+        "name": "Control — verificações administrativas",
+        "id": 47520791717,
+        "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520791717",
+        "result": "success"
+      },
+      {
+        "name": "Validar checkout unificado",
+        "id": 47520791648,
+        "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520791648",
+        "result": "success"
+      },
+      {
+        "name": "Architecture review",
+        "id": 47520791604,
+        "url": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47520791604",
+        "result": "success"
+      }
+    ],
+    "limitation": "CI isolado/fixtures: não prova Asaas real, estoque concorrido em integração, inventário preenchido nem layout final após merge."
+  },
+  "integrationChecklist": [
+    {
+      "area": "menus Catálogo, Loja virtual, Configurações gerais",
+      "status": "implemented_pending_integrated_review",
+      "paths": [
+        "src/components/merchant/navigation-model.ts",
+        "src/components/merchant/navigation.tsx"
+      ],
+      "test": "tests/ui-panel-layout.cjs"
+    },
+    {
+      "area": "mobile e aproveitamento de espaço",
+      "status": "tested_isolated_pending_integrated_review",
+      "paths": [
+        "src/ui/vitrina/admin-shell.css",
+        "src/components/merchant/workspace.css"
+      ],
+      "test": "tests/ui-panel-layout.cjs"
+    },
+    {
+      "area": "dashboard sem informações redundantes",
+      "status": "tested_isolated_pending_integrated_review",
+      "paths": [
+        "src/components/merchant/sales-spotlight.tsx",
+        "src/components/merchant/sales-spotlight.css"
+      ],
+      "test": "tests/sales-spotlight-zero.test.mjs"
+    },
+    {
+      "area": "Meu plano e Turbine nos contratos finais",
+      "status": "partial_blocked_on_final_adao_roberto_dto",
+      "paths": [
+        "src/routes/checkout.tsx",
+        "src/features/platform-subscription/upgrade-marketplace.tsx",
+        "src/features/commercial-ui/contracts.ts"
+      ],
+      "test": "tests/control-commercial-contract.test.mjs"
+    },
+    {
+      "area": "financeiro consolidado Control",
+      "status": "blocked_on_roberto_financial_dto",
+      "paths": [
+        "src/features/control/commercial-control.tsx",
+        "src/features/control/store-contract.tsx"
+      ],
+      "test": "tests/ui-control.cjs"
+    },
+    {
+      "area": "produtos, pedidos e categorias preenchidos",
+      "status": "needs_integrated_test_fixtures_nonfinancial",
+      "paths": [
+        "src/components/merchant/navigation.tsx",
+        "src/components/variant-editor.tsx"
+      ],
+      "test": "tests/ui-panel-layout.cjs"
+    },
+    {
+      "area": "layouts Moda e Catálogo clássico",
+      "status": "css_changed_integrated_visual_evidence_pending",
+      "paths": [
+        "src/features/storefront/layouts/segments/segments.css",
+        "src/features/storefront/layouts/classico/classico.css"
+      ],
+      "test": "tests/ui-panel-layout.cjs"
+    },
+    {
+      "area": "carrinho e checkout responsivos",
+      "status": "platform_checkout_isolated_test_passed_merchant_cart_end_to_end_pending",
+      "paths": [
+        "src/routes/checkout.tsx"
+      ],
+      "test": "tests/ui-reconstruction.cjs"
+    },
+    {
+      "area": "sem CSS/componentes legados no resultado",
+      "status": "removed_in_miguel_branch_renegotiate_during_merge",
+      "paths": [
+        "src/styles.css",
+        "src/ui/vitrina/tokens.css"
+      ],
+      "test": "tests/reconstruction-design.test.mjs"
+    }
+  ],
+  "pending": [
+    {
+      "owner": "eva",
+      "problem": "Integrar semanticamente PR #149 com branches dos demais agentes, preservar a lista de 23 remoções, conferir rotas e CSS, registrar SHA/tree em integration.json; não mesclar por ours/theirs."
+    },
+    {
+      "owner": "adao-eva",
+      "problem": "Ajustar contract DTO/assinaturas da UI às RPCs comerciais finais (quoteDetails, financial quote/hash, state active/projected/pending) e validar provisionamento idempotente/escopo/tenant em PG17."
+    },
+    {
+      "owner": "roberto-eva",
+      "problem": "Entregar DTO financeiro único de assinatura/itens/linhas/valores válidos/pró-rata/renovação/agenda/histórico para Meu plano/Turbine/Control; manter CTAs de compra de add-on desabilitados até confirmação verificável."
+    },
+    {
+      "owner": "felipe-eva",
+      "problem": "Revalidar operação real integrada: produtos e variantes, categorias, pedidos, estoque/concorrência, carrinho e checkout, sem writer comercial/estoque duplicado."
+    },
+    {
+      "owner": "eva",
+      "problem": "Executar visual pós-merge em 390/768/1440/1920 com fixtures não financeiras preenchidas; revisar Moda, Catálogo clássico, estados preenchidos e ausência de componentes/CSS reintroduzidos."
+    },
+    {
+      "owner": "eva",
+      "problem": "Arquivar screenshots do artifact 15933751106 antes da expiração (2026-12-12 UTC) para retenção do handoff; CI isolado não é autorização de publicação."
+    }
+  ]
+}

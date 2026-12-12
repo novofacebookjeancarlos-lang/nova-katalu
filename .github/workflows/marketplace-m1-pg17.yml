@@ -1,0 +1,52 @@
+name: Marketplace M1 - isolated PG17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261207123000_marketplace_motor_foundation.sql'
+      - 'tests/marketplace-m1-*.pg17.sql'
+      - '.github/workflows/marketplace-m1-pg17.yml'
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay actual prerequisite DDL, backup, transactional rollback and migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -z "${DATABASE_URL:-}${PGHOST:-}${PGSERVICE:-}${SUPABASE_DB_URL:-}${PGPASSWORD:-}" ]]
+          name="marketplace-m1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --rm --network none --name "$name" -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=fixture postgres:17-bookworm >/dev/null
+          for i in $(seq 1 60); do
+            if docker exec "$name" pg_isready -U postgres -d fixture >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$name")" = none
+          sql(){ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$1" "${@:2}"; }
+          sql fixture -Atqc "SELECT current_setting('server_version_num')::int BETWEEN 170000 AND 179999" | grep -qx t
+          sql fixture -Atqc "SELECT version()"
+          sql fixture < tests/marketplace-m1-fixture.pg17.sql
+          sql fixture < supabase/migrations/20261201203038_commerce_oauth_foundation.sql
+          sql fixture < supabase/migrations/20261201204335_oauth_refresh_guard.sql
+          sql fixture < supabase/migrations/20261202120013_oauth_environment.sql
+          # Only relevant original channel/order DDL; rest of migration is checkout/returns.
+          sed -n '/^CREATE TABLE public.commerce_channels (/,/^-- Monetary refunds/{ /^-- Monetary refunds/d; p; }' supabase/migrations/20261204200009_m09_felipe_10.sql | sql fixture
+          sql fixture -c "INSERT INTO public.commerce_connections(store_id,provider,encrypted_access,encrypted_refresh,expires_at) VALUES('00000000-0000-0000-0000-000000000001','mercadopago','fixture-only','fixture-only',now())"
+          docker exec "$name" pg_dump -U postgres -d fixture -Fc > "${RUNNER_TEMP}/marketplace-fixture.dump"
+          docker exec "$name" createdb -U postgres restored
+          docker exec -i "$name" pg_restore -U postgres -d restored < "${RUNNER_TEMP}/marketplace-fixture.dump"
+          sql restored -Atqc "SELECT count(*) FROM public.commerce_connections" | grep -qx 1
+          migration=supabase/migrations/20261207123000_marketplace_motor_foundation.sql
+          { printf 'BEGIN;\n'; cat "$migration"; printf '\nROLLBACK;\n'; } | sql restored
+          sql restored -Atqc "SELECT to_regclass('public.marketplace_listings') IS NULL AND to_regclass('public.marketplace_jobs') IS NULL AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.commerce_connections'::regclass AND conname='commerce_connections_provider_check')" | grep -qx t
+          sql restored --single-transaction -f - < "$migration"
+          sql restored -f - < tests/marketplace-m1-assert.pg17.sql
+          echo 'M1 PG17 isolated fixture PASS (not full production-schema replay)'

@@ -1,0 +1,28 @@
+name: Product metadata migration - full isolated PostgreSQL 17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261205130027_reconstruction_eva_unify_product_metadata_writer.sql'
+      - 'docs/reconstrucao/eva/unify-product-metadata-writer.pg17.sql'
+      - 'tests/product-editor-authenticated.pg17.sql'
+      - '.github/workflows/product-metadata-migration.yml'
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-fund
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: node --test tests/retired-runtime.test.mjs
+      - run: bash scripts/reconstrucao/pg-replay.sh --final

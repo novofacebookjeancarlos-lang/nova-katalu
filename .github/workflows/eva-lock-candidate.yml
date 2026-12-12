@@ -1,0 +1,26 @@
+name: EVA - resolver lockfile candidato
+on:
+  push:
+    branches: [fundacao/eva-security-infrastructure]
+    paths: ['.github/workflows/eva-lock-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/fundacao/eva-security-infrastructure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Resolve only reviewed direct upgrades (no lifecycle or deploy)
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json")); p.dependencies.fflate="0.8.3";p.devDependencies.vite="8.4.1";p.devDependencies.wrangler="4.171.0";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");'
+          npm install --package-lock-only --ignore-scripts --no-fund --registry=https://registry.npmjs.org/
+          node --input-type=module -e 'import fs from "node:fs";const p=JSON.parse(fs.readFileSync("package-lock.json"));for(const [n,v] of Object.entries(p.packages??{})){if(v.resolved){const u=new URL(v.resolved);if(u.origin!=="https://registry.npmjs.org"||u.username||u.password||u.search||u.hash)throw Error("Non-public registry resolution");}}const s=Buffer.from(JSON.stringify(p,null,2)+"\n").toString("base64");for(let i=0;i<s.length;i+=6000)console.log("EVA_LOCK_"+i+" "+s.slice(i,i+6000));console.log("EVA_LOCK_END "+s.length);'
+      - name: Audit candidate
+        run: npm audit --audit-level=high

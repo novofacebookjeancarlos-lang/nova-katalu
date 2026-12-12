@@ -1,0 +1,444 @@
+{
+  "base": "de948c1e544663159453e8d522ef903213d4d36c",
+  "owner": "adao",
+  "branch": "reconstrucao/adao-comercial",
+  "scope": "núcleo comercial nova Katáluu; SEM main, deploy, Supabase oficial, Asaas real ou plataforma antiga katalu.com.br",
+  "replacements": [
+    {
+      "old": "commercial_private.commercial_operation_contract_once UNIQUE INDEX(contract_id) (M09 Roberto 16)",
+      "new": "DROP INDEX na proposta 01; commercial_initial_operation_once UNIQUE WHERE operation_kind='initial'; PK/quote/idempotency/FK permanecem",
+      "consumers": [
+        "public.commercial_accept_bundle",
+        "Roberto operation_payment_bindings",
+        "Eva migration"
+      ],
+      "evidence": [
+        "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+        "tests/reconstrucao-adao-changes.pg17.sql"
+      ]
+    },
+    {
+      "old": "commercial_one_pending_recurring_service UNIQUE por service_code",
+      "new": "nonunique commercial_open_operation_by_subscription + conflito por operation_changes.offer_code sob locks/revisão",
+      "consumers": [
+        "commercial_quote_bundle",
+        "commercial_accept_bundle",
+        "projected_items"
+      ],
+      "evidence": [
+        "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+        "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql"
+      ]
+    },
+    {
+      "old": "serviços com assinaturas/cobranças recorrentes individuais",
+      "new": "public.subscriptions(kind='plan') única + subscription_items/coverage por item",
+      "consumers": [
+        "Roberto",
+        "Felipe",
+        "Miguel",
+        "Eva"
+      ],
+      "evidence": [
+        "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+        "docs/reconstrucao/adao/03-commercial-authority.pg17.sql"
+      ]
+    },
+    {
+      "old": "preço/limite local e precificação v1/v2",
+      "new": "ofertas comerciais versionadas no Control e commercial_private.rights",
+      "consumers": [
+        "Control",
+        "merchant",
+        "checkout",
+        "integrations"
+      ],
+      "evidence": [
+        "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+        "docs/reconstrucao/adao/INVENTARIO-REMOCOES.md"
+      ]
+    },
+    {
+      "old": "confundir source_job da aquisição com última observação financeira",
+      "new": "source_job da aquisição imutável + última disposition por coverage_id",
+      "consumers": [
+        "commercial_private.item_paid_at",
+        "merchant access",
+        "Felipe limits"
+      ],
+      "evidence": [
+        "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+        "tests/reconstrucao-adao-refund.pg17.sql"
+      ]
+    },
+    {
+      "old": "expiração da cotação como expiração do pagamento da renovação agendada",
+      "new": "operação next_renewal sem validade curta; efetivação só com comprovante da cobertura/renovação exata",
+      "consumers": [
+        "commercial_accept_bundle",
+        "apply_verified_bundle_observation",
+        "Roberto recurrence"
+      ],
+      "evidence": [
+        "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+        "tests/reconstrucao-adao-changes.pg17.sql"
+      ]
+    },
+    {
+      "old": "cotação comercial entregue sem invocar o precificador definitivo",
+      "new": "commercialPost quote chama public.billing_price_bundle do Roberto quando financeQuoteRequired; falha fechada",
+      "consumers": [
+        "Miguel quoteDetails",
+        "Eva API integration",
+        "Roberto quote_terms"
+      ],
+      "evidence": [
+        "src/features/commercial-core/canonical-api.server.ts",
+        "docs/reconstrucao/adao/DTO-INTEGRACAO-FELIPE-MIGUEL-EVA.md"
+      ]
+    }
+  ],
+  "migrations": [
+    {
+      "path": "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+      "kind": "proposta review-only",
+      "dependsOn": [
+        "baseline",
+        "M09 instalado"
+      ],
+      "changes": [
+        "índices operacionais",
+        "offer_definitions",
+        "quote_items",
+        "subscription_items",
+        "payment_bindings",
+        "item_coverage",
+        "grants"
+      ]
+    },
+    {
+      "path": "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+      "kind": "proposta review-only",
+      "dependsOn": [
+        "01"
+      ],
+      "changes": [
+        "quote bundle",
+        "revision",
+        "accept",
+        "public RPC grants"
+      ]
+    },
+    {
+      "path": "docs/reconstrucao/adao/03-commercial-authority.pg17.sql",
+      "kind": "proposta review-only",
+      "dependsOn": [
+        "01",
+        "02",
+        "Roberto observations e M09 financial"
+      ],
+      "changes": [
+        "rights",
+        "item_paid_at",
+        "trigger zz_adao_activate_verified_bundle",
+        "quotas readers"
+      ]
+    },
+    {
+      "path": "docs/reconstrucao/adao/04-commercial-control.pg17.sql",
+      "kind": "proposta review-only",
+      "dependsOn": [
+        "01",
+        "02",
+        "03"
+      ],
+      "changes": [
+        "ofertas e publicação de preços por Control",
+        "auditoria e concessões"
+      ]
+    },
+    {
+      "path": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql",
+      "kind": "proposta review-only",
+      "dependsOn": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "Eva ACL cut"
+      ],
+      "changes": [
+        "revogação legacy service_role",
+        "deny reserve_upgrade_contract"
+      ]
+    }
+  ],
+  "sharedChanges": [
+    {
+      "paths": [
+        "src/features/commercial-core/canonical-api.server.ts",
+        "src/routes/api.commercial.ts",
+        "src/routes/api.control.commercial.ts"
+      ],
+      "owner": "Adão",
+      "agreement": "Miguel/Eva consomem DTO e Roberto publica public.billing_price_bundle; validação integrada pendente"
+    },
+    {
+      "paths": [
+        "src/features/control/financial-administration.server.ts",
+        "src/features/control/plan-settings.tsx",
+        "src/features/control/subscription-operations.tsx"
+      ],
+      "owner": "Miguel/Roberto/Eva",
+      "agreement": "Corte de fallback comercial preserva writer financeiro Roberto; revisão de conflito de arquivos obrigatória"
+    },
+    {
+      "paths": [
+        "src/routes/checkout.tsx",
+        "src/routeTree.gen.ts"
+      ],
+      "owner": "Miguel/Eva",
+      "agreement": "Reconstrução de UI e geração de rotas: Eva consolida sem recuperar onboarding obrigatório"
+    },
+    {
+      "paths": [
+        "docs/reconstrucao/adao/01-commercial-canonical-schema.pg17.sql",
+        "docs/reconstrucao/adao/02-commercial-quote-contract.pg17.sql",
+        "docs/reconstrucao/adao/03-commercial-authority.pg17.sql"
+      ],
+      "owner": "Adão",
+      "agreement": "Eva converte candidatos 01–05 em migrações posteriores a M09, sem reescrever histórico"
+    },
+    {
+      "paths": [
+        "docs/reconstrucao/roberto/bundle-financial-terms.candidate.sql",
+        "docs/reconstrucao/roberto/bundle-fenced-writer.candidate.sql",
+        "docs/reconstrucao/roberto/bundle-recurrence.candidate.sql"
+      ],
+      "owner": "Roberto",
+      "agreement": "Nunca copiar/reimplementar writer; Eva integra contratos e PG17 conjuntos"
+    },
+    {
+      "paths": [
+        "docs/reconstrucao/felipe/operational-import.proposed.sql"
+      ],
+      "owner": "Felipe/Eva",
+      "agreement": "Lock comercial → loja → produto/variações; quotas consumidas no mesmo escritor transacional"
+    }
+  ],
+  "tests": [
+    {
+      "path": "scripts/reconstrucao/adao-pg17.sh",
+      "runner": "pg-shell",
+      "result": "PASS PG17 descartável no commit 277483ce5aabd03ebf9dedbfc0f9575ce905d042; revisões posteriores exigem nova execução",
+      "run": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523048151"
+    },
+    {
+      "path": "tests/reconstrucao-adao.pg17.sql",
+      "runner": "pg-sql",
+      "result": "PASS no PG17 47523048151"
+    },
+    {
+      "path": "tests/reconstrucao-adao-financial.pg17.sql",
+      "runner": "pg-sql",
+      "result": "PASS writer original Roberto de assinatura inicial; não prova escritor proporcional PR146"
+    },
+    {
+      "path": "tests/reconstrucao-adao-changes.pg17.sql",
+      "runner": "pg-sql",
+      "result": "PASS aceitação de alterações no run 47523170971; quarta next_renewal adicionada; repetir final"
+    },
+    {
+      "path": "tests/reconstrucao-adao-refund.pg17.sql",
+      "runner": "pg-sql",
+      "result": "PASS refund e segundo GET pago no run 47523170971, antes da falha do teste seguinte"
+    },
+    {
+      "path": "tests/reconstrucao-adao-trial.pg17.sql",
+      "runner": "pg-sql",
+      "result": "corrigido para comprovação tenant-scoped; CI SHA final pendente"
+    },
+    {
+      "path": "tests/reconstrucao-adao.test.mjs",
+      "runner": "unit",
+      "result": "PASS 47523048151; incluiu assert de billing_price_bundle após aquele run"
+    },
+    {
+      "path": "tests/storefront-checkout.test.mjs",
+      "runner": "unit",
+      "result": "Executado por npm test (tests/*.test.mjs), run 47523048151 PASS; checkout integrado Eva não comprovado"
+    },
+    {
+      "path": "tests/control-operations.test.mjs",
+      "runner": "unit",
+      "result": "Executado por npm test, run 47523048151 PASS; UI Miguel/Eva integrada não comprovada"
+    },
+    {
+      "path": "scripts/check-architecture.mjs",
+      "runner": "node",
+      "result": "PASS 47523048151; novas revisões pendentes"
+    },
+    {
+      "path": ".github/workflows/reconstrucao-adao-check.yml",
+      "runner": "CI",
+      "result": "PG17 + npm ci/build/tsc/architecture/npm test; commit final posterior a 277 necessita novo status"
+    }
+  ],
+  "removedRuntimeSymbols": [
+    "src/features/platform-subscription/start-contract.server.ts",
+    "src/features/platform-subscription/commercial-gateway.server.ts",
+    "src/features/platform-subscription/upgrade-api.server.ts",
+    "src/features/commercial-core/compatibility-shadow.ts",
+    "src/features/commercial-core/compatibility-shadow.server.ts",
+    "src/features/commercial-core/roberto-compat.server.ts",
+    "src/features/platform-subscription/personalized-pricing/pricing.v1.ts",
+    "src/features/platform-subscription/personalized-pricing/pricing.v2.ts",
+    "src/features/platform-subscription/personalized-pricing/pricing.config.ts",
+    "src/features/platform-subscription/personalized-pricing/calculate-plan.ts",
+    "src/features/platform-subscription/personalized-pricing/quote.server.ts",
+    "src/features/platform-subscription/personalized-pricing/paid-upgrade.server.ts",
+    "src/features/platform-subscription/personalized-pricing/unified-plan.server.ts"
+  ],
+  "removedDatabaseObjects": [
+    {
+      "schema": "commercial_private",
+      "type": "index",
+      "signature": "commercial_private.commercial_operation_contract_once",
+      "dependency": "criado em supabase/migrations/20261204200015_m09_roberto_16.sql; removido após M09",
+      "migration": "01-commercial-canonical-schema.pg17.sql",
+      "replacement": "commercial_initial_operation_once + integridade operações"
+    },
+    {
+      "schema": "commercial_private",
+      "type": "index",
+      "signature": "commercial_private.commercial_one_pending_recurring_service",
+      "dependency": "criado em supabase/migrations/20261204200006_m09_adao_07.sql",
+      "migration": "01-commercial-canonical-schema.pg17.sql",
+      "replacement": "commercial_open_operation_by_subscription, conflito por oferta"
+    },
+    {
+      "schema": "public",
+      "type": "function_execute_revoked",
+      "signature": "public.reserve_upgrade_contract(uuid,text)",
+      "dependency": "legacy addon subscription",
+      "migration": "05-retire-legacy-commercial.pg17.sql",
+      "replacement": "denial 42501"
+    },
+    {
+      "schema": "public",
+      "type": "function_execute_revoked",
+      "signature": "public.commercial_transition_operation(uuid,uuid,text,text,uuid,text,text,text)",
+      "dependency": "legacy service-role financial transition",
+      "migration": "05-retire-legacy-commercial.pg17.sql",
+      "replacement": "somente writer financeiro original"
+    },
+    {
+      "schema": "public",
+      "type": "function_execute_revoked",
+      "signature": "public.billing_quote_target(uuid,uuid,text,uuid,boolean)",
+      "dependency": "old financial quote target",
+      "migration": "05-retire-legacy-commercial.pg17.sql",
+      "replacement": "Roberto billing_price_bundle"
+    }
+  ],
+  "runtimeResolvedRevocations": {
+    "schema": "public",
+    "kind": "function",
+    "names": [
+      "reserve_upgrade_contract",
+      "ensure_plan_contract",
+      "commercial_create_quote",
+      "commercial_accept_quote",
+      "commercial_read_quote",
+      "commercial_read_offer",
+      "commercial_read_contracts",
+      "commercial_read_grants",
+      "commercial_read_usage",
+      "commercial_read_coverage",
+      "commercial_read_observations",
+      "commercial_read_operation",
+      "commercial_transition_operation",
+      "commercial_verify_legacy_contract",
+      "commercial_bind_verified_contract",
+      "commercial_quote_target",
+      "billing_quote_target",
+      "billing_quote_evidence",
+      "reserve_personalized_initial",
+      "start_personalized_trial",
+      "prepare_personalized_trial_conversion",
+      "upgrade_personalized_trial",
+      "reserve_paid_plan_upgrade",
+      "confirm_paid_plan_upgrade",
+      "confirm_trial_billing",
+      "control_set_store_courtesy",
+      "control_upgrade_pilot",
+      "control_set_personalized_trial_campaign"
+    ],
+    "signatureResolution": "SQL 05 seleciona cada assinatura EXATA do catálogo pg_proc e formata oid::regprocedure; overloads não são supostos sem consulta PG17",
+    "grantees": [
+      "PUBLIC",
+      "anon",
+      "authenticated",
+      "service_role"
+    ],
+    "migration": "docs/reconstrucao/adao/05-retire-legacy-commercial.pg17.sql"
+  },
+  "grants": {
+    "newCommercialReaders": "service_role nas RPCs públicas de cotação/aceite/snapshot; privados sem grants para anon/authenticated",
+    "financialWriter": "Roberto exclusivo billing_private.apply_fenced_payment; Adão somente trigger após inserção da observação",
+    "productWriter": "Felipe único escritor canônico",
+    "control": "verifyControlSession no HTTP, control_verified no SQL; Eva deve verificar prova MFA SQL"
+  },
+  "configuration": {
+    "requiredNames": [
+      "ASAAS_MODE",
+      "ASAAS_PLATFORM_ACCOUNT_ID",
+      "ASAAS_PLATFORM_WALLET_ID",
+      "ASAAS_SANDBOX_KEY",
+      "ASAAS_PRODUCTION_KEY"
+    ],
+    "retiredNames": [
+      "VITE_PERSONALIZED_PLAN_PREVIEW",
+      "ENABLE_PERSONALIZED_PLAN_QUOTE",
+      "BILLING_COMMERCIAL_GATEWAY_ENABLED"
+    ],
+    "absenceBehavior": "falhar fechado sem conta/ambiente verificados, writer financeiro, cotação e Control; nunca inferir preços ou ativar direitos",
+    "secretsValuesIncluded": false
+  },
+  "contracts": {
+    "commercial": [
+      "public.commercial_catalog(uuid)",
+      "public.commercial_quote_bundle(uuid,uuid,text,text,jsonb,text)",
+      "public.commercial_quote_details(uuid,uuid,uuid)",
+      "public.commercial_accept_bundle(uuid,uuid,text,text,uuid,uuid,text)",
+      "public.commercial_access_snapshot(uuid,uuid)",
+      "commercial_private.rights(uuid)"
+    ],
+    "financial": [
+      "public.billing_price_bundle(uuid,uuid,text,uuid,uuid) (PR146)",
+      "commercial_private.operation_payment_bindings",
+      "billing_private.observations(job_id) (writer Roberto)"
+    ],
+    "dto": "docs/reconstrucao/adao/DTO-INTEGRACAO-FELIPE-MIGUEL-EVA.md",
+    "identity": "1 public.subscriptions kind=plan por loja; N commercial operations e itens, 1 vencimento, cobrança consolidada; projeção não autoriza consumo"
+  },
+  "evidence": {
+    "commercialPG17": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47523048151",
+    "robertoSHA": "5f79a6c718a669d1fb32d4c0e90367db0bc1555b",
+    "robertoCI": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/47521447448",
+    "miguelSHA": "6bc05ea459e41e5623d2b771762162b10d7bfca0",
+    "evaPR": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/144",
+    "felipePR": "https://github.com/novofacebookjeancarlos-lang/nova-katalu/pull/147"
+  },
+  "pending": [
+    "NO-GO: PG17 Adão + SQL writer proporcional e renovação definitiva de Roberto PR146 no MESMO runner ainda sem execução; pagamentos reais não simulados como pagos",
+    "NO-GO: múltiplas alterações agendadas para uma renovação consolidada requer prova de agrupamento/ativação de cada item sem perda de outras alterações",
+    "NO-GO: pagamento fora de ordem/valores iguais, estorno individual de addon, late payment e reconciliador de recorrência juntos não homologados",
+    "NO-GO: concorrência real multi-sessão com writer Felipe quota/importação/produto e lock comercial → loja → produto ainda não demonstrada",
+    "NO-GO: Eva integrar migrações 01–05 pós-M09, ACL/triggers/grants/RLS, sem tocar histórico ou banco oficial",
+    "NO-GO: UI Miguel/Eva distinguir ativos, projetados, pendentes e agendados, exibir quoteDetails/consentimento Roberto e impedir onboarding obrigatório",
+    "NO-GO: Control MFA deve ser revalidado na fronteira SQL, além do verifyControlSession HTTP",
+    "Decisão comercial expressa pendente: contratação de addons durante os 30 dias de cortesia",
+    "CI do último SHA após patch de replay/trial/HTTP deve passar antes da integração"
+  ]
+}

@@ -1,0 +1,283 @@
+{
+  "scope": "read-only metadata; selected column grants and default privileges",
+  "rows": [
+    {
+      "table_name": "addon_catalog",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT",
+      "count": 5
+    },
+    {
+      "table_name": "addon_catalog",
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "count": 5
+    },
+    {
+      "table_name": "addon_catalog",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "count": 5
+    },
+    {
+      "table_name": "addon_catalog",
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "count": 5
+    },
+    {
+      "table_name": "addon_catalog",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "count": 5
+    },
+    {
+      "table_name": "ai_config",
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "count": 18
+    },
+    {
+      "table_name": "ai_config",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "count": 18
+    },
+    {
+      "table_name": "ai_config",
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "count": 18
+    },
+    {
+      "table_name": "ai_config",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "count": 18
+    },
+    {
+      "table_name": "billing_charges",
+      "grantee": "anon",
+      "privilege_type": "REFERENCES",
+      "count": 8
+    },
+    {
+      "table_name": "billing_charges",
+      "grantee": "authenticated",
+      "privilege_type": "REFERENCES",
+      "count": 8
+    },
+    {
+      "table_name": "billing_charges",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT",
+      "count": 8
+    },
+    {
+      "table_name": "billing_charges",
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "count": 8
+    },
+    {
+      "table_name": "billing_charges",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "count": 8
+    },
+    {
+      "table_name": "billing_charges",
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "count": 8
+    },
+    {
+      "table_name": "billing_charges",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "count": 8
+    },
+    {
+      "table_name": "orders",
+      "grantee": "anon",
+      "privilege_type": "REFERENCES",
+      "count": 28
+    },
+    {
+      "table_name": "orders",
+      "grantee": "authenticated",
+      "privilege_type": "REFERENCES",
+      "count": 28
+    },
+    {
+      "table_name": "orders",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT",
+      "count": 28
+    },
+    {
+      "table_name": "orders",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE",
+      "count": 1
+    },
+    {
+      "table_name": "orders",
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "count": 28
+    },
+    {
+      "table_name": "orders",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "count": 28
+    },
+    {
+      "table_name": "orders",
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "count": 28
+    },
+    {
+      "table_name": "orders",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "count": 28
+    },
+    {
+      "table_name": "products",
+      "grantee": "anon",
+      "privilege_type": "REFERENCES",
+      "count": 12
+    },
+    {
+      "table_name": "products",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT",
+      "count": 12
+    },
+    {
+      "table_name": "products",
+      "grantee": "authenticated",
+      "privilege_type": "REFERENCES",
+      "count": 12
+    },
+    {
+      "table_name": "products",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT",
+      "count": 12
+    },
+    {
+      "table_name": "products",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE",
+      "count": 12
+    },
+    {
+      "table_name": "products",
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "count": 12
+    },
+    {
+      "table_name": "products",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "count": 12
+    },
+    {
+      "table_name": "products",
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "count": 12
+    },
+    {
+      "table_name": "products",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "count": 12
+    },
+    {
+      "table_name": "store_members",
+      "grantee": "anon",
+      "privilege_type": "REFERENCES",
+      "count": 4
+    },
+    {
+      "table_name": "store_members",
+      "grantee": "authenticated",
+      "privilege_type": "REFERENCES",
+      "count": 4
+    },
+    {
+      "table_name": "store_members",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT",
+      "count": 4
+    },
+    {
+      "table_name": "store_members",
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "count": 4
+    },
+    {
+      "table_name": "store_members",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "count": 4
+    },
+    {
+      "table_name": "store_members",
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "count": 4
+    },
+    {
+      "table_name": "store_members",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "count": 4
+    }
+  ],
+  "defaults": [
+    {
+      "owner": "postgres",
+      "schema": "public",
+      "kind": "S",
+      "acl": "{postgres=rwU/postgres}"
+    },
+    {
+      "owner": "postgres",
+      "schema": "public",
+      "kind": "f",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "owner": "postgres",
+      "schema": "public",
+      "kind": "r",
+      "acl": "{postgres=arwdDxtm/postgres,anon=Dxtm/postgres,authenticated=Dxtm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "owner": "supabase_admin",
+      "schema": "public",
+      "kind": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "schema": "public",
+      "kind": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "owner": "supabase_admin",
+      "schema": "public",
+      "kind": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    }
+  ]
+}

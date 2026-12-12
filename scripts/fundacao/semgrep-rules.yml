@@ -1,0 +1,69 @@
+rules:
+  - id: eva.dynamic-code
+    languages: [javascript, typescript]
+    message: Dynamic execution; verify no user-controlled input.
+    severity: ERROR
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: eva.raw-html
+    languages: [javascript, typescript]
+    message: HTML injection sink; verify sanitization and data origin.
+    severity: WARNING
+    pattern-either:
+      - pattern: $EL.innerHTML = $VALUE
+      - pattern: $EL.insertAdjacentHTML(...)
+      - pattern-regex: 'dangerouslySetInnerHTML\s*='
+  - id: eva.unbounded-request-json
+    languages: [javascript, typescript]
+    message: Check streaming/byte limits before parsing request JSON.
+    severity: WARNING
+    patterns:
+      - pattern: await $REQ.json()
+      - metavariable-regex:
+          metavariable: $REQ
+          regex: (?i).*(request|req).*
+  - id: eva.sensitive-logging
+    languages: [javascript, typescript]
+    message: Logging potentially sensitive value; verify redaction.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: console.log(..., $VALUE, ...)
+          - pattern: console.error(..., $VALUE, ...)
+          - pattern: console.warn(..., $VALUE, ...)
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i).*(token|password|secret|authorization|cookie|headers|cpf).*
+  - id: eva.dynamic-fetch
+    languages: [javascript, typescript]
+    message: User-input URL to outbound fetch; verify scheme, host, redirect and egress.
+    severity: ERROR
+    mode: taint
+    pattern-sources:
+      - pattern: new URL($REQ.url).searchParams.get(...)
+      - pattern: $URL.searchParams.get(...)
+      - pattern: await $REQ.json()
+    pattern-sinks:
+      - pattern: fetch($URL, ...)
+      - pattern: fetch($URL)
+  - id: eva.file-execution
+    languages: [javascript, typescript]
+    message: Shell execution or file path; verify containment, use arguments and limits.
+    severity: WARNING
+    pattern-either:
+      - pattern: $CP.exec(...)
+      - pattern: $FS.writeFile($PATH, ...)
+      - pattern: $FS.writeFileSync($PATH, ...)
+  - id: eva.sql-security-definer-review
+    languages: [generic]
+    paths:
+      include: ['*.sql']
+    message: Privileged SQL function; review caller grants, identity, tenant, and financial writes.
+    severity: INFO
+    pattern-regex: '(?i)security\s+definer'
+  - id: eva.worker-public-cache
+    languages: [javascript, typescript]
+    message: Public cache directive; verify only public resources are served.
+    severity: WARNING
+    pattern-regex: '(?i)cache-control[^\n]{0,80}public,\s*max-age'

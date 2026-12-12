@@ -1,0 +1,6 @@
+# Configuração inicial do lojista — 03/12/2026
+- Pedido do proprietário: tópico direto Configurar catálogo ou Configurar loja conforme modalidade existente. F2/F6, ARQ-10, DAD-04, DAD-06, PED-01. Não modifica plano, permissões, domínio, assinatura, nem schema.
+- Quatro etapas: dados essenciais, pagamento, entrega/retirada, revisão. Reutiliza draft e editores/integrações existentes; salva cada etapa via fluxo do painel. Loja virtual utiliza contas reais dos provedores já existentes, sem chamar pagamentos. Sem conexão ou frete, permite terminar os dados básicos, mas não declara checkout pronto.
+- Loja publicada: publicação somente no botão concluir, via RPC existente. Loja não publicada: mantém rascunho, encaminha a aparência/categorias/produtos. Campos de logo, banner, categorias, produto, dimensões não incluídos no assistente. Configurações detalhadas antigas preservadas por compatibilidade.
+- Skills consultadas: vitrina-design-system, katalu-testes, katalu-catalogo-publico, katalu-mercado-pago, katalu-melhor-envio. UI baseada nos tokens existentes; evidência visual real e testes de navegador ainda pendentes. Nenhum novo acesso aos provedores, alteração de flag ou cobrança.
+- Teste lógico adicionado em tests/store-setup.test.mjs. Teste de navegação e persistência em tests/ui-forms.cjs.

@@ -1,0 +1,29 @@
+**AGENTE FELIPE — RELATÓRIO 03**
+
+**Branch:** `fundacao/felipe-commerce`; **base:** `fde30c73111ad1812cd27888cd6492f329874691`.
+**Estado:** código e propostas executáveis por validação futura; **NÃO aprovado para integração/produção**.
+
+1. **Correções concluídas.** Recomposta a proposta MP truncada sem definições duplicadas; webhook HMAC preservado; ambiente obtido exclusivamente da configuração no servidor, não do corpo unsigned; tópico unsigned não descarta pagamento.
+2. **Admissão compatível.** `api.storefront.mp-webhook.ts` separa o caminho legado da inbox durável; `MP_DURABLE_EVENTS_ENABLED`, `MP_DURABLE_DRAIN_ENABLED` e `storefront_mp_schema_marker()=felipe-mp-durable-v3` controlam ativação; sem fallback após erro da inbox e sem ACK 200 sem persistência/liquidação.
+3. **Leases e concorrência.** Claim unitário sob `SKIP LOCKED`, 180 s, execução limitada com 2 workers, até 12 tentativas, backoff, lease token e expiração; vínculo e efeito econômico validados dentro de transações PostgreSQL; commit financeiro finaliza job atomicamente.
+4. **Identidade e histórico.** `payment-proof.ts` exige ambiente explícito, merchant order e referência externa; reconciliação valida seller, tenant, ordem, modalidade, valor, moeda e ID do pagamento; erros 401/403, 404, 429 e timeout separados.
+5. **Pagamentos extras/incertos.** Registro de unmatched, payment principal/extra, seller histórico e tentativa persistida; não reemite cobranças nem reembolsa automaticamente. Contas OAuth trocadas não usam token da nova conta para fatos antigos.
+6. **Financeiro e reembolsos.** Observações financeiras imutáveis e revisão remota monotônica; reembolsos como fatos separados, incluindo parcial, integral e reversão; disputa resolvida favoravelmente bloqueia nova expedição pendente de revisão.
+7. **Estoque central.** NOVA proposta `2026-12-04_stock_authority.proposed.sql`: usa `variants.stock` e `stock_adjustments`; reserva, release, sale, receive, adjust, erp_set, return, loss; idempotência, locks ordenados, soma de variantes, safety stock, não negativo, retorno físico só após inspeção.
+8. **Adoção da autoridade.** `record_storefront_payment` proposto delega baixa e estorno sem envio ao núcleo. Outras 5 funções existentes ainda precisam de patches coordenados; não declarei consolidação total.
+9. **Multicanal.** `commerce_channels` extensível; `kataluu` no domínio = `online` no banco; conta e pedido externos obrigatórios, anúncios por item; `online`/`whatsapp` mantidos; sem APIs TikTok/ML/Shopee.
+10. **Devolução.** FK composta devolução+loja+pedido, variante da mesma loja, quantidade limitada ao pedido sob lock, reposição apenas inspecionada e revendável; dinheiro devolvido não significa estoque recebido.
+11. **Checkout/frete.** Frete operacional salvo atomicamente em `draft.settings` e, se loja já publicada, nos mesmos campos de `published.settings` sem publicar banners; autenticação, session_id válido, conta não bloqueada e loja não suspensa na RPC e no readiness.
+12. **Roberto.** Contratos revisados na branch `fundacao/roberto-billing` SHA `49fa902a80a54cd5f1ed43811c550f92477b548e`; MP tem storage econômico próprio, mas segue abstrações de `Lease`, `EventIdentity`, `DurableInbox`, `FencedProcessor`, replay e workers. Importação direta do utilitário compartilhado exige merge coordenado; nenhum arquivo Roberto alterado.
+13. **Eva.** Infra CI revisada em `fundacao/eva-security-infrastructure` SHA `21909193bf54c688d4c5f4084dc3160cb7b608a4`; `eva-team-validation.yml` usa fila própria de Eva por SHA (não alterada). Procedimento de CI isolado e rollback entregue em `INTEGRACAO_ROBERTO_EVA_M03.md`.
+14. **SQL corrigido/revisado.** Cinco propostas em `docs/fundacao/felipe/`: `orders_returns_channels`, `stock_authority`, `payment_webhook_closed_checkout`, `atomic_shipping_settings`, `mp_inbox_and_binding`; verificações textuais de duplicação, delimitadores e parênteses PASS, **não substituem parser/execução PG17**.
+15. **SQL executado/validado em PG17 isolado:** **NÃO**; no ambiente do agente não há checkout completo, servidor PG17/Docker/PGlite instalado; nenhum DDL foi aplicado remotamente.
+16. **Testes efetivamente executados:** **15/15 testes puros isolados PASS** em Node 22, prova Pix/cartão/Pro, ID de seller, moeda, ambiente, refunds, regras de estoque e canais; `tsc --noEmit` para 3 módulos puros PASS. Simulações não equivalem a homologação financeira real.
+17. **CI obrigatório no SHA final:** `npm ci`, `npm run check`, `npm test`, `npm run build`, geração oficial TanStack e PostgreSQL 17 com 2 conexões **NÃO EXECUTADOS nesta entrega**. CI antigo Eva: Felipe `f086155...` falhou typecheck e 1 regressão; erros analisados e patches de narrowing/route-tree preparados, não revalidados no novo SHA.
+18. **Bloqueios P0:** executar as cinco SQL contra **esquema completo PostgreSQL 17 descartável**, resolver drift/2 prefixes de migrations, executar testes com mocked MP/ME, provar leases+refunds+retornos+2 vendas, e revalidar CI; antes disso proibir merge/deploy.
+19. **Bloqueios interagentes:** `src/components/merchant/shop-editor.tsx` ainda grava JSON completo; atualização CAS/merge parcial depende de coordenação. Funções IA/Bling/cadastro/ajuste de estoque também dependem de revisão cruzada.
+20. **Deploy/produção:** nenhuma migração oficial, alteração no Supabase oficial, cobrança real, merge, Worker/Cloudflare, Asaas, workflow Eva, plataforma antiga ou diretório de Adão. Apenas commits na branch Felipe.
+21. **Branch e SHA final:** `fundacao/felipe-commerce`; consultar commit HEAD vinculado a este relatório na branch, verificado na entrega final.
+22. **Próximo passo:** revisão do coordenador e validação da Eva no SHA exato, antes de qualquer integração.
+
+**Arquivos de evidência:** `INTEGRACAO_ROBERTO_EVA_M03.md`, cinco propostas `.proposed.sql`, testes `commerce-*.test.mjs` e commits nesta branch.

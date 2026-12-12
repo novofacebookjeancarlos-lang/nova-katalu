@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { paymentNames } from "./footer";
+
+const optionalBoolean = z.boolean().optional().catch(undefined);
+const optionalText = (max: number) => z.string().max(max).optional().catch(undefined);
+
+export const footerSettings = z.object({
+  style: z.enum(["auto","light","dark"]).optional().catch(undefined),
+  social: z.object({instagram:optionalText(500),facebook:optionalText(500),youtube:optionalText(500),tiktok:optionalText(500)}).optional().catch(undefined),
+  payments: z.array(z.enum(paymentNames)).max(paymentNames.length).optional().catch(undefined),
+  chargeDelivery:optionalBoolean,deliveryFeeCents:z.number().int().min(0).max(99999999).optional().catch(undefined),
+  cashPayment:optionalBoolean,delivery:optionalBoolean,pickup:optionalBoolean,pickupAddress:optionalText(500),
+  floatingWhatsapp: optionalBoolean, showSecurity: optionalBoolean,
+  about:optionalText(5000),privacy:optionalText(5000),returns:optionalText(5000),shipping:optionalText(5000),
+  measures:optionalText(5000),faq:optionalText(5000),email:optionalText(200),phone:optionalText(60),
+  address:optionalText(500),hours:optionalText(500),document:optionalText(80),whatsappMessage:optionalText(500),
+}).optional().catch(undefined);
+
+export const storefrontSettings = z.object({
+  footer: footerSettings,
+  purchaseMode: z.enum(["whatsapp", "both", "bag", "browse"]).optional().catch(undefined),
+  showPrice: optionalBoolean,
+  showSearch: optionalBoolean,
+  showCategories: optionalBoolean,
+  showSoldOut: optionalBoolean,
+  showPromotion: optionalBoolean,
+  addLabel: optionalText(40),
+  announcement: optionalText(100),
+  pixPercent: z.number().min(0).max(50).optional().catch(undefined),
+  installments: z.number().int().min(1).max(24).optional().catch(undefined),
+}).optional().catch(undefined);
+
+export const layoutOptions = z.object({
+  columns: z.number().int().min(1).max(5).optional().catch(undefined),
+  showRelated: optionalBoolean,
+  sections: z.array(z.enum(["banner", "categories", "products"])).max(3)
+    .transform(values => [...new Set(values)]).optional().catch(undefined),
+}).optional().catch(undefined);

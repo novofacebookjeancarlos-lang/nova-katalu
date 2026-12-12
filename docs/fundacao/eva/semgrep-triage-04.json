@@ -1,0 +1,2219 @@
+{
+  "controller": "40315fb957268ac6bb65d8792619c49be3e29795",
+  "tree": "85ace752629e3369d4b020b9a55d58669a78d727",
+  "run": 47385734982,
+  "findings": [
+    {
+      "rule": "eva.file-execution",
+      "path": "scripts/fundacao/audit.mjs",
+      "line": 9,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "falso positivo provável",
+      "note": "Regex ou escrita de artefato local; não é execução de shell, verificar contexto e destino.",
+      "sourceLine": "const match = /^(\\d{14})_(.+)\\.sql$/.exec(name);"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "scripts/fundacao/audit.mjs",
+      "line": 20,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "falso positivo provável",
+      "note": "Regex ou escrita de artefato local; não é execução de shell, verificar contexto e destino.",
+      "sourceLine": "const match = /^\\s*(?:export\\s+)?([A-Z][A-Z0-9_]*)\\s*=/.exec(line);"
+    },
+    {
+      "rule": "eva.sensitive-logging",
+      "path": "scripts/fundacao/auth-local.test.mjs",
+      "line": 35,
+      "severity": "ERROR",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Verificar redaction; teste sintético não autoriza log em produção.",
+      "sourceLine": "console.log('GoTrue signup/login, wrong password, valid/expired/invalid signature JWT: PASS');"
+    },
+    {
+      "rule": "eva.sensitive-logging",
+      "path": "scripts/fundacao/auth-local.test.mjs",
+      "line": 45,
+      "severity": "ERROR",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Verificar redaction; teste sintético não autoriza log em produção.",
+      "sourceLine": "console.log('GoTrue global logout/refresh revocation: PASS; old access token HTTP '+postLogout.status+' (application session guard still required)');"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "scripts/fundacao/build-manifest.mjs",
+      "line": 19,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "falso positivo provável",
+      "note": "Regex ou escrita de artefato local; não é execução de shell, verificar contexto e destino.",
+      "sourceLine": "writeFileSync(process.env.GITHUB_ENV,Object.entries(env).map(([k,v])=>k+'='+v+'\\n').join(''),{flag:'a'});"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "scripts/fundacao/object-restore.mjs",
+      "line": 11,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "falso positivo provável",
+      "note": "Regex ou escrita de artefato local; não é execução de shell, verificar contexto e destino.",
+      "sourceLine": "await writeFile(join(src,key),data);"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "scripts/fundacao/object-restore.mjs",
+      "line": 14,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "falso positivo provável",
+      "note": "Regex ou escrita de artefato local; não é execução de shell, verificar contexto e destino.",
+      "sourceLine": "await writeFile(join(src,'manifest.json'),JSON.stringify(manifest));"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "scripts/fundacao/visual-gate.mjs",
+      "line": 34,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "falso positivo provável",
+      "note": "Regex ou escrita de artefato local; não é execução de shell, verificar contexto e destino.",
+      "sourceLine": "}finally{await browser?.close();server.kill();await writeFile(out+'/report.json',JSON.stringify(report,null,2));}"
+    },
+    {
+      "rule": "eva.worker-public-cache",
+      "path": "src/features/bulk-ai/bulk-worker.server.ts",
+      "line": 76,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "risco",
+      "note": "Classificar visibilidade, autorização e revogação de cache; rota de mídia aceita chave sem prova de publicação.",
+      "sourceLine": "const result=await storage(publicKey(shop,id),{method:\"PUT\",body:bytes,headers:{\"Content-Type\":\"image/webp\",\"Cache-Control\":\"public, max-age=31536000, immutable\"}});"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "src/features/control/r2-inventory.ts",
+      "line": 39,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Verificar origem, destino e limites da operação; sem conclusão automática.",
+      "sourceLine": "const id=/^vitrina-media\\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\\//i.exec(item.key)?.[1]?.toLowerCase()??\"unknown\";"
+    },
+    {
+      "rule": "eva.sensitive-logging",
+      "path": "src/features/erp-export/bling-api.server.ts",
+      "line": 69,
+      "severity": "ERROR",
+      "ruleset": "local",
+      "status": "falso positivo provável",
+      "note": "Mensagem literal sem valor de credencial; revisar contexto.",
+      "sourceLine": "console.warn(\"Bling access token could not be decrypted\");"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "src/features/google-feed/feed-storage.server.ts",
+      "line": 103,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "falso positivo provável",
+      "note": "Regex ou escrita de artefato local; não é execução de shell, verificar contexto e destino.",
+      "sourceLine": "const url=new URL(request.url),match=/^\\/feed\\/google\\/([a-f0-9]{64})\\.(xml|tsv)$/.exec(url.pathname);"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "src/features/google-feed/site-verification.ts",
+      "line": 7,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Verificar origem, destino e limites da operação; sem conclusão automática.",
+      "sourceLine": "return htmlTag.exec(input)?.[1];"
+    },
+    {
+      "rule": "eva.worker-public-cache",
+      "path": "src/features/merchant-ai/apply-image.server.ts",
+      "line": 23,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "risco",
+      "note": "Classificar visibilidade, autorização e revogação de cache; rota de mídia aceita chave sem prova de publicação.",
+      "sourceLine": "const saved=await storage(publicKey,{method:\"PUT\",body:bytes,headers:{\"Content-Type\":\"image/webp\",\"Cache-Control\":\"public, max-age=31536000, immutable\"}});"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "src/lib/asaas.server.ts",
+      "line": 68,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Verificar origem, destino e limites da operação; sem conclusão automática.",
+      "sourceLine": "if (contractError) throw contractError;"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "src/lib/asaas.server.ts",
+      "line": 80,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Verificar origem, destino e limites da operação; sem conclusão automática.",
+      "sourceLine": "return local?.provider_id === subscription;"
+    },
+    {
+      "rule": "eva.file-execution",
+      "path": "src/lib/host-routing.ts",
+      "line": 75,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Verificar origem, destino e limites da operação; sem conclusão automática.",
+      "sourceLine": "const category = categoryPage.exec(path);"
+    },
+    {
+      "rule": "eva.worker-public-cache",
+      "path": "src/routes/api.media.ts",
+      "line": 24,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "risco",
+      "note": "Classificar visibilidade, autorização e revogação de cache; rota de mídia aceita chave sem prova de publicação.",
+      "sourceLine": "\"Cache-Control\": \"public, max-age=31536000, immutable\","
+    },
+    {
+      "rule": "eva.worker-public-cache",
+      "path": "src/routes/api.media.ts",
+      "line": 77,
+      "severity": "WARNING",
+      "ruleset": "local",
+      "status": "risco",
+      "note": "Classificar visibilidade, autorização e revogação de cache; rota de mídia aceita chave sem prova de publicação.",
+      "sourceLine": "headers: { \"Content-Type\": type, \"Cache-Control\": \"public, max-age=31536000, immutable\" },"
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+      "line": 64,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+      "line": 67,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+      "line": 70,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+      "line": 103,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130185431_202611300001_core.sql",
+      "line": 118,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130185437_202611300002_billing.sql",
+      "line": 27,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130185446_202611300003_orders.sql",
+      "line": 2,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130185454_202611300004_product_editor.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130192202_202611300005_media.sql",
+      "line": 6,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130192756_202611300006_control.sql",
+      "line": 18,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130192756_202611300006_control.sql",
+      "line": 27,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130192756_202611300006_control.sql",
+      "line": 37,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130210708_202611300007_variant_media.sql",
+      "line": 7,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130210708_202611300007_variant_media.sql",
+      "line": 36,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130221402_202611300008_product_identifiers.sql",
+      "line": 47,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130221518_202611300009_confirm_whatsapp_order.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130222741_202611300011_catalog_offers.sql",
+      "line": 31,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261130222741_202611300011_catalog_offers.sql",
+      "line": 43,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201010332_public_catalog_category.sql",
+      "line": 2,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201110229_202612010002_cancel_whatsapp_order.sql",
+      "line": 2,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201113538_202612010005_store_sales_mode.sql",
+      "line": 6,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201113538_202612010005_store_sales_mode.sql",
+      "line": 20,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201202212_one_store_and_inclusive_expiry.sql",
+      "line": 10,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201202212_one_store_and_inclusive_expiry.sql",
+      "line": 22,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201202227_inclusive_billing_coverage.sql",
+      "line": 21,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201202234_control_metrics.sql",
+      "line": 10,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201202237_choose_sales_mode.sql",
+      "line": 5,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201203033_store_members_foundation.sql",
+      "line": 22,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201203033_store_members_foundation.sql",
+      "line": 36,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201203038_commerce_oauth_foundation.sql",
+      "line": 33,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261201214539_choose_plan_during_checkout.sql",
+      "line": 5,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202090424_storefront_themes.sql",
+      "line": 64,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202090424_storefront_themes.sql",
+      "line": 85,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202090424_storefront_themes.sql",
+      "line": 99,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120003_control_mfa.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120003_control_mfa.sql",
+      "line": 14,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120005_billing_runtime_guard.sql",
+      "line": 17,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120005_billing_runtime_guard.sql",
+      "line": 40,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120005_billing_runtime_guard.sql",
+      "line": 50,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120005_billing_runtime_guard.sql",
+      "line": 70,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120006_control_environment.sql",
+      "line": 6,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120006_control_environment.sql",
+      "line": 33,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120006_control_environment.sql",
+      "line": 51,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120008_paid_regularization.sql",
+      "line": 5,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120009_storefront_checkout_foundation.sql",
+      "line": 116,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120010_storefront_payment_state.sql",
+      "line": 6,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120011_storefront_rate_limit.sql",
+      "line": 15,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120012_shipping_address.sql",
+      "line": 10,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202120015_expand_product_limits.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202172751_catalog_customer_and_finance.sql",
+      "line": 3,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202173730_catalog_order_short_codes.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202173730_catalog_order_short_codes.sql",
+      "line": 8,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202173730_catalog_order_short_codes.sql",
+      "line": 16,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202174505_catalog_checkout_preferences.sql",
+      "line": 10,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202174505_catalog_checkout_preferences.sql",
+      "line": 47,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202193000_control_fixed_code_session_authorization.sql",
+      "line": 20,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202193000_control_fixed_code_session_authorization.sql",
+      "line": 56,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202195000_control_analytics.sql",
+      "line": 30,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202195000_control_analytics.sql",
+      "line": 57,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202195000_control_analytics.sql",
+      "line": 81,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261202215000_fix_catalog_order_phone_ambiguity.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121000_billing_contract_identity.sql",
+      "line": 58,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121000_billing_contract_identity.sql",
+      "line": 124,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+      "line": 8,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+      "line": 34,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+      "line": 51,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+      "line": 68,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+      "line": 93,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+      "line": 130,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121200_billing_plan_scope_control.sql",
+      "line": 161,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121300_billing_multi_contract.sql",
+      "line": 71,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121300_billing_multi_contract.sql",
+      "line": 105,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121400_billing_upgrade_coverage.sql",
+      "line": 49,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121400_billing_upgrade_coverage.sql",
+      "line": 124,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121600_billing_cancel_and_pilots.sql",
+      "line": 2,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121600_billing_cancel_and_pilots.sql",
+      "line": 16,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121600_billing_cancel_and_pilots.sql",
+      "line": 29,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203121600_billing_cancel_and_pilots.sql",
+      "line": 48,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203122000_custom_domains.sql",
+      "line": 25,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203122000_custom_domains.sql",
+      "line": 40,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203124000_google_feed.sql",
+      "line": 36,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203124000_google_feed.sql",
+      "line": 55,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203124000_google_feed.sql",
+      "line": 80,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203130000_merchant_purchase_marketing.sql",
+      "line": 33,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203130000_merchant_purchase_marketing.sql",
+      "line": 66,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203130002_control_product_thumbnail.sql",
+      "line": 3,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203131000_upgrades_release_guard.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203133000_erp_release_guard.sql",
+      "line": 1,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203135050_upgrade_email_outbox.sql",
+      "line": 21,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203135050_upgrade_email_outbox.sql",
+      "line": 44,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203135050_upgrade_email_outbox.sql",
+      "line": 62,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203135100_erp_full_release_guard.sql",
+      "line": 1,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203135200_control_thumbnail_plan_scope.sql",
+      "line": 3,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 32,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 54,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 73,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 96,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 110,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 140,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 159,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 239,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 254,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 302,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 314,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 331,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 356,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 398,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 436,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 449,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 460,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 481,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 498,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203152613_personalized_unified_operational.sql",
+      "line": 512,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 16,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 23,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 35,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 86,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 97,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 109,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 118,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 137,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203153457_personalized_paid_plan_upgrade.sql",
+      "line": 217,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 23,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 31,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 34,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 37,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 48,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 64,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 96,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 104,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 110,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 127,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203160000_control_p0_accounts.sql",
+      "line": 141,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 11,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 21,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 37,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 64,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 78,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 106,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 130,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 148,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 161,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 184,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 195,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163000_control_p0_completion.sql",
+      "line": 203,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163100_control_p0_dependency_fix.sql",
+      "line": 1,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203163100_control_p0_dependency_fix.sql",
+      "line": 18,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 12,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 42,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 48,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 65,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 76,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 90,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 108,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 127,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 132,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 143,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 176,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 196,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 216,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 233,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 315,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 401,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203164000_personalized_trial_lifecycle.sql",
+      "line": 412,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203170000_control_p1_operations.sql",
+      "line": 3,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203170000_control_p1_operations.sql",
+      "line": 30,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203170000_control_p1_operations.sql",
+      "line": 52,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203170000_control_p1_operations.sql",
+      "line": 61,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203171000_plan_usage_control_details.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203171000_plan_usage_control_details.sql",
+      "line": 11,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203190000_ai_one_time_trial.sql",
+      "line": 23,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203190000_ai_one_time_trial.sql",
+      "line": 36,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203190352_signup_terms_receipt.sql",
+      "line": 16,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261203220000_ai_personalized_access.sql",
+      "line": 4,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204125002_store_scoped_custom_domain_preview.sql",
+      "line": 6,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204130000_bling_automatic_sync.sql",
+      "line": 54,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204141011_google_site_verification.sql",
+      "line": 8,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
+      "line": 7,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
+      "line": 24,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
+      "line": 50,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204150000_public_order_and_media_guards.sql",
+      "line": 74,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204160000_control_operational_media_insights.sql",
+      "line": 13,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204160000_control_operational_media_insights.sql",
+      "line": 29,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204160000_control_operational_media_insights.sql",
+      "line": 61,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204170000_control_billing_reconciliation_queue.sql",
+      "line": 14,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204170000_control_billing_reconciliation_queue.sql",
+      "line": 30,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204180000_storefront_payment_attempt_integrity.sql",
+      "line": 20,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "eva.sql-security-definer-review",
+      "path": "supabase/migrations/20261204180100_control_code_outcomes.sql",
+      "line": 7,
+      "severity": "INFO",
+      "ruleset": "local",
+      "status": "pendente",
+      "note": "Revisão de autorização e efeitos por função; ocorrência histórica não comprova exploração.",
+      "sourceLine": null
+    },
+    {
+      "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+      "path": "scripts/fundacao/auth-local.test.mjs",
+      "line": 22,
+      "severity": "ERROR",
+      "ruleset": "owasp",
+      "status": "pendente",
+      "note": "Regra registry; revisão de fonte e exploração ainda necessária.",
+      "sourceLine": "for(let i=0;i<60;i++){try{if((await fetch(base+'/health')).ok){healthy=true;break}}catch{}await new Promise(r=>setTimeout(r,1000))}"
+    },
+    {
+      "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+      "path": "scripts/fundacao/visual-gate.mjs",
+      "line": 11,
+      "severity": "ERROR",
+      "ruleset": "owasp",
+      "status": "pendente",
+      "note": "Regra registry; revisão de fonte e exploração ainda necessária.",
+      "sourceLine": "for(let i=0;i<100;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;if(i===99)throw Error('local server unavailable');await new Promise(r=>setTimeout(r,250))}"
+    },
+    {
+      "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+      "path": "scripts/fundacao/auth-local.test.mjs",
+      "line": 22,
+      "severity": "ERROR",
+      "ruleset": "javascript",
+      "status": "pendente",
+      "note": "Regra registry; revisão de fonte e exploração ainda necessária.",
+      "sourceLine": "for(let i=0;i<60;i++){try{if((await fetch(base+'/health')).ok){healthy=true;break}}catch{}await new Promise(r=>setTimeout(r,1000))}"
+    },
+    {
+      "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+      "path": "scripts/fundacao/visual-gate.mjs",
+      "line": 11,
+      "severity": "ERROR",
+      "ruleset": "javascript",
+      "status": "pendente",
+      "note": "Regra registry; revisão de fonte e exploração ainda necessária.",
+      "sourceLine": "for(let i=0;i<100;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;if(i===99)throw Error('local server unavailable');await new Promise(r=>setTimeout(r,250))}"
+    },
+    {
+      "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+      "path": "scripts/fundacao/auth-local.test.mjs",
+      "line": 22,
+      "severity": "ERROR",
+      "ruleset": "typescript",
+      "status": "pendente",
+      "note": "Regra registry; revisão de fonte e exploração ainda necessária.",
+      "sourceLine": "for(let i=0;i<60;i++){try{if((await fetch(base+'/health')).ok){healthy=true;break}}catch{}await new Promise(r=>setTimeout(r,1000))}"
+    },
+    {
+      "rule": "typescript.react.security.react-insecure-request.react-insecure-request",
+      "path": "scripts/fundacao/visual-gate.mjs",
+      "line": 11,
+      "severity": "ERROR",
+      "ruleset": "typescript",
+      "status": "pendente",
+      "note": "Regra registry; revisão de fonte e exploração ainda necessária.",
+      "sourceLine": "for(let i=0;i<100;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;if(i===99)throw Error('local server unavailable');await new Promise(r=>setTimeout(r,250))}"
+    }
+  ],
+  "parseErrors": [
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/features/commercial-core/contracts.ts",
+      "line": 111,
+      "ruleset": "local"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/routes/checkout.tsx",
+      "line": 220,
+      "ruleset": "local"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/features/commercial-core/contracts.ts",
+      "line": 111,
+      "ruleset": "owasp"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/routes/checkout.tsx",
+      "line": 220,
+      "ruleset": "owasp"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/features/commercial-core/contracts.ts",
+      "line": 111,
+      "ruleset": "javascript"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/routes/checkout.tsx",
+      "line": 220,
+      "ruleset": "javascript"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/features/commercial-core/contracts.ts",
+      "line": 111,
+      "ruleset": "typescript"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/routes/checkout.tsx",
+      "line": 220,
+      "ruleset": "typescript"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/features/commercial-core/contracts.ts",
+      "line": 111,
+      "ruleset": "nodejs"
+    },
+    {
+      "type": "PartialParsing",
+      "code": 3,
+      "level": "warn",
+      "path": "src/routes/checkout.tsx",
+      "line": 220,
+      "ruleset": "nodejs"
+    }
+  ]
+}

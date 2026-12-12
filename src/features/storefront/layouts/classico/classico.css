@@ -1,0 +1,277 @@
+
+.classico-store.virtual-store {
+  --virtual-ink: #142131;
+  --virtual-line: #dce3eb;
+  color: var(--virtual-ink);
+}
+
+.classico-store.virtual-store .virtual-masthead,.classico-store.virtual-store .virtual-home{
+  width: min(1280px, calc(100% - clamp(28px, 5vw, 72px)));
+  margin-inline: auto;
+}
+.classico-store.virtual-store .atelier-main{
+  margin-inline: auto;
+}
+
+.classico-store .virtual-header { background: white; border-bottom: 1px solid var(--virtual-line, #dce3eb); }
+
+.classico-store .virtual-notice { margin: 0; padding: var(--vt-space-2) var(--vt-space-4); background: var(--k-primary, #142131); color: var(--k-on-primary, white); text-align: center; overflow-wrap: anywhere; }
+
+.classico-store .virtual-masthead {
+  display: grid; grid-template-columns: minmax(230px, 29fr) minmax(0, 59fr) auto;
+  align-items: center; gap: var(--vt-space-4); padding-block: var(--vt-space-2);
+}
+
+.classico-store .virtual-brand { grid-column: 1; display: flex; align-items: center; gap: var(--vt-space-3); min-width: 0; font-size: 1.15rem; font-weight: 750; }
+
+.classico-store .virtual-brand > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.classico-store .virtual-brand img { width: clamp(44px, 5cqi, 66px); height: clamp(44px, 5cqi, 66px); object-fit: contain; flex-shrink: 0; }
+
+.classico-store .virtual-search {
+  grid-column: 2; display: flex; min-width: 0; min-height: 46px;
+  border: 1px solid var(--virtual-line, #dce3eb); border-radius: 8px; background: #f4f6f8;
+}
+
+.classico-store .virtual-search input { flex: 1; width: 0; min-width: 0; padding: 0 var(--vt-space-3); background: transparent; }
+
+.classico-store .virtual-search button { display: grid; place-items: center; width: 46px; flex: 0 0 46px; }
+
+.classico-store .virtual-search-link { grid-column: 2; display: inline-flex; gap: var(--vt-space-2); align-items: center; }
+
+.classico-store .virtual-bag {
+  grid-column: 3; display: flex; align-items: center; justify-content: center; gap: var(--vt-space-2);
+  min-height: 46px; padding: var(--vt-space-2) var(--vt-space-3); border: 1px solid var(--virtual-line, #dce3eb);
+  border-radius: 8px; font-weight: 650;
+}
+
+.classico-store .virtual-hero { margin: var(--vt-space-4) 0 0; overflow: hidden; border-radius: 11px; }
+
+.classico-store .virtual-departments { margin-block: var(--vt-space-6) 0; }
+
+.classico-store .virtual-departments h2 { margin-bottom: var(--vt-space-3); font-size: 1.125rem; font-weight: 700; }
+
+.classico-store .virtual-departments ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: var(--vt-space-2); }
+
+.classico-store .virtual-departments button {
+  width: 100%; height: 100%; min-height: 46px; padding: var(--vt-space-2); font-size: .75rem; border: 1px solid var(--virtual-line);
+  background: #f6f8fa; border-radius: 8px; font-weight: 650; overflow-wrap: anywhere;
+}
+
+
+.classico-store.virtual-store .catalog-product-grid { display: grid; grid-template-columns: repeat(min(var(--classic-columns,4),2), minmax(0, 1fr)); gap: var(--vt-space-3); }
+
+.classico-store.virtual-store .atelier-shelf { padding-block: var(--vt-space-6); border-top: 1px solid var(--virtual-line); }
+
+.classico-store .virtual-header :is(a, button, input):focus-visible, .classico-store .virtual-home button:focus-visible {
+  outline: 2px solid var(--k-primary, #142131); outline-offset: 2px;
+}
+
+@container classic (width > 680px) { .classico-store.virtual-store .catalog-product-grid { grid-template-columns: repeat(min(var(--classic-columns,4),3), minmax(0, 1fr)); gap: var(--vt-space-4); } }
+
+@container classic (min-width: 1050px) { .classico-store.virtual-store .catalog-product-grid { grid-template-columns: repeat(var(--classic-columns,4), minmax(0, 1fr)); gap: var(--vt-space-4); } }
+
+@container classic (max-width: 850px) {
+  .classico-store .virtual-masthead { grid-template-columns: minmax(0, 1fr) auto; gap: var(--vt-space-3); }
+  .classico-store .virtual-bag { grid-column: 2; grid-row: 1; }
+  .classico-store .virtual-search, .classico-store .virtual-search-link { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@container classic (max-width: 480px) {
+  .classico-store .virtual-brand { font-size: 1rem; }
+  .classico-store .virtual-bag-label { display: none; }
+}
+
+@container classic (max-width: 680px) {
+  .classico-store.virtual-store .virtual-masthead, .classico-store.virtual-store .virtual-home, .classico-store.virtual-store .atelier-main { width: calc(100% - 28px); }
+  .classico-store .virtual-hero { margin-top: var(--vt-space-4); }
+  .classico-store .virtual-departments ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.classico-store .virtual-product-heading { margin: 0 0 var(--vt-space-4); font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 750; }
+
+/* Loja Virtual: product cards and purchase page share the same storefront surfaces. */
+
+.classico-store .virtual-product { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--virtual-line); border-radius: 10px; background: white; }
+
+.classico-store .virtual-product-photo { position: relative; display: grid; place-items: center; aspect-ratio: 1; width:100%;padding: var(--vt-space-2); background: #f1f2f2; color: #526176; font-size: .875rem; }
+
+
+.classico-store .virtual-stock, .classico-store .virtual-sale { position: absolute; left: 8px; bottom: 8px; padding: var(--vt-space-1) var(--vt-space-2); border-radius: 5px; background: #142131; color: white; font-weight: 700; }
+
+.classico-store .virtual-product-info { display: flex; flex: 1; flex-direction: column; gap: var(--vt-space-2); padding: clamp(var(--vt-space-2), 2vw, var(--vt-space-4)); }
+
+.classico-store .virtual-product-name { font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+
+.classico-store .virtual-pricing { display: flex; flex-direction: column; gap: var(--vt-space-1); }
+
+.classico-store .virtual-pricing strong { font-size: clamp(1rem, 2vw, 1.35rem); font-weight: 750; }
+
+.classico-store .virtual-pricing small, .classico-store .virtual-pricing del { color: #526176; }
+
+.classico-store .virtual-product-cta { margin-top: auto; padding-top: var(--vt-space-1); }
+
+/* Share the height of each content slot among the cards in the same row. */
+
+.classico-store.atelier-store.virtual-store[data-storefront="classico"] .catalog-product-grid {
+  align-items: stretch;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .classico-store.virtual-store .catalog-product-grid > .virtual-product {
+    display: grid;
+    grid-row: span 8;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .classico-store .virtual-product-photo { grid-row: 1; }
+
+  .classico-store .virtual-product-info {
+    display: grid;
+    grid-row: 2 / span 7;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .classico-store .virtual-product-name { grid-row: 1; min-height: 3em; padding-bottom: var(--vt-space-2); }
+  .classico-store .virtual-pricing {
+    display: grid;
+    grid-row: 2 / span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .classico-store .virtual-pricing del { grid-row: 1; }
+  .classico-store .virtual-pricing strong { grid-row: 2; }
+  .classico-store .virtual-pricing small { grid-row: 3; grid-column: 1; }
+  .classico-store .virtual-pricing small + small { grid-row: 4; }
+
+  .classico-store .virtual-product-cta { grid-row: 7; align-self: end; margin-top: 0; padding-top: clamp(var(--vt-space-4), 4vw, var(--vt-space-12)); }
+}
+
+.classico-store .atelier-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vt-space-12);
+}
+
+.classico-store .atelier-section-title{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--vt-space-8);
+}
+
+.classico-store .atelier-section-title h2{
+  line-height: 1.2;
+  text-transform: capitalize;
+  letter-spacing: -0.6px;
+  margin: 0;
+}
+
+.classico-store .atelier-section-title button {
+  display: flex;
+  align-items: center;
+  gap: var(--vt-space-1);
+  font-size: 12px;
+  min-height: 32px;
+  color: var(--atelier-muted);
+}
+
+.classico-store {
+  background: #fff;
+  --virtual-ink: #151515;
+  --virtual-line: #ebedef;
+  --atelier-muted: #555;
+  font-family: var(--classic-font, "DM Sans"), system-ui, sans-serif;
+}
+.classico-store .shop-banner-carousel { width: 100%; margin: 0; }
+.classico-store .shop-banner-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.classico-store .shop-banner-stage { aspect-ratio: auto; background: transparent; }
+.classico-store .shop-banner-stage img { height: auto; aspect-ratio: auto; }
+.classico-store .virtual-departments ul { list-style: none; margin: 0; padding: 0; }
+.classico-store.virtual-store .atelier-main {
+  scroll-margin-top: var(--vt-space-4);
+  width: min(1240px, 81%);
+  padding: clamp(var(--vt-space-12), 5.5vw, var(--vt-space-12)) 0 var(--vt-space-12);
+}
+.classico-store .atelier-shelf { padding-block: var(--vt-space-6) 0; }
+.classico-store .atelier-section-title { gap: var(--vt-space-1); margin-bottom: var(--vt-space-8); }
+.classico-store .atelier-section-title h2 { font-size: clamp(1.4rem, 2vw, 1.8rem); font-weight: 650; }
+.classico-store .atelier-see-all p { margin-bottom: var(--vt-space-3); }
+.classico-store .atelier-see-all { text-align: center; color: var(--atelier-muted); font-size: .85rem; }
+.classico-store .atelier-see-all button { display: inline-flex; align-items: center; gap: var(--vt-space-4); border: 1px solid currentColor; min-height: 44px; padding-inline: var(--vt-space-4); }
+.classico-store .virtual-product-photo { --vt-media-height:100%;--vt-media-fit:contain; --vt-media-bg:transparent; }
+.classico-store .virtual-product-name { width: fit-content; text-align: start; font-size: .875rem; }
+.classico-store .virtual-product-cta { display: grid; gap: var(--vt-space-2); min-width: 0; }
+.classico-store .virtual-product-cta :is(a, button) {
+  display: flex; justify-content: center; align-items: center; gap: var(--vt-space-2);
+  padding: var(--vt-space-2); min-height: 44px; border: 1px solid var(--virtual-line);
+  border-radius: 12px; font-size: .8rem; text-align: center;
+}
+.classico-store .virtual-product-cta .classic-buy { background: #19cc60; color: #092b16; border-color: transparent; }
+.classico-store :is(a, button, input):focus-visible { outline: 2px solid #142131; outline-offset: 2px; }
+@container classic (max-width: 680px) {
+  .classico-store.virtual-store .atelier-main { width: calc(100% - 28px); padding-top: var(--vt-space-8); }
+  .classico-store .virtual-product-cta { padding-top: var(--vt-space-4); }
+  .classico-store .atelier-home { gap: var(--vt-space-8); }
+}
+
+/* The legacy storefront has neutral controls. The panel's blue button defaults
+   must not cascade into search, departments, collections or the footer. */
+.classico-store .virtual-header,
+.classico-store .virtual-departments,
+.classico-store .atelier-main {
+  color: #151515;
+}
+.classico-store .virtual-search input {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  min-height: 0;
+  box-shadow: none;
+}
+.classico-store :is(.virtual-search button, .atelier-section-title button) {
+  background: transparent;
+  color: inherit;
+}
+.classico-store .virtual-bag,
+.classico-store .atelier-see-all button {
+  background: #fff;
+  color: inherit;
+}
+.classico-store button.virtual-brand {
+  justify-content: flex-start;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.classico-store .virtual-departments button { color: #151515; }
+.classico-store .atelier-see-all button { border-radius: 0; }
+.classico-store .virtual-product-cta button:not(.classic-buy) { background: #fff; color: inherit; }
+.classico-store .virtual-product-photo { border-radius: 0; }
+
+
+.classico-store {
+  container: segment classic / inline-size;
+  --seg-ink: #151515;
+  --seg-action: #151515;
+  --seg-action-text: #fff;
+  --seg-accent: #151515;
+  --seg-on-accent: #fff;
+  --seg-radius: 8px;
+  --seg-line: #e5e7eb;
+}
+
+/* Preview buttons match the product links on the public storefront. */
+.classico-store button.virtual-product-name {
+  display: block;
+  align-content: start;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  min-height: 3em;
+  max-width: 100%;
+}

@@ -1,0 +1,35 @@
+name: EVA - qualidade visual e acessibilidade
+on:
+  push:
+    branches: [fundacao/eva-security-infrastructure]
+    paths: ['.github/workflows/eva-visual.yml']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Browser screenshots and accessibility
+        run: |
+          version="$(node -p 'require("./node_modules/playwright/package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          export EVA_NODE_IMAGE="mcr.microsoft.com/playwright:v$version-noble"
+          docker pull "$EVA_NODE_IMAGE"
+          bash scripts/fundacao/offline-node.sh . node scripts/fundacao/visual-gate.mjs
+      - name: Upload only synthetic visual evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eva-visual-${{ github.sha }}
+          path: eva-visual/
+          retention-days: 7
+          if-no-files-found: error
