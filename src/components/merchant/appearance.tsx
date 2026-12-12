@@ -59,7 +59,7 @@ export function Appearance({ db, catalog, update, publish, saving=false }: {
           </div>
           {theme.layoutId==="vitrine2"
             ? <Vitrine2BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>
-            : <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>
+            : <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>}
         </section>
         <section className="appearance-card" id="edit-style">
           <h2><Palette aria-hidden="true" /> Cores da vitrine</h2>
