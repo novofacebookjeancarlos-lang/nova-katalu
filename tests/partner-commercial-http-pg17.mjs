@@ -9,8 +9,8 @@ sql("insert into auth.users(id,email,email_confirmed_at) values("+q(actor)+",'pa
  "insert into public.stores(id,owner_id,slug,onboarding_step) values("+q(shop)+","+q(actor)+",'partner-fixture',6);");
 
 Object.assign(process.env,{
- SUPABASE_URL:"https://partner-fixture.invalid",
- VITE_SUPABASE_URL:"https://partner-fixture.invalid",
+ SUPABASE_URL:"https://roberto-fixture.invalid",
+ VITE_SUPABASE_URL:"https://roberto-fixture.invalid",
  SUPABASE_SERVICE_ROLE_KEY:serviceKey,
  VITE_SUPABASE_PUBLISHABLE_KEY:"fixture-public-key"
 });
