@@ -18,12 +18,14 @@ import { BannerManager } from "./banner-manager";
 import { Vitrine2SectionsEditor } from "./vitrine2-sections-editor";
 import { ClassicoSectionsEditor } from "./classico-sections-editor";
 import type { Category } from "./types";
+import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import "./appearance.css";
 
-export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, update, publish, saving=false }: {
+export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, update, updateLayout, publish, saving=false }: {
   db: SupabaseClient;
   catalog: Catalog;
   update: (values: Partial<Theme>) => void;
+  updateLayout: UpdateLayoutSettings;
   publish: () => Promise<boolean>;
   saving?:boolean;
   categories?:Category[];
@@ -65,7 +67,7 @@ export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, up
           </div>}
         </section>
         {theme.layoutId==="vitrine2" && <Vitrine2SectionsEditor
-          db={db} catalog={catalog} categories={categories} update={update}
+          db={db} catalog={catalog} categories={categories} updateLayout={updateLayout}
           refresh={refresh} overrides={categoryOverrides}
           onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))}
           onUploadChange={updateUpload} publish={publish}
@@ -98,9 +100,9 @@ export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, up
           <StorefrontTypePicker theme={theme} update={update} />
           <PaletteEditor theme={theme} update={update} />
         </section>
-        <LayoutOptions theme={theme} update={update} />
+        <LayoutOptions theme={theme} updateLayout={updateLayout} />
         {theme.layoutId==="classico" && <ClassicoSectionsEditor
-          db={db} catalog={catalog} categories={categories} update={update}
+          db={db} catalog={catalog} categories={categories} updateLayout={updateLayout}
           refresh={refresh} overrides={categoryOverrides}
           onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))}
           onUploadChange={updateUpload}/>}
