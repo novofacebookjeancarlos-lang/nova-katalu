@@ -595,7 +595,7 @@
       ]
     },
     {
-      "file": "20261212172500_vitrine2_device_banners.sql",
+      "file": "20261212172244_vitrine2_device_banners.sql",
       "owner": "eva",
       "blob": "9561fe0ecf2c2f3302202fcf6be7cf14c8ecf879",
       "sourcePath": "docs/reconstrucao/eva/vitrine2-device-banners.pg17.sql",
