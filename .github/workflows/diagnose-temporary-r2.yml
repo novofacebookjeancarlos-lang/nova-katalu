@@ -1,0 +1,41 @@
+name: Diagnóstico do R2 temporário (sem segredos)
+on:
+  push:
+    branches: [fix/importacao-bucket-temporario-r2-20261212]
+    paths: ['.github/workflows/diagnose-temporary-r2.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Check worker secret names and bucket inventory (no secret values)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx --no-install wrangler secret list --name nova-katalu > /tmp/r2-secrets.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const secrets=new Set(JSON.parse(readFileSync('/tmp/r2-secrets.json','utf8')).map(x=>x.name));
+          for(const name of ['R2_ACCOUNT_ID','R2_BUCKET_NAME','R2_TEMP_BUCKET_NAME','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','MEDIA_TEMP_GC_TOKEN']){
+            console.log('R2_SECRET_PRESENT',name,secrets.has(name));
+          }
+          const result=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/r2/buckets',{
+            headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN},signal:AbortSignal.timeout(10000)
+          }).then(async r=>({status:r.status,data:await r.json().catch(()=>null)}));
+          console.log('R2_BUCKET_LIST_HTTP',result.status);
+          if(result.data?.success && Array.isArray(result.data?.result?.buckets)){
+            console.log('R2_BUCKET_NAMES',result.data.result.buckets.map(x=>x.name).filter(x=>/katalu|media|temp/i.test(x)));
+          }else console.log('R2_BUCKET_LIST_RESULT','not_authorized_or_unavailable');
+          NODE
