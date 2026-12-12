@@ -15,7 +15,7 @@ import { type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import { PaletteEditor } from "./palette-editor";
 import { BannerManager } from "./banner-manager";
-import { Vitrine2BannerManager } from "./vitrine2-banner-manager";
+import { Vitrine2SectionsEditor } from "./vitrine2-sections-editor";
 import { ClassicoSectionsEditor } from "./classico-sections-editor";
 import type { Category } from "./types";
 import "./appearance.css";
@@ -51,12 +51,25 @@ export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, up
       <PublishAction revision={JSON.stringify(theme)} publish={publish} label="Publicar alterações" disabled={saving||uploading.length>0||!theme.name.trim()}/>
     </header>
     <div className="appearance-grid" data-device={view}>
-      <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],...(theme.layoutId==="classico"?[["edit-classic-sections","Seções e categorias"]]:[]),["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>{label}</button>)}</nav>
+      <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],...(theme.layoutId==="classico"?[["edit-classic-sections","Seções e categorias"]]:[]),...(theme.layoutId==="vitrine2"?[["edit-v2-sections","Editar página V2"]]:[]),["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>{label}</button>)}</nav>
         <section className="appearance-card" id="edit-layout">
           <h2><LayoutGrid aria-hidden="true" /> Layout da loja</h2>
           <p>Escolha como seus produtos aparecem na vitrine.</p>
           <ThemePicker theme={theme} update={update} catalog={catalog} />
+          {theme.layoutId==="vitrine2" && <div className="v2-editor-jump">
+            <strong>Vitrine V2 selecionada</strong>
+            <button type="button" className="appearance-quiet"
+              onClick={()=>document.getElementById("edit-v2-sections")?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>
+              Editar banners e seções da página
+            </button>
+          </div>}
         </section>
+        {theme.layoutId==="vitrine2" && <Vitrine2SectionsEditor
+          db={db} catalog={catalog} categories={categories} update={update}
+          refresh={refresh} overrides={categoryOverrides}
+          onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))}
+          onUploadChange={updateUpload} publish={publish}
+          saving={saving} uploading={uploading.length>0}/>}
         <section className="appearance-card" id="edit-brand">
           <h2><Image aria-hidden="true" /> Logo e banners</h2>
           <p>{theme.layoutId==="vitrine2"?"Banners independentes para desktop e celular, inclusive no meio da home.":"Imagens exibidas no topo da vitrine."}</p>
@@ -69,7 +82,7 @@ export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, up
             {theme.logo && <button className="appearance-quiet" type="button" onClick={() => update({ logo: undefined })}>Remover logo</button>}
           </div>
           {theme.layoutId==="vitrine2"
-            ? <Vitrine2BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>
+            ? <p>Os banners do topo, do meio e do final estão em <strong>Editar a página da Vitrine V2</strong>, logo abaixo da seleção do layout. Configure computador e celular separadamente.</p>
             : <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>}
           <p className="appearance-media-publish-note" role="note">
             Imagens enviadas aparecem na prévia. Para atualizar a loja pública,
