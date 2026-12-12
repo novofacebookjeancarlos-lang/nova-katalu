@@ -40,7 +40,7 @@ export const groups=[
  {id:"geral",label:"Minha loja",icon:Settings,items:["configuracao","dominio","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:SalesMode;items:readonly Section[]}[];
 export function isSectionVisible(section: Section): boolean {
- return section !== "upgrades" && section !== "dominio" && isFeatureVisible(section === "ia" ? "ai" : section);
+ return section !== "upgrades" && isFeatureVisible(section === "ia" ? "ai" : section);
 }
 export function primaryNavigationSection(section:Section,mode:SalesMode):Section{
  if(section==="catalogo-pedidos"||section==="loja-pedidos")return "pedidos";

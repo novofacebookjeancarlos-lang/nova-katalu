@@ -133,3 +133,6 @@ A decisão do proprietário substitui a venda mensal pública por acesso de parc
 - Média, src/components/merchant/navigation.tsx:33 e src/routes/acesso.tsx:10. Removidos links de plano, cadastro público na interface e acessos legados a extras. Mantidos login, recuperação, catálogo, produtos, pedidos, estoque, Mercado Pago e Melhor Envio.
 - Testes locais em Node 24 com duas execuções simultâneas no máximo, 526 aprovados. TypeScript e build concluídos. Chromium com dados simulados em 390, 768, 1440 e 1920 para catálogo e loja, Pix e cartão. Login, recuperação e redirecionamentos verificados sem enviar e-mails. Corrigidos testes de interface desatualizados, inventário de cinco migrações no teste histórico e sintaxe do erro de frete para execução direta pelo Node.
 - Antes da publicação validar provisionamento de loja vitalícia pelo Control, acesso direto a Auth e RPCs, tratamento dos contratos preexistentes e fluxo real em homologação. Nenhum acesso convertido. Não há novo painel de parceiros nesta etapa.
+
+### Correção de escopo em 12/12/2026
+Domínio próprio permanece em Minha loja para catálogo e loja virtual. Removidas chamadas de contratação da tela de DNS. A autorização continua no servidor. TypeScript, 13 testes e Chromium com respostas simuladas em 390 e 1440 px aprovados. Sem alteração real de DNS ou certificado.

@@ -195,7 +195,7 @@ async function assertScreenshot(page,section,mode,width){
       const uri=new URL(route.request().url());
       return route.fulfill({json:uri.searchParams.get("view")==="state"?{state:fixture.commercial}:{offers:fixture.offers}});
      });
-     await page.route("**/api/billing/account**",route=>route.fulfill({json:{finance:fixture.finance}}));
+     await page.route("**/api/billing/account**",route=>route.fulfill({json:new URL(route.request().url()).searchParams.get("domain")==="1"?{available:true,allowed:true,domain:null}:{finance:fixture.finance}}));
      await page.route("**/api/**",route=> /\/api\/(commercial|billing\/account)/.test(route.request().url())?route.fallback():route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
      if(marketplaceCapture){
       // Explicit additional journey; normal baseline and merchant coverage stay unchanged.
@@ -233,9 +233,21 @@ async function assertScreenshot(page,section,mode,width){
       console.log((baseline?"BEFORE":"AFTER"),width,mode,section,"OK");
      }
      if(!baseline){
+      const domainLink=page.locator('a[aria-label="Domínio próprio"]').first();
+      assert.match(await domainLink.getAttribute("href"),/secao=dominio/);
+      if(width>=1440){
+       await domainLink.click({timeout:5000});
+       await page.locator('input[name="hostname"]').waitFor({timeout:8000});
+      }
       for(const legacy of ["/checkout","/painel?secao=upgrades","/painel?secao=dominio"]){
        await page.goto(origin+legacy,{waitUntil:"domcontentloaded"});
        await page.getByText("Licença ativa",{exact:true}).waitFor({state:"attached",timeout:15000});
+       if(legacy.endsWith("=dominio")){
+        await page.locator('input[name="hostname"]').waitFor({timeout:8000});
+        await page.getByRole("button",{name:"Conectar domínio",exact:true}).waitFor({timeout:8000});
+        assert.doesNotMatch(await page.locator("body").innerText(),/plano|teste grátis|mensalidade/i);
+        console.log("DOMAIN",width,mode,"OK");
+       }
        assert.equal(await page.locator('a[href*="/checkout"],.commercial-turbine-item,.commercial-invoice').count(),0);
        assert.doesNotMatch(await page.locator("body").innerText(),/Meu plano|Turbine seu plano|Financeiro da assinatura/);
       }
