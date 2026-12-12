@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Image, LayoutTemplate, Trash2 } from "lucide-react";
-import type { Catalog, Theme } from "../../lib/catalog";
+import type { Catalog } from "../../lib/catalog";
 import type { LayoutSettings } from "../../features/storefront/config/layout-settings";
+import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import type { Category } from "./types";
 import { getVitrine2SectionBanners, type V2BannerSection, type V2BannerDevice } from "../../features/storefront/config/banners";
 import { categoryImageSources } from "../../features/storefront/shared/resilient-image";
@@ -37,13 +38,13 @@ const switches: {key:keyof LayoutSettings;title:string;hint:string}[] = [
 ];
 
 export function Vitrine2SectionsEditor({
-  db, catalog, categories, update, refresh, overrides, onCoverChanged, onUploadChange,
+  db, catalog, categories, updateLayout, refresh, overrides, onCoverChanged, onUploadChange,
   publish, saving=false, uploading=false,
 }: {
   db:SupabaseClient;
   catalog:Catalog;
   categories:Category[];
-  update:(patch:Partial<Theme>)=>void;
+  updateLayout:UpdateLayoutSettings;
   refresh:()=>Promise<void>;
   overrides:Record<string,string|null>;
   onCoverChanged:(name:string,photo:string|null)=>void;
@@ -58,10 +59,7 @@ export function Vitrine2SectionsEditor({
   const {theme}=catalog;
   const current=theme.settingsByLayout?.vitrine2;
   function save(values:Partial<LayoutSettings>) {
-    update({settingsByLayout:{
-      ...theme.settingsByLayout,
-      vitrine2:{...current,...values},
-    }});
+    updateLayout("vitrine2", values);
   }
   function saveBanner(section:V2BannerSection,device:V2BannerDevice,url:string) {
     const key=`${section}${device==="desktop"?"Desktop":"Mobile"}` as keyof LayoutSettings;
