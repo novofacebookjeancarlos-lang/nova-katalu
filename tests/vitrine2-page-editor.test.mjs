@@ -41,7 +41,7 @@ test("Public V2 page uses configured section content and independently renders e
 });
 
 test("PG17 stores all V2 fields and keeps old layouts, media auth uses only published V2 slots",()=>{
- const sql=read("supabase/migrations/20261212224000_vitrine2_page_sections.sql");
+ const sql=read("supabase/migrations/20261212211959_vitrine2_page_sections.sql");
  for(const key of ["heroDesktop","heroMobile","middleDesktop","middleMobile","bottomDesktop","bottomMobile","launchTitle","launchSubtitle","categoryTitle","collectionTitle","showCategoryRows","showFaqBlock"])assert.ok(sql.includes("'"+key+"'"),key);
  assert.match(sql,/V2_PAGE_SECTION_SETTINGS_NOT_PERSISTED/);
  assert.match(sql,/CLASSIC_LAYOUT_CORRUPTED/);
