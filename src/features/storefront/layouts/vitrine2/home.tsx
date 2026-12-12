@@ -97,7 +97,6 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<"menu" | "search">();
   const [all, setAll] = useState(false);
-  const [tab, setTab] = useState("");
   const [detail, setDetail] = useState<string>();
   const {
     products,
@@ -248,46 +247,18 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
           <>
             <h2>{title(v2?.sizeTitle,"Compre por tamanho")}</h2>
             <p>Escolha a numeração para ver os modelos disponíveis.</p>
-            <div className="v2-tabs">
-              {[
-                "",
-                ...groups.filter((name) =>
-                  products.some(
-                    (p) =>
-                      p.category === name &&
-                      sizes.some((value) => hasSize(p, value)),
-                  ),
-                ),
-              ].map((name) => (
+            <div className="v2-sizes" role="group" aria-label="Selecione um tamanho">
+              {sizes.map((value) => (
                 <button
-                  key={name}
-                  aria-pressed={tab === name}
-                  onClick={() => setTab(name)}
+                  key={value}
+                  onClick={() => {
+                    choose("", true);
+                    setSize(value);
+                  }}
                 >
-                  {name || "Todos"}
+                  {value}
                 </button>
               ))}
-            </div>
-            <div className="v2-sizes">
-              {sizes
-                .filter(
-                  (value) =>
-                    !tab ||
-                    products.some(
-                      (p) => p.category === tab && hasSize(p, value),
-                    ),
-                )
-                .map((value) => (
-                  <button
-                    key={value}
-                    onClick={() => {
-                      choose(tab, true);
-                      setSize(value);
-                    }}
-                  >
-                    {value}
-                  </button>
-                ))}
             </div>
           </>
         )}
@@ -350,7 +321,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
               theme.name
             )}
           </button>
-          <nav data-open={panel === "menu"}>
+          <nav aria-label="Categorias e navegação" data-open={panel === "menu"}>
             <button onClick={() => choose()}>Início</button>
             {groups.map((name) => (
               <button key={name} onClick={() => choose(name)}>
