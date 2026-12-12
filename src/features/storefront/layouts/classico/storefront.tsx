@@ -1,10 +1,10 @@
-import { ResilientImage } from "../../shared/resilient-image";
+import { ResilientImage, categoryImageSources } from "../../shared/resilient-image";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search, ShoppingBag } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import type { Catalog, Product } from "../../../../lib/catalog";
 import { resolveStorefront } from "../../config/resolve";
 import { getBanners } from "../../config/banners";
@@ -36,6 +36,9 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const add = purchase.showAddButton ? onAdd : undefined;
   const pricing = purchase.showPrice ? { ...settings, pixPercent: catalog.sales_mode === "storefront" ? undefined : settings?.pixPercent } : undefined;
   const banners = getBanners(theme);
+  const classico = theme.settingsByLayout?.classico;
+  const departmentTitle = classico?.departmentTitle?.trim() || "Compre por departamento";
+  const productsTitle = classico?.productsTitle?.trim() || "Compre na loja";
   const shelves = buildStorefrontShelves(categories, products, model.columns);
   const home = !query.trim() && !category && !allProducts;
   const curatedHome = home && shelves.length > 0;
@@ -59,18 +62,34 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     </div>,
     categories: home && settings?.showCategories !== false && categories.length > 0 && <div className="virtual-home">
       <nav className="virtual-departments" aria-label="Compre por departamento">
-        <h2>Compre por departamento</h2>
-        <ul>{categories.slice(0, 6).map(name => <li key={name}><button type="button" onClick={() => chooseCategory(name)}>{name}</button></li>)}</ul>
+        <h2>{departmentTitle}</h2>
+        <ul>{categories.slice(0, 6).map(name => {
+          const sources = categoryImageSources(products, name, catalog.categoryPhotos?.[name]);
+          return <li key={name}><button type="button" onClick={() => chooseCategory(name)}>
+            {sources.length > 0 && <span className="virtual-department-cover">
+              <ResilientImage sources={sources} alt="" loading="lazy" fallback={null}/>
+            </span>}
+            <span>{name}</span>
+          </button></li>;
+        })}</ul>
       </nav>
     </div>,
     products: <div id="produtos" className="atelier-main">
-      <h2 className="virtual-product-heading">{curatedHome ? "Compre na loja" : category || "Produtos"}</h2>
+      <h2 className="virtual-product-heading">{curatedHome ? productsTitle : category || "Produtos"}</h2>
       {!home && <button type="button" onClick={() => { chooseCategory(""); setAllProducts(false); }}>Voltar à vitrine</button>}
       {curatedHome ? <div className="atelier-home">
-        {shelves.map(({ category: name, items }) => <section className="atelier-shelf" data-shelf-count={items.length} key={name} aria-label={name}>
+        {shelves.map(({ category: name, items }, index) => <Fragment key={name}>
+          <section className="atelier-shelf" data-shelf-count={items.length} aria-label={name}>
           <div className="atelier-section-title"><h2>{name}</h2><button type="button" onClick={() => chooseCategory(name)}>Ver coleção <ChevronRight size={16} aria-hidden /></button></div>
           {grid(items)}
-        </section>)}
+        </section>
+        {index === 2 && classico?.middleBanner && <div className="classic-section-banner" aria-label="Banner intermediário">
+          <ResilientImage sources={[classico.middleBanner]} alt="Banner intermediário da loja" fallback={null}/>
+        </div>}
+        </Fragment>)}
+        {classico?.bottomBanner && <div className="classic-section-banner" aria-label="Banner final">
+          <ResilientImage sources={[classico.bottomBanner]} alt="Banner final da loja" fallback={null}/>
+        </div>}
         <div className="atelier-see-all"><p>Veja todos os produtos disponíveis na loja.</p>
           <button type="button" onClick={() => { setAllProducts(true); scrollToProducts(); }}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>
         </div>
