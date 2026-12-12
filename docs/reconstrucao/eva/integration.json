@@ -845,7 +845,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "capacity_reduction": [
@@ -891,7 +891,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "webhook_queue_activation": [
@@ -901,7 +901,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "zip_csv_import": [
@@ -927,7 +927,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "timeout_retry": [
@@ -945,7 +945,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "integration_failure_isolation": [
@@ -959,7 +959,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "no_legacy_fallback": [
@@ -973,7 +973,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       },
       {
         "runner": "pg-sql",
@@ -987,31 +987,31 @@
     "webhook_replay": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "unknown_payment": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "identical_charge_values": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "dispute_recovery": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "isolated_charge_failure": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "mp_checkout": [
