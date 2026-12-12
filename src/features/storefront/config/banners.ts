@@ -22,3 +22,19 @@ export function getVitrine2Banners(theme: Pick<Theme,"banner"|"banners"|"setting
  if(device==="mobile")return getBanners({banners:options?.mobileBanners??[]});
  return getBanners({banners:options?.desktopBanners??getBanners(theme)});
 }
+
+/** Stable page-position slots. Existing shops retain their prior V2 arrays
+ * until they explicitly edit an individual slot. "": intentionally blank. */
+export type V2BannerSection = "hero" | "middle" | "bottom";
+export type V2BannerDevice = "desktop" | "mobile";
+export function getVitrine2SectionBanners(
+  theme: Pick<Theme,"banner"|"banners"|"settingsByLayout">,
+  section: V2BannerSection, device: V2BannerDevice,
+): string[] {
+  const field = `${section}${device==="desktop"?"Desktop":"Mobile"}` as const;
+  const explicit = theme.settingsByLayout?.vitrine2?.[field];
+  if (explicit !== undefined) return explicit ? [explicit] : [];
+  const older = getVitrine2Banners(theme,device);
+  return section==="hero" ? older.slice(0,1)
+    : section==="middle" ? older.slice(1,2) : older.slice(2);
+}
