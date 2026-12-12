@@ -1,7 +1,8 @@
 import {timingSafeEqual} from "node:crypto";
 import {adminDb} from "../../lib/admin-db.server";
 import {publicDb} from "../../lib/supabase";
-import {mediaStore,mediaTemporaryStore} from "../../lib/r2.server";
+import {mediaStore} from "../../lib/r2.server";
+import {mediaTemporaryStoreAsync} from "../../lib/private-r2-import.server";
 import {imageExtension,matchesImageSignature,maxImageBytes} from "../../lib/image-types";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
 import {operationalDecision} from "./operational-authority.server.ts";
@@ -50,7 +51,7 @@ export async function stageImportImage(request:Request){
  const scoped=await owner(request,shop);if(!scoped)return deny();
  const permitted=await operationalDecision(scoped.db,shop,"catalog.import");
  if(!permitted.allowed)return deny();
- const tmp=mediaTemporaryStore();if(!tmp)return off();
+ const tmp=await mediaTemporaryStoreAsync();if(!tmp){console.error("MEDIA_TEMP_STORAGE_NOT_CONFIGURED");return off();}
  const data=await bodyBytes(request);
  if(!data||!matchesImageSignature(mime,data))return invalid();
  const key=importTempKey(shop,operation,crypto.randomUUID(),extension);
@@ -58,7 +59,7 @@ export async function stageImportImage(request:Request){
  const {data:accepted,error}=await scoped.db.rpc("media_temp_reserve",{
   shop,operation_id:operation,object_key:key,bytes:data.length,sha256:checksum,mime,
  });
- if(error||accepted!==true)return off();
+ if(error||accepted!==true){console.error("MEDIA_TEMP_RESERVE_FAILED",error?.code??"rejected");return off();}
  try{
   const response=await tmp(key,{method:"PUT",headers:{
    "Content-Type":mime,"Cache-Control":"private, no-store","If-None-Match":"*",
@@ -77,7 +78,7 @@ export async function promoteImportImage(request:Request){
  const decoded=parseImportTempKey(key);
  if(!decoded||decoded.shop!==shop.toLowerCase())return invalid();
  const scoped=await owner(request,shop);if(!scoped)return deny();
- const tmp=mediaTemporaryStore(),definitive=mediaStore();
+ const tmp=await mediaTemporaryStoreAsync(),definitive=mediaStore();
  if(!tmp||!definitive)return off();
  const {data:claim,error}=await scoped.db.rpc("media_temp_claim_promotion",{shop,object_key:key});
  if(error||!claim||typeof claim!=="object")return off();
@@ -126,7 +127,7 @@ export async function cleanupImportImages(request:Request){
  const secret=process.env.MEDIA_TEMP_GC_TOKEN??"",received=request.headers.get("x-media-temp-gc-token")??"";
  if(secret.length<24||received.length!==secret.length||
    !timingSafeEqual(Buffer.from(secret),Buffer.from(received)))return new Response(null,{status:401});
- const tmp=mediaTemporaryStore();if(!tmp)return off();
+ const tmp=await mediaTemporaryStoreAsync();if(!tmp){console.error("MEDIA_TEMP_STORAGE_NOT_CONFIGURED");return off();}
  const db=adminDb();
  const {data:claimed,error}=await db.rpc("media_temp_claim_cleanup",{max_batch:50});
  if(error||!Array.isArray(claimed))return off();
