@@ -1,4 +1,4 @@
-import {mediaTemporaryStore,mediaStore} from "./r2.server.ts";
+import {mediaTemporaryStore,mediaStore,type R2Credentials} from "./r2.server.ts";
 
 /** Private R2 binding independent of S3 credentials for public product media. */
 type NativeObject={body:ReadableStream<Uint8Array>;httpMetadata?:{contentType?:string};
@@ -51,19 +51,33 @@ export function namespaceScopedTempStore(
  };
 }
 
+/** Resolve bindings from the real Worker request environment. process.env may
+ * be empty under older compatibility dates, despite configured R2 secrets. */
+export async function mediaFinalStoreAsync(){
+ try{
+  const cf=await import("cloudflare:workers");
+  const configured=mediaStore(cf.env as R2Credentials);
+  if(configured)return configured;
+ }catch{/* Node-only execution or missing Worker module. */}
+ return mediaStore();
+}
+
 export async function mediaTemporaryStoreAsync(){
  try{
   const cf=await import("cloudflare:workers");
-  const bucket=(cf.env as Record<string,unknown>).KATALU_PRIVATE_IMPORT_R2 as NativeBucket|undefined;
+  const bindings=cf.env as R2Credentials & {KATALU_PRIVATE_IMPORT_R2?:NativeBucket};
+  const bucket=bindings.KATALU_PRIVATE_IMPORT_R2;
   if(bucket&&typeof bucket.get==="function"&&typeof bucket.put==="function"&&
    typeof bucket.delete==="function")return nativeImportTempStore(bucket);
+  // Explicit private R2 bucket wins. Shared-bucket fallback is always
+  // constrained to keys that are impossible to read via public /api/media.
+  const separate=mediaTemporaryStore(bindings);
+  if(separate)return namespaceScopedTempStore(separate);
+  const shared=mediaStore(bindings);
+  if(shared)return namespaceScopedTempStore(shared);
  }catch{/* Cloudflare bindings are not available in Node-only tests. */}
  const separate=mediaTemporaryStore();
- if(separate)return separate;
- // A physically separate private bucket is preferred. When its provisioning
- // is unavailable, the existing R2 account may stage strictly under the
- // unpublishable vitrina-import/ namespace. The public media route admits
- // only permanent media keys and never returns these temporary references.
+ if(separate)return namespaceScopedTempStore(separate);
  const finalStore=mediaStore();
  return finalStore?namespaceScopedTempStore(finalStore):undefined;
 }

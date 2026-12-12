@@ -1,8 +1,7 @@
 import {timingSafeEqual} from "node:crypto";
 import {adminDb} from "../../lib/admin-db.server";
 import {publicDb} from "../../lib/supabase";
-import {mediaStore} from "../../lib/r2.server";
-import {mediaTemporaryStoreAsync} from "../../lib/private-r2-import.server";
+import {mediaTemporaryStoreAsync,mediaFinalStoreAsync} from "../../lib/private-r2-import.server";
 import {imageExtension,matchesImageSignature,maxImageBytes} from "../../lib/image-types";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
 import {operationalDecision} from "./operational-authority.server.ts";
@@ -78,7 +77,7 @@ export async function promoteImportImage(request:Request){
  const decoded=parseImportTempKey(key);
  if(!decoded||decoded.shop!==shop.toLowerCase())return invalid();
  const scoped=await owner(request,shop);if(!scoped)return deny();
- const tmp=await mediaTemporaryStoreAsync(),definitive=mediaStore();
+ const [tmp,definitive]=await Promise.all([mediaTemporaryStoreAsync(),mediaFinalStoreAsync()]);
  if(!tmp||!definitive)return off();
  const {data:claim,error}=await scoped.db.rpc("media_temp_claim_promotion",{shop,object_key:key});
  if(error||!claim||typeof claim!=="object")return off();
