@@ -633,3 +633,11 @@
 .v2-home .v2-header,.v2-home .v2-search input{background-color:var(--shop-surface,#fff);color:var(--shop-text,#171717)}
 .v2-home .v2-card strong{color:var(--shop-primary-text,var(--blue))}
 .v2-home .v2-tabs button[aria-pressed=true],.v2-home .v2-arrow:hover{color:var(--shop-primary-text,var(--blue))}
+
+/* Vitrine V2: two independent media slots, with no cross-device fallback. */
+.v2-device-banner-desktop{display:block}
+.v2-device-banner-mobile{display:none}
+@container (max-width:850px){
+ .v2-device-banner-desktop{display:none}
+ .v2-device-banner-mobile{display:block}
+}
