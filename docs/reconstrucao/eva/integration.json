@@ -638,6 +638,24 @@
       "requires": [
         "20261212210357_published_layout_media_references.sql"
       ]
+    },
+    {
+      "file": "20261212214626_public_catalog_rights_once.sql",
+      "owner": "eva",
+      "blob": "7065ac81f96cf69268f1f62504a95722290a418c",
+      "sourcePath": "docs/reconstrucao/eva/public-catalog-rights-once.pg17.sql",
+      "requires": [
+        "20261212211959_vitrine2_page_sections.sql"
+      ]
+    },
+    {
+      "file": "20261212214704_public_catalog_theme_once.sql",
+      "owner": "eva",
+      "blob": "fb09c046591f86b3020342d3406c2f8fbb491f8e",
+      "sourcePath": "docs/reconstrucao/eva/public-catalog-theme-once.pg17.sql",
+      "requires": [
+        "20261212214626_public_catalog_rights_once.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1873,6 +1891,14 @@
     {
       "path": "docs/reconstrucao/eva/vitrine2-page-sections.pg17.sql",
       "blob": "e78a2bbb7516d67eab5e2ff5da758a4a78521650"
+    },
+    {
+      "path": "docs/reconstrucao/eva/public-catalog-rights-once.pg17.sql",
+      "blob": "7065ac81f96cf69268f1f62504a95722290a418c"
+    },
+    {
+      "path": "docs/reconstrucao/eva/public-catalog-theme-once.pg17.sql",
+      "blob": "fb09c046591f86b3020342d3406c2f8fbb491f8e"
     }
   ],
   "evaSqlTests": [
