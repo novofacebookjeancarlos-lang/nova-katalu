@@ -82,59 +82,11 @@ async function ready(){for(let i=0;i<100;i++){
   });
   await page.route("**/api/**",route=>route.request().url().includes("/api/commercial")?route.fallback():route.fulfill({status:503,json:{message:"Serviço indisponível no teste"}}));
   await page.goto(base+"/checkout");
-  await page.getByRole("heading",{name:"Escolha como quer vender."}).waitFor();
-  assert.equal(await page.locator("[data-plan-builder]").count(),0,"old personalized configurator cannot render");
-  await page.getByRole("radio",{name:/Catálogo/}).check();
-  await page.getByRole("button",{name:freeTrial?"Continuar para teste grátis":"Continuar",exact:true}).click();
-  await page.getByRole("heading",{name:freeTrial?"Comece seus 7 dias grátis":"Confira seu pedido."}).waitFor();
-  await page.getByText(/14,90/).first().waitFor();
-  assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
-   const style=getComputedStyle(element);
-   return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
-  }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
-  if(freeTrial){
-   assert.equal(await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).count(),0);
-   assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).count(),0);
-   assert.equal(await page.getByRole("button",{name:"Começar teste grátis"}).isDisabled(),true);
-   await page.getByLabel("Nome completo ou razão social").fill("Pessoa de teste");
-   await page.getByLabel("CPF ou CNPJ").fill("52998224725");
-   await page.getByRole("button",{name:"Começar teste grátis"}).click();
-   await page.getByRole("link",{name:"Ir para o painel"}).waitFor();
-   await page.getByText(/Você está no período de teste/).waitFor();
-   assert.deepEqual(sent.map(x=>x.action),["quote","accept","trial"]);
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-   assert.equal(await page.getByLabel("CPF ou CNPJ").count(),0);
-   assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).count(),0);
-   await page.getByRole("button",{name:"Cancelar cobrança futura",exact:true}).click();
-   await page.getByRole("button",{name:"Confirmar cancelamento",exact:true}).click();
-   await page.getByText(/A cobrança futura foi cancelada/).waitFor();
-   assert.deepEqual(sent.map(x=>x.action),["quote","accept","trial","cancelTrialBilling"]);
-   console.log(`${width}px: trial sem Pix antecipado, dados mínimos e cancelamento confirmado`);
-   await page.close();continue;
-  }
-  await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).click();
-  await page.getByText(/Pedido recebido\. Sua assinatura ainda não está ativa/).waitFor();
-  assert.equal(await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).count(),0);
-  assert.equal(await page.getByText('Pagamento confirmado',{exact:true}).evaluateAll(elements => elements.filter(element => {
-   const style=getComputedStyle(element);
-   return style.display!=="none" && style.visibility!=="hidden" && element.getClientRects().length>0;
-  }).length),0,"O usuário não pode ver uma confirmação de pagamento sem evidência financeira");
-  assert.equal(await page.getByText("Seu acesso está vigente").count(),0);
-  assert.deepEqual(sent.map(x=>x.action),["quote","accept"]);
-  assert.equal(await page.getByRole("button",{name:"Gerar código Pix"}).isDisabled(),true);
-  assert.equal(await page.getByRole("button",{name:"Consultar pagamento"}).count(),1);
-  await page.getByLabel("Nome completo ou razão social").fill("Pessoa de teste");
-  await page.getByLabel("CPF ou CNPJ").fill("52998224725");
-  const generate=page.getByRole("button",{name:"Gerar código Pix"});
-  assert.equal(await generate.isEnabled(),true);
-  await generate.click();
-  await page.getByRole("heading",{name:"Pague com Pix"}).waitFor();
-  await page.getByRole("button",{name:"Copiar código Pix"}).waitFor();
-  assert.equal(await page.getByText("Total a pagar",{exact:true}).count(),1);
-  assert.equal(await page.getByText("Seu acesso está vigente").count(),0);
-  assert.deepEqual(sent.map(x=>x.action),["quote","accept","payBundle"]);
+  await page.getByRole("heading",{name:"Qual é o nome da sua loja?"}).waitFor({timeout:12000});
+  assert.deepEqual(sent,[]);
+  assert.doesNotMatch(await page.locator("body").innerText(),/dias grátis|mensalidade|Pague com Pix/i);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-  console.log(`${width}px: contrato canônico, aceite idempotente pendente e nenhuma concessão sintética`);
+  console.log(width,"campanha",freeTrial,"sem teste ou cobrança no acesso legado");
   await page.close();
  }}}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.kill());

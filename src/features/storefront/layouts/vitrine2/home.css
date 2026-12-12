@@ -1,6 +1,6 @@
 .v2-home {
   --edge: clamp(16px, 3.5vw, 72px);
-  --blue: #0a5cff;
+  --blue: #0959ef;
   background: white;
   color: #171717;
   font:
@@ -256,7 +256,7 @@
 }
 .v2-card del {
   margin-left: 8px;
-  color: #70717a;
+  color: #64646e;
   font-size: 12px;
   font-weight: 400;
 }
@@ -537,5 +537,93 @@
   }
   .v2-sizes {
     gap: 10px;
+  }
+}
+
+.v2-home :is(button, a, summary, .v2-rail):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+.v2-header .v2-bag {
+  position: relative;
+}
+.v2-header .v2-count {
+  position: absolute;
+  right: -6px;
+  top: 0;
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  color: white;
+  background: var(--blue);
+  font:
+    700 11px/16px Arial,
+    sans-serif;
+}
+.v2-faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.v2-faq summary::-webkit-details-marker {
+  display: none;
+}
+.v2-faq summary::after {
+  content: "+";
+  color: var(--blue);
+  font-size: 20px;
+  line-height: 1;
+}
+.v2-faq details[open] summary::after {
+  content: "−";
+}
+.v2-home .v2-card del {
+  display: inline-block;
+  white-space: nowrap;
+}
+.v2-home .v2-tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--blue);
+}
+.v2-home .v2-card strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .v2-card .product-media img,
+  .v2-tiles .product-media img {
+    transition: transform 0.28s ease;
+  }
+  .v2-card:hover img,
+  .v2-tiles button:hover img {
+    transform: scale(1.045);
+  }
+  .v2-home .v2-arrow {
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .v2-home .v2-arrow:hover {
+    background: var(--blue);
+    color: white;
+  }
+}
+@container (max-width:850px) {
+  .v2-home .v2-rail {
+    padding-inline: 12px;
+    scroll-padding-inline: 12px;
+  }
+  .v2-home .v2-rail .v2-card {
+    flex-basis: 40.5cqw;
+  }
+  .v2-home .v2-card del {
+    margin-left: 0;
+  }
+  .v2-home .v2-card strong {
+    column-gap: 6px;
+  }
+  .v2-home .v2-search input {
+    font-size: 16px;
   }
 }

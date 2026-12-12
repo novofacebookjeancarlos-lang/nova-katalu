@@ -4198,5 +4198,95 @@
     "reason": "Preserva função privada de direitos, ACL, lock/isolamento existentes e limites; única alteração comercial inclui trial ativo no benefício de domínio dos dois planos padrão. Não concede cobertura nem muda faturamento. Teste transacional revertido e conferência pós-migração: 1 trial elegível, 0 lojas sem acesso com domínio.",
     "reviewer": "Eva — revisão de escopo 09/12/2026",
     "evidence": "Migration oficial 20261209211635; execute_sql: active_trials=1, domain_enabled_trials=1, unauthorized_domains=0."
+  },
+  {
+    "path": "supabase/migrations/20261210102406_merchant_bulk_price_and_shipping.sql",
+    "blob": "365fc3e5a7dd4aa27f98c05a9b17f22f290aee8c",
+    "line": 3,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Bulk edits lock the unsuspended owner store and enforce catalog.product.write, product membership and measure ranges.",
+    "evidence": "20261210102406_merchant_bulk_price_and_shipping.sql line 3, function body and caller review, empty search_path."
+  },
+  {
+    "path": "supabase/migrations/20261210102804_bulk_variant_promotions.sql",
+    "blob": "cad8a0b548bef13ae64ffc7effec62eff8f6b9f4",
+    "line": 21,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Variant promotion replaces bulk edit with owner_verified, owns_store and store-scoped product IDs under lock.",
+    "evidence": "20261210102804_bulk_variant_promotions.sql line 21, function body and caller review, empty search_path."
+  },
+  {
+    "path": "supabase/migrations/20261210102804_bulk_variant_promotions.sql",
+    "blob": "cad8a0b548bef13ae64ffc7effec62eff8f6b9f4",
+    "line": 111,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Product save verifies owner and tenant before reading prior promotion. Updates delegate to scoped cost and shipping routines.",
+    "evidence": "20261210102804_bulk_variant_promotions.sql line 111, function body and caller review, empty search_path."
+  },
+  {
+    "path": "supabase/migrations/20261210115225_canonical_paid_only_campaign_switch.sql",
+    "blob": "aa64a73b78f4035178cb0b90bee75e845dc35a2d",
+    "line": 5,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Snapshot requires owner_verified and restricts operations and quotes by actor and store.",
+    "evidence": "20261210115225_canonical_paid_only_campaign_switch.sql line 5, function body and caller review, empty search_path."
+  },
+  {
+    "path": "supabase/migrations/20261210115225_canonical_paid_only_campaign_switch.sql",
+    "blob": "aa64a73b78f4035178cb0b90bee75e845dc35a2d",
+    "line": 48,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Trial grant requires consent, verified ownership and a locked initial operation for the same store and actor.",
+    "evidence": "20261210115225_canonical_paid_only_campaign_switch.sql line 48, function body and caller review, empty search_path."
+  },
+  {
+    "path": "supabase/migrations/20261210115225_canonical_paid_only_campaign_switch.sql",
+    "blob": "aa64a73b78f4035178cb0b90bee75e845dc35a2d",
+    "line": 112,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Checkout state calls the verified access snapshot before reading the store schedule.",
+    "evidence": "20261210115225_canonical_paid_only_campaign_switch.sql line 112, function body and caller review, empty search_path."
+  },
+  {
+    "path": "supabase/migrations/20261210120358_commercial_store_identity_before_checkout.sql",
+    "blob": "a4614cd547c3faca54e5c289698b827b3e62769d",
+    "line": 3,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Identity mutation is service-role only. Actor comes from verified session, is locked and matched to store owner. Reserved slugs rejected.",
+    "evidence": "20261210120358_commercial_store_identity_before_checkout.sql line 3, function body and caller review, empty search_path."
+  },
+  {
+    "path": "supabase/migrations/20261210131334_return_persisted_store_theme_after_normalization.sql",
+    "blob": "f4eaf8b0cae2c89e362fe8ff8d017993c8fa818c",
+    "line": 5,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Patch checks auth.uid, live session and ownership under row lock. Only the stored normalized theme is returned.",
+    "evidence": "20261210131334_return_persisted_store_theme_after_normalization.sql line 5, function body and caller review, empty search_path."
+  },
+  {
+    "path": "scripts/fundacao/configure-production-worker.mjs",
+    "blob": "a550e98aceb0385c3d8b974f4771f1e39dfe1278",
+    "line": 27,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Codex",
+    "reason": "Build step writes generated JSON only to a fixed workspace path.",
+    "evidence": "Lines 23-27 verify Worker name and use .output/server/wrangler.json with JSON.stringify, no shell or runtime input."
   }
 ]

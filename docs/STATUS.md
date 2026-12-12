@@ -140,3 +140,6 @@ Domínio próprio permanece em Minha loja para catálogo e loja virtual. Removid
 ## 12/12/2026 — Vitrine V2, etapa 1
 DAD-07 e SEG-16. Home opcional no seletor, demonstração /loja/~vitrine2 com 20 tênis e componentes de produto e sacola preservados. Sem publicação ou alteração das lojas. A migração 20261212161800 amplia as duas listas de layouts aceitos e deve ser aplicada antes da disponibilização. As funções foram ensaiadas em PostgreSQL 16 isolado com dependência de rodapé simulada. Falta homologação Supabase. Dados reais de avaliações e rastreio não foram inventados.
 Node 24, 526 testes, TypeScript e build aprovados. Chromium 1600 e 390, navegação por numeração, categoria, busca e produto, sem estouro de largura. Arte e produtos demonstrativos diferem da referência de futebol.
+
+## 12/12/2026 — Release conjunto solicitado pelo proprietário
+Consolidação de #247 e #248. A decisão de 12/12 autoriza a publicação dos dois após validação. Ajustes de foco, sacola, navegação por teclado, espaçamento em celular e FAQ. Inventário unificado de migrações, revisão dos oito limites SQL e escrita do artefato local. Os testes de navegador passam a exigir login e ausência de venda nos caminhos legados. Testes de pedidos dos consumidores preservados. Não converter contratos nem excluir lojas.

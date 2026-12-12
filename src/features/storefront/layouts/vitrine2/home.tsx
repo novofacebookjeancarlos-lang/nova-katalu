@@ -73,7 +73,13 @@ function Rail({
         </button>
       </div>
       {subtitle && <p>{subtitle}</p>}
-      <div ref={list} className="v2-rail">
+      <div
+        ref={list}
+        className="v2-rail"
+        tabIndex={0}
+        role="group"
+        aria-label={title}
+      >
         {children}
       </div>
     </section>
@@ -303,7 +309,14 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   return (
     <>
       <div
+        data-storefront="vitrine2"
         className="v2-home"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setPanel(undefined);
+            setQuery("");
+          }
+        }}
         style={{ "--v2-width": 100 / (columns + 0.48) + "%" } as CSSProperties}
       >
         {settings?.announcement && (
@@ -314,7 +327,10 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
             className="v2-menu"
             aria-label="Menu"
             aria-expanded={panel === "menu"}
-            onClick={() => setPanel(panel === "menu" ? undefined : "menu")}
+            onClick={() => {
+              setQuery("");
+              setPanel(panel === "menu" ? undefined : "menu");
+            }}
           >
             <Menu />
           </button>
@@ -347,9 +363,13 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
             </button>
           )}
           {purchase.showBag && onOpenBag && (
-            <button aria-label="Minha sacola" onClick={onOpenBag}>
+            <button
+              className="v2-bag"
+              aria-label="Minha sacola"
+              onClick={onOpenBag}
+            >
               <ShoppingBag />
-              {cartCount || null}
+              {!!cartCount && <span className="v2-count">{cartCount}</span>}
             </button>
           )}
         </header>
