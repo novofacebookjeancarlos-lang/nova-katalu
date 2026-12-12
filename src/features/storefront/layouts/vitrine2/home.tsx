@@ -12,6 +12,8 @@ import type { Catalog, Product } from "../../../../lib/catalog";
 import { money } from "../../../../lib/brand";
 import { productPhotoSources } from "../../../../lib/product-photo";
 import { getBanners } from "../../config/banners";
+import { typePair } from "../../config/identity";
+import { storefrontPaletteStyle } from "../../config/palette";
 import { resolveStorefront } from "../../config/resolve";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { ProductImage } from "../../shared/product";
@@ -89,6 +91,7 @@ function Rail({
 export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   const { catalog, preview, cartCount, onOpenBag } = props;
   const { theme, slug } = catalog;
+  const fonts = typePair(theme.font);
   const [category, select] = useStorefrontCategory(slug, preview);
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<"menu" | "search">();
@@ -186,7 +189,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   const selected = preview && products.find((item) => item.id === detail);
   if (selected)
     return (
-      <div className="classico-store atelier-store virtual-store">
+      <div className="classico-store atelier-store virtual-store" style={{ "--seg-heading": fonts.heading, "--seg-body": fonts.body } as CSSProperties}>
         <div className="atelier-main">
           <button
             className="seg-back"
@@ -307,7 +310,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
     ),
   };
   return (
-    <>
+    <div className="v2-shell" style={{...storefrontPaletteStyle(theme.palette), "--v2-font-heading":fonts.heading, "--v2-font-body":fonts.body} as CSSProperties}>
       <div
         data-storefront="vitrine2"
         className="v2-home"
@@ -481,6 +484,6 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
         )}
       </div>
       <StoreFooter catalog={catalog} preview={preview} />
-    </>
+    </div>
   );
 }

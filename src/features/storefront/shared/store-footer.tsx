@@ -8,6 +8,7 @@ import { brand } from "../../../lib/brand";
 import type { Catalog, Product, Variant } from "../../../lib/catalog";
 import { brandAsset, paymentLabels, paymentNames, validTikTok, safePublicLink, socialLabels, socialNames, type FooterSettings, type SocialName } from "../config/footer";
 import { storefrontSettings } from "../config/schema";
+import { typePair } from "../config/identity";
 import { whatsappContact } from "./contact";
 import "./store-footer.css";
 
@@ -26,6 +27,7 @@ export function ProductInformation({product,variant,footer}:{product:Product;var
 }
 export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}){
   const {theme,slug}=catalog;
+  const fonts=typePair(theme.font);
   const settings=storefrontSettings.parse(theme.settings)?.footer??{};
   const dark=settings.style==="dark";
   const contact=whatsappContact(theme.whatsapp,settings.whatsappMessage||"Olá! Gostaria de mais informações.");
@@ -41,7 +43,7 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
   const email=settings.email?.trim();
   const tel=settings.phone?.replace(/[^+\d]/g,"");
   const policyDialog = <Dialog.Root open={!!policy} onOpenChange={open=>{if(!open)setPolicy(undefined);}}><Dialog.Portal><Dialog.Overlay className="store-policy-overlay"/><Dialog.Content className="store-policy-dialog" aria-describedby={undefined} onCloseAutoFocus={event=>{event.preventDefault();policyTrigger.current?.focus();}}><header><Dialog.Title>{policy?.title}</Dialog.Title><Dialog.Close asChild><button type="button" aria-label="Fechar"><X size={22}/></button></Dialog.Close></header><p>{policy?.text}</p></Dialog.Content></Dialog.Portal></Dialog.Root>;
-  return <footer className={"store-footer-v2"+(dark?" footer-dark":"")}>
+  return <footer className={"store-footer-v2"+(dark?" footer-dark":"")} style={{"--footer-body":fonts.body,"--footer-heading":fonts.heading} as CSSProperties}>
     <div className="store-footer-grid">
       <div className="store-footer-brand">
         <ResilientImage sources={theme.logo?[theme.logo]:[]} alt={theme.name} fallback={<strong>{theme.name}</strong>}/>

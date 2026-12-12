@@ -34,7 +34,7 @@
 .appearance-font-option:focus-within{outline:2px solid var(--vt-focus);outline-offset:2px}
 .appearance-font-option input{flex:none;min-height:0;width:17px;height:17px;margin:var(--vt-space-1) 0 0;accent-color:var(--vt-blue)}
 .appearance-font-sample{display:grid;gap:var(--vt-space-1);min-width:0}
-.appearance-font-sample strong{color:var(--vt-ink);font-size:clamp(var(--vt-text-base),1.6vw,var(--vt-text-lg));line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.appearance-font-sample strong{color:var(--vt-ink);font-size:clamp(21px,2vw,25px);line-height:1.25;font-weight:700;overflow-wrap:anywhere}
 .appearance-font-sample>span{color:var(--vt-ink);font-size:var(--vt-text-xs);font-weight:400;line-height:1.5}
 .appearance-font-sample small{display:block;color:var(--vt-muted);font-size:var(--vt-text-xs);font-weight:580;line-height:1.4;overflow-wrap:anywhere}
 .appearance-display-controls{padding:var(--vt-space-4);border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-canvas)}
