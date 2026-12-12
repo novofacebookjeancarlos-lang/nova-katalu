@@ -5,7 +5,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const root=read('src/routes/__root.tsx');
 const tokens=read('src/ui/vitrina/tokens.css');
 const checkout=read('src/routes/checkout.tsx');
-const landing=read('src/features/landing/commercial.tsx');
+const landing=read('src/features/landing/landing.tsx');
 const navigation=read('src/components/merchant/navigation.tsx');
 
 test('single design token authority, retired root overrides and migrated imports',()=>{
@@ -19,7 +19,7 @@ test('single design token authority, retired root overrides and migrated imports
  assert.match(entry,/@import "\.\/ui\/vitrina\/tokens\.css";/);
 });
 test('new commercial UI uses server offer IDs and forbids local rates/step six billing gate',()=>{
- assert.match(checkout,/commercial-ui\/client/);
+ assert.match(checkout,/redirect.*painel/);
  assert.ok(!checkout.includes('onboarding_step'));
  assert.ok(!checkout.includes('PlanBuilderCard'));
  assert.ok(!checkout.includes('calculatePlan('));
@@ -56,8 +56,9 @@ test('UI-ACTION-01: product editor uses painted canonical actions and semantic p
  assert.match(editor,/vt-publication-state/);
  assert.ok(!editor.includes('<RippleButton'));
  assert.ok(!variants.includes('<RippleButton'));
- assert.match(buttons,/min-height:44px/);
- assert.match(buttons,/\.vt-button\[data-variant="primary"\]\{background:var\(--vt-blue\)/);
+ assert.match(buttons,/min-height:var\(--vt-control-min-height\)/);
+ assert.match(tokens,/--vt-control-min-height:44px/);
+ assert.match(buttons,/\.vt-button\[data-variant="primary"\][^{]*\{background:var\(--vt-primary-bg,var\(--vt-blue\)\)/);
  assert.match(read('AGENTS.md'),/UI-ACTION-01/);
  assert.match(read('tests/ui-panel-layout.cjs'),/b\.contrast>=4\.5/);
 });

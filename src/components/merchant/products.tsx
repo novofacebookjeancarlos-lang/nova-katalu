@@ -99,7 +99,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       <div><Title>Produtos</Title><p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p></div>
       <div className="vt-actions">
         <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
-        {full&&<Link to="/checkout" className="button vt-secondary">Aumentar limite do plano</Link>}
+        {full&&<p role="status">Limite de produtos atingido. Fale com o parceiro responsável.</p>}
       </div>
     </header>
     <div className="vt-surface">

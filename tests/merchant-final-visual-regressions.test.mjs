@@ -60,10 +60,9 @@ test("upgrade cards use real brand assets and do not bypass commercial authority
  const market=source("src/features/platform-subscription/upgrade-marketplace.tsx");
  const icons=source("src/features/platform-subscription/resource-icon.tsx");
  assert.match(market,/ResourceIcon code=\{item\.code\}/);
- assert.match(market,/rights\.source!=="paid"/);
- assert.match(market,/!item\.offerId/);
- assert.match(market,/Ainda sem preço/);
- assert.match(market,/Ainda não disponível/);
+ assert.match(market,/rights\.source==="paid"/);
+ assert.match(market,/!canEdit/);
+ assert.doesNotMatch(source("src/components/merchant.tsx"),/UpgradeMarketplace/);
  for(const name of ["bling","google"])assert.ok(existsSync(new URL("../public/upgrade-brands/"+name+".svg",import.meta.url)));
  assert.ok(existsSync(new URL("../public/storefront-brands/tiktok.svg",import.meta.url)));
  assert.match(icons,/Globe2/);
@@ -101,6 +100,6 @@ test("standby workspaces are preserved but only core expansions are offered",()=
  assert.doesNotMatch(market,/upgrades\.map\(/);
  assert.match(source("src/components/merchant/shop-editor.tsx"),/section === "dominio" && <DomainSettings db=\{db\}/);
  assert.match(source("src/routes/painel.tsx"),/upgrade === "domain" \? "dominio"/);
- assert.match(merchant,/ready && currentSection === "upgrades"/);
- assert.match(merchant,/<UpgradeMarketplace db=\{db\} selected=\{upgrade\}/);
+ assert.doesNotMatch(merchant,/ready && currentSection === "upgrades"/);
+ assert.doesNotMatch(merchant,/<UpgradeMarketplace db=\{db\} selected=\{upgrade\}/);
 });

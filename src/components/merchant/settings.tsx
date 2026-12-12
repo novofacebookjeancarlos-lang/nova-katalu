@@ -44,6 +44,6 @@ export function SalesSettings({catalog,mode,update,publish,saving=false}:{catalo
  const active=(catalog.sales_mode??"catalog")===mode;
  return <div className="merchant-settings-page">
  <div className="store-config-header"><div><h2>{mode==="catalog"?"Pagamento e recebimento pelo WhatsApp":"Meios de pagamento da loja virtual"}</h2><p>{mode==="catalog"?"Defina como o cliente pede e recebe pelo catálogo.":"Gerencie a apresentação das formas de pagamento; o checkout depende do Mercado Pago."}</p></div>{active&&<PublishAction revision={JSON.stringify(catalog.theme)} disabled={saving} publish={publish} label="Salvar configurações"/>}</div>
- {active?<FooterSettingsEditor scope="sales" catalogMode={mode==="catalog"} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>:<div className="vt-surface" style={{padding:20}}><h3>Modalidade não ativa</h3><p>Esta configuração fica disponível no plano correspondente. Consulte seu plano antes de alterar a modalidade.</p><a href="/checkout">Meu plano</a></div>}
+ {active?<FooterSettingsEditor scope="sales" catalogMode={mode==="catalog"} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>:<div className="vt-surface" style={{padding:20}}><h3>Modalidade não ativa</h3><p>Esta configuração pertence a outra modalidade.</p></div>}
  </div>;
 }

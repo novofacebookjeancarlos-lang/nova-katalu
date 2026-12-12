@@ -539,6 +539,60 @@
       "requires": [
         "20261209210356_canonical_store_mode.sql"
       ]
+    },
+    {
+      "file": "20261210102406_merchant_bulk_price_and_shipping.sql",
+      "owner": "eva",
+      "blob": "365fc3e5a7dd4aa27f98c05a9b17f22f290aee8c",
+      "sourcePath": "docs/reconstrucao/eva/merchant-bulk-price-and-shipping.pg17.sql",
+      "requires": [
+        "20261209211635_full_trial_domain.sql"
+      ]
+    },
+    {
+      "file": "20261210102804_bulk_variant_promotions.sql",
+      "owner": "eva",
+      "blob": "cad8a0b548bef13ae64ffc7effec62eff8f6b9f4",
+      "sourcePath": "docs/reconstrucao/eva/bulk-variant-promotions.pg17.sql",
+      "requires": [
+        "20261210102406_merchant_bulk_price_and_shipping.sql"
+      ]
+    },
+    {
+      "file": "20261210115225_canonical_paid_only_campaign_switch.sql",
+      "owner": "eva",
+      "blob": "aa64a73b78f4035178cb0b90bee75e845dc35a2d",
+      "sourcePath": "docs/reconstrucao/eva/canonical-paid-only-campaign-switch.pg17.sql",
+      "requires": [
+        "20261210102804_bulk_variant_promotions.sql"
+      ]
+    },
+    {
+      "file": "20261210120358_commercial_store_identity_before_checkout.sql",
+      "owner": "eva",
+      "blob": "a4614cd547c3faca54e5c289698b827b3e62769d",
+      "sourcePath": "docs/reconstrucao/eva/commercial-store-identity-before-checkout.pg17.sql",
+      "requires": [
+        "20261210115225_canonical_paid_only_campaign_switch.sql"
+      ]
+    },
+    {
+      "file": "20261210131334_return_persisted_store_theme_after_normalization.sql",
+      "owner": "eva",
+      "blob": "f4eaf8b0cae2c89e362fe8ff8d017993c8fa818c",
+      "sourcePath": "docs/reconstrucao/eva/return-persisted-store-theme-after-normalization.pg17.sql",
+      "requires": [
+        "20261210120358_commercial_store_identity_before_checkout.sql"
+      ]
+    },
+    {
+      "file": "20261212163155_vitrine2_layout.sql",
+      "owner": "eva",
+      "blob": "02255d51e3f35d58ed8c7cd6ca955b3423f10215",
+      "sourcePath": "docs/reconstrucao/eva/vitrine2-layout.pg17.sql",
+      "requires": [
+        "20261210131334_return_persisted_store_theme_after_normalization.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -791,7 +845,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "capacity_reduction": [
@@ -837,7 +891,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "webhook_queue_activation": [
@@ -847,7 +901,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "zip_csv_import": [
@@ -873,7 +927,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "timeout_retry": [
@@ -891,7 +945,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "integration_failure_isolation": [
@@ -905,7 +959,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "no_legacy_fallback": [
@@ -919,7 +973,7 @@
       },
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       },
       {
         "runner": "pg-sql",
@@ -933,31 +987,31 @@
     "webhook_replay": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "unknown_payment": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "identical_charge_values": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "dispute_recovery": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "isolated_charge_failure": [
       {
         "runner": "pg-node",
-        "path": "tests/roberto-canonical-http-pg17.mjs"
+        "path": "tests/partner-commercial-http-pg17.mjs"
       }
     ],
     "mp_checkout": [
@@ -1712,6 +1766,30 @@
     {
       "path": "docs/reconstrucao/eva/full-trial-domain.pg17.sql",
       "blob": "50de4d345c1c3cb755a43b191d82126dc4ecd8c6"
+    },
+    {
+      "path": "docs/reconstrucao/eva/merchant-bulk-price-and-shipping.pg17.sql",
+      "blob": "365fc3e5a7dd4aa27f98c05a9b17f22f290aee8c"
+    },
+    {
+      "path": "docs/reconstrucao/eva/bulk-variant-promotions.pg17.sql",
+      "blob": "cad8a0b548bef13ae64ffc7effec62eff8f6b9f4"
+    },
+    {
+      "path": "docs/reconstrucao/eva/canonical-paid-only-campaign-switch.pg17.sql",
+      "blob": "aa64a73b78f4035178cb0b90bee75e845dc35a2d"
+    },
+    {
+      "path": "docs/reconstrucao/eva/commercial-store-identity-before-checkout.pg17.sql",
+      "blob": "a4614cd547c3faca54e5c289698b827b3e62769d"
+    },
+    {
+      "path": "docs/reconstrucao/eva/return-persisted-store-theme-after-normalization.pg17.sql",
+      "blob": "f4eaf8b0cae2c89e362fe8ff8d017993c8fa818c"
+    },
+    {
+      "path": "docs/reconstrucao/eva/vitrine2-layout.pg17.sql",
+      "blob": "02255d51e3f35d58ed8c7cd6ca955b3423f10215"
     }
   ],
   "evaSqlTests": [

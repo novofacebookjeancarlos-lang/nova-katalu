@@ -28,7 +28,7 @@ test("missing delivery keeps bag available but cannot start payment; shipping re
 });
 
 import {storefrontIds,getThemeId} from "../src/features/storefront/config/defaults.ts";
-test("only Moda and Catálogo clássico exist in the runtime",()=>{assert.deepEqual(storefrontIds,["colecoes","classico"]);for(const retired of ["geral","fitness","sneakers","rituais"])assert.equal(getThemeId(retired),"classico");assert.equal(getThemeId("colecoes"),"colecoes");});
+test("Vitrine V2 joins Moda and Catálogo clássico",()=>{assert.deepEqual(storefrontIds,["colecoes","classico","vitrine2"]);for(const retired of ["geral","fitness","sneakers","rituais"])assert.equal(getThemeId(retired),"classico");assert.equal(getThemeId("colecoes"),"colecoes");});
 
 test("owner-only readiness explains checkout and shipping blockers without changing public status",async()=>{
  const {checkoutDiagnostic}=await import("../src/features/storefront-checkout/availability.server.ts");

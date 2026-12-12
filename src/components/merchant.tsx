@@ -2,12 +2,11 @@ import { userErrorMessage } from "../lib/user-errors";
 import { publicStoreDomain, storeAddress, provisionalStoreSlug } from "../lib/host-routing";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CreditCard, ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
+import { ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
 import { LoadingState } from "../ui/vitrina/dashboard";
 import { Workspace, type Section } from "./merchant/navigation";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
-import { UpgradeMarketplace } from "../features/platform-subscription/upgrade-marketplace";
 import type { UpgradeKind } from "../features/platform-subscription/upgrade-policy";
 
 
@@ -52,7 +51,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     }
     setPaidAccess(entitled);
     setStores(shopList.data ?? []);
-    if (accessError) setMessage("Não foi possível confirmar a assinatura com o servidor.");
+    if (accessError) setMessage("Não foi possível confirmar a licença com o servidor.");
     if (shopList.error) setMessage(userErrorMessage(shopList.error, "Não foi possível carregar os dados da loja. Atualize a página e tente novamente."));
     setLoading(false);
   }, [db, user]);
@@ -78,17 +77,16 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     };
   }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
 
-  if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><MerchantStatusCard title="Acesso bloqueado" description="Fale com o suporte para regularizar e liberar sua conta." icon={<LockKeyhole size={23}/>}><a className="kd-primary" href="/checkout">Consultar mensalidade</a></MerchantStatusCard></Workspace>;
+  if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><MerchantStatusCard title="Acesso bloqueado" description="Fale com o suporte para regularizar e liberar sua conta." icon={<LockKeyhole size={23}/>}>{null}</MerchantStatusCard></Workspace>;
   if (!loading && !message && (!store || (!store.suspended_at && provisionalStoreSlug(store.slug,user)))) return <Navigate to="/onboarding" replace />;
 
-  const showUpgrades = ready && currentSection === "upgrades";
   const showAIWorkspace = ready && currentSection === "ia";
 
   return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} signOut={() => void db.auth.signOut()}>
     {!showAIWorkspace && <header className="merchant-topbar">
       <div className="merchant-identity">
         <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
-        <div><small>{store?.sales_mode==="storefront"?"Minha loja virtual":"Meu catálogo"}</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong></div>
+        <div><small>{store?.sales_mode==="storefront"?"Minha loja virtual":"Meu catálogo"}</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong>{active && <small>Licença ativa</small>}</div>
       </div>
       <div className="row">
         {storefrontHref && <a className="kat-outline" href={storefrontHref}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
@@ -96,18 +94,17 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     </header>}
     <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
       {loading ? <LoadingState label="Carregando lojas"/> : <>
-        {showUpgrades ? <UpgradeMarketplace db={db} selected={upgrade} /> : active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
+        {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> :
           <MerchantStatusCard
-            title={store ? "Finalize sua assinatura" : "Seu catálogo ainda não foi criado"}
-            description={store ? (store.suspended_at ? "Esta loja está suspensa." : "Seu cadastro foi salvo. Após a confirmação do pagamento, o acesso completo ao painel será liberado automaticamente.") : undefined}
-            icon={store?.suspended_at ? <LockKeyhole size={23}/> : <CreditCard size={23}/>}
+            title={store?.suspended_at ? "Loja suspensa" : store ? "Licença pendente" : "Seu catálogo ainda não foi criado"}
+            description={store ? (store.suspended_at ? "Esta loja está suspensa." : "Sua loja está cadastrada. Fale com o parceiro responsável para ativar sua licença.") : undefined}
+            icon={<LockKeyhole size={23}/>}
           >
-            {store ? <>
-              <a className="kd-primary" href="/checkout">Ver assinatura</a>
+            {store && <>
               <button type="button" className="merchant-status-secondary" onClick={() => void load()}><RefreshCw size={16} aria-hidden="true"/> Atualizar situação</button>
-            </> : <a className="kd-primary" href="/checkout">Escolher meu plano</a>}
+            </>}
           </MerchantStatusCard>}
       </>}
       <p className="merchant-feedback" role="status">{message}</p>

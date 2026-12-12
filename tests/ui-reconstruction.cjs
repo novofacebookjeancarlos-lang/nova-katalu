@@ -57,10 +57,10 @@ async function fixture(page){
 (async()=>{await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
  try{for(const width of requestedWidths){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await fixture(page);
-  for(const [url,name,heading] of [['/','landing','Sua loja online, pronta para vender.'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro','Crie sua conta'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
+  for(const [url,name,heading] of [['/','entrada','Acesse seu painel'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro-fechado','Acesse seu painel'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
    await navigate(page,url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);
   }
-  for(const id of ['colecoes','classico']){
+  for(const id of ['colecoes','classico','vitrine2']){
    await navigate(page,'/loja/~'+id);
    await page.locator('[data-storefront="'+id+'"]').waitFor();
    assert.equal(await page.locator('[data-storefront]').count(),1);
@@ -74,24 +74,11 @@ async function fixture(page){
   const signed=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
   await signed.addInitScript(u=>localStorage.setItem('sb-vitrina-test-auth-token',JSON.stringify({access_token:'test-token',token_type:'bearer',refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,user:u})),user);
   await fixture(signed);
-  await navigate(signed,'/checkout');await signed.getByRole('heading',{name:'Escolha como quer vender.'}).waitFor();await signed.getByRole('radio',{name:'Catálogo'}).waitFor();assert.equal(await signed.getByText('Mensalidade vigente',{exact:true}).count(),0);
-  await capture(signed,`contratacao-${width}.png`);
-  await signed.getByRole('radio',{name:/Catálogo/}).check();await signed.getByRole('button',{name:'Continuar',exact:true}).click();
-  await signed.getByText('Novas contratações estão temporariamente indisponíveis. Tente novamente mais tarde ou fale com o suporte.',{exact:true}).waitFor();
-  await signed.getByRole('button',{name:'Tentar novamente',exact:true}).click();
-  await signed.getByRole('radio',{name:/Catálogo/}).check();
-  await signed.getByRole('button',{name:'Continuar',exact:true}).click();
-  await signed.getByRole('heading',{name:'Confira seu pedido.'}).waitFor();await capture(signed,`cotacao-${width}.png`);
-  await signed.getByRole('button',{name:'Continuar para pagamento',exact:true}).click();
-  await signed.getByRole('heading',{name:'Finalize sua contratação.'}).waitFor();
-  // The explanatory warning includes the words "pagamento confirmado" in its
-  // NEGATIVE sentence. Inspect the actual status and forbid a paid badge.
-  const pendingNotice=signed.locator('.vt-inline-status').filter({hasText:'Pedido recebido.'});
-  await pendingNotice.waitFor();
-  assert.match(await pendingNotice.innerText(),/assinatura ainda não está ativa/i);
-  assert.equal(await signed.locator('[data-state="paid"],[data-payment-status="paid"],.my-plan-state[data-state="ativo"]').count(),0);
-  await capture(signed,`contratacao-pendente-${width}.png`);
+  await navigate(signed,'/checkout');
+  await signed.getByRole('heading',{name:'Qual é o nome da sua loja?'}).waitFor({timeout:12000});
+  assert.doesNotMatch(await signed.locator('body').innerText(),/Mensalidade|Contratar|R\$/);
+  await capture(signed,'identidade-'+width+'.png');
   await signed.close();
-  console.log(`${width}px: landing, autenticação, cotação, aceite pendente, contraste e overflow OK`);
+  console.log(width,'login, vitrine, identidade e redirecionamento sem venda OK');
  }}finally{await browser.close()}}
 )().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());

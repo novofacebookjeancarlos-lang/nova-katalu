@@ -21,11 +21,11 @@ test("commercial protection remains independent of layout decision",()=>{
  assert.match(merchant,/db\.rpc\("merchant_paid_access"/);
  assert.match(merchant,/const active = !store\?\.suspended_at && paidAccess/);
  assert.match(merchant,/const currentSection = ready \? section : "visao-geral"/);
- assert.match(merchant,/const showUpgrades = ready &&/);
+ assert.doesNotMatch(merchant,/const showUpgrades = ready &&/);
  assert.match(merchant,/const showAIWorkspace = ready &&/);
  assert.match(workspace,/ready&&visibleGroups\(mode\)/);
- assert.match(workspace,/ready&&<div className="ka-group merchant-nav-group merchant-upgrade-link"/);
- assert.match(workspace,/href="\/checkout"/);
+ assert.doesNotMatch(workspace,/ready&&<div className="ka-group merchant-nav-group merchant-upgrade-link"/);
+ assert.doesNotMatch(workspace,/href="\/checkout"/);
 });
 
 test("legacy onboarding sidebar styling removed, editor/content styling preserved",()=>{

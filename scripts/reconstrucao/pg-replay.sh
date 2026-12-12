@@ -118,6 +118,10 @@ elif [[ "${1:-}" != --final ]]; then
  done < "$proof/preview-tests.txt"
 else
  db < scripts/reconstrucao/schema-invariants.sql
+ # Legacy finance/rights fixtures exercise permitted trial lifecycle directly in
+ # the disposable PG17 database. Partner HTTP self-service remains denied.
+ # This has no connection to hosted production and never changes its campaign.
+ db -c "UPDATE public.personalized_trial_campaign SET enabled=true WHERE singleton=true"
  node scripts/reconstrucao/verify.mjs --final --test-plan > "$proof/test-plan.tsv"
  mkdir -m 700 "$proof/pg-test-work"
  while IFS=$'\t' read -r -u 3 runner path; do

@@ -1,4 +1,4 @@
-import {CreditCard,LogOut,UserRound,ChevronDown} from "lucide-react";
+import {LogOut,UserRound,ChevronDown} from "lucide-react";
 import {useEffect,useState,useId,type ReactNode} from "react";
 import {Link} from "@tanstack/react-router";
 import {AdminShell} from "../../ui/vitrina/admin-shell";
@@ -30,7 +30,6 @@ function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Se
     <div className="merchant-topic-items" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} section={current} previewHref={previewHref} onClick={onClick}/>)}</div>
    </div>;
   })}
-  {ready&&<div className="ka-group merchant-nav-group merchant-upgrade-link"><SectionLink id="upgrades" section={current} previewHref={previewHref} onClick={onClick}/></div>}
  </nav>;
 }
 /** Single visual authority for the merchant panel.
@@ -42,7 +41,7 @@ export function Workspace({section,ready,storefrontHref,signOut,children,mode="c
  const previewHref=storefrontHref??"/painel?secao=previa";
  return <AdminShell kind="merchant" immersive={ready&&section==="ia"} title={sectionLabel(section,mode)}
   navigation={<MerchantNavigation section={section} ready={ready} mode={mode} previewHref={previewHref}/>}
-  account={<nav aria-label="Conta"><a href="/checkout"><CreditCard aria-hidden="true"/><span className="ka-text">Meu plano</span></a><a href="/conta"><UserRound aria-hidden="true"/><span className="ka-text">Minha conta</span></a>{signOut&&<button type="button" onClick={signOut}><LogOut aria-hidden="true"/><span className="ka-text">Sair da conta</span></button>}</nav>}>
+  account={<nav aria-label="Conta"><a href="/conta"><UserRound aria-hidden="true"/><span className="ka-text">Minha conta</span></a>{signOut&&<button type="button" onClick={signOut}><LogOut aria-hidden="true"/><span className="ka-text">Sair da conta</span></button>}</nav>}>
   <div className="merchant-content">{children}</div>
  </AdminShell>;
 }

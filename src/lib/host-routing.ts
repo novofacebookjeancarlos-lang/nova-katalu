@@ -2,6 +2,7 @@
 export const publicStoreDomain = "kataluu.com.br";
 
 const demoHosts = new Map([
+  ["demo-vitrine2", "~vitrine2"],
   ["demo-moda", "~colecoes"],
   ["demo-classico", "~classico"],
 ]);

@@ -64,10 +64,13 @@ function apiError(error:unknown):Response{
  return reply(409,{message:"Operação comercial indisponível ou em conciliação; consulte o contrato antes de tentar novamente."});
 }
 
+import { merchantSelfServiceAllowed } from "../../lib/product-scope.ts";
+
 export async function commercialGet(request:Request):Promise<Response>{
  const params=new URL(request.url).searchParams;
  if(params.size>1||[...params.keys()].some(k=>k!=="view"))return reply(400,{message:"Consulta inválida."});
  const view=params.get("view")??"catalog";
+ if (!merchantSelfServiceAllowed(view)) return reply(404,{message:"Recurso indisponível."});
  try{
   if(view==="catalog"){
    const session=await merchantSession(request);
@@ -99,6 +102,7 @@ export async function commercialPost(request:Request):Promise<Response>{
  try{body=await readBody(request);}catch(e){return apiError(e);}
  if(!body)return reply(400,{message:"Solicitação inválida."});
  const {action}=body;
+ if (!merchantSelfServiceAllowed(action)) return reply(404,{message:"Recurso indisponível."});
  try{
   if(action==="ensureStore"){
    if(!text(body.name,2,100)||typeof body.slug!=="string"||!validChosenStoreSlug(body.slug))return reply(400,{message:"Informe um nome e endereço válidos para sua loja."});

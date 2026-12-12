@@ -39,3 +39,9 @@ export function featureStandbyResponse(): Response {
     status: 404, headers: {"Cache-Control": "no-store"},
   });
 }
+
+// Partner provisioning keeps identity setup and existing cancellation rights.
+export function merchantSelfServiceAllowed(action: unknown): boolean {
+  return action === "ensureStore" || action === "cancel" ||
+    action === "cancelPlan" || action === "cancelTrialBilling";
+}
