@@ -23,6 +23,7 @@ import { MerchantIntegrations } from "../../features/commerce/merchant-integrati
 import { MarketplaceWorkspace } from "../../features/marketplace/merchant-workspace";
 import { MerchantShipping } from "../../features/storefront-checkout/merchant-shipping";
 import { useShopEditorModel } from "./use-shop-editor-model";
+import { withLayoutSettingsPatch } from "./layout-settings-patch";
 import { DomainSettings } from "../../features/custom-domain/domain-settings";
 import { BasicStoreSetup } from "../../features/store-setup";
 
@@ -47,7 +48,8 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <Overview categories={categories} slug={store.slug} products={products} orders={orders} published={step === 7} />}
     {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(Math.max(6,step),next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog} categories={categories} refresh={refresh}
-      publish={publish} saving={savingStep} update={values => setTheme(current => ({ ...current, ...values }))} />}
+      publish={publish} saving={savingStep} update={updateTheme}
+      updateLayout={(layout, patch) => setTheme(current => withLayoutSettingsPatch(current, layout, patch))} />}
     {panelOpen && section === "ia" && <AIWorkspace products={products} db={db} shop={store.id} onApplied={async purpose=>{
         if(purpose==="banner"){
           const fresh=await db.from("stores").select("draft,onboarding_step").eq("id",store.id).single();
