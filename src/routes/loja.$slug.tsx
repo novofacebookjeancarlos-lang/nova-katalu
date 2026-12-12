@@ -1,6 +1,6 @@
 import { googleVerificationMeta } from "../features/google-feed/site-verification";
 import { BrandLink } from "../components/brand-link";
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { orderErrorMessage } from "../features/storefront/shared/order-errors";
 import { orderMessage, whatsappContact, type CatalogReceipt } from "../features/storefront/shared/contact";
@@ -43,6 +43,23 @@ export const Route = createFileRoute("/loja/$slug")({
 });
 
 function Shop() {
+  const router = useRouter();
+  useEffect(() => {
+    // A storefront already open in a tab should pick up newly published
+    // logo, banners and theme on return, without constant database polling.
+    let lastRefresh = Date.now();
+    const revalidateOnReturn = () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 15_000) return;
+      lastRefresh = Date.now();
+      void router.invalidate().catch(() => { /* Loader error boundary handles failed refreshes. */ });
+    };
+    window.addEventListener("focus", revalidateOnReturn);
+    document.addEventListener("visibilitychange", revalidateOnReturn);
+    return () => {
+      window.removeEventListener("focus", revalidateOnReturn);
+      document.removeEventListener("visibilitychange", revalidateOnReturn);
+    };
+  }, [router]);
   const catalog = Route.useLoaderData();
   const product = useRouterState({ select: s => s.matches.find(m => m.routeId === "/loja/$slug/produto/$product")?.params.product });
   if (!catalog) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
