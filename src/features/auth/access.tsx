@@ -110,7 +110,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
             {modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
               <small id="access-password-hint">Use pelo menos {passwordMinimum} caracteres.</small>}
           </div>}
-          {modo === "redefinir" && <label>Repita a senha<input name="repeat" type="password" autoComplete="new-password" required
+          {(modo === "redefinir" || modo === "cadastro") && <label>Confirme sua senha<input name="repeat" type="password" autoComplete="new-password" required
             aria-invalid={notice?.field === "repeat"} aria-describedby={notice?.field === "repeat" ? "access-notice" : undefined} /></label>}
           {modo === "redefinir" && !maySubmit && <p className="access-feedback" role="status">{session === undefined ?
             "Verificando o link de recuperação…" : <>Abra o link recebido por e-mail ou <a href="/acesso?modo=recuperar">solicite outro</a>.</>}</p>}

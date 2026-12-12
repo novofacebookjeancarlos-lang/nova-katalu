@@ -55,7 +55,7 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
       <div className="access-confirmation-art" aria-hidden="true"><MailCheck size={38} strokeWidth={1.7}/></div>
       <div className="access-confirmation-body">
         <Dialog.Title>Confira seu e-mail</Dialog.Title>
-        <Dialog.Description>Abra o link de confirmação para continuar. Confira também a pasta de spam.</Dialog.Description>
+        <Dialog.Description>Se este e-mail ainda não foi cadastrado, abra o link de confirmação. Confira também a pasta de spam. Se a conta já existe, refazer o cadastro não altera a senha original.</Dialog.Description>
         {email && <strong className="access-confirmation-email">{email}</strong>}
       </div>
       <form className="access-confirmation-resend access-fields" onSubmit={resend}>
@@ -65,6 +65,7 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
           {busy ? "Reenviando…" : remaining ? `Reenviar e-mail em ${remaining}s` : "Reenviar e-mail"}
         </button>
         {message && <p role="status">{message}</p>}
+        <a href="/acesso?modo=recuperar">Já tenho conta e não consigo entrar</a>
         {onCorrect && <button type="button" onClick={onCorrect}>Corrigir endereço de e-mail</button>}
       </form>
     </Dialog.Content>
