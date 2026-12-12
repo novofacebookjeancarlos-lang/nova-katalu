@@ -4308,5 +4308,15 @@
     "reviewer": "Engineering regression review",
     "reason": "Existing public.google_feed_source(uuid) retains SECURITY DEFINER and existing google_feed_access(shop) authorization, verified-host checks and variant safety cap; only the separate visible-product ceiling changes from 500 to 1000.",
     "evidence": "Compared the pg_get_functiondef from production to this migration: only p_count>500 changed to p_count>1000; `public.google_feed_access(shop)` and verified host checks remain unchanged, along with n>5000 variants guard."
+  },
+  {
+    "path": "scripts/fundacao/configure-production-worker.mjs",
+    "blob": "7a774d22340b69239d9c379d93456b9589019e27",
+    "line": 27,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Revisão de engenharia 2026-12-12",
+    "reason": "A rotina só serializa um objeto JSON no artefato local de deploy, em caminho estático; não executa código ou comandos provenientes do usuário.",
+    "evidence": "Fonte inspecionada nas linhas 23-28: valida WORKER_NAME='nova-katalu', usa caminho fixo '.output/server/wrangler.json', faz JSON.parse de configuração gerada no build e writeFileSync(JSON.stringify(...)). Alteração anterior adicionou apenas a flag nodejs_compat_populate_process_env; não mudou sink, argumentos ou fonte do caminho. PR #258 alterou o blob e invalidou a revisão histórica. Revisão válida somente para esta ocorrência e SHA."
   }
 ]
