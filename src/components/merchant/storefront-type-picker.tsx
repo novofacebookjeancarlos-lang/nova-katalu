@@ -11,8 +11,10 @@ export function StorefrontTypePicker({theme,update}:{theme:Theme;update:(values:
     {typePairs.map(pair=><label className="appearance-font-option" key={pair.id} data-selected={(theme.font??"moderno")===pair.id}>
      <input type="radio" name="storefront-font" value={pair.id} checked={(theme.font??"moderno")===pair.id}
       onChange={()=>update({font:pair.id})}/>
-     <span className="appearance-font-sample"><strong style={{fontFamily:pair.heading}}>Sua marca em destaque</strong>
+     <span className="appearance-font-sample">
+      <strong style={{fontFamily:pair.heading}}>Sua marca em destaque</strong>
       <span style={{fontFamily:pair.body}}>Conheça os produtos da coleção.</span>
+      <span className="appearance-font-glyphs" style={{fontFamily:pair.heading}} aria-hidden="true">Aa Bb 012345</span>
       <small>{pair.name} · {pair.heading} + {pair.body}</small>
      </span>
     </label>)}
