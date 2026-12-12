@@ -61,7 +61,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
       <Metric label="Vitrine" value={detail.suspendedAt ? "Suspensa" : detail.published ? "Publicada" : "Não publicada"} icon={<StoreIcon size={18}/>} />
     </div>
     <section className="kd-panel control-report-summary">
-      <div className="ctrl-registry-head"><h3>Conta e assinatura</h3><button type="button" className="control-secondary" onClick={()=>{setEdit(true);setEditError("");}}>Editar nome da loja</button></div>
+      <div className="ctrl-registry-head"><h3>Conta e licença</h3><button type="button" className="control-secondary" onClick={()=>{setEdit(true);setEditError("");}}>Editar nome da loja</button></div>
       <dl className="control-detail-list">
         <div><dt>Modalidade</dt><dd>{detail.mode === "storefront" ? "Loja virtual" : "Catálogo"}</dd></div>
         <div><dt>Conta criada em</dt><dd>{date.format(new Date(detail.createdAt))}</dd></div>

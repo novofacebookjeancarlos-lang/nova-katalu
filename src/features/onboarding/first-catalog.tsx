@@ -6,24 +6,32 @@ import {LoadingState} from "../../ui/vitrina/dashboard";
 import { ArrowRight, Store, Globe, CheckCircle2, LoaderCircle } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { normalizeStoreSlug, publicStoreDomain, provisionalStoreSlug, validChosenStoreSlug } from "../../lib/host-routing";
-import { saveStoreIdentity,commercialError } from "../commercial-ui/client";
+import { LifetimePlan } from "./lifetime-plan";
+import { saveStoreIdentity,commercialError,getLifetimeSelection,type LifetimeSelection } from "../commercial-ui/client";
 import { BrandLink } from "../../components/brand-link";
 import "../auth/access.css";
+import "./lifetime-plan.css";
 
 export function FirstCatalog() {
  const reduce=useReducedMotion();
  const {db,session}=useSession();
  const [ready,setReady]=useState(false),[existing,setExisting]=useState(false),[published,setPublished]=useState(false);
  const [name,setName]=useState(""),[address,setAddress]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [selection,setSelection]=useState<LifetimeSelection>();
  const slug=address??normalizeStoreSlug(name);
  useEffect(()=>{
   if(!db||!session)return;
   let current=true;
-  void db.from("stores").select("id,slug,draft,published").eq("owner_id",session.user.id).limit(1).maybeSingle().then(({data,error:lookupError})=>{
+  void db.from("stores").select("id,slug,draft,published").eq("owner_id",session.user.id).limit(1).maybeSingle().then(async ({data,error:lookupError})=>{
    if(!current)return;
    if(lookupError){setError("Não foi possível verificar sua loja. Atualize a página.");return;}
    if(data){
-    setExisting(!provisionalStoreSlug(data.slug,session.user.id));
+    const identified=!provisionalStoreSlug(data.slug,session.user.id);
+    if(identified){
+     try{const next=await getLifetimeSelection(db);if(!current)return;setSelection(next);}
+     catch{if(current)setError("Não foi possível verificar a seleção do plano. Atualize a página.");return;}
+    }
+    setExisting(identified);
     setPublished(data.published!=null);
     if(typeof data.draft?.name==="string")setName(data.draft.name);
    }
@@ -35,13 +43,14 @@ export function FirstCatalog() {
   event.preventDefault();
   if(!db||!session||busy||!ready||existing||name.trim().length<2||!validChosenStoreSlug(slug))return;
   setBusy(true);setError("");
-  try{await saveStoreIdentity(db,name.trim(),slug);window.location.replace("/painel");}
+  try{await saveStoreIdentity(db,name.trim(),slug);window.location.reload();}
   catch(cause){setError(commercialError(cause));}finally{setBusy(false);}
  }
  if(!db)return <main className="ka-auth"><p role="alert">Banco indisponível.</p></main>;
  if(session===undefined||(session&&!ready&&!error))return <main className="ka-auth onboarding-loading"><LoadingState label="Preparando seu cadastro"/></main>;
  if(!session)return <Navigate to="/acesso" search={{modo:"entrar"}} replace/>;
- if(existing)return <Navigate to="/painel" replace/>;
+ if(existing&&selection&&!selection.required)return <Navigate to="/painel" replace/>;
+ if(existing&&selection?.required)return <LifetimePlan db={db} name={name}/>;
  return <main className="ka-auth">
  <aside className="access-rail" aria-label="Apresentação da plataforma"><BrandLink href="/" className="access-brand" tone="dark"/><div className="access-rail-content"><p>Sua loja começa com a sua marca.</p><div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div></div><a className="access-home" href="/">Voltar ao site</a></aside>
  <section className="access-main"><nav className="access-nav" aria-label="Navegação"><BrandLink href="/" className="access-brand access-mobile-brand"/><span>Sua loja</span></nav>
