@@ -439,7 +439,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
                     </Rail>
                   </div>
                 ))}
-                {groups.length<=3 && order.includes("banner") && !demo && responsiveBanner("middle")}
+                {(groups.length<=3 || v2?.showCategoryRows===false) && order.includes("banner") && !demo && responsiveBanner("middle")}
                 <button className="v2-more" onClick={() => choose("", true)}>
                   Ver todos os produtos
                 </button>
