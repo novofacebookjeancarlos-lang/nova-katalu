@@ -88,3 +88,18 @@ test("shared R2 staging fallback never reads, overwrites or deletes any permanen
  assert.equal(calls.length,2);
  assert.deepEqual(calls.map(x=>x.key),[key,key]);
 });
+
+test("R2 stores resolve explicit Worker bindings without relying on process.env",async()=>{
+ const {mediaStore}=await import("../src/lib/r2.server.ts");
+ const configured={
+  R2_ACCOUNT_ID:"example-account",
+  R2_BUCKET_NAME:"permanent-media",
+  R2_TEMP_BUCKET_NAME:"temporary-media",
+  R2_ACCESS_KEY_ID:"access-for-test",
+  R2_SECRET_ACCESS_KEY:"secret-for-test",
+ };
+ assert.equal(typeof mediaStore(configured),"function");
+ assert.equal(typeof mediaTemporaryStore(configured),"function");
+ assert.equal(mediaTemporaryStore({...configured,R2_TEMP_BUCKET_NAME:"permanent-media"}),undefined);
+ assert.equal(mediaStore({...configured,R2_ACCESS_KEY_ID:undefined}),undefined);
+});
