@@ -7,6 +7,11 @@ export type LayoutSettings = {
   sections?: SectionId[];
   desktopBanners?: string[];
   mobileBanners?: string[];
+  /** Catálogo clássico: independent copy and optional inline campaign images. */
+  departmentTitle?: string;
+  productsTitle?: string;
+  middleBanner?: string;
+  bottomBanner?: string;
 };
 
 export const sectionNames: Record<SectionId, string> = {
