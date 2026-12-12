@@ -593,6 +593,15 @@
       "requires": [
         "20261210131334_return_persisted_store_theme_after_normalization.sql"
       ]
+    },
+    {
+      "file": "20261212172500_vitrine2_device_banners.sql",
+      "owner": "eva",
+      "blob": "9561fe0ecf2c2f3302202fcf6be7cf14c8ecf879",
+      "sourcePath": "docs/reconstrucao/eva/vitrine2-device-banners.pg17.sql",
+      "requires": [
+        "20261212163155_vitrine2_layout.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -641,7 +650,8 @@
     "controlled_initial_sale",
     "marketplace_motor_pg17",
     "premium_cache_authority_pg17",
-    "public_photo_limit_pg17"
+    "public_photo_limit_pg17",
+    "vitrine2_device_banners"
   ],
   "scenarioTests": {
     "minimal_store_provisioning": [
@@ -1050,6 +1060,16 @@
       {
         "runner": "pg-sql",
         "path": "tests/reconstrucao-public-photo-limit.pg17.sql"
+      }
+    ],
+    "vitrine2_device_banners": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/vitrine2-device-banners.pg17.sql"
+      },
+      {
+        "runner": "unit",
+        "path": "tests/vitrine2-device-banners.test.mjs"
       }
     ]
   },
@@ -1790,6 +1810,10 @@
     {
       "path": "docs/reconstrucao/eva/vitrine2-layout.pg17.sql",
       "blob": "02255d51e3f35d58ed8c7cd6ca955b3423f10215"
+    },
+    {
+      "path": "docs/reconstrucao/eva/vitrine2-device-banners.pg17.sql",
+      "blob": "9561fe0ecf2c2f3302202fcf6be7cf14c8ecf879"
     }
   ],
   "evaSqlTests": [
