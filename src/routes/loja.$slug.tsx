@@ -49,7 +49,7 @@ function Shop() {
     // logo, banners and theme on return, without constant database polling.
     let lastRefresh = 0;
     const revalidateOnReturn = () => {
-      if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 15_000) return;
+      if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 5_000) return;
       lastRefresh = Date.now();
       void router.invalidate().catch(() => { /* Loader error boundary handles failed refreshes. */ });
     };
