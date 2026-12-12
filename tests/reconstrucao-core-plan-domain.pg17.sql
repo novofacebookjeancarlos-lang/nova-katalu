@@ -52,8 +52,8 @@ BEGIN
   IF public.billing_apply_fenced_payment('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid,payment)<>'applied'
   THEN RAISE EXCEPTION 'CORE_PAYMENT_FAILED';END IF;
   r:=commercial_private.rights(shop);
-  IF r->>'source'<>'paid' OR (r->'limits'->>'products')::int IS DISTINCT FROM 500
-   OR (r->'limits'->>'photos_per_product')::int IS DISTINCT FROM 5
+  IF r->>'source'<>'paid' OR (r->'limits'->>'products')::int IS DISTINCT FROM 1000
+   OR (r->'limits'->>'photos_per_product')::int IS DISTINCT FROM 6
    OR NOT (r->'services' ? 'custom_domain')
    OR (public.custom_domain_route_snapshot(shop)->>'active')::boolean IS DISTINCT FROM true
    OR (SELECT count(*) FROM public.subscriptions WHERE store_id=shop)<>1
@@ -80,8 +80,8 @@ BEGIN
   PERFORM public.commercial_accept_bundle(shop,actor,'sandbox',account::text,
    (expansion_q->>'quoteId')::uuid,expansion_op,expansion_details->>'quoteHash');
   r:=commercial_private.rights(shop);
-  IF (r->'limits'->>'products')::int IS DISTINCT FROM 500
-   OR (r->'limits'->>'photos_per_product')::int IS DISTINCT FROM 5
+  IF (r->'limits'->>'products')::int IS DISTINCT FROM 1000
+   OR (r->'limits'->>'photos_per_product')::int IS DISTINCT FROM 6
    OR (SELECT count(*) FROM public.subscriptions WHERE store_id=shop)<>1
   THEN RAISE EXCEPTION 'CORE_UNPAID_EXPANSION_ACTIVATED';END IF;
   UPDATE public.stores SET suspended_at=now() WHERE id=shop;
