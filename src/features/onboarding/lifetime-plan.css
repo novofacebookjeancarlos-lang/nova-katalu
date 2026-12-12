@@ -2,6 +2,6 @@
 .onboarding-first .lifetime-options legend{margin-bottom:var(--vt-space-3,12px);font-weight:600}
 .onboarding-first .lifetime-choice{display:flex;align-items:center;gap:var(--vt-space-3,12px);padding:var(--vt-space-4,16px);border:1px solid var(--vt-border,#64748b);border-radius:8px;cursor:pointer;min-height:72px}
 .onboarding-first .lifetime-choice:has(input:checked){border-color:#245edb;outline:1px solid #245edb}
-.onboarding-first .lifetime-choice input{width:20px;height:20px;flex:none}
+.onboarding-first .lifetime-choice input{width:20px;height:20px;min-height:20px;padding:0;flex:none}
 .onboarding-first .lifetime-choice span{display:grid;gap:4px;min-width:0}
 .onboarding-first .lifetime-choice small{font-weight:400}

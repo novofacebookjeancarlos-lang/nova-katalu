@@ -36,16 +36,16 @@ async function capture(page,file,axeScope='body'){
  assert.deepEqual(errors,[],'Acessibilidade '+file);
  await page.screenshot({path:path.join(screenshots,file),animations:"disabled",timeout:20000});
 }
-async function fixture(page){
+async function fixture(page,identified=false){
  let rejectQuote=true;
  await page.route('https://vitrina-test.supabase.co/**',route=>{
   const end=new URL(route.request().url()).pathname.split('/').at(-1);
-  const mocks={control_account_allowed:true,merchant_paid_access:false,stores:[],subscriptions:[],products:[],orders:[],categories:[]};
-  return route.fulfill({json:mocks[end]??[]});
+  const mocks={control_account_allowed:true,merchant_paid_access:false,stores:identified?[{id:'fixture-store',slug:'fixture-loja',draft:{name:'Loja de teste'},published:null,sales_mode:'catalog',onboarding_step:1}]:[],subscriptions:[],products:[],orders:[],categories:[]};
+  return route.fulfill({json:end==='stores'&&identified&&route.request().headers()['accept']?.includes('object')?mocks.stores[0]:mocks[end]??[]});
  });
  await page.route('**/api/commercial**',route=>{
   const request=route.request();const url=new URL(request.url());
-  if(request.method()==='GET')return route.fulfill({json:url.searchParams.get('view')==='state'?{state}:{offers}});
+  if(request.method()==='GET')return route.fulfill({json:url.searchParams.get('view')==='lifetimeStatus'?{selection:{required:true,mode:null,status:'none'}}:url.searchParams.get('view')==='state'?{state}:{offers}});
   const body=request.postDataJSON();
   if(body.action==='quote'&&rejectQuote){rejectQuote=false;return route.fulfill({status:503,json:{message:'Novas contratações indisponíveis.'}});}
   if(body.action==='quote')return route.fulfill({json:{quote:{quoteId:'33333333-3333-4333-8333-333333333333',quoteHash:'a'.repeat(64),monthlyTotalCents:1490,currency:'BRL',mode:'catalog',expiresOn:'2099-01-01',items:[{offerId:offers[0].offerId,code:offers[0].code,version:'1',quantity:1,unitCents:1490,lineCents:1490,kind:'base'}]},terms:{quoteId:'33333333-3333-4333-8333-333333333333',operationKind:'initial',chargeCents:1490}}});
@@ -57,7 +57,7 @@ async function fixture(page){
 (async()=>{await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
  try{for(const width of requestedWidths){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await fixture(page);
-  for(const [url,name,heading] of [['/','entrada','Acesse seu painel'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro-fechado','Acesse seu painel'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
+  for(const [url,name,heading] of [['/','entrada','Acesse seu painel'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro','Crie sua conta'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
    await navigate(page,url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);
   }
   for(const id of ['colecoes','classico','vitrine2']){
@@ -79,6 +79,14 @@ async function fixture(page){
   assert.doesNotMatch(await signed.locator('body').innerText(),/Mensalidade|Contratar|R\$/);
   await capture(signed,'identidade-'+width+'.png');
   await signed.close();
+  const chooser=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+  await chooser.addInitScript(u=>localStorage.setItem('sb-vitrina-test-auth-token',JSON.stringify({access_token:'test-token',token_type:'bearer',refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,user:u})),user);
+  await fixture(chooser,true);
+  await navigate(chooser,'/onboarding');
+  await chooser.getByRole('heading',{name:'Escolha seu plano vitalício'}).waitFor({timeout:12000});
+  await chooser.getByRole('radio',{name:/Loja virtual vitalícia/}).check();
+  await capture(chooser,'plano-vitalicio-'+width+'.png');
+  await chooser.close();
   console.log(width,'login, vitrine, identidade e redirecionamento sem venda OK');
  }}finally{await browser.close()}}
 )().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());
