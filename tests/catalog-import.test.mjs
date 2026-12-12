@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strToU8, zipSync } from "fflate";
-import { readBackup } from "../src/lib/catalog-import/archive.ts";
+import { readBackup, maxArchiveBytes, maxExpandedBytes } from "../src/lib/catalog-import/archive.ts";
 
 const manifest = {
   version: 1,
@@ -49,4 +49,21 @@ test("aceita o volume do primeiro ZIP completo: 41 fotos e 44 variantes", async 
   assert.equal(backup.products[0].variants.reduce((sum,v)=>sum+v.stock,0),44000);
   assert.equal(backup.products[0].sale_price_cents,15990);
   assert.deepEqual(backup.categoryPhotos,[{name:"Biquínis",photo:names[0]}]);
+});
+
+test("permite backup ZIP de 150 MB, recusa acima e preserva teto de extração", async () => {
+  assert.equal(maxArchiveBytes, 150 * 1024 * 1024);
+  assert.equal(maxExpandedBytes, 360 * 1024 * 1024);
+  // Avoid creating a 150 MB fixture in every CI run: the fake size tests the
+  // boundary while the actual parser processes an authentic, valid ZIP.
+  const small = zipSync({ "catalogo.json": strToU8(JSON.stringify({
+    version: 1, categories: [], products: [{ name: "Teste", price: 10, images: [] }],
+  })) });
+  const atLimit = new File([small], "catalogo.zip");
+  Object.defineProperty(atLimit, "size", { value: maxArchiveBytes });
+  assert.equal((await readBackup(atLimit)).products.length, 1);
+
+  const tooLarge = new File([small], "catalogo.zip");
+  Object.defineProperty(tooLarge, "size", { value: maxArchiveBytes + 1 });
+  await assert.rejects(readBackup(tooLarge), /Use um backup de até 150 MB/);
 });
