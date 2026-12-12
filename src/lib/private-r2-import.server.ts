@@ -1,4 +1,4 @@
-import {mediaTemporaryStore} from "./r2.server";
+import {mediaTemporaryStore} from "./r2.server.ts";
 
 /** Private R2 binding independent of S3 credentials for public product media. */
 type NativeObject={body:ReadableStream<Uint8Array>;httpMetadata?:{contentType?:string};
