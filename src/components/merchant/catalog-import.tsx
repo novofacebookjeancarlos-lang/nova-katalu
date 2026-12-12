@@ -126,7 +126,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       {!backup ? <>
         <FileArchive size={28} aria-hidden="true" />
         <h2>Escolha um backup</h2>
-        <p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos e fotos por produto; categorias e variações seguem limites técnicos. ZIP até 25 MB; CSV até 2 MB.</p>
+        <p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos e fotos por produto; categorias e variações seguem limites técnicos. ZIP até 150 MB; JSON até 5 MB; CSV até 2 MB.</p>
         <label className="vt-import-drop" data-dragging={dragging} data-busy={busy}
           onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
           onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}

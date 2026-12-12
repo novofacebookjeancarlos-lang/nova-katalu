@@ -3,8 +3,9 @@ import { Unzip, UnzipInflate } from "fflate";
 import { maxImageBytes, matchesImageSignature } from "../image-types.ts";
 import { parseManifest } from "./manifest.ts";
 
-const maxArchive = 25 * 1024 * 1024;
-const maxExpanded = 60 * 1024 * 1024;
+export const maxArchiveBytes = 150 * 1024 * 1024;
+// Prevent decompression bombs while accommodating a full 150 MB photo ZIP.
+export const maxExpandedBytes = 360 * 1024 * 1024;
 const manifests = ["catalogo.json", "catalog.json"];
 const mimeTypes = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
 
@@ -18,7 +19,7 @@ const normalizedPath = (path: string) => {
 };
 
 export async function readBackup(file: File) {
-  if (!file.size || file.size > maxArchive) throw new UserError("Use um backup de até 25 MB.");
+  if (!file.size || file.size > maxArchiveBytes) throw new UserError("Use um backup de até 150 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer());
   const entries = new Map<string, Uint8Array>();
   if (/\.zip$/i.test(file.name)) {
@@ -38,7 +39,7 @@ export async function readBackup(file: File) {
         if (error) throw error;
         size += data.length;
         expanded += data.length;
-        if (size > maxImageBytes || expanded > maxExpanded) throw new UserError("O conteúdo extraído ultrapassa o limite do importador.");
+        if (size > maxImageBytes || expanded > maxExpandedBytes) throw new UserError("O conteúdo extraído ultrapassa o limite do importador.");
         chunks.push(data);
         if (final) {
           const output = new Uint8Array(size);
