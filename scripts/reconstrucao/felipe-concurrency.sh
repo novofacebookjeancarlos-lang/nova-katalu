@@ -29,7 +29,7 @@ if ! grep -q COMMERCIAL_LIMIT_REACHED "$second"; then
  cat "$second"; echo 'FELIPE_SECOND_WRITER_FAILED_FOR_WRONG_REASON'; exit 1
 fi
 n="$(db -At -c "SELECT count(*)::integer FROM public.products p JOIN public.stores s ON s.id=p.store_id WHERE s.slug='nova-rebuild'")"
-expected="$(db -At -c "SELECT product_units+100 FROM commercial_private.offer_definitions WHERE code='plan.catalog.base'")"
+expected="$(db -At -c "SELECT (commercial_private.rights(s.id)->'limits'->>'products')::int FROM public.stores s WHERE s.slug='nova-rebuild'")"
 if [[ "$n" != "$expected" ]]; then
  echo "FELIPE_LAST_SLOT_WRONG_COUNT: $n"; exit 1
 fi
