@@ -450,29 +450,10 @@
   color: #696971;
   font-size: 14px;
 }
-.v2-tabs,
 .v2-sizes {
   display: flex;
-  overflow: auto;
-  gap: 20px;
-  scrollbar-width: thin;
-}
-.v2-tabs {
-  border-bottom: 1px solid #ededf2;
-}
-.v2-tabs button {
-  flex: none;
-  padding-block: 10px;
-  font-size: 13px;
-  text-transform: uppercase;
-  font-weight: 700;
-  border-bottom: 3px solid transparent;
-}
-.v2-tabs button[aria-pressed="true"] {
-  border-color: var(--blue);
-  color: var(--blue);
-}
-.v2-sizes {
+  flex-wrap: wrap;
+  gap: 12px;
   padding: 18px 0 32px;
 }
 .v2-sizes button {
@@ -588,9 +569,6 @@
   display: inline-block;
   white-space: nowrap;
 }
-.v2-home .v2-tabs button[aria-pressed="true"] {
-  border-bottom-color: var(--blue);
-}
 .v2-home .v2-card strong {
   display: flex;
   flex-wrap: wrap;
@@ -638,7 +616,7 @@
 .v2-header .v2-logo,.v2-tiles span:last-child{font-family:var(--v2-font-heading,Arial),sans-serif}
 .v2-home .v2-header,.v2-home .v2-search input{background-color:var(--shop-surface,#fff);color:var(--shop-text,#171717)}
 .v2-home .v2-card strong{color:var(--shop-primary-text,var(--blue))}
-.v2-home .v2-tabs button[aria-pressed=true],.v2-home .v2-arrow:hover{color:var(--shop-primary-text,var(--blue))}
+.v2-home .v2-arrow:hover{color:var(--shop-primary-text,var(--blue))}
 
 /* Vitrine V2: two independent media slots, with no cross-device fallback. */
 .v2-device-banner-desktop{display:block}
