@@ -15,7 +15,7 @@ BEGIN
  IF (SELECT count(*) FROM billing_private.scheduled_operations(sub,'sandbox',account,due))<>2
  OR (SELECT sum(l.line_cents) FROM billing_private.renewal_lines(sub,'sandbox',account,due) l)<>1890
  OR NOT (commercial_private.rights(shop)->'services'?'custom_domain')
- OR (commercial_private.rights(shop)->'limits'->>'photos_per_product')::int<>10 THEN RAISE EXCEPTION 'RACE_REQUOTE';END IF;
+ OR (commercial_private.rights(shop)->'limits'->>'photos_per_product')::int<>6 THEN RAISE EXCEPTION 'RACE_REQUOTE';END IF;
  -- A third quote trying to restore a pending reduction must be refused by
  -- the commercial conflict gate; its failure must leave the two accepted ops.
  IF (SELECT count(*) FROM commercial_private.operations o WHERE o.contract_id=sub AND o.state='reserved')<>2 THEN RAISE EXCEPTION 'RACE_DUPLICATE';END IF;

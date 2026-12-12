@@ -86,8 +86,8 @@ BEGIN
  IF public.billing_apply_fenced_payment('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid,snapshot)<>'applied'
  THEN RAISE EXCEPTION 'DOMAIN_APPLY_FAILED';END IF;
  rights:=commercial_private.rights(shop);
- IF NOT (rights->'services' ? 'custom_domain') OR (rights->'limits'->>'products')::int<>base_units
- OR (rights->'limits'->>'photos_per_product')::int<>5
+ IF NOT (rights->'services' ? 'custom_domain') OR (rights->'limits'->>'products')::int<>1000
+ OR (rights->'limits'->>'photos_per_product')::int<>6
  THEN RAISE EXCEPTION 'PENDING_RIGHTS_LEAK %',rights;END IF;
  snapshot:=snapshot||jsonb_build_object('paymentId',pay2,'externalReference','katalu-commercial-'||op::text,
   'amountCents',700,'originalAmountCents',700,'observedAt',clock_timestamp());
@@ -97,7 +97,7 @@ BEGIN
  IF public.billing_apply_fenced_payment('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid,snapshot)<>'applied'
  THEN RAISE EXCEPTION 'COMBINED_APPLY_FAILED';END IF;
  rights:=commercial_private.rights(shop);
- IF (rights->'limits'->>'products')::int<>base_units+100 OR (rights->'limits'->>'photos_per_product')::int<>10
+ IF (rights->'limits'->>'products')::int<>1000 OR (rights->'limits'->>'photos_per_product')::int<>6
  OR NOT (rights->'services' ? 'custom_domain') OR (SELECT count(*) FROM public.subscriptions WHERE store_id=shop)<>1
  OR (SELECT count(*) FROM commercial_private.operation_payment_bindings WHERE subscription_id=sub)<>3
  OR EXISTS(SELECT 1 FROM commercial_private.operation_payment_bindings b WHERE b.subscription_id=sub AND
@@ -145,7 +145,7 @@ BEGIN
  IF public.billing_apply_fenced_payment('sandbox',account,(lease->>'id')::bigint,(lease->>'leaseId')::uuid,snapshot)<>'applied'
  THEN RAISE EXCEPTION 'REFUND_FAILED';END IF;
  rights:=commercial_private.rights(shop);
- IF (rights->'services' ? 'custom_domain') IS DISTINCT FROM (base_units=500) OR EXISTS(SELECT 1 FROM commercial_private.subscription_items i WHERE i.subscription_id=sub AND i.offer_code='addon.custom_domain' AND commercial_private.item_paid_at(i.id,due)) OR (rights->'limits'->>'products')::int<>base_units+100 OR NOT public.store_access_allowed(shop)
+ IF (rights->'services' ? 'custom_domain') IS DISTINCT FROM (base_units=500) OR EXISTS(SELECT 1 FROM commercial_private.subscription_items i WHERE i.subscription_id=sub AND i.offer_code='addon.custom_domain' AND commercial_private.item_paid_at(i.id,due)) OR (rights->'limits'->>'products')::int<>1000 OR NOT public.store_access_allowed(shop)
  THEN RAISE EXCEPTION 'REFUND_SCOPE_FAILED %',rights;END IF;
  RAISE NOTICE 'PASS proportional refund revokes paid addon evidence; included base domain remains';
 END $$;

@@ -4288,5 +4288,25 @@
     "reviewer": "Codex",
     "reason": "Build step writes generated JSON only to a fixed workspace path.",
     "evidence": "Lines 23-27 verify Worker name and use .output/server/wrangler.json with JSON.stringify, no shell or runtime input."
+  },
+  {
+    "path": "supabase/migrations/20261212184443_global_account_product_photo_caps.sql",
+    "blob": "4ef56ad8e74f603cbb153d5ca12252ae166d748c",
+    "line": 7,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Engineering regression review",
+    "reason": "Existing commercial_private.rights(uuid) retains SECURITY DEFINER and the exact original store suspension, account block, ownership scope, environment, paid/grant integrity and provider-coverage checks; only terminal per-account quota values change to 1000/6.",
+    "evidence": "Compared the pg_get_functiondef from production to this migration: one inserted assignment block after the existing grant/paid authority calculation, no modified SECURITY DEFINER, search_path, grants, caller, scope or published access state. Verified rights deny suspended and uncovered stores."
+  },
+  {
+    "path": "supabase/migrations/20261212184443_global_account_product_photo_caps.sql",
+    "blob": "4ef56ad8e74f603cbb153d5ca12252ae166d748c",
+    "line": 154,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Engineering regression review",
+    "reason": "Existing public.google_feed_source(uuid) retains SECURITY DEFINER and existing google_feed_access(shop) authorization, verified-host checks and variant safety cap; only the separate visible-product ceiling changes from 500 to 1000.",
+    "evidence": "Compared the pg_get_functiondef from production to this migration: only p_count>500 changed to p_count>1000; `public.google_feed_access(shop)` and verified host checks remain unchanged, along with n>5000 variants guard."
   }
 ]

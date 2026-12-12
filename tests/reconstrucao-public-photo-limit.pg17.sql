@@ -23,11 +23,11 @@ BEGIN
  VALUES(product,shop,'Fixture photos','',1000,ARRAY[photos[1],photos[1],photos[2],photos[3],photos[4],photos[5],photos[6],photos[7]],true);
  INSERT INTO public.variants(id,store_id,product_id,label,stock,photo) VALUES(v,shop,product,'Variant',0,photos[8]);
  rights:=commercial_private.rights(shop);
- IF (rights->'limits'->>'photos_per_product')::int IS DISTINCT FROM 5 THEN RAISE EXCEPTION 'FIXTURE_RIGHTS';END IF;
+ IF (rights->'limits'->>'photos_per_product')::int IS DISTINCT FROM 6 THEN RAISE EXCEPTION 'FIXTURE_RIGHTS';END IF;
  cat:=public.public_catalog('public-photo-limit-fixture');
- IF cat#>'{products,0,photos}' IS DISTINCT FROM to_jsonb(photos[1:5]) OR cat#>'{products,0,variants,0,photo}' IS DISTINCT FROM 'null'::jsonb
+ IF cat#>'{products,0,photos}' IS DISTINCT FROM to_jsonb(photos[1:6]) OR cat#>'{products,0,variants,0,photo}' IS DISTINCT FROM 'null'::jsonb
  THEN RAISE EXCEPTION 'PUBLIC_PHOTO_LIMIT_INVALID %',cat;END IF;
- IF NOT public.public_media_reference_allowed(shop,keys[1]) OR public.public_media_reference_allowed(shop,keys[6])
+ IF NOT public.public_media_reference_allowed(shop,keys[1]) OR public.public_media_reference_allowed(shop,keys[7])
  OR public.public_media_reference_allowed(shop,keys[8]) OR public.public_media_reference_allowed(gen_random_uuid(),keys[1])
  THEN RAISE EXCEPTION 'PUBLIC_MEDIA_LIMIT_INVALID';END IF;
  IF commercial_private.public_product_photo_urls(shop,product,10) IS DISTINCT FROM photos

@@ -44,8 +44,8 @@ BEGIN
  THEN RAISE EXCEPTION 'TRIAL_IDEMPOTENCY_FAILED';END IF;
  rights:=commercial_private.rights(shop);
  IF (rights->>'source')<>'trial' OR (rights->>'allowed')::boolean IS DISTINCT FROM true
-  OR (rights->'limits'->>'products')::integer<>base_units
-  OR (rights->'limits'->>'photos_per_product')::integer<>5
+  OR (rights->'limits'->>'products')::integer<>1000
+  OR (rights->'limits'->>'photos_per_product')::integer<>6
  THEN RAISE EXCEPTION 'TRIAL_GRANT_NOT_AUTHENTIC %',rights;END IF;
  IF addon IS NOT NULL THEN
   next_q:=public.commercial_quote_bundle(shop,actor,env,account,

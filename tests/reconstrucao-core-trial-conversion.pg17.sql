@@ -42,8 +42,8 @@ BEGIN
  THEN RAISE EXCEPTION 'CORE_TRIAL_TERMS_INVALID';END IF;
  state:=public.commercial_access_snapshot(shop,actor);
  IF state->>'source' IS DISTINCT FROM 'trial' OR (state->>'allowed')::boolean IS DISTINCT FROM true
-  OR (state->'limits'->>'products')::int IS DISTINCT FROM 500
-  OR (state->'limits'->>'photos_per_product')::int IS DISTINCT FROM 5
+  OR (state->'limits'->>'products')::int IS DISTINCT FROM 1000
+  OR (state->'limits'->>'photos_per_product')::int IS DISTINCT FROM 6
   OR NOT (state->'services' ? 'custom_domain') OR state->'trialOffer' IS DISTINCT FROM 'null'::jsonb
   OR EXISTS(SELECT 1 FROM billing_private.bundle_provider_attempts WHERE operation_id=op)
   OR EXISTS(SELECT 1 FROM commercial_private.coverage WHERE store_id=shop)
@@ -91,7 +91,7 @@ BEGIN
  THEN RAISE EXCEPTION 'CORE_TRIAL_PAID_CONVERSION_FAILED';END IF;
  state:=commercial_private.rights(shop);
  IF state->>'source' IS DISTINCT FROM 'paid' OR NOT (state->'services' ? 'custom_domain')
-  OR (state->'limits'->>'products')::int IS DISTINCT FROM 500
+  OR (state->'limits'->>'products')::int IS DISTINCT FROM 1000
   OR (commercial_private.rights(other_shop)->>'allowed')::boolean IS DISTINCT FROM false
  THEN RAISE EXCEPTION 'CORE_TRIAL_PAID_RIGHTS_INVALID %',state;END IF;
  RAISE NOTICE 'PASS trial consent, one grant, no charge, expiration, explicit conversion, replay, verified payment and tenant isolation';

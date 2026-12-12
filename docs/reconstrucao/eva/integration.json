@@ -602,6 +602,15 @@
       "requires": [
         "20261212163155_vitrine2_layout.sql"
       ]
+    },
+    {
+      "file": "20261212184443_global_account_product_photo_caps.sql",
+      "owner": "eva",
+      "blob": "4ef56ad8e74f603cbb153d5ca12252ae166d748c",
+      "sourcePath": "docs/reconstrucao/eva/global-account-product-photo-caps.pg17.sql",
+      "requires": [
+        "20261212172244_vitrine2_device_banners.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -651,7 +660,8 @@
     "marketplace_motor_pg17",
     "premium_cache_authority_pg17",
     "public_photo_limit_pg17",
-    "vitrine2_device_banners"
+    "vitrine2_device_banners",
+    "global_account_photo_limits"
   ],
   "scenarioTests": {
     "minimal_store_provisioning": [
@@ -1071,6 +1081,12 @@
         "runner": "unit",
         "path": "tests/vitrine2-device-banners.test.mjs"
       }
+    ],
+    "global_account_photo_limits": [
+      {
+        "runner": "pg-sql",
+        "path": "tests/global-account-product-photo-caps.pg17.sql"
+      }
     ]
   },
   "legacyFiles": [
@@ -1466,7 +1482,7 @@
       {
         "owner": "roberto",
         "path": "tests/roberto-canonical.pg17.sql",
-        "blob": "35cbdeabe7ce210b2426b5e6a8db912de87d3aa6"
+        "blob": "b0d5fb9523bda6401ef2d61cf96ef156b53666f7"
       },
       {
         "owner": "roberto",
@@ -1476,7 +1492,7 @@
       {
         "owner": "roberto",
         "path": "tests/roberto-renewal-group.pg17.sql",
-        "blob": "0a57bafdedc09c52801a30a551e29890d8069f89"
+        "blob": "6c57341e663c0b157c001bbd44d7f583cea51d32"
       },
       {
         "owner": "roberto",
@@ -1493,17 +1509,17 @@
       {
         "owner": "adao",
         "path": "tests/reconstrucao-adao.pg17.sql",
-        "blob": "eb7a3529ddd1d63ad8a6356ed72cb64e55481c08"
+        "blob": "8bfd22dbd8134f5430c123b13adb8bbc600107a2"
       },
       {
         "owner": "adao",
         "path": "tests/reconstrucao-adao-trial.pg17.sql",
-        "blob": "6cdd369ccf6ea4649ff3f9514525e191534c97e1"
+        "blob": "732acf9c639a4d2c46bf0ab07fd51b8b4a8d12b5"
       },
       {
         "owner": "felipe",
         "path": "tests/reconstrucao-felipe.pg17.sql",
-        "blob": "aa82c33d260a9387ddd431680a6ffc81071fbc17"
+        "blob": "bf278e8eca432591631680681c7e85a8614ef25a"
       },
       {
         "owner": "felipe",
@@ -1518,7 +1534,7 @@
       {
         "owner": "felipe",
         "path": "scripts/reconstrucao/felipe-concurrency.sh",
-        "blob": "cec101fb7856973f7da3703fe8147be63492dfa4"
+        "blob": "1a2aa3cdd6d3538fe98b13e57fe7c18d168c3c38"
       },
       {
         "owner": "felipe",
@@ -1814,6 +1830,10 @@
     {
       "path": "docs/reconstrucao/eva/vitrine2-device-banners.pg17.sql",
       "blob": "9561fe0ecf2c2f3302202fcf6be7cf14c8ecf879"
+    },
+    {
+      "path": "docs/reconstrucao/eva/global-account-product-photo-caps.pg17.sql",
+      "blob": "4ef56ad8e74f603cbb153d5ca12252ae166d748c"
     }
   ],
   "evaSqlTests": [

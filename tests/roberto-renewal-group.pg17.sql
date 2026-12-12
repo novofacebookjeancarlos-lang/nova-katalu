@@ -33,7 +33,7 @@ BEGIN
  PERFORM public.billing_price_bundle(shop,actor,'sandbox',account,(q->>'quoteId')::uuid);
  q:=public.commercial_quote_details(shop,actor,(q->>'quoteId')::uuid);op2:=gen_random_uuid();
  PERFORM public.commercial_accept_bundle(shop,actor,'sandbox',account::text,(q->>'quoteId')::uuid,op2,q->>'quoteHash');
- IF (commercial_private.rights(shop)->'limits'->>'photos_per_product')::int<>10 OR NOT (commercial_private.rights(shop)->'services'?'custom_domain') THEN RAISE EXCEPTION 'EARLY_REDUCTION';END IF;
+ IF (commercial_private.rights(shop)->'limits'->>'photos_per_product')::int<>6 OR NOT (commercial_private.rights(shop)->'services'?'custom_domain') THEN RAISE EXCEPTION 'EARLY_REDUCTION';END IF;
  -- Claim only this fixture's queue; previous test left earlier unrelated jobs.
  UPDATE billing_private.jobs SET next_attempt_at=clock_timestamp()+interval '1 day' WHERE kind='recurrence' AND store_id<>shop AND state='queued';
  lease:=public.billing_claim_job('sandbox',account,'recurrence');
