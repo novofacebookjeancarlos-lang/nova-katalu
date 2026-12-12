@@ -31,7 +31,7 @@ test("Classic appearance exposes editable category images, section names and ban
  assert.match(classic,/classico\?\.bottomBanner/);
 });
 test("Classic section storage remains isolated; Vitrine V2 keeps independent device banners",()=>{
- const sql=read("supabase/migrations/20261212215000_classico_editable_sections.sql");
+ const sql=read("supabase/migrations/20261212204644_classico_editable_sections.sql");
  const layout=read("src/features/storefront/config/layout-settings.ts");
  const banner=read("src/features/storefront/config/banners.ts");
  assert.match(sql,/departmentTitle'.*when id='classico'/);
