@@ -39,10 +39,30 @@ test("missing/equal temporary bucket fails closed and never uses definitive buck
 test("cleanup only targets temporary bucket and never deletes final catalog keys",async()=>{
  const source=await readFile("src/features/commerce/media-temporary.server.ts","utf8");
  const sql=await readFile("docs/reconstrucao/felipe/operational-media-temporary.proposed.sql","utf8");
- assert.match(source,/const tmp=mediaTemporaryStore\(\)/);
+ assert.match(source,/await mediaTemporaryStoreAsync\(\)/);
  assert.match(source,/tmp\(row.key,\{method:"DELETE"/);
  assert.doesNotMatch(source,/definitive\([^\n]*method:"DELETE"/);
  assert.match(sql,/FOR UPDATE OF t SKIP LOCKED/);
  assert.match(sql,/SELECT 1 FROM public\.products/);
  assert.match(sql,/expires_at timestamptz NOT NULL DEFAULT clock_timestamp\(\)\+interval '1 hour'/);
+});
+
+test("native R2 private adapter keeps import keys isolated from published media",async()=>{
+ const {nativeImportTempStore}=await import("../src/lib/private-r2-import.server.ts");
+ const key=importTempKey(shop,op,photo,"webp"),objects=new Map();
+ const bucket={
+  async get(k){const o=objects.get(k);return o?{body:new Response(o.bytes).body,httpMetadata:{contentType:o.type}}:null;},
+  async put(k,b,options){if(objects.has(k))return null;objects.set(k,{bytes:b,type:options.httpMetadata.contentType});return {key:k};},
+  async delete(k){objects.delete(k);}
+ };
+ const stage=nativeImportTempStore(bucket),bytes=new Uint8Array([82,73,70,70,1,2,3,4,87,69,66,80]);
+ assert.equal((await stage(key,{method:"PUT",headers:{"Content-Type":"image/webp"},body:bytes.buffer})).status,201);
+ assert.equal((await stage(key,{method:"PUT",headers:{"Content-Type":"image/webp"},body:bytes.buffer})).status,412);
+ const received=await stage(key);
+ assert.equal(received.status,200);
+ assert.equal(received.headers.get("content-type"),"image/webp");
+ assert.deepEqual(new Uint8Array(await received.arrayBuffer()),bytes);
+ assert.equal((await stage("vitrina-media/"+shop+"/product/"+photo+".webp",{method:"DELETE"})).status,400);
+ assert.equal((await stage(key,{method:"DELETE"})).status,204);
+ assert.equal((await stage(key)).status,404);
 });
