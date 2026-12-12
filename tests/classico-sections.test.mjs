@@ -34,10 +34,10 @@ test("Classic section storage remains isolated; Vitrine V2 keeps independent dev
  const sql=read("supabase/migrations/20261212215000_classico_editable_sections.sql");
  const layout=read("src/features/storefront/config/layout-settings.ts");
  const banner=read("src/features/storefront/config/banners.ts");
- assert.match(sql,/when id='classico'.*departmentTitle/);
- assert.match(sql,/when id='classico'.*middleBanner/);
- assert.match(sql,/when id='vitrine2'.*desktopBanners/);
- assert.match(sql,/when id='vitrine2'.*mobileBanners/);
+ assert.match(sql,/departmentTitle'.*when id='classico'/);
+ assert.match(sql,/middleBanner'.*when id='classico'/);
+ assert.match(sql,/desktopBanners'.*when id='vitrine2'/);
+ assert.match(sql,/mobileBanners'.*when id='vitrine2'/);
  assert.match(layout,/departmentTitle\?: string/);
  assert.match(banner,/device==="mobile"/);
 });
