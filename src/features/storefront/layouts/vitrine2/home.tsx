@@ -19,6 +19,7 @@ import { useStorefrontCategory } from "../../shared/category-navigation";
 import { ProductImage } from "../../shared/product";
 import { StoreFooter } from "../../shared/store-footer";
 import { BannerCarousel } from "../../shared/banner-carousel";
+import { ResilientImage } from "../../shared/resilient-image";
 import { SegmentDetail } from "../segments/products";
 import type { ClassicStorefront } from "../classico/storefront";
 import "./home.css";
@@ -344,7 +345,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
           </button>
           <button className="v2-logo" onClick={() => choose()}>
             {theme.logo ? (
-              <img src={theme.logo} alt={theme.name} />
+              <ResilientImage sources={[theme.logo]} alt={theme.name} fallback={<span>{theme.name}</span>}/>
             ) : (
               theme.name
             )}
