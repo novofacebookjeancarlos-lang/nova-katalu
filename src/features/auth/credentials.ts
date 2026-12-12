@@ -3,6 +3,7 @@ import { userErrorMessage } from "../../lib/user-errors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlanId } from "../platform-subscription/plan-account";
 import type { Mode } from "./modes";
+import { passwordsMatch } from "./password-validation";
 
 export const passwordMinimum = 8;
 
@@ -36,7 +37,7 @@ export async function submitCredentials(
     case "cadastro": {
       const fullName = String(fields.get("full_name") ?? "").trim();
       if (fullName.length < 2) return failure("Informe seu nome com pelo menos dois caracteres.");
-      if (password !== fields.get("repeat")) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
+      if (!passwordsMatch(password, fields.get("repeat"))) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
       if (commercialTermsEnabled && fields.get("accept_terms") !== "on") {
         return failure("Aceite os Termos de Uso para criar a conta.");
       }
@@ -57,7 +58,7 @@ export async function submitCredentials(
     }
     case "redefinir": {
       if (!hasSession) return failure("Abra o link de recuperação enviado ao seu e-mail.");
-      if (password !== fields.get("repeat")) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
+      if (!passwordsMatch(password, fields.get("repeat"))) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
       const { error } = await db.auth.updateUser({ password });
       return error ? failure(userErrorMessage(error, "Não foi possível atualizar a senha. Solicite um novo link e tente novamente.")) : { kind: "panel" };
     }
