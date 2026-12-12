@@ -629,6 +629,15 @@
       "requires": [
         "20261212204644_classico_editable_sections.sql"
       ]
+    },
+    {
+      "file": "20261212211959_vitrine2_page_sections.sql",
+      "owner": "eva",
+      "blob": "e78a2bbb7516d67eab5e2ff5da758a4a78521650",
+      "sourcePath": "docs/reconstrucao/eva/vitrine2-page-sections.pg17.sql",
+      "requires": [
+        "20261212210357_published_layout_media_references.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1860,6 +1869,10 @@
     {
       "path": "docs/reconstrucao/eva/published-layout-media-references.pg17.sql",
       "blob": "2f81288cb577c7c0128cc4278f654bc136a6ceb1"
+    },
+    {
+      "path": "docs/reconstrucao/eva/vitrine2-page-sections.pg17.sql",
+      "blob": "e78a2bbb7516d67eab5e2ff5da758a4a78521650"
     }
   ],
   "evaSqlTests": [

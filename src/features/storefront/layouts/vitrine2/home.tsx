@@ -11,7 +11,7 @@ import {
 import type { Catalog, Product } from "../../../../lib/catalog";
 import { money } from "../../../../lib/brand";
 import { productPhotoSources } from "../../../../lib/product-photo";
-import { getVitrine2Banners } from "../../config/banners";
+import { getVitrine2SectionBanners, type V2BannerSection } from "../../config/banners";
 import { typePair } from "../../config/identity";
 import { storefrontPaletteStyle } from "../../config/palette";
 import { resolveStorefront } from "../../config/resolve";
@@ -113,8 +113,8 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
     settings?.showCategories === false || !order.includes("categories")
       ? []
       : categories;
-  const desktopBanners=getVitrine2Banners(theme,"desktop");
-  const mobileBanners=getVitrine2Banners(theme,"mobile");
+  const v2 = theme.settingsByLayout?.vitrine2;
+  const title = (text:string|undefined, fallback:string) => text?.trim()||fallback;
   const info = settings?.footer;
   const sizeOf = (v: Product["variants"][number]) =>
     v.attributes?.["Tamanho"] ?? v.label;
@@ -214,9 +214,9 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   const cover = (name: string) =>
     catalog.categoryPhotos?.[name] ??
     productPhotoSources(products.find((p) => p.category === name))[0];
-  function responsiveBanner(from:number,remaining=false){
-    const desktop=remaining?desktopBanners.slice(from):desktopBanners.slice(from,from+1);
-    const mobile=remaining?mobileBanners.slice(from):mobileBanners.slice(from,from+1);
+  function responsiveBanner(section:V2BannerSection){
+    const desktop=getVitrine2SectionBanners(theme,section,"desktop");
+    const mobile=getVitrine2SectionBanners(theme,section,"mobile");
     if(!desktop.length&&!mobile.length)return null;
     return <div className="v2-device-banners">
       {desktop.length>0&&<div className="v2-device-banner-desktop"><BannerCarousel urls={desktop} title={theme.headline||theme.name}/></div>}
@@ -232,21 +232,21 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
         <em>VER LANÇAMENTOS</em>
       </span>
     </a>
-  ) : responsiveBanner(0);
+  ) : responsiveBanner("hero");
   const sections = {
     banner: <div key="banner">{hero}</div>,
     products: (
       <div id="produtos" key="products">
-        <Rail title="Lançamentos" subtitle={theme.headline || undefined}>
+        <Rail title={title(v2?.launchTitle,"Lançamentos")} subtitle={v2?.launchSubtitle??theme.headline??undefined}>
           {products.slice(0, 16).map(card)}
         </Rail>
       </div>
     ),
     categories: groups.length > 0 && (
       <div key="categories" className="v2-collections">
-        {sizes.length > 1 && (
+        {v2?.showSizePicker!==false && sizes.length > 1 && (
           <>
-            <h2>Compre por tamanho</h2>
+            <h2>{title(v2?.sizeTitle,"Compre por tamanho")}</h2>
             <p>Escolha a numeração para ver os modelos disponíveis.</p>
             <div className="v2-tabs">
               {[
@@ -291,7 +291,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
             </div>
           </>
         )}
-        <h2>Compre por categoria</h2>
+        <h2>{title(v2?.categoryTitle,"Compre por categoria")}</h2>
         <div className="v2-icons">
           {groups.map((name) => (
             <button key={name} onClick={() => choose(name)}>
@@ -300,18 +300,18 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
             </button>
           ))}
         </div>
-        <h2>Coleções</h2>
+        {v2?.showCollectionTiles!==false && <><h2>{title(v2?.collectionTitle,"Coleções")}</h2>
         <div className="v2-tiles">
           {groups.map((name) => (
             <button key={name} onClick={() => choose(name)}>
               <ProductImage src={cover(name)} alt="" />
               <span>
                 {name}
-                <small>VER COLEÇÃO</small>
+                <small>{title(v2?.collectionLinkLabel,"VER COLEÇÃO")}</small>
               </span>
             </button>
           ))}
-        </div>
+        </div></>}
       </div>
     ),
   };
@@ -412,7 +412,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
             {order.map((id) => sections[id])}
             {order.includes("products") && (
               <>
-                {groups.map((name, i) => (
+                {v2?.showCategoryRows!==false && groups.map((name, i) => (
                   <div key={name}>
                     {i === 3 &&
                       order.includes("banner") &&
@@ -429,7 +429,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
                           </span>
                         </button>
                       ) : (
-                        responsiveBanner(1)
+                        responsiveBanner("middle")
                       ))}
                     <Rail title={name} more={() => choose(name)}>
                       {products
@@ -439,12 +439,13 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
                     </Rail>
                   </div>
                 ))}
+                {(groups.length<=3 || v2?.showCategoryRows===false) && order.includes("banner") && !demo && responsiveBanner("middle")}
                 <button className="v2-more" onClick={() => choose("", true)}>
                   Ver todos os produtos
                 </button>
               </>
             )}
-            {order.includes("banner")&&responsiveBanner(groups.length>3?2:1,true)}
+            {order.includes("banner")&&responsiveBanner("bottom")}
             {demo && order.includes("banner") && (
               <button
                 className="v2-promo v2-final"
@@ -458,13 +459,13 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
                 </span>
               </button>
             )}
-            {info?.shipping && (
+            {v2?.showShippingBlock!==false && info?.shipping && (
               <section className="v2-delivery">
                 <h2>Como você recebe</h2>
                 <p>{info.shipping}</p>
               </section>
             )}
-            {faqs.length > 0 && (
+            {v2?.showFaqBlock!==false && faqs.length > 0 && (
               <section className="v2-faq">
                 <h2>Perguntas frequentes</h2>
                 {faqs.map(([q, a]) => (

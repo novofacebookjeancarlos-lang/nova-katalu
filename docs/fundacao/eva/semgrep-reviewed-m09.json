@@ -4328,5 +4328,15 @@
     "reviewer": "Revisão técnica de autorização de mídia em 2026-12-12",
     "reason": "Reutiliza a função SECURITY DEFINER existente e sua consulta ao estado comercial; amplia SOMENTE a lista de referências autorizadas para os banners do layout atualmente selecionado e publicado. Mantém escopo estrito por p_store, suspensão, shop_available, direitos comerciais, formato da chave e comparação exata do URL publicado.",
     "evidence": "Inspeção do pg_get_functiondef atual anterior à migração, consultas reais no Supabase: logo publicado autorizado, dois banners V2 publicados mas inativos negados. Aplicada a migração 20261212210357; teste SQL em transação isolada com layout V2 ativado temporariamente validou ambos os banners como permitidos e uma chave não publicada como negada, seguido de ROLLBACK. Sem ampliação a rascunhos, chaves de outras lojas, layout inativo ou objetos privados."
+  },
+  {
+    "path": "supabase/migrations/20261212211959_vitrine2_page_sections.sql",
+    "blob": "e78a2bbb7516d67eab5e2ff5da758a4a78521650",
+    "line": 116,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de autorização de mídia V2 em 12/12/2026",
+    "reason": "A função existente SECURITY DEFINER mantém escopo estrito por loja, estado comercial autorizado, suspensão, publicação e validação da chave. São adicionadas apenas seis referências de banner do layout Vitrine V2 efetivamente publicado. URLs de rascunhos e outros layouts continuam bloqueadas.",
+    "evidence": "Inspecionada a função canônica public.public_media_reference_allowed: WHERE s.id=p_store, s.suspended_at IS NULL, s.published IS NOT NULL, public.shop_available(s.id), (rights.state->>'allowed')::boolean IS TRUE e comparação exata de URL. Referências heroDesktop, heroMobile, middleDesktop, middleMobile, bottomDesktop e bottomMobile só são extraídas se s.published->>'layoutId'='vitrine2'. Migração mantém products, categories e Classic ativos como antes."
   }
 ]
