@@ -32,7 +32,7 @@ test("Shop refreshes public theme on return without background polling",()=>{
  const page=read("src/routes/loja.$slug.tsx");
  assert.match(page,/router\.invalidate\(\)/);
  assert.match(page,/visibilitychange/);
- assert.match(page,/Date\.now\(\) - lastRefresh < 15_000/);
+ assert.match(page,/Date\.now\(\) - lastRefresh < 5_000/);
  assert.doesNotMatch(page,/setInterval\([^;]*invalidate/);
 });
 
