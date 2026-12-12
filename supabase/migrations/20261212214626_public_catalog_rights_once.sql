@@ -1,0 +1,38 @@
+-- Emergency fix 1/2: avoid recalculating commercial entitlements in 200-product storefront query.
+-- Same public fields, same commercial access gate. No data changes.
+CREATE OR REPLACE FUNCTION public.public_catalog(shop_slug text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_rights jsonb;
+BEGIN
+  SELECT commercial_private.rights(s.id) INTO v_rights
+  FROM public.stores s WHERE s.slug = shop_slug;
+  IF v_rights IS NULL OR (v_rights->>'allowed')::boolean IS DISTINCT FROM TRUE THEN
+    RETURN NULL;
+  END IF;
+  RETURN (
+ select jsonb_build_object('id',s.id,'slug',s.slug,'sales_mode',s.sales_mode,'theme',cfg.theme,
+ 'google_site_verification',s.google_site_verification,
+ 'categoryPhotos',coalesce((select jsonb_object_agg(c.name,c.photo) from public.categories c where c.store_id=s.id and c.photo is not null and exists(select 1 from public.products p where p.store_id=s.id and p.category_id=c.id and p.visible)),'{}'::jsonb),
+ 'products',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,
+ 'category',c.name,'description',p.description,'photos',array(select distinct_gallery.url from (select a.url,min(a.pos) pos from unnest(p.photos) with ordinality a(url,pos) where a.url=any(media.urls) group by a.url) distinct_gallery order by distinct_gallery.pos),
+ 'variants',coalesce((select jsonb_agg(jsonb_build_object('id',v.id,'label',v.label,'photo',case when v.photo=any(media.urls) then v.photo else null end,'attributes',v.attributes,'stock',v.stock)
+   || case when flags.show_price then jsonb_build_object('price_cents',v.price_cents) else '{}'::jsonb end order by v.label,v.id)
+ from public.variants v where v.store_id=s.id and v.product_id=p.id),'[]'::jsonb))
+   || case when flags.show_price then jsonb_build_object('price_cents',p.price_cents,'sale_price_cents',p.sale_price_cents) else '{}'::jsonb end order by p.name,p.id)
+ from public.products p left join public.categories c on c.store_id=p.store_id and c.id=p.category_id
+ cross join lateral (select commercial_private.public_product_photo_urls(s.id,p.id,(rights.state->'limits'->>'photos_per_product')::int) urls) media
+ where p.store_id=s.id and p.visible),'[]'::jsonb))
+ from public.stores s
+ cross join lateral (select v_rights state) rights
+ cross join lateral (select public.normalize_storefront_theme(s.published,s.sales_mode) as theme) cfg
+ cross join lateral (select cfg.theme#>'{settings,showPrice}' = 'true'::jsonb as show_price) flags
+ where s.slug=shop_slug and public.shop_available(s.id) and (rights.state->>'allowed')::boolean is true
+  );
+END;
+$function$
+
