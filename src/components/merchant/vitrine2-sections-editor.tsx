@@ -1,0 +1,184 @@
+import { useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { Image, LayoutTemplate, Trash2 } from "lucide-react";
+import type { Catalog, Theme } from "../../lib/catalog";
+import type { LayoutSettings } from "../../features/storefront/config/layout-settings";
+import type { Category } from "./types";
+import { getVitrine2SectionBanners, type V2BannerSection, type V2BannerDevice } from "../../features/storefront/config/banners";
+import { categoryImageSources } from "../../features/storefront/shared/resilient-image";
+import { PreviewImage } from "../../features/security-foundation/private-preview";
+import { MediaField } from "../media-field";
+import { PublishAction } from "./publish-action";
+import "./vitrine2-sections-editor.css";
+
+const bannerPositions: {id:V2BannerSection;title:string;hint:string}[] = [
+  {id:"hero",title:"1. Banner principal (topo)",hint:"Primeira faixa da página, logo depois do cabeçalho."},
+  {id:"middle",title:"2. Banner entre coleções",hint:"Aparece depois da quarta coleção de produtos, ou após as coleções disponíveis."},
+  {id:"bottom",title:"3. Banner final da página",hint:"Aparece após as coleções, antes das informações finais."},
+];
+const devices: {id:V2BannerDevice;title:string;hint:string}[] = [
+  {id:"desktop",title:"Computador",hint:"Horizontal · sugestão 1536 × 576 px"},
+  {id:"mobile",title:"Celular",hint:"Vertical · sugestão 800 × 1000 px"},
+];
+const titles: {key:keyof LayoutSettings;title:string;placeholder:string;max:number}[] = [
+  {key:"launchTitle",title:"Título dos produtos em destaque",placeholder:"Lançamentos",max:80},
+  {key:"launchSubtitle",title:"Subtítulo dos produtos",placeholder:"Opcional",max:140},
+  {key:"sizeTitle",title:"Título da seção de tamanhos",placeholder:"Compre por tamanho",max:80},
+  {key:"categoryTitle",title:"Título dos departamentos",placeholder:"Compre por categoria",max:80},
+  {key:"collectionTitle",title:"Título das coleções",placeholder:"Coleções",max:80},
+  {key:"collectionLinkLabel",title:"Texto do botão nas coleções",placeholder:"VER COLEÇÃO",max:40},
+];
+const switches: {key:keyof LayoutSettings;title:string;hint:string}[] = [
+  {key:"showSizePicker",title:"Mostrar escolha por tamanho",hint:"Exibida somente quando há tamanhos disponíveis."},
+  {key:"showCollectionTiles",title:"Mostrar cartões grandes de coleções",hint:"Com imagens de categorias."},
+  {key:"showCategoryRows",title:"Mostrar produtos divididos por categoria",hint:"Uma prateleira para cada categoria."},
+  {key:"showShippingBlock",title:"Mostrar informações de entrega",hint:"Usa os dados de entrega cadastrados."},
+  {key:"showFaqBlock",title:"Mostrar perguntas frequentes",hint:"Usa as respostas configuradas nos dados da loja."},
+];
+
+export function Vitrine2SectionsEditor({
+  db, catalog, categories, update, refresh, overrides, onCoverChanged, onUploadChange,
+  publish, saving=false, uploading=false,
+}: {
+  db:SupabaseClient;
+  catalog:Catalog;
+  categories:Category[];
+  update:(patch:Partial<Theme>)=>void;
+  refresh:()=>Promise<void>;
+  overrides:Record<string,string|null>;
+  onCoverChanged:(name:string,photo:string|null)=>void;
+  onUploadChange:(id:string,busy:boolean)=>void;
+  publish:()=>Promise<boolean>;
+  saving?:boolean;
+  uploading?:boolean;
+}) {
+  const [savingCategory,setSavingCategory]=useState<string>();
+  const [categoryError,setCategoryError]=useState<Record<string,string>>({});
+  const [filter,setFilter]=useState("");
+  const {theme}=catalog;
+  const current=theme.settingsByLayout?.vitrine2;
+  function save(values:Partial<LayoutSettings>) {
+    update({settingsByLayout:{
+      ...theme.settingsByLayout,
+      vitrine2:{...current,...values},
+    }});
+  }
+  function saveBanner(section:V2BannerSection,device:V2BannerDevice,url:string) {
+    const key=`${section}${device==="desktop"?"Desktop":"Mobile"}` as keyof LayoutSettings;
+    save({[key]:url});
+  }
+  async function saveCover(category:Category,photo:string|null) {
+    if(savingCategory)return;
+    setSavingCategory(category.id);
+    onUploadChange("v2-category-save",true);
+    setCategoryError(prev=>({...prev,[category.id]:""}));
+    try {
+      const {data,error}=await db.from("categories").update({photo})
+        .eq("id",category.id).eq("store_id",catalog.id).select("id").single();
+      if(error||!data)throw new Error("Não foi possível salvar a capa.");
+      onCoverChanged(category.name,photo);
+      await refresh();
+    } catch {
+      setCategoryError(prev=>({...prev,[category.id]:"Não foi possível salvar esta imagem. Tente novamente."}));
+    } finally {
+      setSavingCategory(undefined);
+      onUploadChange("v2-category-save",false);
+    }
+  }
+  const names=new Set(catalog.products.map(p=>p.category).filter(Boolean));
+  const visible=categories.filter(c=>names.has(c.name)&&c.name.toLowerCase().includes(filter.trim().toLowerCase()));
+  return <section className="appearance-card v2-page-editor" id="edit-v2-sections" aria-label="Editar seções da Vitrine V2">
+    <h2><LayoutTemplate aria-hidden="true"/> Editar a página da Vitrine V2</h2>
+    <p>Esses campos aparecem apenas neste layout. Cada parte da loja tem suas próprias imagens e textos. As alterações são exibidas na prévia; clique em publicar para atualizar o site.</p>
+    <div className="v2-editor-publish">
+      <PublishAction revision={JSON.stringify(theme)} publish={publish}
+        label="Salvar e publicar Vitrine V2"
+        disabled={saving||uploading||!theme.name.trim()}/>
+    </div>
+    <h3>Banners por posição da página</h3>
+    <p>Configure cada posição individualmente. Computador e celular nunca compartilham banner: se uma posição estiver vazia num dispositivo, ela não aparece nele. Até 5 MB por imagem.</p>
+    <div className="v2-editor-banner-positions">
+      {bannerPositions.map(position=><section key={position.id} className="v2-editor-banner-position" aria-label={position.title}>
+        <header><strong>{position.title}</strong><small>{position.hint}</small></header>
+        <div className="v2-editor-devices">
+          {devices.map(device=>{
+            const image=getVitrine2SectionBanners(theme,position.id,device.id)[0];
+            return <div className="v2-editor-device" key={device.id} data-device={device.id}>
+              <strong>{device.title}</strong><small>{device.hint}</small>
+              <div className="v2-editor-banner-thumb">
+                {image?<PreviewImage src={image} alt={position.title+" para "+device.title}/>:
+                  <span><Image size={21} aria-hidden="true"/> Sem banner para {device.title.toLowerCase()}</span>}
+              </div>
+              <div className="v2-editor-banner-actions">
+                <MediaField db={db} shop={catalog.id} area="product"
+                  label={image?"Trocar banner":"Adicionar banner"}
+                  onUploadChange={busy=>onUploadChange("v2-"+position.id+"-"+device.id,busy)}
+                  onUploaded={urls=>{if(urls[0])saveBanner(position.id,device.id,urls[0]);}}/>
+                {image&&<button type="button" className="appearance-quiet"
+                  onClick={()=>saveBanner(position.id,device.id,"")}>
+                  <Trash2 size={16} aria-hidden="true"/> Remover
+                </button>}
+              </div>
+            </div>;
+          })}
+        </div>
+      </section>)}
+    </div>
+    <h3>Textos e títulos de cada seção</h3>
+    <div className="v2-editor-titles">
+      {titles.map(({key,title,placeholder,max})=><label key={key}>{title}
+        <input maxLength={max} value={String(current?.[key]??"")} placeholder={placeholder}
+          onChange={e=>save({[key]:e.target.value})}/>
+      </label>)}
+    </div>
+    <h3>Mostrar ou ocultar seções</h3>
+    <p>Para mudar a ordem dos blocos principais, utilize também “Configurações deste layout” mais abaixo.</p>
+    <div className="v2-editor-switches">
+      {switches.map(({key,title,hint})=><label key={key} className="v2-editor-switch">
+        <input type="checkbox" checked={current?.[key]!==false}
+          onChange={e=>save({[key]:e.target.checked})}/>
+        <span><strong>{title}</strong><small>{hint}</small></span>
+      </label>)}
+    </div>
+    <h3>Imagens dos departamentos e das coleções</h3>
+    <p>Escolha uma foto para cada categoria cadastrada. Quando não houver capa própria, a vitrine utiliza uma foto de produto da mesma categoria.</p>
+    <label className="v2-editor-filter">Buscar categoria
+      <input type="search" value={filter} onChange={e=>setFilter(e.target.value)}
+        placeholder="Pesquisar departamento…"/>
+    </label>
+    <div className="v2-editor-categories">
+      {visible.map(category=>{
+        const overridden=Object.prototype.hasOwnProperty.call(overrides,category.name);
+        const saved=overridden?overrides[category.name]:category.photo??null;
+        const preview=categoryImageSources(catalog.products,category.name,saved)[0];
+        const busy=savingCategory===category.id;
+        return <div className="v2-editor-category" key={category.id} aria-busy={busy}>
+          <div className="v2-editor-category-image">
+            {preview?<PreviewImage src={preview} alt={"Capa de "+category.name}/>:<Image size={20} aria-hidden="true"/>}
+          </div>
+          <div>
+            <strong>{category.name}</strong>
+            <small>{saved?"Capa personalizada":preview?"Imagem de produto (automática)":"Sem imagem"}</small>
+            <div className="v2-editor-category-actions">
+              <MediaField db={db} shop={catalog.id} area="product"
+                label={saved?"Trocar capa":"Enviar capa"}
+                onUploadChange={active=>onUploadChange("v2-cover-"+category.id,active)}
+                onUploaded={urls=>{if(urls[0])void saveCover(category,urls[0]);}}/>
+              {saved&&<button type="button" className="appearance-quiet" disabled={busy}
+                onClick={()=>void saveCover(category,null)}>
+                <Trash2 size={16} aria-hidden="true"/> Remover
+              </button>}
+            </div>
+            {categoryError[category.id]&&<small role="alert">{categoryError[category.id]}</small>}
+          </div>
+        </div>;
+      })}
+      {visible.length===0&&<p>Nenhuma categoria com produtos encontrada.</p>}
+    </div>
+    <div className="v2-editor-publish">
+      <PublishAction revision={JSON.stringify(theme)} publish={publish}
+        label="Salvar e publicar Vitrine V2"
+        disabled={saving||uploading||!theme.name.trim()}/>
+    </div>
+  </section>;
+}
