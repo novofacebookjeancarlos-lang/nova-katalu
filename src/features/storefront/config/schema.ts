@@ -35,4 +35,6 @@ export const layoutOptions = z.object({
   showRelated: optionalBoolean,
   sections: z.array(z.enum(["banner", "categories", "products"])).max(3)
     .transform(values => [...new Set(values)]).optional().catch(undefined),
+  desktopBanners: z.array(z.string().url().max(2048)).max(10).optional().catch(undefined),
+  mobileBanners: z.array(z.string().url().max(2048)).max(10).optional().catch(undefined),
 }).optional().catch(undefined);
