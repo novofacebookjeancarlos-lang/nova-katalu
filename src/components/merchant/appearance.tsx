@@ -71,6 +71,13 @@ export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, up
           {theme.layoutId==="vitrine2"
             ? <Vitrine2BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>
             : <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>}
+          <p className="appearance-media-publish-note" role="note">
+            Imagens enviadas aparecem na prévia. Para atualizar a loja pública,
+            salve e publique as alterações. O envio sozinho não publica.
+          </p>
+          <PublishAction revision={JSON.stringify(theme)} publish={publish}
+            label="Salvar e publicar imagens"
+            disabled={saving||uploading.length>0||!theme.name.trim()}/>
         </section>
         <section className="appearance-card" id="edit-style">
           <h2><Palette aria-hidden="true" /> Cores da vitrine</h2>

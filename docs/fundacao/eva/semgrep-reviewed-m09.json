@@ -4318,5 +4318,15 @@
     "reviewer": "Revisão de engenharia 2026-12-12",
     "reason": "A rotina só serializa um objeto JSON no artefato local de deploy, em caminho estático; não executa código ou comandos provenientes do usuário.",
     "evidence": "Fonte inspecionada nas linhas 23-28: valida WORKER_NAME='nova-katalu', usa caminho fixo '.output/server/wrangler.json', faz JSON.parse de configuração gerada no build e writeFileSync(JSON.stringify(...)). Alteração anterior adicionou apenas a flag nodejs_compat_populate_process_env; não mudou sink, argumentos ou fonte do caminho. PR #258 alterou o blob e invalidou a revisão histórica. Revisão válida somente para esta ocorrência e SHA."
+  },
+  {
+    "path": "supabase/migrations/20261212210357_published_layout_media_references.sql",
+    "blob": "2f81288cb577c7c0128cc4278f654bc136a6ceb1",
+    "line": 7,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de autorização de mídia em 2026-12-12",
+    "reason": "Reutiliza a função SECURITY DEFINER existente e sua consulta ao estado comercial; amplia SOMENTE a lista de referências autorizadas para os banners do layout atualmente selecionado e publicado. Mantém escopo estrito por p_store, suspensão, shop_available, direitos comerciais, formato da chave e comparação exata do URL publicado.",
+    "evidence": "Inspeção do pg_get_functiondef atual anterior à migração, consultas reais no Supabase: logo publicado autorizado, dois banners V2 publicados mas inativos negados. Aplicada a migração 20261212210357; teste SQL em transação isolada com layout V2 ativado temporariamente validou ambos os banners como permitidos e uma chave não publicada como negada, seguido de ROLLBACK. Sem ampliação a rascunhos, chaves de outras lojas, layout inativo ou objetos privados."
   }
 ]

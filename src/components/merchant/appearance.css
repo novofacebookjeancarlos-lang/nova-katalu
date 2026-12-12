@@ -185,3 +185,12 @@
 @media(max-width:640px) {
   .appearance .classic-section-inputs { grid-template-columns: 1fr; }
 }
+
+/* Explicit action at the upload location prevents misleading uploaded=published UI. */
+.appearance-media-publish-note {
+  margin: var(--vt-space-4) 0 var(--vt-space-3);
+  font-size: var(--vt-text-sm);
+  line-height: 1.5;
+  color: var(--vt-muted);
+}
+#edit-brand > .ms-save { margin-top: var(--vt-space-2); }
