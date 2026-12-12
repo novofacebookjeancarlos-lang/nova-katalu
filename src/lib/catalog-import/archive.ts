@@ -6,6 +6,7 @@ import { parseManifest } from "./manifest.ts";
 export const maxArchiveBytes = 150 * 1024 * 1024;
 // Prevent decompression bombs while accommodating a full 150 MB photo ZIP.
 export const maxExpandedBytes = 360 * 1024 * 1024;
+export const maxArchiveFileCount = 6200;
 const manifests = ["catalogo.json", "catalog.json"];
 const mimeTypes = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
 
@@ -27,7 +28,7 @@ export async function readBackup(file: File) {
     let expanded = 0;
     let count = 0;
     const unzip = new Unzip(entry => {
-      if (++count > 800) throw new UserError("O ZIP contém mais de 800 arquivos.");
+      if (++count > maxArchiveFileCount) throw new UserError("O ZIP contém mais de 6.200 arquivos.");
       const path = normalizedPath(entry.name);
       const extension = path.split(".").at(-1)?.toLowerCase() ?? "";
       if (!manifests.includes(path.split("/").at(-1) ?? "") && !Object.hasOwn(mimeTypes, extension)) return;

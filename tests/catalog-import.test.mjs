@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strToU8, zipSync } from "fflate";
-import { readBackup, maxArchiveBytes, maxExpandedBytes } from "../src/lib/catalog-import/archive.ts";
+import { readBackup, maxArchiveBytes, maxExpandedBytes, maxArchiveFileCount } from "../src/lib/catalog-import/archive.ts";
+import { planCatalogImportBatches } from "../src/lib/catalog-import/chunks.ts";
+import { maxProductsPerBackup,maxCategoriesPerBackup } from "../src/lib/catalog-import/manifest.ts";
 
 const manifest = {
   version: 1,
@@ -66,4 +68,23 @@ test("permite backup ZIP de 150 MB, recusa acima e preserva teto de extração",
   const tooLarge = new File([small], "catalogo.zip");
   Object.defineProperty(tooLarge, "size", { value: maxArchiveBytes + 1 });
   await assert.rejects(readBackup(tooLarge), /Use um backup de até 150 MB/);
+});
+
+test("ZIP suporta 1.000 produtos em lotes idempotentes de 100 sem duplicação",async()=>{
+ assert.equal(maxProductsPerBackup,1000);
+ assert.equal(maxCategoriesPerBackup,100);
+ assert.equal(maxArchiveFileCount,6200);
+ const rows=Array.from({length:1000},(_,i)=>({name:"Produto "+i,price:19.9,images:[]}));
+ const bytes=zipSync({"catalogo.json":strToU8(JSON.stringify({version:1,categories:[],products:rows}))});
+ const parsed=await readBackup(new File([bytes],"mil-produtos.zip"));
+ assert.equal(parsed.products.length,1000);
+ const batches=await planCatalogImportBatches(parsed.products,parsed.digest);
+ assert.equal(batches.length,10);
+ assert.deepEqual(batches.map(b=>b.products.length),Array(10).fill(100));
+ assert.equal(new Set(batches.map(b=>b.digest)).size,10);
+ assert.deepEqual((await planCatalogImportBatches(parsed.products,parsed.digest)).map(b=>b.digest),batches.map(b=>b.digest));
+ const over=zipSync({"catalogo.json":strToU8(JSON.stringify({version:1,categories:[],products:[...rows,rows[0]]}))});
+ await assert.rejects(readBackup(new File([over],"limite.zip")),/1 a 1000 produtos/);
+ const single=await planCatalogImportBatches([{name:"Produto"}],parsed.digest);
+ assert.equal(single[0].digest,parsed.digest,"old one-batch import retains digest compatibility");
 });

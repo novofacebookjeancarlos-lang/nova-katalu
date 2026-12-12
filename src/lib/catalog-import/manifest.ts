@@ -4,7 +4,8 @@ const record = (value: unknown): value is Entry => value !== null && typeof valu
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 const list = (value: unknown) => Array.isArray(value) ? value as unknown[] : [];
 const image = (value: unknown) => typeof value === "string" ? value.trim() : text(record(value) ? value.path : "");
-const limit = 100;
+export const maxProductsPerBackup = 1000;
+export const maxCategoriesPerBackup = 100;
 
 function integer(value: unknown, label: string, scale = 1) {
   const raw = typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN;
@@ -18,8 +19,8 @@ export function parseManifest(input: unknown) {
   if (!record(input) || input.version !== 1 || !Array.isArray(input.products)) {
     throw new UserError("Use um backup da Katálu que contenha a lista de produtos.");
   }
-  if (!input.products.length || input.products.length > limit || list(input.categories).length > limit) {
-    throw new UserError(`Selecione um backup de 1 a ${limit} produtos e até ${limit} categorias.`);
+  if (!input.products.length || input.products.length > maxProductsPerBackup || list(input.categories).length > maxCategoriesPerBackup) {
+    throw new UserError(`Selecione um backup de 1 a ${maxProductsPerBackup} produtos e até ${maxCategoriesPerBackup} categorias.`);
   }
   const categories = new Map<string, string>();
   const categoryPhotos = new Map<string, string>();
