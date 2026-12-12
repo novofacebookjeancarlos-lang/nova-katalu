@@ -1,3 +1,5 @@
+DO $guard$ BEGIN
+IF md5(pg_get_functiondef('public.normalize_storefront_theme(jsonb,text)'::regprocedure)) <> 'f95b1c363c2b05f6e9875d6a0f97473e' OR md5(pg_get_functiondef('public.normalize_storefront_layout_options(jsonb)'::regprocedure)) <> '3a6deb65acc0e0ce56c3ee3a7ad89526' THEN RAISE EXCEPTION 'SCHEMA_CHANGED'; END IF; END $guard$;
 -- Add Vitrine V2 to both layout allowlists without rewriting any store.
 CREATE OR REPLACE FUNCTION public.normalize_storefront_layout_options(value jsonb)
  RETURNS jsonb
@@ -64,3 +66,5 @@ AS $function$
   )
  ))
 $function$;
+
+DO $verify$ DECLARE k text; x jsonb; BEGIN FOREACH k IN ARRAY array['classico','colecoes','vitrine2'] LOOP x:=public.normalize_storefront_theme(jsonb_build_object('layoutId',k,'settingsByLayout',jsonb_build_object(k,jsonb_build_object('columns',4))),'storefront'); IF x->>'layoutId' IS DISTINCT FROM k OR x#>>array['settingsByLayout',k,'columns'] IS DISTINCT FROM '4' THEN RAISE EXCEPTION 'LAYOUT_ROUNDTRIP_FAILED'; END IF; END LOOP;END $verify$;

@@ -586,9 +586,9 @@
       ]
     },
     {
-      "file": "20261212161800_vitrine2_layout.sql",
+      "file": "20261212163155_vitrine2_layout.sql",
       "owner": "eva",
-      "blob": "aa758007a41d42a6fec7dd6cfb30541e971b4f8f",
+      "blob": "02255d51e3f35d58ed8c7cd6ca955b3423f10215",
       "sourcePath": "docs/reconstrucao/eva/vitrine2-layout.pg17.sql",
       "requires": [
         "20261210131334_return_persisted_store_theme_after_normalization.sql"
@@ -1789,7 +1789,7 @@
     },
     {
       "path": "docs/reconstrucao/eva/vitrine2-layout.pg17.sql",
-      "blob": "aa758007a41d42a6fec7dd6cfb30541e971b4f8f"
+      "blob": "02255d51e3f35d58ed8c7cd6ca955b3423f10215"
     }
   ],
   "evaSqlTests": [

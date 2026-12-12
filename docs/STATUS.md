@@ -138,7 +138,7 @@ A decisão do proprietário substitui a venda mensal pública por acesso de parc
 Domínio próprio permanece em Minha loja para catálogo e loja virtual. Removidas chamadas de contratação da tela de DNS. A autorização continua no servidor. TypeScript, 13 testes e Chromium com respostas simuladas em 390 e 1440 px aprovados. Sem alteração real de DNS ou certificado.
 
 ## 12/12/2026 — Vitrine V2, etapa 1
-DAD-07 e SEG-16. Home opcional no seletor, demonstração /loja/~vitrine2 com 20 tênis e componentes de produto e sacola preservados. Sem publicação ou alteração das lojas. A migração 20261212161800 amplia as duas listas de layouts aceitos e deve ser aplicada antes da disponibilização. As funções foram ensaiadas em PostgreSQL 16 isolado com dependência de rodapé simulada. Falta homologação Supabase. Dados reais de avaliações e rastreio não foram inventados.
+DAD-07 e SEG-16. Home opcional no seletor, demonstração /loja/~vitrine2 com 20 tênis e componentes de produto e sacola preservados. Sem publicação ou alteração das lojas. A migração 20261212163155 (versão efetiva registrada no Supabase) amplia as duas listas de layouts aceitos e deve ser aplicada antes da disponibilização. As funções foram ensaiadas em PostgreSQL 16 isolado com dependência de rodapé simulada. Funções de normalização verificadas no Supabase de produção; a publicação do Worker permanece pendente. Dados reais de avaliações e rastreio não foram inventados.
 Node 24, 526 testes, TypeScript e build aprovados. Chromium 1600 e 390, navegação por numeração, categoria, busca e produto, sem estouro de largura. Arte e produtos demonstrativos diferem da referência de futebol.
 
 ## 12/12/2026 — Release conjunto solicitado pelo proprietário
