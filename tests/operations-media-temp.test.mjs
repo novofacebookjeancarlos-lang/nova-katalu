@@ -66,3 +66,25 @@ test("native R2 private adapter keeps import keys isolated from published media"
  assert.equal((await stage(key,{method:"DELETE"})).status,204);
  assert.equal((await stage(key)).status,404);
 });
+
+test("shared R2 staging fallback never reads, overwrites or deletes any permanent media",async()=>{
+ const {namespaceScopedTempStore}=await import("../src/lib/private-r2-import.server.ts");
+ const key=importTempKey(shop,op,photo,"webp"),calls=[];
+ const secure=namespaceScopedTempStore(async(k,init)=>{
+  calls.push({key:k,method:init?.method??"GET"});
+  return new Response(null,{status:204});
+ });
+ assert.equal((await secure(key,{method:"PUT"})).status,204);
+ assert.equal((await secure(key,{method:"DELETE"})).status,204);
+ for(const forbidden of [
+  `vitrina-media/${shop}/product/${photo}.webp`,
+  `vitrina-import/${shop}/${op}/../${photo}.webp`,
+  `vitrina-import/${shop}/${op}/${photo}.svg`,
+  `vitrina-import/${shop}/${op}/${photo}.webp/other`,
+ ]){
+  assert.equal((await secure(forbidden,{method:"DELETE"})).status,404);
+  assert.equal((await secure(forbidden)).status,404);
+ }
+ assert.equal(calls.length,2);
+ assert.deepEqual(calls.map(x=>x.key),[key,key]);
+});
