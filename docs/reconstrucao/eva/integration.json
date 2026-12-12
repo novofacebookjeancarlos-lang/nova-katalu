@@ -604,7 +604,7 @@
       ]
     },
     {
-      "file": "20261212190000_global_account_product_photo_caps.sql",
+      "file": "20261212184443_global_account_product_photo_caps.sql",
       "owner": "eva",
       "blob": "4ef56ad8e74f603cbb153d5ca12252ae166d748c",
       "sourcePath": "docs/reconstrucao/eva/global-account-product-photo-caps.pg17.sql",

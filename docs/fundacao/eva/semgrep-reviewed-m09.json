@@ -4290,7 +4290,7 @@
     "evidence": "Lines 23-27 verify Worker name and use .output/server/wrangler.json with JSON.stringify, no shell or runtime input."
   },
   {
-    "path": "supabase/migrations/20261212190000_global_account_product_photo_caps.sql",
+    "path": "supabase/migrations/20261212184443_global_account_product_photo_caps.sql",
     "blob": "4ef56ad8e74f603cbb153d5ca12252ae166d748c",
     "line": 7,
     "rule": "eva.sql-security-definer-review",
@@ -4300,7 +4300,7 @@
     "evidence": "Compared the pg_get_functiondef from production to this migration: one inserted assignment block after the existing grant/paid authority calculation, no modified SECURITY DEFINER, search_path, grants, caller, scope or published access state. Verified rights deny suspended and uncovered stores."
   },
   {
-    "path": "supabase/migrations/20261212190000_global_account_product_photo_caps.sql",
+    "path": "supabase/migrations/20261212184443_global_account_product_photo_caps.sql",
     "blob": "4ef56ad8e74f603cbb153d5ca12252ae166d748c",
     "line": 154,
     "rule": "eva.sql-security-definer-review",
