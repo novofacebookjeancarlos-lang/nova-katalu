@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { withLayoutSettingsPatch } from "../src/components/merchant/layout-settings-patch.ts";
-import { isPublishedThemeVerified } from "../src/components/merchant/published-theme-verification.ts";
+import { isEditedThemePersisted, isPublishedThemeVerified } from "../src/components/merchant/published-theme-verification.ts";
 
 const read = path => readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const initial = () => ({name:"Loja nova",layoutId:"classico",settingsByLayout:{}});
@@ -40,6 +40,17 @@ test("switching layouts preserves the exact edits for each layout independently"
  assert.equal(t.settingsByLayout.colecoes.columns,3);
 });
 
+test("save rejects silent loss of selected layout and any newly uploaded device banners",()=>{
+ const next=withLayoutSettingsPatch({...initial(),layoutId:"vitrine2"},"vitrine2",{
+  heroDesktop:"https://cdn.example/desktop.webp",heroMobile:"https://cdn.example/mobile.webp",
+  bottomDesktop:"",showCategoryRows:false,
+ });
+ assert.equal(isEditedThemePersisted(next,structuredClone(next)),true);
+ assert.equal(isEditedThemePersisted(next,{...structuredClone(next),layoutId:"colecoes"}),false);
+ assert.equal(isEditedThemePersisted(next,{...structuredClone(next),settingsByLayout:{vitrine2:{heroDesktop:"https://cdn.example/desktop.webp"}}}),false);
+ assert.equal(isEditedThemePersisted(next,{...structuredClone(next),logo:"https://cdn.example/stale-logo.webp"}),false);
+});
+
 test("publication verification rejects wrong layout and missing/stale responsive images",()=>{
  const draft=withLayoutSettingsPatch({...initial(),layoutId:"vitrine2"},"vitrine2",{
   heroDesktop:"https://cdn.example/computer.webp",
@@ -71,4 +82,5 @@ test("all layout editors use functional patching, and publishing reads the store
  assert.match(options,/updateLayout\(id, values\)/);
  assert.match(saving,/\.select\("published"\)\.eq\("id",store\.id\)\.single\(\)/);
  assert.match(saving,/isPublishedThemeVerified\(publishedTheme,savedDraftRef\.current\)/);
+ assert.match(saving,/isEditedThemePersisted\(nextTheme,persisted\)/);
 });
