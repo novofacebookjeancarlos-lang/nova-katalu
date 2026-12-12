@@ -21,10 +21,10 @@ BEGIN
    (now() AT TIME ZONE 'America/Sao_Paulo')::date,
    (now() AT TIME ZONE 'America/Sao_Paulo')::date+2,
    'isolated explicit audit grant for Felipe operational writer');
- SELECT product_units+100 INTO STRICT expected_products FROM commercial_private.offer_definitions WHERE code='plan.catalog.base';
+ expected_products:=1000; -- Global per-account product cap; offer prices remain historical.
  right_json:=public.commercial_operational_access(shop,'catalog.import');
  IF right_json->>'allowed'<>'true' OR (right_json->'limits'->>'maxProducts')::int<>expected_products
-  OR right_json->'limits'->>'maxPhotosPerProduct'<>'10'
+  OR right_json->'limits'->>'maxPhotosPerProduct'<>'6'
   OR right_json->'limits' ? 'maxCategories'
   OR right_json->'limits' ? 'maxVariantsPerProduct'
  THEN RAISE EXCEPTION 'FELIPE_CAPS_NOT_CANONICAL: %',right_json;END IF;

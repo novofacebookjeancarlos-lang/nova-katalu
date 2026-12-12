@@ -97,10 +97,10 @@ BEGIN
   (now() AT TIME ZONE 'America/Sao_Paulo')::date+3,'test courtesy audit case');
  rights:=commercial_private.rights(shop);
  IF (rights->>'allowed')::boolean IS DISTINCT FROM true OR
-  (rights->'limits'->>'products')::integer<>base_units+100 OR
-  (rights->'limits'->>'photos_per_product')::integer<>10
+  (rights->'limits'->>'products')::integer<>1000 OR
+  (rights->'limits'->>'photos_per_product')::integer<>6
  THEN RAISE EXCEPTION 'INDEPENDENT_EXPANSION_LIMITS_INVALID %',rights;END IF;
- IF (SELECT product_limit FROM personalized_private.current_limits(shop))<>base_units+100
+ IF (SELECT product_limit FROM personalized_private.current_limits(shop))<>1000
   OR NOT public.store_access_allowed(shop) OR NOT public.merchant_paid_access(shop)
  THEN RAISE EXCEPTION 'CANONICAL_CONSUMERS_DIVERGE'; END IF;
  IF NOT public.commercial_control_revoke_grant(admin,shop,grant_id,'test admin revoked it')

@@ -1492,7 +1492,7 @@
       {
         "owner": "roberto",
         "path": "tests/roberto-renewal-group.pg17.sql",
-        "blob": "0a57bafdedc09c52801a30a551e29890d8069f89"
+        "blob": "6c57341e663c0b157c001bbd44d7f583cea51d32"
       },
       {
         "owner": "roberto",
@@ -1509,17 +1509,17 @@
       {
         "owner": "adao",
         "path": "tests/reconstrucao-adao.pg17.sql",
-        "blob": "eb7a3529ddd1d63ad8a6356ed72cb64e55481c08"
+        "blob": "8bfd22dbd8134f5430c123b13adb8bbc600107a2"
       },
       {
         "owner": "adao",
         "path": "tests/reconstrucao-adao-trial.pg17.sql",
-        "blob": "6cdd369ccf6ea4649ff3f9514525e191534c97e1"
+        "blob": "732acf9c639a4d2c46bf0ab07fd51b8b4a8d12b5"
       },
       {
         "owner": "felipe",
         "path": "tests/reconstrucao-felipe.pg17.sql",
-        "blob": "aa82c33d260a9387ddd431680a6ffc81071fbc17"
+        "blob": "bf278e8eca432591631680681c7e85a8614ef25a"
       },
       {
         "owner": "felipe",
