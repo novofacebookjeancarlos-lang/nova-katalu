@@ -36,6 +36,7 @@ export async function submitCredentials(
     case "cadastro": {
       const fullName = String(fields.get("full_name") ?? "").trim();
       if (fullName.length < 2) return failure("Informe seu nome com pelo menos dois caracteres.");
+      if (password !== fields.get("repeat")) return { kind: "error", field: "repeat", message: "As senhas precisam ser iguais." };
       if (commercialTermsEnabled && fields.get("accept_terms") !== "on") {
         return failure("Aceite os Termos de Uso para criar a conta.");
       }
