@@ -56,3 +56,20 @@
 @media(prefers-reduced-motion:reduce){.appearance-font-option{transition:none}}
 
 .storefront-preview-viewport{width:100%;min-width:0;overflow:hidden}.storefront-preview-canvas{min-width:0;margin-inline:auto}
+
+
+/* Readable, faithful font specimens: headings, body and distinctive glyphs. */
+.appearance-font-sample .appearance-font-glyphs{
+ display:block;
+ color:var(--vt-muted);
+ font-size:var(--vt-text-base);
+ font-weight:600;
+ letter-spacing:.035em;
+ line-height:1.35;
+}
+.appearance-font-sample :is(strong,span:not(.appearance-font-glyphs)){
+ font-optical-sizing:auto;
+}
+.appearance-font-sample strong{
+ font-synthesis:none;
+}
