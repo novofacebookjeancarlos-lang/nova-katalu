@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Image, Trash2 } from "lucide-react";
-import type { Catalog, Theme } from "../../lib/catalog";
+import type { Catalog } from "../../lib/catalog";
 import type { Category } from "./types";
 import type { LayoutSettings } from "../../features/storefront/config/layout-settings";
+import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import { categoryImageSources } from "../../features/storefront/shared/resilient-image";
 import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { MediaField } from "../media-field";
@@ -12,12 +13,12 @@ import { MediaField } from "../media-field";
  * Titles and optional banners are draft layout settings; category photos are
  * saved to the canonical categories table and appear in public_catalog. */
 export function ClassicoSectionsEditor({
-  db, catalog, categories, update, refresh, onCoverChanged, overrides, onUploadChange,
+  db, catalog, categories, updateLayout, refresh, onCoverChanged, overrides, onUploadChange,
 }: {
   db: SupabaseClient;
   catalog: Catalog;
   categories: Category[];
-  update: (next: Partial<Theme>) => void;
+  updateLayout: UpdateLayoutSettings;
   refresh: () => Promise<void>;
   onCoverChanged: (name: string, photo: string | null) => void;
   overrides: Record<string, string | null>;
@@ -27,11 +28,7 @@ export function ClassicoSectionsEditor({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { theme } = catalog;
   const current = theme.settingsByLayout?.classico;
-  const save = (values: Partial<LayoutSettings>) =>
-    update({ settingsByLayout: {
-      ...theme.settingsByLayout,
-      classico: { ...current, ...values },
-    } });
+  const save = (values: Partial<LayoutSettings>) => updateLayout("classico", values);
   const usedNames = new Set(catalog.products.map(product => product.category).filter(Boolean));
   const visible = categories.filter(category => usedNames.has(category.name));
   async function saveCover(category: Category, photo: string | null) {

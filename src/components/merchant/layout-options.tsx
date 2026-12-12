@@ -2,18 +2,18 @@ import { useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { ActionButton } from "../../ui/vitrina/primitives";
 import type { Theme } from "../../lib/catalog";
+import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import { getThemeId } from "../../features/storefront/config/defaults";
 import { layoutSettings, sectionNames, type LayoutSettings, type SectionId } from "../../features/storefront/config/layout-settings";
 
-export function LayoutOptions({ theme, update }: { theme: Theme; update: (values: Partial<Theme>) => void }) {
+export function LayoutOptions({ theme, updateLayout }: { theme: Theme; updateLayout: UpdateLayoutSettings }) {
   const id = getThemeId(theme.layoutId);
   const defaults = layoutSettings[id];
   const saved = theme.settingsByLayout?.[id];
   const sections = saved?.sections ?? defaults.sections;
   const drag = useRef<SectionId>(undefined);
   const [status, setStatus] = useState("");
-  const save = (values: LayoutSettings) =>
-    update({ settingsByLayout: { ...theme.settingsByLayout, [id]: { ...saved, ...values } } });
+  const save = (values: LayoutSettings) => updateLayout(id, values);
   function move(section: SectionId, index: number) {
     const next = sections.filter(item => item !== section);
     next.splice(index, 0, section);

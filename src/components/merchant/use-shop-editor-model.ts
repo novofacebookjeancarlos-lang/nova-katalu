@@ -13,6 +13,7 @@ import type { Order } from "../../features/orders";
 import type { Category, MerchantProduct } from "./types";
 import type { Section } from "./navigation";
 import type { Shop } from "./shop-editor";
+import { isEditedThemePersisted, isPublishedThemeVerified } from "./published-theme-verification";
 
 /** Only the merchant's changed keys are sent; logistics and banners in another
  * tab cannot be overwritten by a stale full-draft snapshot. */
@@ -103,6 +104,10 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
         return false;
       }
       const persisted=data.draft as Partial<Theme>;
+      if(!isEditedThemePersisted(nextTheme,persisted)){
+        showError("O banco não preservou o layout ou as imagens escolhidas. A publicação foi interrompida; confira os campos e tente novamente.");
+        return false;
+      }
       const revision=Number(data.revision);
       savedDraftRef.current=persisted;
       savedRevisionRef.current=revision;
@@ -135,7 +140,17 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
         else showError(userErrorMessage(error,"Não foi possível confirmar a publicação."));
         return false;
       }
-      onSaved({...defaultTheme,...savedDraftRef.current},7);
+      // Confirm the actual published row, not just the RPC acknowledgement.
+      // This applies to every merchant and prevents reporting success if a
+      // trigger or another publishing path retained a different layout/banner.
+      const {data:confirmed,error:verifyError}=await db.from("stores")
+        .select("published").eq("id",store.id).single();
+      const publishedTheme=(confirmed?.published ?? null) as Partial<Theme>|null;
+      if(verifyError||!isPublishedThemeVerified(publishedTheme,savedDraftRef.current)){
+        showError("A publicação não foi confirmada: o layout ou as imagens não correspondem ao que foi salvo. Atualize a página e tente novamente.");
+        return false;
+      }
+      onSaved({...defaultTheme,...publishedTheme,layoutId:getThemeId(publishedTheme!.layoutId)},7);
       showSuccess("Vitrine publicada e confirmada.");
       return true;
     }catch{
