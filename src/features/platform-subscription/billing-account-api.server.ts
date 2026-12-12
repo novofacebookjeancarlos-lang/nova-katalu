@@ -4,7 +4,7 @@ import {accountantAccount,accountantDownload,accountantJob} from "../erp-export/
 import {erpExport} from "../erp-export/export-api.server";
 import {googleFeedAccount,googleFeedJob} from "../google-feed/feed-api.server";
 import { domainAccount } from "../custom-domain/domain-api.server";
-import { publicBillingPlans, readBillingAccount } from "./billing-account-read.server";
+import { readBillingAccount } from "./billing-account-read.server";
 
 import {featureStandbyResponse,isBillingAccountInScope} from "../../lib/product-scope.ts";
 
@@ -27,6 +27,6 @@ export async function billingAccountGet(request: Request) {
     if (params.get("accountant")==="1") return accountantAccount(request);
     if (params.get("google_feed")==="1") return googleFeedAccount(request);
     if (params.get("domain") === "1") return domainAccount(request);
-    if (params.get("plans") === "1") return publicBillingPlans();
+    if (params.get("plans") === "1") return featureStandbyResponse();
   return readBillingAccount(request);
 }

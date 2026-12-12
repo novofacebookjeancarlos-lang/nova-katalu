@@ -90,7 +90,7 @@ export function EmailLink({ kind }: { kind: "signup" | "recovery" }) {
       </div>
       <div className="access-confirmation-actions">
         {(state === "ready" || state === "retry") && <button className="access-submit" type="button" onClick={() => void verify()}>{state === "retry" ? "Tentar novamente" : recovering ? "Validar link de recuperação" : "Confirmar meu e-mail"}</button>}
-        {state === "confirmed" && <a className="access-submit" href={recovering ? "/acesso?modo=redefinir" : "/checkout"}>{recovering ? "Escolher nova senha" : "Continuar para contratar"}</a>}
+        {state === "confirmed" && <a className="access-submit" href={recovering ? "/acesso?modo=redefinir" : "/painel"}>{recovering ? "Escolher nova senha" : "Acessar painel"}</a>}
         {["expired","invalid","login","used"].includes(state) && <><a href={requestUrl}>Solicitar novo link</a><a href={state === "login" && !recovering ? "/acesso?confirmacao=ok" : "/acesso"}>Entrar na conta</a></>}
       </div>
     </section>

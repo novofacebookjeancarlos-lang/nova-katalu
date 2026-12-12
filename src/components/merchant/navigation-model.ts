@@ -24,7 +24,7 @@ export const sections=[
  {id:"loja-config",label:"Meios de pagamento",icon:SlidersHorizontal},
  {id:"configuracao",label:"Aparência e dados",icon:Settings},
  {id:"dominio",label:"Domínio próprio",icon:Globe},
- {id:"upgrades",label:"Turbine seu plano",icon:Puzzle},
+ {id:"upgrades",label:"Recursos",icon:Puzzle},
 ] as const;
 export type Section=(typeof sections)[number]["id"];
 type SalesMode="catalog"|"storefront";
@@ -40,7 +40,7 @@ export const groups=[
  {id:"geral",label:"Minha loja",icon:Settings,items:["configuracao","dominio","previa"]},
 ] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:SalesMode;items:readonly Section[]}[];
 export function isSectionVisible(section: Section): boolean {
- return isFeatureVisible(section === "ia" ? "ai" : section);
+ return section !== "upgrades" && section !== "dominio" && isFeatureVisible(section === "ia" ? "ai" : section);
 }
 export function primaryNavigationSection(section:Section,mode:SalesMode):Section{
  if(section==="catalogo-pedidos"||section==="loja-pedidos")return "pedidos";

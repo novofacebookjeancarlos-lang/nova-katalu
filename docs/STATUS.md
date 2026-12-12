@@ -124,3 +124,12 @@ Skills consultadas nesta rodada: writing-plans, systematic-debugging, requesting
 
 ### 2026-12-11 — Landing de aquisição low ticket
 - Substituída a home institucional por quatro blocos: oferta/demonstração, benefícios, planos e dúvidas. Oferta e CTA leem a campanha comercial vigente e os preços publicados. Capturas reais existentes, links canônicos e cards comerciais compartilhados. Sem alterações no checkout, assinaturas ou lojas.
+
+## 12/12/2026 — Parcerias, primeira etapa (sem publicação)
+
+A decisão do proprietário substitui a venda mensal pública por acesso de parceiros. DAD-02 e SEG-10 preservam uma loja por conta e controle de acesso no servidor. UI-ACTION-01 mantém o sistema visual atual. Base 0c470a38, sem SQL ou mudanças no ambiente ativo.
+
+- Alta, src/routes/checkout.tsx:1 e src/features/commercial-core/canonical-api.server.ts:70. Removida a venda pública e bloqueados catálogo de ofertas, teste e contratação pelo lojista. Preservados identidade, cancelamentos, conciliação e checkout do comprador.
+- Média, src/components/merchant/navigation.tsx:33 e src/routes/acesso.tsx:10. Removidos links de plano, cadastro público na interface e acessos legados a extras. Mantidos login, recuperação, catálogo, produtos, pedidos, estoque, Mercado Pago e Melhor Envio.
+- Testes locais em Node 24 com duas execuções simultâneas no máximo, 526 aprovados. TypeScript e build concluídos. Chromium com dados simulados em 390, 768, 1440 e 1920 para catálogo e loja, Pix e cartão. Login, recuperação e redirecionamentos verificados sem enviar e-mails. Corrigidos testes de interface desatualizados, inventário de cinco migrações no teste histórico e sintaxe do erro de frete para execução direta pelo Node.
+- Antes da publicação validar provisionamento de loja vitalícia pelo Control, acesso direto a Auth e RPCs, tratamento dos contratos preexistentes e fluxo real em homologação. Nenhum acesso convertido. Não há novo painel de parceiros nesta etapa.

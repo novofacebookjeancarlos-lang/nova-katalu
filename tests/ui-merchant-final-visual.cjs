@@ -12,7 +12,7 @@ const baseline=process.env.MIGUEL_VISUAL_BASELINE==="1";
 const widths=process.env.EVA_VIEWPORTS?process.env.EVA_VIEWPORTS.split(",").map(Number):baseline?[390,1440]:[390,768,1440,1920];
 const marketplaceCapture=process.env.EVA_MARKETPLACE_CAPTURE==="1";
 const modes=marketplaceCapture?["storefront"]:["catalog","storefront"];
-const sections=["produtos","categorias","estoque","pedidos","clientes","faturamento","upgrades","configuracao"];
+const sections=["produtos","categorias","estoque","pedidos","clientes","faturamento","configuracao"];
 const owner={id:"demo-user",email:"fixture@example.test",aud:"authenticated",email_confirmed_at:"2026-12-01T12:00:00Z"};
 const storeId="00000000-0000-4000-8000-000000000031";
 const subscriptionId="00000000-0000-4000-8000-000000000031";
@@ -168,7 +168,7 @@ async function assertScreenshot(page,section,mode,width){
   const bg=await publish.evaluate(el=>getComputedStyle(el).backgroundColor);
   assert.notEqual(bg,"rgba(0, 0, 0, 0)","publicar precisa ter CTA visível");
  }
- if([390,1440].includes(width)&&["categorias","clientes","faturamento","upgrades","configuracao"].includes(section)){
+ if([390,1440].includes(width)&&["categorias","clientes","faturamento","configuracao"].includes(section)){
   await page.addScriptTag({content:axe.source});
   const violations=await page.evaluate(async()=>{
    const audit=await axe.run(document.body,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}});
@@ -232,35 +232,13 @@ async function assertScreenshot(page,section,mode,width){
       }
       console.log((baseline?"BEFORE":"AFTER"),width,mode,section,"OK");
      }
-     // Regressão do checkout pós-pagamento com dados sintéticos; não toca cobranças reais.
      if(!baseline){
-      await page.goto(origin+"/checkout",{waitUntil:"domcontentloaded"});
-      await page.getByRole("heading",{name:"Financeiro da assinatura"}).waitFor({timeout:15000});
-      await page.locator(".commercial-invoice").first().waitFor();
-      const geometry=await page.evaluate(()=>{
-       const finance=[...document.querySelectorAll(".vt-panel")].find(el=>el.querySelector("h2")?.textContent==="Financeiro da assinatura");
-       if(!finance)throw Error("Finance panel missing");
-       const action=finance.querySelector(".vt-action-bar"),title=finance.querySelector(".commercial-section-title"),invoice=finance.querySelector(".commercial-invoice");
-       if(!action||!title||!invoice)throw Error("Finance actions/history absent");
-       const gap=(a,b)=>Math.round(b.getBoundingClientRect().top-a.getBoundingClientRect().bottom);
-       return {actionToTitle:gap(action,title),titleToInvoice:gap(title,invoice),
-        horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1,
-        successIcons:document.querySelectorAll('.vt-inline-status[data-tone="success"]>svg').length,
-        showsInternalCode:document.body.textContent.includes("plan.storefront.base"),
-        showsRawProviderStatus:document.body.textContent.includes("RECEIVED"),
-        hasFriendlyOffer:document.body.textContent.includes("Loja virtual"),
-        hasTranslatedStatus:document.body.textContent.includes("Recebido")||document.body.textContent.includes("Pago")};
-      });
-      assert.ok(geometry.actionToTitle>=12,mode+" "+width+"px: title/action overlap "+JSON.stringify(geometry));
-      assert.ok(geometry.titleToInvoice>=12,mode+" "+width+"px: title/invoice overlap "+JSON.stringify(geometry));
-      assert.equal(geometry.horizontalOverflow,false,mode+" "+width+"px: checkout horizontal overflow");
-      assert.equal(geometry.successIcons,1,mode+" "+width+"px: duplicate success icons");
-      assert.equal(geometry.showsInternalCode,false,mode+" "+width+"px: exposed offer code");
-      assert.equal(geometry.showsRawProviderStatus,false,mode+" "+width+"px: raw provider status");
-      assert.equal(geometry.hasFriendlyOffer,true,mode+" "+width+"px: no friendly offer");
-      assert.equal(geometry.hasTranslatedStatus,true,mode+" "+width+"px: no translated payment status");
-      await screenshot(page,mode+"-meu-plano-"+width);
-      console.log("ACCOUNT_CHECKOUT",width,mode,JSON.stringify(geometry));
+      for(const legacy of ["/checkout","/painel?secao=upgrades","/painel?secao=dominio"]){
+       await page.goto(origin+legacy,{waitUntil:"domcontentloaded"});
+       await page.getByText("Licença ativa",{exact:true}).waitFor({state:"attached",timeout:15000});
+       assert.equal(await page.locator('a[href*="/checkout"],.commercial-turbine-item,.commercial-invoice').count(),0);
+       assert.doesNotMatch(await page.locator("body").innerText(),/Meu plano|Turbine seu plano|Financeiro da assinatura/);
+      }
      }
     }finally{await page.close();}
    }

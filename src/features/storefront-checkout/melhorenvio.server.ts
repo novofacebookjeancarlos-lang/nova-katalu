@@ -69,8 +69,17 @@ export function parseShippingRates(body:unknown):ShippingRate[] {
 }
 
 export class ShippingQuoteError extends Error {
-  constructor(readonly code:"ME_NETWORK"|"ME_REDIRECT"|"ME_AUTHORIZATION"|"ME_HTTP"|"ME_RESPONSE"|"ME_CONFIGURATION",readonly status?:number,readonly rejectedFields:readonly string[]=[],readonly reason?:string){
-    super(code);this.name="ShippingQuoteError";
+  readonly code: "ME_NETWORK"|"ME_REDIRECT"|"ME_AUTHORIZATION"|"ME_HTTP"|"ME_RESPONSE"|"ME_CONFIGURATION";
+  readonly status?: number;
+  readonly rejectedFields: readonly string[];
+  readonly reason?: string;
+  constructor(code: ShippingQuoteError["code"],status?:number,rejectedFields:readonly string[]=[],reason?:string){
+    super(code);
+    this.name="ShippingQuoteError";
+    this.code=code;
+    this.status=status;
+    this.rejectedFields=rejectedFields;
+    this.reason=reason;
   }
 }
 

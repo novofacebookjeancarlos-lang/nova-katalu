@@ -15,8 +15,8 @@ import type { Mode } from "./modes";
 import "./access.css";
 
 const copy = {
-  entrar: { heading: "Acesse seu painel", description: `Entre para gerenciar suas lojas na ${brand.name}.`, action: "Entrar no painel" },
-  cadastro: { heading: "Crie sua conta", description: `Confirme seu e-mail, escolha o nome e endereço da sua loja e contrate seu plano.`, action: "Criar minha conta" },
+  entrar: { heading: "Acesse seu painel", description: `Entre para gerenciar sua loja na ${brand.name}.`, action: "Entrar no painel" },
+  cadastro: { heading: "Crie sua conta", description: `Confirme seu e-mail, escolha o nome e endereço da sua loja.`, action: "Criar minha conta" },
   recuperar: { heading: "Recupere sua senha", description: `Informe o e-mail que você usa para acessar a ${brand.name}.`, action: "Enviar link de recuperação" },
   redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;
@@ -38,7 +38,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
   useEffect(() => {
     if (!session || recovery) return;
     if (modo === "entrar") window.location.replace("/painel");
-    if (modo === "cadastro") window.location.replace("/checkout");
+    if (modo === "cadastro") window.location.replace("/painel");
   }, [session, recovery, modo, plano]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -50,7 +50,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
     try {
       const result = await submitCredentials(db, modo, new FormData(form), window.location.origin, Boolean(session), plano, captchaToken || undefined);
       if (result.kind === "panel") {
-        window.location.replace(modo === "cadastro" ? "/checkout" : "/painel");
+        window.location.replace("/painel");
       } else if (result.kind === "confirmation") {
         setPendingEmail(result.email);
 
@@ -80,13 +80,12 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
         <p>Da primeira vitrine ao próximo pedido.</p>
         <div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div>
       </div>
-      <a className="access-home" href="/"><ArrowLeft size={16} aria-hidden="true" /> Voltar para o site</a>
     </aside>
 
     <section className="access-main" aria-labelledby="access-heading">
       <nav className="access-nav" aria-label="Acesso">
         <BrandLink href="/" className="access-brand access-mobile-brand" />
-        {modo === "entrar" ? <a href="/acesso?modo=cadastro">Criar conta <ArrowRight size={15} aria-hidden="true" /></a> :
+        {modo !== "entrar" &&
           <a href="/acesso">Voltar ao login <ArrowRight size={15} aria-hidden="true" /></a>}
       </nav>
 

@@ -1,4 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Landing } from "../features/landing/landing";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({ component: Landing });
+export const Route = createFileRoute("/")({
+  beforeLoad: () => {
+    throw redirect({ to: "/acesso", search: { modo: "entrar" }, replace: true });
+  },
+});

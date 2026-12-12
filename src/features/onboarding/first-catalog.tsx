@@ -35,13 +35,13 @@ export function FirstCatalog() {
   event.preventDefault();
   if(!db||!session||busy||!ready||existing||name.trim().length<2||!validChosenStoreSlug(slug))return;
   setBusy(true);setError("");
-  try{await saveStoreIdentity(db,name.trim(),slug);window.location.replace("/checkout");}
+  try{await saveStoreIdentity(db,name.trim(),slug);window.location.replace("/painel");}
   catch(cause){setError(commercialError(cause));}finally{setBusy(false);}
  }
  if(!db)return <main className="ka-auth"><p role="alert">Banco indisponível.</p></main>;
  if(session===undefined||(session&&!ready&&!error))return <main className="ka-auth onboarding-loading"><LoadingState label="Preparando seu cadastro"/></main>;
  if(!session)return <Navigate to="/acesso" search={{modo:"entrar"}} replace/>;
- if(existing)return <Navigate to="/checkout" replace/>;
+ if(existing)return <Navigate to="/painel" replace/>;
  return <main className="ka-auth">
  <aside className="access-rail" aria-label="Apresentação da plataforma"><BrandLink href="/" className="access-brand" tone="dark"/><div className="access-rail-content"><p>Sua loja começa com a sua marca.</p><div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div></div><a className="access-home" href="/">Voltar ao site</a></aside>
  <section className="access-main"><nav className="access-nav" aria-label="Navegação"><BrandLink href="/" className="access-brand access-mobile-brand"/><span>Sua loja</span></nav>
@@ -52,7 +52,7 @@ export function FirstCatalog() {
  <label>Nome da loja<input autoComplete="organization" required minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Bella Moda" disabled={busy||!ready}/></label>
  <label>Endereço da loja<input required minLength={3} maxLength={32} value={slug} onChange={e=>setAddress(normalizeStoreSlug(e.target.value))} placeholder="bellamoda" disabled={busy||!ready} autoCapitalize="none" spellCheck={false}/></label>
  <div className="onboarding-address"><Globe size={20} aria-hidden="true"/><div><small>Seu link</small><strong>{slug||"sualoja"}.{publicStoreDomain}</strong><small>{slug&&!validChosenStoreSlug(slug)?"Escolha um endereço válido e não reservado.":"A disponibilidade será confirmada ao continuar."}</small></div></div>
- {published&&<p className="access-feedback">Sua vitrine já foi publicada com um endereço provisório. Ao salvar, o link antigo será substituído pelo endereço escolhido. Seus produtos e assinatura serão preservados.</p>}
+ {published&&<p className="access-feedback">Sua vitrine já foi publicada com um endereço provisório. Ao salvar, o link antigo será substituído pelo endereço escolhido. Seus produtos e configurações serão preservados.</p>}
  {error&&<p role="alert" className="access-feedback" data-error="true">{error}</p>}
  <RippleButton className="access-submit" type="submit" disabled={busy||!ready||name.trim().length<2||!validChosenStoreSlug(slug)}>{busy?<><LoaderCircle size={17} className="access-spinner"/> Salvando…</>:<>Salvar e continuar <ArrowRight size={17} aria-hidden="true"/></>}</RippleButton>
  </form></motion.div></section></main>;

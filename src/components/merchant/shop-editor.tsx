@@ -91,4 +91,4 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   </PrivatePreviewProvider>;
 }
 
-function ModeNotice(){return <section className="vt-surface" style={{padding:20}}><h2>Recurso da loja virtual</h2><p>Seu plano atual é Catálogo. Para usar checkout online e frete integrado, consulte o suporte sobre a mudança de modalidade. Nenhum dado do catálogo será alterado aqui.</p><a href="/checkout">Ver opções de plano</a></section>;}
+function ModeNotice(){return <section className="vt-surface" style={{padding:20}}><h2>Recurso da loja virtual</h2><p>O pagamento online e o frete integrado estão disponíveis na loja virtual.</p></section>;}

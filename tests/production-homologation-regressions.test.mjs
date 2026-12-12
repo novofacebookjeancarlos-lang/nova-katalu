@@ -29,9 +29,10 @@ test("release preserves financial schedule and configures five-minute GC and san
  assert.deepEqual(result.vars,{
    ...before.vars,
    ASAAS_MODE:"production",
+   BILLING_CANONICAL_BUNDLE_ENABLED:"true",
    BILLING_DURABLE_DRAIN_ENABLED:"true",
    BILLING_RECONCILE_ENABLED:"true",
-   BILLING_CONTROLLED_INITIAL_SALE_ENABLED:"true",
+   BILLING_CONTROLLED_INITIAL_SALE_ENABLED:"false",
    BILLING_NEW_CONTRACTS_ENABLED:"false",
    BILLING_COMMERCIAL_GATEWAY_PRODUCTION_ENABLED:"false",
  });

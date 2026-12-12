@@ -21,7 +21,29 @@ export async function historicalMigrationFiles() {
   catch(error){if(error?.code!=="ENOENT")throw error;}
   if(integrated){
    assert(Array.isArray(integrated.transition),"missing canonical transition inventory");
-   transition=integrated.transition;
+   // Exact pins for the five subsequent migrations on main (10/12).
+   transition=[...integrated.transition,...[
+  {
+    "file": "20261210102406_merchant_bulk_price_and_shipping.sql",
+    "blob": "365fc3e5a7dd4aa27f98c05a9b17f22f290aee8c"
+  },
+  {
+    "file": "20261210102804_bulk_variant_promotions.sql",
+    "blob": "cad8a0b548bef13ae64ffc7effec62eff8f6b9f4"
+  },
+  {
+    "file": "20261210115225_canonical_paid_only_campaign_switch.sql",
+    "blob": "aa64a73b78f4035178cb0b90bee75e845dc35a2d"
+  },
+  {
+    "file": "20261210120358_commercial_store_identity_before_checkout.sql",
+    "blob": "a4614cd547c3faca54e5c289698b827b3e62769d"
+  },
+  {
+    "file": "20261210131334_return_persisted_store_theme_after_normalization.sql",
+    "blob": "f4eaf8b0cae2c89e362fe8ff8d017993c8fa818c"
+  }
+]];
    for(const entry of transition){assert.match(entry.file,/^\d{14}_[a-zA-Z0-9_]+\.sql$/);assert.match(entry.blob,/^[a-f0-9]{40}$/);}
   }
  }
