@@ -37,4 +37,8 @@ export const layoutOptions = z.object({
     .transform(values => [...new Set(values)]).optional().catch(undefined),
   desktopBanners: z.array(z.string().url().max(2048)).max(10).optional().catch(undefined),
   mobileBanners: z.array(z.string().url().max(2048)).max(10).optional().catch(undefined),
+  departmentTitle: optionalText(80),
+  productsTitle: optionalText(80),
+  middleBanner: z.string().url().max(2048).optional().catch(undefined),
+  bottomBanner: z.string().url().max(2048).optional().catch(undefined),
 }).optional().catch(undefined);

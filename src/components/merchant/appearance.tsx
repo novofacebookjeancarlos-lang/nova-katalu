@@ -16,22 +16,33 @@ import { MediaField } from "../media-field";
 import { PaletteEditor } from "./palette-editor";
 import { BannerManager } from "./banner-manager";
 import { Vitrine2BannerManager } from "./vitrine2-banner-manager";
+import { ClassicoSectionsEditor } from "./classico-sections-editor";
+import type { Category } from "./types";
 import "./appearance.css";
 
-export function Appearance({ db, catalog, update, publish, saving=false }: {
+export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, update, publish, saving=false }: {
   db: SupabaseClient;
   catalog: Catalog;
   update: (values: Partial<Theme>) => void;
   publish: () => Promise<boolean>;
   saving?:boolean;
+  categories?:Category[];
+  refresh?:()=>Promise<void>;
 }) {
   const { theme } = catalog;
   const [uploading, setUploading] = useState<string[]>([]);
+  const [categoryOverrides, setCategoryOverrides] = useState<Record<string, string | null>>({});
   const reduce=useReducedMotion();
   const [view, setView] = useState<"desktop" | "mobile">("mobile");
   const updateUpload = (area: string, busy: boolean) =>
     setUploading(current => busy ? [...current, area] : current.filter(item => item !== area));
-  const previewCatalog = { ...catalog, products: catalog.products.length ? catalog.products :
+  const previewCovers: Record<string,string> = { ...catalog.categoryPhotos };
+  for (const [name,cover] of Object.entries(categoryOverrides)) {
+    if (cover) previewCovers[name]=cover;
+    else delete previewCovers[name];
+  }
+  const previewCatalog = { ...catalog, categoryPhotos: previewCovers,
+    products: catalog.products.length ? catalog.products :
     getStoreDemo(`~${theme.layoutId}`)?.products ?? [] };
 
   return <div className="appearance" id="configuracao">
@@ -40,7 +51,7 @@ export function Appearance({ db, catalog, update, publish, saving=false }: {
       <PublishAction revision={JSON.stringify(theme)} publish={publish} label="Publicar alterações" disabled={saving||uploading.length>0||!theme.name.trim()}/>
     </header>
     <div className="appearance-grid" data-device={view}>
-      <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>{label}</button>)}</nav>
+      <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],...(theme.layoutId==="classico"?[["edit-classic-sections","Seções e categorias"]]:[]),["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>{label}</button>)}</nav>
         <section className="appearance-card" id="edit-layout">
           <h2><LayoutGrid aria-hidden="true" /> Layout da loja</h2>
           <p>Escolha como seus produtos aparecem na vitrine.</p>
@@ -68,6 +79,12 @@ export function Appearance({ db, catalog, update, publish, saving=false }: {
           <PaletteEditor theme={theme} update={update} />
         </section>
         <LayoutOptions theme={theme} update={update} />
+        {theme.layoutId==="classico" && <ClassicoSectionsEditor
+          db={db} catalog={catalog} categories={categories} update={update}
+          refresh={refresh} overrides={categoryOverrides}
+          onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))}
+          onUploadChange={updateUpload}/>}
+
         <StorefrontSettingsEditor mode={catalog.sales_mode} settings={theme.settings} onChange={settings => update({ settings })} />
         <section className="appearance-card" id="edit-data">
           <h2><Store aria-hidden="true" /> Dados da loja</h2>

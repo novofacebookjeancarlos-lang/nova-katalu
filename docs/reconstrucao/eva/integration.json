@@ -611,6 +611,15 @@
       "requires": [
         "20261212172244_vitrine2_device_banners.sql"
       ]
+    },
+    {
+      "file": "20261212204644_classico_editable_sections.sql",
+      "owner": "eva",
+      "blob": "c1347cab693f78d5c589ea5b643f11a19aa3b0dd",
+      "sourcePath": "docs/reconstrucao/eva/classico-editable-sections.pg17.sql",
+      "requires": [
+        "20261212184443_global_account_product_photo_caps.sql"
+      ]
     }
   ],
   "requiredScenarios": [
@@ -1834,6 +1843,10 @@
     {
       "path": "docs/reconstrucao/eva/global-account-product-photo-caps.pg17.sql",
       "blob": "4ef56ad8e74f603cbb153d5ca12252ae166d748c"
+    },
+    {
+      "path": "docs/reconstrucao/eva/classico-editable-sections.pg17.sql",
+      "blob": "c1347cab693f78d5c589ea5b643f11a19aa3b0dd"
     }
   ],
   "evaSqlTests": [
