@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { publicStoreDomain, resolveHost, validStoreSlug } from "../src/lib/host-routing.ts";
 
-test("subdomínios públicos carregam as duas demos e ficam reservados", () => {
+test("subdomínios públicos carregam as três demos e ficam reservados", () => {
   for (const [subdomain, slug] of [
-    ["demo-moda", "~colecoes"], ["demo-classico", "~classico"],
+    ["demo-vitrine2","~vitrine2"], ["demo-moda", "~colecoes"], ["demo-classico", "~classico"],
   ]) {
     assert.deepEqual(resolveHost(`${subdomain}.${publicStoreDomain}`, publicStoreDomain), { kind: "store", slug });
     assert.equal(validStoreSlug(subdomain), false);

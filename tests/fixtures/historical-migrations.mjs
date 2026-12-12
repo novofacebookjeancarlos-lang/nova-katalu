@@ -21,8 +21,9 @@ export async function historicalMigrationFiles() {
   catch(error){if(error?.code!=="ENOENT")throw error;}
   if(integrated){
    assert(Array.isArray(integrated.transition),"missing canonical transition inventory");
-   // Exact pins for the five subsequent migrations on main (10/12).
+   // Exact pins for the subsequent migrations.
    transition=[...integrated.transition,...[
+  {"file": "20261212161800_vitrine2_layout.sql", "blob": "aa758007a41d42a6fec7dd6cfb30541e971b4f8f"},
   {
     "file": "20261210102406_merchant_bulk_price_and_shipping.sql",
     "blob": "365fc3e5a7dd4aa27f98c05a9b17f22f290aee8c"
