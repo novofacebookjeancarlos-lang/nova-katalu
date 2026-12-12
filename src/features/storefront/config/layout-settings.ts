@@ -5,6 +5,8 @@ export type LayoutSettings = {
   columns?: number;
   showRelated?: boolean;
   sections?: SectionId[];
+  desktopBanners?: string[];
+  mobileBanners?: string[];
 };
 
 export const sectionNames: Record<SectionId, string> = {
