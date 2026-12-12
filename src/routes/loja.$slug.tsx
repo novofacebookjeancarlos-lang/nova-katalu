@@ -47,7 +47,7 @@ function Shop() {
   useEffect(() => {
     // A storefront already open in a tab should pick up newly published
     // logo, banners and theme on return, without constant database polling.
-    let lastRefresh = Date.now();
+    let lastRefresh = 0;
     const revalidateOnReturn = () => {
       if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 15_000) return;
       lastRefresh = Date.now();
