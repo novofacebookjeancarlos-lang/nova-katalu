@@ -4,6 +4,8 @@ DECLARE actor uuid:=gen_random_uuid(); shop uuid; base uuid; op uuid:=gen_random
  account uuid:='93000000-0000-4000-8000-000000000041'; q jsonb; state jsonb;
 BEGIN
  IF (SELECT id FROM eva_isolated.marker) IS DISTINCT FROM 'synthetic-only' THEN RAISE EXCEPTION 'ISOLATED_DATABASE_REQUIRED';END IF;
+ -- Isolated legacy-trial fixture: public self-service is separately blocked in partner mode.
+ UPDATE public.personalized_trial_campaign SET enabled=true WHERE singleton;
  UPDATE public.platform_billing_environment SET environment='sandbox' WHERE singleton;
  INSERT INTO billing_private.accounts(environment,account_id,wallet_id) VALUES('sandbox',account,'93000000-0000-4000-8000-000000000042');
  INSERT INTO auth.users(id,email,email_confirmed_at) VALUES(actor,'mode-projection@example.invalid',now());

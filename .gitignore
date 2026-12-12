@@ -1,8 +1,0 @@
-node_modules
-.output
-.wrangler
-.env*
-!.env.example
-core
-
-.vercel/

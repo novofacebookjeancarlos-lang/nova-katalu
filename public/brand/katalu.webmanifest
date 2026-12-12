@@ -1,9 +1,0 @@
-{
-  "name": "Katálu",
-  "short_name": "Katálu",
-  "lang": "pt-BR",
-  "start_url": "/",
-  "icons": [
-    { "src": "/brand/katalu-app.webp", "sizes": "512x512", "type": "image/webp" }
-  ]
-}

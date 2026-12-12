@@ -6,6 +6,8 @@ DECLARE a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random
  today date:=(now() AT TIME ZONE 'America/Sao_Paulo')::date; claimed jsonb;
 BEGIN
  IF (SELECT id FROM eva_isolated.marker)<>'synthetic-only' THEN RAISE EXCEPTION 'ISOLATION';END IF;
+ -- Isolated legacy-trial fixture: public self-service is separately blocked in partner mode.
+ UPDATE public.personalized_trial_campaign SET enabled=true WHERE singleton;
  UPDATE public.platform_billing_environment SET environment='sandbox' WHERE singleton;
  INSERT INTO billing_private.accounts(environment,account_id,wallet_id) VALUES('sandbox',account,'93000000-0000-4000-8000-000000000022');
  INSERT INTO auth.users(id,email,email_confirmed_at) VALUES(a,'auto-trial-a@example.invalid',now()),(b,'auto-trial-b@example.invalid',now()),(c,'auto-trial-c@example.invalid',now());
