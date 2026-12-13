@@ -5,12 +5,11 @@ import {runImportTempCleanup} from "../commerce/media-temporary.server.ts";
 export default definePlugin((app) => {
   app.hooks.hook("cloudflare:scheduled", async ({ controller, env }) => {
     const bindings=env as Record<string,string|undefined>;
-    // Always run the five-minute garbage collector inside the trusted Worker
-    // event. It needs no optional HTTP token or separate-bucket flag:
-    // mediaTemporaryStoreAsync fences shared-R2 fallback to vitrina-import/
-    // keys, and the database independently leases each eligible object.
-    // The finance jobs run on a different schedule and are not blocked.
-    if(controller.cron==="*/5 * * * *"){
+    // One recovery sweep per day at 06:00 UTC (03:00 Sao Paulo).
+    // Successful imports remove temporary R2 images synchronously; this
+    // sweep only handles interruptions. Keep it independent from finance.
+    // It needs no optional HTTP token or separate-bucket flag.
+    if(controller.cron==="0 6 * * *"){
       try{
         const response=await runImportTempCleanup();
         if(!response.ok)console.warn(JSON.stringify({
