@@ -21,6 +21,7 @@ export const quoteRequestSchema = z.object({
   requestKey: z.string().uuid(),
   destinationCep: z.string().regex(/^\d{8}$/),
   coupon: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/).optional(),
+  buyerEmail: z.email().max(254).optional(),
   basket: basketSchema,
 }).strict();
 
