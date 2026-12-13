@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {evictPromotedImportTemp} from "../src/features/commerce/media-temp-eviction.server.ts";
+import {productionWorkerConfig} from "../scripts/fundacao/configure-production-worker.mjs";
 
 const shop="12345678-1234-4123-8123-123456789000";
 const other="12345678-1234-4123-8123-123456789011";
@@ -46,10 +47,15 @@ test("Cloudflare cron executes the import-only cleanup independently of optional
  const cron=readFileSync("src/features/platform-subscription/billing-cron.server.ts","utf8");
  const temporary=readFileSync("src/features/commerce/media-temporary.server.ts","utf8");
  const imported=readFileSync("src/components/merchant/catalog-import.tsx","utf8");
- assert.match(cron,/controller.cron==="\*\/5 \* \* \* \*"/);
+ assert.match(cron,/controller.cron==="0 6 \* \* \*"/);
  assert.match(cron,/await runImportTempCleanup\(\)/);
  assert.doesNotMatch(cron,/enabled:!!bindings.MEDIA_TEMP_GC_TOKEN/);
  assert.match(temporary,/export async function runImportTempCleanup/);
+ assert.match(temporary,/max_batch:20/);
+ const configured=productionWorkerConfig({triggers:{crons:["*/5 * * * *","*/15 * * * *"]}});
+ assert.deepEqual(configured.triggers.crons,["*/15 * * * *","0 6 * * *"]);
+ assert.equal(configured.triggers.crons.filter(x=>x==="0 6 * * *").length,1);
+ assert.doesNotMatch(configured.triggers.crons.join(","),/\*\/5 \* \* \* \*/);
  assert.match(temporary,/evictPromotedImportTemp\(tmp,shop,key/);
  assert.match(temporary,/state:"deleted"/);
  assert.match(temporary,/state","promoted"/);
