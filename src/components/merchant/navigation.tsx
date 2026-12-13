@@ -9,7 +9,7 @@ export {sections,type Section} from "./navigation-model";
 
 function SectionLink({id,section,previewHref,onClick,label}:{id:Section;section:Section;previewHref:string;onClick?:()=>void;label?:string}){
  const item=sections.find(s=>s.id===id)!;const Icon=item.icon;const caption=label??item.label;
- if(id==="previa")return <a href={previewHref} title={caption} aria-label={caption} onClick={onClick}><Icon aria-hidden="true"/><span className="ka-text">{caption}</span></a>;
+ if(id==="previa")return <a href={previewHref} target="_blank" rel="noopener noreferrer" title={caption} aria-label={caption} onClick={onClick}><Icon aria-hidden="true"/><span className="ka-text">{caption}</span></a>;
  return <Link to="/painel" search={id==="visao-geral"?{}:{secao:id}} activeOptions={{exact:true}}
   aria-current={section===id?"page":undefined} title={caption} aria-label={caption} onClick={onClick}><Icon aria-hidden="true"/><span className="ka-text">{caption}</span></Link>;
 }

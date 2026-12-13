@@ -47,11 +47,54 @@
   align-items: center;
   gap: 16px;
   padding: 0 var(--edge);
-  height: 84px;
+  min-height: 90px;
   position: relative;
   z-index: 4;
-  background: white;
+  background: var(--v2-header-bg, #2d3139);
+  color: #fff;
 }
+
+/* Editable, tenant-scoped Vitrine V2 header. No financial claims are calculated here. */
+.v2-top-bars { width:100%;font-family:var(--v2-font-body,Arial),sans-serif; }
+.v2-offer-announcement {
+  min-height:52px;display:grid;place-items:center;padding:8px 24px;
+  background:var(--v2-offer-bg,#191b20);color:#fff;text-align:center;
+  & p { margin:0;max-width:1100px;font-size:clamp(16px,2vw,32px);font-weight:800;line-height:1.3; }
+}
+.v2-trust-strip {
+  min-height:44px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  column-gap:24px;padding:8px 16px;background:#111315;color:#f0f5f2;
+}
+.v2-trust-item {
+  display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;
+  & svg {flex:none;color:var(--v2-head-accent,#00df8b);}
+}
+.v2-header-search {
+  display:flex;align-items:stretch;flex:1 1 380px;min-height:44px;max-width:600px;
+  min-width:0;background:#fff;border-radius:4px;overflow:hidden;
+  & input {flex:1;min-width:0;width:100%;padding:8px 16px;border:0;background:#fff;color:#16181d;font-size:16px;}
+  & button {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;min-width:100px;
+    border:0;background:var(--v2-head-accent,#00df8b);color:#132521;font-size:var(--vt-text-sm);font-weight:800;cursor:pointer;
+  }
+  & button:hover {background:color-mix(in srgb,var(--v2-head-accent,#00df8b) 86%,#fff);color:#132521;}
+  @container (max-width:850px) {display:none;}
+}
+.v2-header-contact {
+  display:grid;gap:4px;flex:none;max-width:160px;font-size:12px;text-decoration:none;
+  & span {color:#d0d4db;}
+  & strong {color:var(--v2-head-accent,#00df8b);overflow-wrap:anywhere;}
+  @container (max-width:850px) {display:none;}
+}
+.v2-header button.v2-mobile-search-toggle {
+  display:none;
+  @container (max-width:850px) {display:flex;}
+}
+.v2-bag-label {
+  font-size:12px;white-space:nowrap;
+  @container (max-width:850px) {display:none;}
+}
+
 .v2-header > button {
   display: flex;
   align-items: center;
@@ -63,13 +106,14 @@
   display: flex;
 }
 .v2-header .v2-logo {
+  flex: 0 1 220px;
   max-width: 58%;
   margin-right: auto;
   font-weight: 1000;
   font-size: 40px;
   letter-spacing: -2px;
   font-style: italic;
-  color: #101b42;
+  color: inherit;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -90,7 +134,8 @@
   border: 1px solid #e3e5e9;
   border-radius: 0 0 12px 12px;
   box-shadow: 0 12px 26px #0002;
-  background: var(--shop-surface, white);
+  background: var(--v2-header-bg, #2d3139);
+  color: #fff;
   z-index: 5;
 }
 .v2-header nav[data-open="true"] {
@@ -107,7 +152,7 @@
 }
 .v2-header button:hover,
 .v2-card:hover .v2-name {
-  color: var(--blue);
+  color: var(--v2-head-accent, var(--blue));
 }
 .v2-search,
 .v2-list {
@@ -624,7 +669,7 @@ button.v2-scroll-nav {
 
 /* Store typography is shared by the preview and the published Vitrine V2. */
 .v2-header .v2-logo,.v2-tiles span:last-child{font-family:var(--v2-font-heading,Arial),sans-serif}
-.v2-home .v2-header,.v2-home .v2-search input{background-color:var(--shop-surface,#fff);color:var(--shop-text,#171717)}
+.v2-home .v2-search input{background-color:var(--shop-surface,#fff);color:var(--shop-text,#171717)}
 .v2-home .v2-card strong{color:var(--shop-primary-text,var(--blue))}
 
 /* Vitrine V2: two independent media slots, with no cross-device fallback. */

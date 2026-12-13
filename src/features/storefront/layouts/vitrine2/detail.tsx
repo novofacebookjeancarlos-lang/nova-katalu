@@ -117,10 +117,16 @@ export function Vitrine2ProductDetail({
               </p>
             )}
             {discount > 0 && (
-              <div className="v2-product-offer-strip">
-                <BadgePercent size={20} aria-hidden="true" />
-                <span>Oferta especial <strong>{discount}% OFF</strong></span>
-                <span>Aplicado no preço</span>
+              <div className="v2-product-offer-strip" role="status">
+                <span className="v2-product-offer-icon"><BadgePercent size={24} aria-hidden="true"/></span>
+                <span className="v2-product-offer-copy">
+                  <strong>{discount}% OFF</strong>
+                  <small>Oferta aplicada no preço deste produto</small>
+                </span>
+                <span className="v2-product-offer-savings">
+                  <small>Você economiza</small>
+                  <strong>{money(regularPrice! - price)}</strong>
+                </span>
               </div>
             )}
           </div>

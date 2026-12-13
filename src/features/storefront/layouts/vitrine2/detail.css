@@ -15,7 +15,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 16px var(--v2-detail-edge);
-  border-bottom: 1px solid #e6e9ef;
+  border-bottom: 1px solid #414651;
+  background: var(--v2-header-bg, #2d3139);
+  color: #fff;
 }
 .v2-product-brand {
   display: inline-flex;
@@ -23,9 +25,24 @@
   max-width: 240px;
   font-size: 24px;
   font-weight: 850;
-  color: var(--v2-product-navy);
+  color: inherit;
   text-decoration: none;
   & img { display: block; max-width: 100%; max-height: 48px; object-fit: contain; }
+}
+.v2-product-return-search {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  max-width: 500px;
+  flex: 1;
+  min-height: 44px;
+  background: #fff;
+  border-radius: 4px;
+  color: #18212d;
+  font-size: var(--vt-text-sm);
+  text-decoration: none;
+  &:hover { color: #146647; }
 }
 .v2-product-bag {
   display: inline-flex;
@@ -34,10 +51,10 @@
   gap: 8px;
   min-width: 48px;
   min-height: 44px;
-  border: 1px solid #d4dae4;
+  border: 1px solid #737d8d;
   border-radius: 8px;
-  background: #fff;
-  color: var(--v2-product-navy);
+  background: transparent;
+  color: #fff;
   cursor: pointer;
 }
 .v2-product-back {
@@ -126,7 +143,7 @@
   border-radius: 24px;
   padding: 4px 12px;
   color: white;
-  background: #626f85;
+  background: #0b8462;
   font-size: 12px;
   font-weight: 750;
   line-height: 1;
@@ -170,19 +187,44 @@
 }
 .v2-product-offer-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  min-height: 40px;
-  padding: 4px 12px;
+  min-height: 88px;
+  padding: 16px;
   margin-top: 16px;
-  border: 2px solid #677289;
-  border-radius: 4px;
-  color: var(--v2-product-navy);
+  border: 1px solid #9fe3c9;
+  border-radius: 8px;
+  background: #edfdf5;
+  color: #14583b;
   font-size: 12px;
   font-weight: 650;
-  & strong { color: #00ad49; font-weight: 850; }
+}
+.v2-product-offer-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #00b875;
+  color: #fff;
+  flex: none;
+}
+.v2-product-offer-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  & strong { color: #06764d; font-size: 24px; font-weight: 900; line-height: 1; }
+  & small { font-size: 12px; font-weight: 600; }
+}
+.v2-product-offer-savings {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  & small {font-size: 12px; }
+  & strong {color: #14583b;font-size: 16px;font-weight: 850;}
 }
 .v2-product-options {
   min-width: 0;
