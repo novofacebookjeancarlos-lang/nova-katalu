@@ -14,6 +14,16 @@ export type LayoutSettings = {
   middleMobile?: string;
   bottomDesktop?: string;
   bottomMobile?: string;
+  /** Visual header copy only; checkout owns real offers and discounts. */
+  v2TopMessage?: string;
+  v2TopBackground?: string;
+  v2HeaderBackground?: string;
+  v2HeaderAccent?: string;
+  v2DispatchMessage?: string;
+  v2ShowDispatch?: boolean;
+  v2ShowPickup?: boolean;
+  v2ShowPayment?: boolean;
+  v2ShowReturns?: boolean;
   /** Text and section options exclusive to Vitrine V2. */
   launchTitle?: string;
   launchSubtitle?: string;
