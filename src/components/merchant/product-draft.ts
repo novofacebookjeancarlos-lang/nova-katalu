@@ -18,6 +18,7 @@ export function useProductDraft(shop: string, product: MerchantProduct | undefin
     withOptions: Boolean(product?.variants.length && !simpleVariant),
     name: copying && product ? `${product.name.slice(0, 112)} (cópia)` : product?.name ?? "",
     description: product?.description ?? "",
+    featuredLaunch: copying ? false : product?.featured_launch === true,
     category: product?.category_id ?? "",
     price: currencyInput(product?.price_cents),
     promotion: currencyInput(product?.sale_price_cents),
