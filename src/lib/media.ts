@@ -36,21 +36,50 @@ export async function uploadImage(db: SupabaseClient, shop: string, area: "logo"
  * is a definitive media URL; temporary URLs can never enter catalog records.
  * No Supabase Storage copy and no definitive-object cleanup on a failed import.
  */
+/**
+ * Large catalog archives can take longer than an access token's lifetime.
+ * A single silent Supabase session refresh on 401/403 keeps the import moving
+ * without weakening the server's tenant and commercial authorization checks.
+ * File and JSON request bodies are replayable; do not retry arbitrary streams.
+ */
+async function importRequest(
+ db:SupabaseClient,path:string,init:RequestInit,
+):Promise<Response>{
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)throw new UserError("Sua sessão expirou. Entre novamente para continuar a importação.");
+ const refresh=async()=>{
+  const {data,error}=await db.auth.refreshSession();
+  if(error||!data.session?.access_token)
+   throw new UserError("Sua sessão expirou. Entre novamente para continuar a importação.");
+  return data.session.access_token;
+ };
+ const send=(token:string)=>fetch(path,{
+  ...init,headers:{...init.headers,Authorization:`Bearer ${token}`},
+ });
+ // Refresh proactively before a long transfer if this token is about to expire.
+ const token=typeof session.expires_at==="number"&&session.expires_at*1000<=Date.now()+60_000
+  ?await refresh():session.access_token;
+ let response=await send(token);
+ if(response.status===401||response.status===403)
+  response=await send(await refresh());
+ return response;
+}
+
 export async function uploadImportImage(db:SupabaseClient,shop:string,operation:string,image:File){
  if(!imageExtension(image.type)||!image.size||image.size>maxImageBytes)
   throw new UserError("Use JPG, PNG, WebP ou AVIF de até 5 MB.");
- const {data:{session}}=await db.auth.getSession();
- if(!session)throw new UserError("Entre na sua conta para importar imagens.");
- const auth={Authorization:`Bearer ${session.access_token}`};
- const staged=await fetch("/api/media?import_stage=1",{method:"POST",headers:{
-  ...auth,"Content-Type":image.type,"X-Shop":shop,"X-Import-Operation":operation,
- },body:image});
+ const staged=await importRequest(db,"/api/media?import_stage=1",{
+  method:"POST",headers:{
+   "Content-Type":image.type,"X-Shop":shop,"X-Import-Operation":operation,
+  },body:image,
+ });
  const receipt=await staged.json().catch(()=>null);
  if(!staged.ok||typeof receipt?.key!=="string")
   throw new UserError(receipt?.message??"Não foi possível preparar a foto para importação.");
- const promoted=await fetch("/api/media?import_promote=1",{method:"POST",headers:{
-  ...auth,"Content-Type":"application/json",
- },body:JSON.stringify({shop,key:receipt.key})});
+ const promoted=await importRequest(db,"/api/media?import_promote=1",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({shop,key:receipt.key}),
+ });
  const result=await promoted.json().catch(()=>null);
  if(!promoted.ok||typeof result?.url!=="string")
   throw new UserError(result?.message??"Não foi possível concluir o envio da imagem.");
