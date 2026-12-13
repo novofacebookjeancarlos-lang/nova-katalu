@@ -20,7 +20,8 @@ import { ProductImage } from "../../shared/product";
 import { StoreFooter } from "../../shared/store-footer";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import { ResilientImage } from "../../shared/resilient-image";
-import { SegmentDetail } from "../segments/products";
+import { Vitrine2ProductDetail } from "./detail";
+import "./detail.css";
 import type { ClassicStorefront } from "../classico/storefront";
 import "./home.css";
 
@@ -144,7 +145,7 @@ function Rail({
 }
 
 export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
-  const { catalog, preview, cartCount, onOpenBag } = props;
+  const { catalog, preview, cartCount, onOpenBag, onAdd, productId } = props;
   const { theme, slug } = catalog;
   const fonts = typePair(theme.font);
   const [category, select] = useStorefrontCategory(slug, preview);
@@ -241,29 +242,41 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
       </Link>
     );
   }
-  const selected = preview && products.find((item) => item.id === detail);
-  if (selected)
+  const currentId = preview ? detail : productId;
+  const selected = currentId ? products.find((item) => item.id === currentId) : undefined;
+  if (currentId) {
+    const branding = theme.logo
+      ? <ResilientImage sources={[theme.logo]} alt={theme.name} fallback={<span>{theme.name}</span>} />
+      : theme.name;
     return (
-      <div className="classico-store atelier-store virtual-store" style={{ "--seg-heading": fonts.heading, "--seg-body": fonts.body } as CSSProperties}>
-        <div className="atelier-main">
-          <button
-            className="seg-back"
-            type="button"
-            onClick={() => setDetail(undefined)}
-          >
-            Voltar à prévia
-          </button>
-          <SegmentDetail
-            product={selected}
-            slug={slug}
-            segment="classico"
-            demo
-            settings={purchase.showPrice ? settings : undefined}
-            footer={info}
-          />
+      <div className="v2-shell" style={{ ...storefrontPaletteStyle(theme.palette), "--v2-font-heading": fonts.heading, "--v2-font-body": fonts.body } as CSSProperties}>
+        <div className="v2-product-view" data-storefront="vitrine2">
+          <header className="v2-product-header">
+            {preview
+              ? <button className="v2-product-brand" type="button" onClick={() => setDetail(undefined)}>{branding}</button>
+              : <Link className="v2-product-brand" to="/loja/$slug" params={{ slug }}>{branding}</Link>}
+            {purchase.showBag && onOpenBag && (
+              <button type="button" className="v2-product-bag" onClick={onOpenBag}
+                aria-label={"Abrir sacola, " + cartCount + " itens"}>
+                <ShoppingBag size={20} aria-hidden="true" /> {cartCount}
+              </button>
+            )}
+          </header>
+          <main className="v2-product-content">
+            {preview
+              ? <button className="v2-product-back" type="button" onClick={() => setDetail(undefined)}><ChevronLeft aria-hidden="true" /> Voltar à vitrine</button>
+              : <Link className="v2-product-back" to="/loja/$slug" params={{ slug }}><ChevronLeft aria-hidden="true" /> Voltar à vitrine</Link>}
+            {selected
+              ? <Vitrine2ProductDetail key={selected.id} catalog={catalog} product={selected}
+                  settings={settings} showPrice={purchase.showPrice}
+                  onAdd={purchase.showAddButton ? onAdd : undefined} preview={preview} />
+              : <h1>Produto indisponível</h1>}
+          </main>
         </div>
+        <StoreFooter catalog={catalog} preview={preview} />
       </div>
     );
+  }
   const cover = (name: string) =>
     catalog.categoryPhotos?.[name] ??
     productPhotoSources(products.find((p) => p.category === name))[0];
