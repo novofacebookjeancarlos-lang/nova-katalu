@@ -1,5 +1,5 @@
 import { adminDb } from "../../lib/asaas.server";
-import { normalizePublicOffer } from "../storefront/layouts/vitrine2/offer";
+import { normalizePublicOffer } from "./offer-contract";
 
 /**
  * Read-only public offer projection. The merchant chooses an existing coupon.
