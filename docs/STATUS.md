@@ -1,5 +1,11 @@
 # STATUS — Nova Katáluu
 
+## 13/12/2026 — movimentação de estoque pesquisável e em lote (candidato)
+
+- DAD-03, DAD-04, PED-01: substitui o seletor único por lista com rolagem vertical, busca por nome/variação/SKU, seleção individual e seleção de todos os resultados. Quantidade de entrada/saída aplicada por variação; seleção preservada ao pesquisar.
+- Reaproveita `adjust_catalog_stock_with_operation` e autorização `catalog.stock.write`, sem nova autoridade ou migração. Cada item é transacional; lote não é atômico. Em falha, pausa e retoma com a mesma chave por item durante a sessão; encerramento explícito preserva movimentos já efetuados. Sem alteração de estoque real nesta entrega.
+- Verificação: leitura estática via GitHub; testes de busca, deduplicação e retomada adicionados, execução de CI, revisão independente e screenshots 390/768/1440/1920 pendentes. Não integrar nem publicar antes dos gates e autorização. Sem reprodução do scroll no navegador nesta sessão.
+
 ## 13/12/2026 — compra vitalícia para revenda
 
 Decisão do proprietário. Catálogo e Loja Virtual terão pagamento único pelo Asaas. A cobrança mensal de manutenção saiu do escopo. O direito vitalício canônico admite vigência aberta, com `valid_until_exclusive` nulo. O vencimento do Pix é independente da vigência da licença.

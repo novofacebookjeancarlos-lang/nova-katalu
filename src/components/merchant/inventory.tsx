@@ -1,12 +1,8 @@
-import { ActionFeedback } from "../../ui/vitrina/action-feedback";
-import {readOperationalDecision} from "../../features/commerce/operational-authority";
-import {commercialMessages} from "../../features/commerce/operation-contract";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { productPhoto } from "../../lib/product-photo";
-import { userErrorMessage } from "../../lib/user-errors";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import { InventoryMovement } from "./inventory-movement";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import "./products.css";
 import "./catalog-operations.css";
@@ -21,14 +17,9 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   const [history, setHistory] = useState<Adjustment[]>([]);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
   const [availability, setAvailability] = useState("all");
   const [historyError, setHistoryError] = useState("");
-  const [selectedVariant, setSelectedVariant] = useState("");
-  // Keep the idempotency key across a lost network response or retry of
-  // identical form values, rotate it when the merchant changes the operation.
-  const pendingAdjustment = useRef<{signature:string;operationId:string}|null>(null);
   const variants = products.flatMap(product => product.variants.map(variant => ({
     ...variant, thumbnail: productPhoto(product, variant), productName:product.name, variantName:variant.label, title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
   })));
@@ -45,52 +36,12 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     return () => { active = false; };
   }, [db, shop, busy]);
 
-  async function adjust(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    const quantity = Number(values.get("quantity")) * (values.get("direction") === "out" ? -1 : 1);
-    const variation=String(values.get("variant")??"");
-    const reason=String(values.get("reason")??"").trim();
-    if(!variation||!Number.isSafeInteger(quantity)||quantity===0||!reason){
-      setError("Escolha uma variação, uma quantidade inteira e informe o motivo.");
-      return;
-    }
-    const signature=JSON.stringify([shop,variation,quantity,reason]);
-    if(pendingAdjustment.current?.signature!==signature){
-      pendingAdjustment.current={signature,operationId:crypto.randomUUID()};
-    }
-    const operationId=pendingAdjustment.current.operationId;
-    setBusy(true);
-    setError("");
-    try {
-      const right=await readOperationalDecision(db,shop,"catalog.stock.write");
-      if(!right.allowed){setError(commercialMessages[right.code??"COMMERCIAL_NOT_READY"]);return;}
-      const { data:confirmed,error } = await db.rpc("adjust_catalog_stock_with_operation", {
-        shop, variation, quantity, reason, operation_id:operationId,
-      });
-      if (error || !Number.isSafeInteger(confirmed) || confirmed<0) {
-        setError(userErrorMessage(error,"Não foi possível confirmar a movimentação. Você pode tentar novamente sem duplicar a baixa."));
-        return;
-      }
-      pendingAdjustment.current=null;
-      setOpen(false);
-      notify("Movimentação registrada e saldo confirmado.");
-      await refresh();
-    } catch {
-      setError("Não foi possível registrar a movimentação.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const visible = variants.filter(variant => (availability === "all" || (variant.stock > 0) === (availability === "available")) && variant.title.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR")));
   const unavailable = variants.filter(variant => variant.stock === 0).length;
   return <section className="vt-catalog vt-stock" aria-label="Controle de estoque">
     <header className="vt-catalog-heading">
       <div><h2>Saldos por variação</h2><p>{variants.length} variações · {unavailable} sem estoque</p></div>
-      <button type="button" disabled={!variants.length} onClick={() => { setError(""); setOpen(true); }}>Registrar movimentação</button>
+      <button type="button" disabled={!variants.length} onClick={() => setOpen(true)}>Registrar movimentação</button>
     </header>
     <div className="vt-surface">
       <div className="products-status vitrina-segments" role="group" aria-label="Disponibilidade em estoque">
@@ -119,25 +70,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         </div>
       </> : <p>{variants.length ? "Nenhuma variação corresponde à busca." : "Cadastre um produto para movimentar o estoque."}</p>}
     </div>
-    {open && <WorkspaceDrawer title="Movimentar estoque" description="Registre uma entrada ou saída para a variação selecionada." busy={busy} onClose={() => setOpen(false)}>
-      <form onSubmit={adjust}>
-        <fieldset className="vt-entry-fields" disabled={busy}>
-          <label>Produto e variação<select name="variant" required value={selectedVariant} onChange={event => setSelectedVariant(event.target.value)}>
-            <option value="">Selecione</option>
-            {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.title} ({variant.stock} em estoque)</option>)}
-          </select></label>
-           {selectedVariant && <div className="product-thumbnail-preview"><ProductThumbnailLabel src={variants.find(v => v.id === selectedVariant)?.thumbnail} size={46}>{variants.find(v => v.id === selectedVariant)?.title}</ProductThumbnailLabel></div>}
-           <div className="form-grid">
-            <label>Tipo<select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label>
-            <label>Quantidade<input name="quantity" type="number" min="1" max="2147483647" step="1" required /></label>
-          </div>
-          <label>Motivo<input name="reason" required maxLength={160} /></label>
-        </fieldset>
-        <ActionFeedback kind="error" className="vt-error" message={error}/>
-        <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
-          <button disabled={busy}>{busy ? "Registrando…" : "Registrar movimentação"}</button></footer>
-      </form>
-    </WorkspaceDrawer>}
+    <InventoryMovement key={shop} db={db} shop={shop} variants={variants} open={open} busy={busy} setBusy={setBusy} onClose={() => setOpen(false)} refresh={refresh} notify={notify} />
     <section className="vt-surface vt-stock-history" aria-label="Movimentações recentes">
     <h3>Movimentações recentes</h3>
     {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p>Nenhuma movimentação registrada.</p> : <>
