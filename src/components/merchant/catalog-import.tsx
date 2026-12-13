@@ -70,7 +70,13 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       if (lookupError) throw lookupError;
       const completed=new Set((previous??[]).map(row=>row.digest));
       const pending=batches.filter(batch=>!completed.has(batch.digest));
-      if (!pending.length) { setProgress("Este arquivo já foi importado nesta loja."); return; }
+      if (!pending.length) {
+        setProgress("Este arquivo já foi importado nesta loja.");
+        setBackup(undefined);
+        await cancelImportImages(db,shop,operation).catch(()=>false);
+        setOperation(null);
+        return;
+      }
       const pendingProducts=pending.flatMap(batch=>batch.products);
 
       // This is only an early UI diagnostic. The database must lock the store,
