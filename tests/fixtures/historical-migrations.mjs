@@ -29,7 +29,7 @@ export async function historicalMigrationFiles() {
    assert(Array.isArray(registry.entries));
    postRelease=registry.entries;
    for(const entry of postRelease){
-    assert.match(entry.file,/^\\d{14}_[a-zA-Z0-9_]+\\.sql$/);
+    assert.match(entry.file,/^\d{14}_[a-zA-Z0-9_]+\.sql$/);
     assert.match(entry.blob,/^[a-f0-9]{40}$/);
    }
   }
