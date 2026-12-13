@@ -52,6 +52,27 @@ test("Vitrine V2 has centered, larger categories and hidden-scrollbar side-arrow
  assert.doesNotMatch(css,/\.v2-arrow\s*\{\s*display: none/);
 });
 
+test("Vitrine V2 product route and preview use the dedicated reference-style purchase panel",()=>{
+ const entry=read("src/features/storefront/storefront.tsx");
+ const home=read("src/features/storefront/layouts/vitrine2/home.tsx");
+ const detail=read("src/features/storefront/layouts/vitrine2/detail.tsx");
+ const css=read("src/features/storefront/layouts/vitrine2/detail.css");
+ assert.match(entry,/if \(props\.catalog\.theme\.layoutId === "vitrine2"\)/);
+ assert.match(home,/const currentId = preview \? detail : productId/);
+ assert.match(home,/Vitrine2ProductDetail/);
+ assert.match(detail,/fashionAxes\(product\.variants\)/);
+ assert.match(detail,/disabled=\{!option\.available\}/);
+ assert.match(detail,/onAdd\?\.\(variant\.id, 1\)/);
+ assert.match(detail,/Adicionar aos Favoritos/);
+ assert.match(detail,/Tabela de Medidas/);
+ assert.match(detail,/settings\?\.showPromotion !== false/);
+ assert.match(detail,/catalog\.sales_mode !== "storefront"/);
+ assert.match(css,/\.v2-product-buy/);
+ assert.match(css,/\.v2-product-guide/);
+ assert.match(css,/\.v2-product-option/);
+ assert.doesNotMatch(detail,/PROMO12|CashBack/,"do not invent financial promotions");
+});
+
 test("Old Moda category navigation remains isolated and unchanged",()=>{
  const segment=read("src/features/storefront/layouts/segments/storefront.tsx");
  assert.match(segment,/className="seg-nav"/);
