@@ -11,9 +11,14 @@ const origin = process.env.MOBILE_AUDIT_ORIGIN || "http://127.0.0.1:3000";
 const output = process.env.MOBILE_AUDIT_OUTPUT || "artifacts/mobile-audit";
 const storageState = process.env.MOBILE_AUDIT_STORAGE_STATE;
 const storefrontPath = process.env.MOBILE_AUDIT_STOREFRONT_PATH;
+const productPath = process.env.MOBILE_AUDIT_PRODUCT_PATH;
+const extraRoutes = (process.env.MOBILE_AUDIT_EXTRA_ROUTES || "").split(",").map(route => route.trim()).filter(route => route.startsWith("/"));
+const protectedRoutes = new Set(["/painel", "/control", "/conta", "/onboarding"]);
 const widths = [320, 360, 375, 390, 414, 430, 768, 1024, 1440];
 const routes = ["/", "/acesso", "/confirmar-email", "/recuperar-senha", "/onboarding", "/painel", "/control", "/conta", "/checkout", "/revenda", "/revenda-entrada", "/cookies", "/privacidade", "/privacidade/solicitacoes", "/termos"];
 if (storefrontPath) routes.push(storefrontPath);
+if (productPath) routes.push(productPath);
+for (const route of extraRoutes) if (!routes.includes(route)) routes.push(route);
 const failures = [];
 const findings = [];
 
@@ -57,6 +62,23 @@ const findings = [];
           });
           const result = { route, width, status: response?.status() || null, ...report };
           findings.push(result);
+          const requested = new URL(route, origin);
+          const actual = new URL(report.url);
+          if (response && response.status() >= 400) {
+            failures.push({ route, width, type: "http-error", status: response.status(), url: report.url });
+          }
+          if (protectedRoutes.has(requested.pathname) && actual.pathname !== requested.pathname) {
+            failures.push({ route, width, type: "protected-route-redirect", requested: requested.pathname, actual: actual.pathname });
+          }
+          if (protectedRoutes.has(requested.pathname) && !storageState) {
+            failures.push({ route, width, type: "authentication-not-configured", message: "Protected route cannot be certified without authenticated browser state." });
+          }
+          if (report.smallTargets.length) {
+            failures.push({ route, width, type: "small-touch-targets", targets: report.smallTargets });
+          }
+          if (report.offenders.length) {
+            failures.push({ route, width, type: "elements-outside-viewport", offenders: report.offenders });
+          }
           if (report.documentWidth > report.viewport + 2) failures.push({ route, width, type: "horizontal-overflow", ...report });
           await page.screenshot({ path: path.join(output, name + "-" + width + ".png"), fullPage: true });
         } catch (error) {
@@ -68,7 +90,7 @@ const findings = [];
   } finally {
     await browser.close();
   }
-  fs.writeFileSync(path.join(output, "report.json"), JSON.stringify({ origin, findings, failures }, null, 2));
+  fs.writeFileSync(path.join(output, "report.json"), JSON.stringify({ origin, authenticated: Boolean(storageState), findings, failures }, null, 2));
   console.log("Mobile audit: " + findings.length + " route/viewport captures, " + failures.length + " failures.");
   if (failures.length) process.exitCode = 1;
 })().catch((error) => { console.error(error); process.exitCode = 1; });
