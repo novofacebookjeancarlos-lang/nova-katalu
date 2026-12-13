@@ -170,3 +170,20 @@
   .vt-stock-history-facts strong[data-positive=true]{color:var(--vt-success,#167849)}
   .vt-stock-history-card .vt-stock-history-reason{margin:0;padding:0;font-size:var(--vt-text-xs);line-height:1.5;color:var(--vt-muted,#637187)}
 }
+
+
+/* Vitrine V2: product launch choice belongs to the existing Publication tab. */
+.vt-publication-launch {
+  display:flex;
+  align-items:flex-start;
+  gap:var(--vt-space-3);
+  padding:var(--vt-space-4);
+  border:1px solid var(--vt-line-strong);
+  border-radius:var(--vt-radius-md);
+  background:var(--vt-surface-alt);
+  cursor:pointer;
+}
+.vt-publication-launch input[type="checkbox"] { flex:none; margin-top:var(--vt-space-1); accent-color:var(--vt-blue); }
+.vt-publication-launch-copy { display:grid;gap:var(--vt-space-2);min-width:0; }
+.vt-publication-launch-copy strong { color:var(--vt-ink);font-size:var(--vt-text-base); }
+.vt-publication-launch-copy small { color:var(--vt-muted);font-size:var(--vt-text-sm);line-height:1.6; }

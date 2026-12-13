@@ -22,6 +22,7 @@ import { BannerCarousel } from "../../shared/banner-carousel";
 import { ResilientImage } from "../../shared/resilient-image";
 import { Vitrine2ProductDetail } from "./detail";
 import { Vitrine2TopBars, v2HeaderPalette } from "./header-bars";
+import { launchProducts } from "./launch-products";
 import type { PublicCheckoutStatus } from "../../../storefront-checkout/status-contract";
 import "./detail.css";
 import type { ClassicStorefront } from "../classico/storefront";
@@ -191,6 +192,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
   const [size, setSize] = useState("");
   const filtered = size ? results.filter((p) => hasSize(p, size)) : results;
   const demo = catalog.id === "demo" && slug === "~vitrine2";
+  const launches=launchProducts(products,demo);
   const faqs = [
     ["Como funciona a entrega?", info?.shipping],
     ["Como escolher o tamanho?", info?.measures],
@@ -309,9 +311,9 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
     banner: <div key="banner">{hero}</div>,
     products: (
       <div id="produtos" key="products">
-        <Rail title={title(v2?.launchTitle,"Lançamentos")} subtitle={v2?.launchSubtitle??theme.headline??undefined}>
-          {products.slice(0, 16).map(card)}
-        </Rail>
+        {launches.length > 0 && <Rail title={title(v2?.launchTitle,"Lançamentos")} subtitle={v2?.launchSubtitle??theme.headline??undefined}>
+          {launches.map(card)}
+        </Rail>}
       </div>
     ),
     categories: groups.length > 0 && (
