@@ -148,8 +148,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         setError("O novo limite não permite aumentar as fotos. Você pode manter ou reduzir as existentes.");return;
       }
       if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
-      const hasBulkVariantPromotion=Boolean(product?.variants.some(variant=>variant.bulk_regular_price_cents!=null));
-      const result = await db.rpc(shippingMeasures||hasBulkVariantPromotion?"save_catalog_product_with_shipping":"save_catalog_product_cost", {
+      const result = await db.rpc("save_catalog_product_with_launch", {
         shop, product: id, category: form.get("category") || null,
         product_name: form.get("name"), product_description: form.get("description"),
         promotional_price: form.get("promotion") === "" ? null : Math.round(Number(form.get("promotion")) * 100),
@@ -157,7 +156,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         product_sku: form.get("sku"), product_barcode: form.get("barcode"),
         product_price: Math.round(Number(form.get("price")) * 100), photo_urls: photos,
         options: withOptions ? options : [{ ...simpleVariant, sku: copying ? null : simpleVariant?.sku, id: defaultVariantId, label: "Padrão", stock: Number(form.get("stock")) }],
-        ...(shippingMeasures?{measures:shippingMeasures}:{}),
+        measures:shippingMeasures, featured_launch:draft.featuredLaunch,
       });
       if (result.error) { setError(userErrorMessage(result.error, "Não foi possível salvar o produto. Confira os campos e tente novamente.")); return; }
       clear();
@@ -265,6 +264,14 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
             <p className="vt-publication-hint">Para alterar a visibilidade, acesse a lista de produtos.</p>
           </div>
         </div>
+        <label className="vt-publication-launch">
+          <input name="featured_launch" type="checkbox" checked={draft.featuredLaunch}
+            onChange={event => change("featuredLaunch",event.target.checked)} />
+          <span className="vt-publication-launch-copy">
+            <strong>Exibir em Lançamentos (Vitrine V2)</strong>
+            <small>Marque para destacar este produto na seção Lançamentos da loja. São exibidos até 16 produtos marcados e visíveis no catálogo.</small>
+          </span>
+        </label>
       </fieldset>
       <div className="vt-entry-submit">
         {nextSection ? <ActionButton type="button" variant="primary" disabled={busy} onClick={() => navigateSection(nextSection)}>
