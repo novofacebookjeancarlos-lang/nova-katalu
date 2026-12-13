@@ -4378,5 +4378,25 @@
     "reviewer": "Codex",
     "reason": "Server-only worker settlement locks and verifies the current processing lease and finishes the job in the same transaction as the grant.",
     "evidence": "Local migration replay and tests/resale-lifetime-sql.test.mjs exercise pending, mismatched amount, fenced settlement, duplicate and reversal. Production PG17 pg_proc confirms empty search_path, EXECUTE denied to anon/authenticated and granted to service_role."
+  },
+  {
+    "path": "supabase/migrations/20261213152933_vitrine2_launch_products.sql",
+    "blob": "a8e496c01d0b60c3cb7a05152ea260a19f6aced8",
+    "line": 15,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA/security boundary inspection 2026-12-13",
+    "reason": "New launch flag write is a narrow authenticated RPC delegating all tenant, commercial, quota, and product validations to save_catalog_product_with_shipping before updating the same product in one transaction.",
+    "evidence": "Verified live Supabase: EXECUTE authenticated=true, anon=false, no public grant. Code passes fixed shop/product UUIDs through canonical writer and updates only featured_launch for matching shop/product; any failure rolls back both writes. No new stock authority or direct table API grant."
+  },
+  {
+    "path": "supabase/migrations/20261213152933_vitrine2_launch_products.sql",
+    "blob": "a8e496c01d0b60c3cb7a05152ea260a19f6aced8",
+    "line": 47,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA/security boundary inspection 2026-12-13",
+    "reason": "Existing public_catalog function is re-declared unchanged except for exposing a boolean featured_launch for products already permitted by the original publication and rights filters.",
+    "evidence": "Compared against 20261212214704_public_catalog_theme_once.sql and verified live public_catalog still enforces commercial_private.rights, shop_available and p.visible; no extra service grants, private prices, photos or unpublished products are exposed. Field presence verified on production catalog."
   }
 ]
