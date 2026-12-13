@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { validPartnerCode } from "./partner-code.server.ts";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { adminDb, asaasEnvironment } from "../../lib/asaas.server.ts";
 import { publicDb } from "../../lib/supabase.ts";
@@ -10,13 +10,6 @@ import { resalePayment, type ResaleOrder } from "./payment.server.ts";
 
 function reply(status: number, body: Record<string,unknown>) {
   return Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
-}
-
-function validPartnerCode(value: unknown) {
-  const secret = process.env.KATALU_RESALE_REGISTRATION_CODE;
-  if (!secret || secret.length < 24 || typeof value !== "string" || value.length > 256) return false;
-  const hash = (input: string) => createHash("sha256").update(input).digest();
-  return timingSafeEqual(hash(secret),hash(value));
 }
 
 function registrationFields(body: Record<string,unknown>) {
