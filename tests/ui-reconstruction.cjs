@@ -57,7 +57,7 @@ async function fixture(page,identified=false){
 (async()=>{await ready();const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
  try{for(const width of requestedWidths){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await fixture(page);
-  for(const [url,name,heading] of [['/','entrada','Acesse seu painel'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro','Crie sua conta'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
+  for(const [url,name,heading] of [['/','entrada','Ofereça catálogos e lojas virtuais aos seus clientes.'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro-restrito','Acesse seu painel'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
    await navigate(page,url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);
   }
   for(const id of ['colecoes','classico','vitrine2']){
