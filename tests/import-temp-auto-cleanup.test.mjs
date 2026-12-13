@@ -55,3 +55,15 @@ test("Cloudflare cron executes the import-only cleanup independently of optional
  assert.match(temporary,/state","promoted"/);
  assert.match(imported,/setBackup\(undefined\)/);
 });
+
+test("Supabase cleans only confirmed-deleted temporary registries after retry retention",()=>{
+ const sql=readFileSync("supabase/migrations/20261213222900_media_temp_registry_retention.sql","utf8");
+ const backend=readFileSync("src/features/commerce/media-temporary.server.ts","utf8");
+ assert.match(sql,/state='deleted'/);
+ assert.match(sql,/deleted_at < clock_timestamp\(\)-interval '24 hours'/);
+ assert.match(sql,/current_setting\('request.jwt.claim.role',true\) IS DISTINCT FROM 'service_role'/);
+ assert.match(sql,/REVOKE ALL ON FUNCTION public.media_temp_purge_deleted/);
+ assert.match(sql,/GRANT EXECUTE ON FUNCTION public.media_temp_purge_deleted\(integer\) TO service_role/);
+ assert.doesNotMatch(sql,/DELETE FROM public\.(?:products|variants|categories|catalog_imports)/);
+ assert.match(backend,/db.rpc\("media_temp_purge_deleted"/);
+});
