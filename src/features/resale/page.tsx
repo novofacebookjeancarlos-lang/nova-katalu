@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Store } from "lucide-react";
 import { browserDb } from "../../lib/supabase";
+import { TurnstileChallenge, turnstileSiteKey } from "../auth/turnstile";
 import { normalizeStoreSlug, publicStoreDomain } from "../../lib/host-routing";
 import { BrandLink } from "../../components/brand-link";
 import { ActionButton } from "../../ui/vitrina/primitives";
@@ -35,8 +36,9 @@ const modes = [
   {value:"storefront",name:"Loja Virtual",cents:9700,detail:"Venda com carrinho e checkout."},
 ] as const;
 
-function RegistrationForm({submit,busy,resume,onResume}:{
+function RegistrationForm({submit,busy,resume,onResume,captchaAttempt,captchaReady,onCaptchaToken}:{
   submit:(event:FormEvent<HTMLFormElement>)=>void;busy:boolean;resume:boolean;onResume:()=>void;
+  captchaAttempt:number;captchaReady:boolean;onCaptchaToken:(token:string)=>void;
 }) {
   const [name,setName]=useState("");
   const [customSlug,setCustomSlug]=useState<string|null>(null);
@@ -50,7 +52,8 @@ function RegistrationForm({submit,busy,resume,onResume}:{
     </>}
     <label>E-mail do cliente<input name="email" type="email" autoComplete="username" required maxLength={254}/></label>
     <label>{resume?"Senha":"Senha inicial do cliente"}<input name="password" type="password" autoComplete={resume?"current-password":"new-password"} required minLength={8} maxLength={72}/></label>
-    <ActionButton type="submit" busy={busy} disabled={busy}>{resume?"Entrar para continuar":"Cadastrar loja"}</ActionButton>
+    {turnstileSiteKey && <TurnstileChallenge key={captchaAttempt} onToken={onCaptchaToken}/>}
+    <ActionButton type="submit" busy={busy} disabled={busy || !captchaReady}>{resume?"Entrar para continuar":"Cadastrar loja"}</ActionButton>
     <ActionButton type="button" variant="secondary" onClick={onResume}>{resume?"Cadastrar outra loja":"Já cadastrei uma loja"}</ActionButton>
   </form>;
 }
@@ -122,29 +125,51 @@ function useResaleFlow() {
   const [busy,setBusy]=useState(false);
   const [resume,setResume]=useState(false);
   const [error,setError]=useState("");
+  const [captchaToken,setCaptchaToken]=useState("");
+  const [captchaAttempt,setCaptchaAttempt]=useState(0);
+  const captchaReady = !turnstileSiteKey || Boolean(captchaToken);
   usePixStatus(token,status.state,setStatus);
   const enter=usePanelEntry(token,status.state,setError);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !db) return;
+    if (busy || !db || (!token && !captchaReady)) return;
     setBusy(true);
     setError("");
     const fields=Object.fromEntries(new FormData(event.currentTarget));
+    let registered=false;
     try {
       if (token) { setStatus(await request({action:"pay",...fields},token));return; }
-      if (!resume) await request({action:"register",...fields});
-      const result=await db.auth.signInWithPassword({email:String(fields.email).trim().toLowerCase(),password:String(fields.password)});
+      // No password grant on the Worker: Admin creates the user, then the
+      // browser spends its Turnstile token on exactly one Supabase Auth login.
+      if (!resume) { await request({action:"register",...fields});registered=true; }
+      const result=await db.auth.signInWithPassword({
+        email:String(fields.email).trim().toLowerCase(),
+        password:String(fields.password),
+        options:{captchaToken:captchaToken||undefined},
+      });
+      if (result.error?.code==="captcha_failed") {
+        throw Error("A verificação de segurança expirou ou falhou. Refazer a verificação e tentar novamente.");
+      }
       if (result.error || !result.data.session) throw Error("Confira o e-mail e a senha da loja.");
       const access=result.data.session.access_token;
-      const next=await request({action:"status"},access);
+      const next=await request({action:"resume"},access);
       setToken(access);
       setStatus(next);
-    } catch (cause) { setError(cause instanceof Error?cause.message:"Não foi possível concluir."); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      const reason=cause instanceof Error?cause.message:"Não foi possível concluir.";
+      if (registered) {
+        setResume(true);
+        setError("A conta foi criada, mas não foi possível continuar: "+reason+" Use Entrar para continuar; não recadastre a loja.");
+      } else setError(reason);
+    }
+    finally {
+      if (!token) { setCaptchaToken("");setCaptchaAttempt(n=>n+1); }
+      setBusy(false);
+    }
   }
-  function toggleResume() { setResume(!resume);setError(""); }
-  return {signedIn:!!token,status,busy,resume,error,submit,enter,toggleResume,setError};
+  function toggleResume() { setResume(!resume);setCaptchaToken("");setCaptchaAttempt(n=>n+1);setError(""); }
+  return {signedIn:!!token,status,busy,resume,error,submit,enter,toggleResume,setError,captchaAttempt,captchaReady,setCaptchaToken};
 }
 
 function PixCard({pix,onError}:{pix:PixPayment;onError:(value:string)=>void}) {
@@ -162,7 +187,7 @@ function PixCard({pix,onError}:{pix:PixPayment;onError:(value:string)=>void}) {
 }
 
 export function ResalePage() {
-  const {signedIn,status,busy,resume,error,submit,enter,toggleResume,setError}=useResaleFlow();
+  const {signedIn,status,busy,resume,error,submit,enter,toggleResume,setError,captchaAttempt,captchaReady,setCaptchaToken}=useResaleFlow();
   return <main className="ka-auth">
     <aside className="access-rail" aria-label="Revenda Katáluu">
       <BrandLink className="access-brand" tone="dark"/>
@@ -180,7 +205,8 @@ export function ResalePage() {
           <h1>{!signedIn ? resume?"Retomar cadastro":"Cadastrar loja de cliente" : status.state==="paid" ? "Pagamento aprovado" : "Ativar licença vitalícia"}</h1>
           {status.slug&&<p>{status.slug}.{publicStoreDomain}</p>}
         </header>
-        {!signedIn&&<RegistrationForm submit={submit} busy={busy} resume={resume} onResume={toggleResume}/>}
+        {!signedIn&&<RegistrationForm submit={submit} busy={busy} resume={resume} onResume={toggleResume}
+          captchaAttempt={captchaAttempt} captchaReady={captchaReady} onCaptchaToken={setCaptchaToken}/>}
         {signedIn&&status.state==="new"&&<PaymentForm status={status} busy={busy} onPay={submit}/>}
         {signedIn&&status.state==="pending"&&!status.pix&&<>
           <p role="status">Aguardando o Pix. Se ele ainda não foi gerado, confirme os dados do pagador.</p>
