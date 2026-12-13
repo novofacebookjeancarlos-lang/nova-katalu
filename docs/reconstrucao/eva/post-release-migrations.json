@@ -9,6 +9,14 @@
       "requires": [
         "20261212214704_public_catalog_theme_once.sql"
       ]
+    },
+    {
+      "file": "20261213140407_vitrine2_header_controls_persistence.sql",
+      "owner": "eva",
+      "blob": "0542282f14ff369f41241f9f9f27c6d5266c907b",
+      "requires": [
+        "20261212211959_vitrine2_page_sections.sql"
+      ]
     }
   ]
 }
