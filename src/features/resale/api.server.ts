@@ -23,17 +23,11 @@ function registrationFields(body: Record<string,unknown>) {
   return {name,slug,email,password};
 }
 
-async function existingResaleUser(email: string, password: string) {
-  const auth = publicDb();
-  if (!auth) throw Error("RESALE_AUTH");
-  const session = await auth.auth.signInWithPassword({email,password});
-  if (session.error && session.error.code !== "invalid_credentials") throw session.error;
-  return session.data.user;
-}
-
-async function createResaleUser(db: SupabaseClient, email: string, password: string, slug: string) {
+async function createResaleUser(db: SupabaseClient, email: string, password: string, slug: string, name: string) {
+  // Admin creation does not run a password sign-in. Supabase Auth enforces
+  // Turnstile for password grants; the browser completes that grant once.
   const created = await db.auth.admin.createUser({
-    email,password,email_confirm:true,app_metadata:{resale_registration:slug},
+    email,password,email_confirm:true,app_metadata:{resale_registration:slug,resale_store_name:name},
   });
   if (created.error) {
     if (["email_exists","user_already_exists"].includes(created.error.code ?? "")) return null;
@@ -49,15 +43,9 @@ async function register(db: SupabaseClient, body: Record<string,unknown>) {
   const {name,slug,email,password} = fields;
   const existing = await db.from("stores").select("owner_id").eq("slug",slug).maybeSingle();
   if (existing.error) throw existing.error;
-  let user = await existingResaleUser(email,password);
-  if (user && user.app_metadata.resale_registration !== slug) {
-    return reply(409,{message:"Use uma conta criada para essa loja no cadastro de revenda."});
-  }
-  if (existing.data && existing.data.owner_id !== user?.id) {
-    return reply(409,{message:"Esse endereço está em uso. Escolha outro."});
-  }
-  user ??= await createResaleUser(db,email,password,slug);
-  if (!user) return reply(409,{message:"Já existe uma conta com esse e-mail. Confira os dados."});
+  if (existing.data) return reply(409,{message:"Esse endereço já está em uso. Se a loja é sua, clique em Já cadastrei uma loja."});
+  const user = await createResaleUser(db,email,password,slug,name);
+  if (!user) return reply(409,{message:"Esse e-mail já está cadastrado. Clique em Já cadastrei uma loja ou utilize outro e-mail."});
   const store = await db.rpc("commercial_set_store_identity",{p_actor:user.id,p_name:name,p_slug:slug});
   if (store.error?.code === "23505") return reply(409,{message:"O endereço foi reservado por outra loja. Fale com o suporte para retomar o cadastro."});
   if (store.error || !store.data?.storeId) throw Error("RESALE_IDENTITY");
@@ -122,6 +110,22 @@ async function checkout(db: SupabaseClient, user: User, token: string, body: Rec
   const shop = await db.from("stores").select("id").eq("owner_id",user.id)
     .eq("slug",slug).is("suspended_at",null).maybeSingle();
   if (shop.error) throw shop.error;
+  if (!shop.data && body.action === "resume") {
+    // Recover an account that Auth created but whose first store setup failed.
+    // Only the authenticated resale owner with immutable registration metadata
+    // can resume the same shop. The canonical SQL validates the identity.
+    const name = user.app_metadata.resale_store_name;
+    if (typeof name !== "string" || !validChosenStoreSlug(slug)) {
+      return reply(409,{message:"Cadastro incompleto. Entre em contato com o suporte."});
+    }
+    const recovered = await db.rpc("commercial_set_store_identity",{
+      p_actor:user.id,p_name:name,p_slug:slug,
+    });
+    if (recovered.error || !recovered.data?.storeId) {
+      return reply(503,{message:"Não foi possível concluir a preparação da loja. Tente continuar novamente."});
+    }
+    return reply(200,{state:"new",slug});
+  }
   if (!shop.data) return reply(409,{message:"Retome o cadastro da loja para continuar."});
   const order = await findOrder(db,shop.data.id);
   if (body.action === "enter") return openPanel(user,token,shop.data.id,order,db);
@@ -140,7 +144,7 @@ export async function resalePost(request: Request) {
     const body = value as Record<string,unknown>;
     const db = adminDb();
     if (body.action === "register") return await register(db,body);
-    if (!["pay","status","enter"].includes(String(body.action))) return reply(400,{message:"Solicitação inválida."});
+    if (!["pay","status","enter","resume"].includes(String(body.action))) return reply(400,{message:"Solicitação inválida."});
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) return reply(401,{message:"Entre com o login cadastrado para a loja."});
     const session = await db.auth.getUser(token);
@@ -151,6 +155,8 @@ export async function resalePost(request: Request) {
   } catch (error) {
     if (error instanceof RequestBodyTooLarge) return reply(413,{message:"Solicitação muito grande."});
     if (error instanceof SyntaxError) return reply(400,{message:"Solicitação inválida."});
-    return reply(503,{message:"Não foi possível concluir agora. Se você já pagou, aguarde a confirmação antes de tentar novamente."});
+    // Registration is not a payment operation. Do not show a misleading
+    // "if you already paid" message for an account-creation failure.
+    return reply(503,{message:"Não foi possível concluir o cadastro agora. Se você já criou a conta, use Já cadastrei uma loja para continuar."});
   }
 }
