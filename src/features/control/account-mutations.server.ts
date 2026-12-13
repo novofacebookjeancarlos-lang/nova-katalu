@@ -9,8 +9,8 @@ export async function mutateAccount(scoped:SupabaseClient,session:VerifiedContro
  const db=adminDb();
   const target="target" in op?op.target:null;
   if(target){
-   const check=await scoped.rpc("control_assert_account",{target,require_no_store:op.op==="delete"});
-   if(check.error||check.data!==true)return reply({message:op.op==="delete"?"A exclusão exige uma conta sem loja vinculada e que não seja administradora.":"Conta protegida ou não encontrada."},409);
+   const check=await scoped.rpc("control_assert_account",{target,require_no_store:false});
+   if(check.error||check.data!==true)return reply({message:"Conta protegida ou não encontrada."},409);
    const lookup=await db.auth.admin.getUserById(target);
    if(lookup.error||!lookup.data.user)return reply({message:"Conta não encontrada."},404);
    const bannedUntil=(lookup.data.user as {banned_until?:string}).banned_until;
@@ -27,7 +27,7 @@ export async function mutateAccount(scoped:SupabaseClient,session:VerifiedContro
    // Recheck live authorization before crossing into the Auth admin API.
    const proof=await scoped.rpc("control_verified_admin_session");
    if(proof.error||proof.data!==true){await log("failed");return reply({message:"Sessão administrativa encerrada. Entre novamente."},403);}
-   if(target){const check=await scoped.rpc("control_assert_account",{target,require_no_store:op.op==="delete"});if(check.error||check.data!==true){await log("failed");return reply({message:"A conta mudou ou está protegida. Atualize antes de repetir."},409);}}
+   if(target){const check=await scoped.rpc("control_assert_account",{target,require_no_store:false});if(check.error||check.data!==true){await log("failed");return reply({message:"A conta mudou ou está protegida. Atualize antes de repetir."},409);}}
    if(op.op==="invite"){
     const {data,error}=await db.auth.admin.inviteUserByEmail(op.email,{redirectTo:"https://kataluu.com.br/onboarding"});
     if(error||!data.user)throw Error("INVITE");affected=data.user.id;
@@ -42,8 +42,20 @@ export async function mutateAccount(scoped:SupabaseClient,session:VerifiedContro
    }else if(op.op==="revoke_sessions"){
     await security("revoke_sessions",op.target);
    }else if(op.op==="delete"){
+    // A conta pode possuir loja, pedidos ou cobranças: não apagamos histórico comercial.
+    // A autorização é revalidada acima e cada loja é retirada do ar antes do Auth.
+    const stores=await db.from("stores").select("id").eq("owner_id",op.target);
+    if(stores.error)throw Error("STORES");
+    for(const store of stores.data??[]){
+     const suspended=await scoped.rpc("control_store_status",{shop:store.id,suspended:true,reason:op.reason});
+     if(suspended.error)throw Error("SUSPEND_STORE");
+     const unpublished=await db.from("stores").update({published:null}).eq("id",store.id).eq("owner_id",op.target).select("id");
+     if(unpublished.error||unpublished.data?.length!==1)throw Error("UNPUBLISH_STORE");
+    }
     await security("revoke_sessions",op.target);
-    const {error}=await db.auth.admin.deleteUser(op.target,false);
+    // Soft delete libera o e-mail e desativa login, mas mantém a chave estrangeira
+    // para pedidos, lojas, auditoria e informações fiscais ainda retidas.
+    const {error}=await db.auth.admin.deleteUser(op.target,true);
     if(error)throw Error("DELETE");
    }else{
     const attrs=op.op==="edit_name"?{user_metadata:{full_name:op.name}}:op.op==="edit_email"?{email:op.email}:{password:op.password};
@@ -53,9 +65,9 @@ export async function mutateAccount(scoped:SupabaseClient,session:VerifiedContro
    }
   }catch{
    await log("failed",affected);
-   return reply({message:op.op==="delete"?"Não foi possível excluir. Existem vínculos protegidos ou a conta mudou. Nenhum histórico financeiro foi removido.":"Não foi possível concluir a operação. Atualize os dados e confira a situação antes de repetir."},409);
+   return reply({message:op.op==="delete"?"A exclusão não foi concluída. Se a loja já foi suspensa, ela permanece fora do ar; atualize a lista e confira a situação. Nenhum histórico financeiro foi removido.":"Não foi possível concluir a operação. Atualize os dados e confira a situação antes de repetir."},409);
   }
   const done=await log("completed",affected);
-  return done.error?reply({message:"A ação foi executada, mas a auditoria final não foi confirmada. Atualize antes de repetir."},503):reply({message:"Alteração concluída e registrada."});
+  return done.error?reply({message:"A ação foi executada, mas a auditoria final não foi confirmada. Atualize antes de repetir."},503):reply({message:op.op==="delete"?"Conta excluída do acesso. Loja(s) suspensa(s) e despublicada(s); histórico financeiro preservado.":"Alteração concluída e registrada."});
 
 }
