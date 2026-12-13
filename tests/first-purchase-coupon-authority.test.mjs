@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
 test("first-purchase coupon stays in the canonical PostgreSQL price authority", () => {
-  const migration = read("supabase/migrations/20261213144000_coupon_first_purchase_authority.sql");
+  const migration = read("supabase/migrations/20261213125100_coupon_first_purchase_authority.sql");
   assert.match(migration, /add column if not exists first_purchase_only boolean not null default false/);
   assert.match(migration, /function public\.storefront_coupon_discount\(shop uuid, coupon text, subtotal bigint, buyer_email text\)/);
   assert.match(migration, /lower\(btrim\(o\.buyer_email\)\)=normalized_email/);
