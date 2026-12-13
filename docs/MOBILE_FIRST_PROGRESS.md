@@ -30,7 +30,7 @@ Este registro distingue inspeção de código, correção enviada ao GitHub e te
 | `/loja/$slug/produto/$product` — `loja.$slug.produto.$product.tsx` | Produto público, variações | Revisão de seleção e galeria pendente | Nenhuma específica | NÃO |
 | `/loja/$slug` — `loja.$slug.tsx` | Vitrines e carrinho | Carrinho: alvos de toque e safe area | `storefront/shared/bag.css` | NÃO |
 | `/onboarding` — `onboarding.tsx` | Assistente, passos, formulários | Passos e ações em telas estreitas | `store-setup/setup.css` | NÃO |
-| `/painel` — `painel.tsx` | Lojista, produtos, pedidos, estoque, modais | Contenção, controles e navegação | `workspace.css`, `products.css`, `merchant-orders.css`, `admin-shell.css` | NÃO |
+| `/painel` — `painel.tsx` | Lojista, produtos, pedidos, estoque, clientes, modais | Contenção, controles, navegação e tabela de clientes | `workspace.css`, `products.css`, `merchant-orders.css`, `admin-shell.css`, `customers.css`, `customers.tsx` | NÃO |
 | `/privacidade` — `privacidade.tsx` | Documento legal | Revisão pendente | Base compartilhada | NÃO |
 | `/privacidade/solicitacoes` — `privacidade_.solicitacoes.tsx` | Solicitações | Formulário pendente | Base compartilhada | NÃO |
 | `/recuperar-senha` — `recuperar-senha.tsx` | Recuperação | Teclado/feedback pendentes | `access.css` compartilhado | NÃO |
@@ -53,7 +53,7 @@ Este registro distingue inspeção de código, correção enviada ao GitHub e te
 8. `src/ui/vitrina/workspace-drawer.css`, `management.css`: corrigidas regras existentes de altura mínima de botões, viewport e safe area; sem duplicar componentes.
 9. `src/features/storefront/shared/bag.css`: alvos de toque e safe area do carrinho.
 10. `src/styles/merchant-tables.css`: espaçamento responsivo de filtros.
-11. `tests/ui-mobile-responsive-audit.cjs`: captura de screenshot e medição de overflow em nove larguras.
+11. `src/features/customers/customers.css`, `customers.tsx`: tabela de clientes passa a cards mobile, com rótulos de telefone e e-mail; desktop preserva tabela.\n12. `src/features/erp-export/erp-workspace.css`: removido `!important` do rodapé e adotado token de área de toque.\n13. `tests/ui-mobile-responsive-audit.cjs`: captura de screenshot e medição de overflow em nove larguras.
 
 ## Validação e limitações reais
 
@@ -62,7 +62,7 @@ Este registro distingue inspeção de código, correção enviada ao GitHub e te
 - **Testes unitários/regressão:** NÃO EXECUTADOS.
 - **Playwright:** script criado, **NÃO EXECUTADO**.
 - **Screenshots:** NÃO GERADOS.
-- **CI GitHub:** NÃO VERIFICADO.
+- **CI GitHub:** verificações encontradas no SHA `1940ea19bbbeec522d06ae8b0c1fc0de76cd5301` (isolated, scanners, control, checkout, validate, structural); **em execução** na consulta, sem conclusão ainda.
 - **Deploy:** NÃO REALIZADO.
 - A tentativa de `git ls-remote` no contêiner falhou por DNS (`Could not resolve host: github.com`). Alterações feitas pelo conector GitHub, sem checkout local disponível.
 - O teste automatizado precisa de servidor acessível; rotas autenticadas exigem storage state válido. Não interpretar redirecionamentos de login como validação da tela protegida.
