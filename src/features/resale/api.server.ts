@@ -138,10 +138,12 @@ async function checkout(db: SupabaseClient, user: User, token: string, body: Rec
 
 export async function resalePost(request: Request) {
   if (process.env.KATALU_RESALE_ENABLED !== "true") return reply(503,{message:"O cadastro de revenda está temporariamente indisponível."});
+  let action = "";
   try {
     const value = await readBoundedJson(request,4096);
     if (!value || typeof value !== "object" || Array.isArray(value)) return reply(400,{message:"Solicitação inválida."});
     const body = value as Record<string,unknown>;
+    action = typeof body.action === "string" ? body.action : "";
     const db = adminDb();
     if (body.action === "register") return await register(db,body);
     if (!["pay","status","enter","resume"].includes(String(body.action))) return reply(400,{message:"Solicitação inválida."});
@@ -155,8 +157,11 @@ export async function resalePost(request: Request) {
   } catch (error) {
     if (error instanceof RequestBodyTooLarge) return reply(413,{message:"Solicitação muito grande."});
     if (error instanceof SyntaxError) return reply(400,{message:"Solicitação inválida."});
-    // Registration is not a payment operation. Do not show a misleading
-    // "if you already paid" message for an account-creation failure.
-    return reply(503,{message:"Não foi possível concluir o cadastro agora. Se você já criou a conta, use Já cadastrei uma loja para continuar."});
+    if (action === "register" || action === "resume") {
+      return reply(503,{message:"Não foi possível concluir o cadastro agora. Se você já criou a conta, use Já cadastrei uma loja para continuar."});
+    }
+    // Preserve financial safeguards: the merchant must not retry a charge
+    // just because a provider call failed after submission.
+    return reply(503,{message:"Não foi possível concluir agora. Se você já pagou, aguarde a confirmação antes de tentar novamente."});
   }
 }
