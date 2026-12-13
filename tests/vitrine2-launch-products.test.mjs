@@ -27,7 +27,7 @@ test("The independent demo V2 continues displaying sample products",()=>{
 test("Product editor uses the atomic RPC and both catalog readers include launch selection",()=>{
  const editor=readFileSync("src/components/merchant/product-form.tsx","utf8");
  const loader=readFileSync("src/components/merchant/load-products.ts","utf8");
- const migration=readFileSync("supabase/migrations/20261213190000_vitrine2_launch_products.sql","utf8");
+ const migration=readFileSync("supabase/migrations/20261213152933_vitrine2_launch_products.sql","utf8");
  const storefront=readFileSync("src/features/storefront/layouts/vitrine2/home.tsx","utf8");
  assert.match(editor,/Exibir em Lançamentos \(Vitrine V2\)/);
  assert.match(editor,/save_catalog_product_with_launch/);
