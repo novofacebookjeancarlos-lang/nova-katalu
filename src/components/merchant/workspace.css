@@ -37,3 +37,6 @@
  .merchant-content .merchant-topbar{min-height:52px;padding:var(--vt-space-2) var(--vt-space-4)}
  .merchant-content .merchant-content-inner{padding:var(--vt-space-4) var(--vt-space-4) var(--vt-space-6)}
 }
+
+/* Merchant workspace: avoid clipped content and narrow touch actions. */
+@media(max-width:760px){.merchant-content,.merchant-content-inner{min-width:0;max-width:100%}.merchant-content :is(input,select,textarea){max-width:100%}.merchant-status-actions :is(button,a){min-height:44px}.merchant-status-card{max-width:100%}}
