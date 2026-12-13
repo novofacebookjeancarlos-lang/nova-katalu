@@ -2,6 +2,7 @@
 .v2-product-view {
   --v2-product-navy: #1b2d53;
   --v2-product-muted: #59677f;
+  --v2-detail-edge: clamp(16px, 3.5vw, 72px);
   min-width: 0;
   background: var(--shop-surface, #fff);
   color: var(--v2-product-navy);
@@ -13,7 +14,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px clamp(16px, 3.5vw, 72px);
+  padding: 16px var(--v2-detail-edge);
   border-bottom: 1px solid #e6e9ef;
 }
 .v2-product-brand {
@@ -55,7 +56,7 @@
 .v2-product-content {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 32px clamp(16px, 3.5vw, 72px) 48px;
+  padding: 32px var(--v2-detail-edge) 48px;
 }
 .v2-product-layout {
   display: grid;
