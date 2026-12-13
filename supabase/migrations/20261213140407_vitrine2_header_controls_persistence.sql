@@ -1,5 +1,6 @@
--- Preserve Vitrine V2 header options that used to be dropped on save.
--- Already applied to production at migration version 20261213140407.
+-- Persist all Vitrine V2 header controls, preserving old settings and layout boundaries.
+-- Vitrine V2 only: stable six banner slots and complete per-section controls.
+-- Keep existing classic and generic layout data and legacy V2 banner arrays intact.
 CREATE OR REPLACE FUNCTION public.normalize_storefront_layout_options(value jsonb)
  RETURNS jsonb
  LANGUAGE sql
@@ -61,8 +62,7 @@ AS $function$
  ))), '{}'::jsonb)
  from unnest(array['colecoes','classico','vitrine2']) as id
  where jsonb_typeof(value->id) = 'object'
-$function$
-
+$function$;
 
 DO $verify$
 DECLARE normalized jsonb; bad jsonb;
