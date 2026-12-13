@@ -1,8 +1,9 @@
-import { Clock3, CreditCard, RotateCcw, Store } from "lucide-react";
+import { Clock3, CreditCard, RotateCcw, Store, Truck } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Catalog } from "../../../../lib/catalog";
 import { usePublicStoreOffer } from "./offer";
 import { money } from "../../../../lib/brand";
+import type { PublicCheckoutStatus } from "../../../storefront-checkout/status-contract";
 
 const safeColor = (value: string | undefined, fallback: string) =>
   value && /^#[a-f0-9]{6}$/i.test(value) ? value : fallback;
@@ -17,19 +18,28 @@ export function v2HeaderPalette(catalog: Catalog): CSSProperties {
 }
 
 /** Editorial notices only. Prices, coupons and shipping rules are owned by checkout. */
-export function Vitrine2TopBars({ catalog }: { catalog: Catalog }) {
+export function Vitrine2TopBars({ catalog, checkoutStatus }: {
+  catalog: Catalog; checkoutStatus?: PublicCheckoutStatus;
+}) {
   const config = catalog.theme.settingsByLayout?.vitrine2;
   const verified = usePublicStoreOffer(catalog.slug, catalog.id !== "demo" &&
-    catalog.sales_mode === "storefront" && Boolean(config?.v2FeaturedCoupon));
+    catalog.sales_mode === "storefront" && checkoutStatus?.enabled === true &&
+    checkoutStatus.deliveryReady === true && Boolean(config?.v2FeaturedCoupon));
   const message = config?.v2TopMessage?.trim() || catalog.theme.settings?.announcement?.trim();
   const dispatch = config?.v2DispatchMessage?.trim();
   const benefits = [
     dispatch && config?.v2ShowDispatch !== false
       ? { icon: Clock3, text: dispatch } : null,
-    catalog.theme.settings?.allowPickup && config?.v2ShowPickup !== false
+    (catalog.sales_mode === "storefront"
+      ? checkoutStatus?.enabled === true && checkoutStatus.pickup === true
+      : catalog.theme.settings?.footer?.pickup === true) && config?.v2ShowPickup !== false
       ? { icon: Store, text: "Retirada na loja" } : null,
-    catalog.sales_mode === "storefront" && config?.v2ShowPayment !== false
-      ? { icon: CreditCard, text: "Pagamento no checkout" } : null,
+    catalog.sales_mode === "storefront" && checkoutStatus?.enabled === true &&
+      checkoutStatus.shipping === true && checkoutStatus.deliveryReady
+      ? { icon: Truck, text: "Entrega calculada no checkout" } : null,
+    catalog.sales_mode === "storefront" && checkoutStatus?.enabled === true &&
+      checkoutStatus.deliveryReady === true && config?.v2ShowPayment !== false
+      ? { icon: CreditCard, text: "Pagamento seguro no checkout" } : null,
     catalog.theme.settings?.footer?.returns && config?.v2ShowReturns !== false
       ? { icon: RotateCcw, text: "Trocas e devoluções" } : null,
   ].filter((benefit): benefit is { icon: typeof Clock3; text: string } => !!benefit);
