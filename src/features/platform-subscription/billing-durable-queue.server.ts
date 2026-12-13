@@ -5,6 +5,8 @@ import { adminDb, asaas, asaasEnvironment, AsaasHttpError, type AsaasEnvironment
 import { assertBillingEnvironment, assertDurableBillingSchema, assertDurableInboxSchema, assertCanonicalLifecycle } from "./billing-environment.server.ts";
 import type { AsaasEvent } from "./asaas-webhook-contract.ts";
 import { billingControls, classifyJobFailure, validateBillingJob, type BillingJobKind, type BillingJob } from "./billing-durable-policy.ts";
+import { applyResalePayment, expediteResaleSettlement } from "../resale/payment.server.ts";
+import type { Charge } from "../../lib/asaas.server.ts";
 import { normalizePayment, requiredAccount } from "./asaas-verified-payment.ts";
 import { boundedInteger, runBoundedWorkers } from "../../lib/durable-events.ts";
 import { syncDomainRoute } from "../custom-domain/domain-routing.server.ts";
@@ -52,6 +54,11 @@ export async function acceptAsaasEvent(event: AsaasEvent): Promise<void> {
     p_environment:environment,p_account:account,p_event_key:event.id,p_event_type:event.event,p_payment_id:event.paymentId,
   });
   if(error||!["queued","classified","collision"].includes(data))throw Error("BILLING_INBOX_UNAVAILABLE");
+  if(data==="queued" && event.paymentId && process.env.KATALU_RESALE_ENABLED==="true" &&
+     ["PAYMENT_RECEIVED","PAYMENT_CONFIRMED","PAYMENT_REFUNDED","PAYMENT_DELETED"].includes(event.event)){
+    try { await expediteResaleSettlement(db,environment,account,event.paymentId); }
+    catch { /* The already-admitted job will retry settlement. */ }
+  }
 }
 
 async function finish(db:SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob,
@@ -62,7 +69,8 @@ async function finish(db:SupabaseClient,environment:AsaasEnvironment,account:str
 
 async function applyPaymentJob(db: SupabaseClient,environment:AsaasEnvironment,account:string,job:BillingJob):Promise<"done"|"failed"> {
      const observedAt=new Date().toISOString();
-     const raw=await asaas<unknown>("/payments/"+encodeURIComponent(job.paymentId!));
+     const raw=await asaas<Charge>("/payments/"+encodeURIComponent(job.paymentId!));
+     if(await applyResalePayment(db,environment,account,raw,job.paymentId!,job))return "done";
      const snapshot=normalizePayment(raw,job.paymentId!,observedAt);
      // The DB checks the current lease, writes through original RPCs and marks terminal in ONE transaction.
      const {data,error}=await db.rpc("billing_apply_fenced_payment",{

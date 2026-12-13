@@ -8,41 +8,16 @@ import { centsFromAsaas } from "../platform-subscription/asaas-snapshot.ts";
 import { assertCompleteInvoicePage } from "../platform-subscription/asaas-verified-payment.ts";
 import { enqueueObservationIfDurable } from "../platform-subscription/billing-observation.server.ts";
 import { validBillingIdentity, type BillingIdentity } from "../platform-subscription/billing-document.ts";
-import { validPixQr, type PixPayment } from "./pix-payment.ts";
+import { issueStandalonePix, readPixPayment, type StandalonePixIntent } from "./standalone-pix.server.ts";
 
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-type Requester=typeof asaas;
-type PixIntent={customer:string;reference:string;amountCents:number;dueOn:string};
+export function issueProportionalPix(request: typeof asaas, intent: StandalonePixIntent, claim: () => Promise<boolean>, create: boolean, knownId: string | null = null) {
+ return issueStandalonePix(request, "commercial", intent, claim, create, knownId);
+}
 type Target={operationId:string;storeId:string;environment:AsaasEnvironment;accountId:string;kind:"initial"|"proportional"|"scheduled";state:string;amountCents:number;dueOn:string;renewalOn:string|null;reference:string;reserved:boolean;paymentId:string|null;attemptedAt:string|null;validUntil:string;contract:{id:string;provider_id:string|null;customer_ref:string|null;monthly_cents:number;first_due_on:string|null}};
 
 type BundleScope={p_store:string;p_actor:string;p_environment:AsaasEnvironment;p_account:string;p_operation:string};
 
-function checkPix(p:Charge,intent:PixIntent){
- if(!/^pay_[a-zA-Z0-9_]+$/.test(p.id)||p.deleted||p.subscription!=null||p.customer!==intent.customer||p.externalReference!==intent.reference||p.billingType!=="PIX"||p.dueDate!==intent.dueOn||centsFromAsaas(p.value)!==intent.amountCents)throw Error("BILLING_IDENTITY_MISMATCH");
- return p;
-}
-/** Search exact operation reference before any POST. An uncertain POST never
- * releases the SQL claim; subsequent requests only discover the original. */
-export async function issueProportionalPix(request:Requester,intent:PixIntent,claim:()=>Promise<boolean>,create:boolean,knownId:string|null=null){
- if(!/^cus_[a-zA-Z0-9_]+$/.test(intent.customer)||!/^katalu-commercial-[0-9a-f-]{36}$/.test(intent.reference)||!Number.isSafeInteger(intent.amountCents)||intent.amountCents<500||!/^\d{4}-\d{2}-\d{2}$/.test(intent.dueOn))throw Error("BILLING_PIX_INTENT");
- if(knownId){
-  if(!/^pay_[a-zA-Z0-9_]+$/.test(knownId))throw Error("BILLING_IDENTITY_MISMATCH");
-  const p=checkPix(await request<Charge>("/payments/"+knownId),intent);
-  if(p.id!==knownId)throw Error("BILLING_IDENTITY_MISMATCH");return p;
- }
- const found=await request<{data:Charge[];hasMore:boolean}>("/payments?customer="+encodeURIComponent(intent.customer)+"&externalReference="+encodeURIComponent(intent.reference)+"&limit=100");
- if(!Array.isArray(found.data)||found.hasMore!==false||found.data.length>1)throw Error("BILLING_PIX_AMBIGUOUS");
- if(found.data.length===1)return checkPix(found.data[0],intent);
- if(!create||!await claim())return null;
- const created=checkPix(await request<Charge>("/payments",{method:"POST",body:JSON.stringify({customer:intent.customer,billingType:"PIX",value:intent.amountCents/100,dueDate:intent.dueOn,externalReference:intent.reference,description:"Adicionais Katáluu"})}),intent);
- return checkPix(await request<Charge>("/payments/"+created.id),intent);
-}
-async function qr(payment:Charge):Promise<PixPayment|null>{
- if(payment.status!=="PENDING"&&payment.status!=="OVERDUE")return null;
- const result=await asaas<unknown>("/payments/"+encodeURIComponent(payment.id)+"/pixQrCode");
- if(!validPixQr(result))throw Error("BILLING_PIX_QR_INVALID");
- return {id:payment.id,amountCents:centsFromAsaas(payment.value),dueOn:payment.dueDate,encodedImage:result.encodedImage,payload:result.payload,expirationDate:result.expirationDate};
-}
 async function resolveInitialPix(db:SupabaseClient,t:Target,args:BundleScope,identity:BillingIdentity,create:boolean){
    const shop=args.p_store;
    const existing=await recoverAsaasCustomer(db,shop);
@@ -105,7 +80,7 @@ export async function startCanonicalBundle(db:SupabaseClient,environment:AsaasEn
   }
   if(payment)await enqueueObservationIfDurable(db,environment,payment.id);
   const fresh=await read(false);
-  return {operationId:t.operationId,state:fresh.state==="confirmed"?"confirmed":"pending",pix:payment&&!automaticTrial?await qr(payment):null};
+  return {operationId:t.operationId,state:fresh.state==="confirmed"?"confirmed":"pending",pix:payment&&!automaticTrial?await readPixPayment(asaas,payment):null};
  }catch{
   return {operationId:t.operationId,state:"reconciling",pix:null};
  }

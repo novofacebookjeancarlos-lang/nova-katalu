@@ -13,9 +13,17 @@
     {
       "file": "20261213140407_vitrine2_header_controls_persistence.sql",
       "owner": "eva",
-      "blob": "6fc4d859610e96a1bbd702908a8c5d5b70b8f8ac",
+      "blob": "7ce2653fb26002af0a3fb8f861cc2ebd9f1d26fd",
       "requires": [
         "20261212211959_vitrine2_page_sections.sql"
+      ]
+    },
+    {
+      "file": "20261213141901_paid_resale_lifetime.sql",
+      "owner": "eva",
+      "blob": "278f42104b39ad53c34efa197ba10ed1cbe17ac3",
+      "requires": [
+        "20261213125100_coupon_first_purchase_authority.sql"
       ]
     }
   ]

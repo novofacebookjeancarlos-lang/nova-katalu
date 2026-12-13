@@ -4358,5 +4358,25 @@
     "reviewer": "Hotfix de incidente produção em 12/12/2026",
     "reason": "A função SECURITY DEFINER public_catalog já existia com a mesma assinatura, owner e gates. Esta alteração não introduz novos privilégios: armazena rights e, na migração seguinte, configurações de tema em variáveis de PL/pgSQL para evitar cálculo repetido, preservando shop_available(s.id), rights.state.allowed, a filtragem por s.slug, fotos e preços.",
     "evidence": "Incidente: HTTP 500 em RPC public_catalog com SQLSTATE 57014 e timeout 3s no Supabase. Validação produção: antes 3933.716ms, depois 283.973ms; anon com statement_timeout 3s passou; JSON completo md5 loja-demo2 994d6e627d6e3bf9aea8a65023814705 e jean-carlos cd12e2cf902357f80a0189ea492992ba iguais à versão anterior; loja sem contrato permanece null. SQL inspecionado no arquivo exatamente neste SHA; nenhuma mudança de ACL, RLS, autorização, contrato ou preços."
+  },
+  {
+    "path": "supabase/migrations/20261213141901_paid_resale_lifetime.sql",
+    "line": 25,
+    "rule": "eva.sql-security-definer-review",
+    "blob": "278f42104b39ad53c34efa197ba10ed1cbe17ac3",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Server-only settlement verifies the order, production account, payment identity, amount and current rights before creating the lifetime grant.",
+    "evidence": "Local migration replay and tests/resale-lifetime-sql.test.mjs exercise pending, mismatched amount, fenced settlement, duplicate and reversal. Production PG17 pg_proc confirms empty search_path, EXECUTE denied to anon/authenticated and granted to service_role."
+  },
+  {
+    "path": "supabase/migrations/20261213141901_paid_resale_lifetime.sql",
+    "line": 87,
+    "rule": "eva.sql-security-definer-review",
+    "blob": "278f42104b39ad53c34efa197ba10ed1cbe17ac3",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Codex",
+    "reason": "Server-only worker settlement locks and verifies the current processing lease and finishes the job in the same transaction as the grant.",
+    "evidence": "Local migration replay and tests/resale-lifetime-sql.test.mjs exercise pending, mismatched amount, fenced settlement, duplicate and reversal. Production PG17 pg_proc confirms empty search_path, EXECUTE denied to anon/authenticated and granted to service_role."
   }
 ]

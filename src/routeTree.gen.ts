@@ -20,11 +20,14 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
+import { Route as RevendaRouteImport } from './routes/revenda'
+import { Route as RevendaEntradaRouteImport } from './routes/revenda-entrada'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as ApiAiRouteImport } from './routes/api.ai'
 import { Route as ApiCommercialRouteImport } from './routes/api.commercial'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
+import { Route as ApiRevendaRouteImport } from './routes/api.revenda'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
 import { Route as PrivacidadeSolicitacoesRouteImport } from './routes/privacidade_.solicitacoes'
@@ -104,6 +107,16 @@ const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
   path: '/recuperar-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RevendaRoute = RevendaRouteImport.update({
+  id: '/revenda',
+  path: '/revenda',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevendaEntradaRoute = RevendaEntradaRouteImport.update({
+  id: '/revenda-entrada',
+  path: '/revenda-entrada',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
   path: '/termos',
@@ -127,6 +140,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
 const ApiMediaRoute = ApiMediaRouteImport.update({
   id: '/api/media',
   path: '/api/media',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRevendaRoute = ApiRevendaRouteImport.update({
+  id: '/api/revenda',
+  path: '/api/revenda',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LSlugRoute = LSlugRouteImport.update({
@@ -259,11 +277,14 @@ export interface FileRoutesByFullPath {
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
+  '/revenda': typeof RevendaRoute
+  '/revenda-entrada': typeof RevendaEntradaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
   '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/revenda': typeof ApiRevendaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/privacidade/solicitacoes': typeof PrivacidadeSolicitacoesRoute
@@ -300,11 +321,14 @@ export interface FileRoutesByTo {
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
+  '/revenda': typeof RevendaRoute
+  '/revenda-entrada': typeof RevendaEntradaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
   '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/revenda': typeof ApiRevendaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/privacidade/solicitacoes': typeof PrivacidadeSolicitacoesRoute
@@ -342,11 +366,14 @@ export interface FileRoutesById {
   '/painel': typeof PainelRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
+  '/revenda': typeof RevendaRoute
+  '/revenda-entrada': typeof RevendaEntradaRoute
   '/termos': typeof TermosRoute
   '/api/ai': typeof ApiAiRoute
   '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
+  '/api/revenda': typeof ApiRevendaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
   '/privacidade_/solicitacoes': typeof PrivacidadeSolicitacoesRoute
@@ -385,11 +412,14 @@ export interface FileRouteTypes {
     | '/painel'
     | '/privacidade'
     | '/recuperar-senha'
+    | '/revenda'
+    | '/revenda-entrada'
     | '/termos'
     | '/api/ai'
     | '/api/commercial'
     | '/api/health'
     | '/api/media'
+    | '/api/revenda'
     | '/l/$slug'
     | '/loja/$slug'
     | '/privacidade/solicitacoes'
@@ -426,11 +456,14 @@ export interface FileRouteTypes {
     | '/painel'
     | '/privacidade'
     | '/recuperar-senha'
+    | '/revenda'
+    | '/revenda-entrada'
     | '/termos'
     | '/api/ai'
     | '/api/commercial'
     | '/api/health'
     | '/api/media'
+    | '/api/revenda'
     | '/l/$slug'
     | '/loja/$slug'
     | '/privacidade/solicitacoes'
@@ -467,11 +500,14 @@ export interface FileRouteTypes {
     | '/painel'
     | '/privacidade'
     | '/recuperar-senha'
+    | '/revenda'
+    | '/revenda-entrada'
     | '/termos'
     | '/api/ai'
     | '/api/commercial'
     | '/api/health'
     | '/api/media'
+    | '/api/revenda'
     | '/l/$slug'
     | '/loja/$slug'
     | '/privacidade_/solicitacoes'
@@ -509,11 +545,14 @@ export interface RootRouteChildren {
   PainelRoute: typeof PainelRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
+  RevendaRoute: typeof RevendaRoute
+  RevendaEntradaRoute: typeof RevendaEntradaRoute
   TermosRoute: typeof TermosRoute
   ApiAiRoute: typeof ApiAiRoute
   ApiCommercialRoute: typeof ApiCommercialRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMediaRoute: typeof ApiMediaRoute
+  ApiRevendaRoute: typeof ApiRevendaRoute
   LSlugRoute: typeof LSlugRoute
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
   PrivacidadeSolicitacoesRoute: typeof PrivacidadeSolicitacoesRoute
@@ -617,6 +656,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecuperarSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/revenda': {
+      id: '/revenda'
+      path: '/revenda'
+      fullPath: '/revenda'
+      preLoaderRoute: typeof RevendaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revenda-entrada': {
+      id: '/revenda-entrada'
+      path: '/revenda-entrada'
+      fullPath: '/revenda-entrada'
+      preLoaderRoute: typeof RevendaEntradaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/termos': {
       id: '/termos'
       path: '/termos'
@@ -650,6 +703,13 @@ declare module '@tanstack/react-router' {
       path: '/api/media'
       fullPath: '/api/media'
       preLoaderRoute: typeof ApiMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/revenda': {
+      id: '/api/revenda'
+      path: '/api/revenda'
+      fullPath: '/api/revenda'
+      preLoaderRoute: typeof ApiRevendaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/l/$slug': {
@@ -840,11 +900,14 @@ const rootRouteChildren: RootRouteChildren = {
   PainelRoute: PainelRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
+  RevendaRoute: RevendaRoute,
+  RevendaEntradaRoute: RevendaEntradaRoute,
   TermosRoute: TermosRoute,
   ApiAiRoute: ApiAiRoute,
   ApiCommercialRoute: ApiCommercialRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiMediaRoute: ApiMediaRoute,
+  ApiRevendaRoute: ApiRevendaRoute,
   LSlugRoute: LSlugRoute,
   LojaSlugRoute: LojaSlugRouteWithChildren,
   PrivacidadeSolicitacoesRoute: PrivacidadeSolicitacoesRoute,

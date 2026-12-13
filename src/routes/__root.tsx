@@ -1,10 +1,21 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from "@tanstack/react-router";
 import css from "../styles.css?url";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
 import { BrandLink } from "../components/brand-link";
 import { storefrontHostContext } from "../features/storefront/shared/host-context";
 import { brand } from "../lib/brand";
+
+function PlatformSupport() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  if (storefrontHostContext() || pathname.startsWith("/loja/")) return null;
+
+  return <nav aria-label="Suporte da plataforma"><a className="platform-support" href="https://wa.me/5562992513595"
+    aria-label="Suporte da Katáluu pelo WhatsApp" target="_blank" rel="noopener noreferrer">
+    <span>Suporte</span>
+    <img src="/storefront-brands/whatsapp.svg" alt="" width={28} height={28} />
+  </a></nav>;
+}
 
 export const Route = createRootRoute({
   head: () => ({ meta: [
@@ -33,5 +44,5 @@ export const Route = createRootRoute({
     <a href="/">Voltar ao início</a>
   </main>,
   notFoundComponent: () => <main className="shell"><BrandLink /><h1>Página não encontrada</h1><p>Confira o endereço ou volte à página inicial.</p><a href="/">Voltar ao início</a></main>,
-  component: () => <html lang="pt-BR"><head><HeadContent /></head><body><ActionFeedbackProvider><NavigationProgress/><Outlet /></ActionFeedbackProvider><Scripts /></body></html>,
+  component: () => <html lang="pt-BR"><head><HeadContent /></head><body><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>,
 });

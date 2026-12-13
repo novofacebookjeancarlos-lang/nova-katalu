@@ -47,7 +47,7 @@ async function merchantSession(request:Request){
  if(!scoped)return null;
  const {data:allowed,error:denied}=await scoped.rpc("control_account_allowed");
  if(denied||allowed!==true)return null;
- return {db,actor:data.user.id,token,email:data.user.email};
+ return {db,actor:data.user.id,token,email:data.user.email,resale:typeof data.user.app_metadata.resale_registration==="string"};
 }
 async function storeFor(db:SupabaseClient,actor:string){
  const {data,error}=await db.from("stores").select("id").eq("owner_id",actor).limit(1).maybeSingle();
@@ -73,7 +73,11 @@ export async function commercialGet(request:Request):Promise<Response>{
  const view=params.get("view")??"catalog";
  if (!merchantSelfServiceAllowed(view)) return reply(404,{message:"Recurso indisponível."});
  try{
-  if(view==="lifetimeStatus")return await lifetimeStatusResponse(await merchantSession(request));
+  if(view==="lifetimeStatus"){
+   const session=await merchantSession(request);
+   if(session?.resale)return reply(200,{selection:{required:false,mode:null,status:"legacy"}});
+   return await lifetimeStatusResponse(session);
+  }
   if(view==="catalog"){
    const session=await merchantSession(request);
    const shop=session?await storeFor(session.db,session.actor):null;
@@ -106,7 +110,10 @@ export async function commercialPost(request:Request):Promise<Response>{
  const {action}=body;
  if (!merchantSelfServiceAllowed(action)) return reply(404,{message:"Recurso indisponível."});
  try{
-  if(action==="lifetimeRequest")return await lifetimeRequestResponse(session,body.mode);
+  if(action==="lifetimeRequest"){
+   if(session.resale)return reply(409,{message:"Conclua a contratação na área de revenda."});
+   return await lifetimeRequestResponse(session,body.mode);
+  }
   if(action==="ensureStore"){
    if(!text(body.name,2,100)||typeof body.slug!=="string"||!validChosenStoreSlug(body.slug))return reply(400,{message:"Informe um nome e endereço válidos para sua loja."});
    const {data,error}=await session.db.rpc("commercial_set_store_identity",{p_actor:session.actor,p_name:body.name.trim(),p_slug:body.slug});

@@ -124,7 +124,6 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
             {busy ? <>Aguarde… <LoaderCircle className="access-spinner" size={18} aria-hidden="true" /></> : <>{action} <ArrowRight size={16} aria-hidden="true" /></>}
           </RippleButton>
         </form>}
-        {modo === "entrar" && <p className="access-security-note">Ainda não tem conta? <a href="/acesso?modo=cadastro">Criar conta</a></p>}
         <p className="access-security-note"><ShieldCheck size={16} aria-hidden="true"/> Acesso à sua conta individual.</p>
       </motion.div>
 
