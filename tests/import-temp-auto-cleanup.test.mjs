@@ -57,7 +57,7 @@ test("Cloudflare cron executes the import-only cleanup independently of optional
 });
 
 test("Supabase cleans only confirmed-deleted temporary registries after retry retention",()=>{
- const sql=readFileSync("supabase/migrations/20261213222900_media_temp_registry_retention.sql","utf8");
+ const sql=readFileSync("supabase/migrations/20261213222607_media_temp_registry_retention.sql","utf8");
  const backend=readFileSync("src/features/commerce/media-temporary.server.ts","utf8");
  assert.match(sql,/state='deleted'/);
  assert.match(sql,/deleted_at < clock_timestamp\(\)-interval '24 hours'/);
