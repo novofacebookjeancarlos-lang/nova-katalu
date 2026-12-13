@@ -22,12 +22,16 @@ const {uploadImportImage}=await import(pathToFileURL(join(dir,"media.mjs")).href
 const picture=()=>new File([new Uint8Array([1,2,3])],"product.webp",{type:"image/webp"});
 const ok=data=>Response.json(data);
 const denied=()=>Response.json({message:"Esta importação não está autorizada para a loja."},{status:403});
-function session(){
+function session({expiresAt,refreshFails=false}={}){
  let token="old-token",refreshes=0;
  return {
   db:{auth:{
-   getSession:async()=>({data:{session:{access_token:token}},error:null}),
-   refreshSession:async()=>{refreshes++;token="new-token";
+   getSession:async()=>({data:{session:{
+    access_token:token,expires_at:expiresAt,
+   }},error:null}),
+   refreshSession:async()=>{refreshes++;
+    if(refreshFails)return {data:{session:null},error:new Error("refresh_token_not_found")};
+    token="new-token";
     return {data:{session:{access_token:token}},error:null};},
   }},
   refreshCount:()=>refreshes,
@@ -83,6 +87,26 @@ test("non-auth service failures are not retried",async t=>{
  await assert.rejects(uploadImportImage(auth.db,"shop-id","op-id",picture()),/Armazenamento indisponível/);
  assert.equal(calls.length,1);
  assert.equal(auth.refreshCount(),0);
+});
+
+test("refresh failure explains that sign-in is necessary",async t=>{
+ const auth=session({refreshFails:true}),calls=[];
+ await withFetch(t,async()=>{calls.push(1);return denied();});
+ await assert.rejects(uploadImportImage(auth.db,"shop-id","op-id",picture()),
+  /Sua sessão expirou. Entre novamente/);
+ assert.equal(calls.length,1);
+ assert.equal(auth.refreshCount(),1);
+});
+
+test("refreshes a near-expiry token before uploading any photo",async t=>{
+ const auth=session({expiresAt:Math.floor(Date.now()/1000)+25}),tokens=[];
+ await withFetch(t,async(path,opts)=>{
+  tokens.push(opts.headers.Authorization);
+  return path.includes("import_stage")?ok({key:"tmp"}):ok({url:"https://example.invalid/final.webp"});
+ });
+ await uploadImportImage(auth.db,"shop-id","op-id",picture());
+ assert.deepEqual(tokens,["Bearer new-token","Bearer new-token"]);
+ assert.equal(auth.refreshCount(),1);
 });
 
 test("remove transpiled temporary test artifacts",async()=>{await rm(dir,{recursive:true,force:true});});
