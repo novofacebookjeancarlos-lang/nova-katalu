@@ -10,6 +10,7 @@ import {CardPaymentBrick} from "./card-brick";
 import type {CardData} from "./card-contract";
 import type { PixSession, PixState } from "../commercial-ui/pix-checkout";
 import { validMercadoPagoCheckoutUrl } from "./contracts";
+import { usePublicStoreOffer } from "../storefront/layouts/vitrine2/offer";
 
 type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string;discountCents?:number};
 type BasketLine={variant_id:string;quantity:number};
@@ -42,6 +43,12 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
   const validDocument=document.length===(documentType==="CPF"?11:14);
   const [email,setEmail]=useState("");
   const [coupon,setCoupon]=useState("");
+  const offeredCoupon = usePublicStoreOffer(catalog.slug,
+    catalog.theme.layoutId === "vitrine2" && catalog.sales_mode === "storefront"
+    && Boolean(catalog.theme.settingsByLayout?.vitrine2?.v2FeaturedCoupon));
+  useEffect(() => {
+    if (offeredCoupon) setCoupon(current => current.trim() || offeredCoupon.code);
+  }, [offeredCoupon?.code]);
   const [cep,setCep]=useState("");
   const [phone,setPhone]=useState("");
   const [street,setStreet]=useState("");
