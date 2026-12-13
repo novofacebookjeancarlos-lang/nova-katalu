@@ -31,3 +31,10 @@
 .customer-history { display:grid;list-style:none;margin:0;padding:0; }
 .customer-history li { display:flex;justify-content:space-between;gap:var(--vt-space-3);padding:var(--vt-space-2) 0;border-bottom:1px solid var(--vt-line); }
 .customer-history small { display:block;color:var(--vt-muted); }
+
+/* Mobile bottom sheets: keep form actions and close controls reachable. */
+@media(max-width:640px){
+ .catalog-drawer{width:100%;max-width:100%;max-height:calc(100dvh - env(safe-area-inset-top));right:0;bottom:0}
+ .catalog-drawer footer{padding-bottom:max(var(--vt-space-3),env(safe-area-inset-bottom))}
+ .catalog-drawer footer button{flex:1 1 auto}
+}
