@@ -1,0 +1,127 @@
+/* Revenda: única apresentação para os controles de licença; usa o design system Vitrina.
+   A seleção não reutiliza os cards antigos do onboarding, evitando cascata conflitante. */
+.ka-auth .resale-payment { gap:var(--vt-space-5); }
+.ka-auth .resale-license-group {
+  min-width:0;
+  display:grid;
+  gap:var(--vt-space-3);
+  margin:0;
+  padding:0;
+  border:0;
+}
+.ka-auth .resale-license-group legend {
+  margin:0 0 var(--vt-space-3);
+  padding:0;
+  color:var(--vt-ink);
+  font-size:var(--vt-text-sm);
+  font-weight:700;
+}
+.ka-auth .resale-license-options { display:grid;gap:var(--vt-space-3); }
+.ka-auth .access-fields .resale-license-option {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:var(--vt-space-3);
+  min-height:0;
+  margin:0;
+  padding:var(--vt-space-4);
+  border:1px solid var(--vt-line-strong);
+  border-radius:var(--vt-radius);
+  background:var(--vt-surface);
+  color:var(--vt-ink);
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.ka-auth .access-fields .resale-license-option:hover {border-color:var(--vt-blue);}
+.ka-auth .access-fields .resale-license-option:has(input:checked) {
+  border-color:var(--vt-blue);
+  background:var(--vt-blue-tint);
+  box-shadow:0 0 0 1px var(--vt-blue);
+}
+.ka-auth .access-fields .resale-license-option:focus-within {
+  outline:2px solid var(--vt-blue);
+  outline-offset:2px;
+}
+.ka-auth .access-fields .resale-license-option:has(input:disabled) {
+  opacity:.7;
+  cursor:not-allowed;
+}
+.ka-auth .access-fields .resale-license-option > input[type="radio"] {
+  position:absolute;
+  width:var(--vt-space-1);
+  height:var(--vt-space-1);
+  min-height:0;
+  margin:0;
+  padding:0;
+  opacity:0;
+  clip-path:inset(50%);
+  overflow:hidden;
+}
+.ka-auth .resale-license-copy {min-width:0;display:grid;gap:var(--vt-space-1);}
+.ka-auth .resale-license-top {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:var(--vt-space-1) var(--vt-space-3);
+  font-size:var(--vt-text-base);
+  line-height:1.4;
+}
+.ka-auth .resale-license-top strong {font-weight:730;}
+.ka-auth .resale-license-price {color:var(--vt-blue);white-space:nowrap;}
+.ka-auth .resale-license-copy small {
+  color:var(--vt-muted);
+  font-size:var(--vt-text-xs);
+  font-weight:450;
+  line-height:1.45;
+}
+.ka-auth .resale-license-indicator {
+  display:grid;
+  place-items:center;
+  width:var(--vt-space-5);
+  height:var(--vt-space-5);
+  flex:none;
+  border:2px solid var(--vt-line-strong);
+  border-radius:var(--vt-radius-pill);
+  background:var(--vt-surface);
+}
+.ka-auth .resale-license-option:has(input:checked) .resale-license-indicator {border-color:var(--vt-blue);}
+.ka-auth .resale-license-option:has(input:checked) .resale-license-indicator::after {
+  content:"";
+  width:var(--vt-space-2);
+  height:var(--vt-space-2);
+  border-radius:var(--vt-radius-pill);
+  background:var(--vt-blue);
+}
+.ka-auth .resale-payment-summary {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:var(--vt-space-2);
+  padding:var(--vt-space-3);
+  border:1px solid var(--vt-line);
+  border-radius:var(--vt-radius-sm);
+  background:var(--vt-surface-alt);
+  font-size:var(--vt-text-xs);
+  color:var(--vt-muted);
+}
+.ka-auth .resale-payment-summary strong {color:var(--vt-ink);font-size:var(--vt-text-sm);}
+.ka-auth .resale-billing-fields {display:grid;gap:var(--vt-space-4);}
+.ka-auth .resale-billing-fields input {min-height:var(--vt-space-12);}
+.ka-auth .resale-payment-footer {display:grid;gap:var(--vt-space-2);}
+.ka-auth .resale-payment-footer p {
+  margin:0;
+  text-align:center;
+  color:var(--vt-muted);
+  font-size:var(--vt-text-xs);
+}
+.ka-auth .resale-payment-footer .vt-button {width:100%;min-height:var(--vt-space-12);}
+@media(max-width:460px) {
+  .ka-auth .access-fields .resale-license-option {padding:var(--vt-space-3);}
+  .ka-auth .resale-license-top {font-size:var(--vt-text-sm);}
+}
+@media(prefers-reduced-motion:reduce) {
+  .ka-auth .access-fields .resale-license-option {transition:none;}
+}
