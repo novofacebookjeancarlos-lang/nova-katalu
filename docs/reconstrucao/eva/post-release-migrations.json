@@ -13,7 +13,7 @@
     {
       "file": "20261213140407_vitrine2_header_controls_persistence.sql",
       "owner": "eva",
-      "blob": "0542282f14ff369f41241f9f9f27c6d5266c907b",
+      "blob": "6fc4d859610e96a1bbd702908a8c5d5b70b8f8ac",
       "requires": [
         "20261212211959_vitrine2_page_sections.sql"
       ]
