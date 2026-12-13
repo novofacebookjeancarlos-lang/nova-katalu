@@ -29,7 +29,7 @@ test("status endpoint projects the existing canonical availability once, not ano
  assert.doesNotMatch(server,/calculateShipping\(/);
  assert.doesNotMatch(server,/payments?\.create\(/);
 });
-test("one fetch drives the bag and the V2 header; no payment offer is shown before real readiness",()=>{
+test("one fetch controls real checkout and V2 trust claims, but not verified coupon visibility",()=>{
  const route=read("src/routes/loja.$slug.tsx");
  const storefront=read("src/features/storefront/storefront.tsx");
  const home=read("src/features/storefront/layouts/vitrine2/home.tsx");
@@ -42,7 +42,8 @@ test("one fetch drives the bag and the V2 header; no payment offer is shown befo
  assert.match(storefront,/checkoutStatus\?: PublicCheckoutStatus/);
  assert.equal((home.match(/Vitrine2TopBars catalog=\{catalog\} checkoutStatus=\{checkoutStatus\}/g)||[]).length,2);
  assert.match(header,/checkoutStatus\?\.enabled === true &&/);
- assert.match(header,/checkoutStatus\.deliveryReady === true && Boolean\(config\?\.v2FeaturedCoupon\)/);
+ assert.match(header,/catalog\.sales_mode === "storefront" && Boolean\(config\?\.v2FeaturedCoupon\)/);
+ assert.doesNotMatch(header,/checkoutStatus\.deliveryReady === true && Boolean\(config\?\.v2FeaturedCoupon\)/);
  assert.match(header,/checkoutStatus\.shipping === true && checkoutStatus\.deliveryReady/);
  assert.match(header,/checkoutStatus\.deliveryReady === true && config\?\.v2ShowPayment !== false/);
  assert.match(header,/checkoutStatus\.pickup === true/);
