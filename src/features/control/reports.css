@@ -71,3 +71,5 @@
   .ctrl-finance-filter-panel .control-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--vt-space-3); padding: var(--vt-space-3); }
   .ctrl-finance-filter-panel .control-filter-actions { grid-column: 1 / -1; }
 }
+
+@media(max-width:380px){.ctrl-finance-filter-panel .control-filters{grid-template-columns:minmax(0,1fr)}.control-finance .kd-metrics[data-columns="4"]{grid-template-columns:minmax(0,1fr)}.ctrl-finance-filter-panel .control-filter-actions{grid-column:1}}
