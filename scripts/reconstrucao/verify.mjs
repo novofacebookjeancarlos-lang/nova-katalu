@@ -22,8 +22,22 @@ const added=fs.readdirSync(dirSql).filter(f=>f.endsWith('.sql')&&!history.has(f)
 const versions=new Set(baseline.migrationOrder.map(x=>x.file.slice(0,14)));
 for(const f of added){assert.match(f,/^\d{14}_[a-zA-Z0-9_]+\.sql$/);const version=f.slice(0,14);assert(version>'20261204200019'&&!versions.has(version),'migration order/collision: '+f);versions.add(version)}
 const transition=integration.transition;
-assert.deepEqual(transition.map(x=>x.file),added,'every new migration must be explicitly coordinated');
+const postReleaseManifest=read(dir+'/post-release-migrations.json');
+assert.equal(postReleaseManifest.version,1,'post-release migration ledger version');
+const postRelease=postReleaseManifest.entries;
+assert(Array.isArray(postRelease),'post-release migrations must be an append-only list');
+assert.deepEqual([...transition.map(x=>x.file),...postRelease.map(x=>x.file)],added,
+  'every migration must be recorded without modifying the frozen reconstruction transition');
 for(const x of transition){assert(integration.owners[x.owner],x.file);assert.equal(blob(dirSql+x.file),x.blob,x.file);assert(Array.isArray(x.requires)&&x.requires.every(d=>history.has(d)),x.file+' has missing or later dependency');history.add(x.file)}
+for(const x of postRelease){
+ assert.equal(integration.stage,'integrated','post-release migrations require a finished reconstruction');
+ assert.match(x.file,/^\d{14}_[a-zA-Z0-9_]+\.sql$/);
+ assert(integration.owners[x.owner],x.file);
+ assert.equal(blob(dirSql+x.file),x.blob,'post-release migration content changed: '+x.file);
+ assert(Array.isArray(x.requires)&&x.requires.every(d=>history.has(d)),x.file+' has an unknown or later dependency');
+ assert(!history.has(x.file),'duplicate migration '+x.file);
+ history.add(x.file);
+}
 if(process.argv.includes('--preview-order')||process.argv.includes('--preview-tests')){
  assert.equal(integration.stage,'assembling','preview is not a final transition');
  const preview=integration.previewProposals??[];

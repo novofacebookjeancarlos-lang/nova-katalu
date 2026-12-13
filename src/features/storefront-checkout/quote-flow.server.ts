@@ -44,7 +44,7 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
         }))},{headers:{"Cache-Control":"no-store"}});
       }
 
-      const {data:discount,error:discountError}=await db.rpc("storefront_coupon_discount",{shop:basket.storeId,coupon:input.coupon??"",subtotal:basket.productTotalCents});
+      const {data:discount,error:discountError}=await db.rpc("storefront_coupon_discount",{shop:basket.storeId,coupon:input.coupon??"",subtotal:basket.productTotalCents,buyer_email:input.buyerEmail??""});
       if(discountError || !Number.isSafeInteger(discount))return Response.json({message:"Cupom indisponível. Confira o código e o valor mínimo."},{status:422});
       const rates:({kind:"melhorenvio"|"pickup"} & ShippingRate)[]=[];
       let shippingNotice:string|undefined;

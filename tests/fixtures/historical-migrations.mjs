@@ -15,6 +15,7 @@ export async function historicalMigrationFiles() {
  assert.equal(historical.length,104);
  assert.equal(candidate.length,19);
  let transition=[];
+ let postRelease=[];
  if(!baselineOnly){
   let integrated=null;
   try{integrated=JSON.parse(await readFile("docs/reconstrucao/eva/integration.json","utf8"));}
@@ -23,9 +24,17 @@ export async function historicalMigrationFiles() {
    assert(Array.isArray(integrated.transition),"missing canonical transition inventory");
    transition=integrated.transition;
    for(const entry of transition){assert.match(entry.file,/^\d{14}_[a-zA-Z0-9_]+\.sql$/);assert.match(entry.blob,/^[a-f0-9]{40}$/);}
+   const registry=JSON.parse(await readFile("docs/reconstrucao/eva/post-release-migrations.json","utf8"));
+   assert.equal(registry.version,1);
+   assert(Array.isArray(registry.entries));
+   postRelease=registry.entries;
+   for(const entry of postRelease){
+    assert.match(entry.file,/^\d{14}_[a-zA-Z0-9_]+\.sql$/);
+    assert.match(entry.blob,/^[a-f0-9]{40}$/);
+   }
   }
  }
- const expected=baselineOnly?ledger.migrations:[...ledger.migrations,...pack.entries,...(pack.releaseFollowup?[pack.releaseFollowup]:[]),...transition];
+ const expected=baselineOnly?ledger.migrations:[...ledger.migrations,...pack.entries,...(pack.releaseFollowup?[pack.releaseFollowup]:[]),...transition,...postRelease];
  assert.equal(new Set(expected.map(x=>x.file)).size,expected.length,"duplicate migration inventory");
  assert.deepEqual(actual,expected.map(x=>x.file).sort());
  for(const entry of expected){
