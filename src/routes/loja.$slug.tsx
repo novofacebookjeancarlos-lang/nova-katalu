@@ -13,6 +13,7 @@ import { appendVariants,boundedQuantity,type VariantSelection } from "../feature
 import { useStoredBasket } from "../features/storefront/shared/use-stored-basket";
 import { purchaseCapabilities } from "../features/storefront/config/capabilities";
 import { publicDb } from "../lib/supabase";
+import {normalizePublicCheckoutStatus, unavailableCheckoutStatus} from "../features/storefront-checkout/status-contract";
 
 export const Route = createFileRoute("/loja/$slug")({
   staleTime: 0,
@@ -72,11 +73,9 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
-  const [onlineEnabled,setOnlineEnabled] = useState(false);
-  const [deliveryReady,setDeliveryReady] = useState(false);
+  // Single public checkout status used by bag, V2 header and payment options.
+  const [checkoutStatus,setCheckoutStatus]=useState({...unavailableCheckoutStatus});
   const [onlineChecked,setOnlineChecked] = useState(false);
-  const [pixEnabled,setPixEnabled]=useState(false);
-  const [cardPublicKey,setCardPublicKey]=useState<string|null>(null);
   const [pixSession,setPixSession]=useState<PixSession|null>(null);
   useEffect(()=>{if(catalog.sales_mode==="storefront"&&catalog.id!=="demo")setPixSession(readPixSession(catalog.slug));},[catalog.slug,catalog.sales_mode,catalog.id]);
   useEffect(()=>{if(pixSession&&bag.current&&!bag.current.open)bag.current.showModal();},[pixSession?.key]);
@@ -88,9 +87,17 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     void fetch("/api/storefront/status?slug="+encodeURIComponent(catalog.slug),{
       signal:controller.signal,
     }).then(response=>response.ok?response.json():null)
-      .then((result:{enabled?:boolean;deliveryReady?:boolean;pixEnabled?:boolean;cardPublicKey?:string|null}|null)=>{
-        if(!controller.signal.aborted){setOnlineEnabled(result?.enabled===true);setDeliveryReady(result?.deliveryReady===true);setPixEnabled(result?.pixEnabled===true);setCardPublicKey(result?.cardPublicKey??null);setOnlineChecked(true);}
-      }).catch(()=>{if(!controller.signal.aborted){setOnlineEnabled(false);setDeliveryReady(false);setPixEnabled(false);setCardPublicKey(null);setOnlineChecked(true);}});
+      .then((result:unknown)=>{
+        if(!controller.signal.aborted){
+          setCheckoutStatus(normalizePublicCheckoutStatus(result));
+          setOnlineChecked(true);
+        }
+      }).catch(()=>{
+        if(!controller.signal.aborted){
+          setCheckoutStatus({...unavailableCheckoutStatus});
+          setOnlineChecked(true);
+        }
+      });
     return ()=>controller.abort();
   },[catalog.slug,catalog.sales_mode,catalog.id]);
 
@@ -144,7 +151,8 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
   }
 
   const canOrder = ready && purchaseCapabilities(catalog.sales_mode, catalog.theme.settings).showBag
-    && (catalog.id === "demo" || catalog.sales_mode !== "storefront" || onlineEnabled);
+    && (catalog.id === "demo" || catalog.sales_mode !== "storefront" ||
+      (checkoutStatus.enabled && checkoutStatus.deliveryReady));
   function openBag() {
     if (bag.current && !bag.current.open) bag.current.showModal();
   }
@@ -171,10 +179,16 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     openBag();setMessage("Produtos selecionados adicionados à sacola.");return true;
   }
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={catalog} productId={product}
+    checkoutStatus={onlineChecked?checkoutStatus:undefined}
     onOpenBag={canOrder||pixSession ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
     onAddMany={canOrder?addVariants:undefined} /><Outlet />
-    {catalog.sales_mode==="storefront"&&catalog.id!=="demo"&&onlineChecked&&!onlineEnabled&&<p className="shell" role="status">Esta loja ainda não está recebendo pagamentos online. Consulte o atendimento da loja.</p>}
-    {(canOrder||pixSession) && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp} deliveryReady={deliveryReady} pixEnabled={pixEnabled} cardPublicKey={cardPublicKey} pixSession={pixSession} onPixSession={updatePixSession} onPixFinish={finishPix} />}
+    {catalog.sales_mode==="storefront"&&catalog.id!=="demo"&&onlineChecked&&(!checkoutStatus.enabled||!checkoutStatus.deliveryReady)&&
+      <p className="shell" role="status">{!checkoutStatus.enabled
+        ?"Esta loja ainda não está recebendo pagamentos online. Consulte o atendimento da loja."
+        :"Esta loja precisa configurar entrega ou retirada para receber pedidos. Consulte o atendimento."}</p>}
+    {(canOrder||pixSession) && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp}
+      deliveryReady={checkoutStatus.deliveryReady} pixEnabled={checkoutStatus.pixEnabled} cardPublicKey={checkoutStatus.cardPublicKey}
+      pixSession={pixSession} onPixSession={updatePixSession} onPixFinish={finishPix} />}
   </main>;
 }
