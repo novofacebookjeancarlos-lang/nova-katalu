@@ -656,6 +656,15 @@
       "requires": [
         "20261212214626_public_catalog_rights_once.sql"
       ]
+    },
+    {
+      "file": "20261213144000_coupon_first_purchase_authority.sql",
+      "owner": "felipe",
+      "blob": "cf7f1f5cb3a61f407577a8c43396a0d39ac265e4",
+      "sourcePath": "supabase/migrations/20261213144000_coupon_first_purchase_authority.sql",
+      "requires": [
+        "20261212214704_public_catalog_theme_once.sql"
+      ]
     }
   ],
   "requiredScenarios": [
