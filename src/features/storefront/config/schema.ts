@@ -44,6 +44,7 @@ export const layoutOptions = z.object({
   middleMobile: z.union([z.literal(""), z.string().url().max(2048)]).optional().catch(undefined),
   bottomDesktop: z.union([z.literal(""), z.string().url().max(2048)]).optional().catch(undefined),
   bottomMobile: z.union([z.literal(""), z.string().url().max(2048)]).optional().catch(undefined),
+  v2FeaturedCoupon: z.union([z.literal(""), z.string().regex(/^[A-Z0-9_-]{3,32}$/)]).optional().catch(undefined),
   v2TopMessage: optionalText(140),
   v2TopBackground: z.string().regex(/^#[0-9a-f]{6}$/i).optional().catch(undefined),
   v2HeaderBackground: z.string().regex(/^#[0-9a-f]{6}$/i).optional().catch(undefined),
