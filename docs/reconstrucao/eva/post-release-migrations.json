@@ -3,7 +3,7 @@
   "policy": "Post-release migrations: append only, SHA-1 Git blob verified; never edit the frozen reconstruction transition.",
   "entries": [
     {
-      "file": "20261213144000_coupon_first_purchase_authority.sql",
+      "file": "20261213125100_coupon_first_purchase_authority.sql",
       "owner": "felipe",
       "blob": "cf7f1f5cb3a61f407577a8c43396a0d39ac265e4",
       "requires": [
