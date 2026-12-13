@@ -22,6 +22,7 @@ import { BannerCarousel } from "../../shared/banner-carousel";
 import { ResilientImage } from "../../shared/resilient-image";
 import { Vitrine2ProductDetail } from "./detail";
 import { Vitrine2TopBars, v2HeaderPalette } from "./header-bars";
+import type { PublicCheckoutStatus } from "../../../storefront-checkout/status-contract";
 import "./detail.css";
 import type { ClassicStorefront } from "../classico/storefront";
 import "./home.css";
@@ -145,8 +146,8 @@ function Rail({
   );
 }
 
-export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
-  const { catalog, preview, cartCount, onOpenBag, onAdd, productId } = props;
+export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { checkoutStatus?: PublicCheckoutStatus }) {
+  const { catalog, preview, cartCount, onOpenBag, onAdd, productId, checkoutStatus } = props;
   const { theme, slug } = catalog;
   const fonts = typePair(theme.font);
   const [category, select] = useStorefrontCategory(slug, preview);
@@ -253,7 +254,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
       : theme.name;
     return (
       <div className="v2-shell" style={{ ...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading": fonts.heading, "--v2-font-body": fonts.body } as CSSProperties}>
-        <Vitrine2TopBars catalog={catalog}/>
+        <Vitrine2TopBars catalog={catalog} checkoutStatus={checkoutStatus}/>
         <div className="v2-product-view" data-storefront="vitrine2">
           <header className="v2-product-header">
             {preview
@@ -371,7 +372,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
         }}
         style={{ "--v2-width": 100 / (columns + 0.48) + "%" } as CSSProperties}
       >
-        <Vitrine2TopBars catalog={catalog}/>
+        <Vitrine2TopBars catalog={catalog} checkoutStatus={checkoutStatus}/>
         <header className="v2-header">
           <button
             className="v2-menu"
