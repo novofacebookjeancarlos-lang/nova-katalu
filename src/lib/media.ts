@@ -47,16 +47,21 @@ async function importRequest(
 ):Promise<Response>{
  const {data:{session}}=await db.auth.getSession();
  if(!session)throw new UserError("Sua sessão expirou. Entre novamente para continuar a importação.");
+ const refresh=async()=>{
+  const {data,error}=await db.auth.refreshSession();
+  if(error||!data.session?.access_token)
+   throw new UserError("Sua sessão expirou. Entre novamente para continuar a importação.");
+  return data.session.access_token;
+ };
  const send=(token:string)=>fetch(path,{
   ...init,headers:{...init.headers,Authorization:`Bearer ${token}`},
  });
- let response=await send(session.access_token);
- if(response.status===401||response.status===403){
-  const refreshed=await db.auth.refreshSession();
-  if(!refreshed.error&&refreshed.data.session?.access_token){
-   response=await send(refreshed.data.session.access_token);
-  }
- }
+ // Refresh proactively before a long transfer if this token is about to expire.
+ const token=typeof session.expires_at==="number"&&session.expires_at*1000<=Date.now()+60_000
+  ?await refresh():session.access_token;
+ let response=await send(token);
+ if(response.status===401||response.status===403)
+  response=await send(await refresh());
  return response;
 }
 
