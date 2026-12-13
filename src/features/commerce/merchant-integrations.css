@@ -39,7 +39,7 @@
 .merchant-connections-refresh-state {
   color: #43536b;
   font-size: var(--vt-text-xs);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .merchant-content .merchant-connections-refresh {
   display: inline-flex;
@@ -256,6 +256,12 @@
     border-top: 1px solid var(--vt-line, #e3e8ef);
   }
   .merchant-connection-actions:has(.merchant-connection-primary) .merchant-connection-primary { width: 100%; }
+}
+@media (max-width: 600px) {
+  .merchant-connections-toolbar { flex-wrap: wrap; min-width: 0; gap: var(--vt-space-2); }
+  .merchant-connection-actions { flex-wrap: wrap; min-width: 0; }
+  .merchant-connection-actions :is(button,a) { max-width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+  .merchant-provider-info, .merchant-provider-description { overflow-wrap: anywhere; }
 }
 @media (max-width: 360px) {
   .merchant-provider-brand { flex-basis: 88px; width: 88px; }
