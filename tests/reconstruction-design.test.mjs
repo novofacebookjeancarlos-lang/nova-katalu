@@ -27,8 +27,8 @@ test('new commercial UI uses server offer IDs and forbids local rates/step six b
  assert.ok(!landing.includes('PlanBuilderCard'));
  assert.ok(!existsSync(new URL('../src/features/platform-subscription/personalized-pricing/plan-builder-card.tsx',import.meta.url)));
 });
-test('merchant navigation keeps storefront opening in the same tab and contextual groups',()=>{
- assert.ok(!navigation.includes('target="_blank"'));
+test('merchant navigation opens storefront in a separate tab and keeps contextual groups',()=>{
+ assert.match(navigation,/target="_blank" rel="noopener noreferrer"/);
  assert.match(read('src/components/merchant/navigation-model.ts'),/visibleGroups/);
 });
 
