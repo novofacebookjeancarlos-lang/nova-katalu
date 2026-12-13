@@ -8,4 +8,3 @@ function accessLink(path: string) {
 }
 
 export const login = accessLink("/acesso");
-export const signup = accessLink("/acesso?modo=cadastro");

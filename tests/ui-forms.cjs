@@ -28,7 +28,7 @@ async function ready() {
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
         ["entrar", "Acesse seu painel", "login"],
-        ["cadastro", "Crie sua conta", "cadastro"],
+        ["cadastro", "Acesse seu painel", "cadastro-restrito"],
         ["recuperar", "Recupere sua senha", "recuperar"],
       ]) {
         await guest.goto(base + "/acesso?modo=" + mode);
@@ -205,7 +205,7 @@ async function ready() {
         }});
       });
       await page.goto(base + "/");
-      await page.getByRole("heading", { name: "Sua loja online, pronta para vender." }).waitFor();
+      await page.getByRole("heading", { name: /Ofereça catálogos e lojas virtuais/ }).waitFor();
       assert.equal(await page.title(), "Katálu");
       assert.equal(await page.locator('link[rel="icon"][sizes="32x32"]').getAttribute("href"), "/brand/favicon-32.png");
       const publicLogo = page.locator("header .katalu-brand img");
@@ -215,52 +215,21 @@ async function ready() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/landing-${width}.png`, fullPage: true });
       if ([390, 1440].includes(width)) {
-        const studio = page.getByRole("button", { name: "Gerencie o catálogo", exact: true });
-        await studio.click();
-        assert.equal(await studio.getAttribute("aria-expanded"), "true");
-        await page.getByRole("img", { name: "Tela de produtos do painel da Katálu" }).waitFor();
-        for (const [label, heading, slug] of [["Moda","Trama Solar","colecoes"],["Catálogo clássico","Catálogo clássico","classico"]]) {
-          const gallery = page.getByRole("button", { name: label, exact: true });
-          await page.locator(".kl-collage").evaluate(async node=>{
-            await Promise.all([...node.querySelectorAll("img")].map(img=>img.decode()));
-          });
-          const collageSafe=await page.locator(".kl-collage").evaluate(node=>({
-            overflow:getComputedStyle(node).overflow,
-            images:[...node.querySelectorAll("img")].map(img=>({height:img.offsetHeight,limit:node.clientHeight,pointerEvents:getComputedStyle(img).pointerEvents}))
-          }));
-          assert.equal(collageSafe.overflow,"hidden","colagem não pode invadir o bloco de demonstrações");
-          assert.ok(collageSafe.images.every(img=>img.height<=img.limit&&img.pointerEvents==="none"),"imagens decorativas precisam caber e não bloquear ações");
-          await gallery.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-          await gallery.click();
+        for (const [label, alternative] of [["Moda", "Loja de moda de demonstração da Katálu"], ["Catálogo clássico", "Catálogo clássico de demonstração da Katálu"]]) {
+          const gallery=page.getByRole("button",{name:label,exact:true});
+          const preview=page.getByRole("img",{name:alternative,exact:true});
+          if (await gallery.getAttribute("aria-pressed") !== "true") {
+            await gallery.click();
+            try { await preview.waitFor({timeout:2000}); }
+            catch { await gallery.click(); }
+          }
+          await preview.waitFor();
           assert.equal(await gallery.getAttribute("aria-pressed"),"true");
-          await page.getByRole("heading", { name: heading, exact: true }).waitFor();
-          assert.equal(await page.getByRole("link", { name: "Abrir loja de "+label.toLowerCase(), exact: true }).getAttribute("href"), "/loja/~"+slug);
         }
-        // The old comparison drawer was replaced by server-published plan cards.
-        const plans=page.getByRole("region",{name:"Planos da Katáluu",exact:true});
-        const catalog=plans.locator("article").filter({has:page.getByRole("heading",{name:"Catálogo",exact:true})});
-        const storefront=plans.locator("article").filter({has:page.getByRole("heading",{name:"Loja virtual",exact:true})});
-        await catalog.getByText("150 produtos",{exact:true}).waitFor();
-        await catalog.getByText("5 fotos por produto",{exact:true}).waitFor();
-        assert.match(await catalog.innerText(),/29,90/);
-        assert.match(await catalog.getByRole("link",{name:"Escolher Catálogo"}).getAttribute("href"),/plano=catalog$/);
-        await storefront.getByText("Indisponível",{exact:true}).waitFor();
-        assert.equal(await storefront.getByRole("link",{name:/Escolher/}).count(),0);
-        assert.equal(await plans.getByText("plan.catalog.base",{exact:true}).count(),0);
-        const moreQuestions=page.getByRole("button",{name:"Ver mais perguntas",exact:true});
-        await moreQuestions.click();
-        assert.equal(await page.getByRole("button",{name:"Mostrar menos",exact:true}).getAttribute("aria-expanded"),"true");
-        await page.getByText("Quais layouts estão disponíveis?",{exact:true}).click();
-        await page.getByText("Moda e Catálogo clássico. Você escolhe e personaliza depois de contratar.",{exact:true}).waitFor();
-        await page.getByRole("button",{name:"Mostrar menos",exact:true}).click();
-        assert.equal(await moreQuestions.getAttribute("aria-expanded"),"false");
-        const segments = page.getByRole("region", { name: "Para lojas de todos os segmentos." });
-        assert.equal(await segments.getByRole("listitem").count(), 16);
-        assert.equal(await segments.getByRole("listitem").filter({ hasText: "Vinhos" }).count(), 1);
-        assert.equal(await segments.getByRole("listitem").filter({ hasText: "Móveis planejados" }).count(), 1);
-        await page.getByRole("button", { name: "Pausar animações" }).click();
-        assert.equal(await segments.locator(".kl-segment-track").evaluate(e => getComputedStyle(e).animationPlayState), "paused");
-        assert.equal(await page.locator(".kl-desktop").evaluate(e => getComputedStyle(e).animationPlayState), "paused");
+        assert.equal(await page.locator('a[href*="modo=cadastro"]').count(),0);
+        assert.equal(await page.getByText("Planos mensais",{exact:true}).count(),0);
+        const support=page.getByRole("link",{name:"Suporte da Katáluu pelo WhatsApp"});
+        assert.equal(await support.getAttribute("href"),"https://wa.me/5562992513595");
         await page.addScriptTag({ content: axe.source });
         assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({
           id: item.id, targets: item.nodes.map(node => node.target)

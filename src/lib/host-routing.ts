@@ -9,7 +9,7 @@ const demoHosts = new Map([
 // Retired platform-owned hostnames remain reserved against tenant takeover, not routed as demos.
 const retiredDemoHosts = ["demo-suplementos","demo-tenis","demo-beleza","demo-geral"];
 
-export const reservedHosts = new Set(["www","app","admin","api","painel","auth","static","cdn","img","control","demo","assets","mail","email","checkout","support","login","dashboard","suporte","register","cadastro","onboarding","plans","plano","planos","pagamento","pagamentos","webhook","webhooks","katalu","root","help","sobre","contato","public","status","catalogo","formulario","pagina-loja","send","rsend",...demoHosts.keys(),...retiredDemoHosts]);
+export const reservedHosts = new Set(["www","app","admin","api","painel","auth","static","cdn","img","control","demo","assets","mail","email","checkout","support","login","dashboard","suporte","revenda","register","cadastro","onboarding","plans","plano","planos","pagamento","pagamentos","webhook","webhooks","katalu","root","help","sobre","contato","public","status","catalogo","formulario","pagina-loja","send","rsend",...demoHosts.keys(),...retiredDemoHosts]);
 export function normalizeStoreSlug(name: string) {
   return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/g, "");
 }
@@ -26,7 +26,7 @@ export function resolveHost(hostname: string, base: string) {
   if (host === domain || host === "www." + domain) return { kind: "marketing" } as const;
   if (!host.endsWith("." + domain)) return { kind: "preview" } as const;
   const sub = host.slice(0, -domain.length - 1);
-  if (sub === "app" || sub === "control" || sub === "checkout") return { kind: sub } as const;
+  if (sub === "app" || sub === "control" || sub === "checkout" || sub === "revenda") return { kind: sub } as const;
   const demoSlug = demoHosts.get(sub);
   if (demoSlug) return { kind: "store", slug: demoSlug } as const;
   if (validStoreSlug(sub)) return { kind: "store", slug: sub } as const;
@@ -112,7 +112,9 @@ export function canonicalPageUrl(url: URL, base: string, cutover = false, custom
   const path = url.pathname.replace(/\/$/, "") || "/";
   const area = path.slice(1);
   let result: URL | undefined;
-  if (host.kind === "checkout" && path === "/checkout") {
+  if (path === "/revenda" && !storefront) {
+    result = atHost(url, "revenda", base);
+  } else if (host.kind === "checkout" && path === "/checkout") {
     result = atHost(url, "checkout", base);
   } else if (path === "/control" || (path === "/acesso" && (url.searchParams.get("admin") === "true" || host.kind === "control"))) {
     result = atHost(url, "control", base);
@@ -163,6 +165,10 @@ export function internalPageUrl(url: URL, base: string, custom?: StorefrontHost)
     result.searchParams.delete("area");
     result.searchParams.delete("admin");
     result.searchParams.delete("modo");
+    return result;
+  }
+  if (host.kind === "revenda") {
+    result.pathname = "/revenda";
     return result;
   }
   if (host.kind === "checkout") {

@@ -17,6 +17,14 @@
       "requires": [
         "20261212211959_vitrine2_page_sections.sql"
       ]
+    },
+    {
+      "file": "20261213150000_paid_resale_lifetime.sql",
+      "owner": "eva",
+      "blob": "278f42104b39ad53c34efa197ba10ed1cbe17ac3",
+      "requires": [
+        "20261213125100_coupon_first_purchase_authority.sql"
+      ]
     }
   ]
 }

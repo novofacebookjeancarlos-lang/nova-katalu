@@ -29,3 +29,44 @@ test("read-only recovery with no remote object cannot create charge",async()=>{
  const result=await issueProportionalPix(async()=>({data:[],hasMore:false}),intent,async()=>assert.fail("claimed"),false);
  assert.equal(result,null);
 });
+
+test("lifetime Pix creates one standalone charge and reads the QR code",async()=>{
+ const {issueStandalonePix,readPixPayment}=await import("../src/features/commercial-core/standalone-pix.server.ts");
+ const lifetime={...intent,reference:"katalu-lifetime-11111111-1111-4111-8111-111111111111",amountCents:7990};
+ const charge={...payment,externalReference:lifetime.reference,value:79.90};
+ const qr={encodedImage:"iVBORw0KGgoAAAA=",payload:"000201fixture",expirationDate:"2099-01-01 00:00:00"};
+ let created=false;
+ const request=async(path,init)=>{
+  if(path.startsWith("/payments?")){
+   assert.equal(new URLSearchParams(path.split("?")[1]).get("externalReference"),lifetime.reference);
+   return {data:created?[charge]:[],hasMore:false};
+  }
+  if(path==="/payments"&&init?.method==="POST"){
+   assert.equal(created,false);
+   assert.deepEqual(JSON.parse(init.body),{
+    customer:lifetime.customer,externalReference:lifetime.reference,value:79.9,
+    billingType:"PIX",dueDate:lifetime.dueOn,description:"Licença vitalícia Katáluu",
+   });
+   created=true;
+   return charge;
+  }
+  if(path==="/payments/pay_fixture")return charge;
+  if(path==="/payments/pay_fixture/pixQrCode")return qr;
+  assert.fail(path);
+ };
+ const issued=await issueStandalonePix(request,"lifetime",lifetime,async()=>true,true);
+ assert.deepEqual(await readPixPayment(request,issued),{
+  id:charge.id,amountCents:7990,dueOn:lifetime.dueOn,...qr,
+ });
+ assert.deepEqual(await issueStandalonePix(request,"lifetime",lifetime,async()=>assert.fail("duplicate claim"),true),charge);
+ assert.equal(await readPixPayment(async()=>assert.fail("requested QR"),{...charge,status:"RECEIVED"}),null);
+});
+
+test("lifetime Pix rejects cross-flow references and subscriptions",async()=>{
+ const {issueStandalonePix}=await import("../src/features/commercial-core/standalone-pix.server.ts");
+ const neverClaim=async()=>assert.fail("claimed");
+ await assert.rejects(issueStandalonePix(async()=>assert.fail("requested"),"lifetime",intent,neverClaim,true),/BILLING_PIX_INTENT/);
+ const lifetime={...intent,reference:intent.reference.replace("commercial","lifetime")};
+ const linked={...payment,externalReference:lifetime.reference,subscription:"sub_fixture"};
+ await assert.rejects(issueStandalonePix(async()=>({data:[linked],hasMore:false}),"lifetime",lifetime,neverClaim,true),/BILLING_IDENTITY_MISMATCH/);
+});

@@ -64,3 +64,13 @@ test("custom storefront keeps its origin for root, categories and products",()=>
   assert.equal(categoryFromSearch(input(clean.pathname).searchParams.get("categoria")),name);
  }
 });
+
+test("revenda uses a platform host and leaves public stores on their own origin",()=>{
+ const host="revenda."+domain;
+ assert.equal(internal(host,"/").pathname,"/revenda");
+ assert.equal(canonical(host,"/revenda"),"https://"+host+"/");
+ assert.equal(canonical(domain,"/revenda"),"https://"+host+"/");
+ assert.equal(internal(host,"/api/revenda"),undefined);
+ assert.equal(internal("app."+domain,"/revenda-entrada"),undefined);
+ assert.equal(internal("camisas."+domain,"/").pathname,"/loja/camisas");
+});
