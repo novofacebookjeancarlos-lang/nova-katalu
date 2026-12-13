@@ -6,6 +6,7 @@ import {imageExtension,matchesImageSignature,maxImageBytes} from "../../lib/imag
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
 import {operationalDecision} from "./operational-authority.server.ts";
 import {importTempKey,mediaUuid,parseImportTempKey} from "./media-temp-keys.ts";
+import {evictPromotedImportTemp} from "./media-temp-eviction.server.ts";
 
 const json=(status:number,data:object)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 const invalid=()=>json(400,{code:"MEDIA_TEMP_INPUT_INVALID",message:"Arquivo ou operação de importação inválida."});
@@ -105,9 +106,16 @@ export async function promoteImportImage(request:Request){
    shop,object_key:key,lease:claim.lease,final_key:decoded.finalKey,
   });
   if(committed.error||committed.data!==true)return off();
-  // The 5-minute GC is authoritative for audit and retries; an immediate
-  // best-effort temp DELETE is safe only AFTER the definitive copy was proven.
-  try{await tmp(key,{method:"DELETE"});}catch{/* periodic GC retries */}
+  // A verified final copy is now the ONLY catalog image. Remove its staging
+  // object immediately; mark the registry clean only after R2 acknowledges
+  // DELETE (404 is idempotent). The scheduled GC retries uncertain failures.
+  const evicted=await evictPromotedImportTemp(tmp,shop,key,async()=>{
+    const {error}=await adminDb().from("media_temp_uploads").update({
+      state:"deleted",cleanup_requested:false,deleted_at:new Date().toISOString(),
+    }).eq("store_id",shop).eq("object_key",key).eq("state","promoted");
+    return !error;
+  });
+  if(!evicted)console.warn(JSON.stringify({event:"import_temp_eviction",category:"retry_scheduled"}));
   return json(200,{url:publicMediaUrl(request,decoded.finalKey)});
  }catch{return off();}
 }
@@ -121,11 +129,18 @@ export async function cancelImportImages(request:Request){
  return json(200,{cancelled:true});
 }
 
-/** Separate 5-minute GC, private temp bucket only, lease-fenced and audited. */
+/** External maintenance endpoint remains strictly secret-protected. */
 export async function cleanupImportImages(request:Request){
  const secret=process.env.MEDIA_TEMP_GC_TOKEN??"",received=request.headers.get("x-media-temp-gc-token")??"";
  if(secret.length<24||received.length!==secret.length||
    !timingSafeEqual(Buffer.from(secret),Buffer.from(received)))return new Response(null,{status:401});
+ return runImportTempCleanup();
+}
+
+/** Internal Cloudflare scheduled hook, invoked without public HTTP or any
+ * optional external token. Keys are namespace-scoped to `vitrina-import/`,
+ * and SQL claims + leases prevent deletion of definitive product media. */
+export async function runImportTempCleanup(){
  const tmp=await mediaTemporaryStoreAsync();if(!tmp){console.error("MEDIA_TEMP_STORAGE_NOT_CONFIGURED");return off();}
  const db=adminDb();
  const {data:claimed,error}=await db.rpc("media_temp_claim_cleanup",{max_batch:50});
@@ -145,5 +160,12 @@ export async function cleanupImportImages(request:Request){
   if(saved.error)return off();
   if(ok)removed++;else failed++;
  }
- return json(200,{processed:claimed.length,removed,failed});
+ // Tombstones are retained for 24h so a lost promote response can be
+ // retried safely. After that, keep only the immutable audit ledger.
+ const purgedResult=await db.rpc("media_temp_purge_deleted",{max_batch:100});
+ if(purgedResult.error)console.warn(JSON.stringify({
+   event:"media_temp_gc",category:"registry_retention",result:"failed",
+ }));
+ return json(200,{processed:claimed.length,removed,failed,
+   purged:purgedResult.error?0:Number(purgedResult.data??0)});
 }
