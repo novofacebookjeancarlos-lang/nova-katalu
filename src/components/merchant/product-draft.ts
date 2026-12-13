@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Variant } from "../../lib/catalog";
-import type { MerchantProduct } from "./types";
+import { merchantCategoryIds, type MerchantProduct } from "./types";
 
 export const productSections = ["identity", "photos", "prices", "stock", "shipping", "visibility"] as const;
 type Section = (typeof productSections)[number];
@@ -18,7 +18,7 @@ export function useProductDraft(shop: string, product: MerchantProduct | undefin
     withOptions: Boolean(product?.variants.length && !simpleVariant),
     name: copying && product ? `${product.name.slice(0, 112)} (cópia)` : product?.name ?? "",
     description: product?.description ?? "",
-    category: product?.category_id ?? "",
+    categoryIds: product ? merchantCategoryIds(product) : [],
     price: currencyInput(product?.price_cents),
     promotion: currencyInput(product?.sale_price_cents),
     cost: currencyInput(product?.cost_cents),
@@ -37,7 +37,7 @@ export function useProductDraft(shop: string, product: MerchantProduct | undefin
       const saved = cached as Partial<Draft>;
       if (!saved.section || !productSections.includes(saved.section) || !Array.isArray(saved.options) ||
           !Array.isArray(saved.photos) || typeof saved.name !== "string" || typeof saved.stock !== "string") return initial;
-      return { ...initial, ...saved };
+      return { ...initial, ...saved, categoryIds: Array.isArray(saved.categoryIds) && saved.categoryIds.every(id=>typeof id==="string") ? [...new Set(saved.categoryIds)] : initial.categoryIds };
     } catch {
       return initial;
     }

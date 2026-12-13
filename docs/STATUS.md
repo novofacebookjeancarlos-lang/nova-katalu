@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 13/12/2026 — categorias múltiplas por produto (candidato, não publicar)
+
+- Diagnóstico: aviso de variações protegidas é informativo; produção confirma apenas products.category_id. Nova interface com busca, caixas de seleção, etiquetas removíveis e acesso direto a Variações. DAD-03/DAD-04: vínculo composto isolado por loja, reaproveitamento do escritor de produto/estoque, backfill e leitura das categorias no painel e catálogo público. Campo primário mantido como projeção de compatibilidade para importação/feed; revisão dos consumidores ainda necessária.
+- SQL em docs/reconstrucao/eva/product-multiple-categories.candidate.sql, NÃO aplicado. Gerar migração via CLI em homologação e validar replay PG17, isolamento, exclusão de categoria, importação, reabertura e edição, regressões de produto/estoque, vitrine e captura móvel. Sem clone/CLI nesta sessão; testes adicionados mas não executados. Não integrar ou publicar antes da validação e migração versionada.
+
 ## 13/12/2026 — movimentação de estoque pesquisável e em lote (candidato)
 
 - DAD-03, DAD-04, PED-01: substitui o seletor único por lista com rolagem vertical, busca por nome/variação/SKU, seleção individual e seleção de todos os resultados. Quantidade de entrada/saída aplicada por variação; seleção preservada ao pesquisar.

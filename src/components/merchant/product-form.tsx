@@ -17,6 +17,7 @@ import { MediaField } from "../media-field";
 import { VariantEditor } from "../variant-editor";
 import type { Category, MerchantProduct } from "./types";
 import { productSections, useProductDraft } from "./product-draft";
+import { ProductCategoryPicker } from "./product-category-picker";
 import { emptyMeasures,measuresFromRow,readShippingMeasures,ShippingMeasureFields,type ShippingMeasures } from "./product-shipping-fields";
 import { Ruler } from "lucide-react";
 
@@ -52,7 +53,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const hasSavedOptions = !copying && Boolean(product?.variants.length && !simpleVariant);
   const editingExisting = Boolean(product && !copying);
   const { draft, change, clear, changed } = useProductDraft(shop, product, !!copying, simpleVariant);
-  const { id, defaultVariantId, section, withOptions, name, price, promotion, category, photos, options } = draft;
+  const { id, defaultVariantId, section, withOptions, name, price, promotion, categoryIds, photos, options } = draft;
   const photoCount=countDistinctPhotos(photos,withOptions?options:[]);
   const originalPhotoCount=editingExisting&&product?countDistinctPhotos(product.photos,product.variants):0;
   const [currentPhotoLimit,setCurrentPhotoLimit]=useState(photoLimit);
@@ -148,9 +149,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         setError("O novo limite não permite aumentar as fotos. Você pode manter ou reduzir as existentes.");return;
       }
       if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
-      const hasBulkVariantPromotion=Boolean(product?.variants.some(variant=>variant.bulk_regular_price_cents!=null));
-      const result = await db.rpc(shippingMeasures||hasBulkVariantPromotion?"save_catalog_product_with_shipping":"save_catalog_product_cost", {
-        shop, product: id, category: form.get("category") || null,
+      const result = await db.rpc("save_catalog_product_with_categories", {
+        shop, product: id, category_ids: categoryIds,
         product_name: form.get("name"), product_description: form.get("description"),
         promotional_price: form.get("promotion") === "" ? null : Math.round(Number(form.get("promotion")) * 100),
         product_cost: form.get("cost") === "" ? null : Math.round(Number(form.get("cost")) * 100),
@@ -197,14 +197,14 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <legend>Informações do produto</legend>
         <label>Nome <span aria-hidden="true">*</span> <input name="name" required maxLength={120} value={name} onChange={event => change("name", event.target.value)} /></label>
         <label>Descrição <textarea name="description" rows={5} value={draft.description} onChange={event => change("description", event.target.value)} /></label>
-        <label>Categoria <select name="category" value={category} onChange={event => change("category", event.target.value)}>
-          <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-        </select></label>
-        <label className="vt-option"><input type="checkbox" checked={withOptions} disabled={hasSavedOptions} onChange={event => {
+        <ProductCategoryPicker categories={categories} selected={categoryIds} change={value=>change("categoryIds",value)}/>
+        {hasSavedOptions ? <div className="vt-product-saved-options">
+          <div><strong>Produto com variações</strong><p>{options.length} combinações cadastradas.</p></div>
+          <ActionButton type="button" variant="secondary" onClick={()=>navigateSection("stock")}>Editar variações <ArrowRight size={16} aria-hidden="true"/></ActionButton>
+        </div> : <label className="vt-option"><input type="checkbox" checked={withOptions} onChange={event => {
           if (!event.target.checked && options.length && !window.confirm("Salvar sem opções removerá as variações deste produto. Continuar?")) return;
           change("withOptions", event.target.checked);
-        }} /> O cliente precisa escolher tamanho, cor ou outra opção</label>
-        {hasSavedOptions && <InlineStatus>Este produto já tem variações cadastradas. Edite suas combinações na seção Variações.</InlineStatus>}
+        }} /> O cliente precisa escolher tamanho, cor ou outra opção</label>}
       </fieldset>
       <fieldset className="vt-entry-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
         <legend>Fotos do produto</legend>
@@ -280,7 +280,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <ProductPhotoContent src={photos[0] || options.find(v => v.photo)?.photo} alt="Capa do produto" fallbackSize={28} />
       </div>
       <div className="vt-preview-info">
-        <span>{categories.find(item => item.id === category)?.name}</span>
+        <span>{categoryIds.map(id=>categories.find(item=>item.id===id)?.name).filter(Boolean).join(" · ")}</span>
         <strong>{name.trim() || "Produto sem nome"}</strong>
         {price !== "" && <div className="vt-preview-prices">
           {promotion !== "" && Number(promotion) < Number(price) ? <>

@@ -10,7 +10,7 @@ import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../li
 import { loadMerchantProducts } from "./load-products";
 import { isMerchantLimits, type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import type { Order } from "../../features/orders";
-import type { Category, MerchantProduct } from "./types";
+import { merchantCategoryIds, type Category, type MerchantProduct } from "./types";
 import type { Section } from "./navigation";
 import type { Shop } from "./shop-editor";
 import { isEditedThemePersisted, isPublishedThemeVerified } from "./published-theme-verification";
@@ -66,7 +66,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   function showSuccess(message:string){setStatus(message);toast("success",message);}
   function showError(message:string){setStatus(message);toast("error",message);}
   const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
-  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
+  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible).map(product=>{const names=merchantCategoryIds(product).flatMap(id=>categories.find(item=>item.id===id)?.name??[]);return {...product,category:names[0]??null,categories:names};}) };
   const latestLoad=useRef(0);
   const refresh = useCallback(async () => {
     const request=++latestLoad.current;
