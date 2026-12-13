@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
-import { BadgePercent, Check, Heart, Ruler, Shirt, ShoppingBag } from "lucide-react";
+import { useRouterState } from "@tanstack/react-router";
+import { BadgePercent, Heart, Ruler, Shirt } from "lucide-react";
 import type { Catalog, Product, Variant } from "../../../../lib/catalog";
 import { money } from "../../../../lib/brand";
 import { productPhotoSources } from "../../../../lib/product-photo";
@@ -13,13 +13,13 @@ import { ResilientImage } from "../../shared/resilient-image";
 import { fashionAxes, fashionValues } from "../segments/fashion-options";
 
 export function Vitrine2ProductDetail({
-  catalog, product, settings, onAdd, preview,
+  catalog, product, settings, showPrice, onAdd,
 }: {
   catalog: Catalog;
   product: Product;
   settings?: StorefrontSettings;
+  showPrice: boolean;
   onAdd?: AddProduct;
-  preview?: boolean;
 }) {
   const requested = useRouterState({ select: state => state.location.searchStr });
   const [selectedId, setSelectedId] = useState(
@@ -107,7 +107,7 @@ export function Vitrine2ProductDetail({
           </div>
         )}
         <h1 className="v2-product-title">{product.name}</h1>
-        {settings && price != null && (
+        {showPrice && price != null && (
           <div className="v2-product-prices">
             {onSale && <del className="v2-product-previous">De {money(regularPrice!)}</del>}
             <strong className="v2-product-current">{money(price)}</strong>
