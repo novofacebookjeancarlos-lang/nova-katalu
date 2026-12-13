@@ -19,15 +19,15 @@ function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Se
  useEffect(()=>{setOpen(selected?[selected]:[]);},[selected]);
  function toggle(id:string){setOpen(current=>current.includes(id)?current.filter(x=>x!==id):[id]);}
  return <nav aria-label="Operação da loja" className="merchant-topic-nav">
-  <div className="ka-group merchant-nav-group"><span className="ka-label merchant-nav-label">Início</span><SectionLink id="visao-geral" section={current} previewHref={previewHref} onClick={onClick}/>
-   {ready&&<SectionLink id="configurar-loja" label={sectionLabel("configurar-loja",mode)} section={current} previewHref={previewHref} onClick={onClick}/>}</div>
+  <div className="ka-group merchant-nav-group"><span className="ka-label merchant-nav-label">Início</span>
+   <SectionLink id="visao-geral" section={current} previewHref={previewHref} onClick={onClick}/></div>
   {ready&&visibleGroups(mode).map(group=>{const Icon=group.icon,expanded=open.includes(group.id);
    return <div className="ka-group merchant-nav-group merchant-topic" key={group.id}>
     <button type="button" className="merchant-topic-toggle" aria-expanded={expanded} aria-label={group.label} title={group.label}
      aria-controls={prefix+"-"+group.id} data-active={selected===group.id} onClick={()=>toggle(group.id)}>
      <Icon aria-hidden="true"/><span className="ka-text">{group.label}</span><ChevronDown className="merchant-topic-chevron" aria-hidden="true"/>
     </button>
-    <div className="merchant-topic-items" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} section={current} previewHref={previewHref} onClick={onClick}/>)}</div>
+    <div className="merchant-topic-items" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} label={id==="configurar-loja"?sectionLabel(id,mode):undefined} section={current} previewHref={previewHref} onClick={onClick}/>)}</div>
    </div>;
   })}
  </nav>;
