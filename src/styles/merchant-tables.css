@@ -32,7 +32,7 @@
 .merchant-categories form { border-top: 1px solid var(--vt-line); padding-block: var(--vt-space-2); }
 .merchant-photo { text-align: center; }
 @media (max-width: 640px) {
-  .merchant-filters { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .merchant-filters { grid-template-columns: minmax(0, 1fr); gap: var(--vt-space-2); }
   .merchant-filters select { width: 100%; }
 }
 
