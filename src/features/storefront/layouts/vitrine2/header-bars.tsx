@@ -23,7 +23,8 @@ export function Vitrine2TopBars({ catalog, checkoutStatus }: {
 }) {
   const config = catalog.theme.settingsByLayout?.vitrine2;
   const verified = usePublicStoreOffer(catalog.slug, catalog.id !== "demo" &&
-    catalog.sales_mode === "storefront" && Boolean(config?.v2FeaturedCoupon));
+    catalog.sales_mode === "storefront" && checkoutStatus?.enabled === true &&
+    checkoutStatus.deliveryReady === true && Boolean(config?.v2FeaturedCoupon));
   const message = config?.v2TopMessage?.trim() || catalog.theme.settings?.announcement?.trim();
   const dispatch = config?.v2DispatchMessage?.trim();
   const benefits = [
