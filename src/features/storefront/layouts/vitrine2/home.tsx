@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ChevronLeft,
@@ -24,6 +24,100 @@ import { SegmentDetail } from "../segments/products";
 import type { ClassicStorefront } from "../classico/storefront";
 import "./home.css";
 
+type HorizontalRailProps = {
+  label: string;
+  className: string;
+  children: ReactNode;
+};
+
+/** Scrollable by touch, keyboard and accessible side arrows, with no scrollbar. */
+function HorizontalRail({ label, className, children }: HorizontalRailProps) {
+  const list = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ previous: false, next: false });
+
+  useEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const sync = () => {
+      const limit = Math.max(0, element.scrollWidth - element.clientWidth);
+      setEdges((old) => {
+        const previous = element.scrollLeft > 2;
+        const next = element.scrollLeft < limit - 2;
+        return old.previous === previous && old.next === next
+          ? old
+          : { previous, next };
+      });
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    element.addEventListener("scroll", sync, { passive: true });
+    sync();
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", sync);
+    };
+  }, [children]);
+
+  function move(direction: number) {
+    const element = list.current;
+    if (!element) return;
+    const distance = Math.max(
+      element.clientWidth * 0.8,
+      (element.firstElementChild?.getBoundingClientRect().width ?? 0) +
+        (Number.parseFloat(getComputedStyle(element).columnGap) || 0),
+    );
+    element.scrollBy({
+      left: direction * distance,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+
+  return (
+    <div className="v2-scroll-wrap">
+      <div
+        ref={list}
+        className={className}
+        data-scroll-rail
+        tabIndex={0}
+        role="group"
+        aria-label={label}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            move(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+      >
+        {children}
+      </div>
+      {edges.previous && (
+        <button
+          type="button"
+          className="v2-scroll-nav v2-scroll-prev"
+          aria-label={`Voltar em ${label}`}
+          onClick={() => move(-1)}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </button>
+      )}
+      {edges.next && (
+        <button
+          type="button"
+          className="v2-scroll-nav v2-scroll-next"
+          aria-label={`Avançar em ${label}`}
+          onClick={() => move(1)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Rail({
   title,
   subtitle,
@@ -35,56 +129,16 @@ function Rail({
   children: ReactNode;
   more?: () => void;
 }) {
-  const list = useRef<HTMLDivElement>(null);
-  function move(step: number) {
-    const el = list.current;
-    if (!el) return;
-    const distance =
-      (el.firstElementChild?.getBoundingClientRect().width ?? 0) +
-      parseFloat(getComputedStyle(el).columnGap);
-    const end = el.scrollWidth - el.clientWidth;
-    el.scrollTo({
-      left:
-        step < 0 && el.scrollLeft < 1
-          ? end
-          : step > 0 && el.scrollLeft >= end - 1
-            ? 0
-            : el.scrollLeft + step * distance,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
-  }
   return (
     <section className="v2-section" aria-label={title}>
       <div className="v2-title">
         <h2>{title}</h2>
-        {more && <button onClick={more}>Ver tudo</button>}
-        <button
-          className="v2-arrow"
-          aria-label={"Anterior em " + title}
-          onClick={() => move(-1)}
-        >
-          <ChevronLeft />
-        </button>
-        <button
-          className="v2-arrow"
-          aria-label={"Próximo em " + title}
-          onClick={() => move(1)}
-        >
-          <ChevronRight />
-        </button>
+        {more && <button type="button" onClick={more}>Ver tudo</button>}
       </div>
       {subtitle && <p>{subtitle}</p>}
-      <div
-        ref={list}
-        className="v2-rail"
-        tabIndex={0}
-        role="group"
-        aria-label={title}
-      >
+      <HorizontalRail label={title} className="v2-rail">
         {children}
-      </div>
+      </HorizontalRail>
     </section>
   );
 }
@@ -263,18 +317,18 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
           </>
         )}
         <h2>{title(v2?.categoryTitle,"Compre por categoria")}</h2>
-        <div className="v2-icons">
+        <HorizontalRail label="Compre por categoria" className="v2-icons">
           {groups.map((name) => (
-            <button key={name} onClick={() => choose(name)}>
+            <button type="button" key={name} onClick={() => choose(name)}>
               <ProductImage src={cover(name)} alt="" />
               {name}
             </button>
           ))}
-        </div>
+        </HorizontalRail>
         {v2?.showCollectionTiles!==false && <><h2>{title(v2?.collectionTitle,"Coleções")}</h2>
-        <div className="v2-tiles">
+        <HorizontalRail label="Coleções" className="v2-tiles">
           {groups.map((name) => (
-            <button key={name} onClick={() => choose(name)}>
+            <button type="button" key={name} onClick={() => choose(name)}>
               <ProductImage src={cover(name)} alt="" />
               <span>
                 {name}
@@ -282,7 +336,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
               </span>
             </button>
           ))}
-        </div></>}
+        </HorizontalRail></>}
       </div>
     ),
   };

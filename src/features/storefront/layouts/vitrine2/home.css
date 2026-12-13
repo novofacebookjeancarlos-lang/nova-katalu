@@ -187,18 +187,6 @@
   font-size: 14px;
   font-weight: 600;
 }
-.v2-title .v2-arrow {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid #e3e5e9;
-  flex: none;
-}
-.v2-title .v2-arrow:hover {
-  background: #f4f6fb;
-}
 .v2-home .v2-section > p {
   margin: -12px 0 16px;
   color: #696971;
@@ -211,10 +199,41 @@
 .v2-icons {
   display: flex;
   gap: 16px;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+[data-scroll-rail]::-webkit-scrollbar {
+  display: none;
+}
+.v2-scroll-wrap {
+  position: relative;
+  min-width: 0;
+}
+button.v2-scroll-nav {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid #e3e5e9;
+  border-radius: 50%;
+  background: var(--shop-surface, #fff);
+  color: var(--shop-text, #171717);
+  box-shadow: 0 4px 18px #0002;
+  z-index: 2;
+}
+.v2-scroll-next {
+  left: auto;
+  right: 8px;
+}
+
 .v2-rail {
   margin: 0 -16px;
 }
@@ -292,10 +311,14 @@
   background: #f5f5f5;
   padding: 16px;
   border-radius: 12px;
+  justify-content: safe center;
 }
 .v2-icons button {
-  flex: 0 0 80px;
+  flex: 0 0 104px;
   font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 .v2-icons .product-media {
@@ -304,8 +327,7 @@
 }
 .v2-tiles {
   padding-bottom: 18px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--blue) #eee;
+  scrollbar-width: none;
 }
 .v2-tiles button {
   flex: 0 0 32%;
@@ -395,9 +417,6 @@
   .v2-home h2 {
     font-size: 24px;
     line-height: 32px;
-  }
-  .v2-home .v2-arrow {
-    display: none;
   }
   .v2-rail {
     margin: 0 -16px;
@@ -583,15 +602,6 @@
   .v2-tiles button:hover img {
     transform: scale(1.045);
   }
-  .v2-home .v2-arrow {
-    transition:
-      background 0.2s,
-      color 0.2s;
-  }
-  .v2-home .v2-arrow:hover {
-    background: var(--blue);
-    color: white;
-  }
 }
 @container (max-width:850px) {
   .v2-home .v2-rail {
@@ -616,7 +626,6 @@
 .v2-header .v2-logo,.v2-tiles span:last-child{font-family:var(--v2-font-heading,Arial),sans-serif}
 .v2-home .v2-header,.v2-home .v2-search input{background-color:var(--shop-surface,#fff);color:var(--shop-text,#171717)}
 .v2-home .v2-card strong{color:var(--shop-primary-text,var(--blue))}
-.v2-home .v2-arrow:hover{color:var(--shop-primary-text,var(--blue))}
 
 /* Vitrine V2: two independent media slots, with no cross-device fallback. */
 .v2-device-banner-desktop{display:block}

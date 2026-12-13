@@ -34,6 +34,24 @@ test("Vitrine V2 renders desktop/mobile hero banners independently at their nati
  assert.match(banners,/const older = getVitrine2Banners\(theme,device\)/,"previously saved banners must still appear in the V2 hero");
 });
 
+test("Vitrine V2 has centered, larger categories and hidden-scrollbar side-arrow rails",()=>{
+ const home=read("src/features/storefront/layouts/vitrine2/home.tsx");
+ const css=read("src/features/storefront/layouts/vitrine2/home.css");
+ assert.match(home,/function HorizontalRail/);
+ assert.match(home,/className="v2-icons"/);
+ assert.match(home,/className="v2-tiles"/);
+ assert.match(home,/className="v2-rail"/);
+ assert.match(home,/aria-label={`Avançar em \$\{label\}`}/);
+ assert.match(home,/element\.scrollBy\(/);
+ assert.match(home,/event\.key === "ArrowLeft"/);
+ assert.match(css,/justify-content: safe center/);
+ assert.match(css,/flex: 0 0 104px/);
+ assert.match(css,/\[data-scroll-rail\]::-webkit-scrollbar/);
+ assert.match(css,/scrollbar-width: none/);
+ assert.doesNotMatch(css,/scrollbar-width: thin/);
+ assert.doesNotMatch(css,/\.v2-arrow\s*\{\s*display: none/);
+});
+
 test("Old Moda category navigation remains isolated and unchanged",()=>{
  const segment=read("src/features/storefront/layouts/segments/storefront.tsx");
  assert.match(segment,/className="seg-nav"/);
