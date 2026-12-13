@@ -61,7 +61,7 @@ AS $function$
  ))), '{}'::jsonb)
  from unnest(array['colecoes','classico','vitrine2']) as id
  where jsonb_typeof(value->id) = 'object'
-$function$
+$function$;
 
 
 DO $verify$

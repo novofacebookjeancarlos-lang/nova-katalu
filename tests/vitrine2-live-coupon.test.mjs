@@ -56,3 +56,14 @@ test("merchant selects an existing coupon and published product pages share the 
   assert.doesNotMatch(top,/fetch\(.*merchant_coupons/);
   assert.doesNotMatch(form,/discountCents\s*=/);
 });
+
+test("verified V2 coupon is not hidden by an unconfigured payment or delivery integration", () => {
+  const header = read("src/features/storefront/layouts/vitrine2/header-bars.tsx");
+  const route = read("src/routes/loja.$slug.tsx");
+  const custom = read("src/features/custom-domain/domain-dns.ts");
+  assert.match(header,/usePublicStoreOffer\(catalog\.slug, catalog\.id !== "demo" &&\s+catalog\.sales_mode === "storefront" && Boolean\(config\?\.v2FeaturedCoupon\)\)/);
+  assert.doesNotMatch(header,/checkoutStatus\.deliveryReady === true && Boolean\(config\?\.v2FeaturedCoupon\)/);
+  assert.match(header,/verified\.code/);
+  assert.match(route,/checkoutStatus\.enabled && checkoutStatus\.deliveryReady/);
+  assert.match(custom,/path===\"\/api\/storefront\/offer\"/);
+});

@@ -32,7 +32,9 @@ test("cache exclusivo por hostname e caminho público da loja; impede painel, ou
  assert.equal(routeRecord(rec,"www.outra.com.br"),null);assert.deepEqual(routeRecord(rec,host),rec);
  const allow=(p,m="GET")=>domainPathAllowed(new URL("https://"+host+p),rec,m);
  assert.equal(allow("/loja/loja-a"),true);assert.equal(allow("/loja/loja-a/produto/abc"),true);
- for(const p of ["/loja/loja-b","/painel","/control","/acesso","/api/billing/account","/api/storefront/mp-webhook","/api/storefront/status?slug=loja-b","/api/media?key=vitrina-media/outro/product/x.jpg"])assert.equal(allow(p),false);
+ for(const p of ["/loja/loja-b","/painel","/control","/acesso","/api/billing/account","/api/storefront/mp-webhook","/api/storefront/status?slug=loja-b","/api/storefront/offer?slug=loja-b","/api/media?key=vitrina-media/outro/product/x.jpg"])assert.equal(allow(p),false);
+ assert.equal(allow("/api/storefront/status?slug=loja-a"),true);
+ assert.equal(allow("/api/storefront/offer?slug=loja-a"),true);
  assert.equal(allow("/api/media?key=vitrina-media/"+storeId+"/product/x.jpg"),true);
  assert.equal(allow("/api/storefront/checkout","POST"),true);assert.equal(allow("/api/media","POST"),false);
 });
