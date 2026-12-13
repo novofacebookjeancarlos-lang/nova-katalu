@@ -58,7 +58,7 @@
 form.form-actions { align-items: end; }
 form.form-actions label { flex: 1 1 14rem; margin: 0; }
 input[type=file]::file-selector-button {
-  min-height: 32px;
+  min-height: var(--vt-control-min-height);
   margin-inline-end: var(--vt-space-3);
   border: 0;
   border-radius: var(--vt-radius-sm);
