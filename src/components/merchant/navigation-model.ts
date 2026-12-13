@@ -1,4 +1,4 @@
-import {ChartNoAxesColumn,UsersRound,Eye,LayoutDashboard,Package,Settings,ShoppingBag,Store,Tags,Upload,Warehouse,Sparkles,BookOpen,Truck,PlugZap,Ticket,ReceiptText,SlidersHorizontal,Puzzle,ClipboardList,Globe} from "lucide-react";
+import {ChartNoAxesColumn,UsersRound,Eye,LayoutDashboard,Package,Settings,ShoppingBag,Store,Tags,Upload,Warehouse,Sparkles,Truck,PlugZap,Ticket,ReceiptText,SlidersHorizontal,Puzzle,ClipboardList,Globe} from "lucide-react";
 import {isFeatureVisible} from "../../lib/product-scope";
 export const sections=[
  {id:"visao-geral",label:"Visão geral",icon:LayoutDashboard},
@@ -28,17 +28,20 @@ export const sections=[
 ] as const;
 export type Section=(typeof sections)[number]["id"];
 type SalesMode="catalog"|"storefront";
+/** One canonical settings group. All links point to existing panel screens. */
 export const groups=[
+ {id:"minha-loja",label:"Minha loja",icon:Store,
+  items:["configurar-loja","configuracao","catalogo-config","loja-config","loja-frete","loja-integracoes","marketing","marketplaces","dominio","previa"]},
  {id:"produtos",label:"Produtos",icon:Package,items:["produtos","categorias","estoque","importar","compras"]},
  {id:"pedidos",label:"Pedidos",icon:ShoppingBag,items:["pedidos"]},
- {id:"catalogo",label:"Catálogo",icon:BookOpen,mode:"catalog",items:["catalogo-config"]},
- {id:"loja",label:"Loja virtual",icon:Store,mode:"storefront",items:["loja-config","loja-frete","loja-integracoes","marketplaces"]},
  {id:"clientes",label:"Clientes",icon:UsersRound,items:["clientes"]},
- {id:"marketing",label:"Marketing",icon:Ticket,mode:"storefront",items:["marketing"]},
  {id:"financeiro",label:"Financeiro",icon:ChartNoAxesColumn,items:["faturamento","contas-pagar"]},
  {id:"ia",label:"Inteligência artificial",icon:Sparkles,items:["ia"]},
- {id:"geral",label:"Minha loja",icon:Settings,items:["configuracao","dominio","previa"]},
-] as const satisfies readonly {id:string;label:string;icon:typeof Store;mode?:SalesMode;items:readonly Section[]}[];
+] as const satisfies readonly {id:string;label:string;icon:typeof Store;items:readonly Section[]}[];
+
+const catalogOnly=new Set<Section>(["catalogo-config"]);
+const virtualStoreOnly=new Set<Section>(["loja-config","loja-frete","loja-integracoes","marketplaces","marketing"]);
+
 export function isSectionVisible(section: Section): boolean {
  return section !== "upgrades" && isFeatureVisible(section === "ia" ? "ai" : section);
 }
@@ -47,8 +50,14 @@ export function primaryNavigationSection(section:Section,mode:SalesMode):Section
  if(section==="contas-pagar"&&mode==="catalog")return "faturamento";
  return section;
 }
-export function visibleGroups(mode:SalesMode){return groups.filter(g=>(!("mode" in g)||g.mode===mode)).map(g=>({
- ...g,items:g.items.filter(item=>isSectionVisible(item)&&!(mode==="catalog"&&item==="contas-pagar")),
-})).filter(group=>group.items.length>0);}
+export function visibleGroups(mode:SalesMode){
+ return groups.map(g=>({
+  ...g,
+  label:g.id==="minha-loja"?(mode==="catalog"?"Meu catálogo":"Minha loja"):g.label,
+  items:(g.items as readonly Section[]).filter(item=>isSectionVisible(item)
+    && !(mode==="catalog"&&(virtualStoreOnly.has(item)||item==="contas-pagar"))
+    && !(mode==="storefront"&&catalogOnly.has(item))),
+ })).filter(group=>group.items.length>0);
+}
 export function groupFor(section:Section,mode:SalesMode){const primary=primaryNavigationSection(section,mode);return visibleGroups(mode).find(g=>(g.items as readonly Section[]).includes(primary))?.id;}
 export function sectionLabel(section:Section,mode:SalesMode){return section==="configurar-loja"?(mode==="catalog"?"Configurar catálogo":"Configurar loja"):sections.find(item=>item.id===section)?.label??"Visão geral";}
