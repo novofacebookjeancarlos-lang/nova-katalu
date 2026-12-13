@@ -23,9 +23,10 @@ test("revenda: cadastro inicial pode ser retomado sem duplicar usuário",()=>{
   assert.match(client,/setResume\(true\)/);
 });
 
-test("revenda: mensagens de cadastro não sugerem pagamento e não alteram cobrança",()=>{
+test("revenda: erro de cadastro é específico sem alterar alerta de pagamento",()=>{
   const failure = server.slice(server.indexOf("export async function resalePost"));
-  assert.doesNotMatch(failure,/Se você já pagou/);
+  assert.match(failure,/action === "register" \|\| action === "resume"/);
   assert.match(failure,/Não foi possível concluir o cadastro/);
+  assert.match(failure,/Se você já pagou, aguarde a confirmação/);
   assert.match(client,/A conta foi criada, mas não foi possível continuar/);
 });
