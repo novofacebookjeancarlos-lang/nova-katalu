@@ -59,7 +59,15 @@ export async function stageImportImage(request:Request){
  const {data:accepted,error}=await scoped.db.rpc("media_temp_reserve",{
   shop,operation_id:operation,object_key:key,bytes:data.length,sha256:checksum,mime,
  });
- if(error||accepted!==true){console.error("MEDIA_TEMP_RESERVE_FAILED",error?.code??"rejected");return off();}
+ if(error||accepted!==true){
+  console.error("MEDIA_TEMP_RESERVE_FAILED",error?.code??"rejected");
+  // Database quota errors are NOT temporary-storage outages.
+  if(error?.message?.includes("MEDIA_TEMP_TOO_MANY_FILES"))
+    return json(413,{code:"MEDIA_IMPORT_IMAGE_LIMIT",
+      message:"Este arquivo excede o limite de 6.200 fotos por importação. Divida-o em arquivos menores."});
+  return json(503,{code:"MEDIA_TEMP_RESERVE_FAILED",
+    message:"Não foi possível registrar a foto para importação. Tente novamente; as fotos já enviadas serão reaproveitadas."});
+ }
  try{
   const response=await tmp(key,{method:"PUT",headers:{
    "Content-Type":mime,"Cache-Control":"private, no-store","If-None-Match":"*",
@@ -81,7 +89,9 @@ export async function promoteImportImage(request:Request){
  const [tmp,definitive]=await Promise.all([mediaTemporaryStoreAsync(),mediaFinalStoreAsync()]);
  if(!tmp||!definitive)return off();
  const {data:claim,error}=await scoped.db.rpc("media_temp_claim_promotion",{shop,object_key:key});
- if(error||!claim||typeof claim!=="object")return off();
+ if(error||!claim||typeof claim!=="object")
+  return json(503,{code:"MEDIA_TEMP_PROMOTION_FAILED",
+    message:"Não foi possível confirmar a foto enviada. Tente importar novamente."});
  if(claim.state==="promoted"&&claim.finalKey===decoded.finalKey)
   return json(200,{url:publicMediaUrl(request,decoded.finalKey)});
  if(claim.state!=="claimed"||!mediaUuid.test(String(claim.lease??"")))return off();
@@ -143,7 +153,10 @@ export async function cleanupImportImages(request:Request){
 export async function runImportTempCleanup(){
  const tmp=await mediaTemporaryStoreAsync();if(!tmp){console.error("MEDIA_TEMP_STORAGE_NOT_CONFIGURED");return off();}
  const db=adminDb();
- const {data:claimed,error}=await db.rpc("media_temp_claim_cleanup",{max_batch:50});
+ // Bound daily recovery to 20 temporary objects so even a Free Worker
+ // remains below its external-subrequest cap (claim + 20 deletes + 20
+ // acknowledgements + retention). Normal imports evict their own staging.
+ const {data:claimed,error}=await db.rpc("media_temp_claim_cleanup",{max_batch:20});
  if(error||!Array.isArray(claimed))return off();
  let removed=0,failed=0;
  for(const row of claimed){

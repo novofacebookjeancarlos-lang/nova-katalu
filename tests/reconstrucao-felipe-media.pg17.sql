@@ -55,10 +55,22 @@ BEGIN
   FROM generate_series(1,798);
   IF public.media_temp_reserve(shop,op,key,2048,repeat('a',64),'image/webp')
   THEN RAISE EXCEPTION 'MEDIA_TEMP_CAP_REPLAY_DUPLICATED';END IF;
+  -- 800 is no longer the limit: valid 1,060-photo ZIPs must be accepted.
+  IF NOT public.media_temp_reserve(shop,op,
+   'vitrina-import/'||shop::text||'/'||op::text||
+   '/c0000000-0000-4000-8000-000000000005.webp',
+   2048,repeat('a',64),'image/webp')
+  THEN RAISE EXCEPTION 'MEDIA_TEMP_801_REJECTED';END IF;
+  -- Existing 2 + 798 + new 801st + 5,399 = 6,200 entries.
+  INSERT INTO public.media_temp_uploads(
+   store_id,operation_id,object_key,object_bytes,sha256,content_type)
+  SELECT shop,op,'vitrina-import/'||shop::text||'/'||op::text||'/'||
+   gen_random_uuid()::text||'.webp',2048,repeat('c',64),'image/webp'
+  FROM generate_series(1,5399);
   BEGIN
    PERFORM public.media_temp_reserve(shop,op,
     'vitrina-import/'||shop::text||'/'||op::text||
-    '/c0000000-0000-4000-8000-000000000005.webp',
+    '/c0000000-0000-4000-8000-000000000006.webp',
     2048,repeat('a',64),'image/webp');
    RAISE EXCEPTION 'MEDIA_TEMP_CAP_NOT_ENFORCED';
   EXCEPTION WHEN invalid_parameter_value THEN

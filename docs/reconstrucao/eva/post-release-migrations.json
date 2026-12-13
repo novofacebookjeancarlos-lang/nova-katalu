@@ -41,6 +41,14 @@
       "requires": [
         "20261205130017_reconstruction_felipe_operational_media_temporary.sql"
       ]
+    },
+    {
+      "file": "20261213224130_media_temp_import_6200_photos.sql",
+      "owner": "felipe",
+      "blob": "b17e1595561544791b9c0ee31307932ef0da52e4",
+      "requires": [
+        "20261205130017_reconstruction_felipe_operational_media_temporary.sql"
+      ]
     }
   ]
 }

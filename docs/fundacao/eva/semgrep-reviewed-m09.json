@@ -4408,5 +4408,25 @@
     "reviewer": "EVA/security boundary inspection 2026-12-13",
     "reason": "Service-only, lease-safe retention removes exclusively metadata tombstones for temporary R2 objects already acknowledged deleted, at least 24 hours after deletion. It does not touch catalogs, published media, operations or audit history.",
     "evidence": "Verified on production Supabase after migration: security definer uses empty search_path, execute is granted only to service_role and denied to anon/authenticated. SQL filters state='deleted' and deleted_at older than 24h, limits locked batch to 100 with SKIP LOCKED. tests/import-temp-auto-cleanup.test.mjs exercises scope, ACL declaration and no deletion of public product records."
+  },
+  {
+    "path": "supabase/migrations/20261213224130_media_temp_import_6200_photos.sql",
+    "blob": "b17e1595561544791b9c0ee31307932ef0da52e4",
+    "line": 10,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA/security boundary review 2026-12-13",
+    "reason": "This replaces the existing authenticated, tenant-scoped, commercial-gated media_temp_reserve function solely to align the 800 staging-object cap with the parser's 6200-entry ZIP cap. No access, storage-path, grant or security-definer context is broadened.",
+    "evidence": "Production Supabase inspection showed one operation with exactly 800 promoted files and MEDIA_TEMP_TOO_MANY_FILES gate at 800. Applied the replacement and verified live function >=6200; authenticated EXECUTE=true, anon EXECUTE=false, owns_store/commercial_operational_access, key regex and store lock remain unchanged. tests/media-temp-import-limit.test.mjs checks 801, 1060 and 6200 bound in PostgreSQL emulation."
+  },
+  {
+    "path": "scripts/fundacao/configure-production-worker.mjs",
+    "blob": "cf4cbeca92babbca43dc9b2d20e5811a1175b397",
+    "line": 30,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA/security review 2026-12-13",
+    "reason": "The writeFileSync call writes only a JSON-serialized, generated Cloudflare deployment artifact at a literal output path, not commands or executable user inputs. Alteration removes legacy 5-minute import GC cron and adds daily 06:00 UTC schedule; no change to the destination or file invocation.",
+    "evidence": "Reviewed full scripts/fundacao/configure-production-worker.mjs lines 25-31: requires WORKER_NAME exactly 'nova-katalu'; reads and writes '.output/server/wrangler.json' and JSON.stringify. Entry point runs in GitHub Actions runner after build, no HTTP parameters or network-sourced path. tests/production-homologation-regressions.test.mjs and tests/import-temp-auto-cleanup.test.mjs assert the daily cron and financial schedule preservation."
   }
 ]
