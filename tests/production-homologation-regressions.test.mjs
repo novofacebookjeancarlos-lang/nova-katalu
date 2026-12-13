@@ -21,10 +21,10 @@ test("basket never restores unavailable, foreign, fractional or excessive items"
  assert.deepEqual(sanitizeBasket({cart:{a:7,b:1,c:9999,d:4},requestKey},products),{cart:{a:3,c:999},requestKey:undefined});
  assert.deepEqual(sanitizeBasket({cart:{a:1.2},requestKey},products),{cart:{},requestKey:undefined});
 });
-test("release preserves financial schedule and configures five-minute GC and sanitized logging",()=>{
+test("release preserves financial schedule and configures daily import GC and sanitized logging",()=>{
  const before={name:"nova-katalu",triggers:{crons:["*/15 * * * *"]},compatibility_flags:["nodejs_compat"],vars:{A:"B",BILLING_CANONICAL_BUNDLE_ENABLED:"false",BILLING_NEW_CONTRACTS_ENABLED:"true"}};
  const result=productionWorkerConfig(before);
- assert.deepEqual(result.triggers.crons,["*/15 * * * *","*/5 * * * *"]);
+ assert.deepEqual(result.triggers.crons,["*/15 * * * *","0 6 * * *"]);
  assert.deepEqual(result.compatibility_flags,[...before.compatibility_flags,"fetch_redirect_error","nodejs_compat_populate_process_env"]);
  assert.deepEqual(result.vars,{
    ...before.vars,
@@ -64,7 +64,7 @@ test("financial tail keeps only approved cron fields and detects wallet failure"
  assert.equal(entries.length,stages.length);
  assert.equal(verifiedFinancialCron(entries),true);
  assert.equal(JSON.stringify(entries).includes("hidden"),false);
- assert.deepEqual(extractFinancialCron({...event,event:{cron:"*/5 * * * *"}}),[]);
+ assert.deepEqual(extractFinancialCron({...event,event:{cron:"0 6 * * *"}}),[]);
  assert.equal(verifiedFinancialCron(entries.filter(entry=>entry.stage!=="incremental_scan")),false);
  assert.equal(verifiedFinancialCron([...entries,{stage:"billing_wallet",result:"failed"}]),false);
 });
