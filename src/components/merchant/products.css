@@ -14,3 +14,5 @@
   .vt-product-list .vt-item-name :is(img,svg) { width:26px;height:26px; }
   .vt-product-list .vt-table { font-size:var(--vt-text-xs); }
 }
+
+@media(max-width:600px){.merchant-content :is(.products,.product-form){min-width:0;max-width:100%}.merchant-content :is(input,select,textarea){max-width:100%}}
