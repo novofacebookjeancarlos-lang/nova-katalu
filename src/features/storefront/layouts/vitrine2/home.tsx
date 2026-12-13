@@ -21,6 +21,7 @@ import { StoreFooter } from "../../shared/store-footer";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import { ResilientImage } from "../../shared/resilient-image";
 import { Vitrine2ProductDetail } from "./detail";
+import { Vitrine2TopBars, v2HeaderPalette } from "./header-bars";
 import "./detail.css";
 import type { ClassicStorefront } from "../classico/storefront";
 import "./home.css";
@@ -170,6 +171,8 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
   const v2 = theme.settingsByLayout?.vitrine2;
   const title = (text:string|undefined, fallback:string) => text?.trim()||fallback;
   const info = settings?.footer;
+  const phone = info?.phone?.trim();
+  const phoneDigits = phone?.replace(/[^+\d]/g, "");
   const sizeOf = (v: Product["variants"][number]) =>
     v.attributes?.["Tamanho"] ?? v.label;
   const hasSize = (p: Product, value: string) =>
@@ -249,12 +252,14 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
       ? <ResilientImage sources={[theme.logo]} alt={theme.name} fallback={<span>{theme.name}</span>} />
       : theme.name;
     return (
-      <div className="v2-shell" style={{ ...storefrontPaletteStyle(theme.palette), "--v2-font-heading": fonts.heading, "--v2-font-body": fonts.body } as CSSProperties}>
+      <div className="v2-shell" style={{ ...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading": fonts.heading, "--v2-font-body": fonts.body } as CSSProperties}>
+        <Vitrine2TopBars catalog={catalog}/>
         <div className="v2-product-view" data-storefront="vitrine2">
           <header className="v2-product-header">
             {preview
               ? <button className="v2-product-brand" type="button" onClick={() => setDetail(undefined)}>{branding}</button>
               : <Link className="v2-product-brand" to="/loja/$slug" params={{ slug }}>{branding}</Link>}
+            <Link className="v2-product-return-search" to="/loja/$slug" params={{slug}}><Search size={18} aria-hidden="true"/> Ver produtos</Link>
             {purchase.showBag && onOpenBag && (
               <button type="button" className="v2-product-bag" onClick={onOpenBag}
                 aria-label={"Abrir sacola, " + cartCount + " itens"}>
@@ -354,7 +359,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
     ),
   };
   return (
-    <div className="v2-shell" style={{...storefrontPaletteStyle(theme.palette), "--v2-font-heading":fonts.heading, "--v2-font-body":fonts.body} as CSSProperties}>
+    <div className="v2-shell" style={{...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading":fonts.heading, "--v2-font-body":fonts.body} as CSSProperties}>
       <div
         data-storefront="vitrine2"
         className="v2-home"
@@ -366,9 +371,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
         }}
         style={{ "--v2-width": 100 / (columns + 0.48) + "%" } as CSSProperties}
       >
-        {settings?.announcement && (
-          <div className="v2-strip">{settings.announcement}</div>
-        )}
+        <Vitrine2TopBars catalog={catalog}/>
         <header className="v2-header">
           <button
             className="v2-menu"
@@ -398,7 +401,17 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
             <button onClick={() => choose("", true)}>Produtos</button>
           </nav>
           {settings?.showSearch !== false && (
-            <button
+            <form className="v2-header-search" role="search" onSubmit={e=>{e.preventDefault();setPanel(undefined);setAll(true);}}>
+              <input type="search" aria-label="Buscar na loja" placeholder="O que você procura?"
+                value={query} onChange={e=>setQuery(e.target.value)} />
+              <button type="submit">BUSCAR <Search size={18} aria-hidden="true"/></button>
+            </form>
+          )}
+          {phone && phoneDigits && <a className="v2-header-contact" href={"tel:"+phoneDigits}>
+            <span>Atendimento</span><strong>{phone}</strong>
+          </a>}
+          {settings?.showSearch !== false && (
+            <button className="v2-mobile-search-toggle"
               aria-label="Buscar"
               aria-expanded={panel === "search"}
               onClick={() => {
@@ -416,6 +429,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
               onClick={onOpenBag}
             >
               <ShoppingBag />
+              <span className="v2-bag-label">Minha Sacola</span>
               {!!cartCount && <span className="v2-count">{cartCount}</span>}
             </button>
           )}
