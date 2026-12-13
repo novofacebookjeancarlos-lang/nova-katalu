@@ -8,7 +8,7 @@ import { ActionButton } from "../../ui/vitrina/primitives";
 import { money } from "../commercial-ui/contracts";
 import type { PixPayment } from "../commercial-core/pix-payment";
 import "../auth/access.css";
-import "../onboarding/lifetime-plan.css";
+import "./resale.css";
 
 type Status = {
   state?: "new" | "pending" | "paid" | "reversed";
@@ -60,18 +60,37 @@ function RegistrationForm({submit,busy,resume,onResume,captchaAttempt,captchaRea
 
 function PaymentForm({status,busy,onPay}:{status:Status;busy:boolean;onPay:(event:FormEvent<HTMLFormElement>)=>void}) {
   const [mode,setMode]=useState<string>(status.mode??"");
-  return <form className="access-fields" onSubmit={onPay} aria-busy={busy}>
-    <fieldset className="lifetime-options" disabled={busy}>
-      <legend>Licença vitalícia</legend>
-      {modes.filter(option=>!status.mode||option.value===status.mode).map(option=>
-        <label key={option.value} className="lifetime-choice">
-          <input type="radio" name="mode" value={option.value} checked={mode===option.value} onChange={()=>setMode(option.value)} required/>
-          <span><strong>{option.name} · {money(option.cents)}</strong><small>{option.detail}</small></span>
-        </label>)}
+  const availableModes=modes.filter(option=>!status.mode||option.value===status.mode);
+  const selected=availableModes.find(option=>option.value===mode);
+  return <form className="access-fields resale-payment" onSubmit={onPay} aria-busy={busy}>
+    <fieldset className="resale-license-group" disabled={busy}>
+      <legend>Escolha a licença</legend>
+      <div className="resale-license-options">
+        {availableModes.map(option=>
+          <label key={option.value} className="resale-license-option">
+            <input className="resale-license-radio" type="radio" name="mode" value={option.value}
+              checked={mode===option.value} onChange={()=>setMode(option.value)} required/>
+            <span className="resale-license-copy">
+              <span className="resale-license-top"><strong>{option.name}</strong><strong className="resale-license-price">{money(option.cents)}</strong></span>
+              <small>{option.detail}</small>
+            </span>
+            <span className="resale-license-indicator" aria-hidden="true"/>
+          </label>)}
+      </div>
     </fieldset>
-    <label>Nome de quem paga<input name="billingName" required minLength={3} maxLength={120}/></label>
-    <label>CPF ou CNPJ de quem paga<input name="cpfCnpj" required maxLength={20} inputMode="numeric"/></label>
-    <ActionButton type="submit" busy={busy} disabled={busy||!mode}>Gerar Pix</ActionButton>
+    {selected&&<div className="resale-payment-summary" aria-live="polite">
+      <span>Licença selecionada</span><strong>{selected.name} · {money(selected.cents)}</strong>
+    </div>}
+    <div className="resale-billing-fields">
+      <label>Nome de quem paga<input name="billingName" autoComplete="name"
+        required minLength={3} maxLength={120} placeholder="Nome completo"/></label>
+      <label>CPF ou CNPJ de quem paga<input name="cpfCnpj"
+        required maxLength={20} inputMode="numeric" placeholder="CPF ou CNPJ"/></label>
+    </div>
+    <div className="resale-payment-footer">
+      <p>Pagamento único, sem mensalidade.</p>
+      <ActionButton type="submit" busy={busy} disabled={busy||!selected}>Gerar Pix</ActionButton>
+    </div>
   </form>;
 }
 
@@ -202,7 +221,7 @@ export function ResalePage() {
       <div className="access-content onboarding-first">
         <header className="access-heading">
           <span className="access-symbol"><Store size={22} aria-hidden="true"/></span>
-          <h1>{!signedIn ? resume?"Retomar cadastro":"Cadastrar loja de cliente" : status.state==="paid" ? "Pagamento aprovado" : "Ativar licença vitalícia"}</h1>
+          <h1>{!signedIn ? resume?"Retomar cadastro":"Cadastrar loja de cliente" : status.state==="paid" ? "Pagamento aprovado" : "Escolha a licença da loja"}</h1>
           {status.slug&&<p>{status.slug}.{publicStoreDomain}</p>}
         </header>
         {!signedIn&&<RegistrationForm submit={submit} busy={busy} resume={resume} onResume={toggleResume}
