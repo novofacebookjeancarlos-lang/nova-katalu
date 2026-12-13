@@ -183,7 +183,7 @@
   background:var(--vt-surface-alt);
   cursor:pointer;
 }
-.vt-publication-launch input[type="checkbox"] { flex:none; margin-top:var(--vt-space-1); accent-color:var(--vt-primary); }
+.vt-publication-launch input[type="checkbox"] { flex:none; margin-top:var(--vt-space-1); accent-color:var(--vt-blue); }
 .vt-publication-launch-copy { display:grid;gap:var(--vt-space-2);min-width:0; }
 .vt-publication-launch-copy strong { color:var(--vt-ink);font-size:var(--vt-text-base); }
 .vt-publication-launch-copy small { color:var(--vt-muted);font-size:var(--vt-text-sm);line-height:1.6; }
