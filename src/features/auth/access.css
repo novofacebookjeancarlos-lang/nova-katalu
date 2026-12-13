@@ -35,3 +35,6 @@
 @media(max-width:760px){.ka-auth{grid-template-columns:1fr}.ka-auth .access-rail{display:none}.ka-auth .access-main{padding:var(--vt-space-4);min-height:100dvh}.ka-auth .access-nav{justify-content:space-between}.ka-auth .access-mobile-brand{display:inline-flex}.ka-auth .access-content{margin:var(--vt-space-3) auto}.ka-auth .access-footer{padding:var(--vt-space-2) 0}}
 @media(max-width:460px){.ka-auth .access-content{padding:var(--vt-space-4);border-radius:var(--vt-radius)}.access-confirmation{width:100%;max-height:90dvh;top:auto;bottom:0;left:0;transform:none;border-radius:var(--vt-radius-xl) var(--vt-radius-xl) 0 0;padding:var(--vt-space-4) var(--vt-space-4) max(var(--vt-space-6),env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.access-spinner{animation:none}}
+
+/* Authentication forms and confirmation sheet on small phones. */
+@media(max-width:460px){.ka-auth .access-main,.ka-auth .access-content{min-width:0;max-width:100%}.access-confirmation{overflow-y:auto;overscroll-behavior:contain;max-height:calc(100dvh - env(safe-area-inset-top,0px))}.access-confirmation-actions :is(button,a){min-height:44px}.access-confirmation-email{overflow-wrap:anywhere}}
