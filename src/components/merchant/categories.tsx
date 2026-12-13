@@ -5,7 +5,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Ellipsis, Pencil, Trash2, Tags } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import "../../ui/vitrina/workspace-list.css";
-import type { Category, MerchantProduct } from "./types";
+import { merchantCategoryIds, type Category, type MerchantProduct } from "./types";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import { productPhotoSources } from "../../lib/product-photo";
 
@@ -22,14 +22,14 @@ export function Categories({ db, shop, categories, products, removeCategory, ref
   const covers=useMemo(()=>{
     const photos=new Map<string,string[]>();
     for(const category of categories){
-      const sources=[...(category.photo?[category.photo]:[]),...products.filter(p=>p.category_id===category.id).flatMap(p=>productPhotoSources(p))];
+      const sources=[...(category.photo?[category.photo]:[]),...products.filter(p=>merchantCategoryIds(p).includes(category.id)).flatMap(p=>productPhotoSources(p))];
       if(sources.length)photos.set(category.id,[...new Set(sources)]);
     }
     return photos;
   },[categories,products]);
   const counts=useMemo(()=>{
     const amounts=new Map<string,number>();
-    for(const product of products)if(product.category_id)amounts.set(product.category_id,(amounts.get(product.category_id)??0)+1);
+    for(const product of products)for(const id of merchantCategoryIds(product))amounts.set(id,(amounts.get(id)??0)+1);
     return amounts;
   },[products]);
 

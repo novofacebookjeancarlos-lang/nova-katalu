@@ -15,7 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
 import { BulkProductEditor } from "./bulk-product-editor";
-import type { Category, MerchantProduct } from "./types";
+import { merchantCategoryIds, type Category, type MerchantProduct } from "./types";
 
 export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding, loading, limits }: {
   db: SupabaseClient; shop: string; products: MerchantProduct[]; categories: Category[]; limits: MerchantLimits;
@@ -55,7 +55,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const filtered = products.filter(product =>
     [product.name, product.sku, product.barcode, ...product.variants.map(variant => variant.sku)]
       .some(value => value?.toLocaleLowerCase("pt-BR").includes(needle)) &&
-    (!category || product.category_id === category) &&
+    (!category || merchantCategoryIds(product).includes(category)) &&
     (visibility==="archived"?!!product.archived_at:!product.archived_at&&(!visibility || product.visible === (visibility === "visible"))),
   ).sort((a, b) => sort === "price" ? a.price_cents - b.price_cents : a.name.localeCompare(b.name, "pt-BR"));
 
@@ -149,7 +149,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
               <ProductThumbnail sources={productPhotoSources(product)} alt={product.name}/>
               <span>{product.name}{(product.sku || product.variants.length > 1) && <small className="vt-item-meta">{[product.sku, product.variants.length > 1 ? `${product.variants.length} variações` : ""].filter(Boolean).join(" · ")}</small>}</span>
             </span></th>
-            <td data-product-column="1">{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
+            <td data-product-column="1">{merchantCategoryIds(product).map(id=>categories.find(item=>item.id===id)?.name).filter(Boolean).join(" · ") || "—"}</td>
             <td className="products-price">{product.sale_price_cents != null
               ? <><strong>{money(product.sale_price_cents)}</strong><del>{money(product.price_cents)}</del></>
               : <strong>{money(product.price_cents)}</strong>}</td>

@@ -1,3 +1,4 @@
+import {productCategoryNames,inProductCategory} from "../../../lib/product-categories";
 import type { Catalog } from "../../../lib/catalog";
 import { storefrontSettings } from "./schema";
 import { layoutSettings } from "./layout-settings";
@@ -11,10 +12,10 @@ export function resolveStorefront(catalog: Catalog, query = "", category = "") {
   const purchase = purchaseCapabilities(catalog.sales_mode, settings);
   const products = catalog.products.filter(product =>
     settings?.showSoldOut !== false || product.variants.some(variant => variant.stock > 0));
-  const categories = [...new Set(products.flatMap(product => product.category ? [product.category] : []))];
+  const categories = [...new Set(products.flatMap(productCategoryNames))];
   const needle = query.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
-  const results = products.filter(product => (!category || category === product.category)
-    && `${product.name} ${product.category ?? ""}`.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").includes(needle));
+  const results = products.filter(product => (!category || inProductCategory(product, category))
+    && `${product.name} ${productCategoryNames(product).join(" ")}`.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").includes(needle));
   const id = getThemeId(layoutId);
   const design = layoutSettings[id];
   const options = layoutOptions.parse(catalog.theme.settingsByLayout?.[id]);

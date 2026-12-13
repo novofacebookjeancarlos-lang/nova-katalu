@@ -1,3 +1,4 @@
+import {inProductCategory} from "../../../../lib/product-categories";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -285,7 +286,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
   }
   const cover = (name: string) =>
     catalog.categoryPhotos?.[name] ??
-    productPhotoSources(products.find((p) => p.category === name))[0];
+    productPhotoSources(products.find((p) => inProductCategory(p,name)))[0];
   function responsiveBanner(section:V2BannerSection){
     const desktop=getVitrine2SectionBanners(theme,section,"desktop");
     const mobile=getVitrine2SectionBanners(theme,section,"mobile");
@@ -486,7 +487,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
                       ))}
                     <Rail title={name} more={() => choose(name)}>
                       {products
-                        .filter((p) => p.category === name)
+                        .filter((p) => inProductCategory(p,name))
                         .slice(0, 16)
                         .map(card)}
                     </Rail>
