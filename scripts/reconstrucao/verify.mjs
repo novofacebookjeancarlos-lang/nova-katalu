@@ -31,7 +31,7 @@ assert.deepEqual([...transition.map(x=>x.file),...postRelease.map(x=>x.file)],ad
 for(const x of transition){assert(integration.owners[x.owner],x.file);assert.equal(blob(dirSql+x.file),x.blob,x.file);assert(Array.isArray(x.requires)&&x.requires.every(d=>history.has(d)),x.file+' has missing or later dependency');history.add(x.file)}
 for(const x of postRelease){
  assert.equal(integration.stage,'integrated','post-release migrations require a finished reconstruction');
- assert.match(x.file,/^\\d{14}_[a-zA-Z0-9_]+\\.sql$/);
+ assert.match(x.file,/^\d{14}_[a-zA-Z0-9_]+\.sql$/);
  assert(integration.owners[x.owner],x.file);
  assert.equal(blob(dirSql+x.file),x.blob,'post-release migration content changed: '+x.file);
  assert(Array.isArray(x.requires)&&x.requires.every(d=>history.has(d)),x.file+' has an unknown or later dependency');
