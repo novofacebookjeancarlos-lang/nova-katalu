@@ -16,7 +16,10 @@ export function productionWorkerConfig(config){
  // Authenticated Asaas requests reject redirects before forwarding credentials.
  return {...config,compatibility_flags:[...new Set([...(config.compatibility_flags??[]),"fetch_redirect_error","nodejs_compat_populate_process_env"])],
  vars:{...config.vars,...productionBillingVars},
- triggers:{...config.triggers,crons:[...new Set([...existing,"*/15 * * * *","*/5 * * * *"])]},
+ triggers:{...config.triggers,crons:[...new Set([
+   ...existing.filter(cron=>cron!=="*/5 * * * *"),
+   "*/15 * * * *","0 6 * * *",
+ ])]},
  observability:{...config.observability,enabled:true,logs:{...config.observability?.logs,enabled:true,invocation_logs:false,head_sampling_rate:1},traces:{...config.observability?.traces,enabled:false}}};
 }
 if(process.argv[1]&&process.argv[1].endsWith("/configure-production-worker.mjs")){
