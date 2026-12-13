@@ -24,7 +24,7 @@ test("Vitrine V2 uses the same configurable header for home, product and merchan
   assert.match(home, /v2HeaderPalette\(catalog\)/);
   assert.match(top, /checkoutStatus\.pickup === true/,
     "pickup notice must come from verified checkout availability, not unverified theme settings");
-  assert.match(top, /checkoutStatus\.enabled === true/);
+  assert.match(top, /checkoutStatus\?\.enabled === true/);
   assert.match(top, /checkoutStatus\.deliveryReady === true/);
   assert.match(top, /catalog\.sales_mode === "storefront"/);
   assert.match(top, /catalog\.theme\.settings\?\.footer\?\.returns/);
