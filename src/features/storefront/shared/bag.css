@@ -1,14 +1,14 @@
 .vs-bag.vs-bag{
   --bag-ink:var(--vt-ink);--bag-muted:var(--vt-muted);--bag-line:var(--vt-line);
   position:fixed;inset:0 0 0 auto;margin:0;width:min(100%,36rem);max-width:none;max-height:none;
-  height:100dvh;border:0;padding:0;background:var(--vt-surface);color:var(--bag-ink);
+  height:100dvh;border:0;padding:0 0 env(safe-area-inset-bottom,0px);background:var(--vt-surface);color:var(--bag-ink);
   font-family:var(--vt-font);box-shadow:var(--vt-shadow-floating);
 }
 .vs-bag .vs-bag-header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:var(--vt-space-4);padding:var(--vt-space-6) var(--vt-space-6) var(--vt-space-4);border-bottom:1px solid var(--bag-line)}
 .vs-bag-header>div>span{font-size:.77rem;color:var(--bag-muted);display:block;margin-bottom:var(--vt-space-1);line-height:1.3}
 .vs-bag-header h2{display:flex;align-items:baseline;gap:var(--vt-space-3);margin:0;font-size:1.45rem;font-weight:750;letter-spacing:-.03em}
 .vs-bag-header small{font-weight:500;color:var(--bag-muted);font-size:.75rem;letter-spacing:0}
-.vs-bag .vs-bag-close{flex:none;background:#f2f5f9;color:var(--bag-ink);width:43px;height:43px;padding:0;border-radius:50%}
+.vs-bag .vs-bag-close{flex:none;background:#f2f5f9;color:var(--bag-ink);width:44px;height:44px;padding:0;border-radius:50%}
 .vs-bag .vs-bag-close:hover{background:#e5eaf2}
 .vs-bag .vs-bag-body{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#fff;scrollbar-width:thin}.vs-bag .vs-bag-lines{padding:0;min-height:0;flex:0 0 auto;overflow:visible;background:#fff}
 .vs-bag .vs-bag-items{list-style:none;padding:0;margin:0}
@@ -20,7 +20,7 @@
 .vs-bag-item-info>span{font-size:.79rem;color:var(--bag-muted);overflow-wrap:anywhere}
 .vs-bag-item-info .vs-bag-unit{font-size:.76rem}
 .vs-bag-item-controls{display:flex;align-items:center;gap:var(--vt-space-2);flex-wrap:wrap;margin-top:var(--vt-space-2)}
-.vs-bag .vs-bag-remove{display:flex;align-items:center;gap:var(--vt-space-1);padding:var(--vt-space-1) var(--vt-space-1);min-height:36px;font-size:.75rem;color:#91505a;background:transparent}
+.vs-bag .vs-bag-remove{display:flex;align-items:center;gap:var(--vt-space-1);padding:var(--vt-space-1) var(--vt-space-1);min-height:44px;font-size:.75rem;color:#91505a;background:transparent}
 .vs-bag-remove:hover{text-decoration:underline}
 .vs-bag .vs-bag-line-total{font-size:.85rem;white-space:nowrap;letter-spacing:-.015em}
 .vs-bag .vs-bag-order{padding:var(--vt-space-4) var(--vt-space-6) var(--vt-space-6);background:#fff;box-shadow:0 -8px 25px #12274c09;border-top:1px solid var(--bag-line)}
