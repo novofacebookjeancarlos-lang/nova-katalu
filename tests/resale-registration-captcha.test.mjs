@@ -27,5 +27,5 @@ test("revenda: mensagens de cadastro não sugerem pagamento e não alteram cobra
   const failure = server.slice(server.indexOf("export async function resalePost"));
   assert.doesNotMatch(failure,/Se você já pagou/);
   assert.match(failure,/Não foi possível concluir o cadastro/);
-  assert.match(client,/Se você já criou a conta/);
+  assert.match(client,/A conta foi criada, mas não foi possível continuar/);
 });
