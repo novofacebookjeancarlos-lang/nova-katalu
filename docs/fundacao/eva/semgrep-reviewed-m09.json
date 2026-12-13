@@ -4398,5 +4398,15 @@
     "reviewer": "EVA/security boundary inspection 2026-12-13",
     "reason": "Existing public_catalog function is re-declared unchanged except for exposing a boolean featured_launch for products already permitted by the original publication and rights filters.",
     "evidence": "Compared against 20261212214704_public_catalog_theme_once.sql and verified live public_catalog still enforces commercial_private.rights, shop_available and p.visible; no extra service grants, private prices, photos or unpublished products are exposed. Field presence verified on production catalog."
+  },
+  {
+    "path": "supabase/migrations/20261213222607_media_temp_registry_retention.sql",
+    "blob": "cf3addb95c69fee4e37a73c958076e70252026e7",
+    "line": 7,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA/security boundary inspection 2026-12-13",
+    "reason": "Service-only, lease-safe retention removes exclusively metadata tombstones for temporary R2 objects already acknowledged deleted, at least 24 hours after deletion. It does not touch catalogs, published media, operations or audit history.",
+    "evidence": "Verified on production Supabase after migration: security definer uses empty search_path, execute is granted only to service_role and denied to anon/authenticated. SQL filters state='deleted' and deleted_at older than 24h, limits locked batch to 100 with SKIP LOCKED. tests/import-temp-auto-cleanup.test.mjs exercises scope, ACL declaration and no deletion of public product records."
   }
 ]
