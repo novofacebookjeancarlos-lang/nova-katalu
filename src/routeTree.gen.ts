@@ -42,6 +42,7 @@ import { Route as ApiStorefrontCatalogOrderRouteImport } from './routes/api.stor
 import { Route as ApiStorefrontCheckoutRouteImport } from './routes/api.storefront.checkout'
 import { Route as ApiStorefrontMpProcessRouteImport } from './routes/api.storefront.mp-process'
 import { Route as ApiStorefrontMpWebhookRouteImport } from './routes/api.storefront.mp-webhook'
+import { Route as ApiStorefrontOfferRouteImport } from './routes/api.storefront.offer'
 import { Route as ApiStorefrontQuoteRouteImport } from './routes/api.storefront.quote'
 import { Route as ApiStorefrontReadinessRouteImport } from './routes/api.storefront.readiness'
 import { Route as ApiStorefrontShipmentRouteImport } from './routes/api.storefront.shipment'
@@ -215,6 +216,11 @@ const ApiStorefrontMpWebhookRoute = ApiStorefrontMpWebhookRouteImport.update({
   path: '/api/storefront/mp-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStorefrontOfferRoute = ApiStorefrontOfferRouteImport.update({
+  id: '/api/storefront/offer',
+  path: '/api/storefront/offer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStorefrontQuoteRoute = ApiStorefrontQuoteRouteImport.update({
   id: '/api/storefront/quote',
   path: '/api/storefront/quote',
@@ -275,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/mp-process': typeof ApiStorefrontMpProcessRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
+  '/api/storefront/offer': typeof ApiStorefrontOfferRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/storefront/readiness': typeof ApiStorefrontReadinessRoute
   '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
@@ -315,6 +322,7 @@ export interface FileRoutesByTo {
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/mp-process': typeof ApiStorefrontMpProcessRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
+  '/api/storefront/offer': typeof ApiStorefrontOfferRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/storefront/readiness': typeof ApiStorefrontReadinessRoute
   '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
@@ -356,6 +364,7 @@ export interface FileRoutesById {
   '/api/storefront/checkout': typeof ApiStorefrontCheckoutRoute
   '/api/storefront/mp-process': typeof ApiStorefrontMpProcessRoute
   '/api/storefront/mp-webhook': typeof ApiStorefrontMpWebhookRoute
+  '/api/storefront/offer': typeof ApiStorefrontOfferRoute
   '/api/storefront/quote': typeof ApiStorefrontQuoteRoute
   '/api/storefront/readiness': typeof ApiStorefrontReadinessRoute
   '/api/storefront/shipment': typeof ApiStorefrontShipmentRoute
@@ -398,6 +407,7 @@ export interface FileRouteTypes {
     | '/api/storefront/checkout'
     | '/api/storefront/mp-process'
     | '/api/storefront/mp-webhook'
+    | '/api/storefront/offer'
     | '/api/storefront/quote'
     | '/api/storefront/readiness'
     | '/api/storefront/shipment'
@@ -438,6 +448,7 @@ export interface FileRouteTypes {
     | '/api/storefront/checkout'
     | '/api/storefront/mp-process'
     | '/api/storefront/mp-webhook'
+    | '/api/storefront/offer'
     | '/api/storefront/quote'
     | '/api/storefront/readiness'
     | '/api/storefront/shipment'
@@ -478,6 +489,7 @@ export interface FileRouteTypes {
     | '/api/storefront/checkout'
     | '/api/storefront/mp-process'
     | '/api/storefront/mp-webhook'
+    | '/api/storefront/offer'
     | '/api/storefront/quote'
     | '/api/storefront/readiness'
     | '/api/storefront/shipment'
@@ -519,6 +531,7 @@ export interface RootRouteChildren {
   ApiStorefrontCheckoutRoute: typeof ApiStorefrontCheckoutRoute
   ApiStorefrontMpProcessRoute: typeof ApiStorefrontMpProcessRoute
   ApiStorefrontMpWebhookRoute: typeof ApiStorefrontMpWebhookRoute
+  ApiStorefrontOfferRoute: typeof ApiStorefrontOfferRoute
   ApiStorefrontQuoteRoute: typeof ApiStorefrontQuoteRoute
   ApiStorefrontReadinessRoute: typeof ApiStorefrontReadinessRoute
   ApiStorefrontShipmentRoute: typeof ApiStorefrontShipmentRoute
@@ -758,6 +771,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStorefrontMpWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/storefront/offer': {
+      id: '/api/storefront/offer'
+      path: '/api/storefront/offer'
+      fullPath: '/api/storefront/offer'
+      preLoaderRoute: typeof ApiStorefrontOfferRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/storefront/quote': {
       id: '/api/storefront/quote'
       path: '/api/storefront/quote'
@@ -842,6 +862,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStorefrontCheckoutRoute: ApiStorefrontCheckoutRoute,
   ApiStorefrontMpProcessRoute: ApiStorefrontMpProcessRoute,
   ApiStorefrontMpWebhookRoute: ApiStorefrontMpWebhookRoute,
+  ApiStorefrontOfferRoute: ApiStorefrontOfferRoute,
   ApiStorefrontQuoteRoute: ApiStorefrontQuoteRoute,
   ApiStorefrontReadinessRoute: ApiStorefrontReadinessRoute,
   ApiStorefrontShipmentRoute: ApiStorefrontShipmentRoute,

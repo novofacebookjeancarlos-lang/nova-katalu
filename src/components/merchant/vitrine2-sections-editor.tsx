@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Image, LayoutTemplate, Trash2 } from "lucide-react";
 import type { Catalog } from "../../lib/catalog";
@@ -56,6 +56,26 @@ export function Vitrine2SectionsEditor({
   const [savingCategory,setSavingCategory]=useState<string>();
   const [categoryError,setCategoryError]=useState<Record<string,string>>({});
   const [filter,setFilter]=useState("");
+  const [availableCoupons,setAvailableCoupons]=useState<Array<{
+    code:string;kind:"percent"|"fixed";value:number;minimum_cents:number;
+    first_purchase_only:boolean;active:boolean;starts_at:string;ends_at:string|null;
+  }>>([]);
+  const [couponLoadError,setCouponLoadError]=useState(false);
+  useEffect(()=>{
+    if(catalog.sales_mode!=="storefront") {setAvailableCoupons([]);return;}
+    let active=true;
+    setCouponLoadError(false);
+    void db.from("merchant_coupons")
+      .select("code,kind,value,minimum_cents,first_purchase_only,active,starts_at,ends_at")
+      .eq("store_id",catalog.id).order("created_at",{ascending:false}).limit(100)
+      .then(({data,error})=>{
+        if(!active)return;
+        if(error){setCouponLoadError(true);setAvailableCoupons([]);return;}
+        setAvailableCoupons((data??[]).filter(coupon=>coupon.active && Date.parse(coupon.starts_at)<=Date.now()
+          && (!coupon.ends_at || Date.parse(coupon.ends_at)>Date.now())));
+      });
+    return ()=>{active=false;};
+  },[db,catalog.id,catalog.sales_mode]);
   const {theme}=catalog;
   const current=theme.settingsByLayout?.vitrine2;
   function save(values:Partial<LayoutSettings>) {
@@ -130,6 +150,26 @@ export function Vitrine2SectionsEditor({
         <span><strong>{label}</strong><small>{hint}</small></span>
       </label>)}
     </div>
+    <h3>Oferta e cupom do topo — valor real no checkout</h3>
+    <p>Escolha um cupom que já exista em Campanhas e cupons. Esta vitrine apenas divulga uma oferta ativa e verificada pelo servidor: descontos, condições e limites continuam calculados pelo checkout. Nenhum desconto é criado aqui.</p>
+    {catalog.sales_mode==="storefront"?<div className="v2-editor-titles">
+      <label>Cupom em destaque na Vitrine V2
+        <select value={current?.v2FeaturedCoupon??""}
+          onChange={event=>save({v2FeaturedCoupon:event.target.value})}>
+          <option value="">Sem oferta de cupom no topo</option>
+          {!!current?.v2FeaturedCoupon && !availableCoupons.some(item=>item.code===current.v2FeaturedCoupon) &&
+            <option value={current.v2FeaturedCoupon} disabled>{current.v2FeaturedCoupon} — não disponível ou inativo</option>}
+          {availableCoupons.map(item=><option key={item.code} value={item.code}>
+            {item.code} · {item.kind==="percent"?item.value+"%":(item.value/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+            {item.first_purchase_only?" · Primeira compra":""}
+            {item.minimum_cents>0?" · Mínimo "+(item.minimum_cents/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):""}
+          </option>)}
+        </select>
+      </label>
+      <p>Se o cupom expirar, atingir o limite, for desativado ou perder validade, a divulgação é automaticamente ocultada. O comprador recebe a oferta somente quando elegível.</p>
+      {couponLoadError&&<p role="alert">Não foi possível carregar os cupons. Confira em Campanhas e cupons.</p>}
+      {!couponLoadError&&!availableCoupons.length&&<p>Não há cupons ativos disponíveis. Crie e ative um em Campanhas e cupons.</p>}
+    </div>:<p>Ofertas com cupom ficam disponíveis na Loja Virtual. O catálogo terá regras próprias de desconto para pedidos sem pagamento online, na próxima etapa.</p>}
     <h3>Banners por posição da página</h3>
     <p>Configure cada posição individualmente. Computador e celular nunca compartilham banner: se uma posição estiver vazia num dispositivo, ela não aparece nele. Até 5 MB por imagem.</p>
     <div className="v2-editor-banner-positions">
