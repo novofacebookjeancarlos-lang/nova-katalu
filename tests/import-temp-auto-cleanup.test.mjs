@@ -52,6 +52,8 @@ test("Cloudflare cron executes the import-only cleanup independently of optional
  assert.doesNotMatch(cron,/enabled:!!bindings.MEDIA_TEMP_GC_TOKEN/);
  assert.match(temporary,/export async function runImportTempCleanup/);
  assert.match(temporary,/max_batch:20/);
+ assert.match(temporary,/MEDIA_IMPORT_IMAGE_LIMIT/);
+ assert.match(temporary,/MEDIA_TEMP_RESERVE_FAILED/);
  const configured=productionWorkerConfig({triggers:{crons:["*/5 * * * *","*/15 * * * *"]}});
  assert.deepEqual(configured.triggers.crons,["*/15 * * * *","0 6 * * *"]);
  assert.equal(configured.triggers.crons.filter(x=>x==="0 6 * * *").length,1);
