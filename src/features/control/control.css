@@ -29,3 +29,6 @@
   background: var(--vt-blue-tint);
   color: var(--vt-blue-hover);
 }
+
+/* Keep super-admin controls usable on narrow screens. */
+@media(max-width:580px){.control-stage,.control-topbar{min-width:0}.control-stage :is(input,select,textarea){max-width:100%}.control-filter-actions :is(button,a){min-height:44px}.control-table tbody td{min-width:0;overflow-wrap:anywhere}.ctrl-report-segments{flex-wrap:wrap}.ctrl-report-segments button{min-height:44px}}
