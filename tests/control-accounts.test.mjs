@@ -8,3 +8,20 @@ test("control action contract rejects short passwords and arbitrary metadata",()
  assert.equal(accountOperation.safeParse({op:"suspend",target,reason:"Bloqueio teste"}).success,true);
  assert.equal(accountOperation.safeParse({op:"delete",target,reason:""}).success,false);
 });
+
+
+test("exclusão de conta com loja fica disponível e usa desativação segura do Auth",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const [view,mutations,advanced]=await Promise.all([
+  readFile(new URL("../src/features/control/accounts.tsx",import.meta.url),"utf8"),
+  readFile(new URL("../src/features/control/account-mutations.server.ts",import.meta.url),"utf8"),
+  readFile(new URL("../src/features/control/advanced-account-actions.tsx",import.meta.url),"utf8"),
+ ]);
+ assert.doesNotMatch(view,/a==="delete"&&!!selected\.store_id/);
+ assert.match(view,/confirmation/);
+ assert.match(mutations,/auth\.admin\.deleteUser\(op\.target,true\)/);
+ assert.match(mutations,/control_store_status/);
+ assert.match(mutations,/published:null/);
+ assert.match(mutations,/revoke_sessions/);
+ assert.doesNotMatch(advanced,/control_delete_preview/);
+});
