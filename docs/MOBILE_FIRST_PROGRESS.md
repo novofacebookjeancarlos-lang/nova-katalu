@@ -68,6 +68,20 @@ Este registro distingue inspeção de código, correção enviada ao GitHub e te
 - O teste automatizado precisa de servidor acessível; rotas autenticadas exigem storage state válido. Não interpretar redirecionamentos de login como validação da tela protegida.
 - Regras mobile existentes foram modificadas em alguns componentes, mas há CSS adicional introduzido na fundação: **revisar e consolidar antes do merge** para evitar camadas concorrentes.
 
+## Continuação técnica nesta sessão (commits após o ponto inicial do PR)
+
+- Carrinho/checkout: em 420 px ou menos, a opção de entrega passa a três colunas com preço em linha própria; campos de endereço em uma coluna; feedback de sucesso/erro usa tokens sem `!important`.
+- AdminShell: o cabeçalho do Control foi ajustado entre 761 e 900 px, faixa em que a navegação lateral já estava oculta.
+- Navegação do lojista: alvos de toque dos itens internos utilizam altura mínima compartilhada.
+- Integrações: ações e estado de atualização podem quebrar linha em telas pequenas, sem depender de texto em linha única.
+- Drawers: contenção ajustada para safe area superior e histórico com quebras de texto.
+- Superadmin: conteúdo das células possui contenção própria; texto de eventos administrativos pode quebrar linha.
+- Autenticação: alvo do botão mostrar senha passa a 44 px com recuo correspondente no campo.
+- Editor V2: nomes e detalhes de categorias não precisam extrapolar o card.
+- Teste `tests/ui-mobile-responsive-audit.cjs`: adicionados rotas extras/produto por ambiente, sinais de respostas HTTP de erro, detecção de redirecionamento de áreas protegidas, ausência de sessão, elementos fora da viewport e controles pequenos.
+
+**Validação desta continuação:** commits criados via conector GitHub; sem checkout local porque o contêiner não resolve `github.com`; testes do script e screenshots não executados. CI do novo HEAD ainda sem workflows retornados na consulta imediatamente após o commit. Nenhuma rota aprovada visualmente. **Missão em andamento.**
+
 ## Pendências e próxima ação exata
 
 1. Obter checkout executável e instalar dependências; executar `npm run check`, `npm run build`, `npm test`, `npm run check:css` e `npm run check:css:ratchet`.
