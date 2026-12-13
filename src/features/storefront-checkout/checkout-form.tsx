@@ -87,7 +87,7 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
     try{
       const response=await fetch("/api/storefront/quote",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({slug:catalog.slug,requestKey:key,destinationCep:cep,...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),basket:basketItems(cart)}),
+        body:JSON.stringify({slug:catalog.slug,requestKey:key,destinationCep:cep,buyerEmail:email.trim(),...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),basket:basketItems(cart)}),
       });
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
@@ -158,7 +158,10 @@ export function StorefrontCheckoutForm({catalog,cart,subtotal,pixEnabled=false,c
     </label>
     <label>E-mail para acompanhar seu pedido
       <input type="email" name="buyerEmail" required maxLength={254}
-        value={email} onChange={event=>setEmail(event.target.value)}
+        value={email} onChange={event=>{
+          setEmail(event.target.value);
+          setQuotes([]);setShippingNotice("");setSelected("");setRequestKey("");setOfficialTotal(undefined);
+        }}
         autoComplete="email" disabled={busy} placeholder="voce@exemplo.com"/>
     </label>
     <label>Telefone do comprador (com DDD)
