@@ -93,6 +93,43 @@ export function Vitrine2SectionsEditor({
         label="Salvar e publicar Vitrine V2"
         disabled={saving||uploading||!theme.name.trim()}/>
     </div>
+    <h3>Topo da loja — exclusivo da Vitrine V2</h3>
+    <p>Personalize o cabeçalho escuro, a mensagem superior e as informações de atendimento. Descontos, cupons, frete grátis e parcelamento financeiro serão configurados em Vendas, com validação no checkout; estes campos não criam promoções.</p>
+    <div className="v2-editor-titles">
+      <label>Mensagem da faixa superior
+        <input type="text" maxLength={140}
+          placeholder="Ex.: Conheça nossa nova coleção"
+          value={current?.v2TopMessage??""}
+          onChange={e=>save({v2TopMessage:e.target.value})}/>
+      </label>
+      <label>Prazo de postagem (opcional)
+        <input type="text" maxLength={70} placeholder="Ex.: Postagem em até 24 horas"
+          value={current?.v2DispatchMessage??""}
+          onChange={e=>save({v2DispatchMessage:e.target.value})}/>
+      </label>
+      {([
+        ["v2TopBackground","Fundo da faixa superior","#191b20"],
+        ["v2HeaderBackground","Fundo do cabeçalho","#2d3139"],
+        ["v2HeaderAccent","Destaques e botão de busca","#00df8b"],
+      ] as const).map(([key,label,initial])=><label key={key}>{label}
+        <input type="color" value={current?.[key]??initial}
+          onChange={e=>save({[key]:e.target.value})}/>
+      </label>)}
+    </div>
+    <h3>Informações exibidas abaixo da oferta</h3>
+    <p>Os indicadores de retirada, pagamento e trocas só aparecem quando a própria loja possui a respectiva configuração. O prazo de postagem é informado pelo lojista.</p>
+    <div className="v2-editor-switches">
+      {([
+        ["v2ShowDispatch","Prazo de postagem","Exibe o prazo digitado acima."],
+        ["v2ShowPickup","Retirada","Exibe se retirada estiver configurada."],
+        ["v2ShowPayment","Pagamento","Exibe a informação de checkout na loja virtual."],
+        ["v2ShowReturns","Trocas e devoluções","Exibe se a política estiver cadastrada."],
+      ] as const).map(([key,label,hint])=><label key={key} className="v2-editor-switch">
+        <input type="checkbox" checked={current?.[key]!==false}
+          onChange={e=>save({[key]:e.target.checked})}/>
+        <span><strong>{label}</strong><small>{hint}</small></span>
+      </label>)}
+    </div>
     <h3>Banners por posição da página</h3>
     <p>Configure cada posição individualmente. Computador e celular nunca compartilham banner: se uma posição estiver vazia num dispositivo, ela não aparece nele. Até 5 MB por imagem.</p>
     <div className="v2-editor-banner-positions">
