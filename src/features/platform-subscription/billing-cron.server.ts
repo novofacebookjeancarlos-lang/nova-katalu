@@ -1,20 +1,28 @@
 import { definePlugin } from "nitro";
 import { runScheduledJob, type ScheduledJob } from "./billing-diagnostics.ts";
+import {runImportTempCleanup} from "../commerce/media-temporary.server.ts";
 
 export default definePlugin((app) => {
   app.hooks.hook("cloudflare:scheduled", async ({ controller, env }) => {
     const bindings=env as Record<string,string|undefined>;
-    // An independent five-minute job clears ONLY the private import bucket.
-    // It must not delay payments, stock, checkout, Bling or Google Shopping.
+    // Always run the five-minute garbage collector inside the trusted Worker
+    // event. It needs no optional HTTP token or separate-bucket flag:
+    // mediaTemporaryStoreAsync fences shared-R2 fallback to vitrina-import/
+    // keys, and the database independently leases each eligible object.
+    // The finance jobs run on a different schedule and are not blocked.
     if(controller.cron==="*/5 * * * *"){
-      const job:ScheduledJob={
-        name:"media-temp-gc",path:"/api/media?temp_cleanup=1",
-        header:"x-media-temp-gc-token",token:bindings.MEDIA_TEMP_GC_TOKEN,
-        enabled:!!bindings.MEDIA_TEMP_GC_TOKEN&&
-          !!bindings.R2_TEMP_BUCKET_NAME&&bindings.R2_TEMP_BUCKET_NAME!==bindings.R2_BUCKET_NAME,
-      };
-      if(job.enabled)await runScheduledJob(job,crypto.randomUUID(),request=>app.fetch(request));
-      else console.warn(JSON.stringify({event:"scheduled_job",routine:"media-temp-gc",category:"configuration",result:"failed",recoveryRequired:true}));
+      try{
+        const response=await runImportTempCleanup();
+        if(!response.ok)console.warn(JSON.stringify({
+          event:"scheduled_job",routine:"media-temp-gc",result:"failed",
+          httpStatus:response.status,recoveryRequired:true,
+        }));
+      }catch{
+        console.warn(JSON.stringify({
+          event:"scheduled_job",routine:"media-temp-gc",result:"failed",
+          category:"exception",recoveryRequired:true,
+        }));
+      }
       return;
     }
     if (controller.cron !== "*/15 * * * *") return;
