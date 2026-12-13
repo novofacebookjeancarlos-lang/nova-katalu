@@ -269,7 +269,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0]) {
             {selected
               ? <Vitrine2ProductDetail key={selected.id} catalog={catalog} product={selected}
                   settings={settings} showPrice={purchase.showPrice}
-                  onAdd={purchase.showAddButton ? onAdd : undefined} preview={preview} />
+                  onAdd={purchase.showAddButton ? onAdd : undefined} />
               : <h1>Produto indisponível</h1>}
           </main>
         </div>
