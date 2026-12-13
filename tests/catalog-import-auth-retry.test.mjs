@@ -12,7 +12,7 @@ import ts from "typescript";
 const dir=await mkdtemp(join(tmpdir(),"katalu-import-auth-"));
 for(const name of ["user-errors","image-types","media"]){
  const input=await readFile(new URL(`../src/lib/${name}.ts`,import.meta.url),"utf8");
- const renamed=input.replace(/(["'])\\.\\/(user-errors|image-types)\\1/g,"$1./$2.mjs$1");
+ const renamed=input.replace(/(["'])\.\/(user-errors|image-types)\1/g,"$1./$2.mjs$1");
  const output=ts.transpileModule(renamed,{compilerOptions:{
   module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022,
  }}).outputText;
