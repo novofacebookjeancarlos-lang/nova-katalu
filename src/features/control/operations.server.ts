@@ -3,7 +3,7 @@ import type {VerifiedControlSession} from "./admin-session.server";
 import {bootstrapOwnerMatches} from "./bootstrap-auth.server";
 import {platformOperation} from "./platform-operations.server";
 import type {AdvancedOperation} from "./operations-contracts";
-import {changeAdministrator,deleteEmptyStore} from "./account-administration.server";
+import {changeAdministrator} from "./account-administration.server";
 import {scheduleControlUpgrade,controlRefund} from "./financial-administration.server";
 const reply=(data:object,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 /** Transport dispatch: validated admin proof and ownership are required before invoking any adapter. */
@@ -19,10 +19,9 @@ export async function advancedControl(scoped:SupabaseClient,session:VerifiedCont
  const owner=bootstrapOwnerMatches(process.env.PLATFORM_BOOTSTRAP_EMAIL,user.email,!!user.email_confirmed_at);
  const refundsEnabled=process.env.KATALU_CONTROL_REFUNDS_ENABLED==="true";
  if(input.op==="owner_status")return reply({owner,refundsEnabled:owner&&refundsEnabled});
- if(input.op!=="delete_with_store"&&!owner)return reply({message:"Somente o responsável principal pode executar esta operação."},403);
+ if(!owner)return reply({message:"Somente o responsável principal pode executar esta operação."},403);
  switch(input.op){
  case "grant_admin":case "revoke_admin":return changeAdministrator(session,input);
- case "delete_with_store":return deleteEmptyStore(scoped,session,input);
  case "schedule_upgrade":return scheduleControlUpgrade(session,input);
  case "refund":case "refund_status":return controlRefund(scoped,session,input,refundsEnabled);
  }
