@@ -15,6 +15,8 @@ export type LayoutSettings = {
   bottomDesktop?: string;
   bottomMobile?: string;
   /** Visual header copy only; checkout owns real offers and discounts. */
+  /** Existing active merchant coupon displayed on the storefront after server verification. */
+  v2FeaturedCoupon?: string;
   v2TopMessage?: string;
   v2TopBackground?: string;
   v2HeaderBackground?: string;
