@@ -160,5 +160,12 @@ export async function runImportTempCleanup(){
   if(saved.error)return off();
   if(ok)removed++;else failed++;
  }
- return json(200,{processed:claimed.length,removed,failed});
+ // Tombstones are retained for 24h so a lost promote response can be
+ // retried safely. After that, keep only the immutable audit ledger.
+ const purgedResult=await db.rpc("media_temp_purge_deleted",{max_batch:100});
+ if(purgedResult.error)console.warn(JSON.stringify({
+   event:"media_temp_gc",category:"registry_retention",result:"failed",
+ }));
+ return json(200,{processed:claimed.length,removed,failed,
+   purged:purgedResult.error?0:Number(purgedResult.data??0)});
 }
