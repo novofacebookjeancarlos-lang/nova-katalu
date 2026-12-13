@@ -19,9 +19,13 @@ test("Vitrine V2 uses the same configurable header for home, product and merchan
     assert.ok(schema.includes(key), "storefront validator misses " + key);
     assert.ok(types.includes(key), "layout settings type misses " + key);
   }
-  assert.equal((home.match(/<Vitrine2TopBars catalog=\{catalog\}\/>/g) || []).length, 2);
+  assert.equal((home.match(/<Vitrine2TopBars catalog=\\{catalog\\} checkoutStatus=\\{checkoutStatus\\}\\/>/g) || []).length, 2,
+    "home and product must share the same verified checkout status");
   assert.match(home, /v2HeaderPalette\(catalog\)/);
-  assert.match(top, /catalog\.theme\.settings\?\.allowPickup/);
+  assert.match(top, /checkoutStatus\\.pickup === true/,
+    "pickup notice must come from verified checkout availability, not unverified theme settings");
+  assert.match(top, /checkoutStatus\\.enabled === true/);
+  assert.match(top, /checkoutStatus\\.deliveryReady === true/);
   assert.match(top, /catalog\.sales_mode === "storefront"/);
   assert.match(top, /catalog\.theme\.settings\?\.footer\?\.returns/);
   assert.doesNotMatch(top, /5% OFF|Frete Grátis|Sem juros|PROMO12|PRIMEIRA5/,
