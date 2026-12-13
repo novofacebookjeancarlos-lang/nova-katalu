@@ -33,6 +33,14 @@
       "requires": [
         "20261212214704_public_catalog_theme_once.sql"
       ]
+    },
+    {
+      "file": "20261213222607_media_temp_registry_retention.sql",
+      "owner": "felipe",
+      "blob": "cf3addb95c69fee4e37a73c958076e70252026e7",
+      "requires": [
+        "20261205130017_reconstruction_felipe_operational_media_temporary.sql"
+      ]
     }
   ]
 }
