@@ -117,8 +117,11 @@ export function CatalogImport({ db, shop, refresh, limits }: {
         if(data)importedCount+=batch.products.length;
       }
       setProgress(`${importedCount} produtos importados. Total deste arquivo: ${backup.products.length}.`);
+      // Release the parsed ZIP from browser memory, and acknowledge the
+      // import's temporary-media cancellation before showing completion.
+      // Successfully promoted product photos remain in definitive R2 keys.
       setBackup(undefined);
-      void cancelImportImages(db,shop,operation).catch(()=>false);
+      await cancelImportImages(db,shop,operation).catch(()=>false);
       setOperation(null);
       await refresh();
     } catch (problem) {
