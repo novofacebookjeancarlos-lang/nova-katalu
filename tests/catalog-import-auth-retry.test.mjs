@@ -23,16 +23,16 @@ const picture=()=>new File([new Uint8Array([1,2,3])],"product.webp",{type:"image
 const ok=data=>Response.json(data);
 const denied=()=>Response.json({message:"Esta importação não está autorizada para a loja."},{status:403});
 function session({expiresAt,refreshFails=false}={}){
- let token="old-token",refreshes=0;
+ let token="old-token",refreshes=0,expires=expiresAt;
  return {
   db:{auth:{
    getSession:async()=>({data:{session:{
-    access_token:token,expires_at:expiresAt,
+    access_token:token,expires_at:expires,
    }},error:null}),
    refreshSession:async()=>{refreshes++;
     if(refreshFails)return {data:{session:null},error:new Error("refresh_token_not_found")};
-    token="new-token";
-    return {data:{session:{access_token:token}},error:null};},
+    token="new-token";expires=Math.floor(Date.now()/1000)+3600;
+    return {data:{session:{access_token:token,expires_at:expires}},error:null};},
   }},
   refreshCount:()=>refreshes,
  };
