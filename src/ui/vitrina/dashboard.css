@@ -18,3 +18,12 @@
 .kd-loading{display:grid;gap:var(--vt-space-3);padding:var(--vt-space-4)}.kd-loading span{min-height:15px;border-radius:var(--vt-radius-sm);background:linear-gradient(100deg,var(--vt-line),var(--vt-surface),var(--vt-line));background-size:180% 100%;animation:kd-shimmer 1.3s linear infinite}.kd-loading>span:first-child{width:34%;height:24px}.kd-loading>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--vt-space-3)}.kd-loading>div>span{height:85px}.kd-loading>span:last-child{height:160px}@keyframes kd-shimmer{to{background-position:-180% 0}}
 @media(max-width:1120px){.kd-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.kd-metrics[data-columns="3"]{grid-template-columns:1fr}.kd-metric{min-height:102px;padding:var(--vt-space-3)}.kd-heading{align-items:stretch}.kd-panel-head{padding:var(--vt-space-3)}.kd-loading>div{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.kd-loading span{animation:none}}
+
+/* Shared dashboard: readable metrics and reachable actions on phones. */
+@media(max-width:420px){
+ .kd-metrics,.kd-metrics[data-columns="3"]{grid-template-columns:minmax(0,1fr)}
+ .kd-heading{align-items:stretch}
+ .kd-actions{width:100%}
+ .kd-actions>:is(a,button){flex:1 1 auto;min-height:var(--vt-control-min-height)}
+ .kd-loading>div{grid-template-columns:minmax(0,1fr)}
+}
