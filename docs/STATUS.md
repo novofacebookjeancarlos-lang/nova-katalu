@@ -1,5 +1,13 @@
 # STATUS — Nova Katáluu
 
+## 14/12/2026 — Missão 01: mídia e cache (candidato para auditor independente, NÃO publicar)
+
+- DAD-03, SEG-03, SEG-07, ARQ-03. Leitura de produção sem mutação: RPC antiga 9.305 chamadas, média 292,65 ms, 2.723,09 s, 73.670.820 buffers. Definição instalada corresponde à revisão das seções V2 (20261212211959); shop_available chama rights via store_access_allowed. Referência legada inacessível por GitHub 404, sem alterações.
+- Nova RPC paralela service_role-only, GIN de referências normalizadas, índices de variações/categorias, filtro da loja e projeção canônica de fotos. Sem nova tabela de cópias; atualização transacional dos índices. Feature flag `KATALU_PUBLIC_MEDIA_CACHE_ENABLED` ausente/desligada mantém caminho antigo; cache público por host/chave, janela absoluta de 30 s, nunca inclui respostas com Authorization/Cookie ou mídia privada. R2 privado e importador intactos.
+- Homologação PG17.12: paridade com função anterior e revogações por alteração, ocultação, suspensão, categoria, layout, exclusão e despublicação, ACL. Microbenchmark 500 lojas/54.900 produtos (5.000 loja-alvo): busca positiva 434,816→2,139 ms, 497→6 buffers; negativa 406,464→1,314 ms, 500→8 buffers. Componente de busca, não RPC/HTTP. Benchmark RPC integral atingiu statement timeout; sem P95 integral comprovado.
+- Prévia privada: lazy real por proximidade e coalescência apenas em voo no provider; banners responsivos e inferiores lazy, sem CSS/design novo. Testes e screenshots sintéticos em CI; validar real Worker/R2 em homologação com flag e auditor independente. Relatório: docs/performance/mission01-report.md.
+- Nenhuma publicação, merge, exclusão de produção, alteração comercial, habilitação de cobrança ou modificação no repositório antigo. Não avançar Missão 02.
+
 ## 14/12/2026 — exclusão permanente em massa (candidato)
 
 - DAD-03, DAD-04, SEG-03. Editor e lista de produtos (incluindo Arquivados) permitem exclusão definitiva com confirmação, lotes de 50 e progresso. Backend verifica sessão, titularidade, escopo e preserva pedidos, devoluções e integrações com FKs restritivas; remove produto, variações, ajustes de estoque independentes e libera o contador. Mantém recibos de idempotência, histórico de pedidos e fotos referenciadas por outros produtos/categorias/vitrine.
