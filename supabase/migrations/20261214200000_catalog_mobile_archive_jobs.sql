@@ -7,7 +7,7 @@ CREATE TABLE public.catalog_archive_jobs (
  owner_id uuid NOT NULL,
  original_name text NOT NULL CHECK(length(original_name) BETWEEN 1 AND 255),
  size_bytes integer NOT NULL CHECK(size_bytes BETWEEN 1 AND 157286400),
- archive_key text NOT NULL UNIQUE CHECK(archive_key ~ '^vitrina-zip-import/[0-9a-f-]{36}/[0-9a-f-]{36}\.zip),
+ archive_key text NOT NULL UNIQUE CHECK(archive_key ~ '^vitrina-zip-import/[0-9a-f-]{36}/[0-9a-f-]{36}[.]zip$'),
  multipart_id text NOT NULL,
  parts jsonb NOT NULL DEFAULT '[]'::jsonb CHECK(jsonb_typeof(parts)='array'),
  status text NOT NULL DEFAULT 'uploading' CHECK(status IN ('uploading','queued','scanning','photos','products','completed','failed')),
