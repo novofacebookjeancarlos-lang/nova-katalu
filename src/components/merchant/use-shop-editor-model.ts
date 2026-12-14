@@ -40,6 +40,8 @@ function editableThemePatch(saved:Partial<Theme>,next:Theme):Record<string,unkno
 
 
 
+const emptyCategories: Category[] = [];
+
 export function useShopEditorModel({db,store,section,newProduct,subscriptionActive,onSaved}:{
   db:SupabaseClient;store:Shop;section:Section;newProduct:boolean;subscriptionActive:boolean;
   onSaved:(theme:Theme,step:number)=>void;
@@ -57,7 +59,11 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const panelOpen = subscriptionActive;
   const [products, setProducts] = useState<MerchantProduct[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadedCategories, setCategories] = useState<Category[]>();
+  const categories = loadedCategories ?? emptyCategories;
+  const hasCategoryData = loadedCategories !== undefined;
+  const [categoryState, setCategoryState] = useState<"loading" | "ready" | "error">("loading");
+  const [productCountsReady, setProductCountsReady] = useState(false);
   const [dataReady, setDataReady] = useState(false);
   const [limits,setLimits]=useState<MerchantLimits>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -67,18 +73,74 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   function showError(message:string){setStatus(message);toast("error",message);}
   const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
-  const latestLoad=useRef(0);
-  const refresh = useCallback(async () => {
-    const request=++latestLoad.current;
-    const [p, o, c, l] = await Promise.all([loadMerchantProducts(db,store.id), db.from("orders").select("id,order_code,catalog_checkout,channel,status,payment_status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at").eq("store_id", store.id).order("created_at", { ascending: false }), db.from("categories").select("id,name,photo").eq("store_id", store.id),db.rpc("merchant_plan_limits",{shop:store.id})]);
-    if(request!==latestLoad.current)return;
-    setLimits(isMerchantLimits(l.data)?l.data:undefined);
-    const loadedProducts = p.data ?? [];
-    const images = variantPhotoIndex(loadedProducts);
-    setProducts(loadedProducts); setOrders((o.data ?? []).map((order: Order) => ({ ...order, items: order.items.map(item => ({ ...item, photo: item.photo || images.get(item.variant) })) }))); setCategories(c.data ?? []);
-    setLoadFailed(!!(p.error ?? o.error ?? c.error ?? l.error)||!isMerchantLimits(l.data));
-    setDataReady(true);
+  const latestCategoryLoad = useRef(0);
+  const refreshCategories = useCallback(async () => {
+    const request = ++latestCategoryLoad.current;
+    setCategoryState("loading");
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort();
+      if (request === latestCategoryLoad.current) setCategoryState("error");
+    }, 10_000);
+    try {
+      const { data, error } = await db.from("categories").select("id,name,photo")
+        .eq("store_id", store.id).abortSignal(controller.signal);
+      if (request !== latestCategoryLoad.current || controller.signal.aborted) return false;
+      if (error) {
+        setCategoryState("error");
+        return false;
+      }
+      setCategories(data ?? []);
+      setCategoryState("ready");
+      return true;
+    } catch {
+      if (request === latestCategoryLoad.current) setCategoryState("error");
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
   }, [db, store.id]);
+
+  const latestLoad = useRef(0);
+  const refresh = useCallback(async () => {
+    const request = ++latestLoad.current;
+    const categoryLoad = refreshCategories();
+    const loadProducts = async () => {
+      const result = await loadMerchantProducts(db, store.id);
+      if (request === latestLoad.current && !result.error) {
+        setProducts(result.data ?? []);
+        setProductCountsReady(true);
+      }
+      return result;
+    };
+    const loadLimits = async () => {
+      const result = await db.rpc("merchant_plan_limits", { shop: store.id });
+      if (request === latestLoad.current) {
+        setLimits(isMerchantLimits(result.data) ? result.data : undefined);
+      }
+      return result;
+    };
+    try {
+      const [p, o, l] = await Promise.all([
+        loadProducts(),
+        db.from("orders").select("id,order_code,catalog_checkout,channel,status,payment_status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at")
+          .eq("store_id", store.id).order("created_at", { ascending: false }),
+        loadLimits(),
+      ]);
+      if (request !== latestLoad.current) return;
+      const images = variantPhotoIndex(p.data ?? []);
+      setOrders((o.data ?? []).map((order: Order) => ({
+        ...order,
+        items: order.items.map(item => ({ ...item, photo: item.photo || images.get(item.variant) })),
+      })));
+      setLoadFailed(Boolean(p.error ?? o.error ?? l.error) || !isMerchantLimits(l.data));
+    } catch {
+      if (request === latestLoad.current) setLoadFailed(true);
+    } finally {
+      if (request === latestLoad.current) setDataReady(true);
+    }
+    await categoryLoad;
+  }, [db, store.id, refreshCategories]);
   useEffect(() => { if (panelOpen) void refresh(); }, [panelOpen, refresh]);
 
   async function saveTheme(next:number,nextTheme:Theme=theme,notifySuccess=true):Promise<boolean>{
@@ -160,7 +222,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   }
 
   return {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
-    panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,setStatus,showSuccess,
-    removeCategory:(id:string)=>setCategories(items=>items.filter(item=>item.id!==id)),
-    updateTheme,catalog,refresh,saveTheme,publish};
+    panelOpen,products,orders,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
+    removeCategory:(id:string)=>setCategories(items=>items?.filter(item=>item.id!==id)),
+    updateTheme,catalog,refresh,refreshCategories,saveTheme,publish};
 }

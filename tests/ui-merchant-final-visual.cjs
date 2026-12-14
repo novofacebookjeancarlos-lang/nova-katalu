@@ -89,11 +89,45 @@ function routeFixtures(page,fixture){
   return route.fulfill({json:fixture[key]??[]});
  });
 }
+async function checkCategoriesDuringProductLoad(page, fixture) {
+ let releaseProducts;
+ const pendingProducts = new Promise(resolve => { releaseProducts = resolve; });
+ let rejectCategories = true;
+ const productsRoute = "https://vitrina-test.supabase.co/rest/v1/products?**";
+ const categoriesRoute = "https://vitrina-test.supabase.co/rest/v1/categories?**";
+ await page.route(productsRoute, async route => {
+  await pendingProducts;
+  await route.fulfill({json:fixture.products});
+ });
+ await page.route(categoriesRoute, route => rejectCategories
+  ? route.fulfill({status:400,json:{code:"57014",message:"category statement timeout"}})
+  : route.fulfill({json:fixture.categories}));
+ try {
+  await page.goto(origin+"/painel?secao=categorias",{waitUntil:"domcontentloaded"});
+  await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
+  const alert = page.getByRole("alert").filter({hasText:"Não foi possível carregar as categorias."});
+  await alert.waitFor({timeout:15000});
+  rejectCategories = false;
+  await alert.getByRole("button",{name:"Tentar novamente"}).click();
+  const row = page.getByRole("row").filter({hasText:"Camisas"});
+  await row.getByRole("button",{name:"Gerenciar Camisas"}).waitFor({timeout:5000});
+  assert.equal(await row.getByLabel("Contagem indisponível").count(),1);
+  assert.equal(await page.getByRole("status",{name:"Carregando dados da loja",exact:true}).count(),0);
+  releaseProducts();
+  await row.getByRole("cell",{name:"1",exact:true}).waitFor({timeout:5000});
+  console.log("CATEGORIES_INDEPENDENT_LOADING OK");
+ } finally {
+  releaseProducts();
+  await page.unroute(productsRoute);
+  await page.unroute(categoriesRoute);
+ }
+}
 async function assertScreenshot(page,section,mode,width){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+mode+" "+width);
  if(section==="produtos"){await page.locator(".vt-product-list").waitFor();assert.ok(await page.locator(".vt-product-list .product-thumbnail img").count()>=2,"products display genuine images");}
  if(section==="categorias"){
   await page.locator(".vt-categories .vt-entity").first().waitFor();
+  await page.locator(".vt-categories .product-thumbnail img").nth(1).waitFor();
   assert.equal(await page.locator(".vt-categories .product-thumbnail img").count(),2,"foto de produto da categoria para cada categoria com produto");
   assert.equal(await page.getByRole("button",{name:"Gerenciar Camisas"}).count(),1);
   assert.equal(await page.locator('.vt-categories .product-thumbnail svg').count(),1,"categoria sem foto tem ícone fallback");
@@ -204,6 +238,7 @@ async function assertScreenshot(page,section,mode,width){
       console.log("MARKETPLACE_UI",width,"OK");
       continue;
      }
+     if (!baseline && width === 390 && mode === "storefront") await checkCategoriesDuringProductLoad(page, fixture);
      for(const section of sections){
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
