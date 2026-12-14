@@ -32,7 +32,9 @@ BEGIN
  IF changed=original THEN RAISE EXCEPTION 'fixture quota anchor missing';END IF;
  EXECUTE changed;
 END $cap$;
-CREATE TEMP TABLE write_fixture AS SELECT id shop,owner_id actor FROM public.stores WHERE slug='mission01-write-fixture-1';
+CREATE TEMP TABLE write_fixture AS SELECT id shop,owner_id actor,gen_random_uuid() AS session_id FROM public.stores WHERE slug='mission01-write-fixture-1';
+INSERT INTO auth.sessions(id,user_id) SELECT session_id,actor FROM write_fixture;
+GRANT SELECT ON write_fixture TO authenticated,service_role;
 UPDATE public.stores s SET published=jsonb_build_object('layoutId','classico','name','Synthetic write benchmark') FROM write_fixture f WHERE s.id=f.shop;
 CREATE TEMP TABLE write_batches AS
 SELECT (i-1)/100+1 batch,shop,jsonb_agg(jsonb_build_object(
@@ -93,17 +95,24 @@ BEGIN
   ('variant','UPDATE public.variants SET photo=$2 WHERE store_id=$1 AND id IN (SELECT id FROM public.variants WHERE store_id=$1 LIMIT 100)'),
   ('hide','UPDATE public.products SET visible=false WHERE store_id=$1 AND id IN (SELECT id FROM public.products WHERE store_id=$1 LIMIT 100)'),
   ('show','UPDATE public.products SET visible=true WHERE store_id=$1 AND archived_at IS NULL AND id IN (SELECT id FROM public.products WHERE store_id=$1 LIMIT 100)'),
-  ('archive','UPDATE public.products SET visible=false,archived_at=now() WHERE store_id=$1 AND id IN (SELECT id FROM public.products WHERE store_id=$1 LIMIT 100)'),
-  ('delete','DELETE FROM public.products WHERE store_id=$1 AND id IN (SELECT p.id FROM public.products p WHERE p.store_id=$1 AND NOT EXISTS(SELECT 1 FROM public.variants v WHERE v.product_id=p.id) LIMIT 100)')
+  ('archive','UPDATE public.products SET visible=false,archived_at=now() WHERE store_id=$1 AND id IN (SELECT id FROM public.products WHERE store_id=$1 LIMIT 100)')
  ) AS ops(name,sql) LOOP
-  IF op.name='delete' THEN
-   -- Existing import stock receipts can prevent raw product deletion. The
-   -- actual deletion authority is tested separately; don't bypass FKs here.
-   CONTINUE;
-  END IF;
   EXECUTE 'EXPLAIN (ANALYZE,BUFFERS,WAL,FORMAT JSON) '||op.sql INTO plan USING shop,key;
   RAISE NOTICE 'WRITE_MUTATION % % %',mode_name,op.name,plan::text;
  END LOOP;
+END $p$;
+CREATE TEMP TABLE write_delete_ids AS SELECT NULL::uuid AS id WHERE false;
+GRANT SELECT ON write_delete_ids TO service_role;
+CREATE PROCEDURE pg_temp.delete_batch(mode_name text)
+LANGUAGE plpgsql AS $p$
+DECLARE f record; ids uuid[]; plan jsonb;
+BEGIN
+ IF current_user<>'service_role' THEN RAISE EXCEPTION 'service_role required';END IF;
+ SELECT * INTO f FROM write_fixture;
+ SELECT array_agg(id) INTO ids FROM write_delete_ids;
+ EXECUTE 'EXPLAIN (ANALYZE,BUFFERS,WAL,FORMAT JSON) SELECT public.merchant_bulk_delete_products($1,$2,$3,$4)'
+ INTO plan USING f.shop,f.actor,f.session_id,ids;
+ RAISE NOTICE 'WRITE_MUTATION % real_bulk_delete_50 %',mode_name,plan::text;
 END $p$;
 \timing on
 -- IMPORTANT: the commercial receipt checks xmin against txid_current().
@@ -126,5 +135,16 @@ RESET ROLE;
 CALL pg_temp.assert_import();
 SELECT * FROM pg_temp.write_summary;
 CALL pg_temp.mutations(:'bench_mode');
+INSERT INTO write_delete_ids SELECT id FROM public.products WHERE store_id=(SELECT shop FROM write_fixture) ORDER BY id LIMIT 50;
+SET LOCAL ROLE service_role;
+CALL pg_temp.delete_batch(:'bench_mode');
+RESET ROLE;
+DO $verify_delete$
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.products WHERE id IN (SELECT id FROM write_delete_ids))
+ OR (SELECT product_count FROM public.personalized_usage_counters WHERE store_id=(SELECT shop FROM write_fixture))<>4950
+ THEN RAISE EXCEPTION 'real bulk deletion failed';END IF;
+END $verify_delete$;
+SELECT 'WRITE_LOCKS' AS marker,locktype,mode,granted,count(*) FROM pg_locks WHERE pid=pg_backend_pid() GROUP BY locktype,mode,granted ORDER BY locktype,mode;
 \timing off
 ROLLBACK;
