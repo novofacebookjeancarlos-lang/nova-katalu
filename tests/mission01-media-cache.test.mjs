@@ -64,3 +64,20 @@ test("private pool shares concurrent reads but never shares sessions or keeps co
  const aborted=assert.rejects(c.promise,/aborted/);c.release();await aborted;
  const rest=assert.rejects(fresh.promise,/aborted/);pool.dispose();await rest;
 });
+
+test("queued private reads abort immediately without waiting for active network request",async()=>{
+ let reads=0,finish;
+ const pool=new PrivatePreviewPool(async()=>{reads++;return new Promise(resolve=>{finish=resolve;});},1);
+ const active=pool.acquire(path+"#active","token-a");
+ await Promise.resolve();await Promise.resolve();
+ const queued=pool.acquire(path+"#queued","token-a");
+ const denied=assert.rejects(queued.promise,/aborted/);
+ queued.release();
+ await denied; // Must settle while the first fetch is still pending.
+ assert.equal(reads,1);
+ const next=pool.acquire(path+"#next","token-b");
+ const cancelled=assert.rejects(next.promise,/aborted/);
+ pool.dispose();await cancelled;
+ finish(new Blob(["fixture"]));await active.promise;active.release();
+ assert.equal(reads,1);
+});
