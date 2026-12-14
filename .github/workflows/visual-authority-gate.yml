@@ -1,5 +1,13 @@
 name: Autoridade visual — CSS e geometria
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/security-foundation/private-preview*'
+      - 'src/features/storefront/shared/resilient-image.tsx'
+      - 'src/features/storefront/shared/banner-carousel.tsx'
+      - 'src/features/storefront/layouts/**'
+      - '.github/workflows/visual-authority-gate.yml'
   workflow_dispatch:
     inputs:
       base_sha:
@@ -59,7 +67,7 @@ jobs:
           UI_SCREENSHOTS: artifacts/visual-authority/forms
       - name: Baseline main — geometria antes (375/768/1280)
         env:
-          PR_BASE_SHA: ${{ inputs.base_sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/ui-before" "${PR_BASE_SHA:-HEAD^}"
           cp tests/ui-visual-authority.cjs "$RUNNER_TEMP/ui-before/tests/ui-visual-authority.cjs"
