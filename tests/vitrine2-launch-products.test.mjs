@@ -38,5 +38,5 @@ test("Product editor uses the atomic RPC and both catalog readers include launch
  assert.match(migration,/PERFORM public\.save_catalog_product_with_shipping/);
  assert.match(migration,/UPDATE public\.products p SET featured_launch=/);
  assert.match(migration,/'featured_launch',p\.featured_launch/);
- assert.match(storefront,/launchProducts\(products,demo\)/);
+ assert.match(storefront,/launchProducts\(catalog\.launchProducts \?\? products,demo\)/);
 });

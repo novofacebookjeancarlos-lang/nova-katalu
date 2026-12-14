@@ -1,4 +1,5 @@
 import test from "node:test";
+import assert from "node:assert/strict";
 import {PGlite} from "@electric-sql/pglite";
 import {pgcrypto} from "@electric-sql/pglite/contrib/pgcrypto";
 import {readFileSync,readdirSync} from "node:fs";
@@ -74,6 +75,66 @@ try{
    THEN RAISE EXCEPTION 'Merchant can access billing authority'; END IF;
   END $$;
  `);
+ stage="paged storefront reads with real rights and media policy";
+ await db.exec(`
+   update public.stores set published='{"name":"Loja Fixture","layoutId":"vitrine2","settings":{"showPrice":true}}'
+   where slug='resale-storefront';
+   insert into public.categories(store_id,name)
+   select id, category from public.stores cross join (values ('Camisetas'),('Calçados')) x(category)
+   where slug='resale-storefront';
+   insert into public.products(store_id,category_id,name,price_cents,visible,featured_launch)
+   select c.store_id,c.id,'Produto '||lpad(n::text,2,'0'),1250,true,n=60
+   from generate_series(1,60) n join public.categories c on c.name=case when n<=48 then 'Camisetas' else 'Calçados' end;
+   insert into public.variants(store_id,product_id,label,stock)
+   select p.store_id,p.id,'Único',4 from public.products p join public.stores s on s.id=p.store_id where p.visible and s.slug='resale-storefront';
+   insert into public.products(store_id,name,price_cents,visible)
+   select id,'Rascunho fora da vitrine',2000,false from public.stores where slug='resale-storefront';
+ `);
+ const lookup=(sql,args=[])=>db.query(sql,args).then(r=>r.rows[0].value);
+ const target=await lookup("select id as value from public.products where name='Produto 60'");
+ const hidden=await lookup("select id as value from public.products where name='Rascunho fora da vitrine'");
+ const variant=await lookup("select id as value from public.variants where product_id=$1",[target]);
+ await db.exec("set role anon");
+ const first=await lookup("select public.public_catalog_window('resale-storefront') as value");
+ assert.equal(first.products.length,48);
+ assert.equal(first.hasMore,true);
+ assert.deepEqual(first.categories.sort(),["Calçados","Camisetas"].sort());
+ assert.equal(first.launchProducts[0].id,target);
+ const second=await lookup("select public.public_catalog_window('resale-storefront',48) as value");
+ assert.equal(second.products.length,12);
+ assert.equal(second.hasMore,false);
+ assert.ok(second.products.every(p=>first.products.every(q=>q.id!==p.id)));
+ const results=await lookup("select public.public_catalog_window('resale-storefront',0,'Calçados','calcados') as value");
+ assert.equal(results.products.length,12);
+ const detail=await lookup("select public.public_catalog_window('resale-storefront',product_ref=>$1) as value",[target]);
+ assert.ok(detail.products.some(p=>p.id===target));
+ assert.ok(detail.products.length<=7);
+ const basket=await lookup("select public.public_catalog_window('resale-storefront',variant_refs=>array[$1]::uuid[]) as value",[variant]);
+ assert.deepEqual(basket.products.map(p=>p.id),[target]);
+ const draft=await lookup("select public.public_catalog_window('resale-storefront',product_ref=>$1) as value",[hidden]);
+ assert.deepEqual(draft.products,[]);
+ assert.equal(await lookup("select public.public_catalog_window('resale-fixture',product_ref=>$1) as value",[target]),null);
+ await db.exec("reset role");
+ await db.exec(`
+  insert into auth.users(id,email,email_confirmed_at) values('10000000-0000-4000-8000-000000000008','private-prices@example.invalid',now());
+  select public.commercial_set_store_identity('10000000-0000-4000-8000-000000000008','Catálogo Fixture','private-prices');
+  insert into public.resale_lifetime_orders(store_id,owner_id,mode,amount_cents,environment,account_id,customer_id,payment_claimed)
+   select id,owner_id,'catalog',7990,'sandbox','10000000-0000-4000-8000-000000000003','cus_private_price',true
+   from public.stores where slug='private-prices';
+  select public.resale_settle_lifetime(r.id,'pay_private_price',r.environment,r.account_id,r.customer_id,7990,r.due_on,'paid')
+   from public.resale_lifetime_orders r join public.stores s on s.id=r.store_id where s.slug='private-prices';
+ `);
+ await db.exec(`
+   update public.stores set published='{"name":"Catálogo","settings":{"showPrice":false}}' where slug='private-prices';
+   insert into public.products(store_id,name,price_cents,visible)
+     select id,'Produto sem preço',2000,true from public.stores where slug='private-prices';
+   insert into public.variants(store_id,product_id,label,stock,price_cents)
+     select store_id,id,'Único',1,1000 from public.products where name='Produto sem preço';
+ `);
+ await db.exec("set role anon");
+ const unpriced=await lookup("select public.public_catalog_window('private-prices') as value");
+ assert.equal(unpriced.products.length,1);
+ assert.ok(unpriced.products.every(p=>!Object.hasOwn(p,"price_cents") && p.variants.every(v=>!Object.hasOwn(v,"price_cents"))));
 } catch(error){throw new Error(stage+": "+error.message,{cause:error});}
 finally {await db.close();}
 });

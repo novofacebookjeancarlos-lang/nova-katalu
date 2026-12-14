@@ -4428,5 +4428,15 @@
     "reviewer": "EVA/security review 2026-12-13",
     "reason": "The writeFileSync call writes only a JSON-serialized, generated Cloudflare deployment artifact at a literal output path, not commands or executable user inputs. Alteration removes legacy 5-minute import GC cron and adds daily 06:00 UTC schedule; no change to the destination or file invocation.",
     "evidence": "Reviewed full scripts/fundacao/configure-production-worker.mjs lines 25-31: requires WORKER_NAME exactly 'nova-katalu'; reads and writes '.output/server/wrangler.json' and JSON.stringify. Entry point runs in GitHub Actions runner after build, no HTTP parameters or network-sourced path. tests/production-homologation-regressions.test.mjs and tests/import-temp-auto-cleanup.test.mjs assert the daily cron and financial schedule preservation."
+  },
+  {
+    "path": "supabase/migrations/20261214173000_public_catalog_window.sql",
+    "blob": "9b9ca89910de937bfe341bb71d84c695440fff80",
+    "line": 9,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de isolamento",
+    "reason": "Leitura pública limitada por slug com direitos comerciais e disponibilidade da loja; a projeção exige produto visível e reaproveita a política canônica de mídia e preços.",
+    "evidence": "Revisão da cadeia de autorização e replay das migrações em tests/resale-lifetime-sql.test.mjs: conta ativa, revogação, rascunho, preço oculto e recuperação de variantes em outra página. Sem privilégio para mutações."
   }
 ]

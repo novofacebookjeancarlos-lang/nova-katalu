@@ -57,6 +57,14 @@
       "requires": [
         "20261205130004_reconstruction_adao_commercial_authority.sql"
       ]
+    },
+    {
+      "file": "20261214173000_public_catalog_window.sql",
+      "owner": "eva",
+      "blob": "9b9ca89910de937bfe341bb71d84c695440fff80",
+      "requires": [
+        "20261213152933_vitrine2_launch_products.sql"
+      ]
     }
   ]
 }

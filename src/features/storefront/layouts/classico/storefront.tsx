@@ -1,4 +1,5 @@
 import { ResilientImage, categoryImageSources } from "../../shared/resilient-image";
+import type { PublicListingControls } from "../../shared/use-public-catalog-listing";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { AddVariants } from "../../shared/multi-variant";
@@ -18,17 +19,19 @@ import { ClassicProductCard } from "./card";
 import { buildStorefrontShelves } from "./merchandising";
 import "./classico.css";
 
-export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpenBag, cartCount = 0, preview }: {
-  catalog: Catalog; productId?: string; onAdd?: AddProduct; onAddMany?:AddVariants; onOpenBag?: () => void; cartCount?: number; preview?: boolean;
+export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpenBag, cartCount = 0, preview, listing }: {
+  catalog: Catalog; productId?: string; onAdd?: AddProduct; onAddMany?:AddVariants; onOpenBag?: () => void; cartCount?: number; preview?: boolean; listing?: PublicListingControls;
 }) {
   const [demoNotice, setDemoNotice] = useState("");
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
+  const query = listing?.query ?? localQuery;
+  const setQuery = listing?.setQuery ?? setLocalQuery;
   const [allProducts, setAllProducts] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<string>();
   const { slug, theme } = catalog;
   const [category, setCategory] = useStorefrontCategory(slug, preview);
   const paletteStyle = storefrontPaletteStyle(theme.palette);
-  const model = resolveStorefront(catalog, query, category);
+  const model = resolveStorefront(catalog, listing ? "" : query, category);
   const { settings, purchase, results, products, categories } = model;
   const current = preview ? previewProduct : productId;
   const selected = products.find(product => product.id === current);
@@ -93,7 +96,8 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
         <div className="atelier-see-all"><p>Veja todos os produtos disponíveis na loja.</p>
           <button type="button" onClick={() => { setAllProducts(true); scrollToProducts(); }}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>
         </div>
-      </div> : results.length ? grid(results) : <p role="status">Nenhum produto encontrado.</p>}
+      </div> : results.length ? grid(results) : listing?.loading ? null : <p role="status">Nenhum produto encontrado.</p>}
+      {!curatedHome && listing?.pagination}
     </div>,
   };
   const order = model.sectionOrder ?? layoutSettings.classico.sections;

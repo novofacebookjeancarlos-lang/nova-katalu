@@ -1,5 +1,11 @@
 # STATUS — Nova Katáluu
 
+## 14/12/2026 — vitrine pública paginada (candidato)
+
+- DAD-03, SEG-03 e PED-01. A abertura consulta até 48 itens e usa uma linha extra para indicar continuação. Busca e categoria percorrem o catálogo no Postgres. A consulta preserva o isolamento, mídia autorizada, visibilidade de estoque e ocultação de preço. Lançamentos do V2 continuam disponíveis em uma seleção limitada.
+- Links de produto consultam o item e até seis relacionados. A sacola pode recuperar as variações que ficaram em outras páginas e é revalidada quando o catálogo inicial muda. A rota antiga de catálogo completo continua disponível para os consumidores existentes e como fallback enquanto a nova RPC ainda não está no cache de schema.
+- Inclui migração versionada. A publicação depende de homologação e confirmação do ambiente. A entrega direta das imagens publicadas pelo CDN é a próxima etapa de paridade.
+
 ## 14/12/2026 — paridade de carregamento com a Katálu ativa (candidato)
 
 - DAD-03 e ARQ-03. A lista de produtos filtra e ordena no banco, exibe 50 por página e solicita uma linha extra para detectar a próxima página. O editor consulta um único produto completo. A seleção em lote busca IDs sob demanda.

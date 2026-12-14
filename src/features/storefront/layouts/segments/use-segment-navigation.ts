@@ -1,20 +1,28 @@
-import { useState } from "react";
+import type { PublicListingControls } from "../../shared/use-public-catalog-listing";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { Catalog } from "../../../../lib/catalog";
 import { resolveStorefront } from "../../config/resolve";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 
 /** Navigation, filtering and preview state; no layout or stock mutation. */
-export function useSegmentNavigation(catalog:Catalog, productId?:string, preview?:boolean) {
+export function useSegmentNavigation(catalog:Catalog, productId?:string, preview?:boolean, listing?:PublicListingControls) {
   const navigate=useNavigate();
   const {slug}=catalog;
-  const [query,setQuery]=useState("");
+  const [localQuery,setLocalQuery]=useState("");
+  const query=listing?.query??localQuery;
+  const setQuery=listing?.setQuery??setLocalQuery;
   const [favorites,setFavorites]=useState<string[]>([]);
   const [onlyFavorites,setOnlyFavorites]=useState(false);
   const [previewProduct,setPreviewProduct]=useState<string>();
   const [notice,setNotice]=useState("");
   const [category,setCategory]=useStorefrontCategory(slug,preview);
-  const model=resolveStorefront(catalog,query,category);
+  const setRemoteFavorites=listing?.setFavorites;
+  const selectedFavorites=onlyFavorites?favorites:undefined;
+  useEffect(()=>{
+    setRemoteFavorites?.(selectedFavorites);
+  },[selectedFavorites,setRemoteFavorites]);
+  const model=resolveStorefront(catalog,listing&&!onlyFavorites?"":query,category);
   const currentId=preview?previewProduct:productId;
   const results=model.results.filter(p=>!onlyFavorites||favorites.includes(p.id));
   const browsing=!!query||!!category||onlyFavorites;
