@@ -1,0 +1,43 @@
+name: Mission 01 - synthetic media validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/commerce/public-media*'
+      - 'src/features/security-foundation/private-preview*'
+      - 'src/features/storefront/**'
+      - 'tests/mission01*'
+      - 'tests/ui-mission01*'
+      - '.github/workflows/mission01-media.yml'
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: npm run check
+      - run: node --experimental-strip-types --test tests/mission01-media-cache.test.mjs tests/media-cache-policy.test.mjs tests/legacy-media-route.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-eva-private-preview.cjs
+        env:
+          MISSION01_SCREENSHOTS: artifacts/mission01
+      - run: node tests/ui-mission01-responsive-media.cjs
+        env:
+          MISSION01_SCREENSHOTS: artifacts/mission01
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mission01-media-screenshots
+          path: artifacts/mission01
+          if-no-files-found: warn
+          retention-days: 7
