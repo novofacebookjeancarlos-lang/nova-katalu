@@ -13,10 +13,14 @@ import { appendVariants,boundedQuantity,type VariantSelection } from "../feature
 import { useStoredBasket } from "../features/storefront/shared/use-stored-basket";
 import { purchaseCapabilities } from "../features/storefront/config/capabilities";
 import { publicDb } from "../lib/supabase";
+import { createTtlCache } from "../lib/ttl-cache";
 import {normalizePublicCheckoutStatus, unavailableCheckoutStatus} from "../features/storefront-checkout/status-contract";
 
+// One public_catalog call per store per 30s per isolate/tab, instead of one per visit and per refocus.
+const publicCatalogCache = createTtlCache<Catalog | null>(30_000, 300);
+
 export const Route = createFileRoute("/loja/$slug")({
-  staleTime: 0,
+  staleTime: 30_000,
   validateSearch: (search: Record<string, unknown>): { categoria?: string } =>
     typeof search.categoria === "string" ? { categoria: search.categoria } : {},
   loader: async ({ params }): Promise<Catalog | null> => {
@@ -25,9 +29,11 @@ export const Route = createFileRoute("/loja/$slug")({
     if (demo) return demo;
     const db = publicDb();
     if (!db) return null;
-    const { data, error } = await db.rpc("public_catalog", { shop_slug: params.slug });
-    if (error) throw new Error("Não foi possível carregar a loja.");
-    return data;
+    return publicCatalogCache.get(params.slug, async () => {
+      const { data, error } = await db.rpc("public_catalog", { shop_slug: params.slug });
+      if (error) throw new Error("Não foi possível carregar a loja.");
+      return data as Catalog | null;
+    }, catalog => catalog !== null);
   },
   head: ({ loaderData }) => {
     const meta = googleVerificationMeta(loaderData?.google_site_verification);
@@ -48,9 +54,9 @@ function Shop() {
   useEffect(() => {
     // A storefront already open in a tab should pick up newly published
     // logo, banners and theme on return, without constant database polling.
-    let lastRefresh = 0;
+    let lastRefresh = Date.now();
     const revalidateOnReturn = () => {
-      if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 5_000) return;
+      if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 60_000) return;
       lastRefresh = Date.now();
       void router.invalidate().catch(() => { /* Loader error boundary handles failed refreshes. */ });
     };
