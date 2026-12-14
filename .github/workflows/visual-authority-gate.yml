@@ -7,6 +7,7 @@ on:
       - 'src/features/storefront/shared/resilient-image.tsx'
       - 'src/features/storefront/shared/banner-carousel.tsx'
       - 'src/features/storefront/layouts/**'
+      - 'tests/ui-forms.cjs'
       - '.github/workflows/visual-authority-gate.yml'
   workflow_dispatch:
     inputs:
@@ -58,6 +59,25 @@ jobs:
           MIGUEL_VISUAL_DIR: artifacts/visual-authority/marketplaces
           UI_SCREENSHOTS: artifacts/visual-authority/marketplaces
           MIGUEL_VISUAL_PORT: "4272"
+      - name: Reproduzir fixture legada na main (diagnóstico)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVA_VIEWPORTS: "390,768,1440,1920"
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/ui-forms-baseline" "$PR_BASE_SHA"
+          cp -a node_modules "$RUNNER_TEMP/ui-forms-baseline/node_modules"
+          mkdir -p artifacts/visual-authority/main-legacy-forms
+          cd "$RUNNER_TEMP/ui-forms-baseline"
+          set +e
+          UI_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/visual-authority/main-legacy-forms" npm run check:ui 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/visual-authority/main-legacy-forms.log"
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "MAIN_BASELINE_EXIT=$code"
+          if [ "$code" -ne 0 ]; then
+            grep -F 'Escolha como quer vender.' "$GITHUB_WORKSPACE/artifacts/visual-authority/main-legacy-forms.log"
+            echo 'MAIN_LEGACY_ONBOARDING_REPRODUCED'
+          fi
       - name: Jornada completa e capturas dos canais de venda em quatro larguras
         run: |
           mkdir -p artifacts/visual-authority/forms

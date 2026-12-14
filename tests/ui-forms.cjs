@@ -3,7 +3,6 @@ const { chromium } = require("playwright");
 const axe = require("axe-core");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
-const { attachCommercialUiFixture } = require("./commercial-ui-fixture.cjs");
 const { checkMarketplaceStandby } = require("./marketplace-ui-fixture.cjs");
 
 const base = "http://127.0.0.1:4187";
@@ -78,6 +77,9 @@ async function ready() {
         assert.deepEqual(accessViolations, []);
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
       }
+      await guest.goto(base+"/painel");
+      await guest.getByRole("heading",{name:"Acesse seu painel",exact:true}).waitFor();
+      assert.equal(await guest.getByRole("button",{name:"Publicar minha vitrine",exact:true}).count(),0);
       await guest.close();
       const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test", email_confirmed_at:"2026-12-01T12:00:00Z" };
@@ -93,19 +95,17 @@ async function ready() {
         catalog_expenses: [{id:"expense-fixture",description:"Embalagens",amount_cents:2500,due_date:"2099-01-01",paid_date:null}],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
+      let licenseActive=true,accountAllowed=true,selection={required:false,mode:"catalog",status:"active"};
+      const identityCalls=[],planCalls=[],publicationCalls=[],retiredCalls=[];
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
-        if(key==="control_account_allowed")return route.fulfill({json:true});
+        if(key==="control_account_allowed")return route.fulfill({json:accountAllowed});
         if(key==="merchant_overview_summary")return route.fulfill({json:merchantOverviewFixture(fixtures)});
-        if(key==="merchant_plan_limits")return route.fulfill({json:{maxProducts:150,maxPhotos:5,productCount:fixtures.products.length}});
-        if (key === "stores" && route.request().method() === "POST") {
-          const payload = route.request().postDataJSON();
-          fixtures.stores = [{ ...payload, id: "new-shop", onboarding_step: 1, suspended_at: null, sales_mode: "catalog" }];
-          return route.fulfill({ status: 201, json: {id:fixtures.stores[0].id} });
-        }
+        if(key==="merchant_plan_limits")return route.fulfill({json:{maxProducts:1000,maxPhotos:6,productCount:fixtures.products.length}});
+        if (key === "stores" && route.request().method() === "POST") throw Error("Direct store creation bypassed identity authority");
         if (key === "merchant_paid_access") {
-          const paid = fixtures.subscriptions.some(item => item.store_id === route.request().postDataJSON().shop && item.status === "active" && item.paid_until >= "2026-12-02");
-          return route.fulfill({ json: paid });
+          const {shop}=route.request().postDataJSON();
+          return route.fulfill({json:accountAllowed&&licenseActive&&fixtures.stores.some(s=>s.id===shop&&!s.suspended_at)});
         }
         if (key === "commerce_connection_status") {
           assert.equal(route.request().postDataJSON().shop,fixtures.stores[0].id);
@@ -159,7 +159,8 @@ async function ready() {
           const store=fixtures.stores.find(item=>item.id===p_store);
           assert.ok(store,"publish RPC must target existing fixture tenant");
           if(store.draft_revision!==p_expected_revision)return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
-          if(!fixtures.subscriptions.some(item=>item.store_id===p_store&&item.status==="active"))return route.fulfill({status:403,json:{code:"42501",message:"permission denied"}});
+          publicationCalls.push(p_store);
+          if(!accountAllowed||!licenseActive||store.suspended_at)return route.fulfill({status:403,json:{code:"42501",message:"permission denied"}});
           Object.assign(store,{published:structuredClone(store.draft),onboarding_step:7});
           return route.fulfill({json:true});
         }
@@ -169,12 +170,35 @@ async function ready() {
         }
         return route.fulfill({json: fixtures[key] ?? false});
       });
-      const pixFixture = {
-        id: "pay_checkout_ui", amountCents: 2990, dueOn: "2099-01-01", expirationDate: "2099-01-01 23:59:59",
-        encodedImage: "iVBORw0KGgoAAAANSUhEUgAAALkAAAC5AQAAAABc1qPxAAABaUlEQVR4nO2WPY6DMBSEH6JwyRF8k3AxJCNxMXITH8ElBcrbGXtXJJu0TKQoLojgS/Hk+bHNX6/ZvuCDQTGzrkx4DruFFb9BCJL7FXQbS+/hipGUYDK8zpilTDHgL1ENONA6LNnfAXwnTXpAPQDsQh/8F+ps0JxIKfB4tuipoC5Qv5nFp3CeDKDHxvjZZVi4OUsOShA3SBFRALNtHRwhBFyUwkaYEPMhCzrA4rkMnlkAtMUxrgBQgNUQv5V63IY9ug5gDBt9rq1n/hBOAfhVAQWQcvWkFrB4agHAiX5nBgFADDp36rEzEMmDDuAbs8++x7d7lwgAS58m5C0jIgamBNwNZqF+Qxrno/QFAAngVJu1NUUlqCdO8nbke+mzEPydtSxfay0gBIml3zuysGM3Snq4fpwN2s0yIgG0ox1TqQBUQAX1Xs+8IAeOC33yjVcNJaAe2BKCjA1J2YWgOpEWaDGQgpfrCz4X/ACYRJeaqRDpFgAAAABJRU5ErkJggg==",
-        payload: "000201-checkout-ui-fixture",
-      };
-      const commercial=await attachCommercialUiFixture(page,fixtures,pixFixture);
+      await page.route("**/api/commercial**",route=>{
+        const req=route.request(),view=new URL(req.url()).searchParams.get("view");
+        if(req.method()==="GET"&&view==="lifetimeStatus"){
+          assert.equal(req.headers().authorization,"Bearer test-token");
+          return route.fulfill({json:{selection}});
+        }
+        if(req.method()==="POST"){
+          assert.equal(req.headers().authorization,"Bearer test-token");
+          const body=req.postDataJSON();
+          if(body.action==="ensureStore"){
+            assert.equal(accountAllowed,true);assert.equal(fixtures.stores.length,0);
+            assert.deepEqual(body,{action:"ensureStore",name:"Ateliê Aurora",slug:"atelie-aurora"});
+            identityCalls.push(body);
+            fixtures.stores=[{id:"new-shop",slug:body.slug,draft:{name:body.name,layoutId:"classico"},sales_mode:"catalog",onboarding_step:1,suspended_at:null}];
+            return route.fulfill({json:{storeId:"new-shop",slug:body.slug}});
+          }
+          if(body.action==="lifetimeRequest"){
+            assert.equal(accountAllowed,true);assert.equal(selection.required,true);
+            assert.equal(fixtures.stores.length,1);assert.equal(body.mode,"catalog");
+            planCalls.push(body.mode);selection={required:false,mode:body.mode,status:"pending"};
+            fixtures.stores[0].sales_mode=body.mode;
+            assert.equal(licenseActive,false,"request is not approval");
+            return route.fulfill({json:{selection}});
+          }
+          retiredCalls.push(body.action);
+        }
+        return route.fulfill({status:404,json:{message:"Recurso indisponível."}});
+      });
+      await page.route("**/api/billing/start",()=>{throw Error("Retired merchant payment endpoint used");});
       let domainAllowed=false,domainFixture=null;const domainCalls=[];
       await page.route("**/api/billing/account**", route => {
         const params = new URL(route.request().url()).searchParams;
@@ -187,7 +211,7 @@ async function ready() {
           }
           return route.fulfill({json:{available:true,allowed:domainAllowed,target:"clientes.kataluu.com.br",storeUrl:"https://demo-shop.kataluu.com.br/",published:true,domain:domainFixture}});
         }
-        if(params.get("canonical")==="1")return route.fulfill({json:{finance:commercial.finance()}});
+        if(params.get("canonical")==="1")return route.fulfill({status:404,json:{message:"Recurso indisponível."}});
         const shop = fixtures.stores[0];
         const subscription = fixtures.subscriptions[0];
         return route.fulfill({ json: {
@@ -250,39 +274,61 @@ async function ready() {
       // Um lojista com catálogo existente não vê ação para criar outra loja.
       assert.equal(await page.getByRole("link", { name: "Configurar meu catálogo" }).count(), 0);
       assert.equal(await page.getByRole("combobox", { name: "Trocar loja" }).count(), 0);
-      // Current commercial order: no configuration/publishing before confirmed rights.
+      // Identity -> lifetime selection -> independent manual approval.
       const existingStores=fixtures.stores,existingSubscriptions=fixtures.subscriptions;
       const oldStep=existingStores[0].onboarding_step;
-      fixtures.stores=[];fixtures.subscriptions=[];
+      fixtures.stores=[];fixtures.subscriptions=[];licenseActive=false;
+      selection={required:true,mode:null,status:"none"};
       await page.goto(base+"/painel");
-      await page.getByRole("heading",{name:"Escolha como quer vender.",exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Qual é o nome da sua loja?",exact:true}).waitFor();
+      await page.getByRole("textbox",{name:"Nome da loja",exact:true}).fill("Ateliê Aurora");
+      await page.getByText("atelie-aurora.kataluu.com.br",{exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Novo produto",exact:true}).count(),0);
-      await page.goto(base+"/onboarding");
-      await page.getByRole("heading",{name:"Comece pelo seu catálogo",exact:true}).waitFor();
-      const brand=page.getByRole("textbox",{name:"Nome da sua marca"});
-      await brand.fill("Ateliê Aurora");
-      await page.getByText("https://atelie-aurora.kataluu.com.br/",{exact:true}).waitFor();
-      await page.getByRole("button",{name:"Escolher layout",exact:true}).click();
-      await page.getByRole("heading",{name:"Finalize sua assinatura",exact:true}).waitFor();
-      assert.equal(fixtures.stores.length,1);
-      assert.equal(fixtures.stores[0].slug,"atelie-aurora");
-      await page.goto(base+"/onboarding");
-      await page.getByRole("heading",{name:"Finalize sua assinatura",exact:true}).waitFor();
-      assert.equal(fixtures.stores.length,1,"uma conta não cria outra loja");
-      fixtures.stores=existingStores;
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await page.addScriptTag({content:axe.source});
+      assert.deepEqual(await page.evaluate(async()=> (await axe.run()).violations.map(item=>item.id)),[]);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-identidade-"+width+".png",fullPage:true});
+      await page.getByRole("button",{name:"Salvar e continuar",exact:true}).click();
+      await page.getByRole("heading",{name:"Escolha seu plano vitalício",exact:true}).waitFor();
+      assert.equal(fixtures.stores.length,1);assert.equal(fixtures.stores[0].slug,"atelie-aurora");
+      assert.equal(identityCalls.length,1);
+      assert.equal(await page.getByRole("button",{name:"Continuar",exact:true}).isDisabled(),true);
+      assert.equal(await page.getByRole("radio",{name:/Loja virtual vitalícia/}).isEnabled(),true);
+      assert.equal(await page.getByLabel("CPF ou CNPJ",{exact:true}).count(),0);
+      assert.equal(await page.getByText(/sem mensalidade ou teste grátis/).count(),1);
+      await page.getByRole("radio",{name:/Catálogo vitalício/}).check();
+      await page.addScriptTag({content:axe.source});
+      assert.deepEqual(await page.evaluate(async()=> (await axe.run()).violations.map(item=>item.id)),[]);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-plano-"+width+".png",fullPage:true});
+      await page.getByRole("button",{name:"Continuar",exact:true}).click();
+      await page.getByRole("heading",{name:"Licença pendente",exact:true}).waitFor();
+      assert.deepEqual(planCalls,["catalog"]);
+      for(const url of ["/onboarding","/painel?secao=produtos","/painel?secao=configuracao","/checkout"]){
+        await page.goto(base+url);
+        await page.getByRole("heading",{name:"Licença pendente",exact:true}).waitFor();
+        for(const name of ["Publicar minha vitrine","Publicar alterações","Gerar código Pix"])assert.equal(await page.getByRole("button",{name,exact:true}).count(),0);
+        assert.equal(await page.getByRole("link",{name:"Novo produto",exact:true}).count(),0);
+        assert.equal(await page.getByRole("button",{name:/Conectar/}).count(),0);
+      }
+      assert.equal(fixtures.stores.length,1);assert.equal(publicationCalls.length,0);assert.equal(licenseActive,false);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-pendente-"+width+".png",fullPage:true});
+      // Only the independent server fixture state grants access.
+      licenseActive=true;selection={required:false,mode:"catalog",status:"active"};
       fixtures.stores[0].onboarding_step=6;
+      await page.getByRole("button",{name:"Atualizar situação",exact:true}).click();
+      await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
       await page.goto(base+"/painel?secao=produtos");
-      await page.getByRole("heading",{name:"Finalize sua assinatura",exact:true}).waitFor();
-      assert.equal(await page.getByRole("link",{name:"Ver assinatura",exact:true}).getAttribute("href"),"/checkout");
-      assert.equal(await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).count(),0);
-      assert.equal(await page.getByRole("button",{name:/Conectar/}).count(),0);
-      assert.equal(await page.getByRole("link",{name:"Novo produto",exact:true}).count(),0);
-      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-conclusao-"+width+".png",fullPage:true});
-      fixtures.subscriptions=existingSubscriptions;
-      await page.reload();
-      await page.getByRole("heading",{name:"Produtos",exact:true}).waitFor();
       await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).and(page.locator(":enabled")).waitFor();
-      fixtures.stores[0].onboarding_step=oldStep;
+      accountAllowed=false;
+      await page.goto(base+"/painel?secao=produtos");
+      await page.getByRole("heading",{name:"Acesso bloqueado",exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).count(),0);
+      accountAllowed=true;fixtures.stores[0].suspended_at="2026-12-14T12:00:00Z";
+      await page.goto(base+"/painel?secao=configuracao");
+      await page.getByRole("heading",{name:"Loja suspensa",exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Publicar alterações",exact:true}).count(),0);
+      fixtures.stores=existingStores;fixtures.subscriptions=existingSubscriptions;fixtures.stores[0].onboarding_step=oldStep;
       await page.goto(base+"/painel");
       await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
       // Scripts injetados via addScriptTag não sobrevivem à navegação.
@@ -371,7 +417,7 @@ async function ready() {
       assert.equal(domainCalls.length,0,"inactive access preview must not reserve");
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       domainAllowed=true;
-      await domainPage.getByRole("button",{name:"Atualizar situação do plano"}).click();
+      await domainPage.getByRole("button",{name:"Atualizar situação do domínio"}).click();
       await domainPage.getByRole("button",{name:"Conectar domínio",exact:true}).click();
       await domainPage.getByRole("heading",{name:"2. Configure seu DNS"}).waitFor();
       assert.equal(domainCalls.length,1);
@@ -439,7 +485,7 @@ async function ready() {
       assert.equal(await nav.locator('a[href*="secao=ia"]').count(),0);
       assert.equal(await nav.locator('a[href*="secao=marketplaces"]').count(),0);
       assert.equal(await nav.locator('a[href*="secao=dominio"]').count(),1);
-      const shopGroup=nav.getByRole("button",{name:"Loja virtual",exact:true});
+      const shopGroup=nav.getByRole("button",{name:"Minha loja",exact:true});
       if(await shopGroup.getAttribute("aria-expanded")==="false")await shopGroup.click();
       await nav.getByRole("link",{name:"Conectar pagamento e frete",exact:true}).click();
       await page.waitForURL(url=>url.searchParams.get("secao")==="loja-integracoes");
@@ -493,7 +539,7 @@ async function ready() {
         await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
       }
       const layout = page.getByRole("group", { name: "Layout da vitrine" });
-      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Catálogo clássico"]);
+      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Catálogo clássico", "Vitrine V2"]);
       await layout.getByRole("radio", { name: "Moda", exact: true }).check();
       await layout.getByRole("button",{name:"Ver prévia na minha vitrine",exact:true}).click();
       const layoutPreview=page.getByRole("region",{name:"Prévia do layout Moda",exact:true});
@@ -538,90 +584,13 @@ async function ready() {
           await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${path.includes("acesso") ? "acesso" : path.slice(1)}-${width}.png`, fullPage: true});
         }
       }
-      // Current subscription contract; all operations are mock HTTP responses.
+      // Retired merchant checkout must redirect, never solicit recurring payment.
       await page.goto(base+"/checkout");
-      await page.getByRole("heading",{name:"Meu plano",exact:true}).waitFor();
-      await page.getByText("Assinatura ativa",{exact:true}).waitFor();
-      await page.getByRole("heading",{name:"Seu plano atual",exact:true}).waitFor();
-      await page.getByRole("heading",{name:"Limites e utilização",exact:true}).waitFor();
-      assert.equal(await page.getByRole("progressbar",{name:"Utilização de produtos"}).getAttribute("value"),"31");
-      await page.getByRole("heading",{name:"Financeiro da assinatura",exact:true}).waitFor();
-      await page.getByText("Nenhuma cobrança verificada.",{exact:true}).waitFor();
-      assert.equal(await page.getByText("Gerar ou recuperar cobrança",{exact:true}).count(),0);
-      assert.equal(await page.getByRole("button",{name:"Gerar código Pix",exact:true}).count(),0,"sem operação não pode gerar cobrança");
-      assert.equal(await page.getByRole("link",{name:"Ir para o painel",exact:true}).getAttribute("href"),"/painel");
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/meu-plano-ativo-"+width+".png",fullPage:true});
-      // The reported legacy price is a courtesy, not a recurring commercial offer.
-      commercial.setCourtesy(true);
-      await page.reload();
-      await page.getByText("Em cortesia",{exact:true}).waitFor();
-      await page.getByText("46 de 100",{exact:true}).waitFor();
-      await page.getByText("54 vagas disponíveis",{exact:true}).waitFor();
-      await page.getByRole("heading",{name:"Preços dos planos atuais",exact:true}).waitFor();
-      assert.equal(await page.getByRole("progressbar",{name:"Utilização de produtos"}).getAttribute("value"),"46");
-      assert.doesNotMatch(await page.locator(".commercial-account").innerText(),/R\$\s*5,00|Plano antigo de teste|plan\.catalog\.private_teste_pagamento/);
-      assert.equal(await page.getByRole("button",{name:"Gerar código Pix",exact:true}).count(),0);
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/meu-plano-cortesia-"+width+".png",fullPage:true});
-      commercial.setCourtesy(false);
-      fixtures.stores[0].onboarding_step=6;fixtures.subscriptions=[];
-      await page.reload();
-      await page.getByRole("heading",{name:"Escolha como quer vender.",exact:true}).waitFor();
-      const plan=page.getByRole("radio",{name:"Catálogo",exact:true});
-      const unavailable=page.getByRole("radio",{name:"Loja virtual",exact:true});
-      await plan.waitFor();assert.equal(await unavailable.isDisabled(),true);
-      assert.equal(await page.getByRole("radio",{name:"Plano antigo de teste",exact:true}).count(),0);
-      assert.equal(await page.getByRole("button",{name:"Continuar",exact:true}).isDisabled(),true);
-      assert.equal(await page.getByLabel("CPF ou CNPJ",{exact:true}).count(),0);
-      await plan.check();
-      await page.getByRole("button",{name:"Continuar",exact:true}).click();
-      await page.getByRole("heading",{name:"Confira seu pedido.",exact:true}).waitFor();
-      const returnToPlans=page.getByRole("button",{name:"Alterar plano",exact:true});
-      await returnToPlans.waitFor();
-      assert.equal(await returnToPlans.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 255, 255)");
-      await returnToPlans.hover();
-      await page.addScriptTag({content:axe.source});
-      assert.deepEqual(await page.evaluate(async()=> (await axe.run(".first-checkout-review",{runOnly:["color-contrast"]})).violations.map(item=>item.id)),[]);
-      if(process.env.UI_SCREENSHOTS)await page.locator(".first-checkout-review").screenshot({path:process.env.UI_SCREENSHOTS+"/contraste-checkout-"+width+".png"});
-      await returnToPlans.click();
-      await page.getByRole("heading",{name:"Escolha como quer vender.",exact:true}).waitFor();
-      await plan.check();await page.getByRole("button",{name:"Continuar",exact:true}).click();
-      await page.getByRole("button",{name:"Continuar para pagamento",exact:true}).click();
-      await page.getByRole("heading",{name:"Finalize sua contratação.",exact:true}).waitFor();
-      await page.getByText(/Pedido recebido. Sua assinatura ainda não está ativa./).waitFor();
-      assert.equal(commercial.pending(),true);
-      await page.getByLabel("Nome completo ou razão social",{exact:true}).fill("Pessoa de teste");
-      await page.getByLabel("CPF ou CNPJ",{exact:true}).fill("52998224725");
-      await page.getByRole("button",{name:"Gerar código Pix",exact:true}).click();
-      const pixPanel=page.getByRole("region",{name:"Pague com Pix",exact:true});
-      await pixPanel.getByRole("img",{name:"QR Code Pix desta mensalidade"}).waitFor();
-      assert.equal(await pixPanel.getByLabel("Pix Copia e Cola").inputValue(),pixFixture.payload);
-      assert.equal(commercial.pending(),true,"QR não é prova de pagamento");
-      await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:base});
-      await pixPanel.getByRole("button",{name:"Copiar código Pix"}).click();
-      await pixPanel.getByRole("button",{name:"Código copiado"}).waitFor();
-      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),pixFixture.payload);
-      assert.equal(new URL(page.url()).pathname,"/checkout");
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      await page.addScriptTag({content:axe.source});
-      await pixPanel.evaluate(async el=>{await Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
-      assert.deepEqual(await page.evaluate(async()=> (await axe.run(".pix-checkout")).violations.map(item=>item.id)),[]);
-      if(process.env.UI_SCREENSHOTS)await pixPanel.screenshot({path:process.env.UI_SCREENSHOTS+"/pix-"+width+".png"});
-      await pixPanel.getByRole("button",{name:"Fechar pagamento Pix"}).click();
-      await page.getByRole("button",{name:"Consultar pagamento",exact:true}).click();
-      await pixPanel.waitFor();
-      assert.equal(commercial.pending(),true);
-      // Only the injected confirmed provider observation flips fixture rights.
-      commercial.confirmProvider();
-      await page.getByRole("button",{name:"Consultar pagamento",exact:true}).click();
-      await page.getByText("Assinatura ativa",{exact:true}).waitFor();
-      await page.getByRole("heading",{name:"Últimas cobranças",exact:true}).waitFor();
-      await page.locator(".commercial-invoice").getByText(/Recebido/).waitFor();
-      await page.getByRole("link",{name:"Ir para o painel",exact:true}).click();
       await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
-      await page.goto(base+"/painel?secao=produtos");
-      await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).and(page.locator(":enabled")).waitFor();
+      assert.equal(new URL(page.url()).pathname,"/painel");
+      assert.equal(await page.getByRole("button",{name:"Gerar código Pix",exact:true}).count(),0);
+      assert.deepEqual(retiredCalls,[]);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       fixtures.stores[0].onboarding_step=7;
       await page.goto(base + "/painel?secao=previa");
       await page.getByRole("heading", { name: "Veja sua loja pelos olhos do cliente" }).waitFor();
@@ -742,6 +711,20 @@ async function ready() {
         }
 
       }
+      await page.goto(base+"/loja/~vitrine2");
+      const v2=page.locator('[data-storefront="vitrine2"]');
+      await v2.locator("a.v2-card").first().waitFor();
+      const v2Name=await v2.locator("a.v2-card .v2-name").first().innerText();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/vitrine2-"+width+".png",fullPage:true});
+      await v2.locator("a.v2-card").first().click();
+      await page.getByRole("heading",{name:v2Name,exact:true}).waitFor();
+      const v2Photo=page.locator("[data-vitrine2-product] .v2-product-photo img").first();
+      assert.ok(await v2Photo.evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await page.addScriptTag({content:axe.source});
+      assert.deepEqual(await page.evaluate(async()=> (await axe.run()).violations.map(item=>item.id)),[]);
+      if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/vitrine2-produto-"+width+".png",fullPage:true});
       await page.goto(base + "/loja/~classico");
       await page.waitForURL("**/loja/~classico");
       await page.getByRole("link", { name: "Caneca Índigo", exact: true }).click();
