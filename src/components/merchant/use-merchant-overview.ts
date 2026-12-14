@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readWorkspace } from "./workspace-read";
 import { z } from "zod";
 
 const overviewSchema = z.object({
@@ -27,7 +28,7 @@ export function useMerchantOverview(db: SupabaseClient, shop: string, enabled: b
     setSummary(undefined);
     async function load() {
       try {
-        const { data, error } = await db.rpc("merchant_overview_summary", { shop }).abortSignal(controller.signal);
+        const { data, error } = await readWorkspace(signal => db.rpc("merchant_overview_summary", { shop }).abortSignal(signal));
         if (controller.signal.aborted) return;
         if (error) throw error;
         setSummary(overviewSchema.parse(data));

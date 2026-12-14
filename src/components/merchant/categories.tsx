@@ -10,7 +10,7 @@ import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import { productPhotoSources } from "../../lib/product-photo";
 
 export function Categories({ db, shop, categories, products, productCountsReady, removeCategory, refresh, notify }: {
-  db: SupabaseClient; shop: string; categories: Category[]; products: MerchantProduct[]; productCountsReady: boolean;
+  db: SupabaseClient; shop: string; categories: Category[]; products: (Pick<MerchantProduct,"category_id"|"photos"> & { variants: Pick<MerchantProduct["variants"][number],"photo">[] })[]; productCountsReady: boolean;
   removeCategory:(id:string)=>void; refresh: () => Promise<boolean>; notify: (message: string) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -21,9 +21,13 @@ export function Categories({ db, shop, categories, products, productCountsReady,
   const name = action && "category" in action ? action.category.name : "";
   const covers=useMemo(()=>{
     const photos=new Map<string,string[]>();
-    for(const category of categories){
-      const sources=[...(category.photo?[category.photo]:[]),...products.filter(p=>p.category_id===category.id).flatMap(p=>productPhotoSources(p))];
-      if(sources.length)photos.set(category.id,[...new Set(sources)]);
+    for (const category of categories) if (category.photo) photos.set(category.id, [category.photo]);
+    for (const product of products) {
+      if (!product.category_id) continue;
+      const sources = photos.get(product.category_id) ?? [];
+      if (sources.length >= 4) continue;
+      const candidates = [...new Set([...sources, ...productPhotoSources(product)])].slice(0, 4);
+      if (candidates.length) photos.set(product.category_id, candidates);
     }
     return photos;
   },[categories,products]);

@@ -10,16 +10,17 @@ export const merchantProductColumns = "id,category_id,name,description,price_cen
  * read smaller windows. If a busy database times out, retry just that window
  * at half size; never silently return a partial catalog.
  */
-export async function loadMerchantProducts(db: SupabaseClient, shop: string) {
+export async function loadMerchantProducts(db: SupabaseClient, shop: string, signal?: AbortSignal) {
   const products: MerchantProduct[] = [];
   let pageSize = 100;
   let offset = 0;
   for (;;) {
-    const { data, error } = await db.from("products")
+    const query = db.from("products")
       .select(merchantProductColumns)
       .eq("store_id", shop)
       .order("id")
       .range(offset, offset + pageSize - 1);
+    const { data, error } = await (signal ? query.abortSignal(signal) : query);
     if (error) {
       const timedOut = error.code === "57014" ||
         /canceling statement due to statement timeout/i.test(error.message ?? "");

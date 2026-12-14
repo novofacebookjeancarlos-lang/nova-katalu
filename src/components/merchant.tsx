@@ -1,12 +1,13 @@
 import { getLifetimeSelection } from "../features/commercial-ui/client";
 import { userErrorMessage } from "../lib/user-errors";
 import { publicStoreDomain, storeAddress, provisionalStoreSlug } from "../lib/host-routing";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
 import { LoadingState } from "../ui/vitrina/dashboard";
 import { Workspace, type Section } from "./merchant/navigation";
+import { readWorkspace } from "./merchant/workspace-read";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
 import type { UpgradeKind } from "../features/platform-subscription/upgrade-policy";
 
@@ -36,31 +37,41 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   const [message, setMessage] = useState("");
   const [paidAccess, setPaidAccess] = useState(false);
   const [selectionRequired,setSelectionRequired]=useState(false);
+  const checkingAccess = useRef(false);
   const load = useCallback(async () => {
-    setMessage("");setSelectionRequired(false);
-    const guard=await db.rpc("control_account_allowed");
-    if(guard.data===false&&!guard.error){setAccountBlocked(true);setLoading(false);return;}
-    setAccountBlocked(false);
-    const shopList = await db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).limit(1);
-    // A confirmação de pagamento é verificada no Postgres protegido, nunca
-    // inferida de um status no navegador ou de uma URL do Asaas.
-    const firstStore = shopList.data?.[0];
-    let entitled = false;
-    let accessError: string | null = null;
-    if (firstStore && !shopList.error) {
-      const grant = await db.rpc("merchant_paid_access", { shop: firstStore.id });
-      entitled = !grant.error && grant.data === true;
-      accessError = grant.error ? userErrorMessage(grant.error, "Não foi possível verificar o acesso à sua loja. Tente novamente.") : null;
+    if (checkingAccess.current) return;
+    checkingAccess.current = true;
+    setMessage("");
+    try {
+      const guard=await readWorkspace(signal => db.rpc("control_account_allowed").abortSignal(signal));
+      if (guard.error) throw guard.error;
+      if(guard.data===false&&!guard.error){setAccountBlocked(true);return;}
+      setAccountBlocked(false);
+      const shopList = await readWorkspace(signal => db.from("stores").select("id,slug,draft,onboarding_step,suspended_at,sales_mode").eq("owner_id", user).limit(1).abortSignal(signal));
+      // A confirmação de pagamento é verificada no Postgres protegido, nunca
+      // inferida de um status no navegador ou de uma URL do Asaas.
+      if (shopList.error) throw shopList.error;
+      const firstStore = shopList.data?.[0];
+      let entitled = false;
+
+      if (firstStore) {
+        const grant = await readWorkspace(signal => db.rpc("merchant_paid_access", { shop: firstStore.id }).abortSignal(signal));
+        if (grant.error) throw grant.error;
+        entitled = grant.data === true;
+      }
+      setSelectionRequired(false);
+      if(firstStore&&!entitled&&!firstStore.suspended_at&&!provisionalStoreSlug(firstStore.slug,user)){
+        try{setSelectionRequired((await getLifetimeSelection(db)).required);}
+        catch{setMessage("Não foi possível verificar sua solicitação de plano.");}
+      }
+      setPaidAccess(entitled);
+      setStores(shopList.data ?? []);
+    } catch (error) {
+      setMessage(userErrorMessage(error, "Não foi possível carregar os dados da loja."));
+    } finally {
+      checkingAccess.current = false;
+      setLoading(false);
     }
-    if(firstStore&&!entitled&&!accessError&&!firstStore.suspended_at&&!provisionalStoreSlug(firstStore.slug,user)){
-      try{setSelectionRequired((await getLifetimeSelection(db)).required);}
-      catch{accessError="Não foi possível verificar sua solicitação de plano.";}
-    }
-    setPaidAccess(entitled);
-    setStores(shopList.data ?? []);
-    if (accessError) setMessage("Não foi possível confirmar a licença com o servidor.");
-    if (shopList.error) setMessage(userErrorMessage(shopList.error, "Não foi possível carregar os dados da loja. Atualize a página e tente novamente."));
-    setLoading(false);
   }, [db, user]);
   useEffect(() => { void load(); }, [load]);
   const store = stores[0];
@@ -103,7 +114,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
       {loading ? <LoadingState label="Carregando lojas"/> : <>
         {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
-        }} /> :
+        }} /> : message ? null :
           <MerchantStatusCard
             title={store?.suspended_at ? "Loja suspensa" : store ? "Licença pendente" : "Seu catálogo ainda não foi criado"}
             description={store ? (store.suspended_at ? "Esta loja está suspensa." : "Sua loja está cadastrada e aguarda a liberação manual da licença. Assim que a equipe da Katálu aprovar, seu painel será desbloqueado.") : undefined}
@@ -114,7 +125,10 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
             </>}
           </MerchantStatusCard>}
       </>}
-      <p className="merchant-feedback" role="status">{message}</p>
+      {message && <div className="merchant-feedback" role="alert">
+        <p>{message}</p>
+        <button type="button" onClick={() => void load()}>Tentar novamente</button>
+      </div>}
     </div>
   </Workspace>;
 }

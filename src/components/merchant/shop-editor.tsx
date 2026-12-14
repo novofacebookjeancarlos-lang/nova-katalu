@@ -36,7 +36,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   onSaved: (theme: Theme, step: number) => void;
 }) {
   const {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
-    panelOpen,products,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
+    panelOpen,products,categoryProducts,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
     removeCategory,updateTheme,catalog,refresh,refreshCategories,saveTheme,publish}=useShopEditorModel({
       db,store,section,newProduct,subscriptionActive,onSaved,
     });
@@ -101,7 +101,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <LoadingState label="Carregando categorias"/>}
     {panelOpen && section === "categorias" && hasCategoryData &&
       <Categories removeCategory={removeCategory} db={db} shop={store.id} categories={categories}
-        products={products} productCountsReady={productCountsReady} refresh={refreshCategories} notify={showSuccess} />}
+        products={categoryProducts ?? []} productCountsReady={productCountsReady} refresh={refreshCategories} notify={showSuccess} />}
     {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
     {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
     {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}
@@ -116,7 +116,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
         <ActionButton type="button" variant="secondary" onClick={() => void refresh()}>Tentar novamente</ActionButton>
       </div>)}
     {panelOpen && section === "importar" && limits && <CatalogImport db={db} shop={store.id} limits={limits} refresh={refresh} />}
-    {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={showSuccess} />}
+    {panelOpen && section === "estoque" && dataReady && !loadFailed && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={showSuccess} />}
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
     {panelOpen && !ordersFailed && (section === "pedidos" || section === "catalogo-pedidos" || section === "loja-pedidos") &&

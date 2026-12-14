@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
+import { readWorkspace } from "./workspace-read";
 import { loadMerchantProducts } from "./load-products";
 import { isMerchantLimits, type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import type { Category, MerchantProduct } from "./types";
@@ -39,6 +40,9 @@ function editableThemePatch(saved:Partial<Theme>,next:Theme):Record<string,unkno
 
 
 const emptyCategories: Category[] = [];
+type CategoryProduct = Pick<MerchantProduct,"id"|"category_id"|"photos"> & {
+  variants: Pick<MerchantProduct["variants"][number],"photo">[];
+};
 
 export function useShopEditorModel({db,store,section,newProduct,subscriptionActive,onSaved}:{
   db:SupabaseClient;store:Shop;section:Section;newProduct:boolean;subscriptionActive:boolean;
@@ -60,7 +64,8 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const categories = loadedCategories ?? emptyCategories;
   const hasCategoryData = loadedCategories !== undefined;
   const [categoryState, setCategoryState] = useState<"loading" | "ready" | "error">("loading");
-  const [productCountsReady, setProductCountsReady] = useState(false);
+  const [categoryProducts, setCategoryProducts] = useState<CategoryProduct[]>();
+  const productCountsReady = categoryProducts !== undefined;
   const [dataReady, setDataReady] = useState(false);
   const [limits,setLimits]=useState<MerchantLimits>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -74,15 +79,10 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const refreshCategories = useCallback(async () => {
     const request = ++latestCategoryLoad.current;
     setCategoryState("loading");
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-      if (request === latestCategoryLoad.current) setCategoryState("error");
-    }, 10_000);
     try {
-      const { data, error } = await db.from("categories").select("id,name,photo")
-        .eq("store_id", store.id).abortSignal(controller.signal);
-      if (request !== latestCategoryLoad.current || controller.signal.aborted) return false;
+      const { data, error } = await readWorkspace(signal => db.from("categories").select("id,name,photo")
+        .eq("store_id", store.id).abortSignal(signal));
+      if (request !== latestCategoryLoad.current) return false;
       if (error) {
         setCategoryState("error");
         return false;
@@ -93,42 +93,70 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     } catch {
       if (request === latestCategoryLoad.current) setCategoryState("error");
       return false;
-    } finally {
-      clearTimeout(timer);
     }
   }, [db, store.id]);
 
-  const needsFullCatalog = section !== "produtos" || step < 7;
+  const needsFullCatalog = section === "compras" || section === "estoque" ||
+    section === "previa" || section === "pedidos" || section === "loja-pedidos" || section === "catalogo-pedidos" || section === "ia" || section === "marketplaces" ||
+    section === "configuracao" || (section === "produtos" && step < 7);
+  const needsCategoryProducts = section === "categorias";
+  const latestCategoryProducts = useRef(0);
+  useEffect(() => {
+    if (!panelOpen || !needsCategoryProducts) return;
+    const request = ++latestCategoryProducts.current;
+    setCategoryProducts(undefined);
+    void readWorkspace(async signal => {
+      const entries: CategoryProduct[] = [];
+      for (let offset = 0; ; offset += 250) {
+        const { data, error } = await db.from("products")
+          .select("id,category_id,photos,variants(photo)")
+          .eq("store_id", store.id).not("category_id", "is", null)
+          .not("variants.photo", "is", null)
+          .limit(1, { referencedTable: "variants" })
+          .order("id").range(offset, offset + 249).abortSignal(signal);
+        if (error || signal.aborted) throw error ?? signal.reason;
+        entries.push(...(data ?? []));
+        if (!data || data.length < 250) return entries;
+      }
+    }).then(entries => {
+      if (request !== latestCategoryProducts.current) return;
+      setCategoryProducts(entries);
+    }).catch(() => {});
+    return () => { latestCategoryProducts.current++; };
+  }, [db, store.id, panelOpen, needsCategoryProducts]);
+  const needsLimits = section === "produtos" || section === "importar";
+  const needsCategories = needsCategoryProducts || section === "produtos" || section === "previa" || section === "configuracao";
   const latestLoad = useRef(0);
   const refresh = useCallback(async () => {
     const request = ++latestLoad.current;
-    const categoryLoad = refreshCategories();
+    setDataReady(false);
+    setLoadFailed(false);
+    const categoryLoad = needsCategories ? refreshCategories() : undefined;
     const loadProducts = async () => {
-      const result = await loadMerchantProducts(db, store.id);
+      const result = await readWorkspace(signal => loadMerchantProducts(db, store.id, signal));
       if (request === latestLoad.current && !result.error) {
         setProducts(result.data ?? []);
-        setProductCountsReady(true);
       }
       return result;
     };
     const loadLimits = async () => {
-      const result = await db.rpc("merchant_plan_limits", { shop: store.id });
+      const result = await readWorkspace(signal => db.rpc("merchant_plan_limits", { shop: store.id }).abortSignal(signal));
       if (request === latestLoad.current) {
         setLimits(isMerchantLimits(result.data) ? result.data : undefined);
       }
       return result;
     };
     try {
-      const [productsResult, limitsResult] = await Promise.all([needsFullCatalog ? loadProducts() : undefined, loadLimits()]);
+      const [productsResult, limitsResult] = await Promise.all([needsFullCatalog ? loadProducts() : undefined, needsLimits ? loadLimits() : undefined]);
       if (request !== latestLoad.current) return;
-      setLoadFailed(Boolean(productsResult?.error ?? limitsResult.error) || !isMerchantLimits(limitsResult.data));
+      setLoadFailed(Boolean(productsResult?.error ?? limitsResult?.error) || (needsLimits && !isMerchantLimits(limitsResult?.data)));
     } catch {
       if (request === latestLoad.current) setLoadFailed(true);
     } finally {
       if (request === latestLoad.current) setDataReady(true);
     }
     await categoryLoad;
-  }, [db, store.id, refreshCategories, needsFullCatalog]);
+  }, [db, store.id, refreshCategories, needsFullCatalog, needsLimits, needsCategories]);
   const usesWorkspaceData = section !== "visao-geral";
   useEffect(() => { if (panelOpen && usesWorkspaceData) void refresh(); }, [panelOpen, usesWorkspaceData, refresh]);
 
@@ -211,7 +239,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   }
 
   return {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
-    panelOpen,products,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
+    panelOpen,products,categoryProducts,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
     removeCategory:(id:string)=>setCategories(items=>items?.filter(item=>item.id!==id)),
     updateTheme,catalog,refresh,refreshCategories,saveTheme,publish};
 }
