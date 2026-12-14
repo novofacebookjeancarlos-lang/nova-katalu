@@ -133,7 +133,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     setLoadFailed(false);
     const categoryLoad = needsCategories ? refreshCategories() : undefined;
     const loadProducts = async () => {
-      const result = await readWorkspace(signal => loadMerchantProducts(db, store.id, signal));
+      const result = await readWorkspace(signal => loadMerchantProducts(db, store.id, signal, section === "estoque" ? 500 : 100));
       if (request === latestLoad.current && !result.error) {
         setProducts(result.data ?? []);
       }
