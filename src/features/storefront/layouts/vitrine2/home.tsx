@@ -175,22 +175,6 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
   const info = settings?.footer;
   const phone = info?.phone?.trim();
   const phoneDigits = phone?.replace(/[^+\d]/g, "");
-  const sizeOf = (v: Product["variants"][number]) =>
-    v.attributes?.["Tamanho"] ?? v.label;
-  const hasSize = (p: Product, value: string) =>
-    p.variants.some((v) => v.stock > 0 && sizeOf(v) === value);
-  const sizes = [
-    ...new Set(
-      products.flatMap((p) =>
-        p.variants
-          .filter((v) => v.stock > 0)
-          .map(sizeOf)
-          .filter((value) => /^\d{2}([.,]5)?$/.test(value)),
-      ),
-    ),
-  ].sort();
-  const [size, setSize] = useState("");
-  const filtered = size ? results.filter((p) => hasSize(p, size)) : results;
   const demo = catalog.id === "demo" && slug === "~vitrine2";
   const launches=launchProducts(products,demo);
   const faqs = [
@@ -200,7 +184,6 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
     ["Outras dúvidas", info?.faq],
   ].filter(([, answer]) => answer);
   function choose(name = "", list = false) {
-    setSize("");
     select(name);
     setPanel(undefined);
     setQuery("");
@@ -318,25 +301,6 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
     ),
     categories: groups.length > 0 && (
       <div key="categories" className="v2-collections">
-        {v2?.showSizePicker!==false && sizes.length > 1 && (
-          <>
-            <h2>{title(v2?.sizeTitle,"Compre por tamanho")}</h2>
-            <p>Escolha a numeração para ver os modelos disponíveis.</p>
-            <div className="v2-sizes" role="group" aria-label="Selecione um tamanho">
-              {sizes.map((value) => (
-                <button
-                  key={value}
-                  onClick={() => {
-                    choose("", true);
-                    setSize(value);
-                  }}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
         <h2>{title(v2?.categoryTitle,"Compre por categoria")}</h2>
         <HorizontalRail label="Compre por categoria" className="v2-icons">
           {groups.map((name) => (
@@ -454,10 +418,9 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
             <button onClick={() => choose()}>‹ Início</button>
             <h2>
               {category || "Produtos"}
-              {size && " · " + size}
             </h2>
-            {filtered.length ? (
-              <div>{filtered.map(card)}</div>
+            {results.length ? (
+              <div>{results.map(card)}</div>
             ) : (
               <p>Nenhum produto encontrado.</p>
             )}
