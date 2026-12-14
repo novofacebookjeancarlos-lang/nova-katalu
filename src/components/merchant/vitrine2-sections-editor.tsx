@@ -24,13 +24,11 @@ const devices: {id:V2BannerDevice;title:string;hint:string}[] = [
 const titles: {key:keyof LayoutSettings;title:string;placeholder:string;max:number}[] = [
   {key:"launchTitle",title:"Título dos produtos em destaque",placeholder:"Lançamentos",max:80},
   {key:"launchSubtitle",title:"Subtítulo dos produtos",placeholder:"Opcional",max:140},
-  {key:"sizeTitle",title:"Título da seção de tamanhos",placeholder:"Compre por tamanho",max:80},
   {key:"categoryTitle",title:"Título dos departamentos",placeholder:"Compre por categoria",max:80},
   {key:"collectionTitle",title:"Título das coleções",placeholder:"Coleções",max:80},
   {key:"collectionLinkLabel",title:"Texto do botão nas coleções",placeholder:"VER COLEÇÃO",max:40},
 ];
 const switches: {key:keyof LayoutSettings;title:string;hint:string}[] = [
-  {key:"showSizePicker",title:"Mostrar escolha por tamanho",hint:"Exibida somente quando há tamanhos disponíveis."},
   {key:"showCollectionTiles",title:"Mostrar cartões grandes de coleções",hint:"Com imagens de categorias."},
   {key:"showCategoryRows",title:"Mostrar produtos divididos por categoria",hint:"Uma prateleira para cada categoria."},
   {key:"showShippingBlock",title:"Mostrar informações de entrega",hint:"Usa os dados de entrega cadastrados."},
