@@ -102,6 +102,11 @@ export function archiveStorage(credentials:Credentials=config()) {
    const body=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength) as ArrayBuffer;
    await requireOk(await request(key,{method:"PUT",headers:{"Content-Type":type,"Cache-Control":"private,no-store"},body}),"ARCHIVE_PUT_FAILED");
   },
+  async savePlan(key:string,plan:unknown){
+   const bytes=new TextEncoder().encode(JSON.stringify(plan));
+   if(bytes.length>5*1024*1024)throw Error("ARCHIVE_PLAN_TOO_LARGE");
+   await this.put(key,bytes,"application/json");
+  },
   async readJson<T>(key:string):Promise<T>{
    const response=await requireOk(await request(key,{method:"GET"}),"ARCHIVE_PLAN_MISSING");
    const bytes=await response.arrayBuffer();
