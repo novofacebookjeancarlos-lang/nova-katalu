@@ -86,6 +86,10 @@ git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
+if grep -Fxq '20261214231000_indexed_public_media_authority.sql' "$proof/migration-order.txt"; then
+ db --file=- < tests/mission01-media-authority.pg17.sql
+ db --file=- < docs/performance/mission01-media-index-benchmark.pg17.sql
+fi
 
 # The installed migration is now part of the canonical replay, not a proposal.
 # Assert the new policy on that exact schema before fixture scenarios
