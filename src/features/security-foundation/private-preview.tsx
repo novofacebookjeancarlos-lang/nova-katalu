@@ -34,7 +34,9 @@ function usePreviewViewport(lazy:boolean){
  useEffect(()=>{
   if(!lazy||near)return;
   const parent=anchor.current?.parentElement;
-  if(!parent||typeof IntersectionObserver==="undefined"||!parent.getBoundingClientRect().height){setNear(true);return;}
+  if(!parent||typeof IntersectionObserver==="undefined"){setNear(true);return;}
+  // A CSS-hidden device banner has no client rect: wait until it is shown.
+  if(parent.getClientRects().length>0&&!parent.getBoundingClientRect().height){setNear(true);return;}
   const observer=new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.isIntersecting)){setNear(true);observer.disconnect();}
   },{rootMargin:"200px"});
@@ -72,5 +74,5 @@ export function PreviewImage({src,alt="",onError,loading,...props}:ImgHTMLAttrib
  const [failed,setFailed]=useState<string>();
  if(display.state==="failed"||failed===display.url&&!!failed)return alt?<span role="img" aria-label={alt}>{alt}</span>:null;
  if(!display.url)return display.anchor?<span hidden ref={display.anchor}/>:null;
- return <img {...props} loading={loading} alt={alt} src={display.url} onError={event=>{setFailed(display.url);onError?.(event);}}/>;
+ return <img decoding="async" {...props} loading={loading} alt={alt} src={display.url} onError={event=>{setFailed(display.url);onError?.(event);}}/>;
 }
