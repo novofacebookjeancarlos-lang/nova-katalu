@@ -4,15 +4,14 @@ import type { MerchantProduct } from "./types";
 export const merchantProductColumns = "id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,featured_launch,archived_at,sku,barcode,variants(id,label,stock,price_cents,bulk_regular_price_cents,photo,attributes,sku)";
 
 /**
- * A single 500-product REST request with embedded variants can exceed the
- * 8-second Supabase authenticated statement timeout (merchant stores may have
- * thousands of variants). Preserve the full result and stable ID order, but
- * read smaller windows. If a busy database times out, retry just that window
- * at half size; never silently return a partial catalog.
+ * Read bounded windows of embedded variants. The inventory route uses 500-row
+ * windows after the store-scoped RLS optimization; other routes keep 100.
+ * If a busy database times out, retry only that window at half size.
+ * Never return a silently truncated catalog.
  */
-export async function loadMerchantProducts(db: SupabaseClient, shop: string, signal?: AbortSignal) {
+export async function loadMerchantProducts(db: SupabaseClient, shop: string, signal?: AbortSignal, preferredPageSize = 100) {
   const products: MerchantProduct[] = [];
-  let pageSize = 100;
+  let pageSize = preferredPageSize === 500 ? 500 : 100;
   let offset = 0;
   for (;;) {
     const query = db.from("products")

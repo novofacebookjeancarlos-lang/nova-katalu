@@ -73,6 +73,14 @@
       "requires": [
         "20261214131500_merchant_overview_summary.sql"
       ]
+    },
+    {
+      "file": "20261214182900_merchant_rls_query_hotpath.sql",
+      "owner": "eva",
+      "blob": "fd1b2c5f0a05550f63660f17129a4aef6db7ce40",
+      "requires": [
+        "20261214182000_merchant_product_page.sql"
+      ]
     }
   ]
 }
