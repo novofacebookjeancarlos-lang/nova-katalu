@@ -52,14 +52,16 @@ BEGIN
  IF public.public_media_reference_allowed_indexed(shop,keys[1]) OR NOT public.public_media_reference_allowed_indexed(shop,keys[cap+1]) THEN RAISE EXCEPTION 'photo replacement/cap'; END IF;
  UPDATE public.products SET visible=false WHERE id=p;
  IF public.public_media_reference_allowed_indexed(shop,keys[2]) OR public.public_media_reference_allowed_indexed(shop,keys[cap+11]) THEN RAISE EXCEPTION 'hidden/category'; END IF;
- IF EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='products' AND column_name='archived_at') THEN
-  EXECUTE 'UPDATE public.products SET archived_at=now() WHERE id=$1' USING p;
-  IF public.public_media_reference_allowed_indexed(shop,keys[cap+1]) THEN RAISE EXCEPTION 'archive'; END IF;
-  EXECUTE 'UPDATE public.products SET archived_at=null,visible=true WHERE id=$1' USING p;
- ELSE
-  UPDATE public.products SET visible=true WHERE id=p;
-  RAISE NOTICE 'ARCHIVE NOT TESTED: sandbox missing archived_at';
- END IF;
+ UPDATE public.products SET visible=true WHERE id=p;
+ IF NOT public.public_media_reference_allowed_indexed(shop,keys[cap+1]) THEN RAISE EXCEPTION 'archive precondition: visible media must be permitted'; END IF;
+ -- Execute the actual authenticated archive RPC, not a hidden-row shortcut.
+ PERFORM set_config('request.jwt.claim.sub',(SELECT owner_id::text FROM public.stores WHERE id=shop),true);
+ PERFORM set_config('request.jwt.claim.role','authenticated',true);
+ PERFORM public.merchant_archive_product(shop,p,true);
+ IF (SELECT archived_at FROM public.products WHERE id=p) IS NULL OR public.public_media_reference_allowed_indexed(shop,keys[cap+1]) OR public.public_media_reference_allowed(shop,keys[cap+1]) THEN RAISE EXCEPTION 'archive permitted -> denied failed'; END IF;
+ PERFORM public.merchant_archive_product(shop,p,false);
+ UPDATE public.products SET visible=true WHERE id=p;
+ IF NOT public.public_media_reference_allowed_indexed(shop,keys[cap+1]) THEN RAISE EXCEPTION 'archive recovery'; END IF;
  UPDATE public.stores SET published=jsonb_build_object('layoutId','classico','logo',urls[cap+2],'settingsByLayout',jsonb_build_object('classico',jsonb_build_object('middleBanner',urls[cap+9]))) WHERE id=shop;
  IF public.public_media_reference_allowed_indexed(shop,keys[cap+5]) OR public.public_media_reference_allowed_indexed(shop,keys[cap+9]) IS DISTINCT FROM public.public_media_reference_allowed(shop,keys[cap+9]) THEN RAISE EXCEPTION 'layout switch'; END IF;
  IF (SELECT published#>>'{settingsByLayout,classico,middleBanner}' FROM public.stores WHERE id=shop)=urls[cap+9]
