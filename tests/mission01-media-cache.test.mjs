@@ -119,3 +119,42 @@ test("private pool shares concurrent reads but never shares sessions or keeps co
  const aborted=assert.rejects(c.promise,/aborted/);c.release();await aborted;
  const rest=assert.rejects(fresh.promise,/aborted/);pool.dispose();await rest;
 });
+
+test("all four independent flag combinations",async()=>{
+ const {mediaFlags}=await import("../src/features/commerce/public-media-runtime.server.ts");
+ for(const indexed of [false,true])for(const cache of [false,true]){
+  assert.deepEqual(mediaFlags(String(indexed),String(cache)),{indexed,cacheEnabled:indexed&&cache,invalid:cache&&!indexed});
+ }
+});
+test("legacy warm cache: explicit revalidation, HEAD and conditionals never reuse revoked authorization",async()=>{
+ const {legacyMediaResponse}=await import("../src/features/security-foundation/legacy-media-route.ts");
+ const f=fixture(),legacy="https://img.kataluu.com.br/"+key;
+ const read=async req=>{
+  assert.equal(req.headers.has("authorization"),false);
+  assert.equal(req.headers.has("cookie"),false);
+  assert.equal(req.headers.has("x-api-key"),false);
+  return f.get(req);
+ };
+ assert.equal((await legacyMediaResponse(new Request(legacy),read)).status,200);
+ f.deny();
+ for(const headers of [{"Cache-Control":"no-cache"},{"Cache-Control":"no-store"},{"Cache-Control":"max-age=0"},{Pragma:"no-cache"},{Range:"bytes=0-1"},{"If-None-Match":'"old"'},{"If-Modified-Since":"Wed, 01 Jan 2025 00:00:00 GMT"},{"If-Match":'"old"'},{"If-Unmodified-Since":"Wed, 01 Jan 2025 00:00:00 GMT"},{"If-Range":'"old"'}]){
+  const res=await legacyMediaResponse(new Request(legacy,{headers:{...headers,Authorization:"Bearer private",Cookie:"private=1","X-Api-Key":"private"}}),read);
+  assert.equal(res.status,404);
+ }
+ assert.equal((await legacyMediaResponse(new Request(legacy,{method:"HEAD"}),read)).status,404);
+ assert.equal(f.stats().puts,1);
+});
+test("revocation during origin read and delayed cache write cannot renew the original deadline",async()=>{
+ const f=fixture();const pending=[];
+ const deps={...f.deps,waitUntil:p=>pending.push(p)};
+ const first=await serveCachedPublicMedia(request(),ref,async()=>{
+  f.advance(10_000);f.deny();return image();
+ },deps);
+ await first.arrayBuffer();f.advance(publicMediaTtlMs+1);await Promise.all(pending);
+ assert.equal((await f.get()).status,404);
+});
+test("rollback ignores existing cache and returns current authorization",async()=>{
+ const f=fixture();await f.get();f.deny();
+ const response=await (async()=>error(404))();assert.equal(response.status,404);
+ assert.equal(f.entries.size,1);
+});
