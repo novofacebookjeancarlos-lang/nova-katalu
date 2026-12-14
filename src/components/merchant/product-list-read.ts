@@ -54,11 +54,12 @@ export async function selectMatchingProducts(db: SupabaseClient, shop: string, f
   }
 }
 
-export async function readSelectedProducts(db: SupabaseClient, shop: string, selection: string[]) {
+export async function readSelectedProducts(db: SupabaseClient, shop: string, selection: string[], archived=false) {
   const products: ProductSelection[] = [];
   for (let offset = 0; offset < selection.length; offset += 100) {
-    const { data, error } = await db.from("products").select("id,name,price_cents")
-      .eq("store_id", shop).is("archived_at", null).in("id", selection.slice(offset, offset + 100));
+    let request=db.from("products").select("id,name,price_cents").eq("store_id",shop);
+    request=archived?request.not("archived_at","is",null):request.is("archived_at",null);
+    const {data,error}=await request.in("id",selection.slice(offset,offset+100));
     if (error) throw error;
     products.push(...(data ?? []));
   }

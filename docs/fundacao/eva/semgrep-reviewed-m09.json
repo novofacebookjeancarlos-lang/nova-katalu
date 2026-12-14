@@ -4448,5 +4448,65 @@
     "reviewer": "Revisão de isolamento da consulta de produtos",
     "reason": "A função autenticada verifica a propriedade da loja e o bloqueio da conta pela mesma autoridade usada nas políticas das tabelas. A verificação ocorre uma vez por página.",
     "evidence": "Busca limitada a 51 produtos, escopo explícito da loja em produtos e variantes, search_path vazio, sem SQL dinâmico e sem operações de escrita. A execução anônima permanece revogada."
+  },
+  {
+    "path": "supabase/migrations/20261214224000_merchant_bulk_product_delete.sql",
+    "blob": "8f9bbc0c3a97a27b1d235c40049b59b35146a5ee",
+    "line": 29,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
+    "reason": "Trigger privado de proteção contra reuso de chave em remoção, precisa ler outbox sem conceder leitura ao cliente.",
+    "evidence": "Teste transacional sandbox: reanexar imagem removida falhou com check_violation; lock de tenant compartilhado com escritores; função sem EXECUTE para cliente."
+  },
+  {
+    "path": "supabase/migrations/20261214224000_merchant_bulk_product_delete.sql",
+    "blob": "8f9bbc0c3a97a27b1d235c40049b59b35146a5ee",
+    "line": 65,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
+    "reason": "Escritor exclusivo service_role: verifica sessão vigente e titularidade antes de apagar IDs limitados da loja; FKs preservam vendas e devoluções.",
+    "evidence": "Sandbox rollback: exclusão de produto e variação com estoque inicial, contador atualizado, ordem protegida, acesso cruzado negado. ACL: authenticated sem EXECUTE, service_role com EXECUTE."
+  },
+  {
+    "path": "supabase/migrations/20261214224000_merchant_bulk_product_delete.sql",
+    "blob": "8f9bbc0c3a97a27b1d235c40049b59b35146a5ee",
+    "line": 120,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
+    "reason": "Claim exclusivo service_role de chaves do outbox já commitado, com referência remanescente e lock de loja verificados; sem chaves externas fornecidas pelo cliente.",
+    "evidence": "Sandbox rollback: foto compartilhada não foi reclamada; somente chaves órfãs de produto e variação; ao remover última referência, chave compartilhada tornou-se elegível. ACL authenticated false."
+  },
+  {
+    "path": "supabase/migrations/20261214224000_merchant_bulk_product_delete.sql",
+    "blob": "8f9bbc0c3a97a27b1d235c40049b59b35146a5ee",
+    "line": 160,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
+    "reason": "Finalizador exclusivo service_role limitado a loja e lease emitidos pelo claim; confirmação de R2 positiva por chave e retry durável para falhas.",
+    "evidence": "Sandbox rollback: confirmou chaves elegíveis e manteve tombstones protegidos; authenticated sem EXECUTE. Não guarda imagens nem concede capacidade de apagar R2 diretamente."
+  },
+  {
+    "path": "supabase/migrations/20261214200000_catalog_mobile_archive_jobs.sql",
+    "blob": "5af14eceafd35838e228e478ad6f387593e4e255",
+    "line": 38,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
+    "reason": "RPC de confirmação de partes do arquivo restrita ao serviço; banco conserva apenas metadados.",
+    "evidence": "Migração de metadados foi aplicada e conferida no sandbox e produção, RLS ativo, grants de cliente revogados; row lock e tamanho/ordem das partes validados."
+  },
+  {
+    "path": "supabase/migrations/20261214200000_catalog_mobile_archive_jobs.sql",
+    "blob": "5af14eceafd35838e228e478ad6f387593e4e255",
+    "line": 75,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
+    "reason": "RPC de lote ZIP restrita ao serviço; exige job ativo, lease vigente e proprietário/loja conferidos; escritor comercial atômico existente.",
+    "evidence": "ACL conferida em sandbox e produção: cliente não executa, service_role executa. Modalidade móvel não foi ativada; a migração está registrada sem worker consumidor."
   }
 ]
