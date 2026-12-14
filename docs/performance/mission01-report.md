@@ -99,3 +99,108 @@ O primeiro protótipo (GIN com pending list/scan tenant) deu 29,662 ms no maior 
 4. Somente após GO explícito e aprovação do proprietário: migração aditiva no banco oficial, em janela controlada. CREATE INDEX não concorrente tem lock_timeout de 5 s; medir impacto, planejar CREATE INDEX CONCURRENTLY em sessão separada se necessário (não executar dentro de migration transaction). Não trocar schema em produção sem revisão. Deploy com flag desligada, confirmar health e funções. Habilitar flag em piloto autorizado após teste real, monitorar latência, errors, operações e revogação. Nenhum objeto existente precisa migrar/reimportar.
 5. Rollback: remover/false flag; caminho legado retoma, caches internos deixam de ser consultados e cache navegador expira no prazo restante (até 30 s). Não remover dados/imagens. Manter índices aditivos se inofensivos; eventual remoção revisada da RPC paralela, índices e helpers, nessa ordem, só após confirmar ausência de consumidores. Não mexer na função antiga. Sem merge/deploy realizado.
 6. Riscos abertos: alerta de segurança obrigatório, P95/RPC integral/HTTP real não medidos, cache em Worker real e multi-região não demonstrados, compartilhamento extremo, carga escrita, visual gate integral, revisão independente. **NO-GO de publicação nesta entrega**, não por falha de implementação específica presumida, mas por gates ainda não satisfeitos. Não iniciar Missão 02.
+
+---
+
+# Resposta à auditoria independente — Missão 01-B (14/12/2026)
+
+**NO-GO. PR #304 continua em rascunho.** Esta seção prevalece sobre a arquitetura de cache e o estado de CI da Missão 01 acima, que ficam preservados como histórico. Base auditada: b69c58bdfa537522c60afb9490818c1f70f35981. Candidato de código/testes observado: 055891f3586da17837289a4a828eeee3effcb03f. O HEAD do PR identifica o SHA definitivo, inclusive commits documentais. Nenhuma publicação, merge, DDL de produção, serviço pago, alteração da Katálu antiga ou avanço para Missão 02.
+
+## P01 — Separação de autorização e cache
+- Problema: uma flag condicionava duas funcionalidades e um rollback retornava à RPC cara.
+- Correção: src/features/commerce/public-media-runtime.server.ts:3–19 e media-service.server.ts:28–62. KATALU_PUBLIC_MEDIA_INDEXED_ENABLED é independente. No #304 não há implementação de cache público, mesmo se a flag de cache for solicitada; diagnóstico explícito. A experiência completa foi preservada no PR #305, branch performance/01-media-cache-experiment, e não será integrada sem autorização.
+- Matriz #304: 0/0 legado; 1/0 indexado sem cache; 1/1 indexado sem cache + PUBLIC_CACHE_AWAITING_AUDIT; 0/1 legado seguro + CACHE_REQUIRES_INDEXED. Matriz experimental #305: 0/0 legado; 1/0 indexado sem cache; 1/1 cache + indexado; 0/1 legado seguro + diagnóstico. A segunda flag nunca constitui aprovação de segurança.
+- Commits bcba169, 5a37fbf, e46ac5a, e1c32d7; experimental cd29525, 0a97e01. Testes de combinações e seleção da RPC passaram no job de mídia do run 49422301130. Experimento mock aprovado no SHA df056ffddfb9a0b241db8e3bf5735a0a392530b1, run 49422176029. Limitação: rebase e revisão específica antes de qualquer integração do #305.
+
+## P02 — Compatibilidade
+- Problema: conversão da requisição legada descartava headers de revalidação.
+- Correção: src/features/security-foundation/legacy-media-route.ts:4–28; allowlist Cache-Control, Pragma, Range, If-None-Match, If-Modified-Since, If-Match, If-Unmodified-Since, If-Range. Não encaminha Authorization, Cookie nem outros segredos. HEAD revalida ao vivo e não devolve corpo. GET condicional/Range segue autorização atual e contrato existente de resposta integral, sem prometer 206/304.
+- Commits 58f65bd, e1c32d7; experimental 5ea7cfad, 6e01f11, df056ffd. Testes de rota + política e integração experimental rota/cache, incluindo bypass no-cache/no-store/max-age=0, condição, Range e HEAD: runs 49422301130 e 49422176029. Corrigida fixture de teste que reutilizava Response consumida. HTTP Cloudflare real ainda não verificado.
+
+## P03 — Revogação e segurança
+- Problema: a janela residual positiva de 30 s era incompatível com aprovação ainda inexistente. Regra eva.worker-public-cache detectou risco real.
+- Correção: cache e armazenamento de autorização retirados do #304 (e46ac5a, 5a37fbf); autorização pública ao vivo com private,no-store. O índice continua transacional nas tabelas originais, sem projeção assíncrona de permissões. Não se enfraqueceu Semgrep/RLS/ACL. Segurança passou nos runs 49421630002, 49422301215, 49422742452.
+- Experimento separado: tests/mission01-media-cache.test.mjs no #305, commits 7f489db e df056ffd; mocks de revogação após autorização positiva, nunca publicado negado, bypass, deadline antes da consulta, escrita atrasada, mudança de relógio, regiões distintas, falhas SQL/R2 e rollback com entrada existente. O teste reproduz exposição residual, não a elimina. Bytes previamente baixados não são revogáveis. Nenhum uso de cache público aprovado; o experimento não é evidência física multi-região.
+- Autoridade ao vivo: paridade SQL, acesso negado entre lojas, visibilidade, categoria/layout, expiração de concessão, cap de fotos, exclusão, despublicação e suspensão. Arquivamento agora parte de visível e permitido, usa merchant_archive_product e verifica negação pelas duas RPCs (e277b5b). Redução comercial real e concorrência de todos os tipos de revogação não foram validadas em Cloudflare; permanece bloqueio para o #305. Alternativa econômica imediata: índice sem cache. Alternativa futura: CDN de objetos exclusivamente públicos, versionados e com revogação/purge comprovados, nunca bucket privado aberto nem cópia indiscriminada. Revalidação ao vivo continua necessária quando não há garantia de revogação distribuída.
+
+## P04 — Benchmark integral comprovado (PG17 descartável)
+- Problema: timeout misturava preparação com medição e microbenchmark não mede autorização integral.
+- Correção: docs/performance/mission01-full-rpc-benchmark.pg17.sql:1–180 (3e2c160); replay canônico em Docker isolado. Preparação, aquecimento, medição, EXPLAIN, resultados e rollback separados. 100/500/1.000/5.000 produtos, 20 amostras pareadas por cenário/função, ordem alternada; RPC real como service_role. Concessão/limite sintético de preparação somente no clone, função canônica restaurada antes da medição; nada no banco real. 68 linhas agregadas, 1.360 chamadas medidas. Todos os dados de média, mediana, P95, máximo, buffers e planos JSON estão no log e artefato. O job posteriormente falhou em etapa independente de importação; os resultados da RPC foram emitidos antes disso.
+- Evidência: https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/49421629942/job/152123272819 ; https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/49421629942/artifacts/16824602221 .
+
+| Produtos | P95 foto produto antes (ms) | P95 depois (ms) |
+|---:|---:|---:|
+|100|10,919|0,793|
+|500|45,983|0,941|
+|1.000|107,336|1,055|
+|5.000|667,868|1,185|
+
+| Cenário 5.000 | P95 anterior (ms) | P95 indexado (ms) |
+|---|---:|---:|
+| Foto produto |667,868|1,185|
+| Foto variação |678,535|1,206|
+| Categoria |673,241|0,488|
+| Ausente |665,495|0,718|
+| Acima do cap |650,247|1,142|
+| Logo |0,336|0,189|
+| Banner |0,362|0,203|
+| Suspensa |0,045|0,015|
+| Sem acesso |0,403|0,287|
+| Compartilhada |0,866|2,581|
+
+Foto de produto: redução 99,82% no P95 de 5.000 e buffers 405.403→103. O caso muito compartilhado regride 1,715 ms: caminho anterior termina cedo, enquanto o índice produz múltiplos candidatos/deduplicação. Não prometer ganho universal. Não confundir resultados SQL com latência HTTP/produção. Suspensão/sem acesso medidos no maior cenário. O teste integral não é benchmark de 500 lojas ativas na rede.
+
+## P05 — Custo de gravação (gate em aberto até resultados)
+- Problema: fastupdate=off pode aumentar amplificação de escrita.
+- Correção: docs/performance/mission01-import-benchmark.pg17.sql:1–151 (00a832e, 2164c5a, bf18fb9), scripts/reconstrucao/pg-replay.sh (257fcd0, 055891f), docs/performance/mission01-concurrent-fixture.pg17.sql e mission01-concurrency.pg17.sh:1–106 (a16c6e3, 7d587a7). Baseline sem novos índices, GIN on, GIN off; importação canônica commercial_import_catalog_atomic de 100 produtos por lote com authenticated, checkpoints 100/500/1.000/5.000, EXPLAIN ANALYZE BUFFERS WAL JSON, ms total/por produto, tamanho de índices, contador e fotos. Mutações SQL de galeria/variação/visibilidade/arquivamento e RPC de exclusão em lote service_role com sessão sintética; locks e CPU do container (inclui preparação/rollback, não CPU pura de cada query) quando cgroup disponível. Clones separados executam leitores enquanto importador real mantém transação aberta e antes/depois do commit de arquivamento. Escrita direta das mutações no benchmark não é prova de permissão do lojista.
+- Primeira tentativa falhou COMMERCIAL_PRODUCT_MISSING: savepoint cria subtransaction xid diferente do txid_current exigido por commit_product_usage. Verificado por leitura da função canônica. Corrigido harness para uma transação superior independente por modo, sem alterar guard comercial. Nenhuma medição de escrita inventada.
+- Runs 49422301130 (repetição de importação corrigida) e 49422742445 (mutações/CPU/locks/concorrência). Em andamento na coleta. Resultado P05 NÃO VERIFICADO; não selecionar fastupdate definitivo nem aceitar regressão significativa antes da evidência. Comparação B-tree para variantes/categorias e GIN para arrays sem tabela duplicada permanece alternativa adotada; tabela de projeção com triggers adicionaria escrita e sincronização e não foi medida.
+- Plano DDL futuro, somente após aprovação: inventariar tamanho/duplicidade e dependências; medir lock_timeout e duração no clone; avaliar CREATE INDEX CONCURRENTLY separado de transação da migração para os grandes índices, verificando indisvalid/indisready, falhas e índices inválidos. Usar sequência de índices/RPC/flag separada com monitoramento de locks, WAL, CPU e latência; se a ferramenta de migração envolver transação, não executar CONCURRENTLY nela. Exige plano versionado aprovado; nenhuma DDL executada em produção.
+
+## P06 — Cloudflare/R2 reais: acesso faltante
+Não há acesso verificado a Worker isolado da Nova Katáluu, endpoint de homologação, bucket R2 sintético/binding/credencial restrita, analytics desse Worker/R2 ou host customizado/legacy de homologação. O workflow de diagnóstico disponível referencia ambiente de produção; não o usei para gerar carga. Não usar credenciais de produção ou imagens de clientes. Não contratar serviço adicional.
+- P50/P95 HTTP, TTFB, CPU Worker, invocações reais, operações R2, cache HIT/MISS físico, chamadas Supabase, bytes, memória, Content-Length, concorrência fria/quente, imagem próxima a 5 MB e hosts reais: todos NÃO MEDIDOS. Mock e SQL não substituem este gate.
+- Futuro ensaio autorizado: objeto sintético controlado, 1 B/150 KB/~5 MB, rotas anon/owner/legacy/domínio próprio em staging, frio/quente por região, revogação real, erros e concorrência; usar analytics e request IDs para reconciliar Worker, R2 e SQL. Cache API conta invocação do Worker mesmo no hit; CDN direta só após prova de revogação e isolamento.
+
+### Projeção, não medição de consumo
+Hipótese: 20 visitas/loja/dia, 2 páginas/visita, 12 requisições de imagem/página, 30 dias; 1 RPC e 1 leitura de objeto por requisição de imagem sem cache. Uma invocação adicional por página é hipótese simplificada; APIs, admin, bots, custom-domain metadata e retries excluídos. 200 produtos × 3 imagens × 150 KB por loja. RPC resposta 0,5–2 KB estimados, sem outros egresses.
+
+| Métrica | 100 lojas | 500 lojas |
+|---|---:|---:|
+| Requisições mídia/dia |48.000|240.000|
+| Páginas/dia |4.000|20.000|
+| Worker/dia, cenário simplificado |52.000|260.000|
+| Leituras R2 e RPCs/mês, cada |1,44 milhão|7,2 milhões|
+| Armazenamento de imagens |9 GB|45 GB|
+| Egress estimado resposta RPC/mês |0,72–2,88 GB|3,6–14,4 GB|
+
+Franquias públicas consultadas: Workers Free 100 mil req/dia, R2 Standard 10 GB-mês, 1 milhão Class A e 10 milhões Class B/mês; Supabase Free 5 GB egress uncached + 5 GB cached, banco 500 MB. Fontes: https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/r2/pricing/ ; https://supabase.com/pricing . Não se garante permanência no free, especialmente 500 lojas. Um hipotético hit de 90% reduziria RPC/leitura R2 de imagem a 144 mil/720 mil por mês, mas não a invocação do Worker, e NÃO é parte aprovada do #304.
+
+## P07 — Auditoria visual e transição de arquivamento
+- Problema: cobertura inicial com mocks reduzidos, fila cancelada podia ficar pendente, identidade do blob precisava escopo do provider, gate visual não disparava automaticamente.
+- Correção: src/features/security-foundation/private-preview-pool.ts:1–70 (d3561a7), private-preview.tsx:6–79 (1aa3e42), testes de fila 5f37e3a; fixtures/teste de lifecycle e2d8471, 9547380, b160575. Arquivamento e277b5b. Workflow visual PR e2c1141a mantém checks.
+- Evidência job media 152125610073, run 49422301130: uma requisição para duplicata simultânea, lazy/scroll, revogação de URL no logout, troca de conta/loja, fallback para imagem ausente, fixture PNG 120×80, latência artificial 180 ms, seis requisições iniciadas/seis canceladas na fila; zero object URLs ativas ao final. LCP 744 ms mobile e 484 ms desktop, CLS 0 em ambos, somente fixture. Banner correto em 390/768/1440/1920. Screenshots e dois traces: https://github.com/novofacebookjeancarlos-lang/nova-katalu/actions/runs/49422301130/artifacts/16824138657 .
+- Gate integral executado, NÃO aprovado: run 49422301190 (marketplace nas quatro larguras passou; jornada forms parou em tests/ui-forms.cjs:258, aguardando texto de onboarding antigo "Escolha como quer vender."). Artefato parcial 16822554284. Run 49422742514 também falhou na jornada completa. O fluxo atual é seleção vitalícia e aprovação manual; não alterar produto/comercial para satisfazer fixture antiga. Não afirmar que todas as 12 telas passaram. Falta harmonizar fixture ao contrato vigente e concluir o gate completo. Arquivamento ao vivo aprovado no replay antes do benchmark RPC; teste concorrente específico ainda pendente. Sem comparação visual real de produção.
+
+## P08 — Gatilhos e CI exato
+- Correção: .github/workflows/mission01-media.yml:3–18,56–80 (a77de6a, e2d8471) inclui migrations, serviço/runtime e rota legacy; .github/workflows/visual-authority-gate.yml:3–11 (e2c1141a) inclui PR e base correta sem retirar verificações. Sem supressão do scanner, sem baixar severidade.
+- SHA de código 055891f3586da17837289a4a828eeee3effcb03f, consulta antes dos commits deste relatório:
+| Workflow | Run | Resultado observado |
+|---|---:|---|
+| Segurança |49422742452|PASS|
+| Arquitetura |49422742448|PASS|
+| Checkout |49422742435|PASS|
+| Operações isoladas |49422742497|PASS|
+| Visual |49422742514|FAIL|
+| Missão 01 |49422742445|media PASS; pg-benchmark em andamento|
+| Grade/persistência |49422742473|em andamento|
+
+Os resultados acima não são o CI do novo SHA documental. Conferir HEAD do PR e todos os checks desse SHA antes de decisão. Não há GO enquanto houver job incompleto/falha e P05/P06/P07 pendentes. Não repetir release nem merge automático.
+
+## Implantação incremental e rollback (proposta, não executada)
+1. Auditor aprova código, ACL/RLS, benchmark de escrita e plano de DDL; concluir staging Worker/R2, visual e CI do SHA definitivo. Flags desligadas.
+2. Após autorização específica, criar índices aditivos em ordem segura e RPC paralela; verificar fingerprint/ACL e paridade. Sem remover autoridade antiga. Validar ambiente piloto isolado, ativar somente KATALU_PUBLIC_MEDIA_INDEXED_ENABLED, observar P95, erros, locks, WAL, R2 e limites. Expansão gradual só após aceite.
+3. KATALU_PUBLIC_MEDIA_CACHE_ENABLED continua rejeitada no #304. #305 exclusivamente experimental, requer revisão e autorização independente, incluindo política de exposição residual e rollback.
+4. Rollback do índice: desativar flag indexed para retornar à RPC original, sem DDL destrutiva, sem perda de produtos/fotos. Rollback do cache experimental: desligar cache mantendo indexed; entrada existente deixa de ser consultada, mas browser já servido pode reter bytes durante prazo residual. Nenhum cache desse experimento foi ativado. Reversão DDL só em plano separado após medir dependências. Não alterar permissões comerciais.
+
+**Parecer do executor: NO-GO.** P01/P02 implementados e testados, P03 resolvido para a fase sem cache, P04 comprovado em SQL. P05, P06, P07 integral e P08 final permanecem gates. Evidências são verificáveis no GitHub, não certificação independente. A decisão pertence exclusivamente ao auditor.
