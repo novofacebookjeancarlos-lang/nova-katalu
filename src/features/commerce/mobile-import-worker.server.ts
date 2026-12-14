@@ -59,7 +59,15 @@ export async function processMobileArchive(jobId:string,queue:ArchiveQueue){
   .update({lease_token:lease,lease_until:new Date(Date.now()+10*60*1000).toISOString(),updated_at:now})
   .eq("id",jobId).in("status",active).lt("lease_until",now).select("*").maybeSingle();
  if(claim.error)throw Error("ARCHIVE_CLAIM_FAILED");
- if(!claim.data)return; // another worker holds the job, or terminal state
+ if(!claim.data){
+  // Do not ACK a still-active job: a prior queue invocation might have
+  // crashed while holding its 10-minute lease. Retry after it expires.
+  const {data:current,error}=await db.from("catalog_archive_jobs")
+   .select("status").eq("id",jobId).maybeSingle();
+  if(error)throw Error("ARCHIVE_CLAIM_CHECK_FAILED");
+  if(current&&active.includes(current.status))throw Error("ARCHIVE_LEASE_BUSY");
+  return; // completed or failed jobs are terminal and safe to acknowledge
+ }
  const job=claim.data as Job;
  try{
   const storage=archiveStorage();
