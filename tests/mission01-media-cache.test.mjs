@@ -1,0 +1,121 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {serveCachedPublicMedia,publicMediaCacheKey,publicMediaTtlMs} from "../src/features/commerce/public-media-cache.server.ts";
+import {parseMediaReference} from "../src/features/security-foundation/media-read-policy.ts";
+import {PrivatePreviewPool} from "../src/features/security-foundation/private-preview-pool.ts";
+const shop="94000000-0000-4000-8000-000000000001";
+const key="vitrina-media/"+shop+"/product/94000000-0000-4000-8000-000000000010.webp";
+const ref=parseMediaReference(key);
+const path="/api/media?"+new URLSearchParams({key});
+const url="https://app.kataluu.com.br"+path;
+const request=(headers={},host="https://app.kataluu.com.br")=>new Request(host+path,{headers});
+const image=(extra={})=>new Response(new Uint8Array([1,2,3,4]),{headers:{"Content-Type":"image/webp","Content-Length":"4","Cache-Control":"private, no-store",...extra}});
+const error=status=>Response.json({message:"denied"},{status,headers:{"Cache-Control":"private, no-store"}});
+function fixture(){
+ let clock=1_000_000,calls=0,r2=0,allowed=true,puts=0,failCache=false;
+ const entries=new Map(),pending=[];
+ const cache={
+  async match(req){
+   if(failCache)throw Error("cache unavailable");
+   const entry=entries.get(req.url);
+   return entry?new Response(entry.bytes.slice(0),{headers:entry.headers}):undefined;
+  },
+  async put(req,res){
+   puts++;
+   entries.set(req.url,{bytes:await res.arrayBuffer(),headers:new Headers(res.headers)});
+  },
+ };
+ const deps={cache,waitUntil:p=>pending.push(p),now:()=>clock};
+ const read=async()=>{calls++;if(!allowed)return error(404);r2++;return image();};
+ const get=async(req=request(),origin=read)=>{
+  const response=await serveCachedPublicMedia(req,ref,origin,deps);
+  await response.arrayBuffer();
+  await Promise.all(pending.splice(0));
+  return response;
+ };
+ return {deps,get,entries,stats:()=>({calls,r2,puts}),advance:n=>clock+=n,deny:()=>allowed=false,failCache:()=>failCache=true};
+}
+test("100 repeated anonymous reads: 1 authorization and R2 read, 99 edge hits",async t=>{
+ const f=fixture();
+ for(let i=0;i<100;i++){
+  const r=await f.get();
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get("x-katalu-public-media-cache"),i===0?"MISS":"HIT");
+  assert.equal(r.headers.get("cloudflare-cdn-cache-control"),"no-store");
+ }
+ assert.deepEqual(f.stats(),{calls:1,r2:1,puts:1});
+ t.diagnostic("synthetic: baseline 100 backend reads; cache 1 backend read; hit ratio 99%; reduction 99%");
+});
+test("deadline does not renew on hits; revoked URL denied after expiry in each region",async()=>{
+ const f=fixture(),other=fixture();
+ await f.get();await other.get();
+ f.deny();other.deny();
+ f.advance(publicMediaTtlMs-1000);
+ const hit=await f.get();
+ assert.equal(hit.headers.get("cache-control"),"private, max-age=1, must-revalidate");
+ assert.equal(hit.headers.has("x-katalu-media-deadline"),false);
+ f.advance(1001);
+ assert.equal((await f.get()).status,404);
+ other.advance(publicMediaTtlMs+1);
+ assert.equal((await other.get()).status,404);
+ assert.equal(f.stats().r2,1);
+});
+test("authorization and cookies bypass edge and never store authenticated responses",async()=>{
+ const f=fixture();
+ await f.get();
+ for(const headers of [{Authorization:"Bearer synthetic-private"},{Authorization:"malformed"},{Cookie:"session=private"}]){
+  const r=await f.get(request(headers));
+  assert.equal(r.headers.get("cache-control"),"private, no-store");
+  assert.equal(r.headers.has("x-katalu-public-media-cache"),false);
+ }
+ assert.equal(f.stats().calls,4);assert.equal(f.stats().puts,1);
+});
+test("keys include tenant, host and version; aliases cannot poison the key",()=>{
+ const a=publicMediaCacheKey(request(),ref);
+ const b=publicMediaCacheKey(request({},"https://loja.kataluu.com.br"),ref);
+ assert.notEqual(a.url,b.url);
+ const wrong=key.replace(shop,"94000000-0000-4000-8000-000000000002");
+ assert.equal(publicMediaCacheKey(new Request("https://app.kataluu.com.br/api/media?"+new URLSearchParams({key:wrong})),ref),null);
+ assert.equal(publicMediaCacheKey(new Request(url+"&key="+encodeURIComponent(key)),ref),null);
+ assert.equal(publicMediaCacheKey(new Request(url+"&irrelevant=1"),ref).url,a.url);
+ assert.equal(publicMediaCacheKey(request({Range:"bytes=0-1"}),ref),null);
+ assert.equal(publicMediaCacheKey(request({"Cache-Control":"no-cache"}),ref),null);
+ assert.equal(publicMediaCacheKey(new Request(url,{method:"HEAD"}),ref),null);
+});
+test("negative authorization, R2 failures, missing size, cookie responses and partial content never enter cache",async()=>{
+ const f=fixture();
+ for(const status of [404,503,502])assert.equal((await f.get(request(),async()=>error(status))).status,status);
+ await f.get(request(),async()=>new Response(new Uint8Array([1]),{headers:{"Content-Type":"image/webp"}}));
+ await f.get(request(),async()=>image({"Set-Cookie":"private=yes"}));
+ await f.get(request(),async()=>new Response(new Uint8Array([1]),{status:206,headers:{"Content-Type":"image/webp","Content-Length":"1","Content-Range":"bytes 0-0/4"}}));
+ assert.equal(f.stats().puts,0);
+});
+test("expired during origin read fails closed; cache infrastructure outage falls back to live authorization",async()=>{
+ const f=fixture();
+ const late=await f.get(request(),async()=>{f.advance(publicMediaTtlMs+1);return image();});
+ assert.equal(late.status,503);assert.equal(f.stats().puts,0);
+ f.failCache();f.deny();
+ assert.equal((await f.get()).status,404);
+});
+test("concurrent warm hits do not authorize or read R2 again",async()=>{
+ const f=fixture();await f.get();
+ await Promise.all(Array.from({length:50},()=>f.get()));
+ assert.deepEqual(f.stats(),{calls:1,r2:1,puts:1});
+});
+test("private pool shares concurrent reads but never shares sessions or keeps completed images",async()=>{
+ let reads=0;const waiting=[];
+ const pool=new PrivatePreviewPool(async(path,token,signal)=>{
+  reads++;return new Promise((resolve,reject)=>{
+   waiting.push({resolve,signal});signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true});
+  });
+ });
+ const a=pool.acquire(path,"token-a"),b=pool.acquire(path,"token-a"),c=pool.acquire(path,"token-b");
+ await Promise.resolve();await Promise.resolve();
+ assert.equal(reads,2);assert.equal(a.promise,b.promise);assert.notEqual(a.promise,c.promise);
+ a.release();assert.equal(waiting[0].signal.aborted,false);
+ waiting[0].resolve(new Blob(["fixture"]));await b.promise;b.release();
+ const fresh=pool.acquire(path,"token-a");await Promise.resolve();await Promise.resolve();
+ assert.equal(reads,3);assert.notEqual(fresh.promise,b.promise);
+ const aborted=assert.rejects(c.promise,/aborted/);c.release();await aborted;
+ const rest=assert.rejects(fresh.promise,/aborted/);pool.dispose();await rest;
+});
