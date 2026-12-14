@@ -1,5 +1,13 @@
 # STATUS — Nova Katáluu
 
+## 14/12/2026 — correção de timeout no painel Estoque (em validação para release)
+
+- DAD-03, DAD-04, SEG-03, ARQ-03. Causa reproduzida em produção com RLS autenticada: a consulta de 30 movimentações em `wt-esportes` examinava 4.491 registros e executava `owns_store(store_id)` para cada linha; `EXPLAIN ANALYZE` mediu 6.403 ms e 298.941 buffers. Produtos/variações também chegaram ao timeout SQL `57014` nos logs de 14/12.
+- Migração `20261214182900_merchant_rls_query_hotpath.sql`: as políticas de produtos, variações, categorias e leitura de movimentos preservam autorização de conta e titularidade, mas calculam a loja do usuário uma vez por comando. Índice `(store_id, created_at desc)` atende aos 30 movimentos recentes. Aplicação no sandbox e no Supabase oficial confirmada.
+- Verificação de produção com papel `authenticated` e titular da loja (transações revertidas): histórico 6.403 ms → 24,982 ms; 100 produtos/variações 41,398 ms; 500 produtos/variações 103,110 ms; 653 produtos próprios visíveis e zero produtos, variações ou movimentos de outras lojas.
+- Frontend candidato: Estoque passa de lotes de 100 para lotes de 500 com fallback no timeout; tabelas e seletor de movimentações exibem até 100 variações inicialmente, com paginação progressiva sem reduzir o conjunto selecionável. Typecheck, build, CI, deploy e medição de carregamento real no navegador ainda precisam ser confirmados antes de afirmar meta de 2s ponta a ponta.
+- Skill e base: systematic-debugging, supabase, supabase-postgres-best-practices, katalu-produtos-estoque e verification-before-completion. Não alterar a Katálu original.
+
 ## 14/12/2026 — vitrine pública paginada (candidato)
 
 - DAD-03, SEG-03 e PED-01. A abertura consulta até 48 itens e usa uma linha extra para indicar continuação. Busca e categoria percorrem o catálogo no Postgres. A consulta preserva o isolamento, mídia autorizada, visibilidade de estoque e ocultação de preço. Lançamentos do V2 continuam disponíveis em uma seleção limitada.
