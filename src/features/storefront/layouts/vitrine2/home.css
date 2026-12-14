@@ -529,30 +529,6 @@ button.v2-scroll-nav {
 .v2-home .shop-banner-stage img {
   object-fit: cover;
 }
-.v2-home .v2-collections > p {
-  margin: -12px 0 16px;
-  color: #696971;
-  font-size: 14px;
-}
-.v2-sizes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 18px 0 32px;
-}
-.v2-sizes button {
-  flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 1px solid #e8e8eb;
-  background: #f7f7fa;
-  font-weight: bold;
-}
-.v2-sizes button:hover {
-  background: var(--blue);
-  color: white;
-}
 .v2-home button.v2-promo {
   display: flex;
   align-items: center;
@@ -601,13 +577,6 @@ button.v2-scroll-nav {
   }
   .v2-promo em {
     font-size: 2.1cqw;
-  }
-  .v2-sizes button {
-    width: 46px;
-    height: 46px;
-  }
-  .v2-sizes {
-    gap: 10px;
   }
 }
 
