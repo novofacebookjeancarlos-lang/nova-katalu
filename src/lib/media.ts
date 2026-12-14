@@ -45,10 +45,11 @@ export async function uploadImage(db: SupabaseClient, shop: string, area: "logo"
 async function importRequest(
  db:SupabaseClient,path:string,init:RequestInit,
 ):Promise<Response>{
- const {data:{session}}=await db.auth.getSession();
- if(!session)throw new UserError("Sua sessão expirou. Entre novamente para continuar a importação.");
- const refresh=async()=>{
-  const {data,error}=await db.auth.refreshSession();
+ // getSession is the one owner of refresh-token rotation: Supabase Auth
+ // refreshes expired tokens under its own cross-tab lock. Calling
+ // refreshSession() for every photo may invalidate a concurrent refresh.
+ const currentToken=async()=>{
+  const {data,error}=await db.auth.getSession();
   if(error||!data.session?.access_token)
    throw new UserError("Sua sessão expirou. Entre novamente para continuar a importação.");
   return data.session.access_token;
@@ -56,15 +57,20 @@ async function importRequest(
  const send=(token:string)=>fetch(path,{
   ...init,headers:{...init.headers,Authorization:`Bearer ${token}`},
  });
- // Refresh proactively before a long transfer if this token is about to expire.
- const token=typeof session.expires_at==="number"&&session.expires_at*1000<=Date.now()+60_000
-  ?await refresh():session.access_token;
- let response=await send(token);
- if(response.status===401||response.status===403)
-  response=await send(await refresh());
+ const original=await currentToken();
+ let response=await send(original);
+ if(response.status===401){
+  // Recover only if the SDK has rotated to a different, valid token.
+  // A revoked session can never be re-authorized client-side.
+  const latest=await currentToken();
+  if(latest===original)
+   throw new UserError("Sua sessão expirou. Entre novamente para continuar a importação.");
+  response=await send(latest);
+  if(response.status===401)
+   throw new UserError("Sua sessão expirou. Entre novamente para continuar a importação.");
+ }
  return response;
 }
-
 export async function uploadImportImage(db:SupabaseClient,shop:string,operation:string,image:File){
  if(!imageExtension(image.type)||!image.size||image.size>maxImageBytes)
   throw new UserError("Use JPG, PNG, WebP ou AVIF de até 5 MB.");

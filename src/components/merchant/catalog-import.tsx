@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { readBackup } from "../../lib/catalog-import/archive";
 import {uploadImportImage,cancelImportImages} from "../../lib/media";
 import {planCatalogImportBatches} from "../../lib/catalog-import/chunks";
+import {uploadMissingImportPhotos} from "../../lib/catalog-import/parallel";
 
 function ImportProductPreview({name,file}:{name:string;file?:File}) {
   const [src,setSrc]=useState<string>();
@@ -99,17 +100,37 @@ export function CatalogImport({ db, shop, refresh, limits }: {
         setError("O arquivo excede os limites técnicos de processamento.");return;
       }
       const urls = new Map(uploaded);
-      const required=new Set([
+      const allRequired=new Set([
         ...backup.categoryPhotos.map(item=>item.photo),
-        ...pendingProducts.flatMap(product=>[...product.photos,...product.variants.map(variant=>variant.photo).filter((v):v is string=>Boolean(v))]),
+        ...pendingProducts.flatMap(product=>[
+          ...product.photos,
+          ...product.variants.map(v=>v.photo).filter((p):p is string=>Boolean(p)),
+        ]),
       ]);
-      for (const [path, photo] of backup.photos) {
-        if (!required.has(path)||urls.has(path)) continue;
-        setProgress(`Enviando foto ${urls.size + 1} de ${backup.photos.size}…`);
-        urls.set(path, await uploadImportImage(db,shop,operation,photo));
-        setUploaded(new Map(urls));
-      }
+      let uploadedRequired=[...allRequired].filter(path=>urls.has(path)).length;
+      const categoryPhotos=backup.categoryPhotos.map(item=>item.photo);
       for(const [index,batch] of pending.entries()){
+        // Promote only the photos referenced by THIS batch, then commit it.
+        // Completed batches survive a browser/session interruption, and
+        // uploaded URLs in this tab are reused on retry.
+        const required=new Set([
+          ...categoryPhotos,
+          ...batch.products.flatMap(product=>[
+            ...product.photos,
+            ...product.variants.map(v=>v.photo).filter((p):p is string=>Boolean(p)),
+          ]),
+        ]);
+        setProgress(`Preparando fotos do lote ${index+1} de ${pending.length}…`);
+        await uploadMissingImportPhotos(
+          backup.photos,required,urls,
+          photo=>uploadImportImage(db,shop,operation,photo),
+          (path)=>{
+            if(allRequired.has(path))uploadedRequired++;
+            setUploaded(new Map(urls));
+            setProgress(`Enviando fotos: ${uploadedRequired} de ${allRequired.size} · lote ${index+1}/${pending.length}`);
+          },
+          4,
+        );
         setProgress(`Gravando lote ${index+1} de ${pending.length}…`);
         const {data,error}=await db.rpc("commercial_import_catalog_atomic",{
           shop,backup_digest:batch.digest,category_names:backup.categories,
@@ -121,6 +142,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
         });
         if(error)throw error;
         if(data)importedCount+=batch.products.length;
+        setProgress(`Lote ${index+1}/${pending.length} salvo · ${importedCount} produtos nesta tentativa.`);
       }
       setProgress(`${importedCount} produtos importados. Total deste arquivo: ${backup.products.length}.`);
       // Release the parsed ZIP from browser memory, and acknowledge the
