@@ -278,8 +278,8 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
     const mobile=getVitrine2SectionBanners(theme,section,"mobile");
     if(!desktop.length&&!mobile.length)return null;
     return <div className="v2-device-banners">
-      {desktop.length>0&&<div className="v2-device-banner-desktop"><BannerCarousel urls={desktop} title={theme.headline||theme.name}/></div>}
-      {mobile.length>0&&<div className="v2-device-banner-mobile"><BannerCarousel urls={mobile} title={theme.headline||theme.name}/></div>}
+      {desktop.length>0&&<div className="v2-device-banner-desktop"><BannerCarousel urls={desktop} title={theme.headline||theme.name} lazy priority={section==="hero"}/></div>}
+      {mobile.length>0&&<div className="v2-device-banner-mobile"><BannerCarousel urls={mobile} title={theme.headline||theme.name} lazy priority={section==="hero"}/></div>}
     </div>;
   }
   const hero = demo ? (
