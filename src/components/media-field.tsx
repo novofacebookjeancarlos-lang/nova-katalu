@@ -4,9 +4,10 @@ import { UploadCloud,CheckCircle2,AlertCircle,LoaderCircle } from "lucide-react"
 import { motion,useReducedMotion } from "motion/react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { uploadImage } from "../lib/media";
+import { prepareCatalogImage, type CatalogImageKind } from "../lib/prepare-catalog-image";
 import "./media-field.css";
-export function MediaField({db,shop,area,count=1,onUploaded,onUploadChange,label}:{
- db:SupabaseClient;shop:string;area:"logo"|"product";count?:number;label?:ReactNode;onUploaded:(urls:string[])=>void;onUploadChange?:(busy:boolean)=>void;
+export function MediaField({db,shop,area,count=1,onUploaded,onUploadChange,label,imageKind=area}:{
+ db:SupabaseClient;shop:string;area:"logo"|"product";imageKind?:CatalogImageKind;count?:number;label?:ReactNode;onUploaded:(urls:string[])=>void;onUploadChange?:(busy:boolean)=>void;
 }){
  const [busy,setBusy]=useState(false),[dragging,setDragging]=useState(false);
  const [progress,setProgress]=useState<{done:number;total:number}>();
@@ -18,7 +19,7 @@ export function MediaField({db,shop,area,count=1,onUploaded,onUploadChange,label
   if(files.length>count){setFailed(true);setMessage("Selecione até "+count+" imagens.");return;}
   running.current=true;setBusy(true);onUploadChange?.(true);setProgress({done:0,total:files.length});
   const urls:string[]=[];
-  try{for(const file of files){urls.push(await uploadImage(db,shop,area,file));setProgress({done:urls.length,total:files.length});}setMessage(files.length===1?"Imagem enviada.":files.length+" imagens enviadas.");}
+  try{for(const file of files){urls.push(await uploadImage(db,shop,area,await prepareCatalogImage(file,imageKind)));setProgress({done:urls.length,total:files.length});}setMessage(files.length===1?"Imagem enviada.":files.length+" imagens enviadas.");}
   catch(error){setFailed(true);setMessage((urls.length?urls.length === 1 ? "Uma imagem foi enviada. " : urls.length + " imagens foram enviadas. ":"")+userErrorMessage(error, "Não foi possível enviar a imagem. Tente novamente."));}
   finally{try{if(urls.length)onUploaded(urls);}finally{running.current=false;setBusy(false);onUploadChange?.(false);}}
  }

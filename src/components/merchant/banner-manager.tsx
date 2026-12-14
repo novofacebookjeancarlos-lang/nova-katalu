@@ -29,7 +29,7 @@ export function BannerManager({db, shop, theme, update, onUploadChange}: {
         </div>
       </motion.li>)}</AnimatePresence>
     </ol>
-    {urls.length < maxBanners && <MediaField db={db} shop={shop} area="product" count={maxBanners-urls.length}
+    {urls.length < maxBanners && <MediaField imageKind="banner" db={db} shop={shop} area="product" count={maxBanners-urls.length}
       label={<><Upload size={16} aria-hidden="true"/> {urls.length ? "Adicionar banners" : "Enviar banner"}</>}
       onUploadChange={value => {setBusy(value); onUploadChange(value);}}
       onUploaded={uploaded => save([...urls,...uploaded])}/>}

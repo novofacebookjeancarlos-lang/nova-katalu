@@ -54,7 +54,7 @@ export function Vitrine2BannerManager({ db, shop, theme, update, onUploadChange 
             </div>
           </li>)}
         </ol>
-        {urls.length < maxBanners && <MediaField db={db} shop={shop} area="product" count={maxBanners - urls.length}
+        {urls.length < maxBanners && <MediaField imageKind="banner" db={db} shop={shop} area="product" count={maxBanners - urls.length}
           label={<><Upload size={16} aria-hidden="true" /> {urls.length ? "Adicionar banners" : "Enviar banner"} para {id === "mobile" ? "celular" : "computador"}</>}
           onUploadChange={value => { setBusy(value); onUploadChange(value); }}
           onUploaded={uploaded => save(id, [...urls, ...uploaded])} />}
