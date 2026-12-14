@@ -1,5 +1,11 @@
 # STATUS — Nova Katáluu
 
+## 14/12/2026 — carregamento de Categorias do lojista (candidato)
+
+- DAD-03 e ARQ-03. A lista tinha carregamento acoplado ao conjunto de produtos, variações, pedidos e limites. Categorias passa a exibir os dados assim que a leitura filtrada pela loja responde. As contagens chegam em segundo plano. A consulta de categorias tem prazo de 10 segundos e opção de nova tentativa, sem repetir as demais consultas. Os fluxos de gravação e isolamento existentes são preservados.
+- Em produção, o Postgres registrou 22 eventos compatíveis com statement timeout no intervalo de 07h45 a 09h30 (Brasília). O total agregado não atribui um evento à sessão da Manto Premium.
+- Verificação local: TypeScript, build, suíte Node (630 testes), auditoria estrutural sem ciclos e regressão Chromium mobile com erro na primeira leitura de categorias, nova tentativa e lista de produtos pendente. Homologação no Safari e verificação após publicação seguem pendentes.
+
 ## 13/12/2026 — movimentação de estoque pesquisável e em lote (candidato)
 
 - DAD-03, DAD-04, PED-01: substitui o seletor único por lista com rolagem vertical, busca por nome/variação/SKU, seleção individual e seleção de todos os resultados. Quantidade de entrada/saída aplicada por variação; seleção preservada ao pesquisar.
