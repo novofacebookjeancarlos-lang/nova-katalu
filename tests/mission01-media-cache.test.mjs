@@ -1,106 +1,51 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {serveCachedPublicMedia,publicMediaCacheKey,publicMediaTtlMs} from "../src/features/commerce/public-media-cache.server.ts";
-import {parseMediaReference} from "../src/features/security-foundation/media-read-policy.ts";
+import {mediaFlags,publicMediaRuntime} from "../src/features/commerce/public-media-runtime.server.ts";
 import {PrivatePreviewPool} from "../src/features/security-foundation/private-preview-pool.ts";
+import {legacyMediaResponse} from "../src/features/security-foundation/legacy-media-route.ts";
+import {mediaResponseHeaders} from "../src/features/security-foundation/media-cache-policy.ts";
 const shop="94000000-0000-4000-8000-000000000001";
 const key="vitrina-media/"+shop+"/product/94000000-0000-4000-8000-000000000010.webp";
-const ref=parseMediaReference(key);
 const path="/api/media?"+new URLSearchParams({key});
-const url="https://app.kataluu.com.br"+path;
-const request=(headers={},host="https://app.kataluu.com.br")=>new Request(host+path,{headers});
-const image=(extra={})=>new Response(new Uint8Array([1,2,3,4]),{headers:{"Content-Type":"image/webp","Content-Length":"4","Cache-Control":"private, no-store",...extra}});
-const error=status=>Response.json({message:"denied"},{status,headers:{"Cache-Control":"private, no-store"}});
-function fixture(){
- let clock=1_000_000,calls=0,r2=0,allowed=true,puts=0,failCache=false;
- const entries=new Map(),pending=[];
- const cache={
-  async match(req){
-   if(failCache)throw Error("cache unavailable");
-   const entry=entries.get(req.url);
-   return entry?new Response(entry.bytes.slice(0),{headers:entry.headers}):undefined;
-  },
-  async put(req,res){
-   puts++;
-   entries.set(req.url,{bytes:await res.arrayBuffer(),headers:new Headers(res.headers)});
-  },
- };
- const deps={cache,waitUntil:p=>pending.push(p),now:()=>clock};
- const read=async()=>{calls++;if(!allowed)return error(404);r2++;return image();};
- const get=async(req=request(),origin=read)=>{
-  const response=await serveCachedPublicMedia(req,ref,origin,deps);
-  await response.arrayBuffer();
-  await Promise.all(pending.splice(0));
-  return response;
- };
- return {deps,get,entries,stats:()=>({calls,r2,puts}),advance:n=>clock+=n,deny:()=>allowed=false,failCache:()=>failCache=true};
-}
-test("100 repeated anonymous reads: 1 authorization and R2 read, 99 edge hits",async t=>{
- const f=fixture();
- for(let i=0;i<100;i++){
-  const r=await f.get();
-  assert.equal(r.status,200);
-  assert.equal(r.headers.get("x-katalu-public-media-cache"),i===0?"MISS":"HIT");
-  assert.equal(r.headers.get("cloudflare-cdn-cache-control"),"no-store");
+test("principal candidate: independent flags, unapproved cache unavailable",()=>{
+ for(const indexed of [false,true])for(const cache of [false,true]){
+  assert.deepEqual(mediaFlags(String(indexed),String(cache)),{
+   indexed,cacheEnabled:false,invalid:cache,diagnostic:cache?(indexed?"PUBLIC_CACHE_AWAITING_AUDIT":"CACHE_REQUIRES_INDEXED"):null});
  }
- assert.deepEqual(f.stats(),{calls:1,r2:1,puts:1});
- t.diagnostic("synthetic: baseline 100 backend reads; cache 1 backend read; hit ratio 99%; reduction 99%");
+ assert.equal(mediaFlags(undefined,undefined).indexed,false);
 });
-test("deadline does not renew on hits; revoked URL denied after expiry in each region",async()=>{
- const f=fixture(),other=fixture();
- await f.get();await other.get();
- f.deny();other.deny();
- f.advance(publicMediaTtlMs-1000);
- const hit=await f.get();
- assert.equal(hit.headers.get("cache-control"),"private, max-age=1, must-revalidate");
- assert.equal(hit.headers.has("x-katalu-media-deadline"),false);
- f.advance(1001);
- assert.equal((await f.get()).status,404);
- other.advance(publicMediaTtlMs+1);
- assert.equal((await other.get()).status,404);
- assert.equal(f.stats().r2,1);
-});
-test("authorization and cookies bypass edge and never store authenticated responses",async()=>{
- const f=fixture();
- await f.get();
- for(const headers of [{Authorization:"Bearer synthetic-private"},{Authorization:"malformed"},{Cookie:"session=private"}]){
-  const r=await f.get(request(headers));
-  assert.equal(r.headers.get("cache-control"),"private, no-store");
-  assert.equal(r.headers.has("x-katalu-public-media-cache"),false);
+test("runtime selects indexed without cache; rollback of requested cache does not switch RPC",async()=>{
+ const prevI=process.env.KATALU_PUBLIC_MEDIA_INDEXED_ENABLED,prevC=process.env.KATALU_PUBLIC_MEDIA_CACHE_ENABLED;
+ try{
+  for(const indexed of [false,true])for(const cache of [false,true]){
+   process.env.KATALU_PUBLIC_MEDIA_INDEXED_ENABLED=String(indexed);
+   process.env.KATALU_PUBLIC_MEDIA_CACHE_ENABLED=String(cache);
+   assert.deepEqual(await publicMediaRuntime(),{indexed});
+  }
+ }finally{
+  if(prevI===undefined)delete process.env.KATALU_PUBLIC_MEDIA_INDEXED_ENABLED;else process.env.KATALU_PUBLIC_MEDIA_INDEXED_ENABLED=prevI;
+  if(prevC===undefined)delete process.env.KATALU_PUBLIC_MEDIA_CACHE_ENABLED;else process.env.KATALU_PUBLIC_MEDIA_CACHE_ENABLED=prevC;
  }
- assert.equal(f.stats().calls,4);assert.equal(f.stats().puts,1);
 });
-test("keys include tenant, host and version; aliases cannot poison the key",()=>{
- const a=publicMediaCacheKey(request(),ref);
- const b=publicMediaCacheKey(request({},"https://loja.kataluu.com.br"),ref);
- assert.notEqual(a.url,b.url);
- const wrong=key.replace(shop,"94000000-0000-4000-8000-000000000002");
- assert.equal(publicMediaCacheKey(new Request("https://app.kataluu.com.br/api/media?"+new URLSearchParams({key:wrong})),ref),null);
- assert.equal(publicMediaCacheKey(new Request(url+"&key="+encodeURIComponent(key)),ref),null);
- assert.equal(publicMediaCacheKey(new Request(url+"&irrelevant=1"),ref).url,a.url);
- assert.equal(publicMediaCacheKey(request({Range:"bytes=0-1"}),ref),null);
- assert.equal(publicMediaCacheKey(request({"Cache-Control":"no-cache"}),ref),null);
- assert.equal(publicMediaCacheKey(new Request(url,{method:"HEAD"}),ref),null);
-});
-test("negative authorization, R2 failures, missing size, cookie responses and partial content never enter cache",async()=>{
- const f=fixture();
- for(const status of [404,503,502])assert.equal((await f.get(request(),async()=>error(status))).status,status);
- await f.get(request(),async()=>new Response(new Uint8Array([1]),{headers:{"Content-Type":"image/webp"}}));
- await f.get(request(),async()=>image({"Set-Cookie":"private=yes"}));
- await f.get(request(),async()=>new Response(new Uint8Array([1]),{status:206,headers:{"Content-Type":"image/webp","Content-Length":"1","Content-Range":"bytes 0-0/4"}}));
- assert.equal(f.stats().puts,0);
-});
-test("expired during origin read fails closed; cache infrastructure outage falls back to live authorization",async()=>{
- const f=fixture();
- const late=await f.get(request(),async()=>{f.advance(publicMediaTtlMs+1);return image();});
- assert.equal(late.status,503);assert.equal(f.stats().puts,0);
- f.failCache();f.deny();
- assert.equal((await f.get()).status,404);
-});
-test("concurrent warm hits do not authorize or read R2 again",async()=>{
- const f=fixture();await f.get();
- await Promise.all(Array.from({length:50},()=>f.get()));
- assert.deepEqual(f.stats(),{calls:1,r2:1,puts:1});
+test("legacy GET/HEAD, refresh and conditional requests use live authorization and never forward credentials",async()=>{
+ let allowed=true,calls=0;
+ const seen=[];
+ const read=async req=>{calls++;seen.push(req);return new Response(allowed?new Uint8Array([1,2]):null,{status:allowed?200:404,headers:mediaResponseHeaders("image/webp")});};
+ const url="https://img.kataluu.com.br/"+key;
+ assert.equal((await legacyMediaResponse(new Request(url),read)).status,200);
+ allowed=false;
+ for(const headers of [{"Cache-Control":"no-cache"},{"Cache-Control":"no-store"},{"Cache-Control":"max-age=0"},{Pragma:"no-cache"},{Range:"bytes=0-1"},{"If-None-Match":'"old"'},{"If-Modified-Since":"Wed, 01 Jan 2025 00:00:00 GMT"},{"If-Match":'"old"'},{"If-Unmodified-Since":"Wed, 01 Jan 2025 00:00:00 GMT"},{"If-Range":'"old"'}]){
+  const res=await legacyMediaResponse(new Request(url,{headers:{...headers,Authorization:"Bearer private",Cookie:"session=private","X-Api-Key":"private"}}),read);
+  assert.equal(res.status,404);
+  for(const [name,value] of Object.entries(headers))assert.equal(seen.at(-1).headers.get(name),value);
+ }
+ assert.equal((await legacyMediaResponse(new Request(url,{method:"HEAD"}),read)).status,404);
+ assert.equal(seen.at(-1).headers.get("cache-control"),"no-cache, no-store");
+ allowed=true;
+ const head=await legacyMediaResponse(new Request(url,{method:"HEAD"}),read);
+ assert.equal(head.status,200);assert.equal(head.body,null);
+ assert.equal(calls,13);
+ for(const req of seen){assert.equal(req.method,"GET");assert.equal(req.headers.has("authorization"),false);assert.equal(req.headers.has("cookie"),false);assert.equal(req.headers.has("x-api-key"),false);}
 });
 test("private pool shares concurrent reads but never shares sessions or keeps completed images",async()=>{
  let reads=0;const waiting=[];
