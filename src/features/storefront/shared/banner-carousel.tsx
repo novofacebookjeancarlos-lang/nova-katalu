@@ -3,7 +3,7 @@ import { motion,useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import "./banner-carousel.css";
-export function BannerCarousel({urls,title,onCampaignClick}: {urls: string[];title: string;onCampaignClick?: () => void}) {
+export function BannerCarousel({urls,title,onCampaignClick,lazy=false,priority=true}: {urls: string[];title: string;onCampaignClick?: () => void;lazy?:boolean;priority?:boolean}) {
   const reduceMotion=useReducedMotion();
   const [index,setIndex] = useState(0);
   const [paused,setPaused] = useState(false);
@@ -24,7 +24,7 @@ export function BannerCarousel({urls,title,onCampaignClick}: {urls: string[];tit
   },[urls.length,paused,hovered,focused,reduced]);
   const go = (delta: number) => {setPaused(true);setIndex((active+delta+urls.length)%urls.length);};
   if (!urls.length) return null;
-  const image = <ResilientImage sources={[urls[active]!]} alt={`${title} — banner ${active+1} de ${urls.length}`} fetchPriority={active===0?"high":"auto"} fallback={<div className="shop-banner-fallback"><strong>{title}</strong><span>Explore os produtos da loja</span></div>}/>;
+  const image = <ResilientImage sources={[urls[active]!]} alt={`${title} — banner ${active+1} de ${urls.length}`} loading={lazy?"lazy":"eager"} fetchPriority={priority&&active===0?"high":"auto"} fallback={<div className="shop-banner-fallback"><strong>{title}</strong><span>Explore os produtos da loja</span></div>}/>;
   return <section className="shop-banner-carousel" aria-label="Banners da loja"
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onFocusCapture={() => setFocused(true)} onBlurCapture={e => {if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);}}>
