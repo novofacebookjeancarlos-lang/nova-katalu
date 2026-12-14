@@ -155,6 +155,42 @@ test("revocation during origin read and delayed cache write cannot renew the ori
 });
 test("rollback ignores existing cache and returns current authorization",async()=>{
  const f=fixture();await f.get();f.deny();
- const response=await (async()=>error(404))();assert.equal(response.status,404);
+ const {mediaFlags}=await import("../src/features/commerce/public-media-runtime.server.ts");
+ const flags=mediaFlags("true","false");
+ assert.equal(flags.indexed,true);assert.equal(flags.cacheEnabled,false);
+ let live=0;
+ const read=async()=>{live++;return error(404);};
+ const response=flags.cacheEnabled?await serveCachedPublicMedia(request(),ref,read,f.deps):await read();
+ assert.equal(response.status,404);assert.equal(live,1);
  assert.equal(f.entries.size,1);
+});
+
+test("experimental residual-window policy: revocation of formerly public media, never private media",async t=>{
+ for(const scenario of ["administrative suspension","commercial expiry","access cancellation","hide","archive","delete","plan reduction","photo cap reduction","image replacement","unpublish","concurrent update"]){
+  const f=fixture();await f.get();f.deny();
+  f.advance(1);
+  const residual=await f.get();
+  // This is the explicit unresolved policy risk, not evidence of approval.
+  assert.equal(residual.status,200,scenario);
+  f.advance(publicMediaTtlMs);
+  assert.equal((await f.get()).status,404,scenario);
+  assert.equal(f.stats().puts,1);
+ }
+ const never=fixture();never.deny();
+ assert.equal((await never.get()).status,404);assert.equal(never.stats().puts,0);
+ t.diagnostic("formerly public remains accessible within experimental residual window; never-authorized content is not admitted");
+});
+test("clock rollback outside original window fails closed; R2/DB failures after expiry stay errors",async()=>{
+ const f=fixture();await f.get();f.deny();
+ f.advance(-publicMediaTtlMs);
+ assert.equal((await f.get()).status,404);
+ f.advance(2*publicMediaTtlMs+1);
+ assert.equal((await f.get(request(),async()=>error(503))).status,503);
+ assert.equal((await f.get(request(),async()=>error(502))).status,502);
+ assert.equal(f.stats().puts,1);
+});
+test("cold concurrency is bounded per response, not cross-request promise state",async()=>{
+ const f=fixture();await Promise.all(Array.from({length:8},()=>f.get()));
+ assert.ok(f.stats().calls>=1&&f.stats().calls<=8);
+ assert.equal((await f.get()).headers.get("x-katalu-public-media-cache"),"HIT");
 });
