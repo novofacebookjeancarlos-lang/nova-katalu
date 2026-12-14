@@ -4,6 +4,13 @@ on:
     branches: [main]
     paths:
       - 'src/features/commerce/public-media*'
+      - 'src/features/commerce/media-service.server.ts'
+      - 'src/features/security-foundation/legacy-media-route.ts'
+      - 'src/features/security-foundation/media-*.ts'
+      - 'src/routes/api.media.ts'
+      - 'supabase/migrations/*media*.sql'
+      - 'docs/performance/**'
+      - 'scripts/reconstrucao/pg-replay.sh'
       - 'src/features/security-foundation/private-preview*'
       - 'src/features/storefront/**'
       - 'tests/mission01*'
