@@ -16,7 +16,7 @@ export type PublicMediaCacheDependencies={
 };
 export function publicMediaCacheKey(request:Request,reference:MediaReference):Request|null{
  if(request.method!=="GET"||request.headers.has("authorization")||request.headers.has("cookie")||
-    request.headers.has("range")||request.headers.has("if-none-match")||request.headers.has("if-modified-since")||
+    request.headers.has("range")||request.headers.has("if-none-match")||request.headers.has("if-modified-since")||request.headers.has("if-match")||request.headers.has("if-unmodified-since")||request.headers.has("if-range")||
     /(?:no-cache|no-store|max-age=0)/i.test(request.headers.get("cache-control")??"")||
     /no-cache/i.test(request.headers.get("pragma")??""))
   return null;
