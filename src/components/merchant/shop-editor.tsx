@@ -22,6 +22,7 @@ import { MerchantSettings, SalesSettings } from "./settings";
 import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
 import { MarketplaceWorkspace } from "../../features/marketplace/merchant-workspace";
 import { MerchantShipping } from "../../features/storefront-checkout/merchant-shipping";
+import { merchantOrdersWindow, useMerchantOrders } from "./use-merchant-orders";
 import { useShopEditorModel } from "./use-shop-editor-model";
 import { withLayoutSettingsPatch } from "./layout-settings-patch";
 import { DomainSettings } from "../../features/custom-domain/domain-settings";
@@ -34,17 +35,34 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   onSaved: (theme: Theme, step: number) => void;
 }) {
   const {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
-    panelOpen,products,orders,categories,dataReady,limits,loadFailed,status,setStatus,showSuccess,
-    removeCategory,updateTheme,catalog,refresh,saveTheme,publish}=useShopEditorModel({
+    panelOpen,products,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
+    removeCategory,updateTheme,catalog,refresh,refreshCategories,saveTheme,publish}=useShopEditorModel({
       db,store,section,newProduct,subscriptionActive,onSaved,
     });
+  const { orders, needsOrders, ordersLoading, ordersFailed, refreshOrders } =
+    useMerchantOrders(db, store.id, section, panelOpen, products);
+  const waitsForWorkspace = section === "visao-geral" || section === "produtos" ||
+    section === "compras" || section === "estoque";
+  const needsCategories = section === "categorias" || section === "produtos" || section === "visao-geral";
   return <PrivatePreviewProvider db={db} shop={store.id}>
     <p className="merchant-feedback" role="status">{status}</p>
     {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
-    {panelOpen && section !== "ia" && !dataReady && <LoadingState label="Carregando dados da loja"/>}
-    {panelOpen && section !== "ia" && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
+    {panelOpen && waitsForWorkspace && (!dataReady || (needsCategories && !hasCategoryData && categoryState === "loading")) && <LoadingState label="Carregando dados da loja"/>}
+    {panelOpen && waitsForWorkspace && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
-    {panelOpen && section === "visao-geral" && dataReady && !loadFailed &&
+    {panelOpen && needsCategories && categoryState === "error" && <div className="card" role="alert">
+      <p>Não foi possível carregar as categorias.</p>
+      <ActionButton type="button" variant="secondary" onClick={() => void refreshCategories()}>Tentar novamente</ActionButton>
+    </div>}
+    {panelOpen && needsOrders && ordersFailed && <div className="card" role="alert">
+      <p>Não foi possível carregar os pedidos.</p>
+      <ActionButton type="button" variant="secondary" onClick={() => void refreshOrders()}>Tentar novamente</ActionButton>
+    </div>}
+    {panelOpen && needsOrders && !ordersLoading && !ordersFailed && orders.length >= merchantOrdersWindow &&
+      <InlineStatus>Dados de pedidos referentes aos últimos {merchantOrdersWindow} pedidos.</InlineStatus>}
+    {panelOpen && section === "visao-geral" && ordersLoading &&
+      <LoadingState label="Carregando pedidos"/>}
+    {panelOpen && section === "visao-geral" && dataReady && !loadFailed && hasCategoryData && !ordersLoading && !ordersFailed &&
       <Overview categories={categories} slug={store.slug} products={products} orders={orders} published={step === 7} />}
     {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(Math.max(6,step),next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog} categories={categories} refresh={refresh}
@@ -63,7 +81,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       }}/>} 
     {panelOpen && section === "dominio" && <DomainSettings db={db} />}
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
-    {panelOpen && section === "produtos" && dataReady && !loadFailed && limits && <>
+    {panelOpen && section === "produtos" && dataReady && !loadFailed && hasCategoryData && limits && <>
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} products={products} categories={categories} limits={limits} refresh={refresh} notify={showSuccess} />
@@ -74,8 +92,11 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
         </ActionButton>
       </section>}
     </>}
-    {panelOpen && section === "categorias" &&
-      <Categories removeCategory={removeCategory} db={db} shop={store.id} categories={categories} products={products} refresh={refresh} notify={showSuccess} />}
+    {panelOpen && section === "categorias" && !hasCategoryData && categoryState === "loading" &&
+      <LoadingState label="Carregando categorias"/>}
+    {panelOpen && section === "categorias" && hasCategoryData &&
+      <Categories removeCategory={removeCategory} db={db} shop={store.id} categories={categories}
+        products={products} productCountsReady={productCountsReady} refresh={refreshCategories} notify={showSuccess} />}
     {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
     {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
     {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}
@@ -84,12 +105,17 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "marketplaces" && (salesMode==="storefront"?<MarketplaceWorkspace key={store.id} db={db} storeId={store.id} products={dataReady&&!loadFailed?products:null}/>:<ModeNotice/>)}
     {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={values=>{const persisted={...theme,...values};setTheme(persisted);onSaved(persisted,7);}}/>:<ModeNotice/>)}
     {panelOpen && section === "contas-pagar" && <CatalogFinance db={db} shop={store.id}/>}
-    {panelOpen && section === "importar" && limits && !loadFailed && <CatalogImport db={db} shop={store.id} limits={limits} refresh={refresh} />}
+    {panelOpen && section === "importar" && !limits && (!dataReady ?
+      <LoadingState label="Carregando limites de importação"/> : <div className="card" role="alert">
+        <p>Não foi possível carregar os limites de importação.</p>
+        <ActionButton type="button" variant="secondary" onClick={() => void refresh()}>Tentar novamente</ActionButton>
+      </div>)}
+    {panelOpen && section === "importar" && limits && <CatalogImport db={db} shop={store.id} limits={limits} refresh={refresh} />}
     {panelOpen && section === "estoque" && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={showSuccess} />}
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
-    {panelOpen && (section === "pedidos" || section === "catalogo-pedidos" || section === "loja-pedidos") &&
-      <Orders key={section} db={db} shop={store.id} orders={section==="catalogo-pedidos"?orders.filter(o=>o.channel==="whatsapp"):section==="loja-pedidos"?orders.filter(o=>o.channel==="online"):orders} loading={!dataReady} refresh={refresh} notify={showSuccess} />}
+    {panelOpen && !ordersFailed && (section === "pedidos" || section === "catalogo-pedidos" || section === "loja-pedidos") &&
+      <Orders key={section} db={db} shop={store.id} orders={section==="catalogo-pedidos"?orders.filter(o=>o.channel==="whatsapp"):section==="loja-pedidos"?orders.filter(o=>o.channel==="online"):orders} loading={ordersLoading} refresh={refreshOrders} notify={showSuccess} />}
   </PrivatePreviewProvider>;
 }
 
