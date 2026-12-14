@@ -8,7 +8,9 @@ export class PrivatePreviewPool {
  private active=0;
  private readonly waiting:Waiter[]=[];
  private readonly entries=new Map<string,Entry>();
- constructor(private readonly read:PreviewReader,private readonly limit=6){}
+ private readonly read:PreviewReader;
+ private readonly limit:number;
+ constructor(read:PreviewReader,limit=6){this.read=read;this.limit=limit;}
  private async schedule(path:string,token:string,signal:AbortSignal){
   await new Promise<void>(resolve=>{
    if(this.active<this.limit){this.active++;resolve();}
