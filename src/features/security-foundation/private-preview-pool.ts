@@ -11,13 +11,24 @@ export class PrivatePreviewPool {
  private readonly read:PreviewReader;
  private readonly limit:number;
  constructor(read:PreviewReader,limit=6){this.read=read;this.limit=limit;}
- private async schedule(path:string,token:string,signal:AbortSignal){
-  await new Promise<void>(resolve=>{
-   if(this.active<this.limit){this.active++;resolve();}
-   else this.waiting.push(resolve);
+ private takeSlot(signal:AbortSignal):Promise<void>{
+  if(signal.aborted)return Promise.reject(Error("preview aborted"));
+  if(this.active<this.limit){this.active++;return Promise.resolve();}
+  return new Promise<void>((resolve,reject)=>{
+   const start=()=>{signal.removeEventListener("abort",abort);resolve();};
+   const abort=()=>{
+    const index=this.waiting.indexOf(start);
+    if(index>=0){this.waiting.splice(index,1);reject(Error("preview aborted"));}
+   };
+   this.waiting.push(start);
+   signal.addEventListener("abort",abort,{once:true});
+   if(signal.aborted)abort();
   });
+ }
+ private async schedule(path:string,token:string,signal:AbortSignal){
+  await this.takeSlot(signal);
   try{
-   if(signal.aborted)throw new Error("preview aborted");
+   if(signal.aborted)throw Error("preview aborted");
    return await this.read(path,token,signal);
   }finally{
    const next=this.waiting.shift();
