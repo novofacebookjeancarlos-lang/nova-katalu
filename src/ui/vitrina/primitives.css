@@ -74,3 +74,13 @@
 .vt-quantity>button:hover:not(:disabled){background:var(--vt-surface-alt);}
 .vt-quantity>button:disabled,.vt-quantity>input:disabled{opacity:.45;cursor:not-allowed;}
 .vt-quantity>:is(button,input):focus-visible{outline:2px solid var(--vt-focus);outline-offset:-3px;}
+
+/* Mobile-first shared primitives: prevent clipping in every merchant workspace. */
+@media(max-width:600px){
+ .vt-card{padding:var(--vt-space-3)}
+ .vt-card-header{flex-wrap:wrap;align-items:flex-start}
+ .vt-card-header>:where(*){min-width:0;max-width:100%}
+ .vt-action-bar{align-items:stretch}
+ .vt-action-bar>.vt-button{flex:1 1 auto}
+ .vt-section-heading{align-items:flex-start}
+}

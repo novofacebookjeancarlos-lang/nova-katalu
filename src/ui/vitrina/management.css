@@ -28,3 +28,13 @@
 .vt-management :is(th,td){color:var(--vt-ink)}
 .vt-management .vt-list thead th{color:var(--vt-muted);font-weight:750}
 @media(max-width:560px){.vt-management-heading{align-items:stretch}.vt-management-heading>.vt-management-primary{width:100%}.vt-management-heading .vt-actions{width:100%;justify-content:flex-start}}
+
+/* Keep management data usable on narrow viewports without truncating columns. */
+@media(max-width:600px){
+ .vt-management{min-width:0;max-width:100%}
+ .vt-toolbar{padding:var(--vt-space-3);align-items:stretch}
+ .vt-toolbar label{flex:1 1 100%}
+ .vt-scroll{max-width:100%;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+ .vt-list table{min-width:max-content}
+ .vt-dialog footer>*{flex:1 1 auto;min-height:var(--vt-control-min-height)}
+}
