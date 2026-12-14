@@ -81,6 +81,14 @@
       "requires": [
         "20261214182000_merchant_product_page.sql"
       ]
+    },
+    {
+      "file": "20261214200000_catalog_mobile_archive_jobs.sql",
+      "owner": "felipe",
+      "blob": "6b78fd126255f47b2b64cbc4639448d7d1dbf435",
+      "requires": [
+        "20261214182900_merchant_rls_query_hotpath.sql"
+      ]
     }
   ]
 }
