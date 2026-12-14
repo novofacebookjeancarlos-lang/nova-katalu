@@ -15,6 +15,6 @@ export async function publicMediaRuntime():Promise<MediaRuntime>{
  if(!flags.cacheEnabled||!worker)return {indexed:flags.indexed};
  try{
   const cache=await caches.open("katalu-public-media-v1");
-  return {indexed:true,cache:{cache,waitUntil:task=>worker.waitUntil(task)}};
+  return {indexed:true,cache:{cache,waitUntil:worker.waitUntil}};
  }catch{return {indexed:true};}
 }
