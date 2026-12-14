@@ -12,4 +12,16 @@
 .vt-contact-detail{color:var(--vt-ink);font-size:var(--vt-text-sm);overflow-wrap:anywhere}
 .vt-customers .products-empty{gap:var(--vt-space-3);padding:var(--vt-space-8) var(--vt-space-5)}
 .vt-customers .products-empty p{padding:0}
-@media(max-width:560px){.vt-customers-search label{flex-basis:100%;max-width:none}.vt-customers-search>button{flex:1}.vt-customers .vt-customers-table{min-width:640px}}
+@media(max-width:560px){
+  .vt-customers-search label{flex-basis:100%;max-width:none}
+  .vt-customers-search>button{flex:1;min-height:var(--vt-control-min-height)}
+  .vt-customers .vt-customers-table{display:block;width:100%;min-width:0}
+  .vt-customers .vt-customers-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .vt-customers .vt-customers-table tbody{display:grid;gap:var(--vt-space-3);padding:var(--vt-space-3)}
+  .vt-customers .vt-customers-table tbody tr{display:grid;gap:var(--vt-space-2);min-width:0;padding:var(--vt-space-3);border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-surface)}
+  .vt-customers .vt-customers-table tbody :is(th,td){display:block;min-width:0;width:100%;padding:0;border:0;text-align:start;white-space:normal;overflow-wrap:anywhere}
+  .vt-customers .vt-customers-table tbody th[scope=row]{min-width:0}
+  .vt-customers .vt-customers-table tbody td[data-label]::before{content:attr(data-label);display:block;color:var(--vt-muted);font-size:var(--vt-text-xs);font-weight:650}
+  .vt-customers .vt-customers-table tbody td:last-child{display:flex;justify-content:flex-end}
+  .vt-customers .vt-customers-table .vt-entity-action{min-height:var(--vt-control-min-height)}
+}

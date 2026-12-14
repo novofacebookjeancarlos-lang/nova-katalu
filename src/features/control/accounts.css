@@ -96,3 +96,5 @@
 @media (max-width: 350px) {
   .account-actions { grid-template-columns: 1fr; }
 }
+
+@media(max-width:600px){.katalu-admin[data-kind=control] :is(input,select,textarea){max-width:100%}.katalu-admin[data-kind=control] :is(button,a){touch-action:manipulation}}

@@ -34,6 +34,8 @@
 .v2-editor-category strong {font-size:var(--vt-text-sm);}
 .v2-editor-category small {color:var(--vt-muted);font-size:var(--vt-text-xs);}
 .v2-editor-category small[role="alert"] {color:var(--vt-danger);}
+.v2-editor-category>div:last-child { min-width:0; }
+.v2-editor-category :is(strong,small) { overflow-wrap:anywhere; }
 .v2-editor-jump {display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-3);padding:var(--vt-space-3);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);background:var(--vt-canvas);}
 .v2-editor-jump button{min-height:2.75rem;}
 @media(max-width:720px){

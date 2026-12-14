@@ -115,3 +115,5 @@
   .orders-workspace .order-mobile-code { display:block; }
   .orders-workspace .order-open { min-height:40px;min-width:35px;justify-content:center; }
 }
+
+@media(max-width:600px){.merchant-content :is(.orders-table,.orders-list){max-width:100%}.merchant-content :is(button,a){touch-action:manipulation}}
