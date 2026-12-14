@@ -3,7 +3,7 @@ import { mediaStore } from "../../lib/r2.server";
 import { publicDb } from "../../lib/supabase";
 import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/image-types";
 
-import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
+import { mediaResponseHeaders, publicMediaResponseHeaders } from "../security-foundation/media-cache-policy";
 import {discardUnpublishedUpload} from "./media-cleanup.server.ts";
 import { parseMediaReference } from "../security-foundation/media-read-policy";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
@@ -23,16 +23,36 @@ function mediaReadFailure(category:"invalid_key"|"reference_denied"|"reference_e
  return fail(status,message);
 }
 
+/** Cloudflare's per-colo cache. Absent in dev/tests, where every read simply goes to R2. */
+function edgeCache():Cache|undefined{
+ try{return typeof caches!=="undefined"?(caches as unknown as {default?:Cache}).default:undefined;}catch{return undefined;}
+}
+/** Cache key is the canonical media URL only: never the Authorization header or other query params. */
+function edgeCacheKey(request:Request,key:string):Request{
+ const url=new URL(request.url);
+ return new Request(url.origin+"/api/media?"+new URLSearchParams({key}).toString(),{method:"GET"});
+}
+
 /** Validate a public media key and stream only approved image types from R2. */
 export async function getMedia(request:Request):Promise<Response> {
       const key = new URL(request.url).searchParams.get("key") ?? "";
       const reference=parseMediaReference(key);
       if(!reference)return mediaReadFailure("invalid_key",404,"Imagem não encontrada.");
+      // Only anonymous reads use edge entries authorized for public delivery within the last hour.
+      const anonymous = !request.headers.has("authorization");
+      const cache = anonymous ? edgeCache() : undefined;
+      const cacheKey=cache?edgeCacheKey(request,key):undefined;
+      if(cache&&cacheKey){
+        const hit=await cache.match(cacheKey).catch(()=>undefined);
+        if(hit?.ok&&imageExtension(hit.headers.get("content-type")??""))return new Response(hit.body,{
+          headers:{...publicMediaResponseHeaders(hit.headers.get("content-type")??""),"X-Katalu-Media-Cache":"HIT"},
+        });
+      }
       const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
       try {
         // One SQL publication authority; private drafts still require a live owner session.
-        const owner=token?await verifyMediaOwner(token,reference.shop):false;
-        if(!owner){
+        const ownerRead=token?await verifyMediaOwner(token,reference.shop):false;
+        if(!ownerRead){
           const {data,error}=await adminDb().rpc("public_media_reference_allowed",{p_store:reference.shop,p_key:reference.key});
           if(error)return mediaReadFailure("reference_error",503,"Não foi possível verificar a imagem.");
           if(data!==true)return mediaReadFailure("reference_denied",404,"Imagem não encontrada.");
@@ -45,9 +65,13 @@ export async function getMedia(request:Request):Promise<Response> {
         if (result.status === 404) return mediaReadFailure("object_missing",404,"Imagem não encontrada.");
         const type = result.headers.get("content-type") ?? "";
         if (!result.ok || !imageExtension(type)) return mediaReadFailure("object_response",502,"Imagem indisponível.");
-        return new Response(result.body, { headers: {
-          ...mediaResponseHeaders(type),
-        } });
+        // Requests carrying credentials always leave with private, no-store.
+        if(!anonymous)return new Response(result.body,{headers:mediaResponseHeaders(type)});
+        if(!cache||!cacheKey)return new Response(result.body,{headers:publicMediaResponseHeaders(type)});
+        // Images are small (<= 5 MB cap on upload); buffer once so the same bytes can be cached and returned.
+        const bytes=await result.arrayBuffer();
+        await cache.put(cacheKey,new Response(bytes,{headers:publicMediaResponseHeaders(type,"edge")})).catch(()=>undefined);
+        return new Response(bytes,{headers:{...publicMediaResponseHeaders(type),"X-Katalu-Media-Cache":"MISS"}});
       } catch {
         return mediaReadFailure("storage_transport",502,"Imagem indisponível.");
       }

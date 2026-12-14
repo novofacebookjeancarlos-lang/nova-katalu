@@ -35,7 +35,7 @@ export function BulkWorkspace({db}:{db:SupabaseClient}){
  const reload=useCallback(async()=>{try{setState(await call<State>({op:"state"}));}catch{setFailed(true);setMessage("Não foi possível consultar os lotes.");}},[call]);
  useEffect(()=>{void reload();},[reload]);
  useEffect(()=>{if(!state?.batches.some(b=>b.items.some(i=>["queued","running"].includes(i.state))))return;
-  const timer=window.setInterval(()=>{void reload();},7000);return()=>window.clearInterval(timer);
+  const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void reload();},10000);return()=>window.clearInterval(timer);
  },[state,reload]);
  const action=async(body:object)=>{if(busy)return;setBusy(true);setFailed(false);setMessage("");
   try{setState(await call<State>(body));if("op" in body&&body.op==="reserve"){setSelected([]);setQuote(null);reservation.current=null;setPrompt("");setMessage("Lote reservado. Acompanhe a fila abaixo.");}}

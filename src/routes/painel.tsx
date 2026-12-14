@@ -30,10 +30,11 @@ export const Route = createFileRoute("/painel")({
 });
 
 function Panel() {
-  const { db, session } = useSession();
+  // Merchant verifies account, ownership and entitlement in one periodic RPC.
+  const { db, session } = useSession(false);
   const { secao = "visao-geral", novo, upgrade } = Route.useSearch();
   if (!db) return <main><p role="alert">Banco indisponível. Tente novamente em instantes.</p></main>;
   if (session === undefined) return <main><p role="status">Carregando sessão…</p></main>;
   if (!session) return <Navigate to="/acesso" search={{ modo: "entrar" }} replace />;
-  return <Merchant db={db} user={session.user.id} section={secao} newProduct={!!novo} upgrade={upgrade} />;
+  return <Merchant key={session.user.id} db={db} user={session.user.id} section={secao} newProduct={!!novo} upgrade={upgrade} />;
 }
