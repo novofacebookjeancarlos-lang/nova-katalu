@@ -4488,5 +4488,25 @@
     "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
     "reason": "Finalizador exclusivo service_role limitado a loja e lease emitidos pelo claim; confirmação de R2 positiva por chave e retry durável para falhas.",
     "evidence": "Sandbox rollback: confirmou chaves elegíveis e manteve tombstones protegidos; authenticated sem EXECUTE. Não guarda imagens nem concede capacidade de apagar R2 diretamente."
+  },
+  {
+    "path": "supabase/migrations/20261214200000_catalog_mobile_archive_jobs.sql",
+    "blob": "5af14eceafd35838e228e478ad6f387593e4e255",
+    "line": 38,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
+    "reason": "RPC de confirmação de partes do arquivo restrita ao serviço; banco conserva apenas metadados.",
+    "evidence": "Migração de metadados foi aplicada e conferida no sandbox e produção, RLS ativo, grants de cliente revogados; row lock e tamanho/ordem das partes validados."
+  },
+  {
+    "path": "supabase/migrations/20261214200000_catalog_mobile_archive_jobs.sql",
+    "blob": "5af14eceafd35838e228e478ad6f387593e4e255",
+    "line": 75,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
+    "reason": "RPC de lote ZIP restrita ao serviço; exige job ativo, lease vigente e proprietário/loja conferidos; escritor comercial atômico existente.",
+    "evidence": "ACL conferida em sandbox e produção: cliente não executa, service_role executa. Modalidade móvel não foi ativada; a migração está registrada sem worker consumidor."
   }
 ]
