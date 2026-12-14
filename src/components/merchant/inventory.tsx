@@ -19,6 +19,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const [availability, setAvailability] = useState("all");
+  const [visibleLimit, setVisibleLimit] = useState(100);
   const [historyError, setHistoryError] = useState("");
   const variants = products.flatMap(product => product.variants.map(variant => ({
     ...variant, thumbnail: productPhoto(product, variant), productName:product.name, variantName:variant.label, title: [product.name, variant.label, variant.sku].filter(Boolean).join(" · "),
@@ -37,6 +38,7 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   }, [db, shop, busy]);
 
   const visible = variants.filter(variant => (availability === "all" || (variant.stock > 0) === (availability === "available")) && variant.title.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR")));
+  const visiblePage = visible.slice(0, visibleLimit);
   const unavailable = variants.filter(variant => variant.stock === 0).length;
   return <section className="vt-catalog vt-stock" aria-label="Controle de estoque">
     <header className="vt-catalog-heading">
@@ -46,13 +48,13 @@ export function Inventory({ db, shop, products, refresh, notify }: {
     <div className="vt-surface">
       <div className="products-status vitrina-segments" role="group" aria-label="Disponibilidade em estoque">
         <AnimatedBackground activeId={availability}>{[["all", "Todas"], ["available", "Em estoque"], ["out", "Sem estoque"]].map(([id, label]) =>
-          <button key={id} data-id={id} type="button" aria-pressed={availability === id} onClick={() => setAvailability(id)}>{label}</button>
+          <button key={id} data-id={id} type="button" aria-pressed={availability === id} onClick={() => {setAvailability(id);setVisibleLimit(100);}}>{label}</button>
         )}</AnimatedBackground>
       </div>
-      <div className="vt-toolbar"><label>Buscar variações<input type="search" value={filter} onChange={event => setFilter(event.target.value)} /></label></div>
+      <div className="vt-toolbar"><label>Buscar variações<input type="search" value={filter} onChange={event => {setFilter(event.target.value);setVisibleLimit(100);}} /></label></div>
       {visible.length ? <>
         <ul className="vt-stock-mobile-list" aria-label="Saldos por variação">
-          {visible.map(variant => <li className="vt-stock-mobile-card" key={variant.id}>
+          {visiblePage.map(variant => <li className="vt-stock-mobile-card" key={variant.id}>
             <ProductThumbnailLabel src={variant.thumbnail} size={46}><strong>{variant.productName}</strong><small>{[variant.variantName,variant.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel>
             <div className="vt-stock-mobile-meta">
               <div><span>Saldo atual</span><strong>{variant.stock} un.</strong></div>
@@ -64,10 +66,13 @@ export function Inventory({ db, shop, products, refresh, notify }: {
         </ul>
         <div className="vt-table-scroll vt-stock-desktop-table" tabIndex={0} role="region" aria-label="Saldos por variação">
           <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
-            <tbody>{visible.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail} size={46}><strong>{variant.productName}</strong><small>{[variant.variantName,variant.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel></th><td>{variant.stock} un.</td>
+            <tbody>{visiblePage.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail} size={46}><strong>{variant.productName}</strong><small>{[variant.variantName,variant.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel></th><td>{variant.stock} un.</td>
               <td><span className="vt-stage" data-visible={variant.stock>0}>{variant.stock>0?"Em estoque":"Sem estoque"}</span></td></tr>)}</tbody>
           </table>
         </div>
+        {visible.length > visibleLimit && <button type="button" className="vt-secondary" onClick={() => setVisibleLimit(count => count + 100)}>
+          Mostrar mais {Math.min(100, visible.length - visibleLimit)} de {visible.length} variações
+        </button>}
       </> : <p>{variants.length ? "Nenhuma variação corresponde à busca." : "Cadastre um produto para movimentar o estoque."}</p>}
     </div>
     <InventoryMovement key={shop} db={db} shop={shop} variants={variants} open={open} busy={busy} setBusy={setBusy} onClose={() => setOpen(false)} refresh={refresh} notify={notify} />
