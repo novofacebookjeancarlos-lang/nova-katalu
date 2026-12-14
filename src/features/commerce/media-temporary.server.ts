@@ -12,15 +12,20 @@ const json=(status:number,data:object)=>Response.json(data,{status,headers:{"Cac
 const invalid=()=>json(400,{code:"MEDIA_TEMP_INPUT_INVALID",message:"Arquivo ou operação de importação inválida."});
 const off=()=>json(503,{code:"MEDIA_TEMP_UNAVAILABLE",message:"Armazenamento temporário indisponível."});
 const deny=()=>json(403,{code:"MEDIA_TEMP_DENIED",message:"Esta importação não está autorizada para a loja."});
+const unauthenticated=()=>json(401,{code:"MEDIA_TEMP_SESSION_EXPIRED",message:"Sua sessão expirou. Entre novamente para continuar a importação."});
 type Scoped={shop:string;db:NonNullable<ReturnType<typeof publicDb>>};
-async function owner(request:Request,shop:string):Promise<Scoped|null>{
- const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
- if(!token||!mediaUuid.test(shop))return null;
- const merchant=publicDb(token);if(!merchant)return null;
+type OwnerResult={scoped:Scoped}|{failure:Response};
+async function owner(request:Request,shop:string):Promise<OwnerResult>{
+ if(!mediaUuid.test(shop))return {failure:invalid()};
+ const token=request.headers.get("authorization")?.match(/^Bearer (\\S+)$/)?.[1];
+ if(!token)return {failure:unauthenticated()};
+ const merchant=publicDb(token);if(!merchant)return {failure:off()};
  const admin=adminDb();
+ // Expired/invalid token is not the same as a tenant entitlement denial.
  const identity=await verifyMerchantIdentity(admin,token);
- if(!identity||!await verifyMerchantOwner(admin,merchant,shop,identity))return null;
- return {shop,db:merchant};
+ if(!identity)return {failure:unauthenticated()};
+ if(!await verifyMerchantOwner(admin,merchant,shop,identity))return {failure:deny()};
+ return {scoped:{shop,db:merchant}};
 }
 async function bodyBytes(input:{body:ReadableStream<Uint8Array>|null}){
  const raw=input.body;if(!raw)return null;
@@ -48,7 +53,9 @@ export async function stageImportImage(request:Request){
  const shop=request.headers.get("x-shop")??"",operation=request.headers.get("x-import-operation")??"";
  const mime=request.headers.get("content-type")??"",extension=imageExtension(mime);
  if(!mediaUuid.test(shop)||!mediaUuid.test(operation)||!extension)return invalid();
- const scoped=await owner(request,shop);if(!scoped)return deny();
+ const checked=await owner(request,shop);
+ if("failure" in checked)return checked.failure;
+ const scoped=checked.scoped;
  const permitted=await operationalDecision(scoped.db,shop,"catalog.import");
  if(!permitted.allowed)return deny();
  const tmp=await mediaTemporaryStoreAsync();if(!tmp){console.error("MEDIA_TEMP_STORAGE_NOT_CONFIGURED");return off();}
@@ -85,7 +92,9 @@ export async function promoteImportImage(request:Request){
  if(typeof shop!=="string"||typeof key!=="string")return invalid();
  const decoded=parseImportTempKey(key);
  if(!decoded||decoded.shop!==shop.toLowerCase())return invalid();
- const scoped=await owner(request,shop);if(!scoped)return deny();
+ const checked=await owner(request,shop);
+ if("failure" in checked)return checked.failure;
+ const scoped=checked.scoped;
  const [tmp,definitive]=await Promise.all([mediaTemporaryStoreAsync(),mediaFinalStoreAsync()]);
  if(!tmp||!definitive)return off();
  const {data:claim,error}=await scoped.db.rpc("media_temp_claim_promotion",{shop,object_key:key});
@@ -133,7 +142,9 @@ export async function promoteImportImage(request:Request){
 export async function cancelImportImages(request:Request){
  const body=await request.json().catch(()=>null),shop=body?.shop,operation=body?.operation;
  if(typeof shop!=="string"||typeof operation!=="string"||!mediaUuid.test(operation))return invalid();
- const scoped=await owner(request,shop);if(!scoped)return deny();
+ const checked=await owner(request,shop);
+ if("failure" in checked)return checked.failure;
+ const scoped=checked.scoped;
  const {error}=await scoped.db.rpc("media_temp_cancel",{shop,operation_id:operation});
  if(error)return off();
  return json(200,{cancelled:true});
