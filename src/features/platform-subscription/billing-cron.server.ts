@@ -1,5 +1,6 @@
 import { definePlugin } from "nitro";
 import { runScheduledJob, type ScheduledJob } from "./billing-diagnostics.ts";
+import {cleanupDeletedProductsScheduled} from "../commerce/product-delete.server.ts";
 import {runImportTempCleanup} from "../commerce/media-temporary.server.ts";
 
 export default definePlugin((app) => {
@@ -22,6 +23,8 @@ export default definePlugin((app) => {
           category:"exception",recoveryRequired:true,
         }));
       }
+      try{await cleanupDeletedProductsScheduled();}
+      catch{console.warn(JSON.stringify({event:"scheduled_job",routine:"product-media-gc",result:"failed"}));}
       return;
     }
     if (controller.cron !== "*/15 * * * *") return;
