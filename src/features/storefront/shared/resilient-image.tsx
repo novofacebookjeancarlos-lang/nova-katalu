@@ -15,5 +15,5 @@ function ImageAttempt({sources,fallback,...props}:Props){
  const resolved=usePrivatePreviewState(sources[index],props.loading==="lazy");
  useEffect(()=>{if(resolved.state==="failed"&&index<sources.length)setIndex(i=>i+1);},[resolved.state,index,sources.length]);
  if(!resolved.url||index>=sources.length)return <>{fallback}{resolved.anchor&&<span hidden ref={resolved.anchor}/>}</>;
- return <img {...props} key={resolved.url} src={resolved.url} onError={()=>setIndex(i=>i+1)}/>;
+ return <img decoding="async" {...props} key={resolved.url} src={resolved.url} onError={()=>setIndex(i=>i+1)}/>;
 }
