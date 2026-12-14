@@ -17,7 +17,7 @@ type Scoped={shop:string;db:NonNullable<ReturnType<typeof publicDb>>};
 type OwnerResult={scoped:Scoped}|{failure:Response};
 async function owner(request:Request,shop:string):Promise<OwnerResult>{
  if(!mediaUuid.test(shop))return {failure:invalid()};
- const token=request.headers.get("authorization")?.match(/^Bearer (\\S+)$/)?.[1];
+ const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
  if(!token)return {failure:unauthenticated()};
  const merchant=publicDb(token);if(!merchant)return {failure:off()};
  const admin=adminDb();
