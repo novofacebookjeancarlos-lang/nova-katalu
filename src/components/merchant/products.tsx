@@ -20,8 +20,8 @@ import { merchantProductColumns } from "./load-products";
 import { merchantProductPageSize, readSelectedProducts, selectMatchingProducts, type ProductListRow } from "./product-list-read";
 import { useProductPage } from "./use-product-page";
 
-export function Products({ db, shop, categories, refresh, notify, startNew, onCloseNew, onboarding, limits }: {
-  db: SupabaseClient; shop: string; categories: Category[]; limits: MerchantLimits;
+export function Products({ db, shop, categories, refresh, notify, startNew, onCloseNew, onboarding, limits, editorReady }: {
+  db: SupabaseClient; shop: string; categories: Category[]; limits?: MerchantLimits; editorReady: boolean;
   onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
@@ -114,17 +114,17 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
     }
   }
 
-  const full=limits.maxProducts!==null&&limits.productCount>=limits.maxProducts;
-  if (editor) return <ProductForm photoLimit={limits.maxPhotos} onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
+  const full=!!limits && limits.maxProducts!==null && limits.productCount>=limits.maxProducts;
+  if (editor && limits) return <ProductForm photoLimit={limits.maxPhotos} onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
     product={editor.product} copying={editor.copy} close={closeEditor}
     onSaved={async () => { closeEditor(); notify("Produto salvo."); await refreshList(); }} />;
 
   const Title = onboarding ? "h2" : "h1";
   return <section className="vt-catalog vt-product-list">
     <header className="vt-catalog-heading">
-      <div><Title>Produtos</Title><p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p></div>
+      <div><Title>Produtos</Title>{limits && <p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p>}</div>
       <div className="vt-actions">
-        <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>
+        {editorReady && <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>}
         {full&&<p role="status">Limite de produtos atingido. Fale com o parceiro responsável.</p>}
       </div>
     </header>
@@ -158,8 +158,8 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
       {Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}
     </div> : failed ? <div className="products-empty" role="alert"><p>Não foi possível carregar os produtos.</p><button type="button" className="vt-secondary" onClick={reload}>Tentar novamente</button></div> : !pageProducts.length ? <div className="products-empty">
       <Image size={25} aria-hidden="true" />
-      <h3>{limits.productCount ? "Nenhum produto encontrado." : "Cadastre o primeiro produto da loja."}</h3>
-      {limits.productCount > 0 && <button type="button" className="vt-secondary" onClick={() => {
+      <h3>{limits?.productCount === 0 ? "Cadastre o primeiro produto da loja." : "Nenhum produto encontrado."}</h3>
+      {limits?.productCount !== 0 && <button type="button" className="vt-secondary" onClick={() => {
         setQuery(""); setCategory(""); setVisibility(""); setPage(1);
       }}>Limpar filtros</button>}
     </div> :
@@ -185,8 +185,8 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
               <Menu.Trigger className="products-menu-trigger" aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
               <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end" collisionPadding={10}>
                 {product.archived_at?<Menu.Item disabled={saving} onSelect={()=>void changeArchive(product)}><ArchiveRestore size={15} aria-hidden="true"/> Restaurar</Menu.Item>:<>
-                <Menu.Item disabled={saving} onSelect={() => void openProduct(product)}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
-                <Menu.Item disabled={full||saving} onSelect={() => void openProduct(product, true)}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
+                <Menu.Item disabled={!editorReady || saving} onSelect={() => void openProduct(product)}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
+                <Menu.Item disabled={!editorReady || full || saving} onSelect={() => void openProduct(product, true)}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
                 <Menu.Separator />
                 <Menu.Item disabled={saving} onSelect={() => void updateVisibility([product.id], !product.visible)}>
                   {product.visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}

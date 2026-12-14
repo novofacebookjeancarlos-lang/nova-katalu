@@ -44,14 +44,14 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     useMerchantOrders(db, store.id, section, panelOpen, products);
   const onOverview = panelOpen && section === "visao-geral";
   const overview = useMerchantOverview(db, store.id, onOverview);
-  const waitsForWorkspace = section === "produtos" ||
+  const waitsForWorkspace = (section === "produtos" && (creatingProduct || step < 7)) ||
     section === "compras" || section === "estoque";
   const needsCategories = section === "categorias" || section === "produtos";
   return <PrivatePreviewProvider db={db} shop={store.id}>
     <p className="merchant-feedback" role="status">{status}</p>
     {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {panelOpen && waitsForWorkspace && (!dataReady || (needsCategories && !hasCategoryData && categoryState === "loading")) && <LoadingState label="Carregando dados da loja"/>}
-    {panelOpen && waitsForWorkspace && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
+    {panelOpen && (waitsForWorkspace || section === "produtos") && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
     {panelOpen && needsCategories && categoryState === "error" && <div className="card" role="alert">
       <p>Não foi possível carregar as categorias.</p>
@@ -86,13 +86,13 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       }}/>} 
     {panelOpen && section === "dominio" && <DomainSettings db={db} />}
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
-    {panelOpen && section === "produtos" && dataReady && !loadFailed && hasCategoryData && limits && <>
+    {panelOpen && section === "produtos" && (!creatingProduct || (!!limits && hasCategoryData)) && <>
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
-        db={db} shop={store.id} categories={categories} limits={limits} refresh={refresh} notify={showSuccess} />
+        db={db} shop={store.id} categories={categories} editorReady={hasCategoryData && !!limits} limits={limits} refresh={refresh} notify={showSuccess} />
       {step < 7 && !creatingProduct && <section className="vt-surface" aria-label="Publicação da vitrine">
         <InlineStatus>{products.some(product => product.visible) ? "Sua vitrine pode ser publicada." : "Cadastre um produto visível para publicar sua vitrine."}</InlineStatus>
-        <ActionButton type="button" variant="primary" disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
+        <ActionButton type="button" variant="primary" disabled={savingStep || !dataReady || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
           {savingStep ? "Publicando…" : "Publicar minha vitrine"}
         </ActionButton>
       </section>}
