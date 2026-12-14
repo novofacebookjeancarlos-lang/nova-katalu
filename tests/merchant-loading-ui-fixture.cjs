@@ -8,6 +8,7 @@ async function checkCategoriesDuringProductLoad(page, fixture, origin) {
  const productRequests = [];
  const productsRoute = "https://vitrina-test.supabase.co/rest/v1/products?**";
  const categoriesRoute = "https://vitrina-test.supabase.co/rest/v1/categories?**";
+ const productPageRoute = "https://vitrina-test.supabase.co/rest/v1/rpc/merchant_product_page";
  const ordersRoute = "https://vitrina-test.supabase.co/rest/v1/orders?**";
  await page.route(ordersRoute, route => {
   if (route.request().method() !== "GET") return route.fallback();
@@ -56,8 +57,8 @@ async function checkCategoriesDuringProductLoad(page, fixture, origin) {
    await waitingForCategories;
    await route.fulfill({json:fixture.categories});
   });
-  await page.route(productsRoute, async route => {
-   productRequests.push(new URL(route.request().url()).searchParams);
+  await page.route(productPageRoute, async route => {
+   productRequests.push(route.request().postDataJSON());
    if (holdProductPage) await stuckProductPage;
    await route.fulfill({json:fixture.products});
   });
@@ -68,8 +69,8 @@ async function checkCategoriesDuringProductLoad(page, fixture, origin) {
    await productError.waitFor({timeout:15000});
    assert.ok(productRequests.length >= 1);
    for (const request of productRequests) {
-    assert.equal(request.get("limit"),"51");
-    assert.doesNotMatch(request.get("select"),/description|attributes/);
+    assert.equal(request.page_offset,0);
+    assert.equal(request.visibility,"");
    }
    holdProductPage = false;
    await productError.getByRole("button",{name:"Tentar novamente"}).click();
@@ -80,6 +81,7 @@ async function checkCategoriesDuringProductLoad(page, fixture, origin) {
   } finally {
    releaseCategories();
    releaseProductPage();
+   await page.unroute(productPageRoute);
    await page.unroute(productsRoute);
    await page.unroute(categoriesRoute);
   }

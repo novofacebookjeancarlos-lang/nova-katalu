@@ -52,3 +52,37 @@ test("overview aggregates beyond 300 orders, sends six recent rows, and denies f
     await db.close();
   }
 });
+
+test("product page caps rows, matches variant SKUs and blocks foreign and anonymous accounts", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      create role authenticated;
+      create role anon;
+      create role service_role;
+      create table products(id integer, store_id uuid, category_id uuid, name text, price_cents int,
+        sale_price_cents int, photos text[], visible boolean, archived_at timestamptz, sku text, barcode text);
+      create table variants(id integer, store_id uuid, product_id integer, stock integer, photo text, sku text);
+      create function owns_store(target uuid) returns boolean language sql stable as
+        'select target = nullif(current_setting(''app.fixture_shop'', true), '''')::uuid';
+      insert into products(id,store_id,name,price_cents,visible)
+        select n, '${own}', 'Item '||n, n, true from generate_series(1,53) n;
+      insert into products(id,store_id,name,price_cents,visible,archived_at)
+        values (99,'${own}','Arquivado',99,false,now()), (100,'${other}','Outra loja',100,true,null);
+      insert into variants values (1,'${own}',2,7,'foto','VAR-ABC'), (2,'${other}',2,99,'privada','VAR-ABC');
+    `);
+    await db.exec(await readFile(new URL("../supabase/migrations/20261214182000_merchant_product_page.sql", import.meta.url), "utf8"));
+    await db.exec(`set role authenticated; set app.fixture_shop = '${own}';`);
+    const query = "select public.merchant_product_page($1,$2,null,$3,'price',$4) as products";
+    const result = async (...args) => (await db.query(query,args)).rows[0].products;
+    assert.equal((await result(own,0,"","")).length,51);
+    assert.deepEqual((await result(own,50,"","")).map(p=>p.id),[51,52,53]);
+    assert.deepEqual((await result(own,0,"visible","var-abc"))[0].variants,[{stock:7,photo:"foto"}]);
+    assert.deepEqual((await result(own,0,"archived","")).map(p=>p.id),[99]);
+    await assert.rejects(result(other,0,"",""),/MERCHANT_PRODUCT_PAGE_ACCESS_DENIED/);
+    await db.exec("reset role; set role anon;");
+    await assert.rejects(result(own,0,"",""),/permission denied/);
+  } finally {
+    await db.close();
+  }
+});

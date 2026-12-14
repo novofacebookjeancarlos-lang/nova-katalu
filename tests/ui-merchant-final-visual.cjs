@@ -67,6 +67,7 @@ function makeFixtures(mode){
     {channel:"online",order_count:1,total_cents:8490,gross_margin_cents:5990,missing_cost_count:0}],
   merchant_overview_summary:{orders:2,pending:1,sold:1,revenue:8490,products:2,visible:2,categories:3,
    daily:[],recent:orders,featured:products.map(product=>({id:product.id,name:product.name,photo:product.photos[0]}))},
+  merchant_product_page:products,
   merchant_plan_limits:{maxProducts:100,maxPhotos:5,productCount:2},
   control_account_allowed:true,merchant_paid_access:true};
 }

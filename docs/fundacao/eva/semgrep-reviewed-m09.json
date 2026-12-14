@@ -4438,5 +4438,15 @@
     "reviewer": "Revisão independente de isolamento",
     "reason": "Leitura pública limitada por slug com direitos comerciais e disponibilidade da loja; a projeção exige produto visível e reaproveita a política canônica de mídia e preços.",
     "evidence": "Revisão da cadeia de autorização e replay das migrações em tests/resale-lifetime-sql.test.mjs: conta ativa, revogação, rascunho, preço oculto e recuperação de variantes em outra página. Sem privilégio para mutações."
+  ,
+  {
+    "path": "supabase/migrations/20261214182000_merchant_product_page.sql",
+    "blob": "bead5484a92f550ca939e761f0edd7741e588973",
+    "line": 5,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão de isolamento da consulta de produtos",
+    "reason": "A função autenticada verifica a propriedade da loja e o bloqueio da conta pela mesma autoridade usada nas políticas das tabelas. A verificação ocorre uma vez por página.",
+    "evidence": "Busca limitada a 51 produtos, escopo explícito da loja em produtos e variantes, search_path vazio, sem SQL dinâmico e sem operações de escrita. A execução anônima permanece revogada."
   }
 ]

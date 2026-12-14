@@ -30,8 +30,13 @@ function productFilters(db: SupabaseClient, shop: string, filters: ProductFilter
 
 export async function readProductPage(db: SupabaseClient, shop: string, filters: ProductFilters, page: number, signal: AbortSignal) {
   const offset = (page - 1) * merchantProductPageSize;
-  const { data, error } = await productFilters(db, shop, filters, listColumns)
-    .range(offset, offset + merchantProductPageSize).abortSignal(signal);
+  const result = await db.rpc("merchant_product_page", {
+    shop, page_offset: offset, category: filters.category || null,
+    visibility: filters.visibility, sort_by: filters.sort, phrase: filters.query.trim(),
+  }).abortSignal(signal);
+  const { data, error } = result.error?.code === "PGRST202"
+    ? await productFilters(db, shop, filters, listColumns).range(offset, offset + merchantProductPageSize).abortSignal(signal)
+    : result;
   if (error) throw error;
   const rows = (data ?? []) as unknown as ProductListRow[];
   return { rows: rows.slice(0, merchantProductPageSize), hasNext: rows.length > merchantProductPageSize };
