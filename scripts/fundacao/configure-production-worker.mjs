@@ -14,7 +14,13 @@ export function productionWorkerConfig(config){
  const existing=config.triggers?.crons??[];
  if(!Array.isArray(existing)||existing.some(x=>typeof x!=="string"))throw Error("Invalid generated cron configuration");
  // Authenticated Asaas requests reject redirects before forwarding credentials.
- return {...config,compatibility_flags:[...new Set([...(config.compatibility_flags??[]),"fetch_redirect_error","nodejs_compat_populate_process_env"])],
+ const existingQueues=config.queues??{};
+ const producers=(existingQueues.producers??[]).filter(p=>p.binding!=="KATALU_IMPORT_QUEUE");
+ const consumers=(existingQueues.consumers??[]).filter(p=>p.queue!=="katalu-mobile-zip-import");
+ return {...config,queues:{...existingQueues,
+  producers:[...producers,{binding:"KATALU_IMPORT_QUEUE",queue:"katalu-mobile-zip-import"}],
+  consumers:[...consumers,{queue:"katalu-mobile-zip-import",max_batch_size:1,max_batch_timeout:0,max_retries:5}],
+ },compatibility_flags:[...new Set([...(config.compatibility_flags??[]),"fetch_redirect_error","nodejs_compat_populate_process_env"])],
  vars:{...config.vars,...productionBillingVars},
  triggers:{...config.triggers,crons:[...new Set([
    ...existing.filter(cron=>cron!=="*/5 * * * *"),

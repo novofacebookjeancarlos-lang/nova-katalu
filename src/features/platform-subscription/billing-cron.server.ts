@@ -1,6 +1,7 @@
 import { definePlugin } from "nitro";
 import { runScheduledJob, type ScheduledJob } from "./billing-diagnostics.ts";
 import {runImportTempCleanup} from "../commerce/media-temporary.server.ts";
+import {cleanMobileArchives} from "../commerce/mobile-import-worker.server.ts";
 
 export default definePlugin((app) => {
   app.hooks.hook("cloudflare:scheduled", async ({ controller, env }) => {
@@ -22,6 +23,10 @@ export default definePlugin((app) => {
           category:"exception",recoveryRequired:true,
         }));
       }
+      // Recover only abandoned ZIP uploads or archived cleanup failures.
+      // The import itself is triggered immediately by Cloudflare Queue.
+      try{await cleanMobileArchives();}
+      catch{console.warn(JSON.stringify({event:"mobile_archive_gc",result:"failed"}));}
       return;
     }
     if (controller.cron !== "*/15 * * * *") return;

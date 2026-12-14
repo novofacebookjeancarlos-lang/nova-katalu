@@ -4448,5 +4448,45 @@
     "reviewer": "Revisão de isolamento da consulta de produtos",
     "reason": "A função autenticada verifica a propriedade da loja e o bloqueio da conta pela mesma autoridade usada nas políticas das tabelas. A verificação ocorre uma vez por página.",
     "evidence": "Busca limitada a 51 produtos, escopo explícito da loja em produtos e variantes, search_path vazio, sem SQL dinâmico e sem operações de escrita. A execução anônima permanece revogada."
+  },
+  {
+    "path": "src/features/commerce/mobile-import-r2.server.ts",
+    "blob": "326ff0c788949a806a5fe34698257cdd0bbe7c12",
+    "line": 11,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA - revisão técnica 2026-12-14",
+    "reason": "RegExp.exec apenas extrai o identificador UploadId da resposta XML do R2.",
+    "evidence": "xmlValue é chamada com nome literal UploadId na iniciação multipart. A função não executa arquivo, shell, subprocesso ou código dinâmico; qualquer valor retornado é tratado como token de upload R2."
+  },
+  {
+    "path": "scripts/fundacao/configure-production-worker.mjs",
+    "blob": "b6ac9e74c648b0f8d14a7892f7972b8cfbf69332",
+    "line": 36,
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "EVA - revisão técnica 2026-12-14",
+    "reason": "writeFileSync grava exclusivamente o arquivo de build Worker gerado pelo Nitro, sem aceitar destino do usuário.",
+    "evidence": "Local fixo .output/server/wrangler.json e executado somente pelo script de CI para WORKER_NAME nova-katalu. Sem execução de comandos externos no conteúdo gravado."
+  },
+  {
+    "path": "supabase/migrations/20261214200000_catalog_mobile_archive_jobs.sql",
+    "blob": "5af14eceafd35838e228e478ad6f387593e4e255",
+    "line": 38,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA - revisão técnica 2026-12-14",
+    "reason": "RPC reserva de partes multipart restrita ao service_role do servidor, com RLS de jobs e row lock por operação.",
+    "evidence": "Sandbox ebqzpnvibsxyexpfsqmg: RLS true, authenticated sem SELECT na tabela, sem EXECUTE na função; service_role com EXECUTE. Verifica estado uploading, limites de 5MiB, número/ETag e número sequencial de parte."
+  },
+  {
+    "path": "supabase/migrations/20261214200000_catalog_mobile_archive_jobs.sql",
+    "blob": "5af14eceafd35838e228e478ad6f387593e4e255",
+    "line": 75,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "EVA - revisão técnica 2026-12-14",
+    "reason": "RPC de batch é exclusiva de service_role e vinculada ao job autenticado, loja e proprietário fixados no banco.",
+    "evidence": "Sandbox: authenticated sem EXECUTE, service_role com EXECUTE; transação verifica loja/proprietário não suspenso, lease ativa, status products, revalida autoridade comercial e limites no canonical commercial_import_catalog_atomic antes de gravar."
   }
 ]
