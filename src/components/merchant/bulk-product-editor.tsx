@@ -20,7 +20,7 @@ const errors:Record<string,string>={
  BULK_ACCESS_DENIED:"Sua loja não tem acesso a esta operação.",
  BULK_TENANT_DENIED:"Não foi possível confirmar a seleção.",
 };
-export function BulkProductEditor({db,shop,products,close,onSaved}:{db:SupabaseClient;shop:string;products:MerchantProduct[];close:()=>void;onSaved:(message:string)=>Promise<void>}){
+export function BulkProductEditor({db,shop,products,close,onSaved}:{db:SupabaseClient;shop:string;products:Pick<MerchantProduct,"id"|"name"|"price_cents">[];close:()=>void;onSaved:(message:string)=>Promise<void>}){
  const [operation,setOperation]=useState<Operation>("promo_percent");
  const [amount,setAmount]=useState("");
  const [measures,setMeasures]=useState(emptyMeasures);

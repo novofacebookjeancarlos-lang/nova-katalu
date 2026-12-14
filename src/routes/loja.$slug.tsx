@@ -1,6 +1,6 @@
 import { googleVerificationMeta } from "../features/google-feed/site-verification";
 import { BrandLink } from "../components/brand-link";
-import { createFileRoute, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useMatch, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { orderErrorMessage } from "../features/storefront/shared/order-errors";
 import { orderMessage, whatsappContact, type CatalogReceipt } from "../features/storefront/shared/contact";
@@ -8,26 +8,34 @@ import { readPixSession,persistPixSession,type PixSession } from "../features/co
 import { ShoppingBag } from "../features/storefront/shared/bag";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
-import { type Catalog } from "../lib/catalog";
+import { type Catalog, type Product } from "../lib/catalog";
 import { appendVariants,boundedQuantity,type VariantSelection } from "../features/storefront/shared/multi-variant";
 import { useStoredBasket } from "../features/storefront/shared/use-stored-basket";
 import { purchaseCapabilities } from "../features/storefront/config/capabilities";
 import { publicDb } from "../lib/supabase";
+import { categoryFromSearch } from "../lib/host-routing";
+import { isCatalogUuid, readPublicCatalogWindow, type PublicCatalogWindow } from "../features/storefront/shared/public-catalog-window";
+import { usePublicCatalogListing } from "../features/storefront/shared/use-public-catalog-listing";
 import {normalizePublicCheckoutStatus, unavailableCheckoutStatus} from "../features/storefront-checkout/status-contract";
 
 export const Route = createFileRoute("/loja/$slug")({
   staleTime: 0,
   validateSearch: (search: Record<string, unknown>): { categoria?: string } =>
     typeof search.categoria === "string" ? { categoria: search.categoria } : {},
-  loader: async ({ params }): Promise<Catalog | null> => {
+  loaderDeps: ({ search }) => ({ category: categoryFromSearch(search.categoria) }),
+  loader: async ({ params, deps, location, abortController }): Promise<PublicCatalogWindow | null> => {
     const demo = getStoreDemo(params.slug);
     if (demo && demo.slug !== params.slug) throw redirect({ to: "/loja/$slug", params: { slug: demo.slug } });
     if (demo) return demo;
-    const db = publicDb();
-    if (!db) return null;
-    const { data, error } = await db.rpc("public_catalog", { shop_slug: params.slug });
-    if (error) throw new Error("Não foi possível carregar a loja.");
-    return data;
+    try {
+      const product = location.pathname.match(/\/produto\/([^/]+)\/?$/)?.[1];
+      const requestedProduct = product && isCatalogUuid(product) ? product : undefined;
+      const result = await readPublicCatalogWindow(params.slug,
+        requestedProduct ? { product_ref: requestedProduct } : { category_name: deps.category }, abortController.signal);
+      return result && requestedProduct ? { ...result, requestedProduct } : result;
+    } catch {
+      throw new Error("Não foi possível carregar a loja.");
+    }
   },
   head: ({ loaderData }) => {
     const meta = googleVerificationMeta(loaderData?.google_site_verification);
@@ -62,14 +70,34 @@ function Shop() {
     };
   }, [router]);
   const catalog = Route.useLoaderData();
-  const product = useRouterState({ select: s => s.matches.find(m => m.routeId === "/loja/$slug/produto/$product")?.params.product });
+  const category = categoryFromSearch(Route.useSearch().categoria);
+  const child = useMatch({ from: "/loja/$slug/produto/$product", shouldThrow: false });
   if (!catalog) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
-  return <ShopContent key={catalog.id+":"+catalog.slug} catalog={catalog} product={product} />;
+  return <ShopContent key={catalog.id+":"+catalog.slug} initial={catalog} category={category}
+    product={child?.params.product} detail={child?.loaderData} />;
 }
 
-function ShopContent({ catalog, product }: { catalog: Catalog; product?: string }) {
+function ShopContent({ initial, category, product, detail }: { initial: PublicCatalogWindow; category: string; product?: string; detail?: PublicCatalogWindow | null }) {
   const bag = useRef<HTMLDialogElement>(null);
-  const {cart,requestKey,ready,setCart,setRequestKey}=useStoredBasket(catalog);
+  const { listing, paged, query, setQuery, setFavorites, loading, failed, unavailable, retry, loadMore } =
+    usePublicCatalogListing(initial, category, category, Boolean(product));
+  const pageCatalog = product ? detail ?? (paged ? { ...initial, products: [] } : listing) : listing;
+  const {cart,requestKey,ready,setCart,setRequestKey,restoredProducts,restorationFailed,retryRestoration}=useStoredBasket(initial,
+    paged ? async (ids, signal) => {
+      const variants = ids.filter(isCatalogUuid);
+      if (!variants.length) return [];
+      return (await readPublicCatalogWindow(initial.slug, {variant_refs: variants}, signal))?.products ?? [];
+    } : undefined, paged ? initial : undefined);
+  const known = useRef({ initial, products: new Map<string,Product>() });
+  const knownProducts = known.current.initial === initial ? known.current.products : new Map<string,Product>();
+  useEffect(() => { known.current = { initial, products: knownProducts }; }, [initial, knownProducts]);
+  useEffect(() => {
+    for (const item of [...restoredProducts,...pageCatalog.products,...(pageCatalog.launchProducts??[])]) knownProducts.set(item.id,item);
+  }, [pageCatalog.products,pageCatalog.launchProducts,restoredProducts,knownProducts]);
+  const catalog: Catalog = {
+    ...pageCatalog,
+    products: [...new Map([...knownProducts.values(),...restoredProducts,...pageCatalog.products,...(pageCatalog.launchProducts??[])].map(p=>[p.id,p])).values()],
+  };
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
@@ -178,7 +206,13 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
     setCart(result.cart);setRequestKey(undefined);setWhatsapp("");
     openBag();setMessage("Produtos selecionados adicionados à sacola.");return true;
   }
-  return <main className="vs-page"><Storefront key={catalog.slug} catalog={catalog} productId={product}
+  if (unavailable) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
+  return <main className="vs-page"><Storefront key={catalog.slug} catalog={pageCatalog} productId={product}
+    listing={paged ? { query, setQuery, setFavorites, loading, pagination: <>
+      {loading && <p role="status">Carregando produtos…</p>}
+      {failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={retry}>Tentar novamente</button></p>}
+      {!loading && !failed && listing.hasMore && <button className="button" type="button" onClick={loadMore}>Carregar mais produtos</button>}
+    </> } : undefined}
     checkoutStatus={onlineChecked?checkoutStatus:undefined}
     onOpenBag={canOrder||pixSession ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
@@ -187,6 +221,7 @@ function ShopContent({ catalog, product }: { catalog: Catalog; product?: string 
       <p className="shell" role="status">{!checkoutStatus.enabled
         ?"Esta loja ainda não está recebendo pagamentos online. Consulte o atendimento da loja."
         :"Esta loja precisa configurar entrega ou retirada para receber pedidos. Consulte o atendimento."}</p>}
+    {restorationFailed && <p className="shell" role="alert">Não foi possível recuperar sua sacola. <button type="button" onClick={retryRestoration}>Tentar novamente</button></p>}
     {(canOrder||pixSession) && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp}
       deliveryReady={checkoutStatus.deliveryReady} pixEnabled={checkoutStatus.pixEnabled} cardPublicKey={checkoutStatus.cardPublicKey}
       pixSession={pixSession} onPixSession={updatePixSession} onPixFinish={finishPix} />}

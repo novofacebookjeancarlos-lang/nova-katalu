@@ -11,7 +11,7 @@ export function resolveStorefront(catalog: Catalog, query = "", category = "") {
   const purchase = purchaseCapabilities(catalog.sales_mode, settings);
   const products = catalog.products.filter(product =>
     settings?.showSoldOut !== false || product.variants.some(variant => variant.stock > 0));
-  const categories = [...new Set(products.flatMap(product => product.category ? [product.category] : []))];
+  const categories = catalog.categories ?? [...new Set(products.flatMap(product => product.category ? [product.category] : []))];
   const needle = query.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
   const results = products.filter(product => (!category || category === product.category)
     && `${product.name} ${product.category ?? ""}`.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").includes(needle));

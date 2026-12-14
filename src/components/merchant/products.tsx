@@ -7,7 +7,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import "./products.css";
 import "../../ui/vitrina/workspace-list.css";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { Archive, ArchiveRestore, Copy, Eye, EyeOff, Image, Pencil, Plus, Search, Ellipsis } from "lucide-react";
@@ -16,10 +16,13 @@ import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
 import { BulkProductEditor } from "./bulk-product-editor";
 import type { Category, MerchantProduct } from "./types";
+import { merchantProductColumns } from "./load-products";
+import { merchantProductPageSize, readSelectedProducts, selectMatchingProducts, type ProductListRow } from "./product-list-read";
+import { useProductPage } from "./use-product-page";
 
-export function Products({ db, shop, products, categories, refresh, notify, startNew, onCloseNew, onboarding, loading, limits }: {
-  db: SupabaseClient; shop: string; products: MerchantProduct[]; categories: Category[]; limits: MerchantLimits;
-  loading?: boolean; onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
+export function Products({ db, shop, categories, refresh, notify, startNew, onCloseNew, onboarding, limits }: {
+  db: SupabaseClient; shop: string; categories: Category[]; limits: MerchantLimits;
+  onboarding?: boolean; startNew?: boolean; onCloseNew?: () => void;
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   const toast=useActionNotification();
@@ -32,12 +35,49 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const [category, setCategory] = useState("");
   const [visibility, setVisibility] = useState("");
   const [selection, setSelection] = useState<string[]>([]);
-  const [bulkEditor,setBulkEditor]=useState(false);
+  const [bulkEditor,setBulkEditor]=useState<Awaited<ReturnType<typeof readSelectedProducts>>>();
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("name");
   const [saving, setSaving] = useState(false);
-  const [pending,setPending]=useState<MerchantProduct>();
-  async function changeArchive(product:MerchantProduct){
+  const [pending,setPending]=useState<ProductListRow>();
+  const filters = useMemo(() => ({ query, category, visibility, sort }), [query, category, visibility, sort]);
+  const { state, loading, failed, reload } = useProductPage(db, shop, filters, page, !editor);
+  const pageProducts = state?.rows ?? [];
+  const currentPage = page;
+  useEffect(() => {
+    if (state && !loading && !failed && !state.rows.length && page > 1) setPage(page - 1);
+  }, [state, loading, failed, page]);
+  async function refreshList() {
+    reload();
+    await refresh();
+  }
+  async function openProduct(product: ProductListRow, copy = false) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const { data, error } = await db.from("products").select(merchantProductColumns)
+        .eq("store_id", shop).eq("id", product.id).is("archived_at", null).single();
+      if (error || !data) throw error ?? Error("Produto indisponível.");
+      setEditor({ product: data as unknown as MerchantProduct, copy });
+    } catch {
+      toast("error", "Não foi possível abrir o produto. Tente novamente.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function prepareBulk(selectAll: boolean) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (selectAll) setSelection(await selectMatchingProducts(db, shop, filters));
+      else setBulkEditor(await readSelectedProducts(db, shop, selection));
+    } catch {
+      toast("error", "Não foi possível confirmar os produtos selecionados. Tente novamente.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function changeArchive(product:ProductListRow){
     if(saving)return;
     setSaving(true);
     try{
@@ -46,26 +86,12 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       if(error)throw error;
       setPending(undefined);
       setSelection([]);
-      await refresh();
+      await refreshList();
       notify(archive?"Produto arquivado.":"Produto restaurado em Ocultos.");
     }catch{toast("error","Não foi possível confirmar a alteração. Atualize a lista e tente novamente.");}
     finally{setSaving(false);}
   }
-  const needle = query.trim().toLocaleLowerCase("pt-BR");
-  const filtered = products.filter(product =>
-    [product.name, product.sku, product.barcode, ...product.variants.map(variant => variant.sku)]
-      .some(value => value?.toLocaleLowerCase("pt-BR").includes(needle)) &&
-    (!category || product.category_id === category) &&
-    (visibility==="archived"?!!product.archived_at:!product.archived_at&&(!visibility || product.visible === (visibility === "visible"))),
-  ).sort((a, b) => sort === "price" ? a.price_cents - b.price_cents : a.name.localeCompare(b.name, "pt-BR"));
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 8));
-  const currentPage = Math.min(page, pageCount);
-  const pageProducts = filtered.slice((currentPage - 1) * 8, currentPage * 8);
-
   const allSelected = pageProducts.length > 0 && pageProducts.every(item => selection.includes(item.id));
-  const selected = products.filter(item => !item.archived_at&&selection.includes(item.id));
-  const allFilteredSelected=filtered.length>0&&filtered.every(item=>selection.includes(item.id));
   async function updateVisibility(ids: string[], visible: boolean, bulk = false) {
     if (!ids.length || saving) return;
     setSaving(true);
@@ -80,7 +106,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
       if (error) { toast("error",userErrorMessage(error, "Não foi possível atualizar a visibilidade. Atualize a lista e tente novamente.")); return; }
       if (bulk) setSelection([]);
       notify(bulk ? "Visibilidade atualizada." : visible ? "Produto visível." : "Produto ocultado.");
-      await refresh();
+      await refreshList();
     } catch {
       toast("error","Não foi possível sincronizar a lista. Atualize a página para conferir a visibilidade.");
     } finally {
@@ -91,7 +117,7 @@ export function Products({ db, shop, products, categories, refresh, notify, star
   const full=limits.maxProducts!==null&&limits.productCount>=limits.maxProducts;
   if (editor) return <ProductForm photoLimit={limits.maxPhotos} onboarding={onboarding} key={editor.copy ? "copy" : editor.product?.id ?? "new"} db={db} shop={shop} categories={categories}
     product={editor.product} copying={editor.copy} close={closeEditor}
-    onSaved={async () => { closeEditor(); notify("Produto salvo."); await refresh(); }} />;
+    onSaved={async () => { closeEditor(); notify("Produto salvo."); await refreshList(); }} />;
 
   const Title = onboarding ? "h2" : "h1";
   return <section className="vt-catalog vt-product-list">
@@ -118,22 +144,22 @@ export function Products({ db, shop, products, categories, refresh, notify, star
         <option value="name">Nome</option><option value="price">Menor preço</option>
       </select></label>
     </div>
-    {visibility!=="archived"&&filtered.length>0&&<div className="vt-bulk">
-      <span>{selected.length} selecionados</span>
-      <button type="button" className="vt-secondary" disabled={saving||bulkEditor||allFilteredSelected} onClick={()=>setSelection(filtered.map(item=>item.id))}>Selecionar todos ({filtered.length})</button>
-      {selected.length>0&&<>
-        <button type="button" className="vt-primary" disabled={saving} onClick={()=>setBulkEditor(true)}>Editar em massa</button>
-        <button type="button" className="vt-secondary" disabled={saving||selected.length>100} onClick={() => void updateVisibility(selected.map(item => item.id), true, true)}>Exibir</button>
-        <button type="button" className="vt-secondary" disabled={saving||selected.length>100} onClick={() => void updateVisibility(selected.map(item => item.id), false, true)}>Ocultar</button>
+    {visibility!=="archived"&&!loading&&!failed&&pageProducts.length>0&&<div className="vt-bulk">
+      <span>{selection.length} selecionados</span>
+      <button type="button" className="vt-secondary" disabled={saving||!!bulkEditor} onClick={()=>void prepareBulk(true)}>Selecionar todos</button>
+      {selection.length>0&&<>
+        <button type="button" className="vt-primary" disabled={saving} onClick={()=>void prepareBulk(false)}>Editar em massa</button>
+        <button type="button" className="vt-secondary" disabled={saving||selection.length>100} onClick={() => void updateVisibility(selection, true, true)}>Exibir</button>
+        <button type="button" className="vt-secondary" disabled={saving||selection.length>100} onClick={() => void updateVisibility(selection, false, true)}>Ocultar</button>
         <button type="button" className="vt-secondary" onClick={() => setSelection([])}>Limpar</button>
       </>}
     </div>}
     {loading ? <div className="products-skeleton" role="status" aria-label="Carregando produtos">
       {Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}
-    </div> : !filtered.length ? <div className="products-empty">
+    </div> : failed ? <div className="products-empty" role="alert"><p>Não foi possível carregar os produtos.</p><button type="button" className="vt-secondary" onClick={reload}>Tentar novamente</button></div> : !pageProducts.length ? <div className="products-empty">
       <Image size={25} aria-hidden="true" />
-      <h3>{products.length ? "Nenhum produto encontrado." : "Cadastre o primeiro produto da loja."}</h3>
-      {products.length > 0 && <button type="button" className="vt-secondary" onClick={() => {
+      <h3>{limits.productCount ? "Nenhum produto encontrado." : "Cadastre o primeiro produto da loja."}</h3>
+      {limits.productCount > 0 && <button type="button" className="vt-secondary" onClick={() => {
         setQuery(""); setCategory(""); setVisibility(""); setPage(1);
       }}>Limpar filtros</button>}
     </div> :
@@ -159,8 +185,8 @@ export function Products({ db, shop, products, categories, refresh, notify, star
               <Menu.Trigger className="products-menu-trigger" aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
               <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end" collisionPadding={10}>
                 {product.archived_at?<Menu.Item disabled={saving} onSelect={()=>void changeArchive(product)}><ArchiveRestore size={15} aria-hidden="true"/> Restaurar</Menu.Item>:<>
-                <Menu.Item onSelect={() => setEditor({ product })}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
-                <Menu.Item disabled={full} onSelect={() => setEditor({ product, copy: true })}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
+                <Menu.Item disabled={saving} onSelect={() => void openProduct(product)}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
+                <Menu.Item disabled={full||saving} onSelect={() => void openProduct(product, true)}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
                 <Menu.Separator />
                 <Menu.Item disabled={saving} onSelect={() => void updateVisibility([product.id], !product.visible)}>
                   {product.visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
@@ -173,14 +199,14 @@ export function Products({ db, shop, products, categories, refresh, notify, star
           </tr>)}</tbody>
         </table>
       </div>}
-    {filtered.length > 0 && <nav className="vt-pagination" aria-label="Paginação de produtos">
-      <small>{(currentPage - 1) * 8 + 1}–{Math.min(currentPage * 8, filtered.length)} de {filtered.length} produtos</small>
+    {!loading && !failed && pageProducts.length > 0 && <nav className="vt-pagination" aria-label="Paginação de produtos">
+      <small>{(currentPage - 1) * merchantProductPageSize + 1}–{(currentPage - 1) * merchantProductPageSize + pageProducts.length} produtos</small>
       <button className="vt-secondary" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Anterior</button>
-      <span>{currentPage} / {pageCount}</span>
-      <button className="vt-secondary" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Próxima</button>
+      <span>Página {currentPage}</span>
+      <button className="vt-secondary" type="button" disabled={!state?.hasNext} onClick={() => setPage(currentPage + 1)}>Próxima</button>
     </nav>}
     </div>
-    {bulkEditor&&<BulkProductEditor db={db} shop={shop} products={selected} close={()=>setBulkEditor(false)} onSaved={async message=>{setBulkEditor(false);setSelection([]);notify(message);await refresh();}}/>}
+    {bulkEditor&&<BulkProductEditor db={db} shop={shop} products={bulkEditor} close={()=>setBulkEditor(undefined)} onSaved={async message=>{setBulkEditor(undefined);setSelection([]);notify(message);await refreshList();}}/>}
     {pending&&<WorkspaceDrawer title="Arquivar produto" description="Você pode restaurar o produto em Arquivados." busy={saving} onClose={()=>setPending(undefined)}>
       <p>Arquivar <strong>{pending.name}</strong>? O produto sairá da vitrine e da lista principal. O estoque e o histórico serão preservados. Ele continuará contando no limite do plano.</p>
       <footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setPending(undefined)}>Cancelar</button>

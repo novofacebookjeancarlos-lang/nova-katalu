@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MerchantProduct } from "./types";
 
+export const merchantProductColumns = "id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,featured_launch,archived_at,sku,barcode,variants(id,label,stock,price_cents,bulk_regular_price_cents,photo,attributes,sku)";
+
 /**
  * A single 500-product REST request with embedded variants can exceed the
  * 8-second Supabase authenticated statement timeout (merchant stores may have
@@ -14,7 +16,7 @@ export async function loadMerchantProducts(db: SupabaseClient, shop: string) {
   let offset = 0;
   for (;;) {
     const { data, error } = await db.from("products")
-      .select("id,category_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,featured_launch,archived_at,sku,barcode,variants(id,label,stock,price_cents,bulk_regular_price_cents,photo,attributes,sku)")
+      .select(merchantProductColumns)
       .eq("store_id", shop)
       .order("id")
       .range(offset, offset + pageSize - 1);

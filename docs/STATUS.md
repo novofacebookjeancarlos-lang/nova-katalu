@@ -1,5 +1,19 @@
 # STATUS — Nova Katáluu
 
+## 14/12/2026 — vitrine pública paginada (candidato)
+
+- DAD-03, SEG-03 e PED-01. A abertura consulta até 48 itens e usa uma linha extra para indicar continuação. Busca e categoria percorrem o catálogo no Postgres. A consulta preserva o isolamento, mídia autorizada, visibilidade de estoque e ocultação de preço. Lançamentos do V2 continuam disponíveis em uma seleção limitada.
+- Links de produto consultam o item e até seis relacionados. A sacola pode recuperar as variações que ficaram em outras páginas e é revalidada quando o catálogo inicial muda. A rota antiga de catálogo completo continua disponível para os consumidores existentes e como fallback enquanto a nova RPC ainda não está no cache de schema.
+- Inclui migração versionada. A publicação depende de homologação e confirmação do ambiente. A entrega direta das imagens publicadas pelo CDN é a próxima etapa de paridade.
+
+## 14/12/2026 — paridade de carregamento com a Katálu ativa (candidato)
+
+- DAD-03 e ARQ-03. A lista de produtos filtra e ordena no banco, exibe 50 por página e solicita uma linha extra para detectar a próxima página. O editor consulta um único produto completo. A seleção em lote busca IDs sob demanda.
+- Categorias mantém a leitura independente. Pedidos são solicitados somente nas telas que usam a lista. A visão geral consulta uma RPC por loja que agrega todo o histórico, traz seis pedidos recentes e três produtos de exemplo.
+- SEG-03. A RPC usa permissões do chamador, verifica a licença e mantém o filtro pelo identificador da loja. A migração precisa ser aplicada e verificada antes de publicar o frontend.
+- O envio manual usa a mesma preparação JPEG/PNG para WebP da Katálu ativa, com limites por tipo de imagem e fallback ao original. Paginação pública e entrega direta de mídia publicada pelo CDN continuam em etapas próprias.
+- TypeScript, 633 testes Node, build e catraca CSS passaram. No Chromium a 390 px, Visão geral abriu sem consultar as listas de produtos e pedidos, Produtos fez uma leitura paginada e Categorias abriu com o catálogo em espera. A auditoria visual completa e a publicação seguem pendentes. A variante de cache público de 24 horas não integra este candidato.
+
 ## 13/12/2026 — movimentação de estoque pesquisável e em lote (candidato)
 
 - DAD-03, DAD-04, PED-01: substitui o seletor único por lista com rolagem vertical, busca por nome/variação/SKU, seleção individual e seleção de todos os resultados. Quantidade de entrada/saída aplicada por variação; seleção preservada ao pesquisar.

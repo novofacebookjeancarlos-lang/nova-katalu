@@ -1,5 +1,6 @@
 import { ResilientImage } from "../../shared/resilient-image";
 import { storefrontPaletteStyle } from "../../config/palette";
+import type { PublicListingControls } from "../../shared/use-public-catalog-listing";
 import type { AddVariants } from "../../shared/multi-variant";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Heart, Search, ShoppingBag } from "lucide-react";
@@ -15,14 +16,14 @@ import { FashionCollections } from "./fashion-collections";
 import { BannerCarousel } from "../../shared/banner-carousel";
 import { getBanners } from "../../config/banners";
 import { useSegmentNavigation } from "./use-segment-navigation";
-type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onAddMany?:AddVariants;onOpenBag?:()=>void;cartCount?:number;preview?:boolean};
+type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onAddMany?:AddVariants;onOpenBag?:()=>void;cartCount?:number;preview?:boolean;listing?:PublicListingControls};
 const preset={search:"Buscar peças e coleções",title:"Descubra a coleção"};
-export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview}:Props){
+export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview,listing:remoteListing}:Props){
   const {theme,slug}=catalog;
   const {model,currentId,query,setQuery,favorites,onlyFavorites,
     setOnlyFavorites,previewProduct,setPreviewProduct,notice,setNotice,category,
     setCategory,results,browsing,enabled,backToListing,chooseCategory,toggle}=
-    useSegmentNavigation(catalog,productId,preview);
+    useSegmentNavigation(catalog,productId,preview,remoteListing);
   const paletteStyle=storefrontPaletteStyle(theme.palette);
   const {settings}=model;
   const demo=catalog.id==="demo";
@@ -45,7 +46,8 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   </section>;
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
     <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||preset.title}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
-    {results.length?<div className="seg-grid">{results.map(card)}</div>:<p className="seg-empty">Nenhum produto encontrado.</p>}
+    {results.length?<div className="seg-grid">{results.map(card)}</div>:remoteListing?.loading?null:<p className="seg-empty">Nenhum produto encontrado.</p>}
+    {remoteListing?.pagination}
   </section>;
   const sections={banner,categories,products:listing};
   const order: ("banner"|"categories"|"products")[]=model.sectionOrder??["banner","categories","products"];

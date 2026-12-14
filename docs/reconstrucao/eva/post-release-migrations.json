@@ -49,6 +49,22 @@
       "requires": [
         "20261205130017_reconstruction_felipe_operational_media_temporary.sql"
       ]
+    },
+    {
+      "file": "20261214131500_merchant_overview_summary.sql",
+      "owner": "eva",
+      "blob": "1fcddf10777a2fb0a392af3279c89a0ea6d9c13c",
+      "requires": [
+        "20261205130004_reconstruction_adao_commercial_authority.sql"
+      ]
+    },
+    {
+      "file": "20261214173000_public_catalog_window.sql",
+      "owner": "eva",
+      "blob": "9b9ca89910de937bfe341bb71d84c695440fff80",
+      "requires": [
+        "20261213152933_vitrine2_launch_products.sql"
+      ]
     }
   ]
 }

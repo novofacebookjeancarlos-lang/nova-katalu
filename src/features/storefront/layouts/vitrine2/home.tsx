@@ -148,11 +148,13 @@ function Rail({
 }
 
 export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { checkoutStatus?: PublicCheckoutStatus }) {
-  const { catalog, preview, cartCount, onOpenBag, onAdd, productId, checkoutStatus } = props;
+  const { catalog, preview, cartCount, onOpenBag, onAdd, productId, checkoutStatus, listing } = props;
   const { theme, slug } = catalog;
   const fonts = typePair(theme.font);
   const [category, select] = useStorefrontCategory(slug, preview);
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
+  const query = listing?.query ?? localQuery;
+  const setQuery = listing?.setQuery ?? setLocalQuery;
   const [panel, setPanel] = useState<"menu" | "search">();
   const [all, setAll] = useState(false);
   const [detail, setDetail] = useState<string>();
@@ -164,7 +166,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
     purchase,
     columns,
     sectionOrder,
-  } = resolveStorefront(catalog, query, category);
+  } = resolveStorefront(catalog, listing ? "" : query, category);
   const order = sectionOrder ?? ["banner", "products", "categories"];
   const groups =
     settings?.showCategories === false || !order.includes("categories")
@@ -176,7 +178,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
   const phone = info?.phone?.trim();
   const phoneDigits = phone?.replace(/[^+\d]/g, "");
   const demo = catalog.id === "demo" && slug === "~vitrine2";
-  const launches=launchProducts(products,demo);
+  const launches=launchProducts(catalog.launchProducts ?? products,demo);
   const faqs = [
     ["Como funciona a entrega?", info?.shipping],
     ["Como escolher o tamanho?", info?.measures],
@@ -421,16 +423,17 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
             </h2>
             {results.length ? (
               <div>{results.map(card)}</div>
-            ) : (
+            ) : !listing?.loading && (
               <p>Nenhum produto encontrado.</p>
             )}
+            {listing?.pagination}
           </section>
         ) : (
           <>
             {order.map((id) => sections[id])}
             {order.includes("products") && (
               <>
-                {v2?.showCategoryRows!==false && groups.map((name, i) => (
+                {v2?.showCategoryRows!==false && groups.filter(name=>products.some(product=>product.category===name)).map((name, i) => (
                   <div key={name}>
                     {i === 3 &&
                       order.includes("banner") &&

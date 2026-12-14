@@ -65,6 +65,8 @@ function makeFixtures(mode){
   catalog_finance_summary:{revenue_cents:21480,sale_count:2,paid_expenses_cents:4500,open_cents:15000,overdue_cents:0},
   sales_margin:[{channel:"whatsapp",order_count:1,total_cents:12990,gross_margin_cents:9990,missing_cost_count:0},
     {channel:"online",order_count:1,total_cents:8490,gross_margin_cents:5990,missing_cost_count:0}],
+  merchant_overview_summary:{orders:2,pending:1,sold:1,revenue:8490,products:2,visible:2,categories:3,
+   daily:[],recent:orders,featured:products.map(product=>({id:product.id,name:product.name,photo:product.photos[0]}))},
   merchant_plan_limits:{maxProducts:100,maxPhotos:5,productCount:2},
   control_account_allowed:true,merchant_paid_access:true};
 }
@@ -94,6 +96,7 @@ async function assertScreenshot(page,section,mode,width){
  if(section==="produtos"){await page.locator(".vt-product-list").waitFor();assert.ok(await page.locator(".vt-product-list .product-thumbnail img").count()>=2,"products display genuine images");}
  if(section==="categorias"){
   await page.locator(".vt-categories .vt-entity").first().waitFor();
+  await page.locator(".vt-categories .product-thumbnail img").nth(1).waitFor();
   assert.equal(await page.locator(".vt-categories .product-thumbnail img").count(),2,"foto de produto da categoria para cada categoria com produto");
   assert.equal(await page.getByRole("button",{name:"Gerenciar Camisas"}).count(),1);
   assert.equal(await page.locator('.vt-categories .product-thumbnail svg').count(),1,"categoria sem foto tem ícone fallback");
@@ -203,6 +206,10 @@ async function assertScreenshot(page,section,mode,width){
       await checkMarketplaceStandby(page,origin,width);
       console.log("MARKETPLACE_UI",width,"OK");
       continue;
+     }
+     if (!baseline && width === 390 && mode === "storefront") {
+      const {checkCategoriesDuringProductLoad}=require("./merchant-loading-ui-fixture.cjs");
+      await checkCategoriesDuringProductLoad(page,fixture,origin);
      }
      for(const section of sections){
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});

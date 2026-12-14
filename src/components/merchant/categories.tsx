@@ -9,9 +9,9 @@ import type { Category, MerchantProduct } from "./types";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import { productPhotoSources } from "../../lib/product-photo";
 
-export function Categories({ db, shop, categories, products, removeCategory, refresh, notify }: {
-  db: SupabaseClient; shop: string; categories: Category[]; products: MerchantProduct[];
-  removeCategory:(id:string)=>void; refresh: () => Promise<void>; notify: (message: string) => void;
+export function Categories({ db, shop, categories, products, productCountsReady, removeCategory, refresh, notify }: {
+  db: SupabaseClient; shop: string; categories: Category[]; products: MerchantProduct[]; productCountsReady: boolean;
+  removeCategory:(id:string)=>void; refresh: () => Promise<boolean>; notify: (message: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [action, setAction] = useState<{ type: "new" } | { type: "edit" | "delete"; category: Category }>();
@@ -70,7 +70,7 @@ export function Categories({ db, shop, categories, products, removeCategory, ref
       {filtered.length ? <div className="vt-scroll"><table>
         <thead><tr><th scope="col">Categoria</th><th scope="col">Produtos</th><th scope="col">Ações</th></tr></thead>
         <tbody>{filtered.map(category => <tr key={category.id}>
-          <th scope="row"><span className="vt-entity"><ProductThumbnail sources={covers.get(category.id)} size={48} kind="category"/><span className="vt-entity-copy"><strong>{category.name}</strong><small>{category.photo?"Foto da categoria":covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}</small></span></span></th><td>{counts.get(category.id)??0}</td>
+          <th scope="row"><span className="vt-entity"><ProductThumbnail sources={covers.get(category.id)} size={48} kind="category"/><span className="vt-entity-copy"><strong>{category.name}</strong><small>{category.photo?"Foto da categoria":covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}</small></span></span></th><td>{productCountsReady ? counts.get(category.id) ?? 0 : <span aria-label="Contagem indisponível">—</span>}</td>
           <td><Menu.Root>
             <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${category.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
             <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end">
