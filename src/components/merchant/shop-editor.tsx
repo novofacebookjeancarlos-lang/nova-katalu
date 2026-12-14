@@ -5,6 +5,7 @@ import { AIWorkspace } from "../../features/merchant-ai/workspace";
 import { sections, type Section } from "./navigation";
 import { LoadingState } from "../../ui/vitrina/dashboard";
 import { Overview } from "./overview";
+import { useMerchantOverview } from "./use-merchant-overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type SalesMode, type Theme } from "../../lib/catalog";
 import { getThemeId } from "../../features/storefront/config/defaults";
@@ -41,9 +42,11 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     });
   const { orders, needsOrders, ordersLoading, ordersFailed, refreshOrders } =
     useMerchantOrders(db, store.id, section, panelOpen, products);
-  const waitsForWorkspace = section === "visao-geral" || section === "produtos" ||
+  const onOverview = panelOpen && section === "visao-geral";
+  const overview = useMerchantOverview(db, store.id, onOverview);
+  const waitsForWorkspace = section === "produtos" ||
     section === "compras" || section === "estoque";
-  const needsCategories = section === "categorias" || section === "produtos" || section === "visao-geral";
+  const needsCategories = section === "categorias" || section === "produtos";
   return <PrivatePreviewProvider db={db} shop={store.id}>
     <p className="merchant-feedback" role="status">{status}</p>
     {panelOpen && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
@@ -60,10 +63,12 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     </div>}
     {panelOpen && needsOrders && !ordersLoading && !ordersFailed && orders.length >= merchantOrdersWindow &&
       <InlineStatus>Dados de pedidos referentes aos últimos {merchantOrdersWindow} pedidos.</InlineStatus>}
-    {panelOpen && section === "visao-geral" && ordersLoading &&
-      <LoadingState label="Carregando pedidos"/>}
-    {panelOpen && section === "visao-geral" && dataReady && !loadFailed && hasCategoryData && !ordersLoading && !ordersFailed &&
-      <Overview categories={categories} slug={store.slug} products={products} orders={orders} published={step === 7} />}
+    {onOverview && overview.failed && <div className="card" role="alert">
+      <p>Não foi possível carregar a visão geral.</p>
+      <ActionButton type="button" variant="secondary" onClick={overview.retry}>Tentar novamente</ActionButton>
+    </div>}
+    {onOverview && !overview.summary && !overview.failed && <LoadingState label="Carregando visão geral"/>}
+    {onOverview && overview.summary && <Overview summary={overview.summary} slug={store.slug} published={step === 7} />}
     {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(Math.max(6,step),next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog} categories={categories} refresh={refresh}
       publish={publish} saving={savingStep} update={updateTheme}
@@ -82,9 +87,9 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "dominio" && <DomainSettings db={db} />}
     {panelOpen && section === "previa" && <StorePreview catalog={catalog} />}
     {panelOpen && section === "produtos" && dataReady && !loadFailed && hasCategoryData && limits && <>
-      <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct} loading={!dataReady}
+      <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
-        db={db} shop={store.id} products={products} categories={categories} limits={limits} refresh={refresh} notify={showSuccess} />
+        db={db} shop={store.id} categories={categories} limits={limits} refresh={refresh} notify={showSuccess} />
       {step < 7 && !creatingProduct && <section className="vt-surface" aria-label="Publicação da vitrine">
         <InlineStatus>{products.some(product => product.visible) ? "Sua vitrine pode ser publicada." : "Cadastre um produto visível para publicar sua vitrine."}</InlineStatus>
         <ActionButton type="button" variant="primary" disabled={savingStep || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>

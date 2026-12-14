@@ -1,3 +1,4 @@
+const { merchantOverviewFixture } = require("./merchant-overview-fixture.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const fs=require("node:fs");const path=require("node:path");
@@ -47,6 +48,7 @@ async function ready() {
           subscriptions: [{store_id:store.id,status:"active",paid_until:"2099-01-01"}],
           control_account_allowed: true,
           merchant_paid_access: true,
+          merchant_overview_summary:merchantOverviewFixture(),
           merchant_plan_limits:{maxProducts:150,maxPhotos:5,productCount:0},
           catalog_finance_summary: {revenue_cents:0,sale_count:0,paid_expenses_cents:0,open_cents:0,overdue_cents:0},
         };

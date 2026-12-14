@@ -6,7 +6,7 @@ import type { Section } from "./navigation";
 import type { MerchantProduct } from "./types";
 
 export const merchantOrdersWindow = 300;
-const orderSections = new Set<Section>(["visao-geral", "pedidos", "catalogo-pedidos", "loja-pedidos", "clientes"]);
+const orderSections = new Set<Section>(["pedidos", "catalogo-pedidos", "loja-pedidos", "clientes"]);
 
 export function useMerchantOrders(db: SupabaseClient, shop: string, section: Section, panelOpen: boolean, products: MerchantProduct[]) {
   const [rows, setRows] = useState<Order[]>([]);

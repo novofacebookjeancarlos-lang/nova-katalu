@@ -1,12 +1,12 @@
 # STATUS — Nova Katáluu
 
-## 14/12/2026 — leitura sob demanda e cache público (candidato)
+## 14/12/2026 — paridade de carregamento com a Katálu ativa (candidato)
 
-- DAD-03, ARQ-03 e SEG-03. Categorias mantém sua consulta independente e nova tentativa. O painel carrega até 300 pedidos somente quando a seção usa esses dados. A interface identifica o recorte quando alcança o limite.
-- A sessão do painel ativo usa a RPC de licença já existente uma vez a cada cinco minutos em aba visível. A RPC valida sessão, titularidade e direito. A negação confirmada oculta o painel e reavalia o estado da conta e da loja.
-- Cache de catálogo publicado por 30 segundos e disponibilidade pública verificada por até 45 segundos, por isolate. Mídia anônima previamente autorizada pode permanecer até uma hora no edge. O navegador pode reusar a imagem pública por 24 horas. Prévia de dono, credenciais, erros e operações de checkout mantêm respostas sem cache. Sem alterações em migrações ou no agendamento financeiro.
-- A catraca CSS compara o candidato com a main. O manifesto foi regenerado com os totais medidos na própria main, sem alteração de folhas CSS ou aumento em relação à base.
-- Instalação limpa pelo lockfile, TypeScript, suíte Node (633 testes), build e verificação de CSS passaram. Chromium a 390 px confirmou Categorias com leitura lenta, zero consultas de pedidos em Produtos/Categorias e uma em Pedidos. A validação após deploy e a comparação de consumo seguem pendentes. O resumo histórico completo requer a etapa de agregação no banco prevista após a homologação em produção.
+- DAD-03 e ARQ-03. A lista de produtos filtra e ordena no banco, exibe 50 por página e solicita uma linha extra para detectar a próxima página. O editor consulta um único produto completo. A seleção em lote busca IDs sob demanda.
+- Categorias mantém a leitura independente. Pedidos são solicitados somente nas telas que usam a lista. A visão geral consulta uma RPC por loja que agrega todo o histórico, traz seis pedidos recentes e três produtos de exemplo.
+- SEG-03. A RPC usa permissões do chamador, verifica a licença e mantém o filtro pelo identificador da loja. A migração precisa ser aplicada e verificada antes de publicar o frontend.
+- O envio manual usa a mesma preparação JPEG/PNG para WebP da Katálu ativa, com limites por tipo de imagem e fallback ao original. Paginação pública e entrega direta de mídia publicada pelo CDN continuam em etapas próprias.
+- TypeScript, 633 testes Node, build e catraca CSS passaram. No Chromium a 390 px, Visão geral abriu sem consultar as listas de produtos e pedidos, Produtos fez uma leitura paginada e Categorias abriu com o catálogo em espera. A auditoria visual completa e a publicação seguem pendentes. A variante de cache público de 24 horas não integra este candidato.
 
 ## 13/12/2026 — movimentação de estoque pesquisável e em lote (candidato)
 

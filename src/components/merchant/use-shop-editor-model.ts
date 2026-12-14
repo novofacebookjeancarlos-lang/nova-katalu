@@ -98,6 +98,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     }
   }, [db, store.id]);
 
+  const needsFullCatalog = section !== "produtos" || step < 7;
   const latestLoad = useRef(0);
   const refresh = useCallback(async () => {
     const request = ++latestLoad.current;
@@ -118,17 +119,18 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
       return result;
     };
     try {
-      const [productsResult, limitsResult] = await Promise.all([loadProducts(), loadLimits()]);
+      const [productsResult, limitsResult] = await Promise.all([needsFullCatalog ? loadProducts() : undefined, loadLimits()]);
       if (request !== latestLoad.current) return;
-      setLoadFailed(Boolean(productsResult.error ?? limitsResult.error) || !isMerchantLimits(limitsResult.data));
+      setLoadFailed(Boolean(productsResult?.error ?? limitsResult.error) || !isMerchantLimits(limitsResult.data));
     } catch {
       if (request === latestLoad.current) setLoadFailed(true);
     } finally {
       if (request === latestLoad.current) setDataReady(true);
     }
     await categoryLoad;
-  }, [db, store.id, refreshCategories]);
-  useEffect(() => { if (panelOpen) void refresh(); }, [panelOpen, refresh]);
+  }, [db, store.id, refreshCategories, needsFullCatalog]);
+  const usesWorkspaceData = section !== "visao-geral";
+  useEffect(() => { if (panelOpen && usesWorkspaceData) void refresh(); }, [panelOpen, usesWorkspaceData, refresh]);
 
   async function saveTheme(next:number,nextTheme:Theme=theme,notifySuccess=true):Promise<boolean>{
     if(saveInFlight.current)return false;

@@ -1,3 +1,4 @@
+const { merchantOverviewFixture } = require("./merchant-overview-fixture.cjs");
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
@@ -37,6 +38,7 @@ function addFixtures(page,mode,scenario){
    subscriptions:[{store_id:store.id,status:scenario.subscription,paid_until:scenario.paid?"2099-01-01":"2026-11-01"}],
    control_account_allowed:true,
    merchant_paid_access:scenario.paid,
+   merchant_overview_summary:merchantOverviewFixture(),
    merchant_plan_limits:{maxProducts:100,maxPhotos:5,productCount:0},
    products:[],orders:[],categories:[],
    catalog_finance_summary:{revenue_cents:0,sale_count:0,paid_expenses_cents:0,open_cents:0,overdue_cents:0}
