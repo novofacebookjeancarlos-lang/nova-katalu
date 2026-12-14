@@ -91,7 +91,9 @@ if grep -Fxq '20261214231000_indexed_public_media_authority.sql' "$proof/migrati
  db --file=- < docs/performance/mission01-media-index-benchmark.pg17.sql
  if [[ "${MISSION01_FULL_BENCH:-}" == 1 ]]; then
   db --file=- < docs/performance/mission01-full-rpc-benchmark.pg17.sql | tee "$proof/mission01-rpc-benchmark.log"
-  db --file=- < docs/performance/mission01-import-benchmark.pg17.sql 2>&1 | tee "$proof/mission01-import-benchmark.log"
+  for mode in baseline gin_on gin_off; do
+   db -v bench_mode="$mode" --file=- < docs/performance/mission01-import-benchmark.pg17.sql 2>&1 | tee "$proof/mission01-import-$mode.log"
+  done
  fi
 fi
 
