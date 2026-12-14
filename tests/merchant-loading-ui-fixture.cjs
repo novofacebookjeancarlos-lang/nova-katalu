@@ -38,6 +38,9 @@ async function checkCategoriesDuringProductLoad(page, fixture, origin) {
   await row.getByRole("button",{name:"Gerenciar Camisas"}).waitFor({timeout:5000});
   assert.equal(await row.getByLabel("Contagem indisponível").count(),1);
   assert.equal(await page.getByRole("status",{name:"Carregando dados da loja",exact:true}).count(),0);
+  assert.equal(productRequests.length,1);
+  assert.equal(productRequests[0].get("select"),"id,category_id,photos,variants(photo)");
+  assert.equal(productRequests[0].get("variants.limit"),"1");
   releaseProducts();
   await row.getByRole("cell",{name:"1",exact:true}).waitFor({timeout:5000});
   assert.equal(orderRequests,0);

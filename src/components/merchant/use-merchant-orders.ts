@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readWorkspace } from "./workspace-read";
 import type { Order } from "../../features/orders";
 import { variantPhotoIndex } from "../../lib/product-photo";
 import type { Section } from "./navigation";
@@ -19,12 +20,12 @@ export function useMerchantOrders(db: SupabaseClient, shop: string, section: Sec
       setOrdersLoading(true);
       setOrdersFailed(false);
       try {
-        const { data, error } = await db.from("orders")
+        const { data, error } = await readWorkspace(signal => db.from("orders")
           .select("id,order_code,catalog_checkout,channel,status,payment_status,buyer,buyer_phone,customer_id,total_cents,items,created_at,confirmed_at")
           .eq("store_id", shop)
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
-          .limit(merchantOrdersWindow);
+          .limit(merchantOrdersWindow).abortSignal(signal));
         if (error) setOrdersFailed(true);
         else setRows(data ?? []);
       } catch {
