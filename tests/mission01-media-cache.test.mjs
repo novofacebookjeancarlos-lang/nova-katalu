@@ -33,7 +33,7 @@ function fixture(){
   await Promise.all(pending.splice(0));
   return response;
  };
- return {deps,get,entries,stats:()=>({calls,r2,puts}),advance:n=>clock+=n,deny:()=>allowed=false,failCache:()=>failCache=true};
+ return {deps,get,read,entries,stats:()=>({calls,r2,puts}),advance:n=>clock+=n,deny:()=>allowed=false,failCache:()=>failCache=true};
 }
 test("100 repeated anonymous reads: 1 authorization and R2 read, 99 edge hits",async t=>{
  const f=fixture();
@@ -128,14 +128,15 @@ test("all four independent flag combinations",async()=>{
 });
 test("legacy warm cache: explicit revalidation, HEAD and conditionals never reuse revoked authorization",async()=>{
  const {legacyMediaResponse}=await import("../src/features/security-foundation/legacy-media-route.ts");
- const f=fixture(),legacy="https://img.kataluu.com.br/"+key;
+ const f=fixture(),legacy="https://img.kataluu.com.br/"+key,pending=[];
  const read=async req=>{
   assert.equal(req.headers.has("authorization"),false);
   assert.equal(req.headers.has("cookie"),false);
   assert.equal(req.headers.has("x-api-key"),false);
-  return f.get(req);
+  return serveCachedPublicMedia(req,ref,f.read,{...f.deps,waitUntil:p=>pending.push(p)});
  };
- assert.equal((await legacyMediaResponse(new Request(legacy),read)).status,200);
+ const warm=await legacyMediaResponse(new Request(legacy),read);
+ assert.equal(warm.status,200);await warm.arrayBuffer();await Promise.all(pending.splice(0));
  f.deny();
  for(const headers of [{"Cache-Control":"no-cache"},{"Cache-Control":"no-store"},{"Cache-Control":"max-age=0"},{Pragma:"no-cache"},{Range:"bytes=0-1"},{"If-None-Match":'"old"'},{"If-Modified-Since":"Wed, 01 Jan 2025 00:00:00 GMT"},{"If-Match":'"old"'},{"If-Unmodified-Since":"Wed, 01 Jan 2025 00:00:00 GMT"},{"If-Range":'"old"'}]){
   const res=await legacyMediaResponse(new Request(legacy,{headers:{...headers,Authorization:"Bearer private",Cookie:"private=1","X-Api-Key":"private"}}),read);
