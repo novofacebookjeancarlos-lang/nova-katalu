@@ -1,0 +1,18 @@
+name: Mission 01 cache experiment - mock tests only
+on:
+  push:
+    branches: [performance/01-media-cache-experiment]
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: node --experimental-strip-types --test tests/mission01-media-cache.test.mjs tests/legacy-media-route.test.mjs
