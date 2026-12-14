@@ -1,5 +1,12 @@
 # STATUS — Nova Katáluu
 
+## 14/12/2026 — exclusão permanente em massa (candidato)
+
+- DAD-03, DAD-04, SEG-03. Editor e lista de produtos (incluindo Arquivados) permitem exclusão definitiva com confirmação, lotes de 50 e progresso. Backend verifica sessão, titularidade, escopo e preserva pedidos, devoluções e integrações com FKs restritivas; remove produto, variações, ajustes de estoque independentes e libera o contador. Mantém recibos de idempotência, histórico de pedidos e fotos referenciadas por outros produtos/categorias/vitrine.
+- Migração `20261214224000_merchant_bulk_product_delete.sql`: outbox privado de chaves R2, lock de loja, proteção contra reuso de imagem excluída. Limpeza síncrona por DeleteObjects com confirmação individual e recuperação na rotina diária existente; sem nova Cloudflare Queue ou arquivo no Supabase.
+- Produção consultada: cinco lojas ativas com limites canônicos 1000 produtos e seis fotos únicas (incluindo variações), zero contas acima de 1000 e 20 produtos legados acima de seis fotos; não apagar fotos legadas sem autorização. Sandbox: migração aplicada; teste transacional revertido confirmou exclusão de produto/variação/estoque inicial, contador, foto compartilhada preservada, ordem protegida, acesso cruzado negado e guard de foto removida. ACL service-role only. Nenhum produto real excluído.
+- Testes Node de 1000 produtos, falha parcial, chaves R2 e resposta individual adicionados; CI e deploy pendentes. Teste físico R2 com credencial real permanece obrigatório antes de afirmar validação ponta a ponta.
+
 ## 14/12/2026 — correção de timeout no painel Estoque (em validação para release)
 
 - DAD-03, DAD-04, SEG-03, ARQ-03. Causa reproduzida em produção com RLS autenticada: a consulta de 30 movimentações em `wt-esportes` examinava 4.491 registros e executava `owns_store(store_id)` para cada linha; `EXPLAIN ANALYZE` mediu 6.403 ms e 298.941 buffers. Produtos/variações também chegaram ao timeout SQL `57014` nos logs de 14/12.
