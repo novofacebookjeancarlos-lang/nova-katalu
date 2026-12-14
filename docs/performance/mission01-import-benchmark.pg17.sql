@@ -1,5 +1,5 @@
 -- Isolated PG17 only. Compares the actual authenticated import RPC, with
--- identical fixture batches and rollback savepoints. Never run on hosted DB.
+-- identical fixture batches and independent top-level rollback transactions. Never run on hosted DB.
 \set ON_ERROR_STOP on
 BEGIN;
 SET LOCAL statement_timeout='0';
@@ -42,7 +42,7 @@ SELECT (i-1)/100+1 batch,shop,jsonb_agg(jsonb_build_object(
  'photo','https://img.kataluu.com.br/vitrina-media/'||shop||'/product/'||md5('variant'||i)::uuid||'.webp')),
  'visible',true) ORDER BY i) payload
 FROM write_fixture CROSS JOIN generate_series(1,5000) i GROUP BY (i-1)/100+1,shop;
-CREATE TEMP TABLE write_samples(mode text,batch int,elapsed_ms numeric,buffers bigint,wal_bytes numeric,plan jsonb);
+CREATE TEMP TABLE write_samples(mode text,batch int,elapsed_ms numeric,buffers bigint,wal_bytes numeric,index_bytes bigint,plan jsonb);
 GRANT SELECT ON write_batches TO authenticated;
 GRANT INSERT ON write_samples TO authenticated;
 SELECT set_config('request.jwt.claim.sub',actor::text,true),set_config('request.jwt.claim.role','authenticated',true) FROM write_fixture;
@@ -57,7 +57,8 @@ BEGIN
    ARRAY['Fixture']::text[],b.payload,'[]'::jsonb;
   INSERT INTO write_samples VALUES(mode_name,b.batch,(plan->0->>'Execution Time')::numeric,
    coalesce((plan#>>'{0,Plan,Shared Hit Blocks}')::bigint,0)+coalesce((plan#>>'{0,Plan,Shared Read Blocks}')::bigint,0),
-   coalesce((plan#>>'{0,Plan,WAL Bytes}')::numeric,0),plan);
+   coalesce((plan#>>'{0,Plan,WAL Bytes}')::numeric,0),
+   (SELECT coalesce(sum(pg_relation_size(c.oid)),0) FROM pg_class c JOIN pg_namespace ns ON ns.oid=c.relnamespace WHERE ns.nspname='public' AND c.relname LIKE 'media_lookup_%_idx'),plan);
  END LOOP;
 END $p$;
 CREATE PROCEDURE pg_temp.assert_import()
@@ -75,8 +76,7 @@ END $p$;
 CREATE VIEW pg_temp.write_summary AS
 SELECT 'IMPORT_BENCH' marker,mode,n products,round(sum(elapsed_ms),3) total_ms,
  round(sum(elapsed_ms)/n,3) ms_per_product,sum(buffers) buffers,sum(wal_bytes) wal_bytes,
- (SELECT coalesce(sum(pg_relation_size(c.oid)),0) FROM pg_class c JOIN pg_namespace ns ON ns.oid=c.relnamespace
-  WHERE ns.nspname='public' AND c.relname LIKE 'media_lookup_%_idx') index_bytes
+ max(index_bytes) FILTER(WHERE batch=n/100) index_bytes
 FROM write_samples CROSS JOIN (VALUES(100),(500),(1000),(5000)) sizes(n)
 WHERE batch<=n/100 GROUP BY mode,n ORDER BY n;
 -- Measure actual SQL mutation overhead separately from the import RPC; these
@@ -106,31 +106,25 @@ BEGIN
  END LOOP;
 END $p$;
 \timing on
-SAVEPOINT baseline;
-DROP INDEX public.media_lookup_product_gallery_idx,public.media_lookup_variant_key_idx,public.media_lookup_category_key_idx,public.media_lookup_visible_category_idx;
+-- IMPORTANT: the commercial receipt checks xmin against txid_current().
+-- A SAVEPOINT would assign a subtransaction xid and invalidate the fixture.
+-- Each mode is invoked by a separate psql connection and top-level BEGIN.
+SELECT :'bench_mode'='baseline' baseline_mode, :'bench_mode'='gin_on' on_mode,
+ :'bench_mode' IN ('baseline','gin_on','gin_off') valid_mode \gset
+\if :valid_mode
+\else
+ \quit 2
+\endif
+\if :baseline_mode
+ DROP INDEX public.media_lookup_product_gallery_idx,public.media_lookup_variant_key_idx,public.media_lookup_category_key_idx,public.media_lookup_visible_category_idx;
+\elif :on_mode
+ ALTER INDEX public.media_lookup_product_gallery_idx SET (fastupdate=on);
+\endif
 SET LOCAL ROLE authenticated;
-CALL pg_temp.run_import('baseline');
+CALL pg_temp.run_import(:'bench_mode');
 RESET ROLE;
 CALL pg_temp.assert_import();
 SELECT * FROM pg_temp.write_summary;
-CALL pg_temp.mutations('baseline');
-ROLLBACK TO baseline;
-SAVEPOINT gin_on;
-ALTER INDEX public.media_lookup_product_gallery_idx SET (fastupdate=on);
-SET LOCAL ROLE authenticated;
-CALL pg_temp.run_import('gin_on');
-RESET ROLE;
-CALL pg_temp.assert_import();
-SELECT * FROM pg_temp.write_summary;
-CALL pg_temp.mutations('gin_on');
-ROLLBACK TO gin_on;
-SAVEPOINT gin_off;
-SET LOCAL ROLE authenticated;
-CALL pg_temp.run_import('gin_off');
-RESET ROLE;
-CALL pg_temp.assert_import();
-SELECT * FROM pg_temp.write_summary;
-CALL pg_temp.mutations('gin_off');
-ROLLBACK TO gin_off;
+CALL pg_temp.mutations(:'bench_mode');
 \timing off
 ROLLBACK;
