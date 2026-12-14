@@ -16,7 +16,9 @@ export type PublicMediaCacheDependencies={
 };
 export function publicMediaCacheKey(request:Request,reference:MediaReference):Request|null{
  if(request.method!=="GET"||request.headers.has("authorization")||request.headers.has("cookie")||
-    request.headers.has("range")||request.headers.has("if-none-match")||request.headers.has("if-modified-since"))
+    request.headers.has("range")||request.headers.has("if-none-match")||request.headers.has("if-modified-since")||
+    /(?:no-cache|no-store|max-age=0)/i.test(request.headers.get("cache-control")??"")||
+    /no-cache/i.test(request.headers.get("pragma")??""))
   return null;
  const source=new URL(request.url);
  if(source.pathname!=="/api/media"||source.searchParams.getAll("key").length!==1||
@@ -91,6 +93,7 @@ export async function serveCachedPublicMedia(
  const outgoing=clientResponse(stored.clone(),deadline,time,false);
  // Cache API is per data center. No module-global in-flight promises or
  // private bytes; the platform owns the lifetime of the bounded write.
- deps.waitUntil(deps.cache.put(key,stored).catch(()=>{}));
+ try{deps.waitUntil(deps.cache.put(key,stored).catch(()=>{}));}
+ catch{/* Cache admission failure does not fail the authorized response. */}
  return outgoing;
 }
