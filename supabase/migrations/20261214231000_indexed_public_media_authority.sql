@@ -21,7 +21,7 @@ REVOKE ALL ON FUNCTION commercial_private.media_lookup_keys(text[]) FROM PUBLIC,
 
 -- Index original live rows; no second mutable publication registry or rebuild.
 CREATE INDEX IF NOT EXISTS media_lookup_product_gallery_idx ON public.products
- USING gin (commercial_private.media_lookup_keys(photos)) WHERE visible;
+ USING gin (commercial_private.media_lookup_keys(photos)) WITH (fastupdate=off) WHERE visible;
 CREATE INDEX IF NOT EXISTS media_lookup_variant_key_idx ON public.variants
  (store_id,commercial_private.media_lookup_key(photo),product_id) WHERE photo IS NOT NULL;
 CREATE INDEX IF NOT EXISTS media_lookup_category_key_idx ON public.categories
@@ -33,8 +33,13 @@ CREATE INDEX IF NOT EXISTS media_lookup_visible_category_idx ON public.products
 -- current distinct gallery/variant priority and commercial photo projection.
 CREATE FUNCTION commercial_private.media_candidate_products(shop uuid,object_key text)
 RETURNS TABLE(product_id uuid) LANGUAGE sql STABLE SET search_path='' AS $fn$
- SELECT p.id FROM public.products p WHERE p.store_id=shop AND p.visible
-  AND commercial_private.media_lookup_keys(p.photos) @> ARRAY[object_key]
+ -- Key already embeds tenant UUID; filter the tenant again after the
+ -- GIN lookup so a shop-only index scan cannot replace the selective probe.
+ WITH gallery_hits AS MATERIALIZED (
+  SELECT p.store_id,p.id FROM public.products p WHERE p.visible
+   AND commercial_private.media_lookup_keys(p.photos) @> ARRAY[object_key]
+ )
+ SELECT p.id FROM gallery_hits p WHERE p.store_id=shop
  UNION
  SELECT v.product_id FROM public.variants v JOIN public.products p
   ON p.store_id=v.store_id AND p.id=v.product_id
