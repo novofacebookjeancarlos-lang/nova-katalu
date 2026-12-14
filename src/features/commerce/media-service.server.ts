@@ -45,7 +45,7 @@ async function readAuthorizedMedia(request:Request,reference:MediaReference,inde
   const result=await object(reference.key);
   if(result.status===404)return mediaReadFailure("object_missing",404,"Imagem não encontrada.");
   const type=result.headers.get("content-type")??"";
-  if(!result.ok||!imageExtension(type))return mediaReadFailure("object_response",502,"Imagem indisponível.");
+  if(result.status!==200||!imageExtension(type))return mediaReadFailure("object_response",502,"Imagem indisponível.");
   const headers=new Headers(mediaResponseHeaders(type));
   const length=result.headers.get("content-length");
   if(length!==null&&/^[0-9]+$/.test(length)&&!result.headers.has("content-encoding"))headers.set("Content-Length",length);
