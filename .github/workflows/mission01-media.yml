@@ -14,6 +14,7 @@ on:
       - 'src/features/security-foundation/private-preview*'
       - 'src/features/storefront/**'
       - 'tests/mission01*'
+      - 'tests/fixtures/mission01-*'
       - 'tests/ui-mission01*'
       - '.github/workflows/mission01-media.yml'
 permissions:
@@ -40,6 +41,9 @@ jobs:
         env:
           MISSION01_SCREENSHOTS: artifacts/mission01
       - run: node tests/ui-mission01-responsive-media.cjs
+        env:
+          MISSION01_SCREENSHOTS: artifacts/mission01
+      - run: node tests/ui-mission01-media-lifecycle.cjs
         env:
           MISSION01_SCREENSHOTS: artifacts/mission01
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
