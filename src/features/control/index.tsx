@@ -88,7 +88,7 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
         if(active&&(role.error||role.data!==true)){setData(undefined);setAuthorizationLost(true);}
       }catch{if(active){setData(undefined);setAuthorizationLost(true);}}
     };
-    const timer=window.setInterval(()=>void verify(),30000);
+    const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void verify();},120000);
     const visible=()=>{if(document.visibilityState==="visible")void verify();};
     document.addEventListener("visibilitychange",visible);
     return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",visible);};

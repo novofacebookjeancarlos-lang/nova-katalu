@@ -1,7 +1,7 @@
 import { getLifetimeSelection } from "../features/commercial-ui/client";
 import { userErrorMessage } from "../lib/user-errors";
 import { publicStoreDomain, storeAddress, provisionalStoreSlug } from "../lib/host-routing";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
@@ -36,7 +36,9 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   const [message, setMessage] = useState("");
   const [paidAccess, setPaidAccess] = useState(false);
   const [selectionRequired,setSelectionRequired]=useState(false);
+  const lastLoadAt = useRef(0);
   const load = useCallback(async () => {
+    lastLoadAt.current = Date.now();
     setMessage("");setSelectionRequired(false);
     const guard=await db.rpc("control_account_allowed");
     if(guard.data===false&&!guard.error){setAccountBlocked(true);setLoading(false);return;}
@@ -72,17 +74,33 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
     : undefined;
 
   useEffect(() => {
-    if(accountBlocked||!store||store.suspended_at)return;
-    // Assinatura é ativada pelo webhook. O painel só consulta o estado,
-    // nunca libera por clique ou por resposta do browser de pagamento.
-    const refreshOnReturn = () => { if (!document.hidden) void load(); };
-    const timer = window.setInterval(refreshOnReturn, active ? 60_000 : 10_000);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
+    if (accountBlocked || !store || store.suspended_at) return;
+    const interval = active ? 5 * 60_000 : 30_000;
+    let mounted = true, checking = false;
+    const recheck = async () => {
+      if (document.hidden || checking || Date.now() - lastLoadAt.current < interval) return;
+      checking = true;
+      lastLoadAt.current = Date.now();
+      try {
+        if (!active) { await load(); return; }
+        // This RPC checks the session and ownership as well as the license.
+        const { data, error } = await db.rpc("merchant_paid_access", { shop: store.id });
+        if (mounted && !error && data === false) {
+          setPaidAccess(false);
+          await load();
+        }
+      } catch { /* Keep transient connectivity failures separate from confirmed revocation. */ }
+      finally { checking = false; }
     };
-  }, [store?.id, store?.onboarding_step, store?.suspended_at, active, load,accountBlocked]);
+    const run = () => { void recheck(); };
+    const timer = window.setInterval(run, interval);
+    document.addEventListener("visibilitychange", run);
+    return () => {
+      mounted = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", run);
+    };
+  }, [store?.id, store?.suspended_at, active, load, accountBlocked, db]);
 
   if(accountBlocked)return <Workspace section="visao-geral" ready={false} mode="catalog" signOut={()=>void db.auth.signOut()}><MerchantStatusCard title="Acesso bloqueado" description="Fale com o suporte para regularizar e liberar sua conta." icon={<LockKeyhole size={23}/>}>{null}</MerchantStatusCard></Workspace>;
   if (!loading && !message && (!store || (!store.suspended_at && (provisionalStoreSlug(store.slug,user)||selectionRequired)))) return <Navigate to="/onboarding" replace />;
