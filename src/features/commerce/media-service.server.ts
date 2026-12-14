@@ -5,7 +5,6 @@ import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/
 
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
 import {discardUnpublishedUpload} from "./media-cleanup.server.ts";
-import {serveCachedPublicMedia} from "./public-media-cache.server.ts";
 import {publicMediaRuntime} from "./public-media-runtime.server.ts";
 import { parseMediaReference, type MediaReference } from "../security-foundation/media-read-policy";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
@@ -52,14 +51,13 @@ async function readAuthorizedMedia(request:Request,reference:MediaReference,inde
   return new Response(result.body,{headers});
  }catch{return mediaReadFailure("storage_transport",502,"Imagem indisponível.");}
 }
-/** Same URLs and key validation, with optional indexed authorization and bounded public cache. */
+/** Same URLs and key validation; every public request is authorized live. */
 export async function getMedia(request:Request):Promise<Response>{
  const url=new URL(request.url);
  const reference=parseMediaReference(url.searchParams.get("key")??"");
  if(!reference)return mediaReadFailure("invalid_key",404,"Imagem não encontrada.");
  const runtime=await publicMediaRuntime();
- const read=()=>readAuthorizedMedia(request,reference,runtime.indexed);
- return runtime.cache?serveCachedPublicMedia(request,reference,read,runtime.cache):read();
+ return readAuthorizedMedia(request,reference,runtime.indexed);
 }
 
 /** Authenticate the tenant and enforce upload size/signature before reserving quota. */
