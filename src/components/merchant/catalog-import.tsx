@@ -12,6 +12,7 @@ import type { readBackup } from "../../lib/catalog-import/archive";
 import {uploadImportImage,cancelImportImages} from "../../lib/media";
 import {planCatalogImportBatches} from "../../lib/catalog-import/chunks";
 import {uploadMissingImportPhotos} from "../../lib/catalog-import/parallel";
+import {MobileZipImport} from "./mobile-zip-import";
 
 function ImportProductPreview({name,file}:{name:string;file?:File}) {
   const [src,setSrc]=useState<string>();
@@ -166,7 +167,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
     }
   }
 
-  return <section className="vt-catalog vt-import" aria-label="Importar backup de catálogo">
+  return <><section className="vt-catalog vt-import" aria-label="Importar backup de catálogo">
     <ol className="vt-import-steps" aria-label="Etapas da importação">
       <li aria-current={!backup ? "step" : undefined}>Selecionar arquivo</li>
       <li aria-current={backup ? "step" : undefined}>Conferir e importar</li>
@@ -204,5 +205,5 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       <p className="vt-import-progress" role="status">{progress}</p>
       <ActionFeedback kind="error" className="vt-error" message={error}/>
     </div>
-  </section>;
+  </section><MobileZipImport db={db} shop={shop} refresh={refresh}/></>;
 }
