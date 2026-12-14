@@ -50,22 +50,22 @@ export function usePrivatePreviewState(src:string|undefined|null,lazy=false):Pre
  const context=useContext(PreviewContext),token=context?.token,shop=context?.shop,pool=context?.pool;
  const path=src&&shop?privatePreviewPath(src,shop):null;
  const viewport=usePreviewViewport(lazy&&!!path);
- const [resolved,setResolved]=useState<{shop:string;path:string;token:string;url?:string;failed?:boolean}>();
+ const [resolved,setResolved]=useState<{shop:string;path:string;token:string;pool:PrivatePreviewPool;url?:string;failed?:boolean}>();
  useEffect(()=>{
   if(!path||!token||!shop||!pool||!viewport.enabled)return;
   const controller=new AbortController();let objectUrl:string|undefined;
   const joined=pool.acquire(path,token);
   void joined.promise.then(blob=>{
    if(controller.signal.aborted)return;
-   if(!blob){setResolved({shop,path,token,failed:true});return;}
+   if(!blob){setResolved({shop,path,token,pool,failed:true});return;}
    objectUrl=URL.createObjectURL(blob);
-   setResolved({shop,path,token,url:objectUrl});
-  }).catch(()=>{if(!controller.signal.aborted)setResolved({shop,path,token,failed:true});});
+   setResolved({shop,path,token,pool,url:objectUrl});
+  }).catch(()=>{if(!controller.signal.aborted)setResolved({shop,path,token,pool,failed:true});});
   return ()=>{controller.abort();joined.release();if(objectUrl)URL.revokeObjectURL(objectUrl);};
  },[token,shop,path,pool,viewport.enabled]);
  if(!path)return src?{url:publicMediaPath(src),state:"ready"}:{state:"failed"};
  if(!viewport.enabled)return {state:"loading",anchor:viewport.anchor};
- if(resolved&&resolved.shop===shop&&resolved.path===path&&resolved.token===token)return resolved.failed?{state:"failed"}:{url:resolved.url,state:"ready"};
+ if(resolved&&resolved.shop===shop&&resolved.path===path&&resolved.token===token&&resolved.pool===pool)return resolved.failed?{state:"failed"}:{url:resolved.url,state:"ready"};
  return {state:"loading"};
 }
 export function usePrivatePreviewSrc(src:string|undefined|null):string|undefined{return usePrivatePreviewState(src).url;}
