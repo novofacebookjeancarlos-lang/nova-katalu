@@ -17,7 +17,7 @@ test("Vitrine V2 hides overflowing categories and exposes the same actions throu
  assert.match(css,/\.v2-header nav\[data-open="true"\] \{\s*display: flex;/);
  assert.doesNotMatch(page,/className="v2-tabs"/);
  assert.doesNotMatch(css,/\.v2-tabs/);
- assert.match(css,/\.v2-sizes \{\s*display: flex;\s*flex-wrap: wrap;/);
+ assert.doesNotMatch(css,/\.v2-sizes/,"The retired size-shopping section must not return");
 });
 
 test("Vitrine V2 renders desktop/mobile hero banners independently at their native aspect ratios",()=>{

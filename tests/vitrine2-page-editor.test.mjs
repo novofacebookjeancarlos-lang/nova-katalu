@@ -34,7 +34,7 @@ test("Desktop/mobile hero/middle/bottom slots are independent with explicit empt
 
 test("Public V2 page uses configured section content and independently renders each banner",()=>{
  const home=read("src/features/storefront/layouts/vitrine2/home.tsx");
- for(const key of ["launchTitle","launchSubtitle","sizeTitle","categoryTitle","collectionTitle","collectionLinkLabel","showSizePicker","showCollectionTiles","showCategoryRows","showShippingBlock","showFaqBlock"])assert.ok(home.includes("v2?."+key),key);
+ for(const key of ["launchTitle","launchSubtitle","categoryTitle","collectionTitle","collectionLinkLabel","showCollectionTiles","showCategoryRows","showShippingBlock","showFaqBlock"])assert.ok(home.includes("v2?."+key),key);
  for(const key of ['"hero"','"middle"','"bottom"']) assert.match(home,new RegExp('responsiveBanner\\('+key+'\\)'));
  assert.match(home,/getVitrine2SectionBanners\(theme,section,"desktop"\)/);
  assert.match(home,/getVitrine2SectionBanners\(theme,section,"mobile"\)/);
