@@ -129,16 +129,6 @@ jobs:
           for host in app.kataluu.com.br control.kataluu.com.br demo-moda.kataluu.com.br; do
             curl --fail --silent --show-error --max-time 20 "https://$host/api/health" | grep -q '"status":"ok"'
           done
-      - name: Conferir e criar fila de importação ZIP (sem afetar o Worker existente)
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -euo pipefail
-          if ! npx --no-install wrangler queues list | grep -Fq 'katalu-mobile-zip-import'; then
-            npx --no-install wrangler queues create katalu-mobile-zip-import
-          fi
-          npx --no-install wrangler queues list | grep -Fq 'katalu-mobile-zip-import'
       - name: Implantar Worker preservando bindings e flags existentes
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
