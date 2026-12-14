@@ -15,6 +15,20 @@ type Job={
 const send=(status:number,data:object)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
 const denied=()=>send(403,{message:"Esta loja não está autorizada para importação."});
 const bad=(message:string)=>send(400,{message});
+async function boundedPartBytes(request:Request,expected:number):Promise<ArrayBuffer|null>{
+ if(!request.body)return null;
+ const reader=request.body.getReader(),chunks:Uint8Array[]=[];let total=0;
+ for(;;){
+  const part=await reader.read();if(part.done)break;
+  total+=part.value.byteLength;
+  if(total>expected){await reader.cancel();return null;}
+  chunks.push(part.value);
+ }
+ if(total!==expected)return null;
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+ return bytes.buffer;
+}
 async function authorize(request:Request,shop:string) {
  if(!mediaUuid.test(shop))return null;
  const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
@@ -110,8 +124,8 @@ export async function mobileImportPost(request:Request){
    if(!Number.isSafeInteger(part)||part<1||part>30||expected<1)return bad("Parte de ZIP inválida.");
    const reported=Number(request.headers.get("content-length"));
    if(Number.isFinite(reported)&&reported>archivePartSize)return bad("Parte maior que 5 MB.");
-   const bytes=await request.arrayBuffer();
-   if(bytes.byteLength!==expected)return bad("A parte do arquivo está incompleta.");
+   const bytes=await boundedPartBytes(request,expected);
+   if(!bytes)return bad("A parte do arquivo está incompleta ou ultrapassa 5 MB.");
    const etag=await storage.part(job.archive_key,job.multipart_id,part,bytes);
    const stored=await db.rpc("catalog_archive_record_part",{
     p_job:id,p_number:part,p_etag:etag,p_bytes:bytes.byteLength,
