@@ -41,8 +41,10 @@ BEGIN
   UPDATE public.products SET visible=true WHERE id=p;
   RAISE NOTICE 'ARCHIVE NOT TESTED: sandbox missing archived_at';
  END IF;
- UPDATE public.stores SET published=jsonb_set(published,'{layoutId}','"classico"') WHERE id=shop;
- IF public.public_media_reference_allowed_indexed(shop,keys[cap+5]) OR NOT public.public_media_reference_allowed_indexed(shop,keys[cap+9]) THEN RAISE EXCEPTION 'layout switch'; END IF;
+ UPDATE public.stores SET published=jsonb_build_object('layoutId','classico','logo',urls[cap+2],'settingsByLayout',jsonb_build_object('classico',jsonb_build_object('middleBanner',urls[cap+9]))) WHERE id=shop;
+ IF public.public_media_reference_allowed_indexed(shop,keys[cap+5]) OR public.public_media_reference_allowed_indexed(shop,keys[cap+9]) IS DISTINCT FROM public.public_media_reference_allowed(shop,keys[cap+9]) THEN RAISE EXCEPTION 'layout switch'; END IF;
+ IF (SELECT published#>>'{settingsByLayout,classico,middleBanner}' FROM public.stores WHERE id=shop)=urls[cap+9]
+ AND NOT public.public_media_reference_allowed_indexed(shop,keys[cap+9]) THEN RAISE EXCEPTION 'classico middle banner'; END IF;
  UPDATE public.stores SET suspended_at=now() WHERE id=shop;
  IF public.public_media_reference_allowed_indexed(shop,keys[2]) OR public.public_media_reference_allowed_indexed(shop,keys[cap+2]) THEN RAISE EXCEPTION 'suspension'; END IF;
  UPDATE public.stores SET suspended_at=null WHERE id=shop;
