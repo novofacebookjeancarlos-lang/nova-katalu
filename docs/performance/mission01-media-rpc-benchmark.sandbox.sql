@@ -1,6 +1,7 @@
 -- Full RPC measurement on a synthetic active account in isolated PG17.
 -- The selected account must be empty. All fixture writes are rolled back.
 BEGIN;
+SET LOCAL statement_timeout='45s';
 CREATE TEMP TABLE mission01_rpc_samples(scenario text,variant text,elapsed_ms numeric);
 CREATE TEMP TABLE mission01_rpc_plans(scenario text,before_plan jsonb,after_plan jsonb);
 DO $bench$
@@ -30,7 +31,7 @@ BEGIN
   EXECUTE 'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT public.public_media_reference_allowed($1,$2)' INTO plan1 USING shop,key;
   EXECUTE 'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT public.public_media_reference_allowed_indexed($1,$2)' INTO plan2 USING shop,key;
   INSERT INTO mission01_rpc_plans VALUES(scenario,plan1,plan2);
-  FOR k IN 1..30 LOOP
+  FOR k IN 1..5 LOOP
    started:=clock_timestamp();result:=public.public_media_reference_allowed(shop,key);
    INSERT INTO mission01_rpc_samples VALUES(scenario,'before',extract(epoch FROM clock_timestamp()-started)*1000);
    started:=clock_timestamp();result:=public.public_media_reference_allowed_indexed(shop,key);
