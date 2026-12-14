@@ -31,7 +31,7 @@ export function archiveStorage(credentials:Credentials=config()) {
  const client=new AwsClient({accessKeyId,secretAccessKey,service:"s3",region:"auto"});
  const base="https://"+id+".r2.cloudflarestorage.com/"+encodeURIComponent(bucket)+"/";
  const url=(key:string,params?:URLSearchParams)=>{
-  if(!(key.startsWith(prefix)||/^vitrina-media\\/[0-9a-f-]{36}\\/product\\/[0-9a-f-]{36}\\.(?:jpg|png|webp|avif)$/.test(key))||key.includes("..")||key.includes("?")||key.includes("#"))throw Error("ARCHIVE_KEY_DENIED");
+  if(!(key.startsWith(prefix)||new RegExp("^vitrina-media/[0-9a-f-]{36}/product/[0-9a-f-]{36}[.](?:jpg|png|webp|avif)$").test(key))||key.includes("..")||key.includes("?")||key.includes("#"))throw Error("ARCHIVE_KEY_DENIED");
   return base+key.split("/").map(encodeURIComponent).join("/")+(params?"?"+params.toString():"");
  };
  async function request(key:string,init:RequestInit,params?:URLSearchParams){
@@ -114,7 +114,7 @@ export function archiveStorage(credentials:Credentials=config()) {
    return JSON.parse(new TextDecoder().decode(bytes)) as T;
   },
   async putFinalPhoto(key:string,bytes:Uint8Array,type:string){
-   if(!/^vitrina-media\\/[0-9a-f-]{36}\\/product\\/[0-9a-f-]{36}\\.(?:jpg|png|webp|avif)$/.test(key)||bytes.byteLength>5242880)throw Error("ARCHIVE_MEDIA_KEY_DENIED");
+   if(!new RegExp("^vitrina-media/[0-9a-f-]{36}/product/[0-9a-f-]{36}[.](?:jpg|png|webp|avif)$").test(key)||bytes.byteLength>5242880)throw Error("ARCHIVE_MEDIA_KEY_DENIED");
    const known=await this.head(key);
    if(known===bytes.length)return;
    if(known!==null)throw Error("ARCHIVE_MEDIA_COLLISION");
