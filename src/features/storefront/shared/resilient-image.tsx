@@ -12,8 +12,8 @@ export function ResilientImage({sources,...props}:Props){
 }
 function ImageAttempt({sources,fallback,...props}:Props){
  const [index,setIndex]=useState(0);
- const resolved=usePrivatePreviewState(sources[index]);
+ const resolved=usePrivatePreviewState(sources[index],props.loading==="lazy");
  useEffect(()=>{if(resolved.state==="failed"&&index<sources.length)setIndex(i=>i+1);},[resolved.state,index,sources.length]);
- if(!resolved.url||index>=sources.length)return <>{fallback}</>;
+ if(!resolved.url||index>=sources.length)return <>{fallback}{resolved.anchor&&<span hidden ref={resolved.anchor}/>}</>;
  return <img {...props} key={resolved.url} src={resolved.url} onError={()=>setIndex(i=>i+1)}/>;
 }
