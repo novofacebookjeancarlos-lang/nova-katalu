@@ -49,6 +49,14 @@
       "requires": [
         "20261205130017_reconstruction_felipe_operational_media_temporary.sql"
       ]
+    },
+    {
+      "file": "20261214131500_merchant_overview_summary.sql",
+      "owner": "eva",
+      "blob": "1fcddf10777a2fb0a392af3279c89a0ea6d9c13c",
+      "requires": [
+        "20261205130004_reconstruction_adao_commercial_authority.sql"
+      ]
     }
   ]
 }

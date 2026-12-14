@@ -1,3 +1,4 @@
+const { merchantOverviewFixture } = require("./merchant-overview-fixture.cjs");
 const { chromium } = require("playwright");
 const axe = require("axe-core");
 const assert = require("node:assert/strict");
@@ -95,6 +96,7 @@ async function ready() {
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if(key==="control_account_allowed")return route.fulfill({json:true});
+        if(key==="merchant_overview_summary")return route.fulfill({json:merchantOverviewFixture(fixtures)});
         if(key==="merchant_plan_limits")return route.fulfill({json:{maxProducts:150,maxPhotos:5,productCount:fixtures.products.length}});
         if (key === "stores" && route.request().method() === "POST") {
           const payload = route.request().postDataJSON();
