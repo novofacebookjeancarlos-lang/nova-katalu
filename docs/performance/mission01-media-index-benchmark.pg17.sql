@@ -3,7 +3,7 @@
 BEGIN;
 CREATE TEMP TABLE media_bench_products(store_id uuid,id uuid,photos text[],visible boolean,PRIMARY KEY(store_id,id));
 CREATE TEMP TABLE media_bench_variants(store_id uuid,product_id uuid,id uuid,photo text);
-CREATE INDEX ON media_bench_products USING gin(commercial_private.media_lookup_keys(photos)) WHERE visible;
+CREATE INDEX ON media_bench_products USING gin(commercial_private.media_lookup_keys(photos)) WITH (fastupdate=off) WHERE visible;
 CREATE INDEX ON media_bench_variants(store_id,commercial_private.media_lookup_key(photo),product_id) WHERE photo IS NOT NULL;
 CREATE INDEX ON media_bench_variants(store_id,product_id);
 CREATE TEMP TABLE media_bench_results(stores int,hot_products int,total_products int,scenario text,before_ms numeric,after_ms numeric,before_buffers bigint,after_buffers bigint,before_plan jsonb,after_plan jsonb);
@@ -27,7 +27,7 @@ BEGIN
   -- enumerates all gallery+variant references of the shop; new query locates
   -- candidates first. Canonical rank/rights are measured separately.
   old_sql:='SELECT EXISTS(SELECT 1 FROM (SELECT unnest(p.photos) url FROM media_bench_products p WHERE p.store_id=$1 AND p.visible UNION ALL SELECT v.photo FROM media_bench_variants v JOIN media_bench_products p ON p.store_id=v.store_id AND p.id=v.product_id WHERE v.store_id=$1 AND p.visible) refs WHERE commercial_private.media_lookup_key(refs.url)=$2)';
-  new_sql:='SELECT EXISTS(SELECT 1 FROM media_bench_products p WHERE p.store_id=$1 AND p.visible AND commercial_private.media_lookup_keys(p.photos) @> ARRAY[$2] UNION ALL SELECT 1 FROM media_bench_variants v JOIN media_bench_products p ON p.store_id=v.store_id AND p.id=v.product_id WHERE v.store_id=$1 AND v.photo IS NOT NULL AND p.visible AND commercial_private.media_lookup_key(v.photo)=$2)';
+  new_sql:='WITH gallery_hits AS MATERIALIZED (SELECT p.store_id,p.id FROM media_bench_products p WHERE p.visible AND commercial_private.media_lookup_keys(p.photos) @> ARRAY[$2]) SELECT EXISTS(SELECT 1 FROM gallery_hits p WHERE p.store_id=$1 UNION ALL SELECT 1 FROM media_bench_variants v JOIN media_bench_products p ON p.store_id=v.store_id AND p.id=v.product_id WHERE v.store_id=$1 AND v.photo IS NOT NULL AND p.visible AND commercial_private.media_lookup_key(v.photo)=$2)';
   FOREACH scenario IN ARRAY ARRAY['hit','miss'] LOOP
    wanted:=CASE WHEN scenario='hit' THEN 'vitrina-media/'||shop||'/product/'||md5('photo1:'||(cfg.hot_products-1)||':4')::uuid||'.webp' ELSE 'vitrina-media/'||shop||'/product/'||md5('missing')::uuid||'.webp' END;
    EXECUTE 'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) '||old_sql INTO plan1 USING shop,wanted;
