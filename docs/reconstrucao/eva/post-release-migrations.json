@@ -65,6 +65,14 @@
       "requires": [
         "20261213152933_vitrine2_launch_products.sql"
       ]
+    },
+    {
+      "file": "20261214182000_merchant_product_page.sql",
+      "owner": "eva",
+      "blob": "bead5484a92f550ca939e761f0edd7741e588973",
+      "requires": [
+        "20261214131500_merchant_overview_summary.sql"
+      ]
     }
   ]
 }
