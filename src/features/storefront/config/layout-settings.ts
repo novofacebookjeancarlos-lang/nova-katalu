@@ -29,11 +29,9 @@ export type LayoutSettings = {
   /** Text and section options exclusive to Vitrine V2. */
   launchTitle?: string;
   launchSubtitle?: string;
-  sizeTitle?: string;
   categoryTitle?: string;
   collectionTitle?: string;
   collectionLinkLabel?: string;
-  showSizePicker?: boolean;
   showCollectionTiles?: boolean;
   showCategoryRows?: boolean;
   showShippingBlock?: boolean;
