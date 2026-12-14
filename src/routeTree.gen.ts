@@ -27,7 +27,6 @@ import { Route as ApiAiRouteImport } from './routes/api.ai'
 import { Route as ApiCommercialRouteImport } from './routes/api.commercial'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiMediaRouteImport } from './routes/api.media'
-import { Route as ApiCatalogImportMobileRouteImport } from './routes/api.catalog-import-mobile'
 import { Route as ApiRevendaRouteImport } from './routes/api.revenda'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
 import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
@@ -141,11 +140,6 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
 const ApiMediaRoute = ApiMediaRouteImport.update({
   id: '/api/media',
   path: '/api/media',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiCatalogImportMobileRoute = ApiCatalogImportMobileRouteImport.update({
-  id: '/api/catalog-import-mobile',
-  path: '/api/catalog-import-mobile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRevendaRoute = ApiRevendaRouteImport.update({
@@ -290,7 +284,6 @@ export interface FileRoutesByFullPath {
   '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
-  '/api/catalog-import-mobile': typeof ApiCatalogImportMobileRoute
   '/api/revenda': typeof ApiRevendaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
@@ -335,7 +328,6 @@ export interface FileRoutesByTo {
   '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
-  '/api/catalog-import-mobile': typeof ApiCatalogImportMobileRoute
   '/api/revenda': typeof ApiRevendaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
@@ -381,7 +373,6 @@ export interface FileRoutesById {
   '/api/commercial': typeof ApiCommercialRoute
   '/api/health': typeof ApiHealthRoute
   '/api/media': typeof ApiMediaRoute
-  '/api/catalog-import-mobile': typeof ApiCatalogImportMobileRoute
   '/api/revenda': typeof ApiRevendaRoute
   '/l/$slug': typeof LSlugRoute
   '/loja/$slug': typeof LojaSlugRouteWithChildren
@@ -428,7 +419,6 @@ export interface FileRouteTypes {
     | '/api/commercial'
     | '/api/health'
     | '/api/media'
-    | '/api/catalog-import-mobile'
     | '/api/revenda'
     | '/l/$slug'
     | '/loja/$slug'
@@ -473,7 +463,6 @@ export interface FileRouteTypes {
     | '/api/commercial'
     | '/api/health'
     | '/api/media'
-    | '/api/catalog-import-mobile'
     | '/api/revenda'
     | '/l/$slug'
     | '/loja/$slug'
@@ -518,7 +507,6 @@ export interface FileRouteTypes {
     | '/api/commercial'
     | '/api/health'
     | '/api/media'
-    | '/api/catalog-import-mobile'
     | '/api/revenda'
     | '/l/$slug'
     | '/loja/$slug'
@@ -564,7 +552,6 @@ export interface RootRouteChildren {
   ApiCommercialRoute: typeof ApiCommercialRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMediaRoute: typeof ApiMediaRoute
-  ApiCatalogImportMobileRoute: typeof ApiCatalogImportMobileRoute
   ApiRevendaRoute: typeof ApiRevendaRoute
   LSlugRoute: typeof LSlugRoute
   LojaSlugRoute: typeof LojaSlugRouteWithChildren
@@ -716,13 +703,6 @@ declare module '@tanstack/react-router' {
       path: '/api/media'
       fullPath: '/api/media'
       preLoaderRoute: typeof ApiMediaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/catalog-import-mobile': {
-      id: '/api/catalog-import-mobile'
-      path: '/api/catalog-import-mobile'
-      fullPath: '/api/catalog-import-mobile'
-      preLoaderRoute: typeof ApiCatalogImportMobileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/revenda': {
@@ -927,7 +907,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCommercialRoute: ApiCommercialRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiMediaRoute: ApiMediaRoute,
-  ApiCatalogImportMobileRoute: ApiCatalogImportMobileRoute,
   ApiRevendaRoute: ApiRevendaRoute,
   LSlugRoute: LSlugRoute,
   LojaSlugRoute: LojaSlugRouteWithChildren,

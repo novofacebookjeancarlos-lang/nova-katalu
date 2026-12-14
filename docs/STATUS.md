@@ -1,12 +1,5 @@
 # STATUS — Nova Katáluu
 
-## 14/12/2026 — ZIP pelo celular com processamento independente (candidato, NÃO publicado)
-- SEG-07, SEG-17 e DAD-03. Solicitação do proprietário: permitir que o revendedor envie o ZIP no celular e, **após o envio confirmado**, use WhatsApp ou bloqueie a tela sem parar o cadastro; ZIP nunca fica no Supabase Storage. Importador tradicional permanece intacto.
-- Nova opção isolada em `MobileZipImport`: upload em partes de 5 MiB para R2 com recibo por parte no banco (somente metadados), reenvio das partes ausentes, retomada após reabrir o painel com o mesmo arquivo; fila Cloudflare processa ZIP em segundo plano sem guardar sessão do navegador. Índice do ZIP acessado por ranges R2; manifesto validado pelo parser atual; imagem verificada pela assinatura e copiada para chave definitiva; lote SQL de 100 produtos pelo escritor canônico, com direito/limite/repetição verificados em transação. R2 ZIP e plano são apagados em conclusão e a limpeza diária existente recupera falhas.
-- Endpoints e fila protegidos por identidade/titularidade de loja; RPC de gravação de lote exclusiva ao `service_role`; catálogo antigo, CSV/JSON e tela de importação anterior não foram substituídos.
-- Riscos antes de ativação: validar multipart e queue bindings em Cloudflare, SQL em PG17 isolado, gates de CI, importação real ZIP com loja de teste, suspensão do navegador após upload, cenário de reenvio/retry e exclusão física R2. Até isso, **não afirmar garantia nem publicação**.
-- Skills: `katalu-importacao`, `workers-best-practices`, `supabase`, `supabase-postgres-best-practices`, `verification-before-completion`.
-
 ## 14/12/2026 — correção de timeout no painel Estoque (em validação para release)
 
 - DAD-03, DAD-04, SEG-03, ARQ-03. Causa reproduzida em produção com RLS autenticada: a consulta de 30 movimentações em `wt-esportes` examinava 4.491 registros e executava `owns_store(store_id)` para cada linha; `EXPLAIN ANALYZE` mediu 6.403 ms e 298.941 buffers. Produtos/variações também chegaram ao timeout SQL `57014` nos logs de 14/12.
