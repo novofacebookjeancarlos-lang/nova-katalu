@@ -1,0 +1,56 @@
+type PreviewReader=(path:string,token:string,signal:AbortSignal)=>Promise<Blob|null>;
+type Entry={controller:AbortController;promise:Promise<Blob|null>;users:number};
+type Waiter=()=>void;
+
+/** Browser/provider scoped, in-flight requests only. No persistent private
+ * cache and no reuse across sessions, tenants, provider instances or logout. */
+export class PrivatePreviewPool {
+ private active=0;
+ private readonly waiting:Waiter[]=[];
+ private readonly entries=new Map<string,Entry>();
+ constructor(private readonly read:PreviewReader,private readonly limit=6){}
+ private async schedule(path:string,token:string,signal:AbortSignal){
+  await new Promise<void>(resolve=>{
+   if(this.active<this.limit){this.active++;resolve();}
+   else this.waiting.push(resolve);
+  });
+  try{
+   if(signal.aborted)throw new Error("preview aborted");
+   return await this.read(path,token,signal);
+  }finally{
+   const next=this.waiting.shift();
+   if(next)next();else this.active--;
+  }
+ }
+ acquire(path:string,token:string){
+  const key=JSON.stringify([path,token]);
+  let entry=this.entries.get(key);
+  if(!entry){
+   const controller=new AbortController();
+   const promise=this.schedule(path,token,controller.signal);
+   const created={controller,promise,users:0};
+   entry=created;
+   this.entries.set(key,entry);
+   const clear=()=>{if(this.entries.get(key)===created)this.entries.delete(key);};
+   void promise.then(clear,clear);
+  }
+  const selected=entry;
+  selected.users++;
+  let released=false;
+  return {
+   promise:selected.promise,
+   release:()=>{
+    if(released)return;
+    released=true;
+    if(--selected.users===0&&this.entries.get(key)===selected){
+     this.entries.delete(key);
+     selected.controller.abort();
+    }
+   },
+  };
+ }
+ dispose(){
+  for(const entry of this.entries.values())entry.controller.abort();
+  this.entries.clear();
+ }
+}
