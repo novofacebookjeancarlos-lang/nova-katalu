@@ -1,5 +1,13 @@
 # STATUS — Nova Katáluu
 
+## 14/12/2026 — Missão 01-B: resposta à auditoria (NO-GO)
+
+- PR #304 permanece rascunho, sem merge/deploy. Base auditada b69c58bdfa537522c60afb9490818c1f70f35981. Código/testes 055891f3586da17837289a4a828eeee3effcb03f; HEAD definitivo inclui documentação. Relatório atualizado em docs/performance/mission01-report.md, seção Missão 01-B, commit 429c499a8256775ce420bb4305cbf274a091841c.
+- A decisão atual substitui o cache descrito na seção histórica abaixo: flag KATALU_PUBLIC_MEDIA_INDEXED_ENABLED independente; #304 usa RPC ao vivo sem cache público; KATALU_PUBLIC_MEDIA_CACHE_ENABLED rejeitada com diagnóstico. Experimento de cache #305 separado, rascunho e NO-GO. Legacy GET/HEAD preserva allowlist de revalidação, nunca credenciais. Nenhum gate de segurança enfraquecido.
+- PG17 completo: P95 autorização produto 100/500/1.000/5.000 = 10,919→0,793 /45,983→0,941 /107,336→1,055 /667,868→1,185 ms; caso compartilhado 5.000 regride 0,866→2,581 ms. Run 49421629942, job 152123272819, artifact 16824602221. Não são latências HTTP. Import benchmark corrigido para transações superiores independentes (guard xmin mantido); medição de importação, mutações, WAL, CPU, locks e concorrência em execução na coleta. Não aprovar fastupdate antes do resultado.
+- Mídia Chromium: fila cancelada, escopo por provider/conta, revogação object URL, banner correto em quatro larguras, LCP/CLS sintéticos e traces (49422301130/artifact 16824138657). Arquivamento confirmado transição visível/permitido→negado. Gate visual completo falha em fixture de contratação legada; P07 parcial. Segurança, arquitetura, checkout, operações e job mídia passaram no SHA de código acima; visual FAIL, grade/benchmark pendentes na coleta. Conferir CI do HEAD exato.
+- P06 bloqueado: falta Worker/endpoint isolado, binding R2 sintético e analytics/hosts de homologação autorizados. Sem testes com clientes, sem cobrança adicional. Projeções 100/500 lojas, proposta DDL incremental e rollback independente no relatório. Auditor independente decide; P05/P06/P07/P08 em aberto. Não avançar Missão 02.
+
 ## 14/12/2026 — Missão 01: mídia e cache (candidato para auditor independente, NÃO publicar)
 
 - DAD-03, SEG-03, SEG-07, ARQ-03. Leitura de produção sem mutação: RPC antiga 9.305 chamadas, média 292,65 ms, 2.723,09 s, 73.670.820 buffers. Definição instalada corresponde à revisão das seções V2 (20261212211959); shop_available chama rights via store_access_allowed. Referência legada inacessível por GitHub 404, sem alterações.
