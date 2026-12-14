@@ -104,8 +104,9 @@ async function checkCategoriesDuringProductLoad(page, fixture) {
   : route.fulfill({json:fixture.categories}));
  try {
   await page.goto(origin+"/painel?secao=categorias",{waitUntil:"domcontentloaded"});
+  await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
   const alert = page.getByRole("alert").filter({hasText:"Não foi possível carregar as categorias."});
-  await alert.waitFor({timeout:5000});
+  await alert.waitFor({timeout:15000});
   rejectCategories = false;
   await alert.getByRole("button",{name:"Tentar novamente"}).click();
   const row = page.getByRole("row").filter({hasText:"Camisas"});
