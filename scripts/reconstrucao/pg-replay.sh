@@ -89,6 +89,10 @@ echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extension
 if grep -Fxq '20261214231000_indexed_public_media_authority.sql' "$proof/migration-order.txt"; then
  db --file=- < tests/mission01-media-authority.pg17.sql
  db --file=- < docs/performance/mission01-media-index-benchmark.pg17.sql
+ if [[ "${MISSION01_FULL_BENCH:-}" == 1 ]]; then
+  db --file=- < docs/performance/mission01-full-rpc-benchmark.pg17.sql | tee "$proof/mission01-rpc-benchmark.log"
+  db --file=- < docs/performance/mission01-import-benchmark.pg17.sql 2>&1 | tee "$proof/mission01-import-benchmark.log"
+ fi
 fi
 
 # The installed migration is now part of the canonical replay, not a proposal.
