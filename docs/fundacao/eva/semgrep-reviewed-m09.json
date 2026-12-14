@@ -4438,7 +4438,7 @@
     "reviewer": "Revisão independente de isolamento",
     "reason": "Leitura pública limitada por slug com direitos comerciais e disponibilidade da loja; a projeção exige produto visível e reaproveita a política canônica de mídia e preços.",
     "evidence": "Revisão da cadeia de autorização e replay das migrações em tests/resale-lifetime-sql.test.mjs: conta ativa, revogação, rascunho, preço oculto e recuperação de variantes em outra página. Sem privilégio para mutações."
-  ,
+  },
   {
     "path": "supabase/migrations/20261214182000_merchant_product_page.sql",
     "blob": "bead5484a92f550ca939e761f0edd7741e588973",
