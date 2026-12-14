@@ -76,6 +76,24 @@ export async function processMobileArchive(jobId:string,queue:ArchiveQueue){
    if(length!==job.size_bytes)throw Error("ARCHIVE_SIZE_MISMATCH");
    const digest=await storage.hash(job.archive_key);
    const plan=await planZipImport(storage,job.archive_key,job.size_bytes,job.store_id,job.id,digest);
+   // Avoid copying orphan images when an identical ZIP already has complete
+   // canonical receipts (including a previous import on a phone/computer).
+   const digests=Array.from({length:Math.ceil(plan.products.length/100)},
+    (_,index)=>prepareImportBatch(plan,index).digest);
+   const {data:receipts,error:receiptError}=await db.from("catalog_imports")
+    .select("digest").eq("store_id",job.store_id).in("digest",digests);
+   if(receiptError)throw Error("ARCHIVE_RECEIPT_CHECK_FAILED");
+   if((receipts?.length??0)===digests.length){
+    await updateJob(job.id,lease,{
+     status:"completed",completed_at:new Date().toISOString(),
+     archive_digest:digest,product_total:plan.products.length,
+     photo_total:plan.photos.length,cleanup_pending:true,attempts:0,
+    });
+    if(!await deleteCompletedArchive(job))console.warn(JSON.stringify({
+     event:"mobile_import",status:"cleanup_retry_required",jobId:job.id
+    }));
+    return;
+   }
    // All metadata, including the validated manifest, lives in R2, never
    // in Supabase Storage or in an SQL blob column.
    await storage.savePlan(archivePlanKey(job.archive_key),plan);
@@ -171,6 +189,17 @@ export async function cleanMobileArchives(){
   }
   try{await deleteCompletedArchive(row);}catch{/* retry next day */}
  }
+ // Last-resort recovery for a queued message lost after process crash.
+ // The queue is the immediate trigger; this checks only once daily.
+ const queue=await mobileImportQueue();
+ if(queue){
+  const stale=new Date(Date.now()-15*60*1000).toISOString();
+  const {data:pending}=await db.from("catalog_archive_jobs").select("id")
+   .in("status",active).lt("lease_until",new Date().toISOString())
+   .lt("updated_at",stale).order("updated_at").limit(3);
+  for(const item of pending??[])try{await queue.send({jobId:item.id});}
+  catch{console.warn(JSON.stringify({event:"mobile_import",category:"daily_requeue_failed"}));}
+ }
  // Metadata is intentionally small; clean terminal receipts after 30 days.
  const expired=new Date(Date.now()-30*24*3600*1000).toISOString();
  await db.from("catalog_archive_jobs").delete().in("status",["failed","completed"])
@@ -185,6 +214,6 @@ export async function consumeMobileArchiveBatch(batch:{
   const body=message.body as {jobId?:unknown}|null;
   if(!body||typeof body.jobId!=="string"||!mediaUuid.test(body.jobId)){message.ack();continue;}
   try{await processMobileArchive(body.jobId,queue);message.ack();}
-  catch{message.retry({delaySeconds:90});}
+  catch(error){message.retry({delaySeconds:error instanceof Error&&error.message==="ARCHIVE_LEASE_BUSY"?300:90});}
  }
 }
