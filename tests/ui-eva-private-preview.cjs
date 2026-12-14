@@ -25,8 +25,14 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
   await page.waitForFunction(()=>document.querySelector('img[alt="Imagem privada"]')?.getAttribute("src")?.startsWith("blob:"));
   await privateImage.evaluate(async image=>{await image.decode();if(!image.naturalWidth)throw Error("private preview did not decode");});
   renderTimes.push(performance.now()-started);
+  await page.getByAltText("Imagem duplicada").evaluate(async image=>{await image.decode();});
   const blob=await privateImage.getAttribute("src");
   assert.deepEqual(requests,["Bearer synthetic-preview-token"]);assert.equal(external,0);
+  assert.equal(await page.getByAltText("Imagem distante").count(),0);
+  await page.locator("#distant-image").scrollIntoViewIfNeeded();
+  await page.getByAltText("Imagem distante").evaluate(async image=>{await image.decode();});
+  assert.deepEqual(requests,["Bearer synthetic-preview-token","Bearer synthetic-preview-token"]);
+  if(process.env.MISSION01_SCREENSHOTS){require("node:fs").mkdirSync(process.env.MISSION01_SCREENSHOTS,{recursive:true});await page.screenshot({path:process.env.MISSION01_SCREENSHOTS+"/private-preview.png"}); }
   await page.getByRole("button",{name:"Sair"}).click();
   await page.waitForFunction(()=>!document.querySelector('img[alt="Imagem privada"]')?.getAttribute("src"));
   assert.equal(await page.evaluate(async url=>fetch(url).then(()=>true,()=>false),blob),false,"logout must revoke previous blob");
