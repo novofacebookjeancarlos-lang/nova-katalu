@@ -89,6 +89,14 @@
       "requires": [
         "20261214182900_merchant_rls_query_hotpath.sql"
       ]
+    },
+    {
+      "file": "20261214224000_merchant_bulk_product_delete.sql",
+      "owner": "felipe",
+      "blob": "8f9bbc0c3a97a27b1d235c40049b59b35146a5ee",
+      "requires": [
+        "20261214200000_catalog_mobile_archive_jobs.sql"
+      ]
     }
   ]
 }
