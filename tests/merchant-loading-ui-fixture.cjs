@@ -47,12 +47,42 @@ async function checkCategoriesDuringProductLoad(page, fixture, origin) {
   await row.getByRole("cell",{name:"1",exact:true}).waitFor({timeout:5000});
   assert.equal(orderRequests,0);
   productRequests.length = 0;
-  await page.goto(origin+"/painel?secao=produtos",{waitUntil:"domcontentloaded"});
-  await page.locator(".vt-product-list tbody tr").first().waitFor();
-  assert.equal(productRequests.length,1);
-  assert.equal(productRequests[0].get("limit"),"51");
-  assert.doesNotMatch(productRequests[0].get("select"),/description|attributes/);
-  assert.equal(orderRequests,0);
+  let releaseCategories;
+  const waitingForCategories = new Promise(resolve => { releaseCategories = resolve; });
+  let releaseProductPage;
+  const stuckProductPage = new Promise(resolve => { releaseProductPage = resolve; });
+  let holdProductPage = true;
+  await page.route(categoriesRoute, async route => {
+   await waitingForCategories;
+   await route.fulfill({json:fixture.categories});
+  });
+  await page.route(productsRoute, async route => {
+   productRequests.push(new URL(route.request().url()).searchParams);
+   if (holdProductPage) await stuckProductPage;
+   await route.fulfill({json:fixture.products});
+  });
+  try {
+   await page.goto(origin+"/painel?secao=produtos",{waitUntil:"domcontentloaded"});
+   await page.getByRole("status",{name:"Carregando produtos",exact:true}).waitFor();
+   const productError = page.getByRole("alert").filter({hasText:"Não foi possível carregar os produtos."});
+   await productError.waitFor({timeout:15000});
+   assert.ok(productRequests.length >= 1);
+   for (const request of productRequests) {
+    assert.equal(request.get("limit"),"51");
+    assert.doesNotMatch(request.get("select"),/description|attributes/);
+   }
+   holdProductPage = false;
+   await productError.getByRole("button",{name:"Tentar novamente"}).click();
+   await page.locator(".vt-product-list tbody tr").first().waitFor({timeout:5000});
+   assert.equal(await page.getByRole("link",{name:"Novo produto"}).count(),0);
+   assert.equal(orderRequests,0);
+   console.log("PRODUCTS_LOAD_INDEPENDENTLY_AND_RECOVER OK");
+  } finally {
+   releaseCategories();
+   releaseProductPage();
+   await page.unroute(productsRoute);
+   await page.unroute(categoriesRoute);
+  }
   await page.goto(origin+"/painel?secao=pedidos",{waitUntil:"domcontentloaded"});
   await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).waitFor();
   assert.equal(orderRequests,1);
