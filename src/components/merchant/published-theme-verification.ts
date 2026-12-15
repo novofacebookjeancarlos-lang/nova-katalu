@@ -34,7 +34,7 @@ export function isEditedThemePersisted(
 ): boolean {
   if (!persisted || persisted.layoutId !== requested.layoutId) return false;
   for (const field of ["name", "logo", "banner", "banners", ...(requested.layoutId==="classico"?["font","palette","accent","radius","buttonStyle"] as const:[])] as const) {
-    if (requested.layoutId==="classico" && requested[field]===undefined) continue;
+    if (requested.layoutId==="classico" && requested[field]===undefined && (field==="font"||field==="palette"||field==="accent"||field==="radius"||field==="buttonStyle")) continue;
     if (canonical(requested[field]) !== canonical(persisted[field])) return false;
   }
   const expectedOptions = requested.settingsByLayout?.[requested.layoutId];

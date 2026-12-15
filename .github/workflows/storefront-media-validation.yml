@@ -26,4 +26,15 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - if: github.head_ref == 'reconstrucao/f03-classico'
+        run: npx playwright install --with-deps chromium
       - run: bash scripts/reconstrucao/pg-replay.sh --final
+        env:
+          F03_EDITOR_BROWSER: ${{ github.head_ref == 'reconstrucao/f03-classico' && '1' || '0' }}
+      - if: always() && github.head_ref == 'reconstrucao/f03-classico'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f03-editor-published-parity-${{ github.run_id }}
+          path: artifacts/f03-editor/
+          if-no-files-found: error
+          retention-days: 14

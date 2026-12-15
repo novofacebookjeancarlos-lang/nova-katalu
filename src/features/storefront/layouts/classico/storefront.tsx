@@ -34,7 +34,8 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const accent = readableAccent(theme.accent);
   const fonts = typePair(theme.font);
   const model = resolveStorefront(catalog, listing ? "" : query, category);
-  const { settings, purchase, results, products, categories } = model;
+  const { settings, purchase, results, products } = model;
+  const categories = [...model.categories].sort((a,b)=>a.localeCompare(b,"pt-BR"));
   const current = preview ? previewProduct : productId;
   const selected = products.find(product => product.id === current);
   const phone = purchase.showWhatsappButton && !preview ? theme.whatsapp : undefined;
@@ -126,8 +127,8 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     </div>,
   };
   const order = model.sectionOrder ?? layoutSettings.classico.sections;
-  return <><div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined}
-    style={{ ...paletteStyle, "--classic-columns": model.columns, "--classic-font": fonts.body, "--seg-body":fonts.body,"--seg-heading":fonts.heading, "--classic-accent":accent.bg,"--classic-on-accent":accent.fg } as CSSProperties}>
+  return <><div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined} data-classic-button-style={theme.buttonStyle??"solid"}
+    style={{ ...paletteStyle, "--classic-columns": model.columns, "--classic-font": fonts.body, "--seg-body":fonts.body,"--seg-heading":fonts.heading, "--classic-accent":accent.bg,"--classic-on-accent":accent.fg, "--classic-card-radius":theme.radius==="lg"?"var(--vt-radius-xl)":theme.radius==="md"?"var(--vt-radius-md)":"var(--vt-radius-sm)" } as CSSProperties}>
     <header className="virtual-header">
       {settings?.announcement && <p className="virtual-notice">{settings.announcement}</p>}
       <div className="virtual-masthead">

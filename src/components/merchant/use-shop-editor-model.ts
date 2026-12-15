@@ -31,7 +31,7 @@ function editableThemePatch(saved:Partial<Theme>,next:Theme):Record<string,unkno
       }
       if(Object.keys(settings).length)patch.settings=settings;
     }else if(JSON.stringify(previous[key])!==JSON.stringify(value)){
-      patch[key]=value;
+      patch[key]=next.layoutId==="classico"&&value===undefined?null:value;
     }
   }
   return patch;

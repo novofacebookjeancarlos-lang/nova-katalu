@@ -86,6 +86,9 @@ git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
+if [[ "${F03_EDITOR_BROWSER:-0}" == 1 ]]; then
+ env -i PATH="$PATH" HOME="$HOME" CI=true GITHUB_ACTIONS=true F03_OUTPUT="$PWD/artifacts/f03-editor" node tests/f03-editor-pg17.mjs "$name" </dev/null
+fi
 if grep -Fxq '20261214231000_indexed_public_media_authority.sql' "$proof/migration-order.txt"; then
  db --file=- < tests/mission01-media-authority.pg17.sql
  db --file=- < docs/performance/mission01-media-index-benchmark.pg17.sql
