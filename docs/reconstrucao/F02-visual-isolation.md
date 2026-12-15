@@ -1,17 +1,16 @@
-# F02 — fronteiras visuais (candidato incremental; não aprovado)
-Base auditada: 4e72b64a165ea6484db119f7ea2c3ae7b01309f4.
+# F02 — fronteiras visuais: revisão de correção, ainda NO-GO até todos os gates
+Base original: 4e72b64a165ea6484db119f7ea2c3ae7b01309f4. PR #306, branch reconstrucao/f02-visual-isolation.
 
-## Código
-- Contrato neutro de storefront, eixos de variação, seleção de detalhes, preço de apresentação e oferta pública; mesmas regras existentes.
-- CSS local delimitado por layout; Clássico tem detalhe e retorno próprios, sem imports de Moda.
-- Renderizadores selecionados por importação dinâmica; guardas de dependência TS (inclusive tipos/aliases) e CSS.
-- StoreFooter exporta somente o componente institucional; informações de produto e ícones locais; checkout administrativo usa contrato neutro.
-- Regras de tabelas administrativas delimitadas à administração, com limite na raiz de vitrine.
-- Teste existente de status do checkout acompanha o contrato extraído, mantendo a exigência do tipo original.
+## Correções
+- Overflow V2: fronteira CSS no elemento pai, não no container responsivo. Barras da página de detalhe pertencem à mesma fronteira.
+- Sacola: a referência podia ser nula quando o usuário clicava antes de montar o componente lazy. Controlador neutro registra intenção de abertura e concilia na callback ref; fechamento nativo, Escape, remontagem e Pix restaurado tratados, sem temporizadores. Loja e prévia usam o mesmo controlador; três layouts apenas apresentam o diálogo.
+- Apresentação local de mídia, carrosséis, zoom, variantes, sacola, formulários, Pix/cartão, contato flutuante e notificações. Rodapé institucional é a única exceção visual no grafo dos renderizadores.
+- CSS de plataforma exclui fronteiras dos layouts, sacolas e portais. Inventário atualizado pela mesma fórmula da catraca (102 valores fora da escala, 22 important, 58 classes duplicadas, 90 folhas). Gates originais mantidos.
+- Contratos e operações de checkout, cotação, sessão Pix, SDK de cartão, seleção múltipla, cálculo do subtotal e autorização de mídia centralizados.
 
-## Evidência
-Workflow F02 usa a base auditada e a revisão candidata, mesmas fixtures de aplicação, seis larguras e navegação SPA; preserva logs mesmo com falhas. Consultar resultados e artefatos do SHA atual. Revisão anterior teve falha de navegação na coleta da base e de catraca/contrato textual, tratados incrementalmente. Nenhum resultado de revisão anterior equivale a aceite deste SHA.
+## Evidência exigida
+Workflow F02: 3 layouts × 6 larguras × 3 estados × 2 superfícies (público e prévia) = 108 PNGs antes e 108 depois, mesma fixture e base exata. Registro de geometria, abrir/fechar/reabrir, Escape, adição de produto e checkout simulado. SPA: 30 comparações de estilos e 18 mutações de stylesheet, com prova de que o documento não recarrega; Pix/cartão: 36 jornadas mockadas; compatibilidade Chromium/Firefox/WebKit. Os testes unitários do controlador cobrem solicitação antes da montagem, cancelamento, fechamento e eventos obsoletos.
+A execução anterior revelou reload do otimizador Vite durante a captura e falha de abertura. O novo coletor aquece os módulos, aguarda condições reais de hidratação e mídia, coleta erros sem interromper a matriz e propaga falha do processo via pipefail. Não modifica tolerância de pixel, não adiciona exceções, não oculta overflow.
 
-## Bloqueios abertos
-Ainda há apresentação compartilhada (carrinho, carrossel, imagens, zoom, seletores, controles e checkout) e estilos globais de tokens/primitivas/formulários/paleta. A separação completa administração/vitrine e a regra de rodapé único ainda não estão satisfeitas. Confirmar a ausência de contaminação SPA e equivalência visual no CI; revisar rotas de detalhes e personalizações.
-Nenhuma mudança de schema, dados, permissões, estoque ou pagamentos. Sem merge, deploy ou F03.
+## Aceite
+Este documento descreve código e critérios, não certifica resultados não observados. Aprovação depende dos artefatos e de TODOS os workflows do SHA efetivamente auditado; revisar equivalência visual e autoridade comercial antes do GO. Não fazer merge, deploy ou F03. Nenhuma alteração no banco, clientes ou plataforma antiga.

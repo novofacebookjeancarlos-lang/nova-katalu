@@ -10,8 +10,14 @@ const directOnly=process.env.F02_DIRECT_ONLY==="1";
 const widths=[375,390,768,1280,1440,1920];
 const layouts=["classico","colecoes","vitrine2"];
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port","4297","--strictPort"],{env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"inherit"});
-const records=[];
-fs.mkdirSync(output,{recursive:true});
+const records=[],geometry=[],errors=[];
+const rootDir=path.join(output,"direct");
+fs.mkdirSync(rootDir,{recursive:true});
+function save(){
+ fs.writeFileSync(path.join(output,"navigation.json"),JSON.stringify(records,null,2));
+ fs.writeFileSync(path.join(output,"geometry.json"),JSON.stringify(geometry,null,2));
+ fs.writeFileSync(path.join(output,"errors.json"),JSON.stringify(errors,null,2));
+}
 async function ready(){
  for(let i=0;i<160;i++){if(await fetch(origin).then(r=>r.ok,()=>false))return;if(server.exitCode!==null)break;await new Promise(r=>setTimeout(r,250))}
  throw Error("Vite indisponível");
@@ -19,14 +25,32 @@ async function ready(){
 async function prepare(browser,width){
  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});
  await page.route(url=>url.origin!==origin,r=>r.request().url().startsWith("https://vitrina-test.supabase.co/")?r.fulfill({json:[]}):r.abort());
+ await page.route(url=>url.pathname==="/__f02_preview",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Prévia F02</title></head><body><div id="root"></div><script type="module">import RefreshRuntime from "/@react-refresh";RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;window.__vite_plugin_react_preamble_installed__=true;await import("/tests/fixtures/f02-preview-harness.tsx");</script></body></html>'}));
  return page;
 }
+const root=(page,id)=>page.locator('[data-storefront="'+id+'"]');
+const bagButton=page=>page.locator('[data-storefront] button').filter({has:page.locator("svg")}).and(page.getByRole("button",{name:/Abrir carrinho|Abrir sacola|Minha sacola|Sacola, /i})).first();
+const buyButton=page=>page.locator("[data-store-detail] .seg-buy,[data-vitrine2-product] .v2-product-buy").first();
+async function goto(page,url){
+ for(let attempt=0;attempt<3;attempt++){
+  try{await page.goto(origin+url,{waitUntil:"domcontentloaded"});return}
+  catch(error){if(!/interrupted by another navigation|net::ERR_ABORTED/.test(String(error))||attempt===2)throw error;await page.waitForLoadState("domcontentloaded").catch(()=>{});}
+ }
+}
+async function settledMedia(page){
+ await page.evaluate(async()=>{
+  await document.fonts.ready;
+  const visible=[...document.images].filter(img=>{const r=img.getBoundingClientRect();return r.width>0&&r.height>0&&r.top<innerHeight&&r.bottom>0});
+  await Promise.all(visible.map(img=>img.decode().catch(()=>{})));
+ });
+}
 async function settle(page,id){
- await page.locator('[data-storefront="'+id+'"]').waitFor({timeout:20000});
- await page.waitForLoadState("domcontentloaded");
- await page.waitForTimeout(350);
- await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images).filter(i=>i.complete&&i.naturalWidth>0).map(i=>i.decode().catch(()=>{})))});
- assert.equal(await page.locator("[data-storefront]").count(),1);
+ // The bag button appears only after client-side basket restoration. Waiting
+ // for SSR markup alone races the dependency optimizer and React hydration.
+ await root(page,id).waitFor({state:"visible",timeout:30000});
+ await bagButton(page).waitFor({state:"visible",timeout:30000});
+ await settledMedia(page);
+ await page.waitForFunction(id=>document.querySelectorAll('[data-storefront]').length===1&&document.querySelector('[data-storefront="'+id+'"]')!==null,id);
 }
 async function fingerprint(page,id){
  return page.evaluate(id=>{
@@ -36,83 +60,137 @@ async function fingerprint(page,id){
   return {overflow:document.documentElement.scrollWidth-innerWidth,nodes:nodes.map(el=>{const c=getComputedStyle(el);return {tag:el.tagName,classes:el.getAttribute("class"),values:Object.fromEntries(props.map(p=>[p,c[p]]))}})};
  },id);
 }
+async function measure(page,id,width,stage){
+ const result=await page.evaluate(()=>{
+  const viewport=document.documentElement.clientWidth;
+  const root=document.querySelector("[data-storefront]");
+  return {viewport,scrollWidth:document.documentElement.scrollWidth,containerType:root&&getComputedStyle(root).containerType,
+   offenders:[...document.querySelectorAll("body *")].map(e=>({tag:e.tagName,cls:e.getAttribute("class"),rect:e.getBoundingClientRect().toJSON(),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth})).filter(e=>e.rect.right>viewport+1||e.rect.left< -1).slice(0,100)};
+ });
+ geometry.push({id,width,stage,...result});save();
+ assert.equal(result.scrollWidth,width,stage+" overflow "+id+" "+width);
+}
+async function screenshot(page,name){await settledMedia(page);await page.screenshot({path:path.join(rootDir,name+".png"),animations:"disabled"});}
+async function bag(page,id,width,stage,trigger){
+ await trigger.click();
+ const dialog=page.locator("dialog[open]");
+ await dialog.waitFor({state:"visible"});
+ assert.equal(await dialog.count(),1);
+ if(!baseline)assert.equal(await page.locator('[data-layout-bag="'+id+'"] dialog[open]').count(),1);
+ const box=await dialog.boundingBox();assert.ok(box&&box.x>=-1&&box.x+box.width<=width+1,stage+" bag outside viewport");
+ await measure(page,id,width,stage);
+ return dialog;
+}
+async function closeBag(page,dialog){
+ await dialog.getByRole("button",{name:"Fechar sacola"}).click();
+ await page.locator("dialog[open]").waitFor({state:"hidden"});
+}
+async function journey(page,id,width,preview=false){
+ const prefix=preview?"preview":"public";
+ await goto(page,preview?"/__f02_preview?layout="+id:"/loja/~"+id);
+ await settle(page,id);
+ const home=await fingerprint(page,id);
+ await measure(page,id,width,prefix+"-home");
+ await screenshot(page,prefix+"-home-"+id+"-"+width);
+ const dialog=await bag(page,id,width,prefix+"-empty-bag",bagButton(page));
+ await closeBag(page,dialog);
+ // Escape and explicit reopen use the native dialog lifecycle.
+ await bag(page,id,width,prefix+"-reopen",bagButton(page));
+ await page.keyboard.press("Escape");
+ await page.locator("dialog[open]").waitFor({state:"hidden"});
+ const product=preview?page.locator(id==="classico"?".virtual-product-photo":id==="colecoes"?".seg-photo-link":".v2-card").first():page.locator('a[href*="/produto/"]').first();
+ await product.click();
+ await page.locator("[data-store-detail],[data-vitrine2-product]").waitFor({state:"visible"});
+ await buyButton(page).waitFor({state:"visible"});
+ await measure(page,id,width,prefix+"-pdp");
+ if(!baseline&&id==="vitrine2"){
+  assert.equal(await page.locator('[data-layout-boundary="vitrine2"] [data-vitrine2-product]').count(),1);
+  assert.equal(await page.locator(".v2-top-bars").count(),1);
+  assert.equal(await page.locator('[data-layout-boundary="vitrine2"] .v2-top-bars').count(),1);
+ }
+ await screenshot(page,prefix+"-pdp-"+id+"-"+width);
+ const filled=await bag(page,id,width,prefix+"-filled-bag",buyButton(page));
+ await filled.locator(".vs-bag-items li").first().waitFor({state:"visible"});
+ await screenshot(page,prefix+"-bag-"+id+"-"+width);
+ await closeBag(page,filled);
+ await bag(page,id,width,prefix+"-filled-reopen",bagButton(page));
+ await closeBag(page,page.locator("dialog[open]"));
+ return home;
+}
+async function navigateSPA(page,id){
+ await page.evaluate(id=>{history.pushState({},"","/loja/~"+id);window.dispatchEvent(new PopStateEvent("popstate",{state:history.state}));},id);
+ await settle(page,id);
+ assert.equal(await page.evaluate(()=>window.__f02Document),"unchanged","SPA must not reload document");
+}
+async function spa(browser,width,fresh){
+ const page=await prepare(browser,width);
+ try{
+  await goto(page,"/loja/~classico");await settle(page,"classico");
+  await page.evaluate(()=>{window.__f02Document="unchanged"});
+  for(const id of ["colecoes","vitrine2","classico","vitrine2","colecoes"]){
+   await navigateSPA(page,id);
+   const current=await fingerprint(page,id);
+   const identical=JSON.stringify(current)===JSON.stringify(fresh[id]);
+   records.push({width,id,identical,direct:fresh[id],spa:current});save();
+   await page.screenshot({path:path.join(output,"spa-"+id+"-"+width+".png"),animations:"disabled"});
+   if(!baseline)assert.deepEqual(current,fresh[id],"Style contamination after navigation: "+id);
+  }
+  if(!baseline){
+   for(const [owner,css] of [["classico","classico/classico.css"],["colecoes","segments/segments.css"],["vitrine2","vitrine2/home.css"]]){
+    await navigateSPA(page,owner);
+    const result=await page.evaluate(({owner,css})=>{
+     const sheet=[...document.styleSheets].find(s=>s.ownerNode?.getAttribute?.("data-vite-dev-id")?.endsWith("/layouts/"+css));
+     if(!sheet)throw Error("Owning stylesheet not loaded: "+css);
+     const scope=[...sheet.cssRules].find(r=>r.cssText.startsWith("@scope")&&r.cssText.includes('data-layout-boundary="'+owner+'"'));
+     if(!scope?.insertRule)throw Error("CSS scope unsupported");
+     scope.insertRule('[data-storefront]{outline: 3px solid rgb(1, 2, 3);}',scope.cssRules.length);
+     return getComputedStyle(document.querySelector('[data-storefront="'+owner+'"]')).outlineColor;
+    },{owner,css});
+    assert.equal(result,"rgb(1, 2, 3)");
+    for(const id of layouts.filter(x=>x!==owner)){
+     await navigateSPA(page,id);
+     assert.notEqual(await root(page,id).evaluate(el=>getComputedStyle(el).outlineColor),"rgb(1, 2, 3)");
+     assert.deepEqual(await fingerprint(page,id),fresh[id],owner+" stylesheet changed "+id);
+    }
+    // Undo the experimental rule before testing the next owning layout.
+    await page.evaluate(({owner,css})=>{
+     const sheet=[...document.styleSheets].find(s=>s.ownerNode?.getAttribute?.("data-vite-dev-id")?.endsWith("/layouts/"+css));
+     const scope=[...sheet.cssRules].find(r=>r.cssText.startsWith("@scope")&&r.cssText.includes('data-layout-boundary="'+owner+'"'));
+     scope.deleteRule(scope.cssRules.length-1);
+    },{owner,css});
+    records.push({width,mutationOwner:owner,isolated:true});save();
+   }
+  }
+ }finally{await page.close()}
+}
 (async()=>{
  await ready();
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined});
  try{
+  // Warm up all module graphs before evidence. No timing assumptions or
+  // assertions are relaxed; all subsequent journeys use fresh contexts.
+  const warm=await prepare(browser,1280);
+  try{for(const id of layouts){
+   await goto(warm,"/loja/~"+id);await settle(warm,id);
+   await warm.locator('a[href*="/produto/"]').first().click();await buyButton(warm).waitFor({state:"visible"});
+   await goto(warm,"/__f02_preview?layout="+id);await settle(warm,id);
+  }}finally{await warm.close()}
   for(const width of widths){
    const fresh={};
    for(const id of layouts){
-    const page=await prepare(browser,width);
-    await page.goto(origin+"/loja/~"+id,{waitUntil:"domcontentloaded"});
-    await settle(page,id);
-    fresh[id]=await fingerprint(page,id);
-    if(!baseline)assert.equal(fresh[id].overflow,0,`Home overflow: ${id} ${width}`);
-    fs.mkdirSync(path.join(output,"direct"),{recursive:true});
-    await page.screenshot({path:path.join(output,"direct",id+"-"+width+".png"),animations:"disabled"});
-    if(!baseline){
-     const product=page.locator('a[href*="/produto/"]').first();
-     await product.waitFor({state:"visible"});
-     await product.click();
-     await page.locator("[data-store-detail],[data-vitrine2-product]").waitFor({state:"visible"});
-     await page.evaluate(()=>document.fonts.ready);
-     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"PDP overflow "+id+" "+width);
-     if(id==="vitrine2"){
-      assert.equal(await page.locator('[data-layout-boundary="vitrine2"] [data-vitrine2-product]').count(),1);
-      assert.equal(await page.locator(".v2-top-bars").count(),1,"V2 product announcement must exist");
-      assert.equal(await page.locator('[data-layout-boundary="vitrine2"] .v2-top-bars').count(),1,"Top bars outside boundary");
-     }
-     await page.screenshot({path:path.join(output,"pdp-"+id+"-"+width+".png"),animations:"disabled"});
-     await page.getByRole("button",{name:/Adicionar ao carrinho|Adicionar à sacola|Comprar|Adicionar/}).first().click();
-     await page.locator("dialog[open]").waitFor({state:"visible"});
-     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"Bag overflow "+id+" "+width);
-     assert.equal(await page.locator('[data-layout-bag="'+id+'"] dialog[open]').count(),1);
-     const box=await page.locator("dialog[open]").boundingBox();
-     assert.ok(box.x>=-1&&box.x+box.width<=width+1,"Bag outside viewport");
-     await page.screenshot({path:path.join(output,"bag-"+id+"-"+width+".png"),animations:"disabled"});
-    }
-    await page.close();
-   }
-   if(directOnly)continue;
-   const page=await prepare(browser,width);
-   await page.goto(origin+"/loja/~classico",{waitUntil:"domcontentloaded"});
-   await settle(page,"classico");
-   await page.evaluate(()=>{window.__f02Document="unchanged"});
-   for(const id of ["colecoes","vitrine2","classico","vitrine2","colecoes"]){
-    // Browser history is observed by the actual TanStack router; never fall back to goto.
-    await page.evaluate(id=>{history.pushState({}, "", "/loja/~"+id);},id);
-    try{await page.locator('[data-storefront="'+id+'"]').waitFor({timeout:4000})}catch{await page.evaluate(()=>window.dispatchEvent(new PopStateEvent("popstate",{state:history.state})));}
-    await settle(page,id);
-    assert.equal(await page.evaluate(()=>window.__f02Document),"unchanged","SPA must not reload document");
-    const current=await fingerprint(page,id);
-    const identical=JSON.stringify(current)===JSON.stringify(fresh[id]);
-    records.push({width,id,identical,direct:fresh[id],spa:current});
-    fs.writeFileSync(path.join(output,"navigation.json"),JSON.stringify(records,null,2));
-    await page.screenshot({path:path.join(output,"spa-"+id+"-"+width+".png"),animations:"disabled"});
-    if(!baseline&&!identical)console.error("Style mismatch:",id,width);
-   }
-   if(!baseline){
-    // Modify the actual stylesheet of one layout after all three modules were loaded.
-    const change=await page.evaluate(()=>{
-      const sheet=[...document.styleSheets].find(s=>s.ownerNode?.getAttribute?.("data-vite-dev-id")?.endsWith("/layouts/segments/segments.css"));
-      if(!sheet)throw Error("Moda stylesheet not loaded");
-      const scope=[...sheet.cssRules].find(r=>r.cssText.startsWith("@scope")&&r.cssText.includes('data-layout-boundary="colecoes"'));
-      if(!scope?.insertRule)throw Error("CSS scope unsupported");
-      scope.insertRule('[data-storefront]{outline: 3px solid rgb(1, 2, 3);}',scope.cssRules.length);
-      const el=document.querySelector('[data-storefront="colecoes"]');
-      return getComputedStyle(el).outlineColor;
-    });
-    assert.equal(change,"rgb(1, 2, 3)","Mutation must affect owning layout");
-    for(const id of ["classico","vitrine2"]){
-     await page.evaluate(id=>{history.pushState({},"","/loja/~"+id);},id);
-     try{await page.locator('[data-storefront="'+id+'"]').waitFor({timeout:4000})}catch{await page.evaluate(()=>window.dispatchEvent(new PopStateEvent("popstate",{state:history.state})));}
-     await settle(page,id);
-     assert.notEqual(await page.locator('[data-storefront="'+id+'"]').evaluate(el=>getComputedStyle(el).outlineColor),"rgb(1, 2, 3)");
-     assert.deepEqual(await fingerprint(page,id),fresh[id],"Unrelated layout changed by Moda stylesheet mutation");
+    for(const preview of [false,true]){
+     const page=await prepare(browser,width);
+     try{const home=await journey(page,id,width,preview);if(!preview)fresh[id]=home;}
+     catch(error){errors.push({width,id,preview,error:String(error)});await page.screenshot({path:path.join(output,"failure-"+id+"-"+width+"-"+preview+".png"),animations:"disabled"}).catch(()=>{});save();}
+     finally{await page.close()}
     }
    }
-   await page.close();
+   if(!directOnly&&layouts.every(id=>fresh[id])){
+    try{await spa(browser,width,fresh)}catch(error){errors.push({width,stage:"spa",error:String(error)});save()}
+   }
   }
-  if(!baseline)assert.ok(records.every(x=>x.identical),"Styles changed after SPA navigation; see navigation.json");
+  assert.deepEqual(errors,[],"F02 journeys failed; see errors.json");
+  assert.equal(fs.readdirSync(rootDir).filter(f=>f.endsWith(".png")).length,108,"Missing before/after stages");
+  if(!baseline&&!directOnly){assert.equal(records.filter(r=>r.identical===true).length,30);assert.equal(records.filter(r=>r.isolated===true).length,18);}
  }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(path.join(output,"navigation.json"),JSON.stringify(records,null,2));server.kill()});
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{save();server.kill()});

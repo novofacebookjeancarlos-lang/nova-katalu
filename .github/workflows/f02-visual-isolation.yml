@@ -10,6 +10,9 @@ on:
       - '.github/workflows/f02-visual-isolation.yml'
 permissions:
   contents: read
+concurrency:
+  group: f02-visual-isolation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   audit-source:
     runs-on: ubuntu-latest
@@ -88,17 +91,20 @@ jobs:
         env:
           BASE_SHA: 4e72b64a165ea6484db119f7ea2c3ae7b01309f4
         run: |
+          set -o pipefail
           mkdir -p artifacts/f02
           printf '%s\n' "$BASE_SHA" > artifacts/f02/base-sha.txt
           git rev-parse HEAD > artifacts/f02/head-sha.txt
           git worktree add --detach "$RUNNER_TEMP/f02-base" "$BASE_SHA"
           cp tests/ui-f02-navigation.cjs "$RUNNER_TEMP/f02-base/tests/"
+          cp tests/fixtures/f02-preview-harness.tsx "$RUNNER_TEMP/f02-base/tests/fixtures/"
           cd "$RUNNER_TEMP/f02-base"
           npm ci --ignore-scripts
           F02_BASELINE=1 F02_DIRECT_ONLY=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before.log"
       - name: Baseline SPA (diagnostic, no relaxed candidate assertions)
         if: success() || failure()
         run: |
+          set -o pipefail
           cd "$RUNNER_TEMP/f02-base"
           F02_BASELINE=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before-navigation" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before-navigation.log"
       - name: Existing type and build gates
@@ -111,15 +117,19 @@ jobs:
           npm test
       - name: Candidate capture - same six resolutions and fixtures
         if: success() || failure()
-        run: F02_DIRECT_ONLY=1 F02_OUTPUT=artifacts/f02/after node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after.log
+        run: |
+          set -o pipefail
+          F02_DIRECT_ONLY=1 F02_OUTPUT=artifacts/f02/after node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after.log
       - name: SPA navigation with computed styles
         if: success() || failure()
-        run: F02_OUTPUT=artifacts/f02/after-navigation node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after-navigation.log
+        run: |
+          set -o pipefail
+          F02_OUTPUT=artifacts/f02/after-navigation node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after-navigation.log
       - name: Before and after visual diff (no new exceptions)
         if: success() || failure()
         run: |
-          test "$(find artifacts/f02/before/direct -name '*.png' | wc -l)" -eq 18
-          test "$(find artifacts/f02/after/direct -name '*.png' | wc -l)" -eq 18
+          test "$(find artifacts/f02/before/direct -name '*.png' | wc -l)" -eq 108
+          test "$(find artifacts/f02/after/direct -name '*.png' | wc -l)" -eq 108
           python3 scripts/ui-css-pixel-diff.py artifacts/f02/before/direct artifacts/f02/after/direct artifacts/f02/pixel-diff.json
       - name: Evidence
         if: always()
