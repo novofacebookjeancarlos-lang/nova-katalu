@@ -686,3 +686,49 @@ jobs:
           path: artifacts/f02/
           if-no-files-found: error
           retention-days: 14
+
+  # F1-1 / Emenda 8: read-only legacy inventory, alongside every existing gate.
+  legacy-ratchet:
+    if: ${{ startsWith(github.head_ref, 'reconstrucao-visual/') && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir candidato e baseline exatos
+        run: |
+          test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
+          git cat-file -e "$PR_BASE_SHA^{commit}"
+          git merge-base --is-ancestor "$PR_BASE_SHA" "$PR_HEAD_SHA"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        id: legacy_install
+      - name: Testes positivos e negativos da catraca (fixtures isoladas)
+        run: node --test tests/visual-legacy-ratchet.test.mjs
+      - name: Medir e impedir regressões com motor da base quando disponível
+        if: ${{ !cancelled() && steps.legacy_install.outcome == 'success' }}
+        run: |
+          mkdir -p artifacts/legacy-ratchet
+          # Once merged, a candidate cannot replace its own measuring authority.
+          if git cat-file -e "$PR_BASE_SHA:scripts/check-visual-legacy-ratchet.mjs" 2>/dev/null; then
+            mkdir -p artifacts/legacy-ratchet-engine
+            git show "$PR_BASE_SHA:scripts/check-visual-legacy-ratchet.mjs" > artifacts/legacy-ratchet-engine/check-visual-legacy-ratchet.mjs
+            git show "$PR_BASE_SHA:scripts/visual-legacy-inventory.mjs" > artifacts/legacy-ratchet-engine/visual-legacy-inventory.mjs
+            node artifacts/legacy-ratchet-engine/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
+          else
+            node scripts/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
+          fi
+      - name: Publicar inventário e resultado real da catraca
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: visual-legacy-ratchet-${{ github.run_id }}
+          path: artifacts/legacy-ratchet/
+          retention-days: 14
+          if-no-files-found: error
