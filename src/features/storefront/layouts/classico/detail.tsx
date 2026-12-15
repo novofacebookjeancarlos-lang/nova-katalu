@@ -14,7 +14,7 @@ import { ProductPhotoZoom } from "./photo-zoom";
 import { RippleButton } from "./ripple-button";
 import type { ReactNode } from "react";
 import { useProductDetailState } from "../../shared/product-detail-state";
-import { originalProductPrice as original, displayPriceFacts } from "../../shared/display-price";
+import { variantUnitPrice, displayPriceFacts } from "../../shared/display-price";
 import { money } from "../../../../lib/brand";
 import type { Product, Variant } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
@@ -64,7 +64,7 @@ export function ClassicDetail({product,settings,demo,onAdd,onAddMany,phone,onDem
     <section className="seg-purchase classic-purchase">
       <span className="seg-category classic-category">{product.category}</span>
       <h1>{product.name}</h1>
-      <Price product={product} settings={settings} demo={demo} exact={variant?.price_cents ?? original(product)}/>
+      <Price product={product} settings={settings} demo={demo} exact={variantUnitPrice(product,variant)}/>
       {groups ? groupedOptions : (product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options classic-options">
         <legend>Opções</legend>
         {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}

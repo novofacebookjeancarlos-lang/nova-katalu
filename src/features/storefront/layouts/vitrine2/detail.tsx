@@ -3,15 +3,14 @@ import { useRouterState } from "@tanstack/react-router";
 import { BadgePercent, Heart, Ruler, Shirt } from "lucide-react";
 import type { Catalog, Product, Variant } from "../../../../lib/catalog";
 import { money } from "../../../../lib/brand";
-import { productPhotoSources } from "../../../../lib/product-photo";
-import { selectedFeedVariant } from "../../../google-feed/feed-format";
 import type { StorefrontSettings } from "../../config/defaults";
 import { ProductInformation } from "./product-information";
 import { ProductImage } from "./media";
 import type { AddProduct } from "../../shared/contracts";
 import { ProductPhotoZoom } from "./photo-zoom";
 import { ResilientImage } from "./media";
-import { fashionAxes, fashionValues } from "../../shared/variant-axes";
+import {useProductDetailState} from "../../shared/product-detail-state";
+import {detailPriceFacts} from "../../shared/display-price";
 
 export function Vitrine2ProductDetail({
   catalog, product, settings, showPrice, onAdd,
@@ -23,11 +22,7 @@ export function Vitrine2ProductDetail({
   onAdd?: AddProduct;
 }) {
   const requested = useRouterState({ select: state => state.location.searchStr });
-  const [selectedId, setSelectedId] = useState(
-    () => selectedFeedVariant(requested, product.variants)
-      ?? (product.variants.find(item => item.stock > 0) ?? product.variants[0])?.id,
-  );
-  const [chosenPhoto, setChosenPhoto] = useState<string>();
+  const {variant,stock,photos,active:activePhoto,setPhoto:setChosenPhoto,selectVariant,optionGroups,hasSize,showOptions}=useProductDetailState(product,requested);
   const [favorite, setFavorite] = useState(false);
   const [guide, setGuide] = useState<"discover" | "measure">();
   const favoriteKey = "v2:wishlist:" + catalog.id + ":" + product.id;
@@ -41,45 +36,8 @@ export function Vitrine2ProductDetail({
       return !old;
     });
   };
-  const variant = product.variants.find(item => item.id === selectedId);
-  const stock = variant?.stock ?? 0;
-  const rawPrice = variant?.price_cents ?? product.sale_price_cents ?? product.price_cents;
-  const price = typeof rawPrice === "number" && rawPrice >= 0 ? rawPrice : undefined;
-  const regularPrice = product.price_cents;
-  const onSale = settings?.showPromotion !== false && price != null && regularPrice != null && regularPrice > price;
-  const discount = onSale && regularPrice ? Math.floor((regularPrice - price!) * 100 / regularPrice) : 0;
-  // Online checkouts calculate the payment price in their own payment authority.
-  const pixPercent = catalog.sales_mode !== "storefront" ? (settings?.pixPercent ?? 0) : 0;
-  const photos = [...new Set([...productPhotoSources(product), ...product.variants.flatMap(item => item.photo ? [item.photo] : [])])];
-  const activePhoto = chosenPhoto ?? variant?.photo ?? photos[0];
-  const axes = fashionAxes(product.variants);
-  const chosen = axes?.rows.find(row => row.variant.id === selectedId)?.attrs ?? {};
-  const hasSize = axes?.keys.includes("Tamanho") ?? product.variants.some(item => /tamanho/i.test(Object.keys(item.attributes ?? {}).join(" ")));
-  const showOptions = axes != null || product.variants.length > 1 || (variant?.label && variant.label !== "Padrão");
-
-  function changeVariant(next: Variant) {
-    setSelectedId(next.id);
-    setChosenPhoto(undefined);
-  }
-
-  const optionGroups = axes
-    ? axes.keys.map((key, index) => {
-        const preceding = axes.keys.slice(0, index);
-        const candidateRows = axes.rows.filter(row => preceding.every(axis => row.attrs[axis] === chosen[axis]));
-        return {
-          key,
-          values: fashionValues(candidateRows, key).map(value => {
-            const possible = candidateRows.filter(row => row.attrs[key] === value);
-            const matched = possible.find(row => row.variant.stock > 0 && axes.keys.every(axis => axis === key || row.attrs[axis] === chosen[axis]))
-              ?? possible.find(row => row.variant.stock > 0)
-              ?? possible[0];
-            return { value, variant: matched?.variant, available: possible.some(row => row.variant.stock > 0), selected: chosen[key] === value };
-          }),
-        };
-      })
-    : [{ key: hasSize ? "Tamanho" : "Opções", values: product.variants.map(item => ({
-        value: item.label, variant: item, available: item.stock > 0, selected: item.id === selectedId,
-      })) }];
+  const {price,regularPrice,onSale,discount,savings,pixPercent,pixPrice}=detailPriceFacts(product,variant,settings,catalog.sales_mode==="storefront");
+  function changeVariant(next:Variant){selectVariant(next.id);}
 
   return (
     <article className="v2-product-layout" data-vitrine2-product>
@@ -114,7 +72,7 @@ export function Vitrine2ProductDetail({
             <strong className="v2-product-current">{money(price)}</strong>
             {pixPercent > 0 && (
               <p className="v2-product-pix">
-                Economize {pixPercent}% à vista via Pix: {money(Math.round(price * (100 - pixPercent) / 100))}
+                Economize {pixPercent}% à vista via Pix: {money(pixPrice!)}
               </p>
             )}
             {discount > 0 && (
@@ -126,7 +84,7 @@ export function Vitrine2ProductDetail({
                 </span>
                 <span className="v2-product-offer-savings">
                   <small>Você economiza</small>
-                  <strong>{money(regularPrice! - price)}</strong>
+                  <strong>{money(savings)}</strong>
                 </span>
               </div>
             )}

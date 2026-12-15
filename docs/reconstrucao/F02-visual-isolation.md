@@ -14,3 +14,6 @@ A execução anterior revelou reload do otimizador Vite durante a captura e falh
 
 ## Aceite
 Este documento descreve código e critérios, não certifica resultados não observados. Aprovação depende dos artefatos e de TODOS os workflows do SHA efetivamente auditado; revisar equivalência visual e autoridade comercial antes do GO. Não fazer merge, deploy ou F03. Nenhuma alteração no banco, clientes ou plataforma antiga.
+
+### Autoridade de preço, estoque e variantes
+As três páginas de produto agora usam o mesmo controlador de seleção e agrupamento, inclusive escolhas indisponíveis; cartões, sacola e seleção múltipla consomem a mesma precedência de preço. Percentuais e Pix de exibição calculados em display-price, respeitando arredondamentos existentes e ausência de Pix promocional no checkout online. A autoridade financeira e validação de estoque no servidor não foram alteradas. Testes F02 verificam essas dependências e exemplos de estoque e preços.

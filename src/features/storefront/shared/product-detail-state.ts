@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { Product } from "../../../lib/catalog";
 import { quantityDraft, quantityValue } from "../../../lib/numeric-input";
-import { colorSwatch } from "../../../lib/variant-colors";
+import { productPhotoSources } from "../../../lib/product-photo";
 import { selectedFeedVariant } from "../../google-feed/feed-format";
-import { fashionAxes, fashionValues } from "./variant-axes";
+import { variantChoices } from "./variant-axes";
+import { maxVariantQuantity } from "./multi-variant";
 
 /** Headless selection: same stock/variant/quantity and media behavior for either view. */
 export function useProductDetailState(product:Product,requested:string){
@@ -12,22 +13,12 @@ export function useProductDetailState(product:Product,requested:string){
  const [quantityInput,setQuantityInput]=useState("");
  const variant=product.variants.find(v=>v.id===id);
  const stock=variant?.stock??0;
- const quantity=quantityValue(quantityInput,Math.min(stock,999));
- const photos=[...new Set([...product.photos,...product.variants.flatMap(v=>v.photo?[v.photo]:[])])];
+ const quantity=quantityValue(quantityInput,Math.min(stock,maxVariantQuantity));
+ const photos=productPhotoSources(product);
  const active=photo||variant?.photo||photos[0];
- const axes=fashionAxes(product.variants);
- const chosen=axes?.rows.find(row=>row.variant.id===id)?.attrs??{};
  const selectVariant=(next:string)=>{setId(next);setQuantityInput("");setPhoto(undefined);};
- const groups=axes?.keys.map(key=>{
-  const preceding=axes.keys.slice(0,axes.keys.indexOf(key));
-  const candidates=axes.rows.filter(row=>preceding.every(axis=>row.attrs[axis]===chosen[axis]));
-  return {key,chosen:chosen[key],values:fashionValues(candidates,key).map(value=>{
-   const matches=candidates.filter(row=>row.attrs[key]===value&&row.variant.stock>0);
-   const next=matches.find(row=>axes.keys.every(axis=>axis===key||row.attrs[axis]===chosen[axis]))??matches[0];
-   return {value,nextId:next?.variant.id,swatch:key==="Cor"?colorSwatch(value):undefined,selected:chosen[key]===value};
-  })};
- });
- const changeQuantity=(delta:number)=>setQuantityInput(String(delta<0?Math.max(1,quantity+delta):Math.min(stock,999,quantity+delta)));
- const editQuantity=(value:string)=>setQuantityInput(quantityDraft(value,Math.min(stock,999),1));
- return {id,variant,stock,quantity,photos,active,setPhoto,selectVariant,groups,quantityInput,changeQuantity,editQuantity};
+ const {groups,optionGroups,hasSize,showOptions}=variantChoices(product.variants,id);
+ const changeQuantity=(delta:number)=>setQuantityInput(String(delta<0?Math.max(1,quantity+delta):Math.min(stock,maxVariantQuantity,quantity+delta)));
+ const editQuantity=(value:string)=>setQuantityInput(quantityDraft(value,Math.min(stock,maxVariantQuantity),1));
+ return {id,variant,stock,quantity,photos,active,setPhoto,selectVariant,groups,optionGroups,hasSize,showOptions,quantityInput,changeQuantity,editQuantity};
 }

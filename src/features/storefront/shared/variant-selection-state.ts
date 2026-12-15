@@ -1,3 +1,4 @@
+import {variantUnitPrice} from "./display-price.ts";
 import {useState} from "react";
 import {quantityDraft} from "../../../lib/numeric-input";
 import {money} from "../../../lib/brand";
@@ -22,7 +23,7 @@ export function useVariantSelection({product,onAddMany,showPrice,phone,slug}:Var
    productUrl(slug,product.id),"Podemos combinar a compra?"
  ].join("\n")):undefined;
 
- const rows=product.variants.map(variant=>({variant,max:boundedQuantity(variant.stock,variant.stock),quantity:boundedQuantity(selection[variant.id]??0,variant.stock),unit:variant.price_cents??product.sale_price_cents??product.price_cents,label:variant.label}));
+ const rows=product.variants.map(variant=>({variant,max:boundedQuantity(variant.stock,variant.stock),quantity:boundedQuantity(selection[variant.id]??0,variant.stock),unit:variantUnitPrice(product,variant),label:variant.label}));
  const submit=()=>{if(!onAddMany||!count||tooMany)return false;if(!onAddMany(Object.fromEntries(lines.map(line=>[line.variant.id,line.quantity]))))return false;setDrafts({});return true;};
  return {drafts,rows,lines,count,subtotal,allPriced,tooMany,update,inquiry,submit};
 }

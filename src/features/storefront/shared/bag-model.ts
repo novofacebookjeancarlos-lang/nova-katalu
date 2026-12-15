@@ -1,3 +1,5 @@
+import {boundedQuantity} from "./multi-variant";
+import {variantUnitPrice} from "./display-price.ts";
 import type {FormEvent} from "react";
 import type {BagDialogController} from "./bag-dialog-controller";
 import {readableAccent,type Catalog} from "../../../lib/catalog";
@@ -16,7 +18,7 @@ export type BagProps = {
 export function bagModel(catalog:Catalog,cart:Record<string,number>){
   const { showPrice } = purchaseCapabilities(catalog.sales_mode, catalog.theme.settings);
   const lines = catalog.products.flatMap(product => product.variants.filter(variant => cart[variant.id] > 0).map(variant => ({
-    product, variant, quantity: cart[variant.id], unit: variant.price_cents ?? product.sale_price_cents ?? product.price_cents ?? 0,
+    product, variant, quantity: cart[variant.id], unit: variantUnitPrice(product,variant) ?? 0, maxQuantity:boundedQuantity(variant.stock,variant.stock),
   })));
   const itemCount = lines.reduce((total, line) => total + line.quantity, 0);
   const subtotal = lines.reduce((total, line) => total + line.unit * line.quantity, 0);

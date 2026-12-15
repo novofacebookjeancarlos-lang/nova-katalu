@@ -1,3 +1,4 @@
+import {originalProductPrice,discountFacts} from "../../shared/display-price";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -194,7 +195,8 @@ export function VitrineHome(props: StorefrontProps) {
     if (!preview) window.scrollTo(0, 0);
   }
   function card(item: Product) {
-    const value = item.sale_price_cents ?? item.price_cents;
+    const value=originalProductPrice(item);
+    const promotion=discountFacts(item.price_cents,value,settings?.showPromotion!==false).promotion;
     const body = (
       <>
         <ProductImage sources={productPhotoSources(item)} alt="">
@@ -208,9 +210,7 @@ export function VitrineHome(props: StorefrontProps) {
         {purchase.showPrice && value != null && (
           <strong>
             {money(value)}
-            {settings?.showPromotion !== false &&
-              item.price_cents != null &&
-              item.price_cents > value && <del>{money(item.price_cents)}</del>}
+            {promotion && <del>{money(item.price_cents!)}</del>}
           </strong>
         )}
       </>

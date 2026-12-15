@@ -1,5 +1,5 @@
 import type { Variant } from "../../../lib/catalog";
-import { colorSwatch } from "../../../lib/variant-colors";
+import { colorSwatch } from "../../../lib/variant-colors.ts";
 const sizeOrder=["PP","P","M","G","GG","XG","G1","G2","G3","G4","G5"];
 const isSize=(value:string)=>sizeOrder.includes(value.toUpperCase()) || /^\d{2}$/.test(value);
 export function fashionAttributes(variant:Variant):Record<string,string>{
@@ -29,4 +29,25 @@ export function fashionValues(rows:NonNullable<ReturnType<typeof fashionAxes>>["
     return rank(a)-rank(b)||a.localeCompare(b,"pt-BR");
   });
   return values;
+}
+
+/** One choice projection for all product views. Unavailable options may still
+ *  be displayed, but never become an enabled purchase selection. */
+export function variantChoices(variants:Variant[],selectedId:string|undefined){
+ const axes=fashionAxes(variants);
+ const chosen=axes?.rows.find(row=>row.variant.id===selectedId)?.attrs??{};
+ const groups=axes?.keys.map((key,index)=>{
+  const preceding=axes.keys.slice(0,index);
+  const candidates=axes.rows.filter(row=>preceding.every(axis=>row.attrs[axis]===chosen[axis]));
+  return {key,chosen:chosen[key],values:fashionValues(candidates,key).map(value=>{
+   const possible=candidates.filter(row=>row.attrs[key]===value);
+   const matches=possible.filter(row=>row.variant.stock>0);
+   const next=matches.find(row=>axes.keys.every(axis=>axis===key||row.attrs[axis]===chosen[axis]))??matches[0];
+   return {value,nextId:next?.variant.id,variant:(next??possible[0])?.variant,available:!!next,swatch:key==="Cor"?colorSwatch(value):undefined,selected:chosen[key]===value};
+  })};
+ });
+ const hasSize=axes?.keys.includes("Tamanho")??variants.some(item=>/tamanho/i.test(Object.keys(item.attributes??{}).join(" ")));
+ const optionGroups=groups??[{key:hasSize?"Tamanho":"Opções",chosen:undefined,values:variants.map(variant=>({value:variant.label,variant,available:variant.stock>0,selected:variant.id===selectedId,nextId:variant.stock>0?variant.id:undefined,swatch:undefined}))}];
+ const variant=variants.find(item=>item.id===selectedId);
+ return {groups,optionGroups,hasSize,showOptions:!!axes||variants.length>1||Boolean(variant?.label&&variant.label!=="Padrão")};
 }

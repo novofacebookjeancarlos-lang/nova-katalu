@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ShoppingBag } from "lucide-react";
 import type { Product } from "../../../../lib/catalog";
 import { money } from "../../../../lib/brand";
+import {originalProductPrice,discountFacts,pixAmount} from "../../shared/display-price";
 import { productPhotoSources } from "../../../../lib/product-photo";
 import { ProductImage } from "./media";
 import type { AddProduct } from "../../shared/contracts";
@@ -16,9 +17,8 @@ export function ClassicProductCard({ product, slug, preview, open, onAdd, phone,
   const params = { slug, product: product.id };
   const available = product.variants.some(variant => variant.stock > 0);
   const single = product.variants.length === 1 ? product.variants[0] : undefined;
-  const amount = product.sale_price_cents ?? product.price_cents;
-  const discount = pricing?.showPromotion !== false && pricing && product.price_cents && amount != null
-    ? Math.round(100 * (product.price_cents - amount) / product.price_cents) : 0;
+  const amount=originalProductPrice(product);
+  const discount=discountFacts(product.price_cents,amount,!!pricing&&pricing.showPromotion!==false,"round").percent;
   const contact = whatsappContact(phone, `Olá! Tenho interesse em ${product.name}.`);
   const cover = <><ProductImage sources={productPhotoSources(product)} alt={product.name}/>
     {!available ? <span className="virtual-stock">Esgotado</span> : discount > 0 && <span className="virtual-sale">{discount}% OFF</span>}</>;
@@ -33,7 +33,7 @@ export function ClassicProductCard({ product, slug, preview, open, onAdd, phone,
       {pricing && amount != null && <div className="virtual-pricing">
         {discount > 0 && product.price_cents != null && <del>{money(product.price_cents)}</del>}
         <strong>{money(amount)}</strong>
-        {!!pricing.pixPercent && <small>{money(Math.round(amount * (100 - pricing.pixPercent) / 100))} no Pix</small>}
+        {!!pricing.pixPercent && <small>{money(pixAmount(amount,pricing.pixPercent))} no Pix</small>}
         {(pricing.installments ?? 1) > 1 && <small>Até {pricing.installments}x no cartão</small>}
       </div>}
       {available && (contact || onDemoBuy || onAdd) && <div className="virtual-product-cta">

@@ -1,3 +1,4 @@
+import {variantUnitPrice} from "./display-price.ts";
 import { paymentLabelsCatalog,addressText,type CatalogCheckout } from "./catalog-checkout-contract";
 import { money } from "../../../lib/brand";
 import type { Product, Variant } from "../../../lib/catalog";
@@ -13,7 +14,7 @@ export function productUrl(slug:string,id:string){
  return validStoreSlug(slug)?"https://"+slug+"."+base+"/produto/"+encodeURIComponent(id):"https://"+base+"/loja/"+encodeURIComponent(slug)+"/produto/"+encodeURIComponent(id);
 }
 export function productInquiry(phone:string|undefined,slug:string,product:Product,variant?:Variant,showPrice=false,quantity=1){
- const price=variant?.price_cents??product.sale_price_cents??product.price_cents;
+ const price=variantUnitPrice(product,variant);
  const lines=["Olá! Gostaria de saber mais sobre este produto.","","*PRODUTO*",product.name];
  if(variant&&variant.label!=="Padrão")lines.push("Opção: "+variant.label);
  if(variant)lines.push("Quantidade: "+quantity);

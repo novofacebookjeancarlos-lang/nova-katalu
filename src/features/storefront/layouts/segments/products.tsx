@@ -13,7 +13,7 @@ import { ProductPhotoZoom } from "./photo-zoom";
 import { RippleButton } from "./ripple-button";
 import type { ReactNode } from "react";
 import { useProductDetailState } from "../../shared/product-detail-state";
-import { getDisplayPrice, originalProductPrice as original, displayPriceFacts } from "../../shared/display-price";
+import { getDisplayPrice, originalProductPrice as original, displayPriceFacts, variantUnitPrice, discountFacts } from "../../shared/display-price";
 export { getDisplayPrice } from "../../shared/display-price";
 import { money } from "../../../../lib/brand";
 import type { Product, Variant } from "../../../../lib/catalog";
@@ -41,8 +41,8 @@ function Price({ product, settings, demo, exact }: Pick<ItemProps,"product"|"set
 }
 function Promo({product,settings}:Pick<ItemProps,"product"|"settings">) {
   const amount=getDisplayPrice(product);
-  return settings && settings.showPromotion!==false && product.price_cents && amount!=null && amount<product.price_cents ?
-    <span className="seg-promo">-{Math.floor(100*(product.price_cents-amount)/product.price_cents)}%</span>:null;
+  const {promotion,percent}=discountFacts(product.price_cents,amount,!!settings&&settings.showPromotion!==false);
+  return promotion?<span className="seg-promo">-{percent}%</span>:null;
 }
 function Contact({product,phone,onDemoContact,slug,variant,showPrice,quantity,detail=false}:Pick<ItemProps,"product"|"phone"|"onDemoContact"> & {slug:string;variant?:Variant;showPrice?:boolean;quantity?:number;detail?:boolean}) {
   const contact=productInquiry(phone,slug,product,variant,showPrice,quantity);
@@ -103,7 +103,7 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
     <section className="seg-purchase">
       <span className="seg-category">{product.category}</span>
       <h1>{product.name}</h1>
-      <Price product={product} settings={settings} demo={demo} exact={variant?.price_cents ?? original(product)}/>
+      <Price product={product} settings={settings} demo={demo} exact={variantUnitPrice(product,variant)}/>
       {groups ? groupedOptions : (product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options">
         <legend>{segmentLabels[segment]}</legend>
         {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}
