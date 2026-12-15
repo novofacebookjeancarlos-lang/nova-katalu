@@ -192,14 +192,7 @@ jobs:
             done
             # Classic is intentionally redesigned; retain full diff evidence.
             python3 scripts/ui-css-pixel-diff.py artifacts/f02/classic-review/before artifacts/f02/classic-review/after artifacts/f02/classic-review/diff.json || test "$?" -eq 1
-            python3 - <<'PY'
-            import json
-            from pathlib import Path
-            d=json.loads(Path('artifacts/f02/classic-review/diff.json').read_text())
-            assert len(d['files'])==36
-            assert d['beforeFiles']==d['afterFiles']==36
-            assert all(f['before'][0]==f['after'][0] for f in d['files'])
-            PY
+            python3 -c 'import json; from pathlib import Path; d=json.loads(Path("artifacts/f02/classic-review/diff.json").read_text()); assert len(d["files"])==36; assert d["beforeFiles"]==d["afterFiles"]==36; assert all(f["before"][0]==f["after"][0] for f in d["files"])'
             python3 scripts/ui-css-pixel-diff.py artifacts/f02/unchanged/before artifacts/f02/unchanged/after artifacts/f02/pixel-diff.json
           else
             python3 scripts/ui-css-pixel-diff.py artifacts/f02/before/direct artifacts/f02/after/direct artifacts/f02/pixel-diff.json

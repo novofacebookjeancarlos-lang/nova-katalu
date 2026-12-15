@@ -138,12 +138,12 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           <button type="submit" aria-label="Buscar"><Search size={20} aria-hidden /><span>Buscar</span></button>
         </form>}
         {purchase.showBag && onOpenBag && <button className="virtual-bag" type="button" onClick={onOpenBag} aria-label={`Abrir carrinho, ${cartCount} itens`}>
-          <ShoppingBag size={20} aria-hidden /> <span><span className="virtual-bag-label">Carrinho </span>({cartCount})</span>
+          <ShoppingBag size={24} aria-hidden /> <span className="virtual-bag-label">Meu carrinho</span><span className="virtual-bag-count" aria-hidden="true">{cartCount}</span>
         </button>}
       </div>
       {settings?.showCategories !== false && categories.length > 0 && <nav className="classic-navigation" aria-label="Navegação principal">
         <div className="virtual-home classic-navigation-inner">
-          <details ref={departmentsMenu} className="classic-departments-menu"><summary><Menu size={20} aria-hidden="true"/> Departamentos</summary>
+          <details ref={departmentsMenu} className="classic-departments-menu"><summary aria-label="Departamentos"><Menu size={20} aria-hidden="true"/><span>Departamentos</span></summary>
             <ul><li><button type="button" onClick={browseAll}>Todos os produtos</button></li>{categories.map(name => <li key={name}><button type="button" aria-pressed={category === name} onClick={() => chooseCategory(name)}>{name}</button></li>)}</ul>
           </details>
           <div className="classic-nav-links">{categories.slice(0, 6).map(name => <button key={name} type="button" aria-pressed={category === name} onClick={() => chooseCategory(name)}>{name}</button>)}
