@@ -22,3 +22,8 @@ As três páginas de produto agora usam o mesmo controlador de seleção e agrup
 - Total da cotação, valor enviado ao SDK de cartão, limites de quantidade, normalização de telefone/documento/UF e projeção de troco são calculados em autoridades neutras; as três interfaces apenas consomem o resultado. O servidor continua sendo a autoridade do pagamento.
 - A paginação pública agora recebe exclusivamente dados e callbacks; cada layout apresenta seu próprio estado de carregamento, erro e ação de continuar, sem injeção de JSX comum pela rota.
 - Estes ajustes não dispensam os gates de execução integral e comparação visual do SHA auditado.
+
+### Referência visual: origem de viewport reproduzível
+- A execução `49450304676`, SHA `e259b25a8ee37dbebde4cdb6bfdd593374c5d529`, completou a referência e o candidato (108 imagens cada), a matriz de checkout (36 jornadas) e a prova SPA. O comparador identificou três diferenças de 17,22%, 17,04% e 14,08% na prévia do PDP Clássico (375, 390 e 768 px).
+- A inspeção dos PNGs brutos comprovou translação vertical uniforme de 14 px, sem pixels divergentes na região comum quando alinhada; os seis PDP públicos do Clássico tiveram diferença zero. A coleta agora registra o scroll efetivo, salva o PNG bruto separado e compara ambas as versões com scroll X/Y igual a zero, verificando a geometria antes e depois. Não há recorte, alteração de tolerância, CSS compensatório ou exceção ao comparador.
+- O aceite depende de nova execução integral do SHA atualizado. A evidência anterior permanece disponível no workflow original.

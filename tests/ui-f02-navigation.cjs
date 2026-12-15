@@ -119,6 +119,18 @@ async function journey(page,id,width,preview=false){
   assert.equal(await page.locator(".v2-top-bars").count(),1);
   assert.equal(await page.locator('[data-layout-boundary="vitrine2"] .v2-top-bars').count(),1);
  }
+ // A card click may scroll its previous document into view. The visual
+ // comparison must use an identical viewport origin, rather than compare
+ // translated images of the same component. Retain the raw interaction
+ // viewport and measured geometry as separate evidence (not an exception).
+ const rawScroll=await page.evaluate(()=>({x:scrollX,y:scrollY}));
+ const rawDir=path.join(output,"raw-pdp");
+ fs.mkdirSync(rawDir,{recursive:true});
+ await page.screenshot({path:path.join(rawDir,prefix+"-pdp-"+id+"-"+width+".png"),animations:"disabled"});
+ await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
+ await page.waitForFunction(()=>scrollX===0&&scrollY===0,null,{timeout:10000});
+ geometry.push({id,width,stage:prefix+"-pdp-capture-origin",rawScroll,normalizedScroll:{x:0,y:0}});save();
+ await measure(page,id,width,prefix+"-pdp-normalized");
  await screenshot(page,prefix+"-pdp-"+id+"-"+width);
  const filled=await bag(page,id,width,prefix+"-filled-bag",buyButton(page));
  await filled.locator(".vs-bag-items li").first().waitFor({state:"visible"});
