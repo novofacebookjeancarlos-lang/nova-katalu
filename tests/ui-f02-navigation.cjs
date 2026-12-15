@@ -80,6 +80,32 @@ async function measure(page,id,width,stage){
  geometry.push({id,width,stage,...result});save();console.log("[F02]",id,width,stage,result.scrollWidth);
  assert.equal(result.scrollWidth,width,stage+" overflow "+id+" "+width);
 }
+// Additional F04 proof: exercise the inherited administrative palette inside
+// the existing real StorefrontPreview, then restore the context. No F02 gate
+// or screenshot threshold is changed; baseline main has no F04 palette.
+async function checkAdminInheritance(page,id,width,stage){
+ if(baseline||process.env.F04_ADMIN_ISOLATION!=="1")return;
+ const result=await page.evaluate(()=>{
+  const outer=document.querySelector(".storefront-preview-viewport");
+  if(!outer)throw Error("Missing real preview viewport");
+  const root=document.querySelector("[data-storefront]");
+  const bag=document.querySelector("dialog[open]");
+  const nodes=[root,...root.querySelectorAll("header,nav,h1,h2,h3,button,input,article,[data-store-card]"),...(bag?[bag,...bag.querySelectorAll("button,input,select,h2,h3,li")]:[])].filter(Boolean);
+  const props=["fontFamily","fontSize","fontWeight","lineHeight","color","backgroundColor","borderColor","borderRadius","padding","margin","gap","gridTemplateColumns","width","height"];
+  const capture=()=>nodes.map(el=>{const c=getComputedStyle(el);return Object.fromEntries(props.map(p=>[p,c[p]]))});
+  const before=capture(),old=outer.getAttribute("data-admin-appearance"),style=outer.getAttribute("style");
+  try{
+   outer.setAttribute("data-admin-appearance","tailadmin");
+   outer.style.fontFamily="var(--vt-font)";
+   const active=getComputedStyle(outer).getPropertyValue("--vt-blue").trim();
+   if(active!=="#465fff")throw Error("TailAdmin palette not actually applied: "+active);
+   const after=capture();
+   return {checked:nodes.length,differences:before.flatMap((b,i)=>props.filter(p=>b[p]!==after[i][p]).map(p=>({i,property:p,before:b[p],after:after[i][p]})))};
+  }finally{if(old===null)outer.removeAttribute("data-admin-appearance");else outer.setAttribute("data-admin-appearance",old);if(style===null)outer.removeAttribute("style");else outer.setAttribute("style",style);}
+ });
+ records.push({width,id,adminInheritance:stage,...result});save();
+ assert.deepEqual(result.differences,[],"F04 admin token leak "+id+" "+width+" "+stage);
+}
 async function screenshot(page,name){await settledMedia(page);await page.screenshot({path:path.join(rootDir,name+".png"),animations:"disabled"});}
 async function bag(page,id,width,stage,trigger){
  await trigger.click();
@@ -102,6 +128,7 @@ async function journey(page,id,width,preview=false){
  await settle(page,id);
  const home=await fingerprint(page,id);
  await measure(page,id,width,prefix+"-home");
+ if(preview)await checkAdminInheritance(page,id,width,"home");
  await screenshot(page,prefix+"-home-"+id+"-"+width);
  const dialog=await bag(page,id,width,prefix+"-empty-bag",bagButton(page));
  await closeBag(page,dialog);
@@ -131,9 +158,11 @@ async function journey(page,id,width,preview=false){
  await page.waitForFunction(()=>scrollX===0&&scrollY===0,null,{timeout:10000});
  geometry.push({id,width,stage:prefix+"-pdp-capture-origin",rawScroll,normalizedScroll:{x:0,y:0}});save();
  await measure(page,id,width,prefix+"-pdp-normalized");
+ if(preview)await checkAdminInheritance(page,id,width,"pdp");
  await screenshot(page,prefix+"-pdp-"+id+"-"+width);
  const filled=await bag(page,id,width,prefix+"-filled-bag",buyButton(page));
  await filled.locator(".vs-bag-items li").first().waitFor({state:"visible"});
+ if(preview)await checkAdminInheritance(page,id,width,"bag");
  await screenshot(page,prefix+"-bag-"+id+"-"+width);
  await closeBag(page,filled);
  await bag(page,id,width,prefix+"-filled-reopen",bagButton(page));

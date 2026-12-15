@@ -12,6 +12,14 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", 
   stdio: "ignore",
 });
 const visualFailures=[];
+async function openMerchantNavigation(page){
+ const toggle=page.getByRole("button",{name:"Menu",exact:true});
+ if(await toggle.isVisible()){
+  await toggle.click();
+  await page.getByRole("dialog",{name:"Navegação da loja"}).waitFor();
+ }
+ await page.getByRole("navigation",{name:"Operação da loja"}).waitFor();
+}
 async function auditOnboarding(page,width,stage){
  await page.evaluate(async()=>{
   await document.fonts.ready;
@@ -405,7 +413,7 @@ async function ready() {
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
       assert.equal(await page.locator('input[name="price"]').inputValue(), "24.90");
 
-      if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
+      await openMerchantNavigation(page);
       const active = page.getByRole("navigation", { name: "Operação da loja" }).locator('[aria-current="page"]');
       assert.equal(await active.count(),1);
       assert.equal((await active.innerText()).trim(),"Produtos");
@@ -414,7 +422,7 @@ async function ready() {
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.getByText("Nenhum pedido recebido.").waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/pedidos-${width}.png`, fullPage: true});
-      if (width === 390) await page.getByRole("button",{name:"Menu",exact:true}).click();
+      await openMerchantNavigation(page);
       const productGroup=page.getByRole("navigation",{name:"Operação da loja"}).getByRole("button",{name:"Produtos",exact:true});
       if(await productGroup.getAttribute("aria-expanded")==="false")await productGroup.click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
@@ -427,7 +435,12 @@ async function ready() {
       if (width >= 1024) {
         assert.ok(filterBoxes.every(box => Math.abs(box.y - filterBoxes[0].y) < 2), "Filtros de produto desalinhados em "+width+"px: "+JSON.stringify(filterBoxes));
       } else if (width === 390) {
-        assert.ok(filterBoxes.every((box, index) => !index || box.y >= filterBoxes[index - 1].y + filterBoxes[index - 1].height));
+        // Search on the first row, category and sorting on the second.
+        assert.equal(filterBoxes.length,3);
+        assert.ok(filterBoxes.every(b=>b.width>0&&b.height>=44&&b.x>=0&&b.x+b.width<=width+1));
+        const [search,category,sort]=filterBoxes;
+        assert.ok(category.y>=search.y+search.height-1);
+        assert.ok(Math.abs(category.y-sort.y)<2&&sort.x>=category.x+category.width-1);
       }
 
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
@@ -507,7 +520,7 @@ async function ready() {
       await settingsTabs.getByRole("tab",{name:"Dados e contatos"}).click();
       await page.getByRole("heading",{name:"Dados e informações da empresa"}).waitFor();
       assert.equal(await page.getByRole("heading",{name:"Meios de pagamento",exact:true}).count(),0);
-      if(width===390)await page.getByRole("button",{name:"Menu",exact:true}).click();
+      await openMerchantNavigation(page);
       const nav=page.getByRole("navigation",{name:"Operação da loja"});
       assert.equal(await nav.getByRole("button",{name:"Integrações",exact:true}).count(),0);
       assert.equal(await nav.locator('a[href*="secao=ia"]').count(),0);
