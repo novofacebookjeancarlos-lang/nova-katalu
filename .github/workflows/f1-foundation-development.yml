@@ -36,7 +36,11 @@ jobs:
           node scripts/check-css-ratchet.mjs
           node scripts/check-visual-legacy-ratchet.mjs --base "$FOUNDATION_BASE" --head "$CANDIDATE" --out artifacts/ui-foundation/legacy
       - name: Typecheck da fundação
+        if: ${{ !cancelled() }}
         run: npm run check
+      - name: Build da aplicação com camadas
+        if: ${{ !cancelled() }}
+        run: npm run build
       - name: Instalar Chromium
         if: ${{ !cancelled() }}
         run: npx playwright install --with-deps chromium

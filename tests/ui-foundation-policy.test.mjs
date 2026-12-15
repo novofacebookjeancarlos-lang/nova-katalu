@@ -24,3 +24,9 @@ test("contrast positive and negative",()=>{
  assert(lintPalette(original.replace("--ui-color-brand: #1f57cc","--ui-color-brand: #eeeeee")).errors.some(x=>x.includes("contrast")));
  assert.equal(contrast("#ffffff","#000000"),21);
 });
+
+test("structural grid fractions and semantic success tokens remain legitimate",()=>{
+ const k=new Set(["--ui-color-success-bg"]);
+ assert.deepEqual(lintCss("src/ui/primitives/surface.css","@layer primitives {.ui-card{background:var(--ui-color-success-bg);grid-template-columns:1fr 4fr;border-collapse:collapse}}",k),[]);
+ assert(lintCss(path,body("padding:4fr"),known).length);
+});

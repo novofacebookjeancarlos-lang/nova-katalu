@@ -57,7 +57,7 @@ async function checkInteraction(page){
   await root.getByText("Nenhum pedido encontrado").waitFor();
   await root.getByRole("button",{name:"Limpar filtros"}).click();
   await root.getByRole("tab",{name:"Carregando"}).click();
-  await root.getByText("Carregando",{exact:true}).waitFor({state:"attached"});
+  await root.locator(".ui-skeleton-group").waitFor({state:"visible"});
   await root.getByRole("tab",{name:"Carregando"}).press("ArrowRight");
   assert.equal(await root.getByRole("tab",{name:"Vazio"}).getAttribute("aria-selected"),"true");
   await root.getByRole("button",{name:"Pedidos",exact:true}).click();
@@ -65,6 +65,8 @@ async function checkInteraction(page){
   await root.getByRole("button",{name:"Início",exact:true}).click();
   await root.getByRole("heading",{name:"Visão geral",level:1}).waitFor();
   const button=root.getByRole("button",{name:"Novo produto"});
+  await button.focus();await page.keyboard.press("Shift+Tab");await page.keyboard.press("Tab");
+  assert.equal(await button.evaluate(e=>{const s=getComputedStyle(e);return s.outlineStyle!=="none"&&parseFloat(s.outlineWidth)>=2;}),true,"foco visível");
   await button.click();
   await root.getByRole("dialog",{name:"Novo produto"}).waitFor();
   assert.equal(await root.locator("dialog").evaluate(d=>d.open),true);
@@ -85,7 +87,7 @@ async function checkInteraction(page){
       const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:"reduce"});
       const errors=[];page.on("pageerror",e=>errors.push(e.message));
       await page.goto(url);await page.getByRole("button",{name:"Novo produto"}).waitFor();
-      await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(out,"catalog-"+width+".png"),fullPage:true});
+      await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(out,"viewport-"+width+".png")});await page.screenshot({path:path.join(out,"catalog-"+width+".png"),fullPage:true});
       const m=await metrics(page),small=await touch(page),violations=await axeAudit(page);
       assert(m.scrollWidth<=m.rootWidth+1&&m.documentWidth<=m.viewport+1,JSON.stringify(m));
       assert.deepEqual(small,[],"alvos de toque "+width);

@@ -7,7 +7,7 @@ import ts from "typescript";
 import {foundationPaths,isFoundationPath,foundationOrder,foundationBase} from "./visual-foundation-scope.mjs";
 const git=(...args)=>execFileSync("git",args,{encoding:"utf8",maxBuffer:128*1024*1024});
 const token=/--ui-[a-z0-9-]+/g;
-const legacy=/(?:--(?:vt|shop)-|[.]?(?:vt|ka|kd|kt|km|kl|kat|ss|vs|first|commercial|merchant|appearance|orders)-[a-z])/;
+const legacy=/(?:--(?:vt|shop)-|(?:^|[\s"'(.])(?:vt|ka|kd|kt|km|kl|kat|ss|vs|first|commercial|merchant|appearance|orders)-[a-z])/;
 const allowedPackages=new Set(["react","react-dom","lucide-react"]);
 const tokensPath="src/ui/tokens.css";
 const approvedBreakpoints=new Set(["768","1024","1440"]);
@@ -51,9 +51,9 @@ function checkValue(prop,value,decl,known,layer,fail){
   const rest=value.replace(/var\(\s*--ui-[\w-]+\s*\)/g,"").replace(/env\(safe-area-inset-(?:top|bottom|left|right),\s*0(?:px)?\)/g,"0").trim();
   if(/#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color-mix|color|linear-gradient|radial-gradient)\s*\(/i.test(rest))fail("literal color: "+value);
   for(const m of rest.matchAll(/(?<![\w-])(?:\d*\.\d+|\d+)(?:px|r?em|ch|ex|pt|pc|cm|mm|in|[dls]?v[wh]|vmin|vmax|ms|s|%|deg|turn|fr)\b|(?<![\w-])(?:\d*\.\d+|\d+)%/gi)){
-    if(!["0px","0s","0ms","100%","1fr","100dvh"].includes(m[0]))fail("literal visual value: "+value);
+    if(!["0px","0s","0ms","100%","100dvh"].includes(m[0])&&!(/^grid-/.test(prop)&&/^[1-9]\d*fr$/.test(m[0])))fail("literal visual value: "+value);
   }
-  if(/^(?:color|background(?:-color)?|border(?:-[\w-]+)?|outline(?:-[\w-]+)?|fill|stroke|accent-color|box-shadow|text-shadow)$/.test(prop)){
+  if(prop!=="border-collapse"&&/^(?:color|background(?:-color)?|border(?:-[\w-]+)?|outline(?:-[\w-]+)?|fill|stroke|accent-color|box-shadow|text-shadow)$/.test(prop)){
     const words=rest.replace(/\b(?:solid|dashed|dotted|double|none|transparent|currentColor|inherit|initial|unset|auto)\b/gi,"").replace(/(?:^|\s)0(?:px)?(?=$|\s)/g,"").replace(/\s/g,"");
     if(words)fail("unapproved color/appearance literal: "+prop+": "+value);
   }
