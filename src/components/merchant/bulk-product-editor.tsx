@@ -97,7 +97,7 @@ export function BulkProductEditor({db,shop,products:candidates,close,onSaved,del
      {amount.trim()&&numeric>0&&<div className="vt-surface"><strong>Prévia de preços</strong>{products.slice(0,3).map(product=>{const next=nextPrice(product.price_cents);return <p key={product.id}>{product.name}: {money(product.price_cents)} → {next!==null&&next>0&&next<=2147483647?money(next):"Valor inválido"}</p>;})}{products.length>3&&<p>e mais {products.length-3} produto(s).</p>}</div>}</>}
     {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
    </div>
-   <footer><button type="button" className="vt-secondary" disabled={busy} onClick={close}>Cancelar</button><ActionButton type="submit" variant={deleting?"danger":"primary"} busy={busy} disabled={busy||!products.length||(deleting&&!confirmed)}>{busy?(deleting?"Excluindo…":"Aplicando…"):deleting?"Excluir definitivamente":"Aplicar alterações"}</ActionButton></footer>
+   <footer><button type="button" className="vt-secondary" disabled={busy} onClick={close}>Cancelar</button><ActionButton type="submit" variant={deleting?"danger":"primary"} busy={busy} disabled={!products.length||(deleting&&!confirmed)} feedback={{busyLabel:deleting?"Excluindo…":"Aplicando…"}}>{deleting?"Excluir definitivamente":"Aplicar alterações"}</ActionButton></footer>
   </form>
  </WorkspaceDrawer>;
 }

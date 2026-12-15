@@ -1,7 +1,7 @@
 import { oauthFailure,oauthMessages } from "./oauth-feedback";
 import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
-import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
+import { ActionButton,useActionLock } from "../../ui/vitrina/primitives";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, AlertCircle, CheckCircle2, Link2, RefreshCw, ShieldCheck } from "lucide-react";
 import "./merchant-integrations.css";
@@ -33,6 +33,9 @@ export function MerchantIntegrations({ db, storeId, provider }: {
   const [disconnecting,setDisconnecting]=useState<CommerceProvider>();
   const [connections, setConnections] = useState<Connection[]>([]);
   const [busy, setBusy] = useState<CommerceProvider>();
+  const lock=useActionLock();
+  const [operation,setOperation]=useState<"check"|"connect"|"disconnect">();
+  const [checkError,setCheckError]=useState<CommerceProvider>();
   const [notice, setNotice] = useState("");
   const [checks,setChecks]=useState<Partial<Record<CommerceProvider,{environment:string;checkedAt:string}>>>({});
   useEffect(()=>{const params=new URLSearchParams(window.location.search);const value=params.get("conexao");if(value==="ok")setNotice("Conta conectada. Use Testar conexão para verificar o acesso.");else if(value==="pendente")setNotice("Autorização já recebida. Estamos consultando o status da conexão; se ela não aparecer, clique em Conectar novamente.");else if(value==="erro")setNotice(oauthMessages[oauthFailure(params.get("motivo"))??"denied"]);},[]);
@@ -54,8 +57,8 @@ export function MerchantIntegrations({ db, storeId, provider }: {
   }, [load]);
 
   async function act(provider: CommerceProvider, disconnect: boolean) {
-    if (busy) return;
-    setBusy(provider);
+    if (busy||!lock.acquire()) return;
+    setOperation(disconnect?"disconnect":"connect");setBusy(provider);setCheckError(undefined);
     setNotice("");
     try {
       const { data } = await db.auth.getSession();
@@ -91,12 +94,12 @@ export function MerchantIntegrations({ db, storeId, provider }: {
     } catch (error) {
       setNotice(`${providers.find(item=>item.id===provider)?.label ?? "Integração"}: ${userErrorMessage(error, "Não foi possível concluir a conexão. Tente novamente.")}`);
     } finally {
-      setBusy(undefined);
+      lock.release();setBusy(undefined);setOperation(undefined);
     }
   }
 
   async function check(provider:CommerceProvider){
-    if(busy)return;setBusy(provider);setNotice("");setChecks(current=>({...current,[provider]:undefined}));
+    if(busy||!lock.acquire())return;setOperation("check");setBusy(provider);setCheckError(undefined);setNotice("");setChecks(current=>({...current,[provider]:undefined}));
     try{
       const {data:{session}}=await db.auth.getSession();if(!session)throw new UserError("Entre novamente para testar a conexão.");
       const response=await fetch("/api/integrations/start",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({provider,storeId,action:"check"})});
@@ -104,7 +107,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
       if(!response.ok||payload.connected!==true||!["sandbox","production"].includes(payload.environment))throw apiError(response.status,payload.message,{},"Não foi possível confirmar a conexão.");
       setChecks(current=>({...current,[provider]:{environment:payload.environment,checkedAt:payload.checkedAt}}));
       setNotice(`${providers.find(item=>item.id===provider)?.label ?? "Integração"}: acesso verificado sem gerar pagamentos ou fretes.`);
-    }catch(error){setNotice(`${providers.find(item=>item.id===provider)?.label ?? "Integração"}: ${userErrorMessage(error,"Não foi possível confirmar o acesso.")}`);}finally{setBusy(undefined); }
+    }catch(error){setCheckError(provider);setNotice(`${providers.find(item=>item.id===provider)?.label ?? "Integração"}: ${userErrorMessage(error,"Não foi possível confirmar o acesso.")}`);}finally{lock.release();setBusy(undefined);setOperation(undefined); }
   }
 
   return <section className="merchant-connections" aria-labelledby="merchant-integrations-title">
@@ -117,12 +120,10 @@ export function MerchantIntegrations({ db, storeId, provider }: {
         <span className="merchant-connections-refresh-state" role="status" aria-live="polite">
           {loading ? "Verificando conexões…" : loadError ? "Atualização indisponível" : "Status atualizado"}
         </span>
-        <button type="button" className="merchant-connections-refresh" aria-label="Atualizar status"
-          aria-disabled={loading || !!busy}
-          onClick={() => { if (!loading && !busy) void load(); }}>
-          <RefreshCw size={16} aria-hidden="true" />
-          <span>Atualizar</span>
-        </button>
+        <ActionButton type="button" variant="secondary" busy={loading} disabled={!!busy} aria-label="Atualizar status"
+          feedback={{busyLabel:"Atualizando…"}} onClick={() => { if (!loading && !busy) void load(); }}>
+          <RefreshCw size={16} aria-hidden="true" />Atualizar
+        </ActionButton>
       </div>
     </header>
 
@@ -151,16 +152,15 @@ export function MerchantIntegrations({ db, storeId, provider }: {
           </div>
           <div className="merchant-connection-actions">
             {connected ? <>
-              <RippleButton type="button" className="merchant-connection-secondary"
-                aria-disabled={loading || !!busy} onClick={()=>{ if (!loading && !busy) void check(item.id); }}>
-                {busy===item.id?"Verificando…":"Testar conexão"}
-              </RippleButton>
+              <ActionButton type="button" variant="secondary" busy={busy===item.id&&operation==="check"}
+                disabled={loading || !!busy} feedback={{busyLabel:"Verificando…",successLabel:"Verificado",confirmed:!!checks[item.id],errorLabel:"Tentar novamente",failed:checkError===item.id}}
+                onClick={()=>void check(item.id)}>Testar conexão</ActionButton>
               <button type="button" className="merchant-connection-link" disabled={loading || !!busy}
                 onClick={()=>setDisconnecting(item.id)}>Desconectar</button>
-            </> : <RippleButton type="button" className="merchant-connection-primary"
-              aria-disabled={loading || loadError || !!busy} onClick={()=>{ if (!loading && !loadError && !busy) void act(item.id,false); }}>
-              {busy===item.id?"Conectando…":"Conectar"} <ArrowUpRight size={16} aria-hidden="true" />
-            </RippleButton>}
+            </> : <ActionButton type="button" data-integration-connect="" busy={busy===item.id&&operation==="connect"}
+              disabled={loading || loadError || !!busy} feedback={{busyLabel:"Conectando…"}} onClick={()=>void act(item.id,false)}>
+              Conectar <ArrowUpRight size={16} aria-hidden="true" />
+            </ActionButton>}
           </div>
         </article>;
       })}
@@ -170,7 +170,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
     {disconnecting&&<WorkspaceDrawer title="Desconectar integração" description="Revise antes de remover o acesso a este serviço." busy={!!busy} onClose={()=>setDisconnecting(undefined)}>
       <div className="connection-review"><strong>{providers.find(p=>p.id===disconnecting)?.label}</strong><p>Os recursos que dependem desta integração podem ficar indisponíveis até você conectar novamente. Seus pedidos e produtos não serão excluídos.</p></div>
       {notice&&<p role="status">{notice}</p>}
-      <footer><button type="button" className="vt-secondary" disabled={!!busy} onClick={()=>setDisconnecting(undefined)}>Voltar</button><RippleButton type="button" className="vt-danger" disabled={!!busy} onClick={()=>void act(disconnecting,true)}>{busy?"Desconectando…":"Desconectar serviço"}</RippleButton></footer>
+      <footer><button type="button" className="vt-secondary" disabled={!!busy} onClick={()=>setDisconnecting(undefined)}>Voltar</button><ActionButton type="button" variant="danger" busy={!!busy&&operation==="disconnect"} disabled={!!busy} feedback={{busyLabel:"Desconectando…"}} onClick={()=>void act(disconnecting,true)}>Desconectar serviço</ActionButton></footer>
     </WorkspaceDrawer>}
     <div className="merchant-connections-note">
       <ShieldCheck size={17} aria-hidden="true" />

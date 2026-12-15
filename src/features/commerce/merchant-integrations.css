@@ -259,7 +259,7 @@
     padding-top: var(--vt-space-3);
     border-top: 1px solid var(--vt-line, #e3e8ef);
   }
-  .merchant-connection-actions:has(.merchant-connection-primary) .merchant-connection-primary { width: 100%; }
+  [data-integration-connect] { width: 100%; }
 }
 @media (max-width: 360px) {
   .merchant-provider-brand { flex-basis: 88px; width: 88px; }

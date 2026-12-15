@@ -14,12 +14,12 @@
 .catalog-drawer :is(form,label,fieldset) { min-width:0; }
 .catalog-drawer fieldset { display:grid;gap:var(--vt-space-3); }
 .catalog-drawer footer { display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--vt-space-2);padding-top:var(--vt-space-3);border-top:1px solid var(--vt-line); }
-.catalog-drawer button { min-height:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-3);border-radius:var(--vt-radius-sm);background:var(--vt-blue);color:white;border:1px solid transparent; }
-.catalog-drawer :is(header button,.vt-secondary) { color:var(--vt-ink);background:white;border-color:var(--vt-line); }
-.catalog-drawer button:where(:not(.control-secondary,.vt-secondary,.vt-danger)):not(:disabled):hover { background:var(--vt-blue-hover);color:white; }
-.catalog-drawer :is(header button,.vt-secondary):not(:disabled):hover { background:var(--vt-canvas);color:var(--vt-ink); }
+.catalog-drawer button:where(:not([data-vt-action])) { min-height:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-3);border-radius:var(--vt-radius-sm);background:var(--vt-blue);color:white;border:1px solid transparent; }
+.catalog-drawer :is(header button,.vt-secondary):where(:not([data-vt-action])) { color:var(--vt-ink);background:white;border-color:var(--vt-line); }
+.catalog-drawer button:where(:not(.control-secondary,.vt-secondary,.vt-danger,[data-vt-action])):not(:disabled):hover { background:var(--vt-blue-hover);color:white; }
+.catalog-drawer :is(header button,.vt-secondary):where(:not([data-vt-action])):not(:disabled):hover { background:var(--vt-canvas);color:var(--vt-ink); }
 .catalog-drawer .vt-danger,.catalog-drawer .vt-danger:not(:disabled):hover { background:var(--vt-danger);color:white; }
-.catalog-drawer button:disabled { opacity:.55; }
+.catalog-drawer button:where(:not([data-vt-action])):disabled { opacity:.55; }
 .catalog-drawer :is(button,input,select):focus-visible { outline:2px solid var(--vt-focus);outline-offset:2px; }
 @keyframes catalog-drawer-in { from { transform:translateX(25%); } }
 @keyframes catalog-backdrop { from { opacity:0; } }
