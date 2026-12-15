@@ -3,6 +3,8 @@ name: ui-ux-pro-max
 description: "UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 80 searchable styles (51 active), 194 product palettes and reasoning profiles, 74 font pairings, 141 UX guidelines, 105 icons, 20 GSAP presets, 25 chart types, and 23 stacks."
 ---
 
+> **Escopo Katálu (Emenda 11):** este guia é referência de técnicas, não autoridade de paleta, tipografia, componentes, breakpoints ou fluxo de aprovação. A autoridade é `vitrina-design-system`, `src/ui/tokens.css` e o contrato da fundação. Não gerar design system concorrente, instalar bibliotecas ou solicitar aprovação para cada operação técnica. A aprovação humana continua obrigatória para identidade visual e publicação. Preserve a licença e o conteúdo upstream abaixo como referência.
+
 # UI/UX Pro Max - Design Intelligence
 
 Searchable local UI/UX guidance: 80 searchable styles (51 active), 194 product palettes and exact reasoning profiles, 74 font pairings, 141 UX guidelines, 105 curated icons, 20 GSAP presets, 25 chart types, and 23 technology stacks.

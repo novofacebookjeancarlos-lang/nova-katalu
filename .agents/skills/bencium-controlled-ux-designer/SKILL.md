@@ -5,6 +5,8 @@ metadata:
   version: 1.0.0
 ---
 
+> **Escopo Katálu (Emenda 11):** este guia é referência de técnicas, não autoridade de paleta, tipografia, componentes, breakpoints ou fluxo de aprovação. A autoridade é `vitrina-design-system`, `src/ui/tokens.css` e o contrato da fundação. Não gerar design system concorrente, instalar bibliotecas ou solicitar aprovação para cada operação técnica. A aprovação humana continua obrigatória para identidade visual e publicação. Preserve a licença e o conteúdo upstream abaixo como referência.
+
 # UX Designer
 
 Expert UI/UX design skill that helps create unique, accessible, and thoughtfully designed interfaces. This skill emphasizes design decision collaboration, breaking away from generic patterns, and building interfaces that stand out while remaining functional and accessible.

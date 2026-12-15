@@ -720,16 +720,23 @@ jobs:
         run: node --test tests/visual-legacy-ratchet.test.mjs
       - name: Medir e impedir regressões com motor da base quando disponível
         if: ${{ !cancelled() && steps.legacy_install.outcome == 'success' }}
+        env:
+          RECONSTRUCTION_BRANCH: ${{ github.head_ref }}
         run: |
           mkdir -p artifacts/legacy-ratchet
           # Once merged, a candidate cannot replace its own measuring authority.
-          if git cat-file -e "$PR_BASE_SHA:scripts/check-visual-legacy-ratchet.mjs" 2>/dev/null; then
+          if git cat-file -e "$PR_BASE_SHA:scripts/visual-foundation-partition.mjs" 2>/dev/null; then
             mkdir -p artifacts/legacy-ratchet-engine
-            git show "$PR_BASE_SHA:scripts/check-visual-legacy-ratchet.mjs" > artifacts/legacy-ratchet-engine/check-visual-legacy-ratchet.mjs
-            git show "$PR_BASE_SHA:scripts/visual-legacy-inventory.mjs" > artifacts/legacy-ratchet-engine/visual-legacy-inventory.mjs
+            for file in check-visual-legacy-ratchet.mjs visual-legacy-inventory.mjs visual-foundation-scope.mjs visual-foundation-partition.mjs check-ui-foundation.mjs; do
+              git show "$PR_BASE_SHA:scripts/$file" > "artifacts/legacy-ratchet-engine/$file"
+            done
             node artifacts/legacy-ratchet-engine/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
-          else
+          elif git merge-base --is-ancestor e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" && git diff --quiet e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA"; then
+            # Emenda 11: only the exact F1-1 approved tree may install the reviewed partition.
+            test "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/f1-fundacao-integrada"
             node scripts/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
+          else
+            echo "Unexpected foundation transition baseline"; exit 1
           fi
       - name: Publicar inventário e resultado real da catraca
         if: always()
@@ -740,9 +747,36 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  foundation-system:
+    if: ${{ startsWith(github.head_ref, 'reconstrucao-visual/') && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --experimental-strip-types --test tests/ui-foundation-policy.test.mjs tests/legacy-css-layer.test.mjs
+      - run: node scripts/check-ui-foundation.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-foundation.cjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: foundation-system-${{ github.run_id }}
+          path: artifacts/ui-foundation/
+          if-no-files-found: error
+          retention-days: 14
+
   homologacao-consolidada:
     if: ${{ !cancelled() && startsWith(github.head_ref, 'reconstrucao-visual/') && github.event.pull_request.head.repo.full_name == github.repository }}
-    needs: [quality, secrets, visual-authority, f04-initial-application, f04-reference-audit, f02-residual-overflow, f02-audit-source, f02-compatibility, f02-checkout-matrix, f02-compare, legacy-ratchet]
+    needs: [quality, secrets, visual-authority, f04-initial-application, f04-reference-audit, f02-residual-overflow, f02-audit-source, f02-compatibility, f02-checkout-matrix, f02-compare, legacy-ratchet, foundation-system]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -768,8 +802,10 @@ jobs:
       - name: Parecer consolidado — gates críticos e falhas comprovadas
         env:
           GATE_RESULTS: ${{ toJSON(needs) }}
+          FOUNDATION_RESULT: ${{ needs.foundation-system.result }}
         run: |
           test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
+          test "$FOUNDATION_RESULT" = "success"
           node "$HOMOLOGATION_ENGINE" consolidate
       - name: Publicar parecer consolidado
         if: always()

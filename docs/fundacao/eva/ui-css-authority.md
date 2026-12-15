@@ -1,4 +1,6 @@
-# Autoridade única de CSS e layout da nova Katáluu
+# Compatibilidade e histórico da autoridade CSS anterior da Nova Katáluu
+
+> **Emenda 11:** o contrato de novos componentes é [F1 — Fundação integrada](../../reconstrucao/F1-FUNDACAO-INTEGRADA.md). Este documento registra a arquitetura anterior, os controles de regressão que continuam obrigatórios e as condições de remoção do legado. As referências `vt-*`, Remote/TailAdmin e componentes antigos abaixo **não autorizam novo código**. Preservar proteções, verificação de consumidores e histórico.
 
 ## Decisão permanente
 
