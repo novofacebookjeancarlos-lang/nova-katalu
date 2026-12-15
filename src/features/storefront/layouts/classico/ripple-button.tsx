@@ -10,6 +10,7 @@ import React, {
 } from "react"
 
 import "./controls.css"
+import {boundedRippleDuration,appendRipple} from "../../../../lib/interaction-timing"
 const cn = (...values: (string | undefined)[]) => values.filter(Boolean).join(" ")
 
 interface RippleButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -82,8 +83,7 @@ export const RippleButton = React.forwardRef<
     },
     ref
   ) => {
-    const durationMs = Math.min(400, Math.max(80, /^\d+(?:\.\d+)?ms$/.test(duration) ? Number.parseFloat(duration) : 280))
-    const boundedDuration = durationMs + "ms"
+    const boundedDuration = boundedRippleDuration(duration)
     const [buttonRipples, setButtonRipples] = useState<Array<RippleItem>>([])
     const nextKeyRef = useRef(0)
 
@@ -108,7 +108,7 @@ export const RippleButton = React.forwardRef<
 
       nextKeyRef.current += 1
       const newRipple = { x, y, size, key: nextKeyRef.current }
-      setButtonRipples((prevRipples) => [...prevRipples.slice(-2), newRipple])
+      setButtonRipples((prevRipples) => appendRipple(prevRipples, newRipple))
     }
 
     return (
