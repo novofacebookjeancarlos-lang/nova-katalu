@@ -6,9 +6,9 @@ import type { StorefrontProps } from "../../shared/contracts";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Search, ShoppingBag } from "lucide-react";
-import { Fragment, useState, type CSSProperties } from "react";
-import type { Catalog, Product } from "../../../../lib/catalog";
+import { ChevronRight, Menu, Search, ShoppingBag } from "lucide-react";
+import { Fragment, useRef, useState, type CSSProperties } from "react";
+import { readableAccent, type Product } from "../../../../lib/catalog";
 import { resolveStorefront } from "../../config/resolve";
 import { getBanners } from "../../config/banners";
 import { typePair } from "../../config/identity";
@@ -25,10 +25,13 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const query = listing?.query ?? localQuery;
   const setQuery = listing?.setQuery ?? setLocalQuery;
   const [allProducts, setAllProducts] = useState(false);
+  const departmentsMenu = useRef<HTMLDetailsElement>(null);
   const [previewProduct, setPreviewProduct] = useState<string>();
   const { slug, theme } = catalog;
   const [category, setCategory] = useStorefrontCategory(slug, preview);
   const paletteStyle = storefrontPaletteStyle(theme.palette);
+  const accent = readableAccent(theme.accent);
+  const fonts = typePair(theme.font);
   const model = resolveStorefront(catalog, listing ? "" : query, category);
   const { settings, purchase, results, products, categories } = model;
   const current = preview ? previewProduct : productId;
@@ -45,10 +48,22 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const curatedHome = home && shelves.length > 0;
   const scrollToProducts = () => document.getElementById("produtos")?.scrollIntoView();
   function chooseCategory(name: string) {
+    if (departmentsMenu.current) departmentsMenu.current.open = false;
+    setAllProducts(false);
     setCategory(name);
     setQuery("");
     setPreviewProduct(undefined);
     if (preview) requestAnimationFrame(scrollToProducts);
+  }
+  function browseAll() {
+    chooseCategory("");
+    setAllProducts(true);
+    requestAnimationFrame(scrollToProducts);
+  }
+  function submitSearch() {
+    if (current || category) { setCategory(""); setPreviewProduct(undefined); }
+    setAllProducts(false);
+    requestAnimationFrame(scrollToProducts);
   }
   const grid = (items: Product[]) => <div className="catalog-product-grid">{items.map(product =>
     <ClassicProductCard key={product.id} product={product} slug={slug} preview={preview} open={() => setPreviewProduct(product.id)}
@@ -70,14 +85,15 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
             {sources.length > 0 && <span className="virtual-department-cover">
               <ResilientImage sources={sources} alt="" loading="lazy" fallback={null}/>
             </span>}
-            <span>{name}</span>
+            <span className="virtual-department-name">{name}<ChevronRight size={16} aria-hidden="true"/></span>
           </button></li>;
         })}</ul>
       </nav>
     </div>,
     products: <div id="produtos" className="atelier-main">
       <h2 className="virtual-product-heading">{curatedHome ? productsTitle : category || "Produtos"}</h2>
-      {!home && <button type="button" onClick={() => { chooseCategory(""); setAllProducts(false); }}>Voltar à vitrine</button>}
+      {!home && <div className="classic-list-tools"><button type="button" className="classic-clear" onClick={() => { chooseCategory(""); setAllProducts(false); }}>Voltar à vitrine</button>
+        {settings?.showCategories !== false && categories.length > 0 && <label className="classic-list-filter">Departamento<select aria-label="Filtrar por departamento" value={category} onChange={event => event.target.value ? chooseCategory(event.target.value) : browseAll()}><option value="">Todos os departamentos</option>{categories.map(name => <option key={name} value={name}>{name}</option>)}</select></label>}</div>}
       {curatedHome ? <div className="atelier-home">
         {shelves.map(({ category: name, items }, index) => <Fragment key={name}>
           <section className="atelier-shelf" data-shelf-count={items.length} aria-label={name}>
@@ -92,7 +108,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           <ResilientImage sources={[classico.bottomBanner]} alt="Banner final da loja" loading="lazy" fallback={null}/>
         </div>}
         <div className="atelier-see-all"><p>Veja todos os produtos disponíveis na loja.</p>
-          <button type="button" onClick={() => { setAllProducts(true); scrollToProducts(); }}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>
+          <button type="button" onClick={browseAll}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>
         </div>
       </div> : results.length ? grid(results) : listing?.loading ? null : <p role="status">Nenhum produto encontrado.</p>}
       {!curatedHome && <>{listing?.loading && <p role="status">Carregando produtos…</p>}
@@ -102,27 +118,36 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   };
   const order = model.sectionOrder ?? layoutSettings.classico.sections;
   return <><div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined}
-    style={{ ...paletteStyle, "--classic-columns": model.columns, "--classic-font": typePair(theme.font).body, "--seg-body":typePair(theme.font).body,"--seg-heading":typePair(theme.font).heading } as CSSProperties}>
+    style={{ ...paletteStyle, "--classic-columns": model.columns, "--classic-font": fonts.body, "--seg-body":fonts.body,"--seg-heading":fonts.heading, "--classic-accent":accent.bg,"--classic-on-accent":accent.fg } as CSSProperties}>
     <header className="virtual-header">
       {settings?.announcement && <p className="virtual-notice">{settings.announcement}</p>}
       <div className="virtual-masthead">
-        {preview ? <button className="virtual-brand" type="button" onClick={() => setPreviewProduct(undefined)}>{brand}</button>
+        {preview ? <button className="virtual-brand" type="button" onClick={() => chooseCategory("")}>{brand}</button>
           : <Link className="virtual-brand" to="/loja/$slug" params={{ slug }}>{brand}</Link>}
-        {!current && settings?.showSearch !== false && <form className="virtual-search" role="search" onSubmit={event => { event.preventDefault(); scrollToProducts(); }}>
+        {settings?.showSearch !== false && <form className="virtual-search" role="search" onSubmit={event => { event.preventDefault(); submitSearch(); }}>
           <input type="search" aria-label="Buscar produtos" placeholder="O que você está procurando?" value={query} onChange={event => setQuery(event.target.value)} />
-          <button type="submit" aria-label="Buscar"><Search size={20} aria-hidden /></button>
+          <button type="submit" aria-label="Buscar"><Search size={20} aria-hidden /><span>Buscar</span></button>
         </form>}
         {purchase.showBag && onOpenBag && <button className="virtual-bag" type="button" onClick={onOpenBag} aria-label={`Abrir carrinho, ${cartCount} itens`}>
           <ShoppingBag size={20} aria-hidden /> <span><span className="virtual-bag-label">Carrinho </span>({cartCount})</span>
         </button>}
       </div>
+      {settings?.showCategories !== false && categories.length > 0 && <nav className="classic-navigation" aria-label="Navegação principal">
+        <div className="virtual-home classic-navigation-inner">
+          <details ref={departmentsMenu} className="classic-departments-menu"><summary><Menu size={20} aria-hidden="true"/> Departamentos</summary>
+            <ul><li><button type="button" onClick={browseAll}>Todos os produtos</button></li>{categories.map(name => <li key={name}><button type="button" aria-pressed={category === name} onClick={() => chooseCategory(name)}>{name}</button></li>)}</ul>
+          </details>
+          <div className="classic-nav-links">{categories.slice(0, 6).map(name => <button key={name} type="button" aria-pressed={category === name} onClick={() => chooseCategory(name)}>{name}</button>)}
+            <button type="button" onClick={browseAll}>Todos os produtos <ChevronRight size={16} aria-hidden="true"/></button></div>
+        </div>
+      </nav>}
     </header>
     {demoNotice && <p className="virtual-home" role="status">{demoNotice}</p>}
     {current ? <div className="atelier-main">
       <Back slug={slug} preview={preview} goBack={() => setPreviewProduct(undefined)} />
       {selected ? <><ClassicDetail key={selected.id} product={selected} slug={slug} demo={catalog.id === "demo"} settings={pricing}
         onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} footer={settings?.footer} />
-        {model.showRelated && selected.category && grid(products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, model.columns))}
+        {model.showRelated && selected.category && products.some(product => product.id !== selected.id && product.category === selected.category) && <section className="classic-related" aria-label="Produtos relacionados"><h2>Você também pode gostar</h2>{grid(products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, model.columns))}</section>}
       </> : <h1>Produto indisponível</h1>}
     </div> : <>
       <h1 className="sr-only">{theme.name}</h1>

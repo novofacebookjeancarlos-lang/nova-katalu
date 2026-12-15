@@ -5,6 +5,8 @@ import {ArrowRight,CheckCircle2,Minus,Plus,ShoppingBag as BagIcon,Trash2,X} from
 import {AnimatePresence,motion,useReducedMotion} from "motion/react";
 import type {CSSProperties} from "react";
 import {money} from "../../../../lib/brand";
+import {storefrontPaletteStyle} from "../../config/palette";
+import {typePair} from "../../config/identity";
 import {bagModel,type BagProps} from "../../shared/bag-model";
 import {RippleButton} from "./ripple-button";
 import {ProductImage} from "./media";
@@ -22,8 +24,10 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
   const reduce=useReducedMotion();
   const {showPrice,lines,itemCount,subtotal,accent,placement}=bagModel(catalog,cart);
   const close=dialog.close;
+  const palette=storefrontPaletteStyle(catalog.theme.palette);
+  const fonts=typePair(catalog.theme.font);
   return <div data-layout-bag="classico"><dialog className={`vs-bag vs-bag-${placement}`} data-bag-parts={`vs-bag vs-bag-${placement}`} ref={dialog.attach} onClose={event=>dialog.didClose(event.currentTarget)}
-    style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties} aria-labelledby="vs-bag-title"><CheckoutFeedbackProvider>
+    style={{ ...palette,"--vs-accent": palette ? "var(--shop-primary)" : accent.bg, "--vs-ink": palette ? "var(--shop-on-primary)" : accent.fg,"--classic-bag-font":fonts.body,"--classic-bag-heading":fonts.heading } as CSSProperties} aria-labelledby="vs-bag-title"><CheckoutFeedbackProvider>
     <header className="vs-bag-header" data-bag-parts="vs-bag-header">
       <div><span>Seu pedido na {catalog.theme.name}</span><h2 id="vs-bag-title">Minha sacola <small>{itemCount} {itemCount === 1 ? "item" : "itens"}</small></h2></div>
       <button className="vs-bag-close" data-bag-parts="vs-bag-close" type="button" aria-label="Fechar sacola" onClick={close}><X size={21} aria-hidden="true" /></button>

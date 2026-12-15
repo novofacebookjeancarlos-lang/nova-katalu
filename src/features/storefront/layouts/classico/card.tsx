@@ -28,6 +28,7 @@ export function ClassicProductCard({ product, slug, preview, open, onAdd, phone,
     {preview ? <button type="button" className="virtual-product-photo" onClick={open} aria-label={photoLabel}>{cover}</button>
       : <Link className="virtual-product-photo" to="/loja/$slug/produto/$product" params={params} aria-label={photoLabel}>{cover}</Link>}
     <div className="virtual-product-info">
+      {product.category && <span className="classic-product-category">{product.category}</span>}
       {preview ? <button type="button" className="virtual-product-name" onClick={open}>{product.name}</button>
         : <Link className="virtual-product-name" to="/loja/$slug/produto/$product" params={params}>{product.name}</Link>}
       {pricing && amount != null && <div className="virtual-pricing">
