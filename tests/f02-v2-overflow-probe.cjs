@@ -57,7 +57,7 @@ if(require.main===module){
  async function verifyNetwork(browser){
   const page=await browser.newPage({viewport:{width,height:900}});
   try{
-   const response=await page.goto(origin,{waitUntil:"domcontentloaded"});
+   const response=await page.goto(origin+"/brand/katalu-horizontal-white.webp",{waitUntil:"domcontentloaded"});
    assert.ok(response?.ok(),"Chromium cannot access exact loopback origin");
    const blocked=await page.evaluate(async()=>{
     try{await fetch("https://vitrina-test.supabase.co/",{mode:"no-cors"});return false;}
@@ -106,7 +106,7 @@ if(require.main===module){
    function sample(){
     const home=document.querySelector(".v2-home"),pdp=document.querySelector("[data-vitrine2-product]");
     const surface=pdp?"pdp":home?"home":null;
-    if(!surface||!document.body)return null;
+    if(!surface||!document.body||!(pdp||home).getBoundingClientRect().width)return null;
     const root=document.documentElement,width=root.scrollWidth;
     const value={surface,width,doc:performance.timeOrigin,time:performance.now(),
      fonts:document.fonts.status,readyState:document.readyState,
@@ -139,27 +139,24 @@ if(require.main===module){
   if(warm){
    await page.getByRole("link",{name:"Voltar à vitrine",exact:true}).click();
   }else{
-   if(record.pair%2===0){
-    for(const slug of ["classico","colecoes"]){
-     await page.goto(origin+"/loja/~"+slug);
-     await page.locator('[data-storefront="'+slug+'"]').waitFor();
-     // Finish the prior layout before leaving: do not cancel its bootstrap
-     // modules or fonts just because SSR markup has become visible.
-     await hydration(page);
-     await page.evaluate(()=>document.fonts.ready);
-    }
-   }
    await page.goto(origin+"/loja/~vitrine2");
   }
   const card=v2.locator("a.v2-card").first();
   await card.waitFor();
-  const name=await card.locator(".v2-name").innerText();
   // Original measurement, before waiting for hydration or fonts. Retain
   // full geometry on both home and PDP even if either is failing.
-  record.home=await originalMeasurement(page);
-  record.homeFrame=await page.evaluate(()=>window.__f02Sample?.());
+  try{record.home=await originalMeasurement(page);}
+  catch(e){
+   if(!/Execution context was destroyed|Cannot find context/.test(String(e)))throw e;
+   const first=events.slice(record.eventStart).find(f=>f.surface==="home");
+   if(!first)throw e;
+   record.home={scrollWidth:first.width,doc:first.doc,source:"persistent-pre-reload-frame",frame:first};
+   record.initialDocumentReload=String(e);
+  }
+  record.homeFrame=events.slice(record.eventStart).find(f=>f.surface==="home");
   if(record.home.scrollWidth!==width)console.log("F02_HOME_OVERFLOW",JSON.stringify(record.home));
   await hydration(page);
+  const name=await card.locator(".v2-name").innerText();
   record.beforeClick=await page.evaluate(()=>({doc:performance.timeOrigin,frame:window.__f02Sample?.()}));
   await card.click();
   await page.getByRole("heading",{name,exact:true}).waitFor();
@@ -218,6 +215,17 @@ if(require.main===module){
     await toggle(true,false);control.ownerOnly=await originalMeasurement(page);
     await toggle(false,true);control.globalOnly=await originalMeasurement(page);
     await toggle(true,true);control.neither=await originalMeasurement(page);
+    assert.equal(control.neither.scrollWidth,width,"HTML must fit even with both stylesheets absent");
+    const logo=page.locator(".store-made-with img");
+    assert.equal(await logo.getAttribute("width"),"112");
+    await logo.evaluate(async img=>{await img.decode();img.removeAttribute("width");});
+    try{
+     control.legacyLogo=await originalMeasurement(page);
+     assert.equal(control.legacyLogo.scrollWidth,648,"Restore exact historical 640px intrinsic image + 8px UA margin");
+     assert.ok(control.legacyLogo.offenders.some(x=>x.element.tag==="IMG"&&x.element.naturalWidth===640&&x.element.rect.right===648&&x.element.src?.endsWith("/brand/katalu-horizontal-white.webp")));
+    }finally{await logo.evaluate(img=>img.setAttribute("width","112"));}
+    control.htmlRestored=await originalMeasurement(page);
+    assert.equal(control.htmlRestored.scrollWidth,width);
    }finally{await toggle(global.disabled,owner.disabled);}
    control.restored=await originalMeasurement(page);
    fs.writeFileSync(path.join(output,"ssr-css-counterfactual.json"),JSON.stringify(control,null,2));
@@ -240,15 +248,32 @@ if(require.main===module){
    for(let pair=1;pair<=12;pair++){
     const context=await browser.newContext({viewport:{width,height:900}});
     const page=await context.newPage();
-    const errors=[],requests=[],events=[];
+    const errors=[],requests=[],events=[],priorPages=[];
     await observe(page,events);
     page.on("pageerror",e=>errors.push({message:String(e),stack:e.stack||null,url:page.url()}));
     page.on("requestfailed",req=>requests.push({url:req.url(),error:req.failure()?.errorText}));
     try{
+     // Keep the prior layouts alive in separate documents within the same
+     // browser context/cache; no bootstrap is canceled to start the cold V2.
+     if(pair%2===0){
+      for(const slug of ["classico","colecoes"]){
+       const prior=await context.newPage();priorPages.push(prior);
+       prior.on("pageerror",e=>errors.push({message:String(e),stack:e.stack||null,url:prior.url()}));
+       prior.on("requestfailed",req=>requests.push({url:req.url(),error:req.failure()?.errorText}));
+       await prior.goto(origin+"/loja/~"+slug);
+       await prior.locator('[data-storefront="'+slug+'"]').waitFor();
+       await hydration(prior);
+       await prior.evaluate(()=>document.fonts.ready);
+      }
+      await page.bringToFront();
+     }
      for(const mode of ["cold","warm"]){
       const record={pair,mode,pass:false,priorLayouts:pair%2===0,eventStart:events.length};
       records.push(record);
-      try{await journey(page,record,mode==="warm",events);}
+      try{
+       if(mode==="warm"&&!await page.locator("[data-vitrine2-product]").count())throw Error("Cold leg did not reach PDP; warm return unavailable");
+       await journey(page,record,mode==="warm",events);
+      }
       catch(e){record.error=String(e);record.frames=events.slice(record.eventStart);await page.screenshot({path:path.join(output,"failure-"+pair+"-"+mode+".png"),fullPage:true}).catch(()=>{});}
       finally{
        record.pageErrors=errors.splice(0);record.failedRequests=requests.splice(0);

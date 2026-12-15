@@ -51,7 +51,7 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
         </div>
       </div>
     </div>
-    <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><PreviewImage src={dark?brand.logoOnDark:brand.logo} alt="Katálu"/></a></div>
+    <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><PreviewImage src={dark?brand.logoOnDark:brand.logo} alt="Katálu" width={112}/></a></div>
     {policyDialog}
   </footer>;
 }
