@@ -249,7 +249,26 @@ async function assertScreenshot(page,section,mode,width){
       }
       for(const legacy of ["/checkout","/painel?secao=upgrades","/painel?secao=dominio"]){
        await page.goto(origin+legacy,{waitUntil:"domcontentloaded"});
-       await page.getByText("Licença ativa",{exact:true}).waitFor({state:"attached",timeout:15000});
+       // Verify the rendered store identity, including the closed mobile disclosure.
+       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
+       const mobileActions=page.locator("details[data-shell-mobile-actions]");
+       const visibleLicense=page.getByText("Licença ativa",{exact:true}).filter({visible:true});
+       const mobile=await mobileActions.isVisible();
+       if(mobile){
+        assert.equal(await mobileActions.getAttribute("open"),null,"mobile actions start closed");
+        assert.equal(await visibleLicense.count(),0,"no duplicate license outside closed mobile actions");
+        await mobileActions.locator("summary").click();
+        assert.notEqual(await mobileActions.getAttribute("open"),null,"mobile actions open");
+        await mobileActions.locator(".merchant-identity").getByText("Licença ativa",{exact:true}).waitFor({state:"visible",timeout:15000});
+       }else{
+        await page.locator(".merchant-identity:visible").getByText("Licença ativa",{exact:true}).waitFor({state:"visible",timeout:15000});
+       }
+       assert.equal(await visibleLicense.count(),1,"exactly one visible active license");
+       if(mobile){
+        await mobileActions.locator("summary").click();
+        assert.equal(await mobileActions.getAttribute("open"),null,"mobile actions close");
+        assert.equal(await visibleLicense.count(),0,"license is hidden when mobile actions close");
+       }
        if(legacy.endsWith("=dominio")){
         await page.locator('input[name="hostname"]').waitFor({timeout:8000});
         await page.getByRole("button",{name:"Conectar domínio",exact:true}).waitFor({timeout:8000});
