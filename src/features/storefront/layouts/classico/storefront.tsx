@@ -7,7 +7,7 @@ import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, CreditCard, Menu, RotateCcw, Search, ShoppingBag, Truck } from "lucide-react";
-import { Fragment, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { readableAccent, type Product } from "../../../../lib/catalog";
 import { resolveStorefront } from "../../config/resolve";
 import { getBanners } from "../../config/banners";
@@ -41,7 +41,12 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const phone = purchase.showWhatsappButton && !preview ? theme.whatsapp : undefined;
   const add = purchase.showAddButton ? onAdd : undefined;
   const pricing = purchase.showPrice ? { ...settings, pixPercent: catalog.sales_mode === "storefront" ? undefined : settings?.pixPercent } : undefined;
-  const banners = getBanners(theme);
+  const rootRef=useRef<HTMLDivElement>(null);
+  const [mobile,setMobile]=useState(false);
+  useEffect(()=>{const root=rootRef.current;if(!root)return;const sync=()=>setMobile(root.clientWidth<=600);sync();const observer=new ResizeObserver(sync);observer.observe(root);return()=>observer.disconnect()},[]);
+  const commonBanners=getBanners(theme);
+  const mobileBanners=getBanners({banners:theme.settingsByLayout?.classico?.mobileBanners??[]});
+  const banners=mobile&&mobileBanners.length?mobileBanners:commonBanners;
   const footer = settings?.footer;
   const payments = catalog.sales_mode === "storefront" ? [] : [...(footer?.payments ?? []).map(name => paymentLabels[name]), ...(footer?.cashPayment ? ["Dinheiro"] : [])];
   const delivery = catalog.sales_mode !== "storefront" && (footer?.delivery === true || footer?.pickup === true);
@@ -81,7 +86,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const sectionBanner = (url: string, label: string) => <div className="classic-section-banner" aria-label={label}><ResilientImage sources={[url]} alt={label} loading="lazy" fallback={null}/></div>;
   const sections = {
     banner: home && banners.length > 0 && <div className="virtual-home">
-      <div className="virtual-hero"><BannerCarousel urls={banners} title={theme.headline || theme.name} onCampaignClick={() => { if (!order.includes("products")) { setAllProducts(true); requestAnimationFrame(scrollToProducts); } }} /></div>
+      <div className="virtual-hero"><BannerCarousel key={mobile&&mobileBanners.length?"mobile":"shared"} urls={banners} title={theme.headline || theme.name} onCampaignClick={() => { if (!order.includes("products")) { setAllProducts(true); requestAnimationFrame(scrollToProducts); } }} /></div>
       {(delivery || footer?.shipping?.trim() || payments.length > 0 || footer?.returns?.trim()) && <ul className="classic-benefits" aria-label="Informações da loja">
         {(delivery || footer?.shipping?.trim()) && <li><Truck size={24} aria-hidden="true"/><span><strong>{delivery ? deliveryLabel : "Frete e entregas"}</strong><small>{footer?.shipping?.trim() ? "Confira as condições da loja" : "Consulte as opções ao pedir"}</small></span></li>}
         {payments.length > 0 && <li><CreditCard size={24} aria-hidden="true"/><span><strong>Formas de pagamento</strong><small>{payments.join(" · ")}</small></span></li>}
@@ -127,7 +132,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     </div>,
   };
   const order = model.sectionOrder ?? layoutSettings.classico.sections;
-  return <><div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined} data-classic-button-style={theme.buttonStyle??"solid"}
+  return <><div ref={rootRef} className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined} data-classic-button-style={theme.buttonStyle??"solid"}
     style={{ ...paletteStyle, "--classic-columns": model.columns, "--classic-font": fonts.body, "--seg-body":fonts.body,"--seg-heading":fonts.heading, "--classic-accent":accent.bg,"--classic-on-accent":accent.fg, "--classic-card-radius":theme.radius==="lg"?"var(--vt-radius-xl)":theme.radius==="md"?"var(--vt-radius-md)":"var(--vt-radius-sm)" } as CSSProperties}>
     <header className="virtual-header">
       {settings?.announcement && <p className="virtual-notice">{settings.announcement}</p>}

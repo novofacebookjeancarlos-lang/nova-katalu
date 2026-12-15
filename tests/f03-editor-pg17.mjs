@@ -70,17 +70,21 @@ const http=createServer(async(req,res)=>{
   if(url.pathname.startsWith("/fixture-assets/")){
    const item=assets.get(url.pathname);assert(item&&req.method==="GET");return send(res,200,item.bytes,item.type);
   }
-  const rpc=url.pathname.match(/^\/rest\/v1\/rpc\/(save_store_theme_patch|publish_store_if_revision|public_catalog_window)$/);
+  const rpc=url.pathname.match(/^\/rest\/v1\/rpc\/(save_store_theme_patch|publish_store_if_revision|public_catalog_window|commercial_category_cover_mutation)$/);
   if(rpc){
    const args=JSON.parse((await body(req)).toString());const fn=rpc[1];
    if(fn==="public_catalog_window"){
     assert.equal(args.shop_slug,slug);rpcLog.push({fn,role:"anon",product:args.product_ref??null});return send(res,200,windowRead(args));
    }
-   assert(owner&&args.p_store===shop);
+   assert(owner&&(args.p_store??args.shop)===shop);
+   if(fn==="commercial_category_cover_mutation"){
+    const result=json(auth+"select to_json(public.commercial_category_cover_mutation("+[q(shop),q(args.category_id),q(args.photo_url)].join(",")+"));");
+    rpcLog.push({fn:"category-photo-update",role:"authenticated",id:result});return send(res,200,result);
+   }
    let result;
    if(fn==="save_store_theme_patch"){
     result=json(auth+"select public.save_store_theme_patch("+[q(shop),q(args.p_expected)+"::jsonb",q(args.p_patch)+"::jsonb",q(args.p_onboarding)].join(",")+");");
-   }else result=json(auth+"select public.publish_store_if_revision("+q(shop)+","+q(args.p_expected_revision)+");");
+   }else result=json(auth+"select to_json(public.publish_store_if_revision("+q(shop)+","+q(args.p_expected_revision)+"));");
    rpcLog.push({fn,role:"authenticated",revision:args.p_expected_revision??result?.revision??null});return send(res,200,result);
   }
   assert(owner,"owner table read requires synthetic authenticated session");
@@ -92,12 +96,6 @@ const http=createServer(async(req,res)=>{
    return send(res,200,Object.fromEntries(select.map(k=>[k,row[k]])));
   }
   if(url.pathname==="/rest/v1/categories"){
-   if(req.method==="PATCH"){
-    const id=params.get("id");assert(id?.startsWith("eq."));const payload=JSON.parse((await body(req)).toString());
-    assert.deepEqual(Object.keys(payload),["photo"]);
-    const changed=json(auth+"with changed as (update public.categories set photo="+q(payload.photo)+" where store_id="+q(shop)+" and id="+q(id.slice(3))+" returning id) select coalesce(jsonb_agg(to_jsonb(changed)),'[]') from changed;");
-    assert.equal(changed.length,1);rpcLog.push({fn:"category-photo-update",role:"authenticated",id:id.slice(3)});return send(res,200,changed[0]);
-   }
    return send(res,200,json(auth+"select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name,'photo',photo) order by name),'[]') from public.categories where store_id="+q(shop)+";"));
   }
   assert.equal(url.pathname,"/rest/v1/products");
@@ -152,8 +150,11 @@ async function artwork(){
  };
  const banner=await make("SEU RITMO.","#f05a2a","arte-campanha");
  const second=await make("SEUS LIMITES.","#f05a2a","arte-secundaria");
+ await p.setViewportSize({width:800,height:800});
+ await p.setContent(`<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#141c29"/><stop offset="1" stop-color="#141c29" stop-opacity="0"/></linearGradient></defs><rect width="800" height="800" fill="#141c29"/><image href="${src}" x="0" y="300" width="800" height="500" preserveAspectRatio="xMidYMid slice"/><rect width="800" height="440" fill="url(#s)"/><rect x="56" y="52" width="232" height="42" fill="#e13c13"/><text x="74" y="80" fill="white" font-size="21" font-weight="bold" font-family="Arial">SELEÇÃO ATLETA</text><text x="56" y="178" fill="white" font-size="82" font-family="Arial" font-style="italic" font-weight="900">SUPERE</text><text x="56" y="265" fill="#ff7144" font-size="82" font-family="Arial" font-style="italic" font-weight="900">SEU RITMO.</text><text x="56" y="320" fill="white" font-size="28" font-family="Arial">Conheça nossa seleção esportiva.</text><rect x="56" y="672" width="240" height="64" fill="white"/><text x="78" y="714" fill="#141c29" font-size="25" font-weight="bold" font-family="Arial">Ver produtos →</text></svg></body>`);
+ const mobile=path.join(out,"arte-campanha-mobile.png");await p.screenshot({path:mobile});
  await p.setViewportSize({width:150,height:150});await p.setContent('<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" width="150" height="150"><rect width="150" height="150" fill="#e13c13"/><path d="M32 118L77 32h28l-45 86zm51 0 29-56 14 56z" fill="white"/></svg>');const logo=path.join(out,"arte-logo.png");await p.screenshot({path:logo});
- await p.close();return {banner,second,logo};
+ await p.close();return {banner,second,logo,mobile};
 }
 async function upload(p,selector,file){
  const before=rpcLog.filter(x=>x.method==="synthetic-upload").length;
@@ -180,12 +181,13 @@ try{
  await upload(editor,logoInput,art.logo);
  await upload(editor,'#edit-brand [data-area="banner"] input[type=file]',art.banner);
  await upload(editor,'#edit-brand [data-area="banner"] input[type=file]',art.second);
+ await upload(editor,'[data-classic-mobile-banner] input[type=file]',art.mobile);
  await upload(editor,'#edit-classic-sections .classic-inline-banner:has(>strong:text-is("Banner entre coleções")) input[type=file]',art.second);
  // The selector above is intentionally specific to the first inline banner.
  // Use a real distinct second slot and one category cover.
  await upload(editor,'#edit-classic-sections .classic-inline-banner:has(>strong:text-is("Banner final")) input[type=file]',art.banner);
  await upload(editor,'#edit-classic-sections .classic-category-cover-row:first-child input[type=file]',path.resolve("public/store-demos/esporte-3-1.webp"));
- await editor.waitForFunction(()=>document.querySelectorAll(".classic-section-banner img").length===2);
+ await editor.waitForFunction(()=>document.querySelectorAll(".classic-section-banner img").length===2);await editor.waitForFunction(()=>!document.querySelector(".classic-category-cover-row[aria-busy=true]"));
  const before=ownerRow();assert.equal(before.published.name,oldTheme.name);assert.equal(windowRead().theme.name,oldTheme.name);
  await editor.locator(".appearance-heading").getByRole("button",{name:"Publicar alterações",exact:true}).click();
  await editor.locator("#f03-save-status").getByText("Vitrine publicada e confirmada.",{exact:true}).waitFor({timeout:30000});
@@ -193,6 +195,7 @@ try{
  assert.equal(after.published.font,"minimal");assert.equal(after.published.palette.primary,"#d93d13");
  assert.equal(after.published.settingsByLayout.classico.columns,5);assert.equal(after.published.settingsByLayout.classico.productsTitle,"Destaques da semana");
  assert.equal(after.published.banners.length,2);assert(after.published.logo.startsWith(api+"/fixture-assets/"));
+ assert.equal(after.published.settingsByLayout.classico.mobileBanners.length,1);
  assert(after.published.settingsByLayout.classico.middleBanner);assert(after.published.settingsByLayout.classico.bottomBanner);
  assert.equal(windowRead().theme.name,"ATLETA");assert.deepEqual(windowRead().theme,after.published);
  records.push({stage:"real-editor-save-publish",draft:after.draft,published:after.published,publicTheme:windowRead().theme,categoryPhotos:windowRead().categoryPhotos});save();
@@ -212,6 +215,7 @@ try{
   try{
    await goto(p,publicUrl);await ready(p);await loadMedia(p);
    const actual=await signature(p);assert.equal(actual.width,width);assert.equal(actual.scrollWidth,width);assert(actual.stageGap<1&&actual.ratio<.02,"banner must not letterbox or distort");
+   assert.equal(actual.banners[0],width<=600?after.published.settingsByLayout.classico.mobileBanners[0]:after.published.banners[0]);
    if(previews[width]){
     const a={...actual},b={...previews[width]};for(const key of ["width","scrollWidth","stageGap","ratio"]){delete a[key];delete b[key]}
     assert.deepEqual(a,b,"editor/public visual content and computed identity mismatch at "+width);

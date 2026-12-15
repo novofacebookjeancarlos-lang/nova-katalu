@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Image, Trash2 } from "lucide-react";
+import { Image, Trash2, ArrowDown, ArrowUp } from "lucide-react";
+import { getBanners, maxBanners, moveBanner } from "../../features/storefront/config/banners";
 import type { Catalog } from "../../lib/catalog";
 import type { Category } from "./types";
 import type { LayoutSettings } from "../../features/storefront/config/layout-settings";
@@ -29,6 +30,7 @@ export function ClassicoSectionsEditor({
   const { theme } = catalog;
   const current = theme.settingsByLayout?.classico;
   const save = (values: Partial<LayoutSettings>) => updateLayout("classico", values);
+  const mobileBanners=getBanners({banners:current?.mobileBanners??[]});
   const usedNames = new Set(catalog.products.map(product => product.category).filter(Boolean));
   const visible = categories.filter(category => usedNames.has(category.name));
   async function saveCover(category: Category, photo: string | null) {
@@ -37,9 +39,8 @@ export function ClassicoSectionsEditor({
     onUploadChange("classic-category-save", true);
     setErrors(currentErrors => ({ ...currentErrors, [category.id]: "" }));
     try {
-      const { error, data } = await db.from("categories").update({ photo })
-        .eq("id", category.id).eq("store_id", catalog.id).select("id").single();
-      if (error || !data) throw new Error("Não foi possível salvar a foto da categoria.");
+      const { error, data } = await db.rpc("commercial_category_cover_mutation",{shop:catalog.id,category_id:category.id,photo_url:photo});
+      if (error || data!==category.id) throw new Error("Não foi possível salvar a foto da categoria.");
       onCoverChanged(category.name, photo);
       await refresh();
     } catch {
@@ -94,6 +95,10 @@ export function ClassicoSectionsEditor({
         </div>;
       })}
     </div> : <p>Adicione produtos às categorias para configurar as imagens desta seção.</p>}
+    <h3>Arte do topo para celular</h3>
+    <p>Use uma imagem quadrada ou vertical (800 × 800 px recomendado). Sem arte própria, o celular mostra o banner principal inteiro, sem recortar a campanha.</p>
+    <div data-classic-mobile-banner="true"><ol className="banner-manager-list">{mobileBanners.map((url,index)=><li key={url}><PreviewImage src={url} alt={`Banner mobile ${index+1}`}/><div className="banner-manager-actions"><strong>Banner mobile {index+1}</strong><button type="button" className="appearance-quiet" disabled={index===0} aria-label={`Subir banner mobile ${index+1}`} onClick={()=>save({mobileBanners:moveBanner(mobileBanners,index,index-1)})}><ArrowUp size={16}/></button><button type="button" className="appearance-quiet" disabled={index===mobileBanners.length-1} aria-label={`Descer banner mobile ${index+1}`} onClick={()=>save({mobileBanners:moveBanner(mobileBanners,index,index+1)})}><ArrowDown size={16}/></button><button type="button" className="appearance-quiet" aria-label={`Remover banner mobile ${index+1}`} onClick={()=>save({mobileBanners:mobileBanners.filter((_,i)=>i!==index)})}><Trash2 size={16}/></button></div></li>)}</ol>
+    {mobileBanners.length<maxBanners&&<MediaField db={db} shop={catalog.id} area="product" imageKind="banner" count={maxBanners-mobileBanners.length} label="Enviar banner para celular" onUploadChange={busy=>onUploadChange("classic-mobile-banner",busy)} onUploaded={urls=>save({mobileBanners:getBanners({banners:[...mobileBanners,...urls]})})}/>}</div>
     <h3>Banners entre as seções</h3>
     <p>O banner principal continua no topo. Os dois banners abaixo são opcionais e aparecem somente neste layout.</p>
     {([
