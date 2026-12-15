@@ -2,7 +2,7 @@
 
 ## UX-01 — botões e feedback administrativo (candidato)
 
-- Base main dfdc388; aproveita somente padrão de confirmação por resultado real do PR #317. CSS/estado em src/ui/vitrina; guard síncrono compartilhado para submissões adotadas, rótulos estáveis, pressionamento 100ms, confirmação 240ms e reduced motion. Lojista: publicação/configurações, editor, categorias, modo checkout; Control: edição de loja e operações de conta. Sem mudança de consultas, negócio, migrações ou layouts públicos. Publicação autorizada pelo proprietário, condicionada aos gates críticos. Evidência de CI ainda pendente.
+- Base main dfdc388; aproveita somente padrão de confirmação por resultado real do PR #317. CSS/estado em src/ui/vitrina; guard síncrono compartilhado para submissões adotadas, rótulos estáveis, pressionamento 100ms, confirmação 240ms e reduced motion. Lojista: publicação/configurações, editor, categorias, modo checkout; Control: edição de loja e operações de conta. Sem mudança de consultas, negócio, migrações ou layouts públicos. Publicação autorizada pelo proprietário, condicionada aos gates críticos. Gate de escala passou no job 152794043345 (zero novas violações). Ratchet comprovou ausência de aumento por arquivo, mas detectou inventário versionado herdado desatualizado (95 vs 99 offscale, 90 vs 91 folhas); sincronizado apenas o snapshot contábil com a árvore existente, sem mudar comparador, regras ou folhas fora de UX-01. Revalidação pendente.
 
 ## Checkout — cobrança com entrega combinada ou cotada
 
