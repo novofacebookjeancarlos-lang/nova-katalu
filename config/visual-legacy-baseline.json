@@ -112,35 +112,81 @@
     "scripts/ui-css-inventory.mjs": "active-gate-preserve-until-equivalent-negative-coverage"
   },
   "knownPreexistingFailures": {
-    "decision": "Emenda 10: manter resultados vermelhos; classificação exige correspondência de teste, seletor e baseline. Não ignorar outras falhas.",
+    "decision": "Emenda 10 e ordem permanente do Coordenador: conservar os resultados reais; somente assinatura exata comprovada e sem alteração relevante dispensa nova reprodução. Qualquer assinatura desconhecida, evidência ausente ou gate crítico reprovado bloqueia o parecer consolidado.",
     "cases": [
       {
         "test": "tests/ui-personalized-plans.cjs:29",
         "mode": "normal",
         "selector": "Monte seu plano",
-        "baselineJob": 152948464620
+        "baselineJob": 152948464620,
+        "id": "planos",
+        "script": "tests/ui-personalized-plans.cjs",
+        "location": "29:64",
+        "header": "locator.waitFor: Timeout 30000ms exceeded.",
+        "wait": "  - waiting for locator('[data-plan-builder]').getByRole('heading', { name: 'Monte seu plano' }) to be visible",
+        "navigation": "http://127.0.0.1:4195/",
+        "baselineRun": 49657891163,
+        "route": "src/routes/index.tsx",
+        "screenshotsVariable": "PLAN_SCREENSHOTS"
       },
       {
         "test": "tests/ui-personalized-plans.cjs:29",
         "mode": "PLAN_PREVIEW_ONLY=true",
         "selector": "Monte seu plano",
-        "baselineJob": 152965166456
+        "baselineJob": 152965166456,
+        "id": "previa-planos",
+        "script": "tests/ui-personalized-plans.cjs",
+        "location": "29:64",
+        "header": "locator.waitFor: Timeout 30000ms exceeded.",
+        "wait": "  - waiting for locator('[data-plan-builder]').getByRole('heading', { name: 'Monte seu plano' }) to be visible",
+        "navigation": "http://127.0.0.1:4195/?simulador=1",
+        "baselineRun": 49662650327,
+        "route": "src/routes/index.tsx",
+        "screenshotsVariable": null
       },
       {
         "test": "tests/ui-upgrades.cjs:54",
         "selector": "Google Shopping",
-        "baselineJob": 152948464825
+        "baselineJob": 152948464825,
+        "id": "upgrades",
+        "script": "tests/ui-upgrades.cjs",
+        "location": "54:74",
+        "header": "locator.waitFor: Timeout 30000ms exceeded.",
+        "wait": "  - waiting for locator('.upgrade-market').getByRole('heading', { name: 'Google Shopping', exact: true }) to be visible",
+        "navigation": "http://127.0.0.1:4198/painel?secao=visao-geral",
+        "baselineRun": 49657891163,
+        "route": "src/routes/painel.tsx",
+        "screenshotsVariable": "UPGRADE_SCREENSHOTS"
       },
       {
         "test": "tests/ui-ai.cjs:60",
         "selector": "Katálu IA",
-        "baselineJob": 152948464762
+        "baselineJob": 152948464762,
+        "id": "ia",
+        "script": "tests/ui-ai.cjs",
+        "location": "60:64",
+        "header": "locator.waitFor: Timeout 30000ms exceeded.",
+        "wait": "  - waiting for getByRole('region', { name: 'Katálu IA', exact: true }) to be visible",
+        "navigation": "http://127.0.0.1:4193/painel?secao=visao-geral",
+        "baselineRun": 49657891163,
+        "route": "src/routes/painel.tsx",
+        "screenshotsVariable": "AI_SCREENSHOTS"
       },
       {
         "test": "tests/ui-orders.cjs:30",
         "selector": "Período do gráfico / 7 dias",
-        "baselineJob": 152965166973
+        "baselineJob": 152965166973,
+        "id": "pedidos",
+        "script": "tests/ui-orders.cjs",
+        "location": "30:62",
+        "header": "locator.waitFor: Timeout 30000ms exceeded.",
+        "wait": "  - waiting for getByRole('group', { name: 'Período do gráfico' }).getByRole('button', { name: '7 dias' }) to be visible",
+        "navigation": "http://127.0.0.1:4197/painel",
+        "baselineRun": 49662650327,
+        "route": "src/routes/painel.tsx",
+        "screenshotsVariable": "ORDER_EVIDENCE"
       }
-    ]
+    ],
+    "evidenceSha": "464fd5384513aebce08e84f2806fac30ba71106f"
   }
 }

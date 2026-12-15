@@ -22,67 +22,90 @@ jobs:
   quality:
     if: ${{ startsWith(github.head_ref, 'reconstrucao-visual/') && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    outputs:
+      verdict: ${{ steps.classification.outputs.verdict }}
+      known_count: ${{ steps.classification.outputs.known_count }}
+      classification_artifact: ${{ steps.classification_artifact.outcome }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        id: checkout
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Confirmar SHA exato e referência do PR
+        id: sha
         run: |
           test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
           printf 'PR=%s\nHEAD=%s\nBASE=%s\n' "$PR_NUMBER" "$(git rev-parse HEAD)" "$PR_BASE_SHA"
           git cat-file -e "$PR_BASE_SHA^{commit}"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        id: setup
         with:
           node-version: 24
           cache: npm
       - run: npm ci
         id: install
       - run: npm run check
+        id: typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: node scripts/check-architecture.mjs
+        id: architecture
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: npm test
+        id: unit
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: npm run build
+        id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: node scripts/check-client-secrets.mjs
+        id: client_secrets
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - name: Testes específicos da classificação de falhas
+        id: classifier_tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test tests/visual-homologation-classifier.test.mjs
       - name: Instalar navegador Playwright
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         id: browser
         run: npx playwright install --with-deps chromium
       - name: Preparar evidências visuais
+        id: evidence
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
         run: mkdir -p artifacts/screenshots
       - name: Validar simulador de planos em quatro larguras
+        id: known_planos
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node tests/ui-personalized-plans.cjs
+        run: node scripts/classify-visual-homologation.mjs run planos
         env:
           PLAN_SCREENSHOTS: artifacts/screenshots
       - name: Validar prévia isolada sem flag comercial
+        id: known_previa_planos
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node tests/ui-personalized-plans.cjs
+        run: node scripts/classify-visual-homologation.mjs run previa-planos
         env:
           PLAN_PREVIEW_ONLY: "true"
       - name: Validar loja de upgrades em quatro larguras
+        id: known_upgrades
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node tests/ui-upgrades.cjs
+        run: node scripts/classify-visual-homologation.mjs run upgrades
         env:
           UPGRADE_SCREENSHOTS: artifacts/screenshots
       - name: Validar Katálu IA em quatro larguras
+        id: known_ia
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node tests/ui-ai.cjs
+        run: node scripts/classify-visual-homologation.mjs run ia
         env:
           AI_SCREENSHOTS: artifacts/screenshots
       - name: Validar fluxo de pedidos em seis larguras
+        id: known_pedidos
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node tests/ui-orders.cjs
+        run: node scripts/classify-visual-homologation.mjs run pedidos
         env:
           ORDER_EVIDENCE: artifacts/screenshots/orders
       - name: Validar interface em quatro larguras
+        id: ui
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
         run: npm run check:ui
         env:
@@ -90,11 +113,13 @@ jobs:
           APPEARANCE_SCREENSHOTS: artifacts/screenshots
           EVA_VIEWPORTS: "390,768,1440,1920"
       - name: Validar Control em quatro larguras
+        id: control
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
         run: node tests/ui-control.cjs
         env:
           CONTROL_SCREENSHOTS: artifacts/screenshots
       - name: Publicar evidências de homologação visual
+        id: visual_artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -102,6 +127,22 @@ jobs:
           path: artifacts/screenshots/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Classificar resultados reais e revalidar somente mudanças relevantes
+        id: classification
+        if: ${{ !cancelled() }}
+        env:
+          QUALITY_STEPS: ${{ toJSON(steps) }}
+        run: node scripts/classify-visual-homologation.mjs classify
+      - name: Publicar resultados originais e classificação
+        id: classification_artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quality-classification-${{ github.run_id }}
+          path: artifacts/homologation/
+          if-no-files-found: error
+          retention-days: 14
 
   secrets:
     if: ${{ startsWith(github.head_ref, 'reconstrucao-visual/') && github.event.pull_request.head.repo.full_name == github.repository }}
@@ -125,53 +166,8 @@ jobs:
             git /repo --redact=100 --verbose
 
 
-  baseline-known-failures:
-    if: ${{ startsWith(github.head_ref, 'reconstrucao-visual/') && github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - gate: planos
-            script: tests/ui-personalized-plans.cjs
-          - gate: upgrades
-            script: tests/ui-upgrades.cjs
-          - gate: ia
-            script: tests/ui-ai.cjs
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Confirmar baseline exato
-        run: |
-          test "$(git rev-parse HEAD)" = "$PR_BASE_SHA"
-          mkdir -p artifacts/baseline
-          printf 'PR=%s\nBASE=%s\nCANDIDATE=%s\n' "$PR_NUMBER" "$PR_BASE_SHA" "$PR_HEAD_SHA" > artifacts/baseline/sha.txt
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Reproduzir teste original no baseline
-        env:
-          TEST_SCRIPT: ${{ matrix.script }}
-          PLAN_SCREENSHOTS: artifacts/baseline
-          UPGRADE_SCREENSHOTS: artifacts/baseline
-          AI_SCREENSHOTS: artifacts/baseline
-        run: |
-          set -o pipefail
-          node "$TEST_SCRIPT" 2>&1 | tee artifacts/baseline/result.log
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: baseline-${{ matrix.gate }}-${{ github.run_id }}
-          path: artifacts/baseline/
-          if-no-files-found: error
-          retention-days: 14
+  # Baseline reproduction is now conditional, inside quality classification.
+  # The original candidate tests and their real non-zero exit status remain mandatory.
 
   visual-authority:
     if: ${{ startsWith(github.head_ref, 'reconstrucao-visual/') && github.event.pull_request.head.repo.full_name == github.repository }}
@@ -732,3 +728,32 @@ jobs:
           path: artifacts/legacy-ratchet/
           retention-days: 14
           if-no-files-found: error
+
+  homologacao-consolidada:
+    if: ${{ !cancelled() && startsWith(github.head_ref, 'reconstrucao-visual/') && github.event.pull_request.head.repo.full_name == github.repository }}
+    needs: [quality, secrets, visual-authority, f04-initial-application, f04-reference-audit, f02-residual-overflow, f02-audit-source, f02-compatibility, f02-checkout-matrix, f02-compare, legacy-ratchet]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Parecer consolidado — gates críticos e falhas comprovadas
+        env:
+          GATE_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
+          node scripts/classify-visual-homologation.mjs consolidate
+      - name: Publicar parecer consolidado
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: homologacao-consolidada-${{ github.run_id }}
+          path: artifacts/homologation/
+          if-no-files-found: error
+          retention-days: 14
