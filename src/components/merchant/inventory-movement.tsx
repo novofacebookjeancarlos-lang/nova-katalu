@@ -129,7 +129,7 @@ export function InventoryMovement({db, shop, variants, open, busy, setBusy, onCl
         {locked && <ActionButton type="button" variant="secondary" className="vt-secondary" disabled={busy} onClick={() => {
           if (window.confirm("Encerrar este lote? As movimentações já confirmadas permanecem. Confira os saldos e o histórico antes de iniciar outro lote.")) reset();
         }}>Encerrar lote</ActionButton>}
-        <ActionButton type="submit" variant="primary" busy={busy} disabled={busy || !selected.length}>{busy ? "Registrando…" : locked ? "Retomar movimentação" : "Registrar movimentação"}</ActionButton>
+        <ActionButton type="submit" variant="primary" busy={busy} disabled={!selected.length} feedback={{busyLabel:"Registrando…"}}>{locked ? "Retomar movimentação" : "Registrar movimentação"}</ActionButton>
       </footer>
     </form>
   </WorkspaceDrawer>;

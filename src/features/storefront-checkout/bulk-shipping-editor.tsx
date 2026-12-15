@@ -1,7 +1,7 @@
 import {useEffect,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {Package,Ruler,Search,ArrowUpRight} from "lucide-react";
-import {ActionButton,InlineStatus} from "../../ui/vitrina/primitives";
+import {ActionButton,InlineStatus,useActionLock} from "../../ui/vitrina/primitives";
 import {emptyMeasures,readShippingMeasures,ShippingMeasureFields,type ShippingMeasures} from "../../components/merchant/product-shipping-fields";
 import "../../components/merchant/bulk-selection.css";
 
@@ -24,6 +24,7 @@ export function BulkShippingEditor({db,shop,onSaved,dimensions,dimensionsLoading
  const [loadFailed,setLoadFailed]=useState(false);
  const [retry,setRetry]=useState(0);
  const [busy,setBusy]=useState(false);
+ const lock=useActionLock();
  const [error,setError]=useState("");
  useEffect(()=>{
   const controller=new AbortController();
@@ -61,7 +62,7 @@ export function BulkShippingEditor({db,shop,onSaved,dimensions,dimensionsLoading
   try{const parsed=readShippingMeasures(measures);if(!parsed)throw Error("Informe peso, altura, largura e comprimento.");values=parsed;}
   catch(e){setError(e instanceof Error?e.message:"Confira as medidas.");return;}
   const ids=scope.filter(p=>selected.has(p.id)).map(p=>p.id);
-  if(!ids.length)return;
+  if(!ids.length||!lock.acquire())return;
   setBusy(true);
   try{
    const {data,error}=await db.rpc("merchant_bulk_edit_products",{shop,product_ids:ids,operation:"shipping",amount:null,measures:values});
@@ -73,7 +74,7 @@ export function BulkShippingEditor({db,shop,onSaved,dimensions,dimensionsLoading
    onSaved(ids,values);
    setSuccess(ids.length+" produto(s) atualizado(s) com sucesso.");
   }catch{setError("Não foi possível confirmar a atualização. Confira a lista antes de repetir.");}
-  finally{setBusy(false);}
+  finally{lock.release();setBusy(false);}
  }
  return <section className="shipping-surface shipping-inline-bulk" aria-label="Dimensões dos produtos">
   <div className="shipping-list-head"><div><h3><Ruler size={17}/> Peso e dimensões dos produtos</h3><p>Escolha todos os produtos ou uma categoria, desmarque exceções e aplique as medidas de uma vez.</p></div><span>{rows.length} produtos</span></div>
@@ -92,7 +93,7 @@ export function BulkShippingEditor({db,shop,onSaved,dimensions,dimensionsLoading
    </>}
    {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
    {success&&<p className="shipping-feedback" role="status">{success}</p>}
-   <footer><ActionButton type="submit" variant="primary" busy={busy} disabled={locked||loading||loadFailed||!selection.length}>{busy?"Aplicando…":"Aplicar em "+selection.length+" produto(s)"}</ActionButton></footer>
+   <footer><ActionButton type="submit" variant="primary" busy={busy} disabled={locked||loading||loadFailed||!selection.length} feedback={{busyLabel:"Aplicando…",successLabel:"Aplicado",confirmed:!!success,errorLabel:"Tentar novamente",failed:!!error}}>{"Aplicar em "+selection.length+" produto(s)"}</ActionButton></footer>
   </form>
  </section>;
 }

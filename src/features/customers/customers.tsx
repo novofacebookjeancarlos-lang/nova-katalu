@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -23,6 +24,9 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
+  const [operation,setOperation]=useState<"save"|"delete"|"export">();
+  const [exported,setExported]=useState(false);
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
 
@@ -47,7 +51,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
       setError("Informe um nome e, se preencher o telefone, use DDD e número.");
       return;
     }
-    setBusy(true);
+    if(!lock.acquire())return;setOperation("save");setBusy(true);
     try {
       const result = editing
         ? await db.from("customers").update(values).eq("store_id", shop).eq("id", editing.id).select("id").single()
@@ -60,12 +64,12 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
       setFormOpen(false);
       setNotice("Cliente salvo.");
       await load();
-    } finally { setBusy(false); }
+    } finally { lock.release();setBusy(false); }
   }
 
   async function remove(customer: Customer) {
     if (busy) return;
-    setBusy(true); setError(""); setNotice("");
+    if(!lock.acquire())return;setOperation("delete");setBusy(true); setError(""); setNotice("");
     try {
       const { error } = await db.from("customers").delete().eq("store_id", shop).eq("id", customer.id).select("id").single();
       if (error) { setError("Não foi possível excluir o cliente."); return; }
@@ -73,20 +77,20 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
       setDeletion(undefined);
       setNotice("Cliente excluído da lista de contatos.");
       await load();
-    } finally { setBusy(false); }
+    } finally { lock.release();setBusy(false); }
   }
 
   async function download() {
-    setBusy(true); setError("");
-    try { await exportCustomers(db, shop); }
+    if(!lock.acquire())return;setOperation("export");setExported(false);setBusy(true); setError("");
+    try { await exportCustomers(db, shop);setExported(true); }
     catch { setError("Não foi possível exportar os contatos."); }
-    finally { setBusy(false); }
+    finally { lock.release();setBusy(false); }
   }
 
   const customerOrders = history ? orders.filter(order => order.customer_id === history.id) : [];
   return <section className="vt-management vt-customers" aria-label="Contatos da loja">
     <header className="vt-management-heading"><div><h2>Contatos da loja</h2><p>Localize clientes, atualize contatos e consulte pedidos vinculados.</p></div><div className="vt-actions">
-      <button className="vt-secondary" type="button" disabled={busy} onClick={() => void download()}>Exportar CSV</button>
+      <ActionButton variant="secondary" type="button" busy={busy&&operation==="export"} disabled={busy} feedback={{busyLabel:"Exportando…",successLabel:"Exportado",confirmed:exported,errorLabel:"Tentar novamente",failed:operation==="export"&&!!error}} onClick={() => void download()}>Exportar CSV</ActionButton>
       <button type="button" onClick={() => { setEditing(undefined); setError(""); setFormOpen(true); }}>Novo cliente</button>
     </div></header>
     <ActionFeedback kind="success" message={notice}/>
@@ -119,7 +123,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
         <label>E-mail<input name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></label>
         <ActionFeedback kind="error" message={error}/>
         <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</button>
-          <button disabled={busy}>Salvar cliente</button></footer>
+          <ActionButton type="submit" busy={busy&&operation==="save"} disabled={busy} feedback={{busyLabel:"Salvando…",errorLabel:"Tentar novamente",failed:!!error}}>Salvar cliente</ActionButton></footer>
       </form>
     </WorkspaceDrawer>}
     {history && <WorkspaceDrawer title="Histórico de pedidos" description={history.name} busy={false} onClose={() => setHistory(undefined)}>
@@ -134,7 +138,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
       <p>Confirme a exclusão desse contato da lista da loja.</p>
       <ActionFeedback kind="error" message={error}/>
       <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setDeletion(undefined)}>Cancelar</button>
-        <button type="button" className="vt-danger" disabled={busy} onClick={() => void remove(deletion)}>{busy ? "Excluindo…" : "Excluir contato"}</button></footer>
+        <ActionButton variant="danger" type="button" busy={busy&&operation==="delete"} disabled={busy} feedback={{busyLabel:"Excluindo…",errorLabel:"Tentar novamente",failed:!!error}} onClick={() => void remove(deletion)}>Excluir contato</ActionButton></footer>
     </WorkspaceDrawer>}
   </section>;
 }

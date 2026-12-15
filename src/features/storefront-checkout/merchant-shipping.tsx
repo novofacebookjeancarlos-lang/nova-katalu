@@ -4,7 +4,7 @@ import type { DeliveryMode } from "./delivery-mode-client";
 import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
 import { MapPin } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
-import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
+import { ActionButton,useActionLock } from "../../ui/vitrina/primitives";
 import { MotionSwitch } from "../../ui/vitrina/motion/switch";
 import "../../ui/vitrina/workspace-list.css";
 import "./merchant-shipping.css";
@@ -35,6 +35,9 @@ export function MerchantShipping({db,catalog,update}:{
     allowPickup:catalog.theme.settings?.allowPickup===true});
   const [dimensions,setDimensions]=useState<Record<string,Dimensions>>({});
   const [busy,setBusy]=useState(false);
+  const lock=useActionLock();
+  const [shippingConfirmed,setShippingConfirmed]=useState(false);
+  const [shippingFailed,setShippingFailed]=useState(false);
   const [checking,setChecking]=useState(false);
   const [readiness,setReadiness]=useState<{
     enabled:boolean;deliveryReady:boolean;readyToSell:boolean;blockers:string[];notices:string[];
@@ -63,6 +66,7 @@ export function MerchantShipping({db,catalog,update}:{
 
   async function checkReadiness(){
     if(checking||busy)return;
+    if(!lock.acquire())return;
     setChecking(true);setReadinessError("");setReadiness(null);
     try{
       const {data:{session},error}=await db.auth.getSession();
@@ -88,7 +92,7 @@ export function MerchantShipping({db,catalog,update}:{
       });
     }catch(error){
       setReadinessError(error instanceof Error?error.message:"Não foi possível conferir o checkout.");
-    }finally{setChecking(false);}
+    }finally{lock.release();setChecking(false);}
   }
 
   async function saveSettings(event:FormEvent<HTMLFormElement>){
@@ -97,7 +101,8 @@ export function MerchantShipping({db,catalog,update}:{
     const validation=postalCodeError(normalized,!pickup);
     setOriginError(validation);
     if(validation){notify("error",validation);return;}
-    setBusy(true);setReadiness(null);
+    if(!lock.acquire())return;
+    setBusy(true);setReadiness(null);setShippingConfirmed(false);setShippingFailed(false);
     try{
       // Atomic RPC touches only originPostalCode/allowPickup under a store-row lock.
       // It updates published.settings only for a shop that is already published;
@@ -112,7 +117,7 @@ export function MerchantShipping({db,catalog,update}:{
       if(error||!saved||saved.originPostalCode!==normalized||saved.allowPickup!==pickup
          ||typeof saved.active!=="boolean")
         throw new Error("Não foi possível confirmar a configuração salva.");
-      savedShipping.current={originPostalCode:normalized,allowPickup:pickup};
+      savedShipping.current={originPostalCode:normalized,allowPickup:pickup};setShippingConfirmed(true);
       if(saved.active){
         // No full draft publish: local preview only receives updated operational keys.
         update({settings:{...catalog.theme.settings,
@@ -122,11 +127,12 @@ export function MerchantShipping({db,catalog,update}:{
         notify("success","Entrega e retirada salvas. A loja ainda precisa ser publicada.");
       }
     }catch(error){
+      setShippingFailed(true);
       const conflict=error instanceof Error&&error.message.includes("STORE_CONCURRENT_EDIT");
       notify("error",conflict?
         "Outra aba alterou o frete. Suas informações continuam na tela; confira e atualize antes de salvar novamente.":
         "Não foi possível confirmar o salvamento. Verifique a sessão e tente novamente.");
-    }finally{setBusy(false);}
+    }finally{lock.release();setBusy(false);}
   }
 
   function updateDimension(productId:string,field:keyof Omit<Dimensions,"product_id">,value:string){
@@ -147,6 +153,7 @@ export function MerchantShipping({db,catalog,update}:{
     if(width_cm===null || height_cm===null || length_cm===null || weight_kg===null){
       setDimensionErrors({width_cm:width_cm===null?"Informe uma largura de 1 a 1000 cm.":undefined,height_cm:height_cm===null?"Informe uma altura de 1 a 1000 cm.":undefined,length_cm:length_cm===null?"Informe um comprimento de 1 a 1000 cm.":undefined,weight_kg:weight_kg===null?"Informe um peso de 0,001 a 1000 kg.":undefined});notify("error","Corrija as medidas destacadas antes de salvar.");return;
     }
+    if(!lock.acquire())return;
     setBusy(true);setMessage("");setFailed(false);
     try {
       const {data:saved,error}=await db.from("storefront_shipping_products").upsert({
@@ -160,7 +167,7 @@ export function MerchantShipping({db,catalog,update}:{
       notify("success","Medidas confirmadas e salvas para cálculo de frete.");
       setSelected(undefined);
     }catch{notify("error","Não foi possível confirmar o salvamento das medidas. Tente novamente.");}
-    finally{setBusy(false);}
+    finally{lock.release();setBusy(false);}
   }
   const product=catalog.products.find(p=>p.id===selected);
   const spec=product?dimensions[product.id]:undefined;
@@ -171,9 +178,7 @@ export function MerchantShipping({db,catalog,update}:{
     <section className="shipping-surface" aria-label="Verificar checkout">
       <h3>Disponibilidade do checkout</h3>
       <p>Confira o que falta para receber pedidos. A verificação é apenas de leitura e não cria cobranças.</p>
-      <button type="button" className="vt-secondary" disabled={busy||checking} onClick={()=>void checkReadiness()}>
-        {checking?"Verificando…":"Verificar minha loja"}
-      </button>
+      <ActionButton type="button" variant="secondary" busy={checking} disabled={busy} feedback={{busyLabel:"Verificando…",successLabel:"Verificado",confirmed:!!readiness,errorLabel:"Tentar novamente",failed:!!readinessError}} onClick={()=>void checkReadiness()}>Verificar minha loja</ActionButton>
       {readinessError&&<p role="alert" className="shipping-feedback" data-error="true">{readinessError}</p>}
       {readiness&&<div role="status" className="shipping-readiness">
         <strong>{readiness.readyToSell?"Conexões verificadas e checkout habilitado. Valide uma compra simulada antes de vender.":"Configurações pendentes ou provedor não verificado."}</strong>
@@ -193,7 +198,7 @@ export function MerchantShipping({db,catalog,update}:{
         Em uma loja já publicada, as opções de entrega entram em vigor ao salvar, sem publicar temas ou banners pendentes.
       </p>
       <footer>
-        <RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton>
+        <ActionButton type="submit" busy={busy&&!selected} disabled={checking||!!selected} feedback={{busyLabel:"Salvando…",successLabel:"Salvo",confirmed:shippingConfirmed&&origin.replace(/\D/g,"")===savedShipping.current.originPostalCode&&pickup===savedShipping.current.allowPickup,errorLabel:"Tentar novamente",failed:shippingFailed}}>Salvar opções de entrega</ActionButton>
       </footer>
     </form>
     </>}
@@ -201,6 +206,6 @@ export function MerchantShipping({db,catalog,update}:{
     {product&&<WorkspaceDrawer title="Medidas do produto" description={product.name} busy={busy} onClose={()=>setSelected(undefined)}><form noValidate onSubmit={event=>void saveProduct(event,product.id)} aria-busy={busy}>
       <div className="form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} aria-invalid={Boolean(dimensionErrors[key])} aria-describedby={dimensionErrors[key]?"shipping-dimension-"+key:undefined} onChange={e=>{updateDimension(product.id,key,e.target.value);setDimensionErrors(previous=>({...previous,[key]:undefined}));}} disabled={busy}/>{dimensionErrors[key]&&<small id={"shipping-dimension-"+key} className="kt-field-error">{dimensionErrors[key]}</small>}</label>)}</div>
       {message&&<p role={failed?"alert":"status"}>{message}</p>}
-      <footer><button className="vt-secondary" type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</button><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar medidas"}</RippleButton></footer></form></WorkspaceDrawer>}
+      <footer><button className="vt-secondary" type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</button><ActionButton type="submit" busy={busy} disabled={checking} feedback={{busyLabel:"Salvando…"}}>Salvar medidas</ActionButton></footer></form></WorkspaceDrawer>}
   </div>;
 }

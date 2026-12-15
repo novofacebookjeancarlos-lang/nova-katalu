@@ -54,6 +54,10 @@
 @media(max-width:620px){.vt-form-row{grid-template-columns:1fr}.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vt-card{padding:var(--vt-space-3)}.vt-dialog-surface{border-radius:var(--vt-radius);padding:var(--vt-space-4)}}
 /* State palettes switch together. Never interpolate foreground independently
    of its background (including when the pointer is still over the button). */
+/* Native administrative controls still get the same tactile response, without
+   inferring async success from a generic click or touching public layouts. */
+:where([data-admin-appearance]) button:where(:not([data-vt-action],[role=switch],[role=tab],[aria-haspopup=menu])){touch-action:manipulation;transition:scale var(--vt-motion-press)}
+:where([data-admin-appearance]) button:where(:not([data-vt-action],[role=switch],[role=tab],[aria-haspopup=menu],:disabled,[aria-disabled=true])):active{scale:.98}
 [data-vt-action]{touch-action:manipulation;transition:scale var(--vt-motion-press)}
 [data-vt-action]:not(:disabled):active{scale:.98}
 [data-vt-action-content]{display:inline-grid;min-width:0;max-width:100%;align-items:center}
@@ -67,7 +71,7 @@
 [data-vt-action][data-state=busy]{cursor:wait;box-shadow:none}
 [data-vt-action][data-variant][data-state=success]{background:var(--vt-success);color:#fff;border-color:var(--vt-success);box-shadow:none}
 [data-vt-action][data-variant][data-state=error]{background:var(--vt-danger);color:#fff;border-color:var(--vt-danger);box-shadow:none}
-@media(prefers-reduced-motion:reduce){.vt-button{transition:none}.vt-button-spinner{animation:none}[data-vt-action]{transition:none}[data-vt-action]:not(:disabled):active{scale:1}[data-vt-action-slot][data-visible=true]>[data-vt-action-spinner]{animation:none}}
+@media(prefers-reduced-motion:reduce){:where([data-admin-appearance]) button:where(:not([data-vt-action],[role=switch],[role=tab],[aria-haspopup=menu])){transition:none;scale:1}.vt-button{transition:none}.vt-button-spinner{animation:none}[data-vt-action]{transition:none}[data-vt-action]:not(:disabled):active{scale:1}[data-vt-action-slot][data-visible=true]>[data-vt-action-spinner]{animation:none}}
 
 /* Layout primitives: children do not own the rhythm between siblings. */
 .vt-page-shell{width:min(100% - 2 * var(--vt-page-gutter),var(--vt-content-max));margin-inline:auto;min-width:0;display:grid;gap:var(--vt-space-6)}

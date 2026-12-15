@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import {useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {money} from "../../lib/brand";
@@ -9,8 +10,9 @@ const labels:Record<string,string>={creating:"Criação em conferência",cart:"N
 const fields=[["name","Nome ou razão social",120],["email","E-mail",254],["phone","Telefone",13],["company_document","CNPJ (14 números)",14],["state_register","Inscrição estadual",24],["address","Rua",160],["number","Número",20],["district","Bairro",100],["city","Cidade",100],["postal_code","CEP (8 números)",8],["state_abbr","UF",2],["complement","Complemento",120]] as const;
 export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;orderId:string}){
  const [data,setData]=useState<ResponseData>();const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [printUrl,setPrintUrl]=useState("");
+ const lock=useActionLock();const [operation,setOperation]=useState("");
  async function act(action:string,extra:object={}){
-  if(busy)return;setBusy(true);setError("");setPrintUrl("");
+  if(busy||!lock.acquire())return;setOperation(action);setBusy(true);setError("");setPrintUrl("");
   try{
    const {data:{session}}=await db.auth.getSession();if(!session)throw new Error("Entre novamente.");
    const response=await fetch("/api/storefront/shipment",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,shop,orderId,...extra})});
@@ -18,7 +20,7 @@ export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;o
    if(!response.ok){setError(typeof payload.message==="string"?payload.message:"Envio indisponível. Atualize a situação.");return;}
    setData(previous=>({...previous,...payload}));
    if(payload.printUrl)setPrintUrl(privatePrintUrl(payload.printUrl));
-  }catch{setError("Não foi possível consultar o envio. Tente atualizar.");}finally{setBusy(false);}
+  }catch{setError("Não foi possível consultar o envio. Tente atualizar.");}finally{lock.release();setBusy(false);}
  }
  function create(event:FormEvent<HTMLFormElement>){
   event.preventDefault();const values=new FormData(event.currentTarget);
@@ -28,7 +30,7 @@ export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;o
  const row=data?.shipment;
  const delivery=data?.deliveryAddress;
  return <section className="order-detail-block" aria-label="Entrega do pedido"><h3>Entrega do pedido</h3>
-  <button type="button" className="order-secondary" disabled={busy} onClick={()=>void act("status")}>{busy?"Consultando…":"Consultar envio"}</button>
+  <ActionButton type="button" variant="secondary" busy={busy&&operation==="status"} disabled={busy} feedback={{busyLabel:"Consultando…",successLabel:"Consultado",confirmed:operation==="status"&&!!data&&!error,errorLabel:"Tentar novamente",failed:operation==="status"&&!!error}} onClick={()=>void act("status")}>Consultar envio</ActionButton>
   {error&&<p role="alert" className="order-error">{error}</p>}
   {data?.kind==="pickup"&&<p>Retirada na loja. Não precisa de etiqueta.</p>}
   {data?.kind==="manual_delivery"&&<><p>Entrega a combinar. Combine valor e prazo com o cliente.</p>{delivery&&<address>{delivery.street}, {delivery.number}{delivery.complement?` · ${delivery.complement}`:""} · {delivery.district}, {delivery.city} – {delivery.state} · CEP {delivery.postalCode}</address>}</>}
@@ -37,14 +39,14 @@ export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;o
    <p>Informe o remetente e os dados fiscais reais. Os valores declarados consideram o desconto do pedido. O envio será adicionado ao carrinho do Melhor Envio, sem comprar automaticamente.</p>
    {fields.map(([key,label,max])=><label key={key}>{label}<input name={key} required={key!=="complement"} maxLength={max} type={key==="email"?"email":"text"} pattern={key==="company_document"?"[0-9]{14}":key==="postal_code"?"[0-9]{8}":key==="state_abbr"?"[A-Z]{2}":undefined} disabled={busy}/></label>)}
    <label>CPF ou CNPJ do destinatário<input name="recipientDocument" required pattern="[0-9]{11}|[0-9]{14}" maxLength={14} disabled={busy}/></label><label>Chave da NF-e (44 números)<input name="invoiceKey" required pattern="[0-9]{44}" maxLength={44} disabled={busy}/></label>
-   <label><input type="checkbox" required/> Conferi os produtos, os valores líquidos e a chave da nota fiscal.</label><button type="submit" disabled={busy}>Adicionar frete ao carrinho</button>
+   <label><input type="checkbox" required/> Conferi os produtos, os valores líquidos e a chave da nota fiscal.</label><ActionButton type="submit" busy={busy&&operation==="create"} disabled={busy} feedback={{busyLabel:"Adicionando…"}}>Adicionar frete ao carrinho</ActionButton>
   </form></details>}
   {row&&<><p><strong>{labels[row.status]??"Em conferência"}</strong>{row.pendingAction&&" · Operação em confirmação"}</p>{row.priceCents!==null&&<p>Valor da etiqueta: {money(row.priceCents)}</p>}{row.tracking&&<p>Rastreio: {row.tracking}</p>}
-   <div className="vt-actions"><button type="button" className="order-secondary" disabled={busy} onClick={()=>void act("sync")}>Atualizar situação</button>
-   {!row.pendingAction&&row.status==="cart"&&row.priceCents!==null&&row.priceCents>0&&data?.eligible&&<button type="button" disabled={busy} onClick={()=>{if(window.confirm("Comprar etiqueta por "+money(row.priceCents!)+" usando o saldo da sua conta Melhor Envio?"))void act("buy",{expectedPriceCents:row.priceCents});}}>Comprar etiqueta</button>}
-   {!row.pendingAction&&row.status==="paid"&&data?.eligible&&<button type="button" disabled={busy} onClick={()=>void act("generate")}>Gerar etiqueta</button>}
-   {!row.pendingAction&&["generated","posted","delivered"].includes(row.status)&&<button type="button" disabled={busy} onClick={()=>void act("print")}>Obter impressão</button>}
-   {!row.pendingAction&&["cart","paid","generated"].includes(row.status)&&<button type="button" className="order-secondary" disabled={busy} onClick={()=>{const reason=window.prompt("Motivo para solicitar cancelamento da etiqueta (mínimo 5 caracteres)");if(reason&&reason.trim().length>=5&&window.confirm("Solicitar cancelamento desta etiqueta?"))void act("cancel",{reason:reason.trim()});}}>Cancelar etiqueta</button>}
+   <div className="vt-actions"><ActionButton type="button" variant="secondary" busy={busy&&operation==="sync"} disabled={busy} feedback={{busyLabel:"Atualizando…"}} onClick={()=>void act("sync")}>Atualizar situação</ActionButton>
+   {!row.pendingAction&&row.status==="cart"&&row.priceCents!==null&&row.priceCents>0&&data?.eligible&&<ActionButton type="button" busy={busy&&operation==="buy"} disabled={busy} feedback={{busyLabel:"Enviando compra…"}} onClick={()=>{if(window.confirm("Comprar etiqueta por "+money(row.priceCents!)+" usando o saldo da sua conta Melhor Envio?"))void act("buy",{expectedPriceCents:row.priceCents});}}>Comprar etiqueta</ActionButton>}
+   {!row.pendingAction&&row.status==="paid"&&data?.eligible&&<ActionButton type="button" busy={busy&&operation==="generate"} disabled={busy} feedback={{busyLabel:"Gerando…"}} onClick={()=>void act("generate")}>Gerar etiqueta</ActionButton>}
+   {!row.pendingAction&&["generated","posted","delivered"].includes(row.status)&&<ActionButton type="button" busy={busy&&operation==="print"} disabled={busy} feedback={{busyLabel:"Consultando…"}} onClick={()=>void act("print")}>Obter impressão</ActionButton>}
+   {!row.pendingAction&&["cart","paid","generated"].includes(row.status)&&<ActionButton type="button" variant="danger" busy={busy&&operation==="cancel"} disabled={busy} feedback={{busyLabel:"Solicitando…"}} onClick={()=>{const reason=window.prompt("Motivo para solicitar cancelamento da etiqueta (mínimo 5 caracteres)");if(reason&&reason.trim().length>=5&&window.confirm("Solicitar cancelamento desta etiqueta?"))void act("cancel",{reason:reason.trim()});}}>Cancelar etiqueta</ActionButton>}
    </div></>}
   {printUrl&&<a href={printUrl} target="_blank" rel="noopener noreferrer">Abrir etiqueta privada no Melhor Envio</a>}
  </section>;

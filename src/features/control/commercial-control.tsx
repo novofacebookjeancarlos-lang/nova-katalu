@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {ActionButton,DataTable,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/primitives";
+import {ActionButton,DataTable,InlineStatus,Panel,StatusBadge,useActionLock} from "../../ui/vitrina/primitives";
 import {money,parseControlCommercialCatalog,controlOfferStatus,type ControlCommercialOffer} from "../commercial-ui/contracts";
 import {parseEnteredMonthlyPrice} from "./offer-input";
 import {RefreshCw,Plus,BookOpen,PauseCircle,CheckCircle2} from "lucide-react";
@@ -32,15 +32,17 @@ export function CommercialControl({db}:{db:SupabaseClient}){
  }catch{setError("O catálogo do Control está indisponível ou sua sessão administrativa não está autorizada. Recarregue e tente novamente.");}
  finally{setLoading(false);}},[authorized]);
  useEffect(()=>{void load();},[load]);
+ const lock=useActionLock();
+ const [operation,setOperation]=useState<{action:unknown;code:unknown}>();
  async function execute(body:Record<string,unknown>,success:string,verify:(response:ControlResult & {code?:string;offerId?:string;ok?:boolean})=>boolean){
-  if(busy)return false;
-  setBusy(true);setError("");setNotice("");
+  if(busy||!lock.acquire())return false;
+  setOperation({action:body.action,code:body.code});setBusy(true);setError("");setNotice("");
   try{
    const response=await authorized({method:"POST",body:JSON.stringify(body)});
    if(!verify(response))throw Error("CONTROL_MUTATION_UNCONFIRMED");
    setNotice(success);await load();return true;
   }catch{setError("Não foi possível confirmar a alteração. Nenhuma oferta ou preço deve ser considerado atualizado. Confira o catálogo e tente novamente.");return false;}
-  finally{setBusy(false);}
+  finally{lock.release();setBusy(false);}
  }
  async function define(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
@@ -82,7 +84,7 @@ export function CommercialControl({db}:{db:SupabaseClient}){
  }
  return <div className="commercial-account">
   <header className="commercial-account-head"><h1>Catálogo comercial do Control</h1><p>Defina recursos, publique versões imutáveis de preço e controle novas vendas. Os direitos e pagamentos permanecem com os servidores de Adão e Roberto.</p></header>
-  <div className="commercial-action-bar"><ActionButton variant="secondary" disabled={busy} onClick={()=>void load()}><RefreshCw size={15}/> Recarregar</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setShowForm(v=>!v)}><Plus size={15}/> Nova definição</ActionButton></div>
+  <div className="commercial-action-bar"><ActionButton variant="secondary" busy={loading} disabled={busy} feedback={{busyLabel:"Recarregando…"}} onClick={()=>void load()}><RefreshCw size={15}/> Recarregar</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setShowForm(v=>!v)}><Plus size={15}/> Nova definição</ActionButton></div>
   {loading&&<p className="vt-loading-block" role="status">Consultando ofertas e revisões…</p>}
   {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
   {notice&&<InlineStatus tone="success">{notice}</InlineStatus>}
@@ -98,21 +100,21 @@ export function CommercialControl({db}:{db:SupabaseClient}){
     {kind==="addon"&&<label>Identificador técnico do serviço<input required pattern="[a-z][a-z0-9_]*" value={service} onChange={e=>setService(e.target.value)} placeholder="google_shopping"/></label>}
     <label>Dependências (códigos separados por vírgula)<input value={dependencies} onChange={e=>setDependencies(e.target.value)} placeholder="plan.storefront.base"/></label>
     <label>Loja exclusiva (opcional)<input value={privateStore} onChange={e=>setPrivateStore(e.target.value.trim())} placeholder="Identificador da loja"/></label>
-    <div className="commercial-action-bar"><ActionButton type="submit" busy={busy}>Salvar rascunho</ActionButton><ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>setShowForm(false)}>Cancelar</ActionButton></div>
+    <div className="commercial-action-bar"><ActionButton type="submit" busy={busy&&operation?.action==="define"} disabled={busy} feedback={{busyLabel:"Salvando…"}}>Salvar rascunho</ActionButton><ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>setShowForm(false)}>Cancelar</ActionButton></div>
    </form></Panel>}
   {publishing&&<Panel title={"Publicar preço de " + publishing.name} description="O valor digitado é cadastrado como versão de preço no servidor. Não há cálculo de pró-rata nem cobrança nesta tela.">
    <form onSubmit={event=>void publish(event)} className="form-grid">
     <label>Nova versão<input value={version} maxLength={80} required onChange={e=>setVersion(e.target.value)} placeholder="Ex.: 2026-12-v2"/></label>
     <label>Valor mensal (R$)<input type="text" inputMode="decimal" required pattern="[0-9]+(,[0-9]{2})?" value={price} onChange={e=>setPrice(e.target.value)} placeholder="19,90"/></label>
     <InlineStatus tone="warning">A versão será registrada inicialmente com novas vendas pausadas. Confira a oferta publicada antes de habilitar.</InlineStatus>
-    <div className="commercial-action-bar"><ActionButton type="submit" busy={busy}>Publicar versão com vendas pausadas</ActionButton><ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>setPublishing(null)}>Cancelar</ActionButton></div>
+    <div className="commercial-action-bar"><ActionButton type="submit" busy={busy&&operation?.action==="publish"} disabled={busy} feedback={{busyLabel:"Publicando…"}}>Publicar versão com vendas pausadas</ActionButton><ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>setPublishing(null)}>Cancelar</ActionButton></div>
    </form></Panel>}
   <Panel title="Ofertas e versões" description="Vendas novas só são possíveis após habilitação explícita. Rascunhos e preços ausentes não são oferecidos publicamente.">
    <DataTable label="Ofertas comerciais do Control"><thead><tr><th>Recurso</th><th>Tipo</th><th>Modalidade</th><th>Versão</th><th>Mensalidade</th><th>Situação</th><th>Ações</th></tr></thead>
     <tbody>{offers.map(o=><tr key={o.code}><th scope="row"><strong>{o.name}</strong><small style={{display:"block"}}>{o.code}</small></th><td>{o.kind}</td><td>{o.mode}</td><td>{o.publishedVersion??"—"}</td><td>{o.kind==="consumption"?"Consumo":o.monthlyUnitCents!==null?money(o.monthlyUnitCents):"Não definido"}</td><td><StatusBadge tone={controlOfferStatus(o).tone}>{controlOfferStatus(o).label}</StatusBadge></td>
-     <td><div className="commercial-action-bar">{o.status==="draft"||o.status==="paused"||(o.kind==="consumption"&&o.status==="available")?<ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>void makeAvailable(o)}>{o.kind==="consumption"?(o.status==="available"?"Pausar consumo":"Habilitar consumo"):"Preparar recurso"}</ActionButton>:null}
+     <td><div className="commercial-action-bar">{o.status==="draft"||o.status==="paused"||(o.kind==="consumption"&&o.status==="available")?<ActionButton type="button" variant="secondary" busy={busy&&operation?.action==="define"&&operation?.code===o.code} disabled={busy} feedback={{busyLabel:"Atualizando…"}} onClick={()=>void makeAvailable(o)}>{o.kind==="consumption"?(o.status==="available"?"Pausar consumo":"Habilitar consumo"):"Preparar recurso"}</ActionButton>:null}
      {o.status==="available"&&o.kind!=="consumption"?<ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>{setPublishing(o);setPrice("");setVersion("");}}>Publicar versão</ActionButton>:null}
-     {o.status==="available"&&o.publishedOfferId?<ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>void toggleSales(o)}>{o.salesEnabled?<><PauseCircle size={15}/> Pausar vendas</>:<><CheckCircle2 size={15}/> Habilitar vendas</>}</ActionButton>:null}</div></td></tr>)}</tbody>
+     {o.status==="available"&&o.publishedOfferId?<ActionButton type="button" variant="secondary" busy={busy&&operation?.action==="availability"&&operation?.code===o.code} disabled={busy} feedback={{busyLabel:"Atualizando…"}} onClick={()=>void toggleSales(o)}>{o.salesEnabled?<><PauseCircle size={15}/> Pausar vendas</>:<><CheckCircle2 size={15}/> Habilitar vendas</>}</ActionButton>:null}</div></td></tr>)}</tbody>
    </DataTable>
    {!loading&&!offers.length&&<InlineStatus tone="warning"><BookOpen size={17}/> Nenhuma definição comercial cadastrada até agora.</InlineStatus>}
   </Panel>

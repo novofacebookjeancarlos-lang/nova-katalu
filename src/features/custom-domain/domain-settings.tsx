@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {ArrowRight,ArrowUpRight,Copy,Globe,RefreshCw,Check,Link2Off} from "lucide-react";
 import {ActionButton,ActionBar,Field,InlineStatus,Panel,Stack,Cluster,StatusBadge} from "../../ui/vitrina/primitives";
@@ -45,7 +45,10 @@ export function DomainSettings({db}:{db:SupabaseClient}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [confirm,setConfirm]=useState(false),[addressError,setAddressError]=useState("");
  const [prepared,setPrepared]=useState<string|null>(null);
+ const inFlight=useRef(false);
+ const [operation,setOperation]=useState<"reserve"|"verify"|"detach"|"read">("read");
  const request=useCallback(async(body?:{action:"reserve"|"verify"|"detach";hostname?:string;confirm?:boolean})=>{
+  if(inFlight.current)return;inFlight.current=true;setOperation(body?.action??"read");
   setBusy(true);setError("");setMessage("");setAddressError("");
   try{
    const {data}=await db.auth.getSession();if(!data.session)throw Error("Entre novamente na sua conta.");
@@ -62,7 +65,7 @@ export function DomainSettings({db}:{db:SupabaseClient}){
    if(body?.action==="verify"&&result.domain)setMessage(result.domain.dnsReady&&result.domain.hostnameStatus==="active"&&result.domain.sslStatus==="active"?"DNS e HTTPS confirmados.":"Verificação concluída. Confira as etapas pendentes abaixo.");
    if(body?.action==="detach")setMessage("Domínio desconectado. Seu endereço da Katáluu foi preservado.");
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível confirmar o domínio.");}
-  finally{setBusy(false);}
+  finally{inFlight.current=false;setBusy(false);}
  },[db]);
  useEffect(()=>{void request();},[request]);
  let proposed:string|null=null;
@@ -88,7 +91,7 @@ export function DomainSettings({db}:{db:SupabaseClient}){
    {!state&&<><p role="status">{busy?"Consultando sua loja…":"Não foi possível consultar a configuração."}</p>{!busy&&<ActionBar><ActionButton onClick={()=>void request()}>Tentar novamente</ActionButton></ActionBar>}</>}
    {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
    {message&&<InlineStatus tone="info">{message}</InlineStatus>}
-   {state&&!state.available&&<ActionBar><ActionButton variant="secondary" busy={busy} onClick={()=>void request()}>Consultar novamente</ActionButton></ActionBar>}
+   {state&&!state.available&&<ActionBar><ActionButton variant="secondary" busy={busy&&operation==="read"} disabled={busy} feedback={{busyLabel:"Consultando…"}} onClick={()=>void request()}>Consultar novamente</ActionButton></ActionBar>}
   </Panel>
   {state?.available&&!domain&&<Panel title="1. Informe seu domínio" description="Digite o domínio que registrou. Vamos preparar o endereço e os registros necessários.">
    <Stack gap={4}>
@@ -98,7 +101,7 @@ export function DomainSettings({db}:{db:SupabaseClient}){
       <input name="hostname" value={hostname} onChange={e=>{setHostname(e.target.value);setAddressError("");setPrepared(null);}} placeholder="sualoja.com.br" maxLength={253} autoCapitalize="none" spellCheck={false} disabled={busy} aria-invalid={!!addressError}/>
      </Field>
      {proposed&&<p>Endereço que será usado: <strong>{proposed}</strong>{proposed!==hostname.trim().toLowerCase().replace(/\.$/,"")?" (com www; o domínio sem www não é conectado automaticamente).":""}</p>}
-     <ActionBar><ActionButton type="submit" busy={busy}>{state.allowed?"Conectar domínio":"Ver instruções DNS"} <ArrowRight size={16} aria-hidden="true"/></ActionButton></ActionBar>
+     <ActionBar><ActionButton type="submit" busy={busy&&operation==="reserve"} disabled={busy} feedback={{busyLabel:"Registrando…"}}>{state.allowed?"Conectar domínio":"Ver instruções DNS"} <ArrowRight size={16} aria-hidden="true"/></ActionButton></ActionBar>
     </Stack></form>
    </Stack>
   </Panel>}
@@ -106,7 +109,7 @@ export function DomainSettings({db}:{db:SupabaseClient}){
    <Stack gap={3}><InlineStatus tone="warning">Não altere um endereço que já está em uso antes de liberar o domínio e concluir a conexão. O registro abaixo é apenas uma prévia.</InlineStatus>
     {state.target?<div className="integration-dns-list"><DnsRecord type="CNAME" fullName={prepared} zone={prepared.split(".").slice(1).join(".")} value={state.target}/></div>:<p>Destino DNS indisponível. Consulte novamente.</p>}
     <p>Quando a conexão for liberada, volte a esta página, conecte o endereço e siga as instruções de validação e HTTPS.</p>
-    <ActionBar><ActionButton type="button" variant="secondary" busy={busy} onClick={()=>void request()}>Atualizar situação do domínio <RefreshCw size={15} aria-hidden="true"/></ActionButton></ActionBar>
+    <ActionBar><ActionButton type="button" variant="secondary" busy={busy&&operation==="read"} disabled={busy} feedback={{busyLabel:"Consultando…"}} onClick={()=>void request()}>Atualizar situação do domínio <RefreshCw size={15} aria-hidden="true"/></ActionButton></ActionBar>
    </Stack>
   </Panel>}
   {state?.available&&domain&&<>
@@ -130,8 +133,8 @@ export function DomainSettings({db}:{db:SupabaseClient}){
      {domain.checking&&<InlineStatus>Criação em conciliação. A verificação recuperará a solicitação existente sem duplicá-la.</InlineStatus>}
      {!ready&&!!domain.details?.errors?.length&&<InlineStatus tone="warning">A Cloudflare ainda não confirmou a validação. Confira os registros informados.</InlineStatus>}
      {connected&&state.published===false&&<InlineStatus tone="warning">DNS e HTTPS confirmados. Publique sua vitrine antes de abrir o domínio.</InlineStatus>}
-     <ActionBar>{state.allowed?<ActionButton busy={busy} onClick={()=>void request({action:"verify"})}><RefreshCw size={16} aria-hidden="true"/>{domain.detached?"Reconectar e verificar":"Verificar DNS e HTTPS"}</ActionButton>:<ActionButton busy={busy} onClick={()=>void request()}>Atualizar situação do domínio</ActionButton>}</ActionBar>
-     {!domain.detached&&<>{confirm?<Stack gap={2}><p>Desconectar este domínio? O endereço padrão da Katáluu será preservado.</p><ActionBar><ActionButton variant="danger" busy={busy} onClick={()=>void request({action:"detach",confirm:true})}>Confirmar desconexão</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancelar</ActionButton></ActionBar></Stack>:<ActionBar><ActionButton variant="secondary" disabled={busy} onClick={()=>setConfirm(true)}><Link2Off size={15} aria-hidden="true"/>Desconectar domínio</ActionButton></ActionBar>}</>}
+     <ActionBar>{state.allowed?<ActionButton busy={busy&&operation==="verify"} disabled={busy} feedback={{busyLabel:"Verificando…",successLabel:"Verificado",confirmed:operation==="verify"&&verified&&!domain.detached&&!error,errorLabel:"Tentar novamente",failed:operation==="verify"&&!!error}} onClick={()=>void request({action:"verify"})}><RefreshCw size={16} aria-hidden="true"/>{domain.detached?"Reconectar e verificar":"Verificar DNS e HTTPS"}</ActionButton>:<ActionButton busy={busy&&operation==="read"} disabled={busy} feedback={{busyLabel:"Consultando…"}} onClick={()=>void request()}>Atualizar situação do domínio</ActionButton>}</ActionBar>
+     {!domain.detached&&<>{confirm?<Stack gap={2}><p>Desconectar este domínio? O endereço padrão da Katáluu será preservado.</p><ActionBar><ActionButton variant="danger" busy={busy&&operation==="detach"} disabled={busy} feedback={{busyLabel:"Desconectando…"}} onClick={()=>void request({action:"detach",confirm:true})}>Confirmar desconexão</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancelar</ActionButton></ActionBar></Stack>:<ActionBar><ActionButton variant="secondary" disabled={busy} onClick={()=>setConfirm(true)}><Link2Off size={15} aria-hidden="true"/>Desconectar domínio</ActionButton></ActionBar>}</>}
     </Stack>
    </Panel>
   </>}

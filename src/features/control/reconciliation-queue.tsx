@@ -1,3 +1,4 @@
+import {ActionButton} from "../../ui/vitrina/primitives";
 import {useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {LoadingState} from "../../ui/vitrina/dashboard";
@@ -45,7 +46,7 @@ export function ReconciliationQueue({db}:{db:SupabaseClient}){
  return <div className="control-report">
   <div className="ctrl-registry-head">
    <div><h2>Fila de conciliação do Asaas</h2><p>Revise webhooks com falha, cobranças vencidas e contratos aguardando liberação.</p></div>
-   <button type="button" className="control-secondary" disabled={busy} onClick={()=>setRefresh(value=>value+1)}>Atualizar</button>
+   <ActionButton type="button" variant="secondary" busy={busy} feedback={{busyLabel:"Atualizando…",errorLabel:"Tentar novamente",failed:error}} onClick={()=>setRefresh(value=>value+1)}>Atualizar</ActionButton>
   </div>
   <div className="control-filters"><label>Tipo de pendência
    <select value={filter} onChange={event=>{setFilter(event.target.value as Reason|"all");setPage(1);}}>

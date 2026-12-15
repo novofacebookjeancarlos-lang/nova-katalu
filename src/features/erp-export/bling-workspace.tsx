@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import { ArrowDownToLine, ArrowLeft, ArrowRight, Check, Link2, Link2Off, RefreshCw, Settings2 } from "lucide-react";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import "../platform-subscription/integration-workspace.css";
@@ -29,10 +30,12 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
  },[db]);
  const [loading,setLoading]=useState(true);
  const [contact,setContact]=useState<string|null>(null);
+ const lock=useActionLock();
+ const [operation,setOperation]=useState("");
  const reload=useCallback(async()=>{try{setState(await call<ConnectionState>());return true;}catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Consulta indisponível.");return false;}finally{setLoading(false);}},[call]);
  useEffect(()=>{void reload();},[reload]);
  async function action(op:"connect"|"disconnect"|"preview"|"import"|"link",page=1){
-  if(busy)return;setBusy(true);setFailed(false);setShowCallback(false);setMessage("");
+  if(busy||!lock.acquire())return;setOperation(op);setBusy(true);setFailed(false);setShowCallback(false);setMessage("");
   try{
    if(op==="connect"){const r=await call<{url:string}>({op,confirm:true});window.location.assign(r.url);return;}
    if(op==="disconnect"){await call({op,confirm:true});setPreview(null);setSelected([]);setConfirmDisconnect(false);if(await reload())setMessage("Conta desconectada da Katálu. Para retirar a autorização, remova a Katálu na Central de Extensões do Bling.");}
@@ -44,14 +47,14 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
    if(op==="import"&&preview){const r=await call<{results:{status:string}[]}>({op,preview:preview.preview,products:selected});
     const count=r.results.filter(x=>x.status==="imported_draft").length;
     setMessage(count+" produtos criados como rascunho. "+(r.results.length-count)+" já vinculados ou com SKU a revisar.");setSelected([]);}
-  }catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Operação indisponível.");}finally{setBusy(false);}
+  }catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Operação indisponível.");}finally{lock.release();setBusy(false);}
  }
  async function saveSync(enabled:boolean){
-  if(busy)return;setBusy(true);setFailed(false);setShowCallback(false);setMessage("");
+  if(busy||!lock.acquire())return;setOperation(enabled?"sync":"pause");setBusy(true);setFailed(false);setShowCallback(false);setMessage("");
   try {
    await call({op:"sync-settings",enabled,contact:(contact??state?.sync?.contact??"").trim()||null});
    setContact(null);if(await reload())setMessage(enabled?"Sincronização ativada.":"Sincronização pausada.");
-  }catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}
+  }catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Não foi possível salvar.");}finally{lock.release();setBusy(false);}
  }
  const connected = state?.allowed && state.connection === "connected";
  const connectionLabel = loading ? "Consultando conexão" : !state ? "Consulta indisponível" : !state.allowed ? "Acesso indisponível"
@@ -72,7 +75,7 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
      {!loading && !state && <div className="integration-actions"><button type="button" className="upgrade-secondary" onClick={() => { setLoading(true); setFailed(false); setShowCallback(false); setMessage(""); void reload(); }}><RefreshCw size={16} aria-hidden="true"/>Consultar novamente</button></div>}
      {state?.retryAt && <p role="status">Nova tentativa a partir de {new Date(state.retryAt).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})} (horário de Brasília).</p>}
      {state?.allowed && !connected && <div className="integration-actions">
-       <button className="upgrade-primary" type="button" disabled={busy} onClick={() => void action("connect")}>{busy ? "Aguarde…" : state.connection === "reconnect" ? "Reconectar Bling" : "Autorizar no Bling"}<ArrowRight size={16} aria-hidden="true"/></button>
+       <ActionButton type="button" busy={busy&&operation==="connect"} disabled={busy} feedback={{busyLabel:"Conectando…"}} onClick={() => void action("connect")}>{state.connection === "reconnect" ? "Reconectar Bling" : "Autorizar no Bling"}<ArrowRight size={16} aria-hidden="true"/></ActionButton>
        <p>Você vai entrar no Bling, autorizar a Katálu e voltar para esta tela.</p>
      </div>}
      {state && !state.allowed && <p>O Bling ainda está indisponível para esta loja.</p>}
@@ -84,7 +87,7 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
          <h3>Produtos do Bling</h3>
          <p>Consulte produtos ativos com SKU. Você pode criar rascunhos para revisar antes de publicar{state.syncAvailable ? " ou vincular itens que já têm o mesmo SKU na Katálu" : ""}.</p>
        </div></div>
-       {!preview && <div className="integration-actions"><button className="upgrade-primary" type="button" disabled={busy} onClick={() => void action("preview")}><ArrowDownToLine size={17} aria-hidden="true"/>{busy ? "Aguarde…" : "Consultar produtos"}</button></div>}
+       {!preview && <div className="integration-actions"><ActionButton type="button" busy={busy&&operation==="preview"} disabled={busy} feedback={{busyLabel:"Consultando…"}} onClick={() => void action("preview")}><ArrowDownToLine size={17} aria-hidden="true"/>Consultar produtos</ActionButton></div>}
        {preview && <>
          <div className="integration-product-footer"><strong>{selected.length} de 20 selecionados</strong><span>Página {preview.page}</span></div>
          {preview.items.length ? <div className="integration-product-list" role="group" aria-label="Produtos disponíveis no Bling">
@@ -96,7 +99,7 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
          </div> : <p role="status">Nenhum produto encontrado nesta página.</p>}
          <div className="integration-product-footer">
            <div className="integration-actions"><button className="upgrade-secondary" type="button" disabled={busy || preview.page === 1} onClick={() => void action("preview", preview.page - 1)}><ArrowLeft size={16} aria-hidden="true"/>Anterior</button><button className="upgrade-secondary" type="button" disabled={busy || !preview.hasMore} onClick={() => void action("preview", preview.page + 1)}>Próxima<ArrowRight size={16} aria-hidden="true"/></button></div>
-           <div className="integration-actions"><button className="upgrade-primary" type="button" disabled={busy || !selected.length} onClick={() => void action("import")}>{busy ? "Aguarde…" : "Importar como rascunho"}</button>{state.syncAvailable && <button className="upgrade-secondary" type="button" disabled={busy || !selected.length} onClick={() => void action("link")}>Vincular pelo SKU</button>}</div>
+           <div className="integration-actions"><ActionButton type="button" busy={busy&&operation==="import"} disabled={busy||!selected.length} feedback={{busyLabel:"Importando…"}} onClick={() => void action("import")}>Importar como rascunho</ActionButton>{state.syncAvailable && <ActionButton variant="secondary" type="button" busy={busy&&operation==="link"} disabled={busy||!selected.length} feedback={{busyLabel:"Vinculando…"}} onClick={() => void action("link")}>Vincular pelo SKU</ActionButton>}</div>
          </div>
        </>}
      </section>
@@ -115,15 +118,15 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
            <small id="bling-contact-help">Deixe em branco para sincronizar só produtos. Para enviar pedidos, use um contato dedicado no Bling.</small>
          </label>
          <div className="integration-note"><strong>Se você enviar pedidos</strong><p>A Katálu baixa o estoque no depósito padrão do Bling. Confira se o Bling está configurado para fazer essa mesma baixa, para evitar lançamentos em duplicidade. Vendas ainda sem baixa impedem aumentos automáticos de estoque nos itens afetados.</p></div>
-         <div className="integration-actions"><button className="upgrade-primary" type="submit" disabled={busy}><Check size={16} aria-hidden="true"/>{busy ? "Aguarde…" : state.sync?.enabled ? "Salvar configuração" : "Ativar sincronização"}</button>
-         {state.sync?.enabled && <button className="upgrade-secondary" type="button" disabled={busy} onClick={() => void saveSync(false)}>Pausar sincronização</button>}</div>
+         <div className="integration-actions"><ActionButton type="submit" busy={busy&&operation==="sync"} disabled={busy} feedback={{busyLabel:"Salvando…",successLabel:"Salvo",confirmed:message==="Sincronização ativada."&&contact===null,errorLabel:"Tentar novamente",failed:operation==="sync"&&failed}}><Check size={16} aria-hidden="true"/>{state.sync?.enabled ? "Salvar configuração" : "Ativar sincronização"}</ActionButton>
+         {state.sync?.enabled && <ActionButton variant="secondary" type="button" busy={busy&&operation==="pause"} disabled={busy} feedback={{busyLabel:"Pausando…"}} onClick={() => void saveSync(false)}>Pausar sincronização</ActionButton>}</div>
        </form>
      </section>}
    </>}
    {state?.allowed && state.connection !== "disconnected" && <section className="upgrade-surface integration-panel">
      <h3>Gerenciar conexão</h3>
      <div className="integration-actions">
-       {confirmDisconnect ? <><p role="status">A Katálu deixará de consultar produtos e sincronizar dados desta conta do Bling.</p><button className="upgrade-secondary" type="button" disabled={busy} onClick={() => void action("disconnect")}>Confirmar desconexão</button><button className="upgrade-secondary" type="button" disabled={busy} onClick={() => setConfirmDisconnect(false)}>Voltar</button></> : <button className="upgrade-secondary" type="button" disabled={busy} onClick={() => setConfirmDisconnect(true)}><Link2Off size={16} aria-hidden="true"/>Desconectar Bling</button>}
+       {confirmDisconnect ? <><p role="status">A Katálu deixará de consultar produtos e sincronizar dados desta conta do Bling.</p><ActionButton variant="danger" type="button" busy={busy&&operation==="disconnect"} disabled={busy} feedback={{busyLabel:"Desconectando…"}} onClick={() => void action("disconnect")}>Confirmar desconexão</ActionButton><button className="upgrade-secondary" type="button" disabled={busy} onClick={() => setConfirmDisconnect(false)}>Voltar</button></> : <button className="upgrade-secondary" type="button" disabled={busy} onClick={() => setConfirmDisconnect(true)}><Link2Off size={16} aria-hidden="true"/>Desconectar Bling</button>}
      </div>
    </section>}
  </section>;
