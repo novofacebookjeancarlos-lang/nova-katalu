@@ -18,7 +18,7 @@
 .ka-auth .access-recover{font-size:var(--vt-text-xs);color:var(--vt-blue)}
 .ka-auth .access-password small{font-size:var(--vt-text-xs)}.ka-auth .access-password small{color:var(--vt-muted)}
 .ka-auth .access-submit,.access-confirmation .access-submit{display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);width:100%;min-height:44px;border:1px solid var(--vt-blue);background:var(--vt-blue);color:#fff;border-radius:var(--vt-radius-sm);font-size:var(--vt-text-sm);font-weight:730;text-decoration:none}
-.ka-auth .access-submit:hover,.access-confirmation .access-submit:hover{background:var(--vt-blue-hover)}
+.ka-auth .access-submit:hover:not(:disabled):where(:not([data-vt-action])),.access-confirmation .access-submit:hover:not(:disabled):where(:not([data-vt-action])){background:var(--vt-blue-hover)}
 .ka-auth .access-feedback{margin:0;padding:var(--vt-space-3) var(--vt-space-3);background:var(--vt-blue-tint);color:var(--vt-blue-hover);border-radius:var(--vt-radius-sm);font-size:var(--vt-text-sm);overflow-wrap:anywhere}.ka-auth .access-feedback[data-error=true]{background:var(--vt-danger-surface);color:var(--vt-danger)}
 .ka-auth .access-security-note{display:flex;align-items:center;gap:var(--vt-space-2);margin:var(--vt-space-4) 0 0;color:var(--vt-muted);font-size:var(--vt-text-xs)}
 .ka-auth .access-footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:var(--vt-space-3) var(--vt-space-4);color:var(--vt-muted);font-size:var(--vt-text-xs)}.ka-auth .access-footer p{width:100%;text-align:center}.ka-auth .access-footer a{text-decoration:none}.ka-auth .access-footer a:hover{text-decoration:underline}

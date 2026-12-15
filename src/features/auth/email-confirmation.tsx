@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MailCheck, X } from "lucide-react";
@@ -15,6 +16,7 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
   const [captcha, setCaptcha] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
   const [message, setMessage] = useState("");
   const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
 
@@ -31,7 +33,7 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
   async function resend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || remaining || !address.trim() || (turnstileSiteKey && !captcha)) return;
-    setBusy(true);
+    if(!lock.acquire())return;setBusy(true);
     setNow(Date.now());
     setDeadline(Date.now() + cooldownMilliseconds);
     try {
@@ -44,7 +46,7 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
     } finally {
       setCaptcha("");
       setAttempt(value => value + 1);
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 
@@ -61,9 +63,7 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
       <form className="access-confirmation-resend access-fields" onSubmit={resend}>
         {!email && <label>E-mail<input type="email" required autoComplete="email" value={address} onChange={event => setAddress(event.target.value)} /></label>}
         {turnstileSiteKey && !remaining && <TurnstileChallenge key={attempt} onToken={setCaptcha}/>}
-        <button className="access-submit" type="submit" disabled={Boolean(busy || remaining || (turnstileSiteKey && !captcha))}>
-          {busy ? "Reenviando…" : remaining ? `Reenviar e-mail em ${remaining}s` : "Reenviar e-mail"}
-        </button>
+        <ActionButton className="access-submit" type="submit" busy={busy} disabled={Boolean(remaining || (turnstileSiteKey && !captcha))} feedback={{busyLabel:"Reenviando…"}}>{remaining ? `Reenviar e-mail em ${remaining}s` : "Reenviar e-mail"}</ActionButton>
         {message && <p role="status">{message}</p>}
         <a href="/acesso?modo=recuperar">Já tenho conta e não consigo entrar</a>
         {onCorrect && <button type="button" onClick={onCorrect}>Corrigir endereço de e-mail</button>}

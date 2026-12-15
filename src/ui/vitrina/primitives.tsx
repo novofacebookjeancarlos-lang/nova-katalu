@@ -20,10 +20,11 @@ export function useActionLock(){
  const active=useRef(false);
  return {acquire(){if(active.current)return false;active.current=true;return true;},release(){active.current=false;}};
 }
-export function ActionButton({variant="primary",busy=false,feedback,children,...props}:ActionButtonProps){
+export function ActionButton({variant="primary",busy:busyProp,feedback,children,...props}:ActionButtonProps){
+ const busy=busyProp??false;
  const state=busy?"busy":feedback?.confirmed&&feedback.successLabel?"success":feedback?.failed&&feedback.errorLabel?"error":"idle";
  return <button {...props} className={["vt-button",props.className].filter(Boolean).join(" ")} data-vt-action="" data-variant={variant} data-state={state} disabled={busy||props.disabled} aria-busy={busy||undefined}>
-  {feedback?<ActionContent busy={busy} feedback={feedback}>{children}</ActionContent>:<><span data-vt-action-content><span data-vt-action-slot="idle" data-visible={!busy} aria-hidden={busy||undefined}>{children}</span><span data-vt-action-slot="busy" data-visible={busy} aria-hidden={!busy||undefined}><LoaderCircle size={16} data-vt-action-spinner aria-hidden="true"/>{children}</span></span></>}
+  {feedback?<ActionContent busy={busy} feedback={feedback}>{children}</ActionContent>:<>{busyProp!==undefined&&<LoaderCircle size={16} data-vt-default-spinner="" aria-hidden="true"/>}{children}</>}
  </button>;
 }
 export function Panel({title,description,actions,children,className=""}:{title?:string;description?:string;actions?:ReactNode;children:ReactNode;className?:string}){
