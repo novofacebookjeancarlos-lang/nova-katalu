@@ -38,11 +38,21 @@ async function goto(page,url){
  }
 }
 async function settledMedia(page){
- await page.evaluate(async()=>{
-  await document.fonts.ready;
-  const visible=[...document.images].filter(img=>{const r=img.getBoundingClientRect();return r.width>0&&r.height>0&&r.top<innerHeight&&r.bottom>0});
-  await Promise.all(visible.map(img=>img.decode().catch(()=>{})));
+ // A lazy image inside a clipped carousel can intersect the viewport while
+ // remaining ineligible for native lazy loading. Make only the screenshots'
+ // visible candidates eager, equally in baseline and candidate. Never wait
+ // indefinitely on decode() or document.fonts.ready during a Vite reload.
+ await page.waitForFunction(()=>document.fonts.status==="loaded",null,{timeout:15000});
+ await page.evaluate(()=>{
+  for(const img of document.images){
+   const r=img.getBoundingClientRect();
+   if(r.width>0&&r.height>0&&r.top<innerHeight&&r.bottom>0&&r.left<innerWidth&&r.right>0)img.loading="eager";
+  }
  });
+ await page.waitForFunction(()=>[...document.images].filter(img=>{
+  const r=img.getBoundingClientRect();
+  return r.width>0&&r.height>0&&r.top<innerHeight&&r.bottom>0&&r.left<innerWidth&&r.right>0;
+ }).every(img=>img.complete),null,{timeout:15000});
 }
 async function settle(page,id){
  // The bag button appears only after client-side basket restoration. Waiting
@@ -67,7 +77,7 @@ async function measure(page,id,width,stage){
   return {viewport,scrollWidth:document.documentElement.scrollWidth,containerType:root&&getComputedStyle(root).containerType,
    offenders:[...document.querySelectorAll("body *")].map(e=>({tag:e.tagName,cls:e.getAttribute("class"),rect:e.getBoundingClientRect().toJSON(),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth})).filter(e=>e.rect.right>viewport+1||e.rect.left< -1).slice(0,100)};
  });
- geometry.push({id,width,stage,...result});save();
+ geometry.push({id,width,stage,...result});save();console.log("[F02]",id,width,stage,result.scrollWidth);
  assert.equal(result.scrollWidth,width,stage+" overflow "+id+" "+width);
 }
 async function screenshot(page,name){await settledMedia(page);await page.screenshot({path:path.join(rootDir,name+".png"),animations:"disabled"});}
@@ -87,6 +97,7 @@ async function closeBag(page,dialog){
 }
 async function journey(page,id,width,preview=false){
  const prefix=preview?"preview":"public";
+ console.log("[F02]",prefix,id,width,"start");
  await goto(page,preview?"/__f02_preview?layout="+id:"/loja/~"+id);
  await settle(page,id);
  const home=await fingerprint(page,id);
@@ -171,8 +182,10 @@ async function spa(browser,width,fresh){
   // assertions are relaxed; all subsequent journeys use fresh contexts.
   const warm=await prepare(browser,1280);
   try{for(const id of layouts){
+   console.log("[F02] warmup",id,"public");
    await goto(warm,"/loja/~"+id);await settle(warm,id);
    await warm.locator('a[href*="/produto/"]').first().click();await buyButton(warm).waitFor({state:"visible"});
+   console.log("[F02] warmup",id,"preview");
    await goto(warm,"/__f02_preview?layout="+id);await settle(warm,id);
   }}finally{await warm.close()}
   for(const width of widths){
@@ -181,7 +194,7 @@ async function spa(browser,width,fresh){
     for(const preview of [false,true]){
      const page=await prepare(browser,width);
      try{const home=await journey(page,id,width,preview);if(!preview)fresh[id]=home;}
-     catch(error){errors.push({width,id,preview,error:String(error)});await page.screenshot({path:path.join(output,"failure-"+id+"-"+width+"-"+preview+".png"),animations:"disabled"}).catch(()=>{});save();}
+     catch(error){console.error("[F02]",id,width,preview,error);errors.push({width,id,preview,error:String(error)});await page.screenshot({path:path.join(output,"failure-"+id+"-"+width+"-"+preview+".png"),animations:"disabled"}).catch(()=>{});save();}
      finally{await page.close()}
     }
    }
