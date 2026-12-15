@@ -26,7 +26,16 @@ const save=()=>fs.writeFileSync(path.join(output,"reference-inventory.json"),JSO
     try{
      await page.setViewportSize({width,height:1000});
      const response=await page.goto(origin+p,{waitUntil:"domcontentloaded",timeout:25000});
-     record.http=response?.status();await page.evaluate(()=>document.fonts.ready);
+     record.http=response?.status();
+     await page.waitForLoadState("load",{timeout:25000});
+     await page.evaluate(()=>document.fonts.ready);
+     await page.waitForFunction(()=>{
+       const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden"&&Number(s.opacity)>0;};
+       const loading=[...document.querySelectorAll('#preloader,.preloader,[x-show="!loaded"],[x-show="loading"],[data-preloader]')].some(visible);
+       const cover=[...document.querySelectorAll('body *')].some(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.position==="fixed"&&r.width>=innerWidth*.95&&r.height>=innerHeight*.95&&visible(e)&&e.contains(document.elementFromPoint(innerWidth/2,innerHeight/2))&&!e.querySelector("h1,h2,main,aside,header")&&e.querySelector("svg.animate-spin,.animate-spin,[role=progressbar]");});
+       return !loading&&!cover&&[...document.querySelectorAll("h1,h2,h3")].some(visible);
+     },{},{timeout:15000});
+     await page.waitForTimeout(350);
      record.measure=await page.evaluate(()=>{const rect=e=>e?{width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height}:null;return{title:document.title,font:getComputedStyle(document.body).fontFamily,background:getComputedStyle(document.body).backgroundColor,sidebar:rect(document.querySelector("aside")),header:rect(document.querySelector("header")),headings:[...document.querySelectorAll("h1,h2,h3")].map(x=>x.textContent.trim()).filter(Boolean).slice(0,30),buttons:document.querySelectorAll("button").length,tables:document.querySelectorAll("table").length,forms:document.querySelectorAll("form").length};});
      record.file=(p==="/"?"dashboard":p.slice(1).replace(/[^a-zA-Z0-9_-]/g,"-"))+"-"+width+".png";
      await page.screenshot({path:path.join(output,record.file),fullPage:true,animations:"disabled",timeout:20000});
