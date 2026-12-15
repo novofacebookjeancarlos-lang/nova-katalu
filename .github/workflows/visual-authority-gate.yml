@@ -1,8 +1,14 @@
 name: Autoridade visual — CSS e geometria
 on:
   pull_request:
-    branches: [main]
+    branches: [main, reconstrucao/f02-visual-isolation]
     paths:
+      - 'src/ui/vitrina/**'
+      - 'src/components/merchant.tsx'
+      - 'src/components/merchant/**'
+      - 'src/features/orders/**'
+      - 'tests/f04-tailadmin-browser.cjs'
+      - 'docs/reconstrucao/f04/capture-tailadmin-reference.cjs'
       - 'src/features/security-foundation/private-preview*'
       - 'src/features/storefront/shared/resilient-image.tsx'
       - 'src/features/storefront/shared/banner-carousel.tsx'
@@ -23,7 +29,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   geometry:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -105,13 +111,21 @@ jobs:
         run: node tests/ui-visual-authority.cjs
         env:
           VISUAL_AUTHORITY_DIR: artifacts/visual-authority
-      - name: Capturar painel e conta da main (antes) em três larguras
+      - name: Capturar referência administrativa F04 aprovada (375/768/1280)
+        env:
+          MERCHANT_BASE_SHA: ee077ba7560df471c2734cf214df4dfc05b74b33
         run: |
-          cp tests/ui-merchant-final-visual.cjs "$RUNNER_TEMP/ui-before/tests/ui-merchant-final-visual.cjs"
-          cd "$RUNNER_TEMP/ui-before"
+          # Only merchant images are rebased. Control, public and fixture keep PR_BASE_SHA.
+          git merge-base --is-ancestor "$MERCHANT_BASE_SHA" HEAD
+          git worktree add --detach "$RUNNER_TEMP/ui-before-merchant" "$MERCHANT_BASE_SHA"
+          cp -a node_modules "$RUNNER_TEMP/ui-before-merchant/node_modules"
+          cd "$RUNNER_TEMP/ui-before-merchant"
+          test "$(git rev-parse HEAD)" = "$MERCHANT_BASE_SHA"
           core_before=1
           if [ -f src/lib/product-scope.ts ]; then core_before=0; fi
+          # Audited source and audited fixture; new category assertions run on candidate.
           EVA_VIEWPORTS="375,768,1280" MIGUEL_CORE_BEFORE="$core_before" MIGUEL_VISUAL_BASELINE="0" MIGUEL_VISUAL_PORT="4270" MIGUEL_VISUAL_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before-merchant" node tests/ui-merchant-final-visual.cjs
+          printf '%s\n' "$MERCHANT_BASE_SHA" > "$GITHUB_WORKSPACE/artifacts/visual-authority/merchant-baseline-sha.txt"
       - name: Capturar Control base para comparação
         run: |
           cp tests/ui-control.cjs "$RUNNER_TEMP/ui-before/tests/ui-control.cjs"
@@ -143,10 +157,13 @@ jobs:
           UI_SCREENSHOTS: artifacts/visual-authority/storefront
       - name: Comparação visual automática com tolerância e justificativas
         run: |
-          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before artifacts/visual-authority/after artifacts/visual-authority/pixel-fixture.json config/ui-css-visual-exceptions.json
-          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-merchant artifacts/visual-authority/merchant artifacts/visual-authority/pixel-merchant.json config/ui-css-visual-exceptions.json
-          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-control artifacts/visual-authority/control artifacts/visual-authority/pixel-control.json config/ui-css-visual-exceptions.json
-          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public artifacts/visual-authority/public artifacts/visual-authority/pixel-public.json config/ui-css-visual-exceptions.json
+          # Execute every comparison even when one fails; preserve the final failing gate.
+          status=0
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before artifacts/visual-authority/after artifacts/visual-authority/pixel-fixture.json config/ui-css-visual-exceptions.json || status=1
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-merchant artifacts/visual-authority/merchant artifacts/visual-authority/pixel-merchant.json config/ui-css-visual-exceptions.json || status=1
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-control artifacts/visual-authority/control artifacts/visual-authority/pixel-control.json config/ui-css-visual-exceptions.json || status=1
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public artifacts/visual-authority/public artifacts/visual-authority/pixel-public.json config/ui-css-visual-exceptions.json || status=1
+          exit "$status"
       - name: Evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -155,3 +172,53 @@ jobs:
           path: artifacts/visual-authority/
           retention-days: 7
           if-no-files-found: warn
+
+  f04-initial-application:
+    if: github.event_name == 'pull_request' && github.head_ref == 'reconstrucao/f04-admin-platform'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run check:css
+      - run: node scripts/check-css-ratchet.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/f04-tailadmin-browser.cjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f04-actual-application-${{ github.run_id }}
+          path: artifacts/f04/implementation/
+          if-no-files-found: warn
+          retention-days: 14
+  f04-reference-audit:
+    if: github.event_name == 'pull_request' && github.head_ref == 'reconstrucao/f04-admin-platform'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node docs/reconstrucao/f04/capture-tailadmin-reference.cjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f04-tailadmin-reference-${{ github.run_id }}
+          path: artifacts/f04/reference/
+          if-no-files-found: warn
+          retention-days: 14

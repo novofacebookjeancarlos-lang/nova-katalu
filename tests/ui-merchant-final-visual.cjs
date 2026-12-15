@@ -100,6 +100,18 @@ async function assertScreenshot(page,section,mode,width){
   await page.locator(".vt-categories .product-thumbnail img").nth(1).waitFor();
   assert.equal(await page.locator(".vt-categories .product-thumbnail img").count(),2,"foto de produto da categoria para cada categoria com produto");
   assert.equal(await page.getByRole("button",{name:"Gerenciar Camisas"}).count(),1);
+  const actions=page.locator(".vt-categories").getByRole("button",{name:/^Gerenciar /});
+  assert.equal(await actions.count(),3,"uma ação de gerenciamento por categoria");
+  const actionGeometry=await actions.evaluateAll(buttons=>buttons.map(button=>{
+   const label=button.querySelector("span"),range=document.createRange();
+   if(!label)throw Error("Gerenciar label missing");
+   range.selectNodeContents(label);
+   const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
+   const box=button.getBoundingClientRect();
+   return {text:label.textContent,lines:rects.length,fits:rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1),width:box.width,height:box.height};
+  }));
+  assert.ok(actionGeometry.every(x=>x.text==="Gerenciar"&&x.lines===1&&x.fits&&x.width>=44&&x.height>=40), "Gerenciar deve caber em uma linha: "+JSON.stringify(actionGeometry));
+  console.log("CATEGORY_ACTION_GEOMETRY",width,mode,JSON.stringify(actionGeometry));
   assert.equal(await page.locator('.vt-categories .product-thumbnail svg').count(),1,"categoria sem foto tem ícone fallback");
  }
  if(section==="estoque"){
@@ -226,6 +238,14 @@ async function assertScreenshot(page,section,mode,width){
       if(section==="configuracao")await page.getByText("Par de fontes",{exact:true}).waitFor();
       if(!baseline)await assertScreenshot(page,section,mode,width);
       await screenshot(page,mode+"-"+section+"-"+width);
+      if(!baseline&&section==="categorias"){
+       const manage=page.getByRole("button",{name:"Gerenciar Camisas",exact:true});
+       await manage.click();
+       await page.getByRole("menuitem",{name:"Editar",exact:true}).waitFor();
+       await page.getByRole("menuitem",{name:"Excluir",exact:true}).waitFor();
+       await page.keyboard.press("Escape");
+       await page.getByRole("menu").waitFor({state:"hidden"});
+      }
       if(section==="pedidos"){
        await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).click();
        await page.locator(".order-line-items").waitFor();
@@ -249,7 +269,26 @@ async function assertScreenshot(page,section,mode,width){
       }
       for(const legacy of ["/checkout","/painel?secao=upgrades","/painel?secao=dominio"]){
        await page.goto(origin+legacy,{waitUntil:"domcontentloaded"});
-       await page.getByText("Licença ativa",{exact:true}).waitFor({state:"attached",timeout:15000});
+       // Verify the rendered store identity, including the closed mobile disclosure.
+       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
+       const mobileActions=page.locator("details[data-shell-mobile-actions]");
+       const visibleLicense=page.getByText("Licença ativa",{exact:true}).filter({visible:true});
+       const mobile=await mobileActions.isVisible();
+       if(mobile){
+        assert.equal(await mobileActions.getAttribute("open"),null,"mobile actions start closed");
+        assert.equal(await visibleLicense.count(),0,"no duplicate license outside closed mobile actions");
+        await mobileActions.locator("summary").click();
+        assert.notEqual(await mobileActions.getAttribute("open"),null,"mobile actions open");
+        await mobileActions.locator(".merchant-identity").getByText("Licença ativa",{exact:true}).waitFor({state:"visible",timeout:15000});
+       }else{
+        await page.locator(".merchant-identity:visible").getByText("Licença ativa",{exact:true}).waitFor({state:"visible",timeout:15000});
+       }
+       assert.equal(await visibleLicense.count(),1,"exactly one visible active license");
+       if(mobile){
+        await mobileActions.locator("summary").click();
+        assert.equal(await mobileActions.getAttribute("open"),null,"mobile actions close");
+        assert.equal(await visibleLicense.count(),0,"license is hidden when mobile actions close");
+       }
        if(legacy.endsWith("=dominio")){
         await page.locator('input[name="hostname"]').waitFor({timeout:8000});
         await page.getByRole("button",{name:"Conectar domínio",exact:true}).waitFor({timeout:8000});

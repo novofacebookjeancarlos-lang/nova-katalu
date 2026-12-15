@@ -1,8 +1,10 @@
-import { ResilientImage, categoryImageSources } from "../../shared/resilient-image";
-import type { PublicListingControls } from "../../shared/use-public-catalog-listing";
+import {FloatingContact} from "./floating-contact";
+import "./foundation.css";
+import { ResilientImage } from "./media";
+import { categoryImageSources } from "../../shared/category-image-sources";
+import type { StorefrontProps } from "../../shared/contracts";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
-import type { AddVariants } from "../../shared/multi-variant";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search, ShoppingBag } from "lucide-react";
 import { Fragment, useState, type CSSProperties } from "react";
@@ -11,17 +13,13 @@ import { resolveStorefront } from "../../config/resolve";
 import { getBanners } from "../../config/banners";
 import { typePair } from "../../config/identity";
 import { layoutSettings } from "../../config/layout-settings";
-import "../segments/segments.css";
-import { BannerCarousel } from "../../shared/banner-carousel";
-import type { AddProduct } from "../../shared/product";
-import { Back, SegmentDetail } from "../segments/products";
+import { BannerCarousel } from "./banner-carousel";
+import { Back, ClassicDetail } from "./detail";
 import { ClassicProductCard } from "./card";
 import { buildStorefrontShelves } from "./merchandising";
 import "./classico.css";
 
-export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpenBag, cartCount = 0, preview, listing }: {
-  catalog: Catalog; productId?: string; onAdd?: AddProduct; onAddMany?:AddVariants; onOpenBag?: () => void; cartCount?: number; preview?: boolean; listing?: PublicListingControls;
-}) {
+export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpenBag, cartCount = 0, preview, listing }: StorefrontProps) {
   const [demoNotice, setDemoNotice] = useState("");
   const [localQuery, setLocalQuery] = useState("");
   const query = listing?.query ?? localQuery;
@@ -97,11 +95,13 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           <button type="button" onClick={() => { setAllProducts(true); scrollToProducts(); }}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>
         </div>
       </div> : results.length ? grid(results) : listing?.loading ? null : <p role="status">Nenhum produto encontrado.</p>}
-      {!curatedHome && listing?.pagination}
+      {!curatedHome && <>{listing?.loading && <p role="status">Carregando produtos…</p>}
+      {listing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={listing.retry}>Tentar novamente</button></p>}
+      {!listing?.loading && !listing?.failed && listing?.hasMore && <button className="button" data-layout-control="classico" data-control-kind="button" data-variant="primary" type="button" onClick={listing.loadMore}>Carregar mais produtos</button>}</>}
     </div>,
   };
   const order = model.sectionOrder ?? layoutSettings.classico.sections;
-  return <div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined}
+  return <><div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined}
     style={{ ...paletteStyle, "--classic-columns": model.columns, "--classic-font": typePair(theme.font).body, "--seg-body":typePair(theme.font).body,"--seg-heading":typePair(theme.font).heading } as CSSProperties}>
     <header className="virtual-header">
       {settings?.announcement && <p className="virtual-notice">{settings.announcement}</p>}
@@ -120,7 +120,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     {demoNotice && <p className="virtual-home" role="status">{demoNotice}</p>}
     {current ? <div className="atelier-main">
       <Back slug={slug} preview={preview} goBack={() => setPreviewProduct(undefined)} />
-      {selected ? <><SegmentDetail key={selected.id} product={selected} slug={slug} segment="classico" demo={catalog.id === "demo"} settings={pricing}
+      {selected ? <><ClassicDetail key={selected.id} product={selected} slug={slug} demo={catalog.id === "demo"} settings={pricing}
         onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} footer={settings?.footer} />
         {model.showRelated && selected.category && grid(products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, model.columns))}
       </> : <h1>Produto indisponível</h1>}
@@ -129,5 +129,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       {order.map(id => <div key={id}>{sections[id]}</div>)}
       {!home && !order.includes("products") && sections.products}
     </>}
-  </div>;
+  </div><FloatingContact catalog={catalog} preview={preview}/></>;
 }
+
+export {ShoppingBag} from "./bag";

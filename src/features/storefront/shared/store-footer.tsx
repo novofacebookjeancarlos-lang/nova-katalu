@@ -5,25 +5,15 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { brand } from "../../../lib/brand";
-import type { Catalog, Product, Variant } from "../../../lib/catalog";
-import { brandAsset, paymentLabels, paymentNames, validTikTok, safePublicLink, socialLabels, socialNames, type FooterSettings, type SocialName } from "../config/footer";
+import type { Catalog } from "../../../lib/catalog";
+import { brandAsset, paymentLabels, paymentNames, validTikTok, safePublicLink, socialLabels, socialNames, type SocialName } from "../config/footer";
 import { storefrontSettings } from "../config/schema";
 import { typePair } from "../config/identity";
 import { whatsappContact } from "./contact";
 import "./store-footer.css";
 
-export function BrandIcon({name}:{name:SocialName|"whatsapp"|"google"}){
+function BrandIcon({name}:{name:SocialName|"whatsapp"|"google"}){
   return <span aria-hidden="true" className="store-brand-icon" style={{"--brand-icon":`url("${brandAsset(name)}")`} as CSSProperties}/>;
-}
-export function ProductInformation({product,variant,footer}:{product:Product;variant?:Variant;footer?:FooterSettings}){
-  const specs=Object.entries(variant?.attributes??{}).filter(([key])=>!["cor","tamanho"].includes(key.toLowerCase()));
-  if(!product.description&&!specs.length&&!footer?.measures&&!footer?.returns&&!footer?.shipping)return null;
-  return <div className="store-product-information">
-    {(product.description||specs.length>0)&&<details><summary>Descrição do produto</summary><div>{product.description&&<p>{product.description}</p>}{specs.length>0&&<dl>{specs.map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>}</div></details>}
-    {footer?.measures&&<details><summary>Medidas</summary><p>{footer.measures}</p></details>}
-    {footer?.returns&&<details><summary>Trocas e devoluções</summary><p>{footer.returns}</p></details>}
-    {footer?.shipping&&<details><summary>Frete e entregas</summary><p>{footer.shipping}</p></details>}
-  </div>;
 }
 export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}){
   const {theme,slug}=catalog;
@@ -61,8 +51,7 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
         </div>
       </div>
     </div>
-    <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><PreviewImage src={dark?brand.logoOnDark:brand.logo} alt="Katálu"/></a></div>
-    {contact&&settings.floatingWhatsapp!==false&&!preview&&<a className="store-whatsapp-float" href={contact} target="_blank" rel="noopener noreferrer" aria-label="Falar com a loja pelo WhatsApp"><BrandIcon name="whatsapp"/></a>}
+    <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><PreviewImage src={dark?brand.logoOnDark:brand.logo} alt="Katálu" width={112}/></a></div>
     {policyDialog}
   </footer>;
 }

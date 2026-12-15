@@ -1,6 +1,6 @@
-import {LogOut,UserRound,ChevronDown} from "lucide-react";
-import {useEffect,useState,useId,type ReactNode} from "react";
-import {Link} from "@tanstack/react-router";
+import {LogOut,UserRound,ChevronDown,Search} from "lucide-react";
+import {useEffect,useState,useId,useRef,type ReactNode} from "react";
+import {Link,useNavigate} from "@tanstack/react-router";
 import {AdminShell} from "../../ui/vitrina/admin-shell";
 import type {SalesMode} from "../../lib/catalog";
 import {sections,visibleGroups,primaryNavigationSection,groupFor,sectionLabel,type Section} from "./navigation-model";
@@ -32,14 +32,25 @@ function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Se
   })}
  </nav>;
 }
+function MerchantQuickSearch({mode,ready}:{mode:SalesMode;ready?:boolean}){
+ const [query,setQuery]=useState("");const field=useRef<HTMLInputElement>(null);const navigate=useNavigate();
+ const allowed:Section[]=ready?["visao-geral",...visibleGroups(mode).flatMap(g=>g.items).filter(id=>id!=="previa")]:["visao-geral"];
+ const normalize=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const matches=query.trim()?allowed.filter(id=>normalize(sectionLabel(id,mode)).includes(normalize(query.trim()))).slice(0,8):[];
+ useEffect(()=>{const handle=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"&&field.current?.getClientRects().length){event.preventDefault();field.current.focus();}};window.addEventListener("keydown",handle);return()=>window.removeEventListener("keydown",handle);},[]);
+ return <form role="search" data-admin-search onSubmit={event=>{event.preventDefault();const id=matches[0];if(id){setQuery("");void navigate({to:"/painel",search:id==="visao-geral"?{}:{secao:id}});}}} onKeyDown={event=>{if(event.key==="Escape")setQuery("");}}>
+  <Search size={20} aria-hidden="true"/><input ref={field} aria-label="Buscar no painel" placeholder="Buscar no painel..." value={query} onChange={event=>setQuery(event.target.value)}/><kbd aria-hidden="true">Ctrl K</kbd>
+  {query.trim()&&<div data-admin-search-results>{matches.length?matches.map(id=><Link key={id} to="/painel" search={id==="visao-geral"?{}:{secao:id}} onClick={()=>setQuery("")}>{sectionLabel(id,mode)}</Link>):<p role="status">Nenhuma seção encontrada.</p>}</div>}
+ </form>;
+}
 /** Single visual authority for the merchant panel.
  * Commercial status gates navigation and actions, never the shell.
  * Onboarding progress stays in ShopEditor and must not select a second layout. */
-export function Workspace({section,ready,storefrontHref,signOut,children,mode="catalog"}:{
- section:Section;ready?:boolean;storefrontHref?:string;signOut?:()=>void;children:ReactNode;mode?:SalesMode;
+export function Workspace({section,ready,storefrontHref,signOut,children,mode="catalog",headerContent}:{
+ section:Section;ready?:boolean;storefrontHref?:string;signOut?:()=>void;children:ReactNode;mode?:SalesMode;headerContent?:ReactNode;
 }){
  const previewHref=storefrontHref??"/painel?secao=previa";
- return <AdminShell kind="merchant" immersive={ready&&section==="ia"} title={sectionLabel(section,mode)}
+ return <AdminShell kind="merchant" immersive={ready&&section==="ia"} title={sectionLabel(section,mode)} headerContent={headerContent} quickSearch={<MerchantQuickSearch mode={mode} ready={ready}/>}
   navigation={<MerchantNavigation section={section} ready={ready} mode={mode} previewHref={previewHref}/>}
   account={<nav aria-label="Conta"><a href="/conta"><UserRound aria-hidden="true"/><span className="ka-text">Minha conta</span></a>{signOut&&<button type="button" onClick={signOut}><LogOut aria-hidden="true"/><span className="ka-text">Sair da conta</span></button>}</nav>}>
   <div className="merchant-content">{children}</div>

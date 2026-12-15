@@ -1,8 +1,7 @@
-.products-status { overflow-x:auto;max-width:100%;padding:var(--vt-space-3) var(--vt-space-4);border-bottom:1px solid var(--vt-line); }
-.merchant-content .products-status button { border:0;background:transparent;color:var(--vt-muted);min-height:34px;padding:var(--vt-space-2) var(--vt-space-3);border-radius:var(--vt-radius-sm);font-weight:650; }
+.products-status { overflow-x:auto;max-width:100%;padding:var(--vt-space-2) var(--vt-space-3);border-bottom:1px solid var(--vt-line);flex-wrap:var(--vt-product-status-wrap,wrap);gap:var(--vt-space-1); }
+.merchant-content .products-status button { border:0;background:transparent;color:var(--vt-muted);min-height:40px;padding:var(--vt-space-2) var(--vt-space-3);border-radius:var(--vt-radius-sm);font-weight:500;flex:none;white-space:nowrap; }
 .merchant-content .products-status button[aria-pressed=true] { color:var(--vt-ink); }
-.vt-product-list .vt-table tbody tr:hover { background:#fafbfe; }
-.vt-product-list .vt-table :is(th,td) { padding:var(--vt-space-3) var(--vt-space-3); }
+.vt-product-list .vt-table tbody tr:hover { background:var(--vt-canvas); }
 .products-price { white-space:nowrap;font-variant-numeric:tabular-nums; }
 .products-price :is(strong,del) { display:block; }
 .products-price del { color:var(--vt-muted);font-size:var(--vt-text-xs); }
@@ -14,3 +13,5 @@
   .vt-product-list .vt-item-name :is(img,svg) { width:26px;height:26px; }
   .vt-product-list .vt-table { font-size:var(--vt-text-xs); }
 }
+
+[data-admin-list-card]{padding:0;border-radius:var(--vt-radius-xl);overflow:hidden}

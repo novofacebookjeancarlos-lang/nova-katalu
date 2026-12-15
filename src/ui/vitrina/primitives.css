@@ -1,12 +1,13 @@
+@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
 /* Common visual behavior. Feature CSS may set layout, not reinvent controls. */
-.vt-card{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);padding:var(--vt-space-4);min-width:0}
+.vt-card{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-panel-radius,var(--vt-radius));padding:var(--vt-panel-padding,var(--vt-space-4));min-width:0}
 /* Panel is the canonical vertical layout primitive for application cards. */
 .vt-panel{display:grid;align-content:start;gap:var(--vt-space-4)}
 .vt-panel>:where(*){min-width:0}
 .vt-panel>.vt-card-header{margin-block-end:0}
 .vt-card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--vt-space-3);margin-bottom:var(--vt-space-4)}
 .vt-card-header h2{margin:0;font-size:var(--vt-text-base);font-weight:700}.vt-card-header p{margin:var(--vt-space-1) 0 0;color:var(--vt-muted);font-size:var(--vt-text-sm)}
-.vt-button,:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary,.kat-outline,.vt-secondary){display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:var(--vt-control-min-height);min-width:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-4);border:1px solid transparent;border-radius:var(--vt-radius-sm);font:var(--vt-weight-semibold) var(--vt-text-sm)/1.4 var(--vt-font);text-decoration:none;text-align:center;cursor:pointer;transition:background var(--vt-motion),border-color var(--vt-motion);white-space:normal}
+.vt-button,:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary,.kat-outline,.vt-secondary){display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:var(--vt-control-min-height);min-width:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-4);border:1px solid transparent;border-radius:var(--vt-button-radius,var(--vt-radius-sm));font:var(--vt-button-weight,var(--vt-weight-semibold)) var(--vt-text-sm)/1.4 var(--vt-font);text-decoration:none;text-align:center;cursor:pointer;transition:background var(--vt-motion),border-color var(--vt-motion);white-space:normal}
 .vt-button svg{flex:none}
 .vt-button[data-variant="primary"],:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary){background:var(--vt-primary-bg,var(--vt-blue));border-color:var(--vt-blue);color:var(--vt-primary-fg,var(--vt-on-primary,#fff));box-shadow:var(--vt-shadow-soft)}
 .vt-button[data-variant="primary"]:hover:not(:disabled),:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary):hover:not(:disabled){background:var(--vt-primary-hover,var(--vt-blue-hover));border-color:var(--vt-blue)}
@@ -18,8 +19,8 @@
 .vt-button:disabled,:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary,.kat-outline,.vt-secondary):disabled{opacity:1;cursor:not-allowed;background:var(--vt-surface-alt);border-color:var(--vt-line);color:var(--vt-muted);box-shadow:none}
 .vt-button-spinner{animation:vt-button-spin 900ms linear infinite}
 @keyframes vt-button-spin{to{transform:rotate(360deg)}}
-.vt-field{display:grid;gap:var(--vt-space-1);min-width:0;color:var(--vt-ink);font-size:var(--vt-text-sm);font-weight:630}
-.vt-field :is(input,select,textarea){width:100%;margin:0;min-height:42px;background:white;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm);font:400 14px/1.4 var(--vt-font)}
+.vt-field{display:grid;gap:var(--vt-space-1);min-width:0;color:var(--vt-ink);font-size:var(--vt-text-sm);font-weight:var(--vt-field-label-weight,630)}
+.vt-field :is(input,select,textarea){width:100%;margin:0;min-height:42px;background:white;border:1px solid var(--vt-line-strong);border-radius:var(--vt-input-radius,var(--vt-radius-sm));box-shadow:var(--vt-input-shadow,none);font:400 14px/1.4 var(--vt-font)}
 .vt-field small{font-size:var(--vt-text-xs);font-weight:450;color:var(--vt-muted)}
 .vt-field [role="alert"]{color:var(--vt-danger);font-size:var(--vt-text-xs);font-weight:570}
 .vt-inline-status{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--vt-space-2);border-radius:var(--vt-radius-sm);padding:var(--vt-space-3) var(--vt-space-3);font-size:var(--vt-text-sm);line-height:1.5;border:1px solid var(--vt-line);background:var(--vt-surface-alt);color:var(--vt-ink)}
@@ -74,3 +75,5 @@
 .vt-quantity>button:hover:not(:disabled){background:var(--vt-surface-alt);}
 .vt-quantity>button:disabled,.vt-quantity>input:disabled{opacity:.45;cursor:not-allowed;}
 .vt-quantity>:is(button,input):focus-visible{outline:2px solid var(--vt-focus);outline-offset:-3px;}
+
+}

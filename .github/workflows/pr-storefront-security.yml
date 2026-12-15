@@ -1,8 +1,9 @@
 name: PR de vitrine - segurança obrigatória
 on:
   pull_request:
-    branches: [main]
+    branches: [main, reconstrucao/f02-visual-isolation]
     paths:
+      - 'src/ui/vitrina/**'
       - 'src/features/storefront/**'
       - 'src/features/landing/**'
       - 'src/features/commercial-ui/**'

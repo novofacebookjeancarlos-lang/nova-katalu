@@ -25,12 +25,13 @@ test("first-purchase identity is checked on both quote and final checkout", () =
   const contracts = read("src/features/storefront-checkout/contracts.ts");
   const quote = read("src/features/storefront-checkout/quote-flow.server.ts");
   const flow = read("src/features/storefront-checkout/checkout-flow.server.ts");
-  const form = read("src/features/storefront-checkout/checkout-form.tsx");
+  const form = read("src/features/storefront-checkout/checkout-state.ts");
   assert.match(contracts, /buyerEmail: z\.email\(\)\.max\(254\)\.optional\(\)/);
   assert.match(quote, /buyer_email:input\.buyerEmail\?\?""/);
   assert.match(form, /destinationCep:cep,buyerEmail:email\.trim\(\)/);
-  assert.match(form, /setEmail\(event\.target\.value\);\s*setQuotes\(\[\]\)/,
+  assert.match(form, /setEmail\(value\);\s*setQuotes\(\[\]\)/,
     "change buyer identity must invalidate an existing quote");
+  for(const layout of ["classico","segments","vitrine2"]) assert.match(read("src/features/storefront/layouts/"+layout+"/checkout-form.tsx"),/changeEmail\(event\.target\.value\)/);
   assert.match(flow, /db\.rpc\("start_storefront_checkout_coupon"/);
   assert.match(flow, /customer_email:input\.buyerEmail/);
 });

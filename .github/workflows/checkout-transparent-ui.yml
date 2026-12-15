@@ -4,12 +4,12 @@ on:
     branches: [feat/checkout-transparente-pix]
     paths: ['tests/ui-storefront-transparent.cjs','tests/fixtures/storefront-checkout-harness.tsx','src/features/storefront-checkout/**','.github/workflows/checkout-transparent-ui.yml']
   pull_request:
-    paths: ['tests/ui-storefront-transparent.cjs','tests/fixtures/storefront-checkout-harness.tsx','src/features/storefront-checkout/**']
+    paths: ['tests/ui-storefront-transparent.cjs','tests/fixtures/storefront-checkout-harness.tsx','src/features/storefront-checkout/**','src/ui/vitrina/**','.github/workflows/checkout-transparent-ui.yml']
 permissions:
   contents: read
 jobs:
   interface:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

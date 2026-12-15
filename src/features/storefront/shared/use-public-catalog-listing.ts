@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ReactNode } from "react";
 import { isCatalogUuid, publicCatalogPageSize, readPublicCatalogWindow, type PublicCatalogWindow } from "./public-catalog-window";
 
 export type PublicListingControls = {
   query: string; setQuery: (query: string) => void;
   setFavorites: (ids: string[] | undefined) => void;
-  pagination?: ReactNode;
+  failed?: boolean;
+  hasMore?: boolean;
+  retry?: () => void;
+  loadMore?: () => void;
   loading?: boolean;
 };
 

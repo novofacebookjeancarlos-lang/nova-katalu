@@ -1,4 +1,4 @@
-import type { CatalogCheckout } from "../storefront/shared/catalog-checkout";
+import type { CatalogCheckout } from "../storefront/shared/catalog-checkout-contract";
 
 type Item = { variant: string; name: string; label: string; quantity: number; price_cents: number; photo?: string | null };
 export type Order = {

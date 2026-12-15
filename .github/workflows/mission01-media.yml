@@ -1,8 +1,9 @@
 name: Mission 01 - synthetic media validation
 on:
   pull_request:
-    branches: [main]
+    branches: [main, reconstrucao/f02-visual-isolation]
     paths:
+      - 'src/ui/vitrina/**'
       - 'src/features/commerce/public-media*'
       - 'src/features/commerce/media-service.server.ts'
       - 'src/features/security-foundation/legacy-media-route.ts'
@@ -21,7 +22,7 @@ permissions:
   contents: read
 jobs:
   media:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -54,7 +55,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   pg-benchmark:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

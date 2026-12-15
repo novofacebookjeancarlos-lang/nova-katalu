@@ -5,10 +5,15 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
-import { addressText, paymentLabelsCatalog } from "../storefront/shared/catalog-checkout";
-import { BrandIcon } from "../storefront/shared/store-footer";
+import { addressText, paymentLabelsCatalog } from "../storefront/shared/catalog-checkout-contract";
+import { brandAsset, type SocialName } from "../storefront/config/footer";
 import { OrderContact } from "./order-contact";
 import { orderStatus, orderTone, type Order, type OrderAction } from "./order-model";
+
+function BrandIcon({name}:{name:SocialName|"whatsapp"|"google"}){
+  const mask=`url("${brandAsset(name)}") center/contain no-repeat`;
+  return <span aria-hidden="true" style={{display:"inline-block",flex:"none",width:"1.25em",height:"1.25em",background:"currentColor",mask,WebkitMask:mask,verticalAlign:"middle"}}/>;
+}
 
 export function OrderStatus({ order }: { order: Order }) {
   return <span className="order-status" data-tone={orderTone(order)}>{orderStatus(order)}</span>;
