@@ -1,7 +1,6 @@
 import { hydrateRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { Field, TextInput, TextArea, SelectInput } from "../../src/ui/vitrina/primitives";
-import "../../src/styles.css";
 
 export function Harness(){
  useEffect(()=>{document.getElementById("root")!.dataset.hydrated="true";},[]);

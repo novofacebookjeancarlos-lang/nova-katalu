@@ -14,7 +14,8 @@ const primitivePath="src/ui/vitrina/primitives.tsx";
 const fixturePath="tests/fixtures/field-accessibility-harness.tsx";
 
 // Compile only these two real TSX modules on the Node server, using the project's
-// TypeScript and React. Styles are loaded unmodified by Vite in the browser.
+// TypeScript and React. The browser bundle has no development-only source inspector;
+// styles are still loaded unmodified from the application's own Vite server.
 function loadTsx(filename,source,overrides={}){
  const absolute=path.resolve(filename),localRequire=createRequire(absolute);
  const output=ts.transpileModule(source,{fileName:absolute,reportDiagnostics:true,
@@ -30,25 +31,43 @@ function renderFieldFixture(old){
  const source=old?execFileSync("git",["show",baseline+":"+primitivePath],{encoding:"utf8"}):fs.readFileSync(primitivePath,"utf8");
  const primitive=loadTsx(primitivePath,source);
  const {Harness}=loadTsx(fixturePath,fs.readFileSync(fixturePath,"utf8"),{
-  "../../src/ui/vitrina/primitives":primitive,"../../src/styles.css":{},
+  "../../src/ui/vitrina/primitives":primitive,
  });
  return renderToString(createElement(Harness),{identifierPrefix:"field-"});
 }
-function fixtureHtml(markup,old){
+let clientBundlePromise;
+function clientBundle(){
+ // Compile the real fixture and Field with Vite in development React mode,
+ // without the app's devtools source-locator transform. Both sides use the
+ // same JSX semantics; neither receives inspector-only data-tsd-source attrs.
+ // This does not filter hydration warnings or patch the server DOM.
+ return clientBundlePromise??=(async()=>{
+  const {build}=await import("vite");
+  const result=await build({
+   configFile:false,mode:"development",logLevel:"warn",
+   define:{"process.env.NODE_ENV":JSON.stringify("development")},
+   build:{write:false,minify:false,lib:{entry:path.resolve(fixturePath),formats:["es"],fileName:"field"},
+    rollupOptions:{output:{inlineDynamicImports:true}}},
+  });
+  const outputs=(Array.isArray(result)?result:[result]).flatMap(item=>item.output);
+  const chunks=outputs.filter(item=>item.type==="chunk");
+  assert.equal(chunks.length,1,"Field client fixture must be self-contained");
+  assert.deepEqual(chunks[0].imports,[]);
+  assert.deepEqual(chunks[0].dynamicImports,[]);
+  return chunks[0].code;
+ })();
+}
+function fixtureHtml(markup){
  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Field</title></head><body><div id="root">${markup}</div>
  <script>
  window.fieldServerNodes=[...document.querySelectorAll("#root [id]")];
  window.fieldServerIds=window.fieldServerNodes.map(el=>el.id);
  window.fieldHydrationErrors=[];
  </script><script type="module">
- import RefreshRuntime from "/@react-refresh";
- RefreshRuntime.injectIntoGlobalHook(window);
- window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;
- window.__vite_plugin_react_preamble_installed__=true;
- import("/tests/fixtures/field-accessibility-harness.tsx").then(m=>{
-  window.startFieldHydration=()=>m.mount(error=>window.fieldHydrationErrors.push(String(error)));
-  window.fieldStylesReady=true;
- });
+ import "/src/styles.css";
+ import {mount} from "/__field_fixture.js";
+ window.startFieldHydration=()=>mount(error=>window.fieldHydrationErrors.push(String(error)));
+ window.fieldStylesReady=true;
  </script></body></html>`;
 }
 async function openFixture(browser,width,base,old){
@@ -58,7 +77,9 @@ async function openFixture(browser,width,base,old){
  page.on("console",message=>{if(message.type()==="error"&&/hydrat|server.render|did not match/i.test(message.text()))errors.push(message.text());});
  await page.route("**/*",route=>route.request().url().startsWith(base+"/")?route.continue():route.abort());
  const url=base+"/__field_accessibility";
- await page.route(url,route=>route.fulfill({contentType:"text/html",body:fixtureHtml(renderFieldFixture(old),old)}));
+ const bundle=await clientBundle();
+ await page.route(base+"/__field_fixture.js",route=>route.fulfill({contentType:"application/javascript",body:bundle}));
+ await page.route(url,route=>route.fulfill({contentType:"text/html",body:fixtureHtml(renderFieldFixture(old))}));
  await page.goto(url);
  await page.waitForFunction(()=>window.fieldStylesReady===true);
  await page.evaluate(()=>document.fonts.ready);
