@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { StoreContract } from "./store-contract";
 
@@ -27,6 +28,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
   const [detail, setDetail] = useState<Detail | null>();
   const [retry,setRetry]=useState(0);
   const notify=useActionNotification();
+  const lock=useActionLock();
   const [edit,setEdit]=useState(false),[saving,setSaving]=useState(false),[editError,setEditError]=useState("");
   const [error, setError] = useState(false);
   const [panel, setPanel] = useState<keyof typeof panelLabels>("products");
@@ -46,7 +48,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
   if (detail === undefined) return <>{back}<LoadingState label="Carregando detalhes da loja"/></>;
   if (!detail) return <>{back}<p>Loja não encontrada.</p></>;
   const store = { id: detail.id, slug, email: detail.email, suspended_at: detail.suspendedAt };
-  async function saveStore(event:FormEvent<HTMLFormElement>){event.preventDefault();if(saving||!detail)return;setSaving(true);setEditError("");try{const f=new FormData(event.currentTarget);const {error}=await db.rpc("control_edit_store",{shop:detail.id,display_name:String(f.get("name")??""),reason:String(f.get("reason")??"")});if(error)throw error;setEdit(false);setRetry(n=>n+1);notify("success","Dados da loja atualizados.");}catch{setEditError("Não foi possível editar a loja. Confira os dados e tente novamente.");notify("error","Não foi possível editar a loja. Confira os dados e tente novamente.");}finally{setSaving(false);}}
+  async function saveStore(event:FormEvent<HTMLFormElement>){event.preventDefault();if(saving||!detail||!lock.acquire())return;setSaving(true);setEditError("");try{const f=new FormData(event.currentTarget);const {error}=await db.rpc("control_edit_store",{shop:detail.id,display_name:String(f.get("name")??""),reason:String(f.get("reason")??"")});if(error)throw error;setEdit(false);setRetry(n=>n+1);notify("success","Dados da loja atualizados.");}catch{setEditError("Não foi possível editar a loja. Confira os dados e tente novamente.");notify("error","Não foi possível editar a loja. Confira os dados e tente novamente.");}finally{lock.release();setSaving(false);}}
   const address = storeAddress(slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain);
   return <div className="control-report">
     {back}
@@ -78,7 +80,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
         rows={detail.products.map(p => ({id:p.id,sortValues:[p.name,p.sale_price_cents??p.price_cents,p.photos,p.visible?"Visível":"Oculto"],cells:[<ProductThumbnailLabel src={p.photo_url}>{p.name}</ProductThumbnailLabel>,money(p.sale_price_cents ?? p.price_cents),p.photos,p.visible ? "Visível" : "Oculto"]}))} />
     </section>}
     {panel === "contrato" && <StoreContract db={db} storeId={detail.id}/>}
-    {edit&&<WorkspaceDrawer title="Editar loja" description={slug} busy={saving} onClose={()=>setEdit(false)}><form onSubmit={saveStore}><label>Nome da loja<input name="name" required minLength={2} maxLength={120} defaultValue={detail.name}/></label><label>Motivo<textarea name="reason" required minLength={5} maxLength={300}/></label>{editError&&<p role="alert">{editError}</p>}<footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setEdit(false)}>Cancelar</button><button disabled={saving}>Salvar</button></footer></form></WorkspaceDrawer>}
+    {edit&&<WorkspaceDrawer title="Editar loja" description={slug} busy={saving} onClose={()=>setEdit(false)}><form onSubmit={saveStore}><label>Nome da loja<input name="name" required minLength={2} maxLength={120} defaultValue={detail.name}/></label><label>Motivo<textarea name="reason" required minLength={5} maxLength={300}/></label>{editError&&<p role="alert">{editError}</p>}<footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setEdit(false)}>Cancelar</button><ActionButton type="submit" busy={saving} feedback={{busyLabel:"Salvando…"}}>Salvar</ActionButton></footer></form></WorkspaceDrawer>}
     {panel === "events" && <section><h3>Auditoria recente</h3><History stores={[store]} events={detail.events} /></section>}
   </div>;
 }

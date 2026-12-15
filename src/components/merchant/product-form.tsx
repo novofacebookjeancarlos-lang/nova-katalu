@@ -6,7 +6,7 @@ import {commercialMessages} from "../../features/commerce/operation-contract";
 import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
 import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
-import { ActionButton, InlineStatus } from "../../ui/vitrina/primitives";
+import { ActionButton, InlineStatus, useActionLock } from "../../ui/vitrina/primitives";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import "./catalog-operations.css";
 import { money } from "../../lib/brand";
@@ -70,6 +70,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   const nextSection = productSections[productSections.indexOf(section) + 1];
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
 
   const [measures,setMeasures]=useState(emptyMeasures);
   const originalMeasures=useRef(emptyMeasures);
@@ -139,6 +140,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         if(!shippingMeasures&&Object.values(originalMeasures.current).some(Boolean)&&!copying)throw Error("Informe as quatro medidas para alterar o frete.");
       }
     }catch(e){navigateSection("shipping");setError(e instanceof Error?e.message:"Confira as medidas.");return;}
+    if(!lock.acquire())return;
     setBusy(true);
     setError("");
     try {
@@ -164,7 +166,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     } catch {
       setError("Não foi possível salvar. Tente novamente.");
     } finally {
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 
@@ -182,7 +184,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           clear();
           close();
         }}><Trash2 size={16} aria-hidden="true"/> Descartar rascunho</ActionButton>}
-        <ActionButton type="submit" variant="primary" form={`editor-${id}`} busy={busy} disabled={uploads > 0}>{!busy&&<Save size={16} aria-hidden="true"/>}{busy ? "Salvando…" : uploads ? "Enviando fotos…" : "Salvar produto"}</ActionButton>
+        <ActionButton type="submit" variant="primary" form={`editor-${id}`} busy={busy} feedback={{busyLabel:"Salvando…"}} disabled={uploads > 0}><Save size={16} aria-hidden="true"/>{uploads ? "Enviando fotos…" : "Salvar produto"}</ActionButton>
       </div>
     </header>
     {error && <InlineStatus tone="danger">{error}</InlineStatus>}
@@ -276,8 +278,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       <div className="vt-entry-submit">
         {nextSection ? <ActionButton type="button" variant="primary" disabled={busy} onClick={() => navigateSection(nextSection)}>
           Próximo <ArrowRight size={16} aria-hidden="true"/>
-        </ActionButton> : <ActionButton type="submit" variant="primary" busy={busy} disabled={uploads > 0}>
-          {!busy&&<Save size={16} aria-hidden="true"/>}{busy ? "Salvando…" : uploads ? "Enviando fotos…" : product && !copying ? "Salvar alterações" : "Criar produto"}
+        </ActionButton> : <ActionButton type="submit" variant="primary" busy={busy} feedback={{busyLabel:"Salvando…"}} disabled={uploads > 0}>
+          <Save size={16} aria-hidden="true"/>{uploads ? "Enviando fotos…" : product && !copying ? "Salvar alterações" : "Criar produto"}
         </ActionButton>}
       </div>
     </form>

@@ -60,6 +60,7 @@
   --vt-stat-min-width:220px;
   --vt-page-gutter:clamp(16px,2.3vw,32px);
   --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
+  --vt-motion-press:100ms cubic-bezier(.2,.72,.2,1);
   /* Inherited root snapshot for storefront previews. */
   --vt-platform-font:var(--vt-font);
   --vt-platform-ink:var(--vt-ink);

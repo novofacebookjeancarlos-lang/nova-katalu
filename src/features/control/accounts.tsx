@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import {useEffect,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -17,6 +18,7 @@ const filters=[["","Todos"],["with_store","Com loja"],["without_store","Sem loja
 export function Accounts({db,mode="users"}:{db:SupabaseClient;mode?:Mode}){
  const [search,setSearch]=useState(""),[term,setTerm]=useState(""),[filter,setFilter]=useState(mode==="security"?"admin":""),[page,setPage]=useState(1),[retry,setRetry]=useState(0);
  const [data,setData]=useState<AccountPage>(),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const lock=useActionLock();
  const [selected,setSelected]=useState<AccountRow>(),[action,setAction]=useState<Action>(),[busy,setBusy]=useState(false),[problem,setProblem]=useState("");
  useEffect(()=>{let current=true;setLoading(true);setError("");void Promise.resolve(db.rpc("control_accounts",{search_text:term,filter_status:filter,page_number:page})).then(({data,error})=>{if(error)throw error;if(current)setData(data as AccountPage);}).catch(()=>{if(current){setData(undefined);setError("Não foi possível carregar os usuários.");}}).finally(()=>{if(current)setLoading(false);});return()=>{current=false;};},[db,term,filter,page,retry]);
  function select(row:AccountRow){setSelected(row);setAction(undefined);setProblem("");}
@@ -31,10 +33,11 @@ export function Accounts({db,mode="users"}:{db:SupabaseClient;mode?:Mode}){
   if(action==="reset_password"){payload.password=String(values.get("password")??"");if(payload.password!==values.get("repeat")){setProblem("As senhas precisam ser iguais.");return;}}
   if(action==="delete"&&values.get("confirmation")!==selected?.email){setProblem("Digite o e-mail exato da conta para confirmar.");return;}
   const parsed=accountOperation.safeParse(payload);if(!parsed.success){setProblem("Confira os campos e informe um motivo de 5 a 300 caracteres.");return;}
+  if(!lock.acquire())return;
   setBusy(true);setProblem("");setNotice("");
   try{const response=await runAccountOperation(db,parsed.data);setNotice(response.message);setSelected(undefined);setAction(undefined);setPage(1);setRetry(n=>n+1);}
   catch(e){setProblem(e instanceof Error?e.message:"Não foi possível concluir.");setRetry(n=>n+1);}
-  finally{setBusy(false);}
+  finally{lock.release();setBusy(false);}
  }
  const accountLabel=(u:AccountRow)=>u.blocked?"Suspensa":u.confirmed?"Ativa":"E-mail pendente";
  const title=mode==="security"?"Administradores e segurança":"Usuários cadastrados";
@@ -81,7 +84,7 @@ export function Accounts({db,mode="users"}:{db:SupabaseClient;mode?:Mode}){
     {action==="delete"&&<><p>Exclusão irreversível do acesso. O e-mail ficará livre para novo cadastro; lojas vinculadas serão suspensas e despublicadas, com preservação do histórico financeiro e operacional.</p><label>Digite o e-mail para confirmar<input name="confirmation" required autoComplete="off"/></label></>}
     <label>Motivo<textarea name="reason" required minLength={5} maxLength={300} rows={3} placeholder="Motivo administrativo (não inclua senhas)"/></label>
     <ActionFeedback kind="error" className="ctrl-error" message={problem}/>
-    <footer><button type="button" className="vt-secondary" disabled={busy} onClick={()=>selected?setAction(undefined):close()}>Voltar</button><button type="submit" disabled={busy} className={action==="delete"||action==="suspend"?"vt-danger":undefined}>{busy?"Executando…":"Confirmar "+operationsLabel[action].toLocaleLowerCase("pt-BR")}</button></footer>
+    <footer><button type="button" className="vt-secondary" disabled={busy} onClick={()=>selected?setAction(undefined):close()}>Voltar</button><ActionButton type="submit" busy={busy} variant={action==="delete"||action==="suspend"?"danger":"primary"} feedback={{busyLabel:"Executando…"}}>{"Confirmar "+operationsLabel[action].toLocaleLowerCase("pt-BR")}</ActionButton></footer>
    </form>}
   </WorkspaceDrawer>}
  </section>;
