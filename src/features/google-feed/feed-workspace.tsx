@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {Copy,RefreshCw,ExternalLink} from "lucide-react";
@@ -24,11 +25,13 @@ function VariantEditor({variant,save,busy}:{variant:Product["variants"][number];
   <label>Categoria Google (ID)<input value={category} onChange={e=>setCategory(e.target.value)} maxLength={200}/></label>
   <label>Gênero<select value={gender} onChange={e=>setGender(e.target.value)}><option value="">Não se aplica</option><option value="male">Masculino</option><option value="female">Feminino</option><option value="unisex">Unissex</option></select></label>
   <label>Faixa etária<select value={age} onChange={e=>setAge(e.target.value)}><option value="">Não se aplica</option><option value="newborn">Recém-nascido</option><option value="infant">Bebê</option><option value="toddler">Primeira infância</option><option value="kids">Infantil</option><option value="adult">Adulto</option></select></label></div>
-  <button type="submit" className="kat-outline" disabled={busy}>Salvar dados da variação</button>
+  <ActionButton type="submit" variant="secondary" busy={busy} feedback={{busyLabel:"Salvando…"}}>Salvar dados da variação</ActionButton>
  </form></details>;
 }
 export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
  const [state,setState]=useState<State|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[failed,setFailed]=useState(false),[confirmed,setConfirmed]=useState(false),[change,setChange]=useState<"rotate"|"disable"|null>(null);
+ const lock=useActionLock();
+ const [operation,setOperation]=useState("");
  const [verificationDraft,setVerificationDraft]=useState<string|null>(null);
  const [verificationError,setVerificationError]=useState("");
  const call=useCallback(async(body?:object,page=0)=>{
@@ -37,9 +40,9 @@ export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
  },[db]);
  const load=useCallback(async(page=0)=>{setBusy(true);setFailed(false);try{setState(await call(undefined,page));}catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Consulta indisponível.");}finally{setBusy(false);}},[call]);
  useEffect(()=>{void load();},[load]);
- async function action(body:object){if(busy)return false;setBusy(true);setFailed(false);setMessage("");
+ async function action(body:object){if(busy||!lock.acquire())return false;setOperation("op" in body?String(body.op):"");setBusy(true);setFailed(false);setMessage("");
   try{setState(await call(body,state?.page??0));setMessage("Configuração atualizada.");setConfirmed(false);setChange(null);return true;}
-  catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Operação indisponível.");return false;}finally{setBusy(false);}
+  catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Operação indisponível.");return false;}finally{lock.release();setBusy(false);}
  }
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setMessage("URL copiada.");setFailed(false);}catch{setMessage("Selecione a URL e copie manualmente.");setFailed(true);}}
  async function saveVerification(value:string){
@@ -71,13 +74,13 @@ export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
     <p id="google-verification-help">No Merchant Center, selecione Adicionar uma tag HTML. Cole a tag aqui, salve e volte ao Google para verificar a loja.</p>
     {verificationError&&<p id="google-verification-error" role="alert">{verificationError}</p>}
     <div className="row">
-     <button className="button" type="submit" disabled={busy||!(verificationDraft??state.verificationToken??"").trim()}>Salvar tag de verificação</button>
+     <ActionButton type="submit" busy={busy&&operation==="verification"} disabled={busy||!(verificationDraft??state.verificationToken??"").trim()} feedback={{busyLabel:"Salvando…",successLabel:"Salvo",confirmed:operation==="verification"&&verificationDraft===null&&!!state.verificationToken&&!failed,errorLabel:"Tentar novamente",failed:operation==="verification"&&failed}}>Salvar tag de verificação</ActionButton>
      {state.verificationToken&&<button className="kat-outline" type="button" disabled={busy} onClick={()=>void saveVerification("")}>Remover tag</button>}
     </div>
    </form>}
    {state.available&&state.mode==="storefront"&&(!c?.enabled||c.verified_host!==state.host)&&<>
     <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Confirmei a propriedade do endereço no Merchant Center.</label>
-    <button className="button" type="button" disabled={busy||!confirmed} onClick={()=>void action({op:"enable",host:state.host,confirmed:true})}>Habilitar fonte de produtos</button></>}
+    <ActionButton type="button" busy={busy&&operation==="enable"} disabled={busy||!confirmed} feedback={{busyLabel:"Habilitando…"}} onClick={()=>void action({op:"enable",host:state.host,confirmed:true})}>Habilitar fonte de produtos</ActionButton></>}
   </div>
   {c&&<section className="google-feed-address"><h3>Situação do arquivo</h3><p role="status">{states[c.status]??c.status}{c.revision!==c.published_revision?" · Há alterações para publicar":""}</p>
    {c.last_generated_at&&<p>Última geração: {new Date(c.last_generated_at).toLocaleString("pt-BR")}</p>}
@@ -87,7 +90,7 @@ export function GoogleFeedWorkspace({db}:{db:SupabaseClient}){
    {c.enabled&&<><label>URL XML<input readOnly value={c.url}/></label><button className="kat-outline" type="button" onClick={()=>void copy(c.url)}><Copy size={16}/> Copiar XML</button>
     <label>URL TSV<input readOnly value={c.tsvUrl}/></label><button className="kat-outline" type="button" onClick={()=>void copy(c.tsvUrl)}><Copy size={16}/> Copiar TSV</button>
     <p>Use a URL XML em fontes de dados por arquivo, com atualização diária, idioma português e país Brasil. Configure frete e devoluções no Google. A URL funciona como chave de acesso ao catálogo público; não divulgue sem necessidade.</p>
-    <div className="row"><button className="button" type="button" disabled={busy||!state.available} onClick={()=>void action({op:"refresh"})}><RefreshCw size={16}/> Atualizar arquivo</button><button className="kat-outline" type="button" disabled={busy} onClick={()=>setChange("rotate")}>Trocar URL</button><button className="kat-outline" type="button" disabled={busy} onClick={()=>setChange("disable")}>Desativar feed</button></div>
+    <div className="row"><ActionButton type="button" busy={busy&&operation==="refresh"} disabled={busy||!state.available} feedback={{busyLabel:"Atualizando…",errorLabel:"Tentar novamente",failed:operation==="refresh"&&failed}} onClick={()=>void action({op:"refresh"})}><RefreshCw size={16}/> Atualizar arquivo</ActionButton><button className="kat-outline" type="button" disabled={busy} onClick={()=>setChange("rotate")}>Trocar URL</button><button className="kat-outline" type="button" disabled={busy} onClick={()=>setChange("disable")}>Desativar feed</button></div>
    </>}
    {change&&<div><p>{change==="rotate"?"A URL anterior será revogada. Atualize a fonte no Google.":"O arquivo deixará de ser disponibilizado. A remoção no Google depende do processamento do Merchant Center."}</p><button type="button" className="kat-outline" disabled={busy} onClick={()=>void action({op:change,confirmed:true})}>Confirmar</button><button type="button" className="kat-outline" onClick={()=>setChange(null)}>Voltar</button></div>}
    {!!c.diagnostics.issues?.length&&<details><summary>Erros por produto e variação (até 100)</summary>{c.diagnostics.issues.map(i=><p key={i.variantId}>{i.product} — {i.reason}</p>)}</details>}
