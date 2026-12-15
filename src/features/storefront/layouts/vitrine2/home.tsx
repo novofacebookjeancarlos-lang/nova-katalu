@@ -427,7 +427,9 @@ export function VitrineHome(props: StorefrontProps) {
             ) : !listing?.loading && (
               <p>Nenhum produto encontrado.</p>
             )}
-            {listing?.pagination}
+            {<>{listing?.loading && <p role="status">Carregando produtos…</p>}
+      {listing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={listing.retry}>Tentar novamente</button></p>}
+      {!listing?.loading && !listing?.failed && listing?.hasMore && <button className="button" data-layout-control="vitrine2" data-control-kind="button" data-variant="primary" type="button" onClick={listing.loadMore}>Carregar mais produtos</button>}</>}
           </section>
         ) : (
           <>

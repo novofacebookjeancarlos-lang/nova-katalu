@@ -17,3 +17,8 @@ Este documento descreve código e critérios, não certifica resultados não obs
 
 ### Autoridade de preço, estoque e variantes
 As três páginas de produto agora usam o mesmo controlador de seleção e agrupamento, inclusive escolhas indisponíveis; cartões, sacola e seleção múltipla consomem a mesma precedência de preço. Percentuais e Pix de exibição calculados em display-price, respeitando arredondamentos existentes e ausência de Pix promocional no checkout online. A autoridade financeira e validação de estoque no servidor não foram alteradas. Testes F02 verificam essas dependências e exemplos de estoque e preços.
+
+### Revisão complementar de autoridade e fronteiras
+- Total da cotação, valor enviado ao SDK de cartão, limites de quantidade, normalização de telefone/documento/UF e projeção de troco são calculados em autoridades neutras; as três interfaces apenas consomem o resultado. O servidor continua sendo a autoridade do pagamento.
+- A paginação pública agora recebe exclusivamente dados e callbacks; cada layout apresenta seu próprio estado de carregamento, erro e ação de continuar, sem injeção de JSX comum pela rota.
+- Estes ajustes não dispensam os gates de execução integral e comparação visual do SHA auditado.

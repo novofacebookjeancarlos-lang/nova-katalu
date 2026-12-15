@@ -209,11 +209,7 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   }
   if (unavailable) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={pageCatalog} productId={product}
-    listing={paged ? { query, setQuery, setFavorites, loading, pagination: <>
-      {loading && <p role="status">Carregando produtos…</p>}
-      {failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={retry}>Tentar novamente</button></p>}
-      {!loading && !failed && listing.hasMore && <button className="button" type="button" onClick={loadMore}>Carregar mais produtos</button>}
-    </> } : undefined}
+    listing={paged ? { query, setQuery, setFavorites, loading, failed, hasMore:listing.hasMore, retry, loadMore } : undefined}
     checkoutStatus={onlineChecked?checkoutStatus:undefined}
     onOpenBag={canOrder||pixSession ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}

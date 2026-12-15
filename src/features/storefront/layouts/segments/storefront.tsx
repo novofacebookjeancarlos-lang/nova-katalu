@@ -49,7 +49,9 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
     <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||preset.title}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
     {results.length?<div className="seg-grid">{results.map(card)}</div>:remoteListing?.loading?null:<p className="seg-empty">Nenhum produto encontrado.</p>}
-    {remoteListing?.pagination}
+    {<>{remoteListing?.loading && <p role="status">Carregando produtos…</p>}
+      {remoteListing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={remoteListing.retry}>Tentar novamente</button></p>}
+      {!remoteListing?.loading && !remoteListing?.failed && remoteListing?.hasMore && <button className="button" data-layout-control="colecoes" data-control-kind="button" data-variant="primary" type="button" onClick={remoteListing.loadMore}>Carregar mais produtos</button>}</>}
   </section>;
   const sections={banner,categories,products:listing};
   const order: ("banner"|"categories"|"products")[]=model.sectionOrder??["banner","categories","products"];

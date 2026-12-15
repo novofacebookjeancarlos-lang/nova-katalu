@@ -8,7 +8,7 @@ import {ActionFeedback} from "./feedback";
 export function StorefrontCheckoutForm(props:CheckoutProps){
  const {subtotal,pixEnabled,cardPublicKey}=props;
  const reduce=useReducedMotion();
- const {cepError,operation,name,setName,method,setMethod,document,setDocument,documentType,setDocumentType,usePix,useCard,officialTotal,maxInstallments,validDocument,email,changeEmail,coupon,changeCoupon,cep,changeCep,phone,setPhone,street,setStreet,number,setNumber,district,setDistrict,city,setCity,state,setState,complement,setComplement,quotes,shippingNotice,selected,setSelected,busy,message,error,chosen,readyToPay,quote,pay}=useCheckoutState(props);
+ const {totalCents,cardAmountCents,changePhone,changeDocument,changeDocumentType,changeState,cepError,operation,name,setName,method,setMethod,document,documentType,usePix,useCard,maxInstallments,validDocument,email,changeEmail,coupon,changeCoupon,cep,changeCep,phone,street,setStreet,number,setNumber,district,setDistrict,city,setCity,state,complement,setComplement,quotes,shippingNotice,selected,setSelected,busy,message,error,chosen,readyToPay,quote,pay}=useCheckoutState(props);
   return <><form className="vs-bag-order vs-online-checkout" data-bag-parts="vs-bag-order vs-online-checkout" onSubmit={event=>void quote(event)} aria-busy={busy}>
     <h3 className="catalog-bag-heading" data-bag-parts="catalog-bag-heading">1. Seus dados</h3>
     <p>Confira seus dados para calcular o frete. O pagamento é processado com segurança pelo Mercado Pago.</p>
@@ -24,7 +24,7 @@ export function StorefrontCheckoutForm(props:CheckoutProps){
     </label>
     <label>Telefone do comprador (com DDD)
       <input name="buyerPhone" type="tel" required minLength={10} maxLength={13}
-        value={phone} onChange={event=>setPhone(event.target.value.replace(/\D/g,"").slice(0,13))}
+        value={phone} onChange={event=>changePhone(event.target.value)}
         autoComplete="tel-national" inputMode="tel" disabled={busy} placeholder="11999999999"/>
     </label>
     <h3 className="catalog-bag-heading" data-bag-parts="catalog-bag-heading">2. Recebimento</h3>
@@ -72,21 +72,21 @@ export function StorefrontCheckoutForm(props:CheckoutProps){
       </label>
       <label>UF
         <input required minLength={2} maxLength={2} autoComplete="address-level1"
-          value={state} onChange={event=>setState(event.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,2))}
+          value={state} onChange={event=>changeState(event.target.value)}
           disabled={busy} placeholder="SP"/>
       </label>
     </motion.fieldset>}
     {chosen && Boolean(chosen.discountCents) && <div className="vs-bag-total-row" data-bag-parts="vs-bag-total-row"><span>Desconto</span><strong>−{money(chosen.discountCents??0)}</strong></div>}
     {chosen && <div className="vs-bag-total-row" data-bag-parts="vs-bag-total-row">
       <span>Total com {chosen.kind==="pickup"?"retirada":"frete"}</span>
-      <strong>{money((officialTotal??subtotal)+chosen.priceCents-(chosen.discountCents??0))}</strong>
+      <strong>{money(totalCents!)}</strong>
     </div>}
     {chosen && (pixEnabled||cardPublicKey) && <fieldset className="vs-checkout-services" data-bag-parts="vs-checkout-services"><legend>3. Forma de pagamento</legend>
       {pixEnabled&&<label className="vs-checkout-service" data-bag-parts="vs-checkout-service" data-kind="payment"><input type="radio" name="paymentMethod" checked={method==="pix"} onChange={()=>setMethod("pix")} disabled={busy}/><span className="vs-checkout-service-icon" data-bag-parts="vs-checkout-service-icon"><QrCode size={20} aria-hidden="true"/></span><span className="vs-checkout-payment-copy" data-bag-parts="vs-checkout-payment-copy"><strong>Pix</strong><small>Na própria loja</small></span></label>}
       {cardPublicKey&&<label className="vs-checkout-service" data-bag-parts="vs-checkout-service" data-kind="payment"><input type="radio" name="paymentMethod" checked={method==="card"} onChange={()=>setMethod("card")} disabled={busy}/><span className="vs-checkout-service-icon" data-bag-parts="vs-checkout-service-icon"><CreditCard size={20} aria-hidden="true"/></span><span className="vs-checkout-payment-copy" data-bag-parts="vs-checkout-payment-copy"><strong>Cartão de crédito ou débito</strong><small>Na própria loja</small></span></label>}
       <label className="vs-checkout-service" data-bag-parts="vs-checkout-service" data-kind="payment"><input type="radio" name="paymentMethod" checked={method==="pro"} onChange={()=>setMethod("pro")} disabled={busy}/><span className="vs-checkout-service-icon" data-bag-parts="vs-checkout-service-icon"><ExternalLink size={20} aria-hidden="true"/></span><span className="vs-checkout-payment-copy" data-bag-parts="vs-checkout-payment-copy"><strong>Outras formas de pagamento</strong><small>Mercado Pago</small></span></label>
-      {usePix&&<><label>Documento<select value={documentType} disabled={busy} onChange={e=>{setDocumentType(e.target.value==="CNPJ"?"CNPJ":"CPF");setDocument("");}}><option>CPF</option><option>CNPJ</option></select></label>
-      <label>Número do {documentType}<input inputMode="numeric" autoComplete="off" value={document} disabled={busy} onChange={e=>setDocument(e.target.value.replace(/\D/g,"").slice(0,documentType==="CPF"?11:14))} placeholder="Somente números"/></label></>}
+      {usePix&&<><label>Documento<select value={documentType} disabled={busy} onChange={e=>changeDocumentType(e.target.value)}><option>CPF</option><option>CNPJ</option></select></label>
+      <label>Número do {documentType}<input inputMode="numeric" autoComplete="off" value={document} disabled={busy} onChange={e=>changeDocument(e.target.value)} placeholder="Somente números"/></label></>}
     </fieldset>}
     {chosen && !useCard && <RippleButton type="button" className="vs-bag-checkout" data-bag-parts="vs-bag-checkout"
       disabled={busy || !readyToPay || (usePix&&!validDocument)} onClick={()=>void pay()}>
@@ -94,5 +94,5 @@ export function StorefrontCheckoutForm(props:CheckoutProps){
     </RippleButton>}
     <ActionFeedback className="vs-checkout-feedback" data-bag-parts="vs-checkout-feedback" kind={error?"error":"info"} message={message}/>
     <p className="vs-checkout-security" data-bag-parts="vs-checkout-security"><ShieldCheck size={16}/> Pagamento processado no Mercado Pago.</p>
-  </form>{useCard&&cardPublicKey&&chosen&&readyToPay&&officialTotal!==undefined&&<CardPaymentBrick publicKey={cardPublicKey} amountCents={officialTotal+chosen.priceCents-(chosen.discountCents??0)} maxInstallments={maxInstallments} email={email.trim()} onPay={pay}/>}</>;
+  </form>{useCard&&cardPublicKey&&chosen&&readyToPay&&cardAmountCents!==undefined&&<CardPaymentBrick publicKey={cardPublicKey} amountCents={cardAmountCents} maxInstallments={maxInstallments} email={email.trim()} onPay={pay}/>}</>;
 }

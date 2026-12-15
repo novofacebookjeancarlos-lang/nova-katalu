@@ -133,3 +133,14 @@ test("F02: every layout owns bag, checkout, carousel, media, zoom and foundation
   assert.ok(existsSync(join(root,layout,file)),layout+"/"+file);
  }
 });
+
+test("F02: public listing passes only data and callbacks, not a shared visual fragment",()=>{
+ const contract=readFileSync(resolve("src/features/storefront/shared/use-public-catalog-listing.ts"),"utf8");
+ assert.doesNotMatch(contract,/ReactNode|pagination\??:/);
+ const route=readFileSync(resolve("src/routes/loja.$slug.tsx"),"utf8");
+ assert.doesNotMatch(route,/pagination:\s*<>/);
+ for(const p of ["classico/storefront.tsx","segments/storefront.tsx","vitrine2/home.tsx"]){
+  const renderer=readFileSync(join(root,p),"utf8");
+  assert.match(renderer,/Carregar mais produtos/);assert.match(renderer,/\.loadMore/);
+ }
+});

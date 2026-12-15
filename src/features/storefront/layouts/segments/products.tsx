@@ -84,7 +84,7 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
 export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,phone,onDemoContact,favorite=false,toggleFavorite,footer,slug}:ItemProps & {slug:string;favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
   const reduce=useReducedMotion();
   const requested=useRouterState({select:s=>s.location.searchStr});
-  const {id,variant,stock,quantity,photos,active,setPhoto,selectVariant,groups,quantityInput,changeQuantity,editQuantity}=useProductDetailState(product,requested);
+  const {id,variant,stock,quantity,quantityLimit,quantityInputMax,photos,active,setPhoto,selectVariant,groups,quantityInput,changeQuantity,editQuantity}=useProductDetailState(product,requested);
   const fashion=segment==="colecoes";
   const groupedOptions=groups?.map(({key,chosen,values})=><fieldset className={"seg-options fashion-options"+(key==="Cor"?" fashion-colors":"")} key={key}>
       <legend>{key}{key==="Cor"&&chosen?": "+chosen:""}</legend>
@@ -112,8 +112,8 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
       <p className="seg-stock" data-available={stock>0} role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
       {onAdd && <><div className="seg-qty"><span>Quantidade</span><div className="vt-quantity" data-layout-control="colecoes" data-control-kind="quantity" role="group" aria-label="Quantidade do produto">
         <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>changeQuantity(-1)}><Minus size={16}/></button>
-        <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>editQuantity(e.target.value)}/>
-        <button type="button" disabled={quantity>=Math.min(stock,999)} aria-label="Aumentar quantidade" onClick={()=>changeQuantity(1)}><Plus size={16}/></button>
+        <input type="number" min={1} max={quantityInputMax} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>editQuantity(e.target.value)}/>
+        <button type="button" disabled={quantity>=quantityLimit} aria-label="Aumentar quantidade" onClick={()=>changeQuantity(1)}><Plus size={16}/></button>
       </div></div><div className="fashion-purchase-actions">
         {fashion && toggleFavorite && <button type="button" className="vt-button fashion-wishlist" data-layout-control="colecoes" data-control-kind="button" data-variant="secondary" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
         <RippleButton className="vt-button seg-buy" data-layout-control="colecoes" data-control-kind="button" data-variant="primary" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}

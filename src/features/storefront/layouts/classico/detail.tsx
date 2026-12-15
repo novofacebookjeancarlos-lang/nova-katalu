@@ -46,7 +46,7 @@ function Contact({product,phone,onDemoContact,slug,variant,showPrice,quantity,de
 export function ClassicDetail({product,settings,demo,onAdd,onAddMany,phone,onDemoContact,footer,slug}:ItemProps & {slug:string;footer?:FooterSettings}) {
   const reduce=useReducedMotion();
   const requested=useRouterState({select:s=>s.location.searchStr});
-  const {id,variant,stock,quantity,photos,active,setPhoto,selectVariant,groups,quantityInput,changeQuantity,editQuantity}=useProductDetailState(product,requested);
+  const {id,variant,stock,quantity,quantityLimit,quantityInputMax,photos,active,setPhoto,selectVariant,groups,quantityInput,changeQuantity,editQuantity}=useProductDetailState(product,requested);
   const groupedOptions=groups?.map(({key,chosen,values})=><fieldset className={"seg-options classic-options fashion-options"+(key==="Cor"?" fashion-colors":"")} key={key}>
       <legend>{key}{key==="Cor"&&chosen?": "+chosen:""}</legend>
       {values.map(({value,nextId,swatch,selected})=><button type="button" key={value} className={swatch?"fashion-swatch classic-swatch":undefined} style={swatch?{backgroundColor:swatch}:undefined}
@@ -73,8 +73,8 @@ export function ClassicDetail({product,settings,demo,onAdd,onAddMany,phone,onDem
       <p className="seg-stock classic-stock" data-available={stock>0} role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
       {onAdd && <><div className="seg-qty classic-qty"><span>Quantidade</span><div className="vt-quantity" data-layout-control="classico" data-control-kind="quantity" role="group" aria-label="Quantidade do produto">
         <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>changeQuantity(-1)}><Minus size={16}/></button>
-        <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>editQuantity(e.target.value)}/>
-        <button type="button" disabled={quantity>=Math.min(stock,999)} aria-label="Aumentar quantidade" onClick={()=>changeQuantity(1)}><Plus size={16}/></button>
+        <input type="number" min={1} max={quantityInputMax} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>editQuantity(e.target.value)}/>
+        <button type="button" disabled={quantity>=quantityLimit} aria-label="Aumentar quantidade" onClick={()=>changeQuantity(1)}><Plus size={16}/></button>
       </div></div><div className="fashion-purchase-actions classic-purchase-actions">
         <RippleButton className="vt-button seg-buy classic-detail-buy" data-layout-control="classico" data-control-kind="button" data-variant="primary" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
       <MultiVariantPicker product={product} onAddMany={onAddMany} showPrice={!!settings} phone={phone} slug={slug}/>

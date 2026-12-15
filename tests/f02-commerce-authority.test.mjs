@@ -38,3 +38,23 @@ test("all three product views depend on the same selection and price authorities
   assert.match(checkout,/useCheckoutState\(props\)/);assert.doesNotMatch(checkout,/fetch\(|randomUUID\(/);
  }
 });
+
+test("cash change and quoted totals have a single pure authority",async()=>{
+ const {quotedTotal,cashChangeFacts,phoneInput,documentInput,stateInput}=await import("../src/features/storefront-checkout/checkout-facts.ts");
+ assert.equal(quotedTotal(3000,{priceCents:1000,discountCents:500}),3500);
+ assert.equal(quotedTotal(3000,{priceCents:0}),3000);
+ assert.deepEqual(cashChangeFacts("40,00",3500,true),{tenderMinimum:35,changeCents:500});
+ assert.deepEqual(cashChangeFacts("30",3500,true),{tenderMinimum:35,changeCents:undefined});
+ assert.deepEqual(cashChangeFacts("50",3500,false),{tenderMinimum:.01,changeCents:undefined});
+ assert.equal(cashChangeFacts("35",3500,true).changeCents,0);
+ assert.equal(phoneInput("(62) 99999-1234"),"62999991234");
+ assert.equal(documentInput("123.456.789-00","CPF"),"12345678900");
+ assert.equal(stateInput("g-o"),"GO");
+ for(const layout of ["classico","segments","vitrine2"]){
+  const prefix="src/features/storefront/layouts/"+layout+"/";
+  const online=readFileSync(prefix+"checkout-form.tsx","utf8"),catalog=readFileSync(prefix+"catalog-checkout.tsx","utf8");
+  assert.match(online,/amountCents=\{cardAmountCents\}/);assert.match(online,/money\(totalCents!\)/);
+  assert.doesNotMatch(online,/\+chosen\.priceCents|\.replace\(/);
+  assert.match(catalog,/money\(changeCents\)/);assert.doesNotMatch(catalog,/cents-total|Math\.max\(\.01/);
+ }
+});

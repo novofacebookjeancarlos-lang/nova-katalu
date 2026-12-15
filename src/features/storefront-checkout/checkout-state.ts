@@ -1,3 +1,4 @@
+import {quotedTotal,phoneInput,documentInput,stateInput} from "./checkout-facts";
 import {useActionNotification,postalCodeError} from "../../lib/action-feedback-state";
 import {useEffect,useState,useRef,type FormEvent} from "react";
 import type {Catalog} from "../../lib/catalog";
@@ -65,6 +66,8 @@ export function useCheckoutState({catalog,cart,subtotal,pixEnabled=false,cardPub
   },[cartSignature]);
 
   const chosen=quotes.find(q=>q.id===selected);
+  const totalCents=chosen?quotedTotal(officialTotal??subtotal,chosen):undefined;
+  const cardAmountCents=officialTotal!==undefined?totalCents:undefined;
   const readyToPay=Boolean(chosen && name.trim().length>=2 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
     phone.length>=10 && phone.length<=13 &&
@@ -156,5 +159,9 @@ export function useCheckoutState({catalog,cart,subtotal,pixEnabled=false,cardPub
       setBusy(false);setOperation(undefined);
     }finally{paying.current=false;}
   }
-  return {cepError,operation,name,setName,method,setMethod,document,setDocument,documentType,setDocumentType,usePix,useCard,officialTotal,maxInstallments,validDocument,email,changeEmail,coupon,changeCoupon,cep,changeCep,phone,setPhone,street,setStreet,number,setNumber,district,setDistrict,city,setCity,state,setState,complement,setComplement,quotes,shippingNotice,selected,setSelected,busy,message,error,chosen,readyToPay,quote,pay};
+  const changePhone=(value:string)=>setPhone(phoneInput(value));
+  const changeDocument=(value:string)=>setDocument(documentInput(value,documentType));
+  const changeDocumentType=(value:string)=>{setDocumentType(value==="CNPJ"?"CNPJ":"CPF");setDocument("");};
+  const changeState=(value:string)=>setState(stateInput(value));
+  return {totalCents,cardAmountCents,changePhone,changeDocument,changeDocumentType,changeState,cepError,operation,name,setName,method,setMethod,document,setDocument,documentType,setDocumentType,usePix,useCard,officialTotal,maxInstallments,validDocument,email,changeEmail,coupon,changeCoupon,cep,changeCep,phone,setPhone,street,setStreet,number,setNumber,district,setDistrict,city,setCity,state,setState,complement,setComplement,quotes,shippingNotice,selected,setSelected,busy,message,error,chosen,readyToPay,quote,pay};
 }

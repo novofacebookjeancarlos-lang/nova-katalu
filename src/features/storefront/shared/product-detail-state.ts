@@ -20,5 +20,5 @@ export function useProductDetailState(product:Product,requested:string){
  const {groups,optionGroups,hasSize,showOptions}=variantChoices(product.variants,id);
  const changeQuantity=(delta:number)=>setQuantityInput(String(delta<0?Math.max(1,quantity+delta):Math.min(stock,maxVariantQuantity,quantity+delta)));
  const editQuantity=(value:string)=>setQuantityInput(quantityDraft(value,Math.min(stock,maxVariantQuantity),1));
- return {id,variant,stock,quantity,photos,active,setPhoto,selectVariant,groups,optionGroups,hasSize,showOptions,quantityInput,changeQuantity,editQuantity};
+ return {id,variant,stock,quantity,quantityLimit:Math.min(stock,maxVariantQuantity),quantityInputMax:Math.max(1,stock),photos,active,setPhoto,selectVariant,groups,optionGroups,hasSize,showOptions,quantityInput,changeQuantity,editQuantity};
 }
