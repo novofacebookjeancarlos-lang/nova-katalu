@@ -121,6 +121,14 @@
       "requires": [
         "20261214231100_public_media_gallery_gin_fastupdate.sql"
       ]
+    },
+    {
+      "file": "20261215171000_whatsapp_checkout_mode.sql",
+      "owner": "eva",
+      "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+      "requires": [
+        "20261215160000_checkout_delivery_modes.sql"
+      ]
     }
   ]
 }

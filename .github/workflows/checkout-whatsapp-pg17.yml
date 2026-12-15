@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'docs/checkout-whatsapp-loja-virtual.proposed.sql'
+      - 'supabase/migrations/20261215171000_whatsapp_checkout_mode.sql'
       - 'tests/checkout-whatsapp-mode.pg17.sql'
       - '.github/workflows/checkout-whatsapp-pg17.yml'
 permissions:
@@ -28,7 +28,6 @@ jobs:
           awk '{ print } /^done 3< "\$proof\/migration-order.txt"$/ { exit }' scripts/reconstrucao/pg-replay.sh > /tmp/whatsapp-replay.sh
           grep -F 'done 3< "$proof/migration-order.txt"' /tmp/whatsapp-replay.sh
           cat >> /tmp/whatsapp-replay.sh <<'SH'
-          db --single-transaction --file=- < docs/checkout-whatsapp-loja-virtual.proposed.sql
           db --file=- < tests/checkout-whatsapp-mode.pg17.sql
           SH
           bash /tmp/whatsapp-replay.sh
