@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CreditCard, Truck, MessageCircle } from "lucide-react";
-import { ActionButton, InlineStatus, Panel } from "../../ui/vitrina/primitives";
+import { ActionButton, InlineStatus, Panel, useActionLock } from "../../ui/vitrina/primitives";
 import { useActionNotification } from "../../lib/action-feedback-state";
 
 import { saveDeliveryMode, type DeliveryMode } from "./delivery-mode-client";
@@ -17,12 +17,14 @@ export function MerchantDeliveryMode({ db, shop, onSavedMode }: { db: SupabaseCl
   const [mode, setMode] = useState<DeliveryMode | "">("");
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
+  const [confirmed,setConfirmed]=useState(false);
   const [failed, setFailed] = useState(false);
   const [expected, setExpected] = useState<DeliveryMode | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoaded(false);
+    setLoaded(false);setConfirmed(false);
     setFailed(false);
     void db.from("stores").select("checkout_delivery_mode").eq("id", shop)
       .abortSignal(controller.signal).single().then(({ data, error }) => {
@@ -39,7 +41,8 @@ export function MerchantDeliveryMode({ db, shop, onSavedMode }: { db: SupabaseCl
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!loaded || !mode || busy) return;
-    setBusy(true);
+    if(!lock.acquire())return;
+    setBusy(true);setConfirmed(false);
     try {
       const result = await saveDeliveryMode(db, { shop, mode, expected_mode: expected });
       if (result.error?.code === "42501") {
@@ -60,13 +63,13 @@ export function MerchantDeliveryMode({ db, shop, onSavedMode }: { db: SupabaseCl
         return;
       }
       if (result.error || result.data !== mode) throw new Error("Modo não confirmado");
-      setExpected(mode);
+      setExpected(mode);setConfirmed(true);
       onSavedMode?.(mode);
       notify("success", "Modo do checkout salvo.");
     } catch {
       notify("error", "Não foi possível confirmar o modo. Confira a configuração atual e tente novamente.");
     } finally {
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 
@@ -77,14 +80,14 @@ export function MerchantDeliveryMode({ db, shop, onSavedMode }: { db: SupabaseCl
           <label key={value} className="checkout-mode-option">
             <Icon size={20} aria-hidden="true" />
             <span><strong>{title}</strong><small>{description}</small></span>
-            <input type="radio" name="delivery-mode" value={value} checked={mode === value} onChange={() => setMode(value)} />
+            <input type="radio" name="delivery-mode" value={value} checked={mode === value} onChange={() => {setConfirmed(false);setMode(value);}} />
           </label>
         ))}
       </fieldset>
       {failed && <InlineStatus tone="danger">Não foi possível carregar o modo. Atualize a página e tente novamente.</InlineStatus>}
       <footer className="checkout-mode-actions">
-        <ActionButton type="submit" variant="primary" busy={busy} disabled={!loaded || !mode || mode === expected}>
-          {busy ? "Salvando…" : "Salvar modo do checkout"}
+        <ActionButton type="submit" variant="primary" busy={busy} feedback={{busyLabel:"Salvando…",successLabel:"Salvo",confirmed:confirmed&&mode===expected}} disabled={!loaded || !mode || mode === expected}>
+          Salvar modo do checkout
         </ActionButton>
       </footer>
     </form>

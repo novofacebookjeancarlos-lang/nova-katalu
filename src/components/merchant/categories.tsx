@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { useMemo, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -16,6 +17,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
   const [search, setSearch] = useState("");
   const [action, setAction] = useState<{ type: "new" } | { type: "edit" | "delete"; category: Category }>();
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
   const [error, setError] = useState("");
   const filtered = categories.filter(item => item.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const name = action && "category" in action ? action.category.name : "";
@@ -42,6 +44,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
     if (!action || busy) return;
     const newName = String(new FormData(event.currentTarget).get("name") ?? "").trim();
     if (action.type !== "delete" && !newName) { setError("Informe o nome da categoria."); return; }
+    if(!lock.acquire())return;
     setBusy(true);
     setError("");
     try {
@@ -64,7 +67,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
       setAction(undefined);
       notify(action.type === "delete" ? "Categoria excluída." : "Categoria salva.");
       await refresh();
-    } finally { setBusy(false); }
+    } catch { setError("Não foi possível salvar a alteração. Tente novamente."); } finally { lock.release();setBusy(false); }
   }
 
   return <section className="vt-management vt-categories" aria-label="Gerenciar categorias">
@@ -90,7 +93,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
         {action.type === "delete" ? <p>Excluir a categoria <strong>{name}</strong>?</p> : <label>Nome<input name="name" required maxLength={100} defaultValue={name} /></label>}
         <ActionFeedback kind="error" message={error}/>
         <footer><button className="vt-secondary" type="button" disabled={busy} onClick={() => setAction(undefined)}>Cancelar</button>
-          <button className={action.type === "delete" ? "vt-danger" : undefined} disabled={busy}>{action.type === "delete" ? "Excluir" : "Salvar categoria"}</button>
+          <ActionButton type="submit" variant={action.type==="delete"?"danger":"primary"} busy={busy} feedback={{busyLabel:action.type==="delete"?"Excluindo…":"Salvando…"}}>{action.type === "delete" ? "Excluir" : "Salvar categoria"}</ActionButton>
         </footer>
       </form>
     </WorkspaceDrawer>}

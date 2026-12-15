@@ -1,10 +1,24 @@
+import { useRef } from "react";
 import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { AlertCircle, CheckCircle2, Info, LoaderCircle } from "lucide-react";
 
 type ButtonVariant="primary"|"secondary"|"danger";
-export function ActionButton({variant="primary",busy=false,children,...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:ButtonVariant;busy?:boolean}){
- return <button {...props} className={["vt-button",props.className].filter(Boolean).join(" ")} data-variant={variant} disabled={busy||props.disabled} aria-busy={busy||undefined}>
-  {busy?<LoaderCircle size={16} className="vt-button-spinner" aria-hidden="true"/>:null}{children}
+type ButtonFeedback={busyLabel:string;successLabel?:string;confirmed?:boolean;errorLabel?:string;failed?:boolean};
+type ActionButtonProps=ButtonHTMLAttributes<HTMLButtonElement>&{variant?:ButtonVariant;busy?:boolean;feedback?:ButtonFeedback};
+function ActionContent({children,busy,feedback}:{children:ReactNode;busy:boolean;feedback:ButtonFeedback}){
+ const state=busy?"busy":feedback.confirmed&&feedback.successLabel?"success":feedback.failed&&feedback.errorLabel?"error":"idle";
+ const labels=[["idle",children],["busy",<><LoaderCircle size={16} data-vt-action-spinner aria-hidden="true"/>{feedback.busyLabel}</>],...(feedback.successLabel?[["success",<><CheckCircle2 size={16} data-vt-action-confirm aria-hidden="true"/>{feedback.successLabel}</>]]:[]),...(feedback.errorLabel?[["error",<><AlertCircle size={16} aria-hidden="true"/>{feedback.errorLabel}</>]]:[])] as [string,ReactNode][];
+ return <span data-vt-action-content>{labels.map(([key,label])=><span key={key} data-vt-action-slot={key} data-visible={key===state} aria-hidden={key!==state||undefined}>{label}</span>)}</span>;
+}
+/** Guard the whole operation, including multiple submit buttons and Enter. */
+export function useActionLock(){
+ const active=useRef(false);
+ return {acquire(){if(active.current)return false;active.current=true;return true;},release(){active.current=false;}};
+}
+export function ActionButton({variant="primary",busy=false,feedback,children,...props}:ActionButtonProps){
+ const state=busy?"busy":feedback?.confirmed&&feedback.successLabel?"success":feedback?.failed&&feedback.errorLabel?"error":"idle";
+ return <button {...props} className={["vt-button",props.className].filter(Boolean).join(" ")} data-vt-action="" data-variant={variant} data-state={state} disabled={busy||props.disabled} aria-busy={busy||undefined}>
+  {feedback?<ActionContent busy={busy} feedback={feedback}>{children}</ActionContent>:<>{busy?<LoaderCircle size={16} className="vt-button-spinner" aria-hidden="true"/>:null}{children}</>}
  </button>;
 }
 export function Panel({title,description,actions,children,className=""}:{title?:string;description?:string;actions?:ReactNode;children:ReactNode;className?:string}){
