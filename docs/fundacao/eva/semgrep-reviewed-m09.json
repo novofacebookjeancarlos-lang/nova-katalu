@@ -4518,5 +4518,35 @@
     "reviewer": "Executor Missão 01 — aprovação independente pendente",
     "reason": "RPC nova apenas service_role, search_path vazio, valida chave e UUID de tenant, exige direitos allowed/publicAllowed da autoridade canônica, estado publicado e não suspenso. Índices em referências originais não concedem acesso ou modificam RLS.",
     "evidence": "PG17 sandbox em transação revertida: paridade com RPC anterior da migração 20261212211959, chave cruzada/privada negada, cap, foto substituída, categoria, mudança de layout, suspensão, exclusão e despublicação. ACL anon/authenticated negadas, service_role permitido. Não é aprovação do auditor."
+  },
+  {
+    "path": "supabase/migrations/20261215115000_classico_mobile_banner_and_category_cover.sql",
+    "blob": "b892084621f74a862744a527637295a0ddb00b68",
+    "line": 70,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "ChatGPT — revisão técnica F03; aprovação independente pendente",
+    "reason": "Revisão da RPC legada: search_path vazio, chave restrita ao UUID da loja e tipo/extensão, exige loja publicada disponível não suspensa e direito comercial. A única extensão é referência mobile do Clássico ativo; mantém ACL anterior, não escreve dados.",
+    "evidence": "Teste PG17 F03 exige paridade legada/indexada: ausência de referência, rascunho privado, Clássico publicado, Coleções e V2 ativos sem liberar arte Clássica. Execução pendente neste candidato."
+  },
+  {
+    "path": "supabase/migrations/20261215115000_classico_mobile_banner_and_category_cover.sql",
+    "blob": "b892084621f74a862744a527637295a0ddb00b68",
+    "line": 148,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "ChatGPT — revisão técnica F03; aprovação independente pendente",
+    "reason": "RPC indexada restrita a service_role; search_path vazio, chave vinculada ao tenant, direitos allowed/publicAllowed, publicação não suspensa; extensão limitada ao mobileBanners do Clássico ativo, sem cache novo ou mutação.",
+    "evidence": "Teste PG17 F03 exige os cinco cenários de referência e paridade com RPC legada; grants explícitos mantidos. Execução pendente neste candidato."
+  },
+  {
+    "path": "supabase/migrations/20261215115000_classico_mobile_banner_and_category_cover.sql",
+    "blob": "b892084621f74a862744a527637295a0ddb00b68",
+    "line": 227,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "ChatGPT — revisão técnica F03; aprovação independente pendente",
+    "reason": "RPC de capa restrita a authenticated: owner_verified e auth.uid, lock canônico de loja, autorização catalog.category.write e UPDATE limitado a id+store_id. URL HTTP(S) limitada, sem grant direto nem mudanças de estoque, faturamento ou RLS.",
+    "evidence": "Teste PG17 F03 exige sucesso do proprietário em rollback e rejeição de anon, loja alheia, id inexistente, URL inválida e UPDATE direto. Execução pendente neste candidato."
   }
 ]

@@ -53,6 +53,30 @@ for(let i=0;i<cats.length;i++){
 }
 const windowRead=(args={shop_slug:slug})=>json(anon+"select coalesce(public.public_catalog_window("+Object.entries(args).map(([k,v])=>k+"=>"+(Array.isArray(v)?"ARRAY["+v.map(q).join(",")+"]::uuid[]":q(v))).join(",")+")::text,'null');");
 assert.equal(windowRead()?.theme.name,oldTheme.name,"fixture public rights must be real");
+
+ // Explicit privileged-boundary checks in the disposable database; no fixture permissions added.
+const catId=sql("select id from public.categories where store_id="+q(shop)+" order by name limit 1");
+const key="vitrina-media/"+shop+"/product/"+randomUUID()+".webp", imageUrl="https://img.kataluu.com.br/"+key;
+const mediaCheck=(mutation,expected)=>{
+ const check="select public.public_media_reference_allowed("+q(shop)+","+q(key)+"),public.public_media_reference_allowed_indexed("+q(shop)+","+q(key)+");";
+ assert.equal(sql("begin;"+mutation+";set local role service_role;"+check+"rollback;"),expected);
+};
+const mobileTheme={...oldTheme,settingsByLayout:{classico:{mobileBanners:[imageUrl]}}};
+const setTheme=(field,theme)=>"update public.stores set "+field+"="+q(theme)+"::jsonb where id="+q(shop);
+mediaCheck("select 1 where false","f|f");
+mediaCheck(setTheme("draft",mobileTheme),"f|f");
+mediaCheck(setTheme("published",mobileTheme),"t|t");
+mediaCheck(setTheme("published",{...mobileTheme,layoutId:"colecoes"}),"f|f");
+mediaCheck(setTheme("published",{...mobileTheme,layoutId:"vitrine2"}),"f|f");
+const callCover=(store,category,photo)=>"select public.commercial_category_cover_mutation("+[q(store),q(category),q(photo)].join(",")+");";
+assert.equal(sql("begin;"+auth+callCover(shop,catId,imageUrl)+"rollback;"),catId);
+assert.throws(()=>sql(anon+callCover(shop,catId,imageUrl)),/permission denied/);
+assert.throws(()=>sql(auth+callCover(randomUUID(),catId,imageUrl)),/COMMERCIAL_CATEGORY_SCOPE_DENIED/);
+assert.throws(()=>sql(auth+callCover(shop,randomUUID(),imageUrl)),/COMMERCIAL_CATEGORY_NOT_FOUND/);
+assert.throws(()=>sql(auth+callCover(shop,catId,"javascript:invalid")),/COMMERCIAL_CATEGORY_INPUT_INVALID/);
+assert.throws(()=>sql(auth+"update public.categories set photo="+q(imageUrl)+" where id="+q(catId)),/permission denied/);
+records.push({stage:"privileged-boundaries",checks:11,media:"draft/active/inactive + legacy/indexed parity",category:"owner/anon/foreign tenant/invalid id/invalid URL/direct write"});
+save();
 const ownerRow=()=>json(auth+"select row_to_json(s) from (select id,slug,draft,onboarding_step,suspended_at,sales_mode,published from public.stores where id="+q(shop)+") s;");
 const headers={"access-control-allow-origin":origin,"access-control-allow-headers":"authorization,apikey,content-type,x-client-info,prefer,accept-profile,content-profile,range,x-shop,x-media-area","access-control-allow-methods":"GET,POST,PATCH,OPTIONS","access-control-expose-headers":"content-range","cache-control":"no-store"};
 const body=async req=>{const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;assert(size<6*1024*1024);chunks.push(chunk)}return Buffer.concat(chunks)};
