@@ -163,6 +163,7 @@ try{
  await goto(editor,editorUrl);await ready(editor);
  assert.equal((await signature(editor)).name,oldTheme.name);
  await editor.locator("#edit-data").getByLabel("Nome",{exact:true}).fill("ATLETA");
+ await editor.getByLabel("Barra de aviso (opcional)").fill("Sua próxima conquista começa aqui. Conheça nossa seleção.");
  await editor.locator('input[name="storefront-font"][value="minimal"]').check();
  for(const [label,value] of [["Fundo","#ffffff"],["Cards e campos","#ffffff"],["Texto","#141c29"],["Principal","#d93d13"],["Promoções","#c5300b"]])await editor.getByRole("textbox",{name:"Código HEX de "+label,exact:true}).fill(value);
  await editor.getByLabel("Contorno dos cards").selectOption("sm");
@@ -178,7 +179,7 @@ try{
  // The selector above is intentionally specific to the first inline banner.
  // Use a real distinct second slot and one category cover.
  await upload(editor,'#edit-classic-sections .classic-inline-banner:has(>strong:text-is("Banner final")) input[type=file]',art.banner);
- await upload(editor,'#edit-classic-sections .classic-category-cover-row:first-child input[type=file]',art.logo);
+ await upload(editor,'#edit-classic-sections .classic-category-cover-row:first-child input[type=file]',path.resolve("public/store-demos/esporte-3-1.webp"));
  await editor.waitForFunction(()=>document.querySelectorAll(".classic-section-banner img").length===2);
  const before=ownerRow();assert.equal(before.published.name,oldTheme.name);assert.equal(windowRead().theme.name,oldTheme.name);
  await editor.locator(".appearance-heading").getByRole("button",{name:"Publicar alterações",exact:true}).click();

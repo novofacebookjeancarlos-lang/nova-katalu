@@ -22,8 +22,8 @@
 }
 .classico-store,.classico-store *,.classico-store *::before,.classico-store *::after{box-sizing:border-box}
 .classico-store :is(h1,h2,h3){font-family:var(--seg-heading,var(--classic-font)),sans-serif;overflow-wrap:anywhere}
-.classico-store :is(a,button){font:inherit;color:inherit;text-decoration:none}
-.classico-store button{background:transparent;border:0;padding:0;cursor:pointer}
+:where(.classico-store) :where(a,button){font:inherit;color:inherit;text-decoration:none}
+:where(.classico-store) :where(button){background:transparent;border:0;padding:0;cursor:pointer}
 .classico-store :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--classic-primary);outline-offset:2px}
 .classico-store.virtual-store :is(.virtual-masthead,.virtual-home,.atelier-main){width:min(1440px,calc(100% - 2 * var(--classic-edge)));margin-inline:auto;min-width:0}
 .virtual-header{background:var(--classic-surface);color:var(--virtual-ink);border-bottom:1px solid var(--virtual-line)}
@@ -68,7 +68,7 @@
 .atelier-section-title h2{font-size:clamp(var(--vt-text-lg),2cqi,var(--vt-text-display));font-weight:800;letter-spacing:-.025em;line-height:1.15;min-width:0}
 .atelier-section-title button{display:flex;align-items:center;gap:var(--vt-space-1);min-height:44px;flex:none;font-size:var(--vt-text-xs);font-weight:750;color:var(--classic-primary-text)}
 .catalog-product-grid{display:grid;grid-template-columns:repeat(min(var(--classic-columns,4),2),minmax(0,1fr));gap:var(--vt-space-3);align-items:stretch}
-.virtual-product{position:relative;min-width:0;display:flex;flex-direction:column;border:1px solid var(--virtual-line);border-radius:var(--vt-radius-sm);background:var(--classic-surface);overflow:hidden;border-radius:var(--classic-card-radius,var(--vt-radius-sm))}
+.virtual-product{position:relative;min-width:0;display:flex;flex-direction:column;border:1px solid var(--virtual-line);background:var(--classic-surface);overflow:hidden;border-radius:var(--classic-card-radius,var(--vt-radius-sm))}
 .virtual-product-photo{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1.12;padding:0;background:var(--classic-surface);color:var(--atelier-muted);border:0;border-radius:0;--vt-media-height:100%;--vt-media-fit:contain;--vt-media-bg:transparent}
 .virtual-product-photo [data-layout-media="classico"]{aspect-ratio:auto;height:100%}
 .classico-store :is(.virtual-stock,.virtual-sale){position:absolute;top:var(--vt-space-2);left:var(--vt-space-2);z-index:1;max-width:calc(100% - 16px);padding:var(--vt-space-1) var(--vt-space-2);border-radius:var(--vt-radius-sm);background:var(--virtual-ink);color:var(--classic-surface);font-size:var(--vt-text-xs);font-weight:800;overflow-wrap:anywhere}
