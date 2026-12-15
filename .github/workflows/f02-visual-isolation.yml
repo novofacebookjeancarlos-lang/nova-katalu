@@ -11,6 +11,22 @@ on:
 permissions:
   contents: read
 jobs:
+  audit-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Export tracked code for offline structural review (no environment or credentials)
+        run: git archive --format=zip --output=/tmp/f02-source.zip HEAD src tests scripts config package.json package-lock.json tsconfig.json vite.config.ts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f02-offline-source-${{ github.run_id }}
+          path: /tmp/f02-source.zip
+          retention-days: 3
+          if-no-files-found: error
   compare:
     runs-on: ubuntu-latest
     timeout-minutes: 60
