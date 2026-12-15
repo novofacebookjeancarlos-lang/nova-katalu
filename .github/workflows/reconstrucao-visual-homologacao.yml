@@ -45,6 +45,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Selecionar autoridade de classificação da base
+        id: engine
+        run: |
+          set -euo pipefail
+          if [ "$PR_BASE_SHA" = "7123272b2706021acb7d49f4c31d2db0623b77c0" ]; then
+            echo "HOMOLOGATION_ENGINE=scripts/classify-visual-homologation.mjs" >> "$GITHUB_ENV"
+          else
+            mkdir -p artifacts/homologation-engine
+            git show "$PR_BASE_SHA:scripts/classify-visual-homologation.mjs" > artifacts/homologation-engine/classify-visual-homologation.mjs
+            echo "HOMOLOGATION_ENGINE=artifacts/homologation-engine/classify-visual-homologation.mjs" >> "$GITHUB_ENV"
+          fi
       - run: npm ci
         id: install
       - run: npm run check
@@ -77,31 +88,31 @@ jobs:
       - name: Validar simulador de planos em quatro larguras
         id: known_planos
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node scripts/classify-visual-homologation.mjs run planos
+        run: node "$HOMOLOGATION_ENGINE" run planos
         env:
           PLAN_SCREENSHOTS: artifacts/screenshots
       - name: Validar prévia isolada sem flag comercial
         id: known_previa_planos
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node scripts/classify-visual-homologation.mjs run previa-planos
+        run: node "$HOMOLOGATION_ENGINE" run previa-planos
         env:
           PLAN_PREVIEW_ONLY: "true"
       - name: Validar loja de upgrades em quatro larguras
         id: known_upgrades
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node scripts/classify-visual-homologation.mjs run upgrades
+        run: node "$HOMOLOGATION_ENGINE" run upgrades
         env:
           UPGRADE_SCREENSHOTS: artifacts/screenshots
       - name: Validar Katálu IA em quatro larguras
         id: known_ia
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node scripts/classify-visual-homologation.mjs run ia
+        run: node "$HOMOLOGATION_ENGINE" run ia
         env:
           AI_SCREENSHOTS: artifacts/screenshots
       - name: Validar fluxo de pedidos em seis larguras
         id: known_pedidos
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: node scripts/classify-visual-homologation.mjs run pedidos
+        run: node "$HOMOLOGATION_ENGINE" run pedidos
         env:
           ORDER_EVIDENCE: artifacts/screenshots/orders
       - name: Validar interface em quatro larguras
@@ -133,7 +144,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           QUALITY_STEPS: ${{ toJSON(steps) }}
-        run: node scripts/classify-visual-homologation.mjs classify
+        run: node "$HOMOLOGATION_ENGINE" classify
       - name: Publicar resultados originais e classificação
         id: classification_artifact
         if: always()
@@ -743,12 +754,23 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
+      - name: Selecionar autoridade de classificação da base
+        id: engine
+        run: |
+          set -euo pipefail
+          if [ "$PR_BASE_SHA" = "7123272b2706021acb7d49f4c31d2db0623b77c0" ]; then
+            echo "HOMOLOGATION_ENGINE=scripts/classify-visual-homologation.mjs" >> "$GITHUB_ENV"
+          else
+            mkdir -p artifacts/homologation-engine
+            git show "$PR_BASE_SHA:scripts/classify-visual-homologation.mjs" > artifacts/homologation-engine/classify-visual-homologation.mjs
+            echo "HOMOLOGATION_ENGINE=artifacts/homologation-engine/classify-visual-homologation.mjs" >> "$GITHUB_ENV"
+          fi
       - name: Parecer consolidado — gates críticos e falhas comprovadas
         env:
           GATE_RESULTS: ${{ toJSON(needs) }}
         run: |
           test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
-          node scripts/classify-visual-homologation.mjs consolidate
+          node "$HOMOLOGATION_ENGINE" consolidate
       - name: Publicar parecer consolidado
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

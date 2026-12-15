@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const registryPath='config/visual-legacy-baseline.json';
+const installationBase='7123272b2706021acb7d49f4c31d2db0623b77c0';
 const ids=['planos','previa-planos','upgrades','ia','pedidos'];
-export const criticalSteps=['checkout','sha','setup','install','typecheck','architecture','unit','build','client_secrets','browser','evidence','classifier_tests','ui','control','visual_artifact'];
+export const criticalSteps=['checkout','sha','setup','engine','install','typecheck','architecture','unit','build','client_secrets','browser','evidence','classifier_tests','ui','control','visual_artifact'];
 export const criticalJobs=['secrets','visual-authority','f04-initial-application','f04-reference-audit','f02-residual-overflow','f02-audit-source','f02-compatibility','f02-checkout-matrix','f02-compare','legacy-ratchet'];
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:128*1024*1024}).trimEnd();
 const output=process.env.HOMOLOGATION_DIR||'artifacts/homologation';
@@ -18,7 +19,8 @@ function readRegistry(base,head) {
   exactSha(base);exactSha(head);
   // After installation, the PR base is the authority; candidate edits cannot grant exemptions.
   let raw;
-  try {raw=git('show',base+':'+registryPath);}catch {raw=git('show',head+':'+registryPath);}
+  if(base===installationBase)raw=git('show',head+':'+registryPath);
+  else raw=git('show',base+':'+registryPath);
   const r=JSON.parse(raw).knownPreexistingFailures;
   if(!r||r.cases?.map(c=>c.id).join(',')!==ids.join(',')||!r.cases.every(c=>c.script&&c.location&&c.header&&c.wait&&c.baselineJob&&c.baselineRun&&c.route))throw Error('Registro de assinaturas aprovado incompleto');
   git('merge-base','--is-ancestor',exactSha(r.evidenceSha),base);
@@ -54,13 +56,16 @@ const globalRelevant=/^(?:package(?:-lock)?\.json$|(?:vite|nitro|wrangler|tsconf
 export function relevantPaths(changed,reachable,uncertain=false) {
   return changed.filter(p=>globalRelevant.test(p)||reachable.has(p)||(uncertain&&p.startsWith('src/'))).sort();
 }
-function graph(ref,test) {
+export function graph(ref,test) {
   const ts=require('typescript');
   const files=new Set(git('ls-tree','-rz','--name-only',ref).split('\0').filter(Boolean));
   const reached=new Set(),todo=['src/routes/__root.tsx','src/styles.css',test.route,test.script,'src/router.tsx'].filter(p=>files.has(p));
   let uncertain=false;
   while(todo.length){
     const p=todo.pop();if(reached.has(p))continue;reached.add(p);
+    // The generated route registry is a global dependency, not evidence that every
+    // other route renders in this test. Its own changes still invalidate all cases.
+    if(p==='src/routeTree.gen.ts')continue;
     if(!/\.(?:[cm]?[jt]sx?|css)$/.test(p))continue;
     const s=git('show',ref+':'+p);
     if(/\bimport\.meta\.glob\s*\(|\bimport\s*\(\s*[^"'`\s]/.test(s))uncertain=true;
@@ -76,7 +81,7 @@ function graph(ref,test) {
   return {reached,uncertain};
 }
 function getChanges(base,head,test,changed) {
-  if(!changed.some(p=>/^(?:src\/|tests\/|public\/|supabase\/|config\/|package|vite|nitro|wrangler|tsconfig|postcss|tailwind|\.env)/.test(p)))return [];
+  if(!changed.some(p=>globalRelevant.test(p)||p.startsWith('src/')||(p.startsWith('tests/')&&!/^tests\/visual-(?:legacy-ratchet|homologation-classifier)\.test\.mjs$/.test(p))))return [];
   // Graph on both sides catches deleted dependencies and newly connected modules.
   const before=graph(base,test),after=graph(head,test);
   return relevantPaths(changed,new Set([...before.reached,...after.reached]),before.uncertain||after.uncertain);
