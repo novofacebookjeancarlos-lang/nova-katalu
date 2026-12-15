@@ -40,8 +40,8 @@
 [data-operations-editor] [data-operations-check] small{color:var(--vt-muted);font-size:var(--vt-text-xs);font-weight:400}
 [data-operations-form-footer]{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:var(--vt-space-2);flex-wrap:wrap;padding-block:var(--vt-space-3);background:var(--vt-surface);border-top:1px solid var(--vt-line)}
 /* Marketing pilot: support stays available but out of the interactive content. */
-body:has([data-marketing-workspace])>nav[aria-label="Suporte da plataforma"]{display:flex;justify-content:flex-end;padding:var(--vt-space-3) var(--vt-page-gutter);background:var(--vt-canvas)}
-body:has([data-marketing-workspace]) [data-platform-support-link]{position:static;flex-direction:row;min-height:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-3)}
+body:has(:is([data-marketing-workspace],[data-overview-workspace]))>nav[aria-label="Suporte da plataforma"]{display:flex;justify-content:flex-end;padding:var(--vt-space-3) var(--vt-page-gutter);background:var(--vt-canvas)}
+body:has(:is([data-marketing-workspace],[data-overview-workspace])) [data-platform-support-link]{position:static;flex-direction:row;min-height:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-3)}
 /* No decorative action motion during visual acceptance of this workspace. */
 [data-operations-workspace] button,[data-operations-workspace] button:active,[data-operations-editor] button,[data-operations-editor] button:active{transition:none;scale:1}
 body:has([data-marketing-workspace]) [data-workspace-overlay],body:has([data-marketing-workspace]) [data-workspace-drawer]{animation:none}
