@@ -7,7 +7,6 @@ const origin="http://127.0.0.1:4298";
 const output=process.env.F02_OVERFLOW_OUTPUT||"artifacts/f02/overflow";
 const width=390;
 const records=[];
-fs.mkdirSync(output,{recursive:true});
 function save(){fs.writeFileSync(path.join(output,"repetitions.json"),JSON.stringify(records,null,2));}
 
 // Called in the same evaluation as the strict original width measurement.
@@ -44,12 +43,57 @@ async function originalMeasurement(page,expected){
 module.exports={originalMeasurement};
 
 if(require.main===module){
+ fs.mkdirSync(output,{recursive:true});
  const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port","4298","--strictPort"],{
   env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"inherit"
  });
  async function ready(){
   for(let i=0;i<160;i++){if(await fetch(origin).then(r=>r.ok,()=>false))return;if(server.exitCode!==null)break;await new Promise(r=>setTimeout(r,250));}
   throw Error("Vite indisponível");
+ }
+ // Fail fast on test infrastructure; do not count network errors as geometry samples.
+ async function verifyNetwork(browser){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   const response=await page.goto(origin,{waitUntil:"domcontentloaded"});
+   assert.ok(response?.ok(),"Chromium cannot access exact loopback origin");
+   const blocked=await page.evaluate(async()=>{
+    try{await fetch("https://vitrina-test.supabase.co/",{mode:"no-cors"});return false;}
+    catch{return true;}
+   });
+   assert.equal(blocked,true,"External fixture origin must remain unreachable");
+   console.log("F02_NETWORK_PREFLIGHT",JSON.stringify({loopback:response.status(),externalBlocked:blocked}));
+  }finally{await page.close();}
+ }
+ // Use the actual owner CSS with no Tailwind/preflight/global reset. The
+ // browser's default content-box and body margin reproduce the logged state.
+ async function verifyOfferWithoutReset(browser){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   const detail=fs.readFileSync(path.join(__dirname,"../src/features/storefront/layouts/vitrine2/detail.css"),"utf8");
+   await page.setContent('<!doctype html><html><head><style>'+detail+'</style></head><body><main data-layout-boundary="vitrine2"><div class="v2-product-view"><div class="v2-product-content"><article class="v2-product-layout"><section class="v2-product-purchase"><div class="v2-product-prices"><div class="v2-product-offer-strip"><span class="v2-product-offer-icon">%</span><span class="v2-product-offer-copy"><strong>20% OFF</strong><small>Oferta aplicada no preço deste produto</small></span><span class="v2-product-offer-savings"><small>Você economiza</small><strong>R$ 100,00</strong></span></div></div></section></article></div></div></main></body></html>');
+   const read=()=>page.locator(".v2-product-offer-strip").evaluate(e=>{
+    const r=e.getBoundingClientRect(),parent=e.parentElement.getBoundingClientRect(),c=getComputedStyle(e);
+    return {width:r.width,parentWidth:parent.width,boxSizing:c.boxSizing,overflowX:c.overflowX,scrollWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
+   });
+   const fixed=await read();
+   assert.equal(fixed.parentWidth,342);
+   assert.equal(fixed.width,fixed.parentWidth);
+   assert.equal(fixed.boxSizing,"border-box");
+   assert.equal(fixed.scrollWidth,fixed.viewport);
+   assert.equal(fixed.overflowX,"visible");
+   // Counterfactual: restore precisely the box model captured in job
+   // 152412724199, without changing any other CSS or the DOM.
+   await page.locator(".v2-product-offer-strip").evaluate(e=>e.style.boxSizing="content-box");
+   const old=await read();
+   assert.equal(old.width,376);
+   assert.equal(old.parentWidth,342);
+   assert.equal(old.scrollWidth,400);
+   await page.locator(".v2-product-offer-strip").evaluate(e=>e.style.removeProperty("box-sizing"));
+   assert.deepEqual(await read(),fixed);
+   fs.writeFileSync(path.join(output,"offer-without-reset.json"),JSON.stringify({old,fixed},null,2));
+   console.log("F02_OFFER_CAUSAL_CONTROL",JSON.stringify({old,fixed}));
+  }finally{await page.close();}
  }
  async function journey(page,record,warm){
   const v2=page.locator('[data-storefront="vitrine2"]');
@@ -103,9 +147,11 @@ if(require.main===module){
   await ready();
   // Fresh context per pair; warm leg reuses the same document and already
   // loaded CSS/modules/assets. Chromium HTTP cache stays enabled: no Playwright routing.
-  // External names cannot resolve; localhost/IP remains available.
-  const browser=await chromium.launch({args:["--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]});
+  // The resolver wildcard also matches IPv4 literals: exclude the exact loopback first.
+  const browser=await chromium.launch({args:["--no-proxy-server","--host-resolver-rules=EXCLUDE 127.0.0.1, EXCLUDE localhost, MAP * ~NOTFOUND"]});
   try{
+   await verifyNetwork(browser);
+   await verifyOfferWithoutReset(browser);
    for(let pair=1;pair<=12;pair++){
     const context=await browser.newContext({viewport:{width,height:900}});
     const page=await context.newPage();

@@ -188,6 +188,9 @@
   line-height: 1.2;
 }
 .v2-product-offer-strip {
+  /* The lazy PDP may render before the platform reset. Own the border box. */
+  box-sizing: border-box;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -217,12 +220,15 @@
   display: grid;
   gap: 4px;
   min-width: 0;
+  overflow-wrap: anywhere;
   flex: 1;
   & strong { color: #06764d; font-size: 24px; font-weight: 900; line-height: 1; }
   & small { font-size: 12px; font-weight: 600; }
 }
 .v2-product-offer-savings {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 4px;
   text-align: right;
   & small {font-size: 12px; }
