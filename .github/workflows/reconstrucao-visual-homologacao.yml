@@ -600,6 +600,7 @@ jobs:
             baseline_mode: '0'
     env:
       F04_ADMIN_ISOLATION: '1'
+      F02_BASELINE_MODE: ${{ matrix.baseline_mode }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -640,23 +641,23 @@ jobs:
           cp tests/fixtures/f02-preview-harness.tsx "$RUNNER_TEMP/f02-base/tests/fixtures/"
           cd "$RUNNER_TEMP/f02-base"
           npm ci --ignore-scripts
-          F02_BASELINE=${{ matrix.baseline_mode }} F02_DIRECT_ONLY=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before.log"
+          F02_BASELINE="$F02_BASELINE_MODE" F02_DIRECT_ONLY=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before.log"
       - name: Baseline SPA (diagnostic, no relaxed candidate assertions)
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
         run: |
           set -o pipefail
           cd "$RUNNER_TEMP/f02-base"
-          F02_BASELINE=${{ matrix.baseline_mode }} F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before-navigation" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before-navigation.log"
+          F02_BASELINE="$F02_BASELINE_MODE" F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before-navigation" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before-navigation.log"
       - run: npm run check
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: npm run build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: npm run check:css
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: node scripts/check-css-ratchet.mjs
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - run: npm test
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - name: Candidate capture - same six resolutions and fixtures
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.browser.outcome == 'success' }}
         run: |
