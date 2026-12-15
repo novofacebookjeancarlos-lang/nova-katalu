@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { AlertCircle, CheckCircle2, Info, LoaderCircle } from "lucide-react";
 
@@ -9,6 +9,11 @@ function ActionContent({children,busy,feedback}:{children:ReactNode;busy:boolean
  const state=busy?"busy":feedback.confirmed&&feedback.successLabel?"success":feedback.failed&&feedback.errorLabel?"error":"idle";
  const labels=[["idle",children],["busy",<><LoaderCircle size={16} data-vt-action-spinner aria-hidden="true"/>{feedback.busyLabel}</>],...(feedback.successLabel?[["success",<><CheckCircle2 size={16} data-vt-action-confirm aria-hidden="true"/>{feedback.successLabel}</>]]:[]),...(feedback.errorLabel?[["error",<><AlertCircle size={16} aria-hidden="true"/>{feedback.errorLabel}</>]]:[])] as [string,ReactNode][];
  return <span data-vt-action-content>{labels.map(([key,label])=><span key={key} data-vt-action-slot={key} data-visible={key===state} aria-hidden={key!==state||undefined}>{label}</span>)}</span>;
+}
+/** Track explicit edits, not server normalization or object key ordering. */
+export function useActionRevision(){
+ const [revision,setRevision]=useState(0);
+ return {revision:String(revision),markEdited:()=>setRevision(value=>value+1)};
 }
 /** Guard the whole operation, including multiple submit buttons and Enter. */
 export function useActionLock(){
