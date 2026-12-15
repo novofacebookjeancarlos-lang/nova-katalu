@@ -23,6 +23,7 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
     const body=quoteRequestSchema.safeParse(json);
     if(!body.success) return Response.json({message:"Confira o CEP e os produtos."},{status:400});
     const input=body.data;
+    const destinationCep=input.destinationCep??"00000000";
     const db=adminDb();
     try {
       await requirePublicRateLimit(db,request,input.slug,"quote");
@@ -34,7 +35,7 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
         .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
       if(readError) throw readError;
       if(previous?.length){
-        const same=previous.every(quote=>sameCanonicalBasket(quote.basket,basket.canonical) && quote.destination_cep===input.destinationCep && Number(quote.product_total_cents)===basket.productTotalCents && quote.coupon_code===(input.coupon??""));
+        const same=previous.every(quote=>sameCanonicalBasket(quote.basket,basket.canonical) && quote.destination_cep===destinationCep && Number(quote.product_total_cents)===basket.productTotalCents && quote.coupon_code===(input.coupon??""));
         if(!same) return Response.json({message:"Carrinho alterado. Refaça a solicitação de frete."},{status:409});
         const valid=previous.filter(quote=>Date.parse(quote.expires_at)>Date.now());
         if(!valid.length) return Response.json({message:"A cotação venceu. Atualize sua sacola."},{status:409});
@@ -46,14 +47,17 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
 
       const {data:discount,error:discountError}=await db.rpc("storefront_coupon_discount",{shop:basket.storeId,coupon:input.coupon??"",subtotal:basket.productTotalCents,buyer_email:input.buyerEmail??""});
       if(discountError || !Number.isSafeInteger(discount))return Response.json({message:"Cupom indisponível. Confira o código e o valor mínimo."},{status:422});
-      const rates:({kind:"melhorenvio"|"pickup"} & ShippingRate)[]=[];
+      const rates:({kind:"melhorenvio"|"pickup"|"manual_delivery"} & ShippingRate)[]=[];
       let shippingNotice:string|undefined;
       if(basket.allowPickup){
         rates.push({kind:"pickup",serviceId:"pickup",name:"Retirar na loja",priceCents:0,days:null});
       }
+      if(basket.manualDelivery){
+        rates.push({kind:"manual_delivery",serviceId:"manual_delivery",name:"Entrega a combinar com a loja",priceCents:0,days:null});
+      }
       const measuresReady=basket.lines.every(line=>line.width_cm && line.height_cm &&
         line.length_cm && line.weight_kg);
-      if(basket.shippingEnabled && basket.originCep && measuresReady){
+      if(basket.shippingEnabled && basket.originCep && measuresReady && input.destinationCep){
         try {
           const quoted=await calculateShipping(basket.storeId,basket.originCep,input.destinationCep,
             basket.lines.map(line=>({
@@ -85,12 +89,16 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
           shippingNotice=message+" (Código: "+code+(status?" / HTTP "+status:"")+(reason?" / "+reason:"")+fieldNotice+")";
           await recordOperationOutcome("shipping_quote","error").catch(()=>{});
         }
+      } else if(basket.manualDelivery){
+        shippingNotice=undefined;
       } else if(!basket.shippingEnabled){
         shippingNotice="Entrega por transportadora não está habilitada nesta loja. Confira a conexão Melhor Envio e o CEP de origem.";
       } else if(!basket.originCep){
         shippingNotice="A loja precisa cadastrar e publicar um CEP de origem válido.";
       } else if(!measuresReady){
         shippingNotice="A loja precisa informar peso e dimensões dos produtos para oferecer frete.";
+      } else if(!input.destinationCep){
+        shippingNotice="Informe o CEP de entrega para calcular o frete.";
       }
       if(!rates.length) return Response.json({
         message:shippingNotice??"Configure entrega ou habilite retirada na loja.",
@@ -98,7 +106,7 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
       const expiresAt=new Date(Date.now()+10*60_000).toISOString();
       const payload=rates.map(item=>({
         store_id:basket.storeId,request_key:input.requestKey,
-        destination_cep:input.destinationCep,basket:basket.canonical,
+        destination_cep:destinationCep,basket:basket.canonical,
         product_total_cents:basket.productTotalCents,coupon_code:input.coupon??"",discount_cents:discount,service_id:item.serviceId,
         service_name:item.name,kind:item.kind,shipping_cents:item.priceCents,
         expires_at:expiresAt,origin_cep:item.kind==="melhorenvio"?basket.originCep:null,package_snapshot:item.volumes??[],
@@ -110,7 +118,7 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
         .select("id,basket,service_name,shipping_cents,kind,expires_at,destination_cep,product_total_cents,coupon_code,discount_cents")
         .eq("store_id",basket.storeId).eq("request_key",input.requestKey);
       if(confirmError || !confirmed?.length) throw confirmError ?? new Error("Cotação indisponível.");
-      if(confirmed.some(q=>!sameCanonicalBasket(q.basket,basket.canonical)||q.destination_cep!==input.destinationCep||Number(q.product_total_cents)!==basket.productTotalCents||q.coupon_code!==(input.coupon??"")))
+      if(confirmed.some(q=>!sameCanonicalBasket(q.basket,basket.canonical)||q.destination_cep!==destinationCep||Number(q.product_total_cents)!==basket.productTotalCents||q.coupon_code!==(input.coupon??"")))
         return Response.json({message:"Cotação modificada. Refaça o carrinho."},{status:409});
       return Response.json({productTotalCents:basket.productTotalCents,maxInstallments:basket.maxInstallments??1,shippingNotice,quotes:confirmed.map(q=>({
         id:q.id,service:q.service_name,priceCents:q.shipping_cents,kind:q.kind,

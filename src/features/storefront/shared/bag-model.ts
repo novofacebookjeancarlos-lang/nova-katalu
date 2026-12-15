@@ -10,6 +10,7 @@ import type {PixSession} from "../../storefront-checkout/pix-session";
 export type BagProps = {
   dialog: BagDialogController; catalog: Catalog; cart: Record<string, number>;
   change: (id: string, quantity: number) => void; order: (event: FormEvent<HTMLFormElement>) => void;
+  manualDelivery?:boolean;
   busy: boolean; message: string; whatsapp: string; deliveryReady?:boolean;
   pixEnabled?:boolean;cardPublicKey?:string|null;pixSession?:PixSession|null;onPixSession?:(session:PixSession|null)=>void;onPixFinish?:(paid:boolean)=>void;
 };

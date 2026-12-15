@@ -12,10 +12,10 @@ import { transparentPixEnabled, createStorefrontPreference, recoverStorefrontPre
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
 
 type CheckoutBasket = Pick<Awaited<ReturnType<typeof resolveStorefrontBasket>>,
-  "canonical"|"productTotalCents"|"allowPickup"|"shippingEnabled">;
+  "canonical"|"productTotalCents"|"allowPickup"|"shippingEnabled"|"manualDelivery">;
 type StoredQuote = {
   basket: unknown; expires_at: string; product_total_cents: number; coupon_code: string | null;
-  kind: string; destination_cep: string | null;
+  kind: string; shipping_cents: number; destination_cep: string | null;
 };
 
 /** Quote ownership is checked in the query; this validates its immutable order terms. */
@@ -29,11 +29,14 @@ function quoteRejection(
     quote.coupon_code !== coupon)
     return reply(409,"Cotação expirada ou carrinho alterado. Recalcule o frete.");
   if ((quote.kind === "pickup" && !basket.allowPickup) ||
-      (quote.kind === "melhorenvio" && !basket.shippingEnabled))
+      (quote.kind === "melhorenvio" && !basket.shippingEnabled) ||
+      (quote.kind === "manual_delivery" && (!basket.manualDelivery || quote.shipping_cents !== 0)))
     return reply(409,"A modalidade de entrega foi alterada. Recalcule o frete.");
   if (quote.kind === "melhorenvio" && (!deliveryAddress ||
     deliveryAddress.postalCode !== quote.destination_cep))
     return reply(400,"Informe o endereço completo do destinatário.");
+  if (quote.kind === "manual_delivery" && !deliveryAddress)
+    return reply(400,"Informe o endereço completo para entrega.");
   if (quote.kind === "pickup" && deliveryAddress)
     return reply(400,"Retirada não deve conter endereço de entrega.");
   return null;

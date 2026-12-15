@@ -139,6 +139,30 @@ test("loja virtual: entrega exige CEP, nome, número, bairro, cidade e UF", asyn
   }finally{await db.close();}
 });
 
+test("entrega a combinar guarda o endereço e cobra apenas os produtos", async () => {
+  const db = await preparedDatabase();
+  try {
+    await db.exec(await readFile("supabase/migrations/20261215160000_checkout_delivery_modes.sql", "utf8"));
+    await assert.rejects(db.query(
+      "update storefront_shipping_quotes set kind='manual_delivery' where id=$1", [quote],
+    ), /storefront_shipping_quotes_kind_check/);
+    await db.query("update storefront_shipping_quotes set kind='manual_delivery',shipping_cents=0,destination_cep='00000000' where id=$1", [quote]);
+    const checkout = address => db.query(
+      "select start_storefront_checkout_delivery($1,$2,'Pessoa de Teste','pessoa@example.test','11999999999',$3::jsonb,$4,$5::jsonb) as id",
+      [shop,requestKey,basket,quote,JSON.stringify(address)],
+    );
+    const address = {postalCode:"74000000",street:"Rua Teste",number:"10",district:"Centro",city:"Goiânia",state:"GO"};
+    await assert.rejects(checkout(address), /Endereço de entrega incompleto/);
+    await db.query("update stores set checkout_delivery_mode='payment_only' where id=$1", [shop]);
+    await assert.rejects(checkout({}), /Endereço de entrega incompleto/);
+    const { id } = (await checkout(address)).rows[0];
+    const { rows } = await db.query("select shipping_address,shipping_cents,total_cents from orders where id=$1", [id]);
+    assert.deepEqual(rows[0].shipping_address, address);
+    assert.equal(Number(rows[0].shipping_cents), 0);
+    assert.equal(Number(rows[0].total_cents), 10000);
+  } finally { await db.close(); }
+});
+
 test("compras: fornecedor, recebimento atômico, despesa e repetição; loja alheia bloqueada",async()=>{
   const db=await preparedDatabase();
   const purchase="80000000-0000-4000-8000-000000000011", supplier="90000000-0000-4000-8000-000000000011";

@@ -7,8 +7,8 @@ import type {CardData} from "./card-contract";
 import type {PixSession,PixState} from "./pix-session";
 import {validMercadoPagoCheckoutUrl} from "./contracts";
 import {usePublicStoreOffer} from "../storefront/shared/public-offer";
-export type CheckoutProps={catalog:Catalog;cart:Record<string,number>;subtotal:number;pixEnabled?:boolean;cardPublicKey?:string|null;onPixSession?:(session:PixSession|null)=>void};
-type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string;discountCents?:number};
+export type CheckoutProps={catalog:Catalog;cart:Record<string,number>;subtotal:number;manualDelivery?:boolean;pixEnabled?:boolean;cardPublicKey?:string|null;onPixSession?:(session:PixSession|null)=>void};
+type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio"|"manual_delivery";expiresAt:string;discountCents?:number};
 type BasketLine={variant_id:string;quantity:number};
 type ApiProblem={message?:string};
 type QuotesResponse=ApiProblem & {quotes?:Quote[];productTotalCents?:number;maxInstallments?:number;shippingNotice?:string};
@@ -21,7 +21,7 @@ function basketItems(cart:Record<string,number>):BasketLine[]{
 }
 
 export function useCheckoutState({catalog,cart,subtotal,pixEnabled=false,cardPublicKey,onPixSession}:{
-  catalog:Catalog;cart:Record<string,number>;subtotal:number;pixEnabled?:boolean;cardPublicKey?:string|null;onPixSession?:(session:PixSession|null)=>void;
+  catalog:Catalog;cart:Record<string,number>;subtotal:number;manualDelivery?:boolean;pixEnabled?:boolean;cardPublicKey?:string|null;onPixSession?:(session:PixSession|null)=>void;
 }){
   const notify=useActionNotification();
   const [cepError,setCepError]=useState("");
@@ -84,12 +84,14 @@ export function useCheckoutState({catalog,cart,subtotal,pixEnabled=false,cardPub
   function changeCep(value:string){
     setCepError("");
     setCep(value.replace(/\D/g,"").slice(0,8));
-    setQuotes([]);setShippingNotice("");setSelected("");setRequestKey("");setMessage("");
+    if(chosen?.kind!=="manual_delivery"){
+      setQuotes([]);setShippingNotice("");setSelected("");setRequestKey("");setMessage("");
+    }
   }
   async function quote(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy) return;
-    const validation=postalCodeError(cep);
+    const validation=cep ? postalCodeError(cep) : "";
     if(validation){setCepError(validation);notify("error",validation);return;}
     setBusy(true);setOperation("quote");setError(false);setMessage("");
     // Each explicit calculation must obtain current rates, not replay an older pickup-only quote.
@@ -98,7 +100,7 @@ export function useCheckoutState({catalog,cart,subtotal,pixEnabled=false,cardPub
     try{
       const response=await fetch("/api/storefront/quote",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({slug:catalog.slug,requestKey:key,destinationCep:cep,buyerEmail:email.trim(),...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),basket:basketItems(cart)}),
+        body:JSON.stringify({slug:catalog.slug,requestKey:key,...(cep?{destinationCep:cep}:{}),buyerEmail:email.trim(),...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),basket:basketItems(cart)}),
       });
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
@@ -109,7 +111,7 @@ export function useCheckoutState({catalog,cart,subtotal,pixEnabled=false,cardPub
       setQuotes(payload.quotes);
       setShippingNotice(payload.shippingNotice??"");
       setSelected(payload.quotes[0].id);
-      if(payload.quotes.some(rate=>rate.kind==="melhorenvio"))notify("success","Opções de entrega atualizadas. Escolha como deseja receber seu pedido.");
+      if(payload.quotes.some(rate=>rate.kind!=="pickup"))notify("success","Opções de entrega atualizadas. Escolha como deseja receber seu pedido.");
       else notify("info",payload.shippingNotice??"Entrega por transportadora indisponível neste momento. A retirada na loja continua disponível.");
     }catch{
       setError(true);
@@ -128,7 +130,7 @@ export function useCheckoutState({catalog,cart,subtotal,pixEnabled=false,cardPub
         body:JSON.stringify({
           slug:catalog.slug,requestKey,quoteId:chosen.id,
           buyerName:name.trim(),buyerEmail:email.trim(),buyerPhone:phone,...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),
-          ...(chosen.kind==="melhorenvio"?{
+          ...(chosen.kind!=="pickup"?{
             deliveryAddress:{
               postalCode:cep,street:street.trim(),number:number.trim(),
               district:district.trim(),city:city.trim(),state,

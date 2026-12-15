@@ -1,3 +1,4 @@
+import { MerchantDeliveryMode } from "./merchant-delivery-mode";
 import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
 import { Package, Search, Truck, MapPin, Ruler, ArrowUpRight } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
@@ -165,6 +166,7 @@ export function MerchantShipping({db,catalog,update}:{
   const spec=product?dimensions[product.id]:undefined;
   return <div className="merchant-shipping" aria-labelledby="merchant-shipping-title">
     <header className="shipping-heading"><span><Truck size={23}/></span><div><h2 id="merchant-shipping-title">Frete e retirada</h2><p>Configure a origem e as medidas utilizadas na cotação do Melhor Envio.</p></div></header>
+    <MerchantDeliveryMode db={db} shop={catalog.id} />
     <section className="shipping-surface" aria-label="Verificar checkout">
       <h3>Disponibilidade do checkout</h3>
       <p>Confira o que falta para receber pedidos. A verificação é apenas de leitura e não cria cobranças.</p>

@@ -3,7 +3,8 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {money} from "../../lib/brand";
 import {privatePrintUrl} from "./contracts";
 type Shipment={status:string;pendingAction:string|null;priceCents:number|null;tracking:string|null;providerStatus:string|null};
-type ResponseData={shipment?:Shipment|null;eligible?:boolean;kind?:string;quotedPriceCents?:number;message?:string;printUrl?:string};
+type DeliveryAddress={street:string;number:string;complement?:string;district:string;city:string;state:string;postalCode:string};
+type ResponseData={shipment?:Shipment|null;eligible?:boolean;kind?:string;quotedPriceCents?:number;deliveryAddress?:DeliveryAddress;message?:string;printUrl?:string};
 const labels:Record<string,string>={creating:"Criação em conferência",cart:"No carrinho",paid:"Frete pago",generated:"Etiqueta gerada",posted:"Postado",delivered:"Entregue",cancelled:"Cancelado",review:"Em revisão"};
 const fields=[["name","Nome ou razão social",120],["email","E-mail",254],["phone","Telefone",13],["company_document","CNPJ (14 números)",14],["state_register","Inscrição estadual",24],["address","Rua",160],["number","Número",20],["district","Bairro",100],["city","Cidade",100],["postal_code","CEP (8 números)",8],["state_abbr","UF",2],["complement","Complemento",120]] as const;
 export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;orderId:string}){
@@ -25,10 +26,12 @@ export function OrderShipment({db,shop,orderId}:{db:SupabaseClient;shop:string;o
   void act("create",{sender,recipientDocument:String(values.get("recipientDocument")??"").trim(),invoiceKey:String(values.get("invoiceKey")??"").trim()});
  }
  const row=data?.shipment;
- return <section className="order-detail-block" aria-label="Envio pelo Melhor Envio"><h3>Envio pelo Melhor Envio</h3>
+ const delivery=data?.deliveryAddress;
+ return <section className="order-detail-block" aria-label="Entrega do pedido"><h3>Entrega do pedido</h3>
   <button type="button" className="order-secondary" disabled={busy} onClick={()=>void act("status")}>{busy?"Consultando…":"Consultar envio"}</button>
   {error&&<p role="alert" className="order-error">{error}</p>}
   {data?.kind==="pickup"&&<p>Retirada na loja. Não precisa de etiqueta.</p>}
+  {data?.kind==="manual_delivery"&&<><p>Entrega a combinar. Combine valor e prazo com o cliente.</p>{delivery&&<address>{delivery.street}, {delivery.number}{delivery.complement?` · ${delivery.complement}`:""} · {delivery.district}, {delivery.city} – {delivery.state} · CEP {delivery.postalCode}</address>}</>}
   {data?.kind==="melhorenvio"&&<p>Frete informado no pedido: {money(data.quotedPriceCents??0)}</p>}
   {data?.eligible&&!row&&<details><summary>Preparar etiqueta com nota fiscal</summary><form onSubmit={create} className="ops-form">
    <p>Informe o remetente e os dados fiscais reais. Os valores declarados consideram o desconto do pedido. O envio será adicionado ao carrinho do Melhor Envio, sem comprar automaticamente.</p>

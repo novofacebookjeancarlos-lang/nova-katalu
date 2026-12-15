@@ -229,7 +229,7 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
         :"Esta loja precisa configurar entrega ou retirada para receber pedidos. Consulte o atendimento."}</p>}
     {restorationFailed && <p className="shell" role="alert">Não foi possível recuperar sua sacola. <button type="button" onClick={retryRestoration}>Tentar novamente</button></p>}
     {(canOrder||pixSession) && <ShoppingBag dialog={bag} catalog={catalog} cart={cart} change={changeQuantity} order={order} busy={busy} message={message} whatsapp={whatsapp}
-      deliveryReady={checkoutStatus.deliveryReady} pixEnabled={checkoutStatus.pixEnabled} cardPublicKey={checkoutStatus.cardPublicKey}
+      deliveryReady={checkoutStatus.deliveryReady} manualDelivery={checkoutStatus.manualDelivery} pixEnabled={checkoutStatus.pixEnabled} cardPublicKey={checkoutStatus.cardPublicKey}
       pixSession={pixSession} onPixSession={updatePixSession} onPixFinish={finishPix} />}
   </main>;
 }

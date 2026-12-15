@@ -113,6 +113,14 @@
       "requires": [
         "20261214231000_indexed_public_media_authority.sql"
       ]
+    },
+    {
+      "file": "20261215160000_checkout_delivery_modes.sql",
+      "owner": "eva",
+      "blob": "01f20563152061aeba06ad9d3255d29bc2840988",
+      "requires": [
+        "20261214231100_public_media_gallery_gin_fastupdate.sql"
+      ]
     }
   ]
 }
