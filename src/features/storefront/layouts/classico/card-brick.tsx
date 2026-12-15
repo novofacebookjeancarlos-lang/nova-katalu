@@ -3,7 +3,7 @@ import type {CardData} from "../../../storefront-checkout/card-contract";
 export type {CardChallenge} from "../../../storefront-checkout/card-brick-state";
 export function CardPaymentBrick({publicKey,amountCents,maxInstallments,email,onPay}:{publicKey:string;amountCents:number;maxInstallments:number;email:string;onPay:(card:CardData)=>Promise<void>}){
  const {id,ready,problem}=useCardPaymentBrick({publicKey,amountCents,maxInstallments,email,onPay});
- return <section className="vs-bag-order" aria-label="Cartão de crédito ou débito">
+ return <section className="vs-bag-order" data-bag-parts="vs-bag-order" aria-label="Cartão de crédito ou débito">
   {!ready&&!problem&&<p role="status">Carregando formulário seguro de cartão…</p>}
   {problem&&<p role="alert">{problem}</p>}
   <div id={id}/>
