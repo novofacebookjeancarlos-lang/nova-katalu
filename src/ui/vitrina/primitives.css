@@ -59,13 +59,13 @@
 [data-vt-action-slot]{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-width:0;visibility:hidden}
 [data-vt-action-slot][data-visible=true]{visibility:visible;animation:vt-action-enter var(--vt-motion) both}
 [data-vt-action-slot] svg{flex:none}
-[data-vt-action-spinner]{animation:vt-button-spin 800ms linear infinite}
+[data-vt-action-slot][data-visible=true]>[data-vt-action-spinner]{animation:vt-button-spin 800ms linear infinite}
 [data-vt-action-slot][data-visible=true]>[data-vt-action-confirm]{animation:vt-action-confirm 240ms cubic-bezier(.16,1,.3,1) both}
-[data-vt-action][data-state=success]:not(:disabled){background:var(--vt-success-surface);color:var(--vt-success);border-color:var(--vt-success);box-shadow:none}
+[data-vt-action][data-state=success]{background:var(--vt-success-surface);color:var(--vt-success);border-color:var(--vt-success);box-shadow:none}
 [data-vt-action][data-state=error]:not(:disabled){background:var(--vt-danger-surface);color:var(--vt-danger);border-color:var(--vt-danger);box-shadow:none}
 @keyframes vt-action-enter{from{opacity:.65}to{opacity:1}}
 @keyframes vt-action-confirm{from{scale:.9;opacity:.65}to{scale:1;opacity:1}}
-@media(prefers-reduced-motion:reduce){.vt-button{transition:none}.vt-button-spinner{animation:none}[data-vt-action]:not(:disabled):active{scale:1}[data-vt-action-slot][data-visible=true],[data-vt-action-spinner],[data-vt-action-slot][data-visible=true]>[data-vt-action-confirm]{animation:none}}
+@media(prefers-reduced-motion:reduce){.vt-button{transition:none}.vt-button-spinner{animation:none}[data-vt-action]:not(:disabled):active{scale:1}[data-vt-action-slot][data-visible=true],[data-vt-action-slot][data-visible=true]>[data-vt-action-spinner],[data-vt-action-slot][data-visible=true]>[data-vt-action-confirm]{animation:none}}
 
 /* Layout primitives: children do not own the rhythm between siblings. */
 .vt-page-shell{width:min(100% - 2 * var(--vt-page-gutter),var(--vt-content-max));margin-inline:auto;min-width:0;display:grid;gap:var(--vt-space-6)}
