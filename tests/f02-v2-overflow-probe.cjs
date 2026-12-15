@@ -143,6 +143,10 @@ if(require.main===module){
     for(const slug of ["classico","colecoes"]){
      await page.goto(origin+"/loja/~"+slug);
      await page.locator('[data-storefront="'+slug+'"]').waitFor();
+     // Finish the prior layout before leaving: do not cancel its bootstrap
+     // modules or fonts just because SSR markup has become visible.
+     await hydration(page);
+     await page.evaluate(()=>document.fonts.ready);
     }
    }
    await page.goto(origin+"/loja/~vitrine2");
@@ -197,6 +201,30 @@ if(require.main===module){
    assert.equal(home.ownerContainer,"inline-size","V2 home CSS must be present before client hydration");
    assert.equal(await page.locator(".v2-home").evaluate(e=>getComputedStyle(e).boxSizing),"border-box");
    console.log("F02_SSR_WITHOUT_CLIENT_MODULES",JSON.stringify({width:home.scrollWidth,container:home.ownerContainer,styles:home.styles,bodyMargin:home.globalReset}));
+   // Counterfactual on the actual server HTML, not synthetic markup. Isolate
+   // global and manifest CSS independently, capture the first geometry of
+   // each state, then restore both. These states are diagnostic, never
+   // substitutes for original gate measurements.
+   const sheets=await page.evaluate(()=>[...document.styleSheets].map((s,i)=>({i,href:s.href,disabled:s.disabled})));
+   const global=sheets.find(s=>s.href?.endsWith("/src/styles.css"));
+   const owner=sheets.find(s=>s.href?.includes("/@tanstack-start/styles.css"));
+   assert.ok(global&&owner,"Expected separate global and route stylesheet in Vite dev SSR");
+   const toggle=async(disableGlobal,disableOwner)=>page.evaluate(({g,o,disableGlobal,disableOwner})=>{
+    document.styleSheets[g].disabled=disableGlobal;
+    document.styleSheets[o].disabled=disableOwner;
+   },{g:global.i,o:owner.i,disableGlobal,disableOwner});
+   const control={initial:home};
+   try{
+    await toggle(true,false);control.ownerOnly=await originalMeasurement(page);
+    await toggle(false,true);control.globalOnly=await originalMeasurement(page);
+    await toggle(true,true);control.neither=await originalMeasurement(page);
+   }finally{await toggle(global.disabled,owner.disabled);}
+   control.restored=await originalMeasurement(page);
+   fs.writeFileSync(path.join(output,"ssr-css-counterfactual.json"),JSON.stringify(control,null,2));
+   assert.equal(control.restored.scrollWidth,width);
+   assert.equal(control.restored.ownerContainer,"inline-size");
+   console.log("F02_SSR_CSS_CONTROL",JSON.stringify(Object.fromEntries(Object.entries(control).map(([k,v])=>[k,{width:v.scrollWidth,bodyMargin:v.globalReset,ownerContainer:v.ownerContainer,offenders:v.offenders?.filter(x=>x.element.rect.right>width).map(x=>({cls:x.element.cls,tag:x.element.tag,right:x.element.rect.right,naturalWidth:x.element.naturalWidth,src:x.element.src})).slice(0,30)}]))));
+
   }finally{await page.close();}
  }
 
@@ -214,7 +242,7 @@ if(require.main===module){
     const page=await context.newPage();
     const errors=[],requests=[],events=[];
     await observe(page,events);
-    page.on("pageerror",e=>errors.push(String(e)));
+    page.on("pageerror",e=>errors.push({message:String(e),stack:e.stack||null,url:page.url()}));
     page.on("requestfailed",req=>requests.push({url:req.url(),error:req.failure()?.errorText}));
     try{
      for(const mode of ["cold","warm"]){
@@ -224,7 +252,7 @@ if(require.main===module){
       catch(e){record.error=String(e);record.frames=events.slice(record.eventStart);await page.screenshot({path:path.join(output,"failure-"+pair+"-"+mode+".png"),fullPage:true}).catch(()=>{});}
       finally{
        record.pageErrors=errors.splice(0);record.failedRequests=requests.splice(0);
-       if(record.pageErrors.length)record.pass=false;
+       if(record.pageErrors.length){record.pass=false;record.reasons=[...(record.reasons||[]),"page-error"];}
        save();
        console.log("F02_OVERFLOW",JSON.stringify({pair,mode,pass:record.pass,width:record.atOriginalGate?.scrollWidth,home:record.home?.scrollWidth,frames:record.frames?.map(f=>({surface:f.surface,width:f.width,doc:f.doc})),reasons:record.reasons,documentUnchanged:record.documentUnchanged,error:record.error,pageErrors:record.pageErrors}));
        if(record.atOriginalGate&&record.atOriginalGate.scrollWidth!==width)console.log("F02_OVERFLOW_GEOMETRY",JSON.stringify(record.atOriginalGate));
