@@ -1,8 +1,9 @@
+import "./foundation.css";
 import {productPhotoSources} from "../../../../lib/product-photo";
 import {brandAsset,type SocialName} from "../../config/footer";
 import {ArrowRight,CheckCircle2,Minus,Plus,ShoppingBag as BagIcon,Trash2,X} from "lucide-react";
 import {AnimatePresence,motion,useReducedMotion} from "motion/react";
-import type {CSSProperties} from "react";
+import {useEffect,type CSSProperties} from "react";
 import {money} from "../../../../lib/brand";
 import {bagModel,type BagProps} from "../../shared/bag-model";
 import {RippleButton} from "./ripple-button";
@@ -20,6 +21,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
   const reduce=useReducedMotion();
   const {showPrice,lines,itemCount,subtotal,accent,placement}=bagModel(catalog,cart);
   const close=()=>dialog.current?.close();
+  useEffect(()=>{if(pixSession&&dialog.current&&!dialog.current.open)dialog.current.showModal();},[pixSession?.key,dialog]);
   return <div data-layout-bag="vitrine2"><dialog className={`vs-bag vs-bag-${placement}`} data-bag-parts={`vs-bag vs-bag-${placement}`} ref={dialog}
     style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties} aria-labelledby="vs-bag-title">
     <header className="vs-bag-header" data-bag-parts="vs-bag-header">

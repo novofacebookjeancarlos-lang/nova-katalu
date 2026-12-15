@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { StoreFooter } from "./shared/store-footer";
 import { getThemeId } from "./config/defaults";
-import "./shared/palette.css";
 import "./shared/type.css";
 import type { StorefrontProps } from "./shared/contracts";
 

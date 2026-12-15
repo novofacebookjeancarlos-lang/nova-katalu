@@ -1,3 +1,4 @@
+@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
 /* Preserve native form semantics, keyboard navigation and platform fallback. */
 select:not([multiple], [size]):enabled { cursor: pointer; }
 select:disabled { cursor: not-allowed; }
@@ -52,4 +53,6 @@ select:disabled { cursor: not-allowed; }
       color: var(--vt-blue-hover, var(--vt-blue));
     }
   }
+}
+
 }

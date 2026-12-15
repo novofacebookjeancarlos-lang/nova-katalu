@@ -1,3 +1,4 @@
+import "./foundation.css";
 import { ResilientImage } from "./media";
 import { categoryImageSources } from "../../shared/category-image-sources";
 import type { StorefrontProps } from "../../shared/contracts";
@@ -127,3 +128,5 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     </>}
   </div>;
 }
+
+export {ShoppingBag} from "./bag";

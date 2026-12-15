@@ -1,3 +1,4 @@
+import "./foundation.css";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -503,3 +504,5 @@ export function VitrineHome(props: StorefrontProps) {
     </div>
   );
 }
+
+export {ShoppingBag} from "./bag";

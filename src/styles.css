@@ -12,6 +12,7 @@
   *,*::before,*::after{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{margin:0;min-width:320px}
+  @scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
   :is(h1,h2,h3,h4,p){margin:0}
   h1{font-size:clamp(var(--vt-text-title),2.8vw,var(--vt-text-hero));font-weight:720;line-height:1.16;letter-spacing:-.038em}
   h2{font-size:var(--vt-text-lg);font-weight:680;line-height:1.25;letter-spacing:-.024em}
@@ -35,9 +36,11 @@
   :is(th,td):first-child{padding-left:var(--vt-space-4)}
   :is(th,td):last-child{padding-right:var(--vt-space-4)}
   th{font-weight:680}
+  }
   img,svg{max-width:100%}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 }
+@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-4);align-items:end}
 .form-grid label{min-width:0}
 .form-grid :is(input,select,textarea){width:100%;margin-top:var(--vt-space-2)}
@@ -104,4 +107,6 @@
   font-size: var(--vt-text-xs);
   font-weight: 700;
   text-decoration: none;
+}
+
 }

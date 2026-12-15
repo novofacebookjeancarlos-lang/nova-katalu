@@ -1,0 +1,226 @@
+@scope ([data-layout-boundary="colecoes"], [data-layout-bag="colecoes"], [data-zoom-owner="colecoes"]) {
+:scope {
+  color-scheme:light;
+  --vt-font: "DM Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --vt-display-font:var(--vt-font);
+  --vt-ink:rgb(24 38 59);
+  --vt-muted:rgb(83 99 122);
+  --vt-subtle:rgb(83 99 122); /* WCAG AA on white at body and 10px rail labels */
+  --vt-blue:rgb(31 87 204);
+  --vt-blue-hover:rgb(23 67 162);
+  --vt-blue-tint:rgb(234 241 255);
+  --vt-rail:rgb(26 55 109);
+  --vt-surface:rgb(255 255 255);
+  --vt-canvas:rgb(245 247 251);
+  --vt-surface-alt:rgb(248 250 253);
+  --vt-line:rgb(227 232 240);
+  --vt-line-strong:rgb(162 174 193);
+  --vt-focus:rgb(31 87 204);
+  --vt-success:rgb(23 100 72);
+  --vt-success-surface:rgb(230 246 237);
+  --vt-warning:rgb(134 87 17);
+  --vt-warning-surface:rgb(255 245 220);
+  --vt-danger:rgb(177 46 70);
+  --vt-danger-surface:rgb(255 240 242);
+  --vt-shadow-soft:0 1px 4px rgb(24 38 59 / .045);
+  --vt-shadow-floating:0 20px 60px rgb(24 38 59 / .2);
+  --vt-radius-sm:7px;
+  --vt-radius-md:10px;
+  --vt-radius:12px;
+  --vt-radius-xl:16px;
+  /* Exceção semântica: cantos inteiramente arredondados para pílulas. */
+  --vt-radius-pill:999px;
+  --vt-gap:var(--vt-space-3);
+  --vt-space-1:4px;
+  --vt-space-2:8px;
+  --vt-space-3:12px;
+  --vt-space-4:16px;
+  --vt-space-5:20px;
+  --vt-space-6:24px;
+  --vt-space-7:28px;
+  --vt-space-8:32px;
+  --vt-space-10:40px;
+  --vt-space-12:48px;
+  --vt-space-16:64px;
+  /* Canonical values for all new platform styles; retiring legacy 20/28/40/64 increments. */
+  --vt-text-xs:12px;
+  --vt-text-sm:14px;
+  --vt-text-base:16px;
+  --vt-text-lg:20px;
+  --vt-text-title:24px;
+  --vt-text-display:32px;
+  --vt-text-hero:40px;
+  --vt-weight-regular:400;
+  --vt-weight-medium:500;
+  --vt-weight-semibold:650;
+  --vt-weight-bold:700;
+  --vt-control-min-height:44px;
+  --vt-content-max:1280px;
+  --vt-stat-min-width:220px;
+  --vt-page-gutter:clamp(16px,2.3vw,32px);
+  --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
+
+}
+}
+@layer base {
+@scope ([data-layout-boundary="colecoes"], [data-layout-bag="colecoes"], [data-zoom-owner="colecoes"]) {
+  :is(h1,h2,h3,h4,p){margin:0}
+  h1{font-size:clamp(var(--vt-text-title),2.8vw,var(--vt-text-hero));font-weight:720;line-height:1.16;letter-spacing:-.038em}
+  h2{font-size:var(--vt-text-lg);font-weight:680;line-height:1.25;letter-spacing:-.024em}
+  h3{font-size:var(--vt-text-base);font-weight:650;line-height:1.28}
+  p{line-height:1.6}
+  a{color:inherit;text-underline-offset:3px}
+  :is(button,input,select,textarea){font:inherit}
+  :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--vt-focus);outline-offset:3px}
+  button{cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.58}
+  input,select,textarea{display:block;min-width:0;max-width:100%;min-height:42px;padding:var(--vt-space-2) var(--vt-space-3);color:var(--vt-ink);background:white;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm)}
+  input[type="checkbox"],input[type="radio"],input[type="color"]{min-height:0}
+  input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--vt-danger)}
+  label{display:block;font-size:var(--vt-text-sm);font-weight:630;color:var(--vt-ink)}
+  fieldset{min-inline-size:0;border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);padding:var(--vt-space-4)}
+  legend{font-weight:650;padding:0 var(--vt-space-2)}
+  table{border-collapse:collapse;width:100%;font-size:var(--vt-text-sm)}
+  :is(th,td){text-align:start;vertical-align:middle}
+  :is(th,td):first-child{padding-left:var(--vt-space-4)}
+  :is(th,td):last-child{padding-right:var(--vt-space-4)}
+  th{font-weight:680}
+
+/* Preserve native form semantics, keyboard navigation and platform fallback. */
+select:not([multiple], [size]):enabled { cursor: pointer; }
+select:disabled { cursor: not-allowed; }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select:not([multiple], [size]) {
+    appearance: base-select;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap:var(--vt-space-2);
+    min-inline-size: 0;
+
+    &::picker(select) {
+      appearance: base-select;
+      max-block-size: min(22rem, 50dvh);
+      margin-block:var(--vt-space-1);
+      padding:var(--vt-space-1);
+      border: 1px solid var(--vt-line, var(--vt-line));
+      border-radius:var(--vt-radius-md);
+      background: var(--vt-surface, var(--vt-surface));
+      color: var(--vt-ink, var(--vt-ink));
+      box-shadow: var(--vt-shadow-floating, 0 8px 24px rgb(21 43 74 / 0.133333));
+      overflow: auto;
+    }
+
+    &::picker-icon {
+      content: "";
+      flex: none;
+      inline-size: 7px;
+      block-size: 7px;
+      margin-inline:auto var(--vt-space-1);
+      border: solid var(--vt-muted, var(--vt-muted));
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+
+    &:open::picker-icon {
+      transform: translateY(2px) rotate(225deg);
+    }
+
+    & > option {
+      min-block-size: 40px;
+      padding:var(--vt-space-2) var(--vt-space-3);
+      border-radius:var(--vt-radius-sm);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & > option:is(:hover, :focus-visible, :checked):not(:disabled) {
+      background: var(--vt-blue-tint, rgb(237 242 255));
+      color: var(--vt-blue-hover, var(--vt-blue));
+    }
+  }
+}
+
+}
+}
+@scope ([data-layout-boundary="colecoes"]) {
+/* Palettes are opt-in. Existing stores keep the layout’s original colors. */
+[class~="seg-store"][data-storefront-palette] {
+  --seg-paper: var(--shop-background);
+  --seg-ink: var(--shop-text);
+  --seg-line: var(--shop-border);
+  --seg-action: var(--shop-primary);
+  --seg-action-text: var(--shop-on-primary);
+  --fit-blue: var(--shop-primary);
+  --fit-green: var(--shop-primary-text);
+  --fit-dark: var(--shop-surface);
+  --fit-border: var(--shop-border);
+  --virtual-ink: var(--shop-text);
+  --virtual-line: var(--shop-border);
+  --atelier-muted: var(--shop-muted);
+  --shop-border: color-mix(in srgb, var(--shop-text) 18%, var(--shop-surface));
+  --shop-muted: color-mix(in srgb, var(--shop-text) 82%, var(--shop-surface));
+  background-color: var(--shop-background);
+  color: var(--shop-text);
+}
+
+[class~="seg-store"][data-storefront-palette]
+  :is([class~="seg-nav"], [class~="seg-card"], [class~="seg-banner-fallback"], [class~="seg-empty"],
+    [class~="seg-category-grid"] button, [class~="seg-category-grid"] img, [class~="fashion-collection-image"], [class~="seg-search"] input,
+    [class~="seg-thumbs"] button, [class~="seg-favorite"], [class~="fit-nav"], [class~="fit-banner-fallback"], [class~="fit-card"],
+    [class~="fit-photo-link"], [class~="fit-image-frame"], [class~="fit-purchase"], [class~="fit-search"] input, [class~="fit-favorite"], [class~="fit-options"] button,
+    [class~="fit-contact"], [class~="fit-quantity"] input, [class~="virtual-header"], [class~="virtual-search"], [class~="virtual-departments"] button,
+    [class~="virtual-product"], [class~="virtual-product-photo"], [class~="virtual-bag"], [class~="virtual-product-cta"] button:not([class~="classic-buy"]),
+    [class~="atelier-see-all"] button, [class~="variant-matrix"], [class~="variant-matrix"] input) {
+  background-color: var(--shop-surface);
+  color: var(--shop-text);
+  border-color: var(--shop-border);
+}
+
+[class~="seg-store"][data-storefront-palette]
+  :is([class~="fit-buy"], [class~="seg-count"], [class~="fit-bag-count"], [class~="fit-ribbon"][class~="normal"],
+    [class~="virtual-product-cta"] [class~="classic-buy"], [class~="fit-options"] button[aria-pressed=true], [class~="seg-size-bar"] button[aria-pressed=true],
+    [class~="seg-announcement"], [class~="fit-announcement"], [class~="virtual-notice"]) {
+  background-color: var(--shop-primary);
+  color: var(--shop-on-primary);
+  border-color: var(--shop-primary);
+}
+
+[class~="seg-store"][data-storefront-palette]
+  :is([class~="seg-promo"], [class~="fit-discount"], [class~="fit-ribbon"]:not([class~="normal"]), [class~="virtual-sale"]) {
+  background-color: var(--shop-promotion);
+  color: var(--shop-on-promotion);
+}
+
+[class~="seg-store"][data-storefront-palette]
+  :is([class~="seg-card"] [class~="seg-prices"], [class~="fit-prices"], [class~="virtual-pricing"]) strong { color: var(--shop-text); }
+
+[class~="seg-store"][data-storefront-palette]
+  :is([class~="seg-card"] [class~="seg-prices"], [class~="fit-prices"], [class~="virtual-pricing"]):has(del) strong { color: var(--shop-promotion-text); }
+
+[class~="seg-store"][data-storefront-palette]
+  :is([class~="seg-card"] [class~="seg-prices"], [class~="fit-prices"], [class~="virtual-pricing"]) del { color: var(--shop-muted); }
+
+[class~="fit-store"][data-storefront-palette] :is([class~="fit-header"], [class~="fit-header-actions"] a, [class~="fit-header-actions"] button, [class~="fit-logo"]),
+[class~="seg-store"][data-storefront-palette] :is([class~="seg-header"], [class~="seg-category-grid"] span) {
+  background-color: var(--shop-primary);
+  color: var(--shop-on-primary);
+}
+
+[class~="fit-store"][data-storefront-palette] [class~="fit-logo"] { color: var(--shop-on-primary) ; }
+[class~="fit-store"][data-storefront-palette] :is([class~="fit-purchase"] [class~="fit-payment"], [class~="fit-purchase"] [class~="fit-title"], [class~="fit-purchase"] [class~="fit-price-main"]) { color: var(--shop-text); }
+[class~="seg-store"][data-storefront-palette] :is([class~="fit-contact"], [class~="atelier-section-title"] button, [class~="seg-nav"] button[aria-pressed=true], [class~="fit-nav"] button[aria-pressed=true]) { color: var(--shop-primary-text); }
+
+[class~="seg-store"][data-storefront-palette] :is(a, button, input):focus-visible { outline-color: var(--shop-primary); }
+
+[class~="seg-store"][data-storefront-palette] [class~="seg-header"] :is([class~="seg-logo"], [class~="seg-header-actions"]) { color: var(--shop-on-primary); }
+[class~="seg-store"][data-storefront-palette] [class~="seg-category-grid"] span { color: var(--shop-text); background-color: var(--shop-surface); }
+[class~="seg-store"][data-storefront-palette]
+  :is([class~="fit-quantity"] button, [class~="seg-size-bar"] button:not([aria-pressed=true])) {
+  background-color: var(--shop-surface);
+  color: var(--shop-text);
+  border-color: var(--shop-border);
+}
+
+}

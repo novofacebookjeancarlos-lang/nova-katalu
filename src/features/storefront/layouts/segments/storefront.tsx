@@ -1,3 +1,4 @@
+import "./foundation.css";
 import { ResilientImage } from "./media";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { PublicListingControls } from "../../shared/use-public-catalog-listing";
@@ -74,3 +75,5 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
     </div>:<>{order.map(id=><div key={id}>{sections[id]}</div>)}{browsing&&!order.includes("products")&&listing}</>}
   </section>;
 }
+
+export {ShoppingBag} from "./bag";
