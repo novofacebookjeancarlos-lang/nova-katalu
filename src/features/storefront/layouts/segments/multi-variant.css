@@ -1,0 +1,16 @@
+@scope ([data-layout-boundary="colecoes"]) {
+[data-mv-part="picker"]{--seg-multi-label-size:13px;--seg-multi-note-size:11px;margin:0;border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm);overflow:hidden;color:inherit;min-width:0;text-transform:none;background:var(--vt-surface);}
+[data-mv-part="picker"] [data-mv-part="toggle"]{display:flex;justify-content:space-between;align-items:center;gap:var(--vt-space-2);width:100%;min-height:var(--vt-control-min-height);text-align:left;font:inherit;font-size:var(--vt-text-sm);font-weight:var(--vt-weight-semibold);padding:var(--vt-space-3) var(--vt-space-3);color:inherit;background:transparent;border:0;border-radius:0;box-shadow:none}
+[data-mv-part="toggle"] svg{flex:none}[data-mv-part="toggle"][aria-expanded=true] svg{transform:rotate(180deg)}
+[data-mv-part="panel"][hidden]{display:none}[data-mv-part="panel"]{padding:0 var(--vt-space-3) var(--vt-space-3)}
+[data-mv-part="panel"]>p{font-size:12px;margin:var(--vt-space-1) 0 var(--vt-space-3)}
+[data-mv-part="rows"]{max-height:360px;overflow-y:auto;overscroll-behavior:contain}
+[data-mv-part="row"]{display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-2);border-top:1px solid var(--vt-line);padding:var(--vt-space-2) var(--vt-space-1);min-width:0}
+[data-mv-part="row"][data-selected=true]{background:color-mix(in srgb,currentColor 6%,transparent)}
+[data-mv-part="info"]{display:flex;align-items:center;gap:var(--vt-space-2);min-width:0}[data-mv-part="info"]>div{min-width:0}[data-mv-part="info"] strong,[data-mv-part="info"] small{display:block;overflow-wrap:anywhere}[data-mv-part="info"] strong{font-size:var(--seg-multi-label-size)}[data-mv-part="info"] small{font-size:var(--seg-multi-note-size);margin-top:var(--vt-space-1)}
+[data-mv-part="summary"]{display:flex;justify-content:space-between;gap:var(--vt-space-2);flex-wrap:wrap;font-size:var(--seg-multi-label-size);padding:var(--vt-space-3) var(--vt-space-1)}
+[data-mv-part="add"]{width:100%;}
+[data-mv-part="picker"] :is(button,input,a):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:600px){[data-mv-part="info"]>svg,[data-mv-part="info"]>img{max-width:28px}[data-mv-part="row"]{gap:var(--vt-space-1)}}
+
+}

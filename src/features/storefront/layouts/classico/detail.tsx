@@ -1,5 +1,5 @@
 import { PreviewImage } from "./media";
-import { MultiVariantPicker } from "../../shared/multi-variant-picker";
+import { MultiVariantPicker } from "./multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
 import { ProductThumbnail } from "./media";
 import { productPhoto,productPhotoSources } from "../../../../lib/product-photo";
@@ -11,7 +11,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle, Minus, Plus, ShoppingBag } from "lucide-react";
 import { motion,useReducedMotion } from "motion/react";
 import { ProductPhotoZoom } from "./photo-zoom";
-import { RippleButton } from "../../../../ui/vitrina/motion/ripple-button";
+import { RippleButton } from "./ripple-button";
 import type { ReactNode } from "react";
 import { useProductDetailState } from "../../shared/product-detail-state";
 import { originalProductPrice as original, displayPriceFacts } from "../../shared/display-price";
@@ -40,8 +40,8 @@ function Price({ product, settings, demo, exact }: Pick<ItemProps,"product"|"set
 function Contact({product,phone,onDemoContact,slug,variant,showPrice,quantity,detail=false}:Pick<ItemProps,"product"|"phone"|"onDemoContact"> & {slug:string;variant?:Variant;showPrice?:boolean;quantity?:number;detail?:boolean}) {
   const contact=productInquiry(phone,slug,product,variant,showPrice,quantity);
   const className=detail?"vt-button seg-contact classic-detail-contact":"seg-contact classic-detail-contact";
-  return contact ? <a className={className} data-variant={detail?"secondary":undefined} href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a> :
-    onDemoContact ? <button type="button" className={className} data-variant={detail?"secondary":undefined} onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>:null;
+  return contact ? <a className={className} data-layout-control={detail?"classico":undefined} data-control-kind={detail?"button":undefined} data-variant={detail?"secondary":undefined} href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a> :
+    onDemoContact ? <button type="button" className={className} data-layout-control={detail?"classico":undefined} data-control-kind={detail?"button":undefined} data-variant={detail?"secondary":undefined} onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>:null;
 }
 export function ClassicDetail({product,settings,demo,onAdd,onAddMany,phone,onDemoContact,footer,slug}:ItemProps & {slug:string;footer?:FooterSettings}) {
   const reduce=useReducedMotion();
@@ -71,12 +71,12 @@ export function ClassicDetail({product,settings,demo,onAdd,onAddMany,phone,onDem
           onClick={()=>selectVariant(v.id)}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}
       </fieldset>}
       <p className="seg-stock classic-stock" data-available={stock>0} role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
-      {onAdd && <><div className="seg-qty classic-qty"><span>Quantidade</span><div className="vt-quantity" role="group" aria-label="Quantidade do produto">
+      {onAdd && <><div className="seg-qty classic-qty"><span>Quantidade</span><div className="vt-quantity" data-layout-control="classico" data-control-kind="quantity" role="group" aria-label="Quantidade do produto">
         <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>changeQuantity(-1)}><Minus size={16}/></button>
         <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>editQuantity(e.target.value)}/>
         <button type="button" disabled={quantity>=Math.min(stock,999)} aria-label="Aumentar quantidade" onClick={()=>changeQuantity(1)}><Plus size={16}/></button>
       </div></div><div className="fashion-purchase-actions classic-purchase-actions">
-        <RippleButton className="vt-button seg-buy classic-detail-buy" data-variant="primary" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
+        <RippleButton className="vt-button seg-buy classic-detail-buy" data-layout-control="classico" data-control-kind="button" data-variant="primary" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
       <MultiVariantPicker product={product} onAddMany={onAddMany} showPrice={!!settings} phone={phone} slug={slug}/>
       <Contact detail product={product} phone={phone} slug={slug} variant={variant} quantity={quantity} showPrice={!!settings} onDemoContact={onDemoContact}/>
       <ProductInformation product={product} variant={variant} footer={footer}/>

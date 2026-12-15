@@ -1,5 +1,5 @@
 import { PreviewImage } from "./media";
-import { MultiVariantPicker } from "../../shared/multi-variant-picker";
+import { MultiVariantPicker } from "./multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
 import { ProductThumbnail } from "./media";
 import { productPhoto,productPhotoSources } from "../../../../lib/product-photo";
@@ -10,7 +10,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
 import { motion,useReducedMotion } from "motion/react";
 import { ProductPhotoZoom } from "./photo-zoom";
-import { RippleButton } from "../../../../ui/vitrina/motion/ripple-button";
+import { RippleButton } from "./ripple-button";
 import type { ReactNode } from "react";
 import { useProductDetailState } from "../../shared/product-detail-state";
 import { getDisplayPrice, originalProductPrice as original, displayPriceFacts } from "../../shared/display-price";
@@ -47,8 +47,8 @@ function Promo({product,settings}:Pick<ItemProps,"product"|"settings">) {
 function Contact({product,phone,onDemoContact,slug,variant,showPrice,quantity,detail=false}:Pick<ItemProps,"product"|"phone"|"onDemoContact"> & {slug:string;variant?:Variant;showPrice?:boolean;quantity?:number;detail?:boolean}) {
   const contact=productInquiry(phone,slug,product,variant,showPrice,quantity);
   const className=detail?"vt-button seg-contact":"seg-contact";
-  return contact ? <a className={className} data-variant={detail?"secondary":undefined} href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a> :
-    onDemoContact ? <button type="button" className={className} data-variant={detail?"secondary":undefined} onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>:null;
+  return contact ? <a className={className} data-layout-control={detail?"colecoes":undefined} data-control-kind={detail?"button":undefined} data-variant={detail?"secondary":undefined} href={contact} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Consultar no WhatsApp</a> :
+    onDemoContact ? <button type="button" className={className} data-layout-control={detail?"colecoes":undefined} data-control-kind={detail?"button":undefined} data-variant={detail?"secondary":undefined} onClick={onDemoContact}><BrandIcon name="whatsapp"/> WhatsApp</button>:null;
 }
 export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoContact,slug,preview,open,favorite,toggleFavorite}:ItemProps & {
   slug:string;preview?:boolean;open:()=>void;favorite:boolean;toggleFavorite:()=>void;
@@ -110,14 +110,14 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
           onClick={()=>selectVariant(v.id)}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}
       </fieldset>}
       <p className="seg-stock" data-available={stock>0} role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
-      {onAdd && <><div className="seg-qty"><span>Quantidade</span><div className="vt-quantity" role="group" aria-label="Quantidade do produto">
+      {onAdd && <><div className="seg-qty"><span>Quantidade</span><div className="vt-quantity" data-layout-control="colecoes" data-control-kind="quantity" role="group" aria-label="Quantidade do produto">
         <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>changeQuantity(-1)}><Minus size={16}/></button>
         <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>editQuantity(e.target.value)}/>
         <button type="button" disabled={quantity>=Math.min(stock,999)} aria-label="Aumentar quantidade" onClick={()=>changeQuantity(1)}><Plus size={16}/></button>
       </div></div><div className="fashion-purchase-actions">
-        {fashion && toggleFavorite && <button type="button" className="vt-button fashion-wishlist" data-variant="secondary" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
-        <RippleButton className="vt-button seg-buy" data-variant="primary" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
-      {fashion && !onAdd && toggleFavorite && <button type="button" className="vt-button fashion-wishlist" data-variant="secondary" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
+        {fashion && toggleFavorite && <button type="button" className="vt-button fashion-wishlist" data-layout-control="colecoes" data-control-kind="button" data-variant="secondary" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
+        <RippleButton className="vt-button seg-buy" data-layout-control="colecoes" data-control-kind="button" data-variant="primary" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}
+      {fashion && !onAdd && toggleFavorite && <button type="button" className="vt-button fashion-wishlist" data-layout-control="colecoes" data-control-kind="button" data-variant="secondary" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
       <MultiVariantPicker product={product} onAddMany={onAddMany} showPrice={!!settings} phone={phone} slug={slug}/>
       <Contact detail product={product} phone={phone} slug={slug} variant={variant} quantity={quantity} showPrice={!!settings} onDemoContact={onDemoContact}/>
       <ProductInformation product={product} variant={variant} footer={footer}/>
