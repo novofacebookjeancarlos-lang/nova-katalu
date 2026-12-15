@@ -10,7 +10,7 @@ import {CardPaymentBrick} from "./card-brick";
 import type {CardData} from "./card-contract";
 import type { PixSession, PixState } from "../commercial-ui/pix-checkout";
 import { validMercadoPagoCheckoutUrl } from "./contracts";
-import { usePublicStoreOffer } from "../storefront/layouts/vitrine2/offer";
+import { usePublicStoreOffer } from "../storefront/shared/public-offer";
 
 type Quote={id:string;service:string;priceCents:number;kind:"pickup"|"melhorenvio";expiresAt:string;discountCents?:number};
 type BasketLine={variant_id:string;quantity:number};

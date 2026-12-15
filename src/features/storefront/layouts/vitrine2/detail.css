@@ -329,7 +329,7 @@
   margin-top: 24px;
 }
 
-.v2-product-information{
+.v2-product-information-content{
  margin:0;border-top:1px solid var(--vt-line);
  & details{border-bottom:1px solid var(--vt-line);}
  & summary{cursor:pointer;font:inherit;font-size:var(--vt-text-sm);font-weight:var(--vt-weight-semibold);display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-3);min-height:var(--vt-control-min-height);padding:var(--vt-space-3) 0;list-style:none;}
