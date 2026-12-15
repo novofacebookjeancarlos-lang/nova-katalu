@@ -23,7 +23,8 @@ import { StoreDetail } from "./store-detail";
 import "./control.css";
 import "./reports.css";
 import { LoadingState } from "../../ui/vitrina/dashboard";
-import { AdminShell } from "../../ui/vitrina/admin-shell";
+import { AdminShell, MobileTabLabel } from "../../ui/vitrina/admin-shell";
+import { Link } from "@tanstack/react-router";
 
 import {isFeatureVisible} from "../../lib/product-scope";
 
@@ -113,7 +114,9 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
   if (data === undefined) return <main className="control-gate" data-admin-appearance="tailadmin"><BrandLink /><LoadingState label="Verificando acesso administrativo"/></main>;
   if (data === null) return <ControlNotAuthorized db={db} />;
 
-  return <AdminShell kind="control" title={controlSections[section].title} navigation={<nav aria-label="Áreas administrativas"><div className="ka-group"><span className="ka-label">Administração</span>{(Object.entries(controlSections) as [ControlSection,(typeof controlSections)[ControlSection]][]).filter(([id])=>id!=="ia"||isFeatureVisible("ai")).map(([id,{title,icon:Icon}])=><a href={id==="resumo"?"/control":"/control?secao="+id} key={id} aria-current={section===id?"page":undefined} aria-label={title} title={title}><Icon aria-hidden="true"/><span className="ka-text">{title}</span></a>)}</div></nav>}
+  const mobileSections=["resumo","usuarios","lojas","cobrancas"] as const;
+  const mobileLabels={resumo:"Início",usuarios:"Usuários",lojas:"Lojas",cobrancas:"Financeiro"};
+  return <AdminShell kind="control" mobileTabs={mobileSections.map(id=><Link key={id} to="/control" search={id==="resumo"?{}:{secao:id}} activeOptions={{exact:true,includeSearch:true}} data-shell-tab data-active={section===id} aria-current={section===id?"page":undefined}><MobileTabLabel icon={controlSections[id].icon} label={mobileLabels[id]}/></Link>)} moreActive={!mobileSections.some(id=>id===section)} title={controlSections[section].title} navigation={<nav aria-label="Áreas administrativas"><div className="ka-group"><span className="ka-label">Administração</span>{(Object.entries(controlSections) as [ControlSection,(typeof controlSections)[ControlSection]][]).filter(([id])=>id!=="ia"||isFeatureVisible("ai")).map(([id,{title,icon:Icon}])=><a href={id==="resumo"?"/control":"/control?secao="+id} key={id} aria-current={section===id?"page":undefined} aria-label={title} title={title}><Icon aria-hidden="true"/><span className="ka-text">{title}</span></a>)}</div></nav>}
  account={<nav aria-label="Conta administrativa"><a href="/control" aria-label="Sair do Control" onClick={event=>{event.preventDefault();void db.auth.signOut({ scope: "local" }).then(()=>window.location.replace("/control"));}}><LogOut aria-hidden="true"/><span className="ka-text">Sair do Control</span></a></nav>}>
  <div className="control-main"><header className="control-topbar"><div><small>Gestão da plataforma</small><h1>{controlSections[section].title}</h1></div><span><ShieldCheck size={17} aria-hidden="true"/> Acesso administrativo</span></header><div className="control-stage"><p role="status" className="control-notice">{notice}</p>{section==="resumo"&&<><Overview {...data}/><PlatformInsights db={db} overview/></>} {section==="lojas"&&(storeSlug ? <StoreDetail key={storeSlug} db={db} slug={storeSlug}/> : <StoreRegistry stores={data.stores} changeStatus={changeStatus}/>)} {section==="usuarios"&&<Accounts key="users" db={db}/>} {section==="assinaturas"&&<CanonicalFinancePending/>} {section==="seguranca"&&<Accounts key="security" db={db} mode="security"/>} {section==="uso"&&<PlatformInsights db={db}/>} {section==="configuracoes"&&<CommercialControl db={db}/>} {section==="operacao"&&<OperationsConsole db={db} stores={data.stores}/>} {section==="cobrancas"&&<CanonicalFinancePending/>} {section==="ia"&&isFeatureVisible("ai")&&<AIControl db={db} stores={data.stores}/>} {section==="auditoria"&&<><AccountAudit db={db}/><details><summary>Histórico anterior de lojas</summary><History {...data}/></details></>} {section==="componentes"&&<DesignSystem/>}</div></div></AdminShell>;
 }

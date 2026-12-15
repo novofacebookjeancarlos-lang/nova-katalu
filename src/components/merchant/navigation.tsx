@@ -1,7 +1,7 @@
 import {LogOut,UserRound,ChevronDown,Search} from "lucide-react";
 import {useEffect,useState,useId,useRef,type ReactNode} from "react";
 import {Link,useNavigate} from "@tanstack/react-router";
-import {AdminShell} from "../../ui/vitrina/admin-shell";
+import {AdminShell,MobileTabLabel} from "../../ui/vitrina/admin-shell";
 import type {SalesMode} from "../../lib/catalog";
 import {sections,visibleGroups,primaryNavigationSection,groupFor,sectionLabel,type Section} from "./navigation-model";
 import "./navigation-shell.css";
@@ -50,7 +50,15 @@ export function Workspace({section,ready,storefrontHref,signOut,children,mode="c
  section:Section;ready?:boolean;storefrontHref?:string;signOut?:()=>void;children:ReactNode;mode?:SalesMode;headerContent?:ReactNode;
 }){
  const previewHref=storefrontHref??"/painel?secao=previa";
- return <AdminShell kind="merchant" immersive={ready&&section==="ia"} title={sectionLabel(section,mode)} headerContent={headerContent} quickSearch={<MerchantQuickSearch mode={mode} ready={ready}/>}
+ const allowed=new Set<Section>(ready?["visao-geral",...visibleGroups(mode).flatMap(group=>group.items)]:["visao-geral"]);
+ const tabs=(["visao-geral","produtos","pedidos","faturamento"] as const).filter(id=>allowed.has(id));
+ const current=primaryNavigationSection(section,mode);
+ const mobileTabs=tabs.map(id=>{
+   const item=sections.find(s=>s.id===id)!;
+   const label=id==="visao-geral"?"Início":item.label;
+   return <Link key={id} to="/painel" search={id==="visao-geral"?{}:{secao:id}} activeOptions={{exact:true,includeSearch:true}} data-shell-tab data-active={current===id} aria-current={current===id?"page":undefined}><MobileTabLabel icon={item.icon} label={label}/></Link>;
+ });
+ return <AdminShell kind="merchant" mobileTabs={mobileTabs} moreActive={!tabs.some(id=>id===current)} immersive={ready&&section==="ia"} title={sectionLabel(section,mode)} headerContent={headerContent} quickSearch={<MerchantQuickSearch mode={mode} ready={ready}/>}
   navigation={<MerchantNavigation section={section} ready={ready} mode={mode} previewHref={previewHref}/>}
   account={<nav aria-label="Conta"><a href="/conta"><UserRound aria-hidden="true"/><span className="ka-text">Minha conta</span></a>{signOut&&<button type="button" onClick={signOut}><LogOut aria-hidden="true"/><span className="ka-text">Sair da conta</span></button>}</nav>}>
   <div className="merchant-content">{children}</div>

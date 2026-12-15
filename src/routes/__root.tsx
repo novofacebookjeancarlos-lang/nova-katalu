@@ -3,6 +3,7 @@ import css from "../styles.css?url";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
 import { BrandLink } from "../components/brand-link";
+import { PlatformSupportLink } from "../components/platform-support-link";
 import { storefrontHostContext } from "../features/storefront/shared/host-context";
 import { brand } from "../lib/brand";
 
@@ -10,11 +11,7 @@ function PlatformSupport() {
   const pathname = useLocation({ select: (location) => location.pathname });
   if (storefrontHostContext() || pathname.startsWith("/loja/")) return null;
 
-  return <nav aria-label="Suporte da plataforma"><a className="platform-support" data-platform-support-link="" href="https://wa.me/5562992513595"
-    aria-label="Suporte da Katáluu pelo WhatsApp" target="_blank" rel="noopener noreferrer">
-    <span>Suporte</span>
-    <img src="/storefront-brands/whatsapp.svg" alt="" width={28} height={28} />
-  </a></nav>;
+  return <nav aria-label="Suporte da plataforma"><PlatformSupportLink /></nav>;
 }
 
 function PlatformDocument(){

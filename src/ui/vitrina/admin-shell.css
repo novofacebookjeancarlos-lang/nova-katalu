@@ -47,3 +47,52 @@
 [data-shell-header] [data-shell-mobile-actions]{display:none}
 @media(max-width:600px){[data-shell-header]{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--vt-space-2)}[data-shell-mobile-brand]{justify-self:center}[data-shell-header-content]{display:none}[data-shell-header] [data-shell-mobile-actions]{display:block;position:relative}[data-shell-mobile-actions]>summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);cursor:pointer;color:var(--vt-ink)}[data-shell-mobile-actions]>summary::-webkit-details-marker{display:none}[data-shell-mobile-actions]>div{position:absolute;right:0;top:calc(100% + var(--vt-space-2));display:grid;gap:var(--vt-space-3);width:min(300px,calc(100vw - 32px));padding:var(--vt-space-4);background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);box-shadow:var(--vt-shadow-floating)}[data-shell-mobile-actions] [data-shell-store-link]{white-space:nowrap}[data-shell-mobile-actions] [data-shell-account-link]{width:100%;border-radius:var(--vt-radius-md);font-size:var(--vt-text-sm)}}
 
+
+/* Shared mobile application chrome. The document remains the normal scroll owner;
+   only immersive workspaces own their internal scroll. Desktop rail is unchanged. */
+[data-shell-bottom],[data-shell-mobile-support]{display:none}
+@media(max-width:1279px){
+ [data-kind][data-admin-appearance]:has(>[data-shell-bottom]){
+   --vt-mobile-nav-height:64px;
+   --vt-mobile-nav-space:calc(var(--vt-mobile-nav-height) + env(safe-area-inset-bottom,0px));
+   --vt-page-gutter:var(--vt-space-4);
+ }
+ [data-kind][data-admin-appearance]:has(>[data-shell-bottom])>[data-shell-header]{
+   padding-block-start:calc(var(--vt-space-2) + env(safe-area-inset-top,0px));
+   padding-inline:max(var(--vt-space-4),env(safe-area-inset-left,0px)) max(var(--vt-space-4),env(safe-area-inset-right,0px));
+ }
+ [data-kind][data-admin-appearance]:has(>[data-shell-bottom])>[data-shell-main]{
+   padding-block-end:var(--vt-mobile-nav-space);
+   padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);
+   scroll-margin-block-end:var(--vt-mobile-nav-space);
+ }
+ [data-shell-bottom]{
+   position:fixed;inset:auto 0 0;z-index:49;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+   min-height:var(--vt-mobile-nav-space);box-sizing:border-box;align-items:stretch;
+   padding:var(--vt-space-1) max(var(--vt-space-2),env(safe-area-inset-right,0px)) calc(var(--vt-space-1) + env(safe-area-inset-bottom,0px)) max(var(--vt-space-2),env(safe-area-inset-left,0px));
+   background:var(--vt-surface);border-top:1px solid var(--vt-line);box-shadow:var(--vt-shadow-soft);
+ }
+ [data-shell-bottom]>[data-shell-tab]{
+   display:flex;position:relative;flex-direction:column;align-items:center;justify-content:center;gap:var(--vt-space-1);min-width:0;min-height:48px;
+   border:0;background:transparent;color:var(--vt-muted);border-radius:var(--vt-radius-md);padding:var(--vt-space-1) 0;
+   font:500 var(--vt-text-xs)/1.2 var(--vt-font);text-decoration:none;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:normal;
+   -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+ }
+ [data-shell-tab] svg{flex:none}
+ [data-shell-tab][data-active=true]{color:var(--vt-blue-hover);background:var(--vt-blue-tint);font-weight:var(--vt-weight-semibold)}
+ [data-shell-tab]:focus-visible{outline:2px solid var(--vt-focus);outline-offset:-2px}
+ [data-shell-keyboard=true]{--vt-mobile-nav-space:0px}
+ [data-shell-keyboard=true]>[data-shell-bottom]{display:none}
+ [data-kind][data-admin-appearance][data-shell-keyboard=true]:has(>[data-shell-bottom]){--vt-mobile-nav-space:0px}
+ [data-shell-menu]{
+   inset:auto 0 0;width:100%;max-height:92dvh;box-sizing:border-box;
+   border-radius:var(--vt-radius-xl) var(--vt-radius-xl) 0 0;
+   padding:var(--vt-space-4) max(var(--vt-space-4),env(safe-area-inset-right,0px)) calc(var(--vt-space-4) + env(safe-area-inset-bottom,0px)) max(var(--vt-space-4),env(safe-area-inset-left,0px));
+   overscroll-behavior:contain;
+ }
+ [data-shell-mobile-support]{display:block}
+ [data-shell-mobile-support] a{display:flex;align-items:center;gap:var(--vt-space-2);position:static;min-height:44px;flex-direction:row;justify-content:flex-start}
+ body:has([data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}
+ [data-shell-main] :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),textarea,select):not([data-layout-boundary] *){font-size:var(--vt-text-base)}
+ [data-shell-main] :is(button,a,input,textarea,select):focus-visible{scroll-margin-block:calc(76px + env(safe-area-inset-top,0px)) calc(var(--vt-mobile-nav-space) + var(--vt-space-4))}
+}
