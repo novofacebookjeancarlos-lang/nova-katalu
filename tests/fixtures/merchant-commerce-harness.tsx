@@ -29,8 +29,9 @@ let shipping={originPostalCode:"",allowPickup:true};
 const history:Array<{id:string;variant_id:string;delta:number;balance:number;reason:string;created_at:string}>=[];
 const operations=new Map<string,number>();
 let savedCount=0;
+let deliveryMode:"payment_only"|"payment_and_shipping"|null=null;
 let failNext=false;
-const exposed={get savedCount(){return savedCount},get stock(){return available},
+const exposed={get savedCount(){return savedCount},get stock(){return available},get deliveryMode(){return deliveryMode},
   failNext(){failNext=true;},get history(){return history.slice();}};
 (window as Window&{__commerceHarness?:typeof exposed}).__commerceHarness=exposed;
 const db={
@@ -41,7 +42,8 @@ const db={
       order(_key:string,_options?:unknown){return chain;},
       limit(_n:number){return chain;},
       upsert(_value:unknown){return chain;},
-      single(){return Promise.resolve({data:null,error:null});},
+      abortSignal(_signal:AbortSignal){return chain;},
+      single(){return Promise.resolve({data:table==="stores"?{checkout_delivery_mode:deliveryMode}:null,error:null});},
       then(resolve:(v:unknown)=>unknown,reject?:(e:unknown)=>unknown){
         const data=table==="storefront_shipping_products"?[]:
           table==="stock_adjustments"?history.slice():[];
@@ -57,6 +59,12 @@ const db={
       return {data:window.location.search.includes("integrations=connected")
         ?[{provider:"mercadopago",connected_at:new Date().toISOString(),expires_at:new Date(Date.now()+3600000).toISOString()}]
         :[],error:null};
+    }
+    if(name==="save_checkout_delivery_mode"){
+      if(args.shop!==shop||args.expected_mode!==deliveryMode)return {data:null,error:{message:"STORE_CONCURRENT_EDIT",code:"P0001"}};
+      if(args.mode!=="payment_only"&&args.mode!=="payment_and_shipping")return {data:null,error:{message:"Modo de checkout inválido"}};
+      deliveryMode=args.mode;
+      return {data:deliveryMode,error:null};
     }
     if(name==="save_store_shipping_settings_cas"){
       if(args.p_expected_origin!==shipping.originPostalCode||

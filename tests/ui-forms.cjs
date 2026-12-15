@@ -129,7 +129,7 @@ async function ready() {
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
       let licenseActive=true,accountAllowed=true,selection={required:false,mode:"catalog",status:"active"};
-      const identityCalls=[],planCalls=[],publicationCalls=[],retiredCalls=[],accountGuardCalls=[];
+      const identityCalls=[],planCalls=[],publicationCalls=[],retiredCalls=[],accountGuardCalls=[],checkoutModeCalls=[];
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if(key==="control_account_allowed"){accountGuardCalls.push(accountAllowed);return route.fulfill({json:accountAllowed});}
@@ -173,6 +173,19 @@ async function ready() {
           Object.assign(store,{draft,onboarding_step:p_onboarding,draft_revision:(store.draft_revision??0)+1});
           return route.fulfill({json:{draft,revision:store.draft_revision}});
         }
+        if (key === "save_checkout_delivery_mode") {
+          const payload=route.request().postDataJSON();
+          const {shop,mode,expected_mode}=payload;
+          assert.deepEqual(Object.keys(payload).sort(),["expected_mode","mode","shop"]);
+          const store=fixtures.stores.find(item=>item.id===shop&&item.owner_id===user.id);
+          assert.ok(store&&store.sales_mode==="storefront","checkout mode RPC must target its fixture storefront");
+          assert.ok(["payment_only","payment_and_shipping"].includes(mode));
+          if(!accountAllowed||!licenseActive||store.suspended_at)return route.fulfill({status:403,json:{code:"42501",message:"Loja indisponível"}});
+          if((store.checkout_delivery_mode??null)!==expected_mode)return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
+          checkoutModeCalls.push(payload);
+          store.checkout_delivery_mode=mode;
+          return route.fulfill({json:mode});
+        }
         if (key === "save_store_shipping_settings_cas") {
           const {shop,origin_postal_code,allow_pickup,p_expected_origin,p_expected_pickup}=route.request().postDataJSON();
           const store=fixtures.stores.find(item=>item.id===shop);
@@ -201,6 +214,11 @@ async function ready() {
         }
         if (key === "stores" && route.request().method() === "GET") {
           const params = new URL(route.request().url()).searchParams;
+          if(params.get("select")==="checkout_delivery_mode"){
+            const store=fixtures.stores.find(item=>params.get("id")===`eq.${item.id}`&&item.owner_id===user.id);
+            if(!accountAllowed||!store)return route.fulfill({status:406,json:{code:"PGRST116",message:"No matching store"}});
+            return route.fulfill({json:{checkout_delivery_mode:store.checkout_delivery_mode??null}});
+          }
           if (params.get("select") === "published") {
             const store = fixtures.stores.find(item => params.get("id") === `eq.${item.id}` && item.owner_id === user.id);
             if (!accountAllowed || !store) {
@@ -657,9 +675,63 @@ async function ready() {
       await checkMarketplaceStandby(page,base,width);
       if(expandedAccessibility){
         await auditOnboarding(page,width,"marketplaces-standby");
-        for(const [section,heading] of [["contas-pagar","Financeiro do catálogo"],["loja-config","Meios de pagamento da loja virtual"],["loja-frete","Frete e retirada"]]){
+        for(const [section,heading] of [["contas-pagar","Financeiro do catálogo"],["loja-config","Meios de pagamento da loja virtual"],["loja-frete","Como cobrar pelo checkout"]]){
           await page.goto(base+"/painel?secao="+section);
           await page.getByRole("heading",{name:heading,exact:true,level:2}).waitFor();
+          if(section==="loja-frete"){
+            const store=fixtures.stores[0],draftBefore=structuredClone(store.draft),publishedBefore=structuredClone(store.published);
+            const modeGroup=page.getByRole("group",{name:"Modo do checkout",exact:true});
+            const paymentOnly=modeGroup.getByRole("radio",{name:/^Só pagamento/});
+            const paymentShipping=modeGroup.getByRole("radio",{name:/^Pagamento e frete/});
+            await paymentOnly.waitFor();
+            await page.waitForFunction(()=>[...document.querySelectorAll('input[name="delivery-mode"]')].length===2&&[...document.querySelectorAll('input[name="delivery-mode"]')].every(el=>!el.disabled&&!el.closest("fieldset").disabled));
+            const saveMode=page.getByRole("button",{name:"Salvar modo do checkout",exact:true});
+            assert.equal(await saveMode.isDisabled(),true,"sem seleção não existe alteração a salvar");
+            assert.equal(await paymentOnly.isChecked(),false);
+            assert.equal(await paymentShipping.isChecked(),false);
+            await page.getByRole("heading",{name:"Disponibilidade do checkout",exact:true}).waitFor();
+            await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).waitFor();
+            await page.getByRole("heading",{name:"Dimensões dos produtos publicados",exact:true}).waitFor();
+            assert.equal(await page.getByLabel("CEP de onde os pedidos serão enviados").inputValue(),"74000000");
+            await page.getByRole("switch",{name:/Retirada na loja/}).waitFor();
+            await page.getByRole("searchbox",{name:"Buscar produto para configurar frete"}).waitFor();
+            await paymentOnly.check();
+            await auditOnboarding(page,width,"loja-frete-so-pagamento");
+            await saveMode.click();
+            await page.getByText("Modo do checkout salvo.",{exact:true}).waitFor();
+            assert.deepEqual(checkoutModeCalls.at(-1),{shop:store.id,mode:"payment_only",expected_mode:null});
+            assert.equal(store.checkout_delivery_mode,"payment_only");
+            assert.deepEqual(store.draft,draftBefore);
+            assert.deepEqual(store.published,publishedBefore);
+            await page.reload();
+            await paymentOnly.waitFor();
+            await page.waitForFunction(()=>document.querySelector('input[name="delivery-mode"][value="payment_only"]')?.checked===true);
+            assert.equal(await saveMode.isDisabled(),true,"modo persistido não pode gerar gravação redundante");
+            await page.route("**/api/storefront/readiness?**",route=>{
+              const req=route.request();
+              assert.equal(req.method(),"GET");
+              assert.equal(req.headers().authorization,"Bearer test-token");
+              assert.equal(new URL(req.url()).searchParams.get("storeId"),store.id);
+              assert.equal(store.checkout_delivery_mode,"payment_only");
+              return route.fulfill({json:{enabled:true,deliveryReady:true,readyToSell:true,pickup:true,shipping:false,manualDelivery:true,blockers:[],notices:[],providerChecks:[{provider:"mercadopago",state:"operational",message:"Conta verificada no provedor. Nenhuma cobrança ou compra de frete foi realizada."},{provider:"melhorenvio",state:"not_required",message:"Opcional no modo Só pagamento."}]}});
+            });
+            await page.getByRole("button",{name:"Verificar minha loja",exact:true}).click();
+            await page.getByText("Melhor Envio: Opcional no modo Só pagamento.",{exact:true}).waitFor();
+            await auditOnboarding(page,width,"loja-frete-disponibilidade");
+            await page.unroute("**/api/storefront/readiness?**");
+            await paymentShipping.check();
+            await auditOnboarding(page,width,"loja-frete-pagamento-e-frete");
+            await saveMode.click();
+            await page.getByText("Modo do checkout salvo.",{exact:true}).waitFor();
+            assert.deepEqual(checkoutModeCalls,[{shop:store.id,mode:"payment_only",expected_mode:null},{shop:store.id,mode:"payment_and_shipping",expected_mode:"payment_only"}]);
+            assert.equal(store.checkout_delivery_mode,"payment_and_shipping");
+            assert.deepEqual(store.draft,draftBefore);
+            assert.deepEqual(store.published,publishedBefore);
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector('input[name="delivery-mode"][value="payment_and_shipping"]')?.checked===true);
+            assert.equal(await saveMode.isDisabled(),true);
+            if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/loja-frete-"+width+".png",fullPage:true});
+          }
           await auditOnboarding(page,width,section);
         }
       }

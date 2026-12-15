@@ -57,7 +57,21 @@ async function audit(page,width,stage){
       </script></body></html>`,
    }));
    await page.goto(base+"/__merchant_commerce_test");
-   await page.getByRole("heading",{name:"Frete e retirada"}).waitFor();
+   await page.getByRole("heading",{name:"Como cobrar pelo checkout",exact:true}).waitFor();
+   const mode=page.getByRole("group",{name:"Modo do checkout",exact:true});
+   const paymentOnly=mode.getByRole("radio",{name:/^Só pagamento/});
+   const paymentShipping=mode.getByRole("radio",{name:/^Pagamento e frete/});
+   const saveMode=page.getByRole("button",{name:"Salvar modo do checkout",exact:true});
+   await paymentOnly.check();
+   await saveMode.click();
+   await page.getByText("Modo do checkout salvo.",{exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.__commerceHarness.deliveryMode),"payment_only");
+   await paymentShipping.check();
+   await saveMode.click();
+   await page.getByText("Modo do checkout salvo.",{exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.__commerceHarness.deliveryMode),"payment_and_shipping");
+   assert.equal(await saveMode.isDisabled(),true);
+   await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).waitFor();
    await audit(page,width,"frete");
    await page.getByLabel("CEP de onde os pedidos serão enviados").fill("74000000");
    const before=await page.evaluate(()=>window.__commerceHarness.savedCount);
