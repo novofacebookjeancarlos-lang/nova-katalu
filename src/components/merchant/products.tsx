@@ -72,7 +72,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
     setSaving(true);
     try {
       if (selectAll) setSelection(await selectMatchingProducts(db, shop, filters));
-      else {setBulkDeleteOnly(deleteOnly||visibility==="archived");setBulkEditor(await readSelectedProducts(db,shop,selection,visibility==="archived"));}
+      else {setBulkDeleteOnly(deleteOnly||visibility==="archived");setBulkEditor(selection.length?await readSelectedProducts(db,shop,selection,visibility==="archived"):[]);}
     } catch {
       toast("error", "Não foi possível confirmar os produtos selecionados. Tente novamente.");
     } finally {
@@ -126,6 +126,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
     <header className="vt-catalog-heading">
       <div><Title>Produtos</Title>{limits && <p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p>}</div>
       <div className="vt-actions">
+        {visibility!=="archived"&&<button type="button" className="vt-secondary" disabled={saving||!!bulkEditor} onClick={()=>void prepareBulk(false)}>Editar em massa</button>}
         {editorReady && <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>}
         {full&&<p role="status">Limite de produtos atingido. Fale com o parceiro responsável.</p>}
       </div>
@@ -211,7 +212,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
       <button className="vt-secondary" type="button" disabled={!state?.hasNext} onClick={() => setPage(currentPage + 1)}>Próxima</button>
     </nav>}
     </div>
-    {bulkEditor&&<BulkProductEditor db={db} shop={shop} products={bulkEditor} deleteOnly={bulkDeleteOnly} close={()=>setBulkEditor(undefined)} onSaved={async message=>{setBulkEditor(undefined);setSelection([]);notify(message);await refreshList();}}/>}
+    {bulkEditor&&<BulkProductEditor db={db} shop={shop} products={bulkEditor} deleteOnly={bulkDeleteOnly} initialCategory={category} close={()=>setBulkEditor(undefined)} onSaved={async message=>{setBulkEditor(undefined);setSelection([]);notify(message);await refreshList();}}/>}
     {pending&&<WorkspaceDrawer title="Arquivar produto" description="Você pode restaurar o produto em Arquivados." busy={saving} onClose={()=>setPending(undefined)}>
       <p>Arquivar <strong>{pending.name}</strong>? O produto sairá da vitrine e da lista principal. O estoque e o histórico serão preservados. Ele continuará contando no limite do plano.</p>
       <footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setPending(undefined)}>Cancelar</button>

@@ -1,3 +1,5 @@
+import { BulkProductEditor } from "../../components/merchant/bulk-product-editor";
+import { readBulkProductCandidates, type BulkProductCandidate } from "../../components/merchant/product-list-read";
 import { MerchantDeliveryMode } from "./merchant-delivery-mode";
 import type { DeliveryMode } from "./delivery-mode-client";
 import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
@@ -35,6 +37,9 @@ export function MerchantShipping({db,catalog,update}:{
   const savedShipping=useRef({originPostalCode:catalog.theme.settings?.originPostalCode??"",
     allowPickup:catalog.theme.settings?.allowPickup===true});
   const [dimensions,setDimensions]=useState<Record<string,Dimensions>>({});
+  const [shippingProducts,setShippingProducts]=useState<BulkProductCandidate[]>([]);
+  const [bulkOpen,setBulkOpen]=useState(false);
+  const [revision,setRevision]=useState(0);
   const [busy,setBusy]=useState(false);
   const [checking,setChecking]=useState(false);
   const [readiness,setReadiness]=useState<{
@@ -45,22 +50,25 @@ export function MerchantShipping({db,catalog,update}:{
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
-    let mounted=true;
+    const controller=new AbortController();
     setLoading(true);setLoadError(false);
-    void db.from("storefront_shipping_products")
-      .select("product_id,width_cm,height_cm,length_cm,weight_kg")
-      .eq("store_id",catalog.id).then(({data,error})=>{
-        if(!mounted)return;
-        setLoading(false);
-        if(error){setLoadError(true);setFailed(true);setMessage("Não foi possível carregar as medidas.");return;}
-        setDimensions(Object.fromEntries((data??[]).map(row=>[row.product_id,{
-          product_id:row.product_id,width_cm:numeric(row.width_cm),
-          height_cm:numeric(row.height_cm),length_cm:numeric(row.length_cm),
-          weight_kg:numeric(row.weight_kg),
-        }])));
-      });
-    return ()=>{mounted=false;};
-  },[db,catalog.id]);
+    async function readDimensions(){
+      const rows:Dimensions[]=[];
+      for(let offset=0;;offset+=250){
+        const {data,error}=await db.from("storefront_shipping_products").select("product_id,width_cm,height_cm,length_cm,weight_kg")
+          .eq("store_id",catalog.id).order("product_id").range(offset,offset+249).abortSignal(controller.signal);
+        if(error)throw error;
+        const page=(data??[]).map(row=>({product_id:row.product_id,width_cm:numeric(row.width_cm),height_cm:numeric(row.height_cm),length_cm:numeric(row.length_cm),weight_kg:numeric(row.weight_kg)}));
+        rows.push(...page);
+        if(page.length<250)return rows;
+      }
+    }
+    void Promise.all([readBulkProductCandidates(db,catalog.id,"",controller.signal),readDimensions()]).then(([products,rows])=>{
+      if(controller.signal.aborted)return;
+      setShippingProducts(products);setDimensions(Object.fromEntries(rows.map(row=>[row.product_id,row])));setLoading(false);
+    }).catch(()=>{if(controller.signal.aborted)return;setLoading(false);setLoadError(true);});
+    return ()=>controller.abort();
+  },[db,catalog.id,revision]);
 
   async function checkReadiness(){
     if(checking||busy)return;
@@ -163,8 +171,8 @@ export function MerchantShipping({db,catalog,update}:{
     }catch{notify("error","Não foi possível confirmar o salvamento das medidas. Tente novamente.");}
     finally{setBusy(false);}
   }
-  const products=catalog.products.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
-  const product=catalog.products.find(p=>p.id===selected);
+  const products=shippingProducts.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
+  const product=shippingProducts.find(p=>p.id===selected);
   const spec=product?dimensions[product.id]:undefined;
   return <div className="merchant-shipping">
     <MerchantDeliveryMode db={db} shop={catalog.id} onSavedMode={setSavedMode} />
@@ -197,17 +205,19 @@ export function MerchantShipping({db,catalog,update}:{
         <RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar opções de entrega"}</RippleButton>
       </footer>
     </form>
+    </>}
     <section className="shipping-surface">
-      <div className="shipping-list-head"><div><h3><Ruler size={17}/> Dimensões dos produtos publicados</h3><p>Edite as medidas de cada produto para calcular o frete corretamente.</p></div><span>{catalog.products.length} produtos</span></div>
+      <div className="shipping-list-head"><div><h3><Ruler size={17}/> Peso e dimensões dos produtos</h3><p>Edite individualmente ou aplique as mesmas medidas a todos os produtos de uma categoria.</p></div><span>{shippingProducts.length} produtos</span></div>
+      <button type="button" className="vt-primary" disabled={busy||bulkOpen} onClick={()=>setBulkOpen(true)}>Aplicar peso e dimensões em massa</button>
       <label className="shipping-search"><Search size={17}/><input aria-label="Buscar produto para configurar frete" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto"/></label>
-      {loading?<div className="products-skeleton" role="status" aria-label="Carregando dimensões"><span/><span/><span/></div>:loadError?<p role="alert">Não foi possível consultar as medidas. Reabra a página para tentar novamente.</p>:products.length?<div className="shipping-products">
-      {products.map(p=>{const item=dimensions[p.id];return <button className="shipping-product" type="button" disabled={busy} key={p.id} onClick={()=>{setSelected(p.id);setMessage("");setDimensionErrors({});}}><span className="shipping-product-photo">{p.photos[0]?<img src={p.photos[0]} alt=""/>:<Package size={21}/>}</span><span><strong>{p.name}</strong><small>{item&&item.width_cm&&item.height_cm&&item.length_cm&&item.weight_kg?item.width_cm+" × "+item.height_cm+" × "+item.length_cm+" cm · "+item.weight_kg+" kg":"Medidas não informadas"}</small></span><ArrowUpRight size={17}/></button>})}</div>:<div className="products-empty"><Package size={22}/><p>{catalog.products.length?"Nenhum produto encontrado.":"Publique produtos para configurar o frete."}</p></div>}
+      {loading?<div className="products-skeleton" role="status" aria-label="Carregando dimensões"><span/><span/><span/></div>:loadError?<p role="alert">Não foi possível consultar os produtos e as medidas. <button type="button" className="vt-secondary" onClick={()=>setRevision(r=>r+1)}>Tentar novamente</button></p>:products.length?<div className="shipping-products">
+      {products.map(p=>{const item=dimensions[p.id];return <button className="shipping-product" type="button" disabled={busy} key={p.id} onClick={()=>{setSelected(p.id);setMessage("");setDimensionErrors({});}}><span className="shipping-product-photo">{p.photos[0]?<img src={p.photos[0]} alt=""/>:<Package size={21}/>}</span><span><strong>{p.name}</strong><small>{item&&item.width_cm&&item.height_cm&&item.length_cm&&item.weight_kg?item.width_cm+" × "+item.height_cm+" × "+item.length_cm+" cm · "+item.weight_kg+" kg":"Medidas não informadas"}</small></span><ArrowUpRight size={17}/></button>})}</div>:<div className="products-empty"><Package size={22}/><p>{shippingProducts.length?"Nenhum produto encontrado.":"Cadastre produtos para configurar o frete."}</p></div>}
     </section>
     {message&&<p className="shipping-feedback" role={failed?"alert":"status"} data-error={failed}>{message}</p>}
     {product&&<WorkspaceDrawer title="Medidas do produto" description={product.name} busy={busy} onClose={()=>setSelected(undefined)}><form noValidate onSubmit={event=>void saveProduct(event,product.id)} aria-busy={busy}>
       <div className="form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} aria-invalid={Boolean(dimensionErrors[key])} aria-describedby={dimensionErrors[key]?"shipping-dimension-"+key:undefined} onChange={e=>{updateDimension(product.id,key,e.target.value);setDimensionErrors(previous=>({...previous,[key]:undefined}));}} disabled={busy}/>{dimensionErrors[key]&&<small id={"shipping-dimension-"+key} className="kt-field-error">{dimensionErrors[key]}</small>}</label>)}</div>
       {message&&<p role={failed?"alert":"status"}>{message}</p>}
       <footer><button className="vt-secondary" type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</button><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar medidas"}</RippleButton></footer></form></WorkspaceDrawer>}
-    </>}
+    {bulkOpen&&<BulkProductEditor db={db} shop={catalog.id} products={[]} shippingOnly close={()=>setBulkOpen(false)} onSaved={async message=>{setBulkOpen(false);setRevision(r=>r+1);notify("success",message);}}/>}
   </div>;
 }

@@ -66,3 +66,35 @@ export async function readSelectedProducts(db: SupabaseClient, shop: string, sel
   if (products.length !== selection.length) throw new Error("A seleção mudou.");
   return products;
 }
+
+/** All matching non-archived products, independent of the current page.
+ * Load a lightweight, deterministically ordered list; never return a partial selection. */
+export type BulkProductCandidate = Pick<MerchantProduct,"id"|"name"|"price_cents"|"category_id"|"photos"|"visible">;
+export async function readBulkProductCandidates(db:SupabaseClient,shop:string,category="",signal?:AbortSignal):Promise<BulkProductCandidate[]>{
+  const rows:BulkProductCandidate[]=[];
+  const size=250;
+  for(let offset=0;;offset+=size){
+    let request=db.from("products").select("id,name,price_cents,category_id,photos,visible").eq("store_id",shop).is("archived_at",null);
+    if(category)request=request.eq("category_id",category);
+    const query=request.order("name").order("id").range(offset,offset+size-1);
+    const {data,error}=await (signal?query.abortSignal(signal):query);
+    if(error)throw error;
+    const page=(data??[]) as BulkProductCandidate[];
+    rows.push(...page);
+    if(page.length<size)break;
+  }
+  if(new Set(rows.map(p=>p.id)).size!==rows.length)throw Error("A lista de produtos mudou. Tente novamente.");
+  return rows;
+}
+
+export async function readBulkProductCategories(db:SupabaseClient,shop:string,signal?:AbortSignal){
+  const rows:{id:string;name:string}[]=[];
+  for(let offset=0;;offset+=250){
+    const query=db.from("categories").select("id,name").eq("store_id",shop).order("name").order("id").range(offset,offset+249);
+    const {data,error}=await (signal?query.abortSignal(signal):query);
+    if(error)throw error;
+    const page=(data??[]) as {id:string;name:string}[];
+    rows.push(...page);
+    if(page.length<250)return rows;
+  }
+}
