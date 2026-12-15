@@ -62,7 +62,7 @@ jobs:
             fi
           }
           run_check build npm run build
-          if [[ -d dist ]]; then du -ah dist | sort -h > "$evidence/bundle-sizes.txt"; fi
+          for dir in dist .output; do if [[ -d "$dir" ]]; then du -ah "$dir" | sort -h >> "$evidence/bundle-sizes.txt"; fi; done
           run_check forms env UI_SCREENSHOTS="$evidence/forms" node tests/ui-forms.cjs
           run_check merchant env MIGUEL_VISUAL_DIR="$evidence/merchant" node tests/ui-merchant-final-visual.cjs
           run_check control env MIGUEL_SCREENSHOTS="$evidence/control" node tests/ui-control.cjs

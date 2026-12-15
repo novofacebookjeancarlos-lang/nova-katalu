@@ -201,7 +201,7 @@ function PixCard({pix,onError}:{pix:PixPayment;onError:(value:string)=>void}) {
     <p role="status">Aguardando confirmação de {money(pix.amountCents)}.</p>
     <img src={"data:image/png;base64,"+pix.encodedImage} alt="QR Code Pix" width={200} height={200}/>
     <label>Pix Copia e Cola<input readOnly value={pix.payload} onFocus={event=>event.target.select()}/></label>
-    <ActionButton type="button" variant="secondary" onClick={()=>void copyPix()}>{copied?"Copiado":"Copiar código Pix"}</ActionButton>
+    <ActionButton type="button" variant="secondary" confirmed={copied} onClick={()=>void copyPix()}>{copied?"Copiado":"Copiar código Pix"}</ActionButton>
   </div>;
 }
 

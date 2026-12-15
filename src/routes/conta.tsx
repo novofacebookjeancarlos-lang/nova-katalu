@@ -54,7 +54,7 @@ function Account() {
         <a className="settings-primary" href="/acesso">Entrar na minha conta <ArrowRight size={17} aria-hidden="true" /></a>
       </section> :
       <>
-        <motion.section className="settings-panel account-profile" aria-labelledby="settings-profile-title" initial={reduce?false:{opacity:0,y:10}} animate={{opacity:1,y:0}}> 
+        <motion.section className="settings-panel account-profile" aria-labelledby="settings-profile-title" initial={reduce?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:reduce?0:.18}}> 
           <div className="settings-panel-head">
             <span className="settings-panel-icon"><UserRound size={20} aria-hidden="true" /></span>
             <div><h2 id="settings-profile-title">Informações da conta</h2><p>Seus dados de identificação na {brand.name}.</p></div>
@@ -78,7 +78,7 @@ function Account() {
             <RippleButton type="submit" className="settings-primary" disabled={busy}>
               {busy ? "Enviando confirmação…" : "Solicitar alteração"} <ArrowRight size={17} aria-hidden="true" />
             </RippleButton>
-            {message && <motion.p initial={reduce?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} className="settings-notice" data-error={isError} role={isError ? "alert" : "status"}>
+            {message && <motion.p initial={reduce?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:reduce?0:.16}} className="settings-notice" data-error={isError} role={isError ? "alert" : "status"}>
               {!isError && <CircleCheck size={18} aria-hidden="true" />}{message}</motion.p>}
           </form>
         </section>

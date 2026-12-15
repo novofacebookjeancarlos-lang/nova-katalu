@@ -25,6 +25,7 @@ function ResaleEntry() {
   },[]);
   return <main className="shell">
     <h1>{error?"Entre com a conta da loja":"Abrindo seu painel"}</h1>
+    <p role={error?"alert":"status"}>{error?"Não foi possível validar este link de acesso.":"Verificando o link de acesso à loja."}</p>
     {error&&<a href="/acesso">Ir para o login</a>}
   </main>;
 }

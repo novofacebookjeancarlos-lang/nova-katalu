@@ -12,6 +12,24 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", 
   stdio: "ignore",
 });
 const visualFailures=[];
+async function installUXLab(page){
+ if(!process.env.UX_VIDEO_DIR)return;
+ await page.addInitScript(()=>{
+  const stats={lcp:null,cls:0,maxObservedInteractionMs:null,interactionCount:0};
+  window.__uxLab=stats;
+  if(typeof PerformanceObserver==="undefined")return;
+  const observe=(type,callback,options={})=>{try{new PerformanceObserver(list=>list.getEntries().forEach(callback)).observe({type,buffered:true,...options});}catch{}};
+  observe("largest-contentful-paint",entry=>{stats.lcp=entry.startTime;});
+  observe("layout-shift",entry=>{if(!entry.hadRecentInput)stats.cls+=entry.value;});
+  const seen=new Set();
+  observe("event",entry=>{if(!entry.interactionId)return;seen.add(entry.interactionId);stats.interactionCount=seen.size;stats.maxObservedInteractionMs=Math.max(stats.maxObservedInteractionMs??0,entry.duration);},{durationThreshold:16});
+ });
+}
+async function reportUXLab(page,stage,width){
+ if(!process.env.UX_VIDEO_DIR)return;
+ const metrics=await page.evaluate(()=>window.__uxLab??null);
+ console.log("UX_LAB",JSON.stringify({stage,width,motion:process.env.UX_REDUCED_MOTION==="1"?"reduced":"normal",metrics,method:"Dev fixture; cumulative layout shift without recent input, last observed LCP, max observed event duration; not field INP"}));
+}
 async function openMerchantNavigation(page){
  const toggle=page.getByRole("button",{name:"Menu",exact:true});
  if(await toggle.isVisible()){
@@ -46,6 +64,7 @@ async function ready() {
     for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[375,390,768,1280,1440,1920].includes(w)) : [1920, 1440, 1024, 768, 390])) {
       try {
       const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 }, ...(process.env.UX_VIDEO_DIR?{recordVideo:{dir:process.env.UX_VIDEO_DIR},reducedMotion:process.env.UX_REDUCED_MOTION==="1"?"reduce":"no-preference"}:{}) });
+      await installUXLab(guest);
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
         ["entrar", "Acesse seu painel", "login"],
@@ -101,8 +120,10 @@ async function ready() {
       await guest.goto(base+"/painel");
       await guest.getByRole("heading",{name:"Acesse seu painel",exact:true}).waitFor();
       assert.equal(await guest.getByRole("button",{name:"Publicar minha vitrine",exact:true}).count(),0);
+      await reportUXLab(guest,"auth",width);
       await guest.close();
       const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 }, ...(process.env.UX_VIDEO_DIR?{recordVideo:{dir:process.env.UX_VIDEO_DIR},reducedMotion:process.env.UX_REDUCED_MOTION==="1"?"reduce":"no-preference"}:{}) });
+      await installUXLab(page);
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test", email_confirmed_at:"2026-12-01T12:00:00Z" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
@@ -273,6 +294,7 @@ async function ready() {
 
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "Landing com rolagem lateral");
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/landing-${width}.png`, fullPage: true });
+      await reportUXLab(page,"landing",width);
       if ([390, 1440].includes(width)) {
         for (const [label, alternative] of [["Moda", "Loja de moda de demonstração da Katálu"], ["Catálogo clássico", "Catálogo clássico de demonstração da Katálu"]]) {
           const gallery=page.getByRole("button",{name:label,exact:true});
@@ -298,6 +320,7 @@ async function ready() {
       await page.goto(base + "/painel");
       await page.getByRole("heading",{name:"Visão geral"}).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/painel-${width}.png`, fullPage: true});
+      await reportUXLab(page,"painel",width);
       await page.addScriptTag({content:axe.source});
       const violations = await page.evaluate(async () => (await axe.run()).violations.map(item => ({
         id: item.id, targets: item.nodes.map(node => ({ target: node.target, summary: node.failureSummary }))
@@ -700,7 +723,7 @@ async function ready() {
           assert.equal(await store.locator("[data-store-count]").innerText(), "5 produtos", slug);
         }
         assert.equal(await store.locator(".virtual-product, .seg-card").count(), 5);
-        if (process.env.UI_SCREENSHOTS && [390, 1440].includes(width)) {
+        if (process.env.UI_SCREENSHOTS && (process.env.UX_VIDEO_DIR || [390, 1440].includes(width))) {
           const folder = process.env.UI_SCREENSHOTS;
           await page.screenshot({path: `${folder}/${slug}-categoria-${width}.png`});
           await store.locator(".virtual-product-name, .seg-card h3 a").first().click();
@@ -799,6 +822,7 @@ async function ready() {
       await bag.getByRole("button", { name: "Simular pedido" }).click();
       await bag.getByRole("status").filter({ hasText: "Esta é uma loja de demonstração. Nenhum pedido foi enviado." }).waitFor();
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/sacola-${width}.png`, fullPage: true});
+      await reportUXLab(page,"sacola",width);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.close();
       console.log(width+"px: overview, axe, new product, active navigation, orders, product list, configuration, categories, import, access, account and checkout passed");

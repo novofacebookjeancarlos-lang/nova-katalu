@@ -7,8 +7,8 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | Arquivo | Estado | Problema/técnica | Evidência / teste |
 |---|---|---|---|
 | `src/components/brand-link.tsx` | P | A classificar | Pendente |
-| `src/components/legal-shell.css` | P | A classificar | Pendente |
-| `src/components/legal-shell.tsx` | P | A classificar | Pendente |
+| `src/components/legal-shell.css` | C | Ergonomia, navegação ou confirmação/tempo de movimento | Diff; homologação pendente |
+| `src/components/legal-shell.tsx` | C | Ergonomia, navegação ou confirmação/tempo de movimento | Diff; homologação pendente |
 | `src/components/media-field.css` | P | A classificar | Pendente |
 | `src/components/media-field.tsx` | P | A classificar | Pendente |
 | `src/components/merchant.tsx` | P | A classificar | Pendente |
@@ -142,7 +142,7 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/features/platform-subscription/resource-icon.tsx` | P | A classificar | Pendente |
 | `src/features/platform-subscription/upgrade-marketplace.tsx` | P | A classificar | Pendente |
 | `src/features/purchases/index.tsx` | P | A classificar | Pendente |
-| `src/features/resale/page.tsx` | P | A classificar | Pendente |
+| `src/features/resale/page.tsx` | C | Ergonomia, navegação ou confirmação/tempo de movimento | Diff; homologação pendente |
 | `src/features/resale/resale.css` | P | A classificar | Pendente |
 | `src/features/security-foundation/private-preview.tsx` | P | A classificar | Pendente |
 | `src/features/shipping/index.tsx` | P | A classificar | Pendente |
@@ -239,8 +239,8 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/features/storefront/shared/type.css` | P | A classificar | Pendente |
 | `src/features/storefront/storefront.tsx` | P | A classificar | Pendente |
 | `src/router.tsx` | P | A classificar | Pendente |
-| `src/routes/__root.tsx` | I | Revisão estática inicial | Pendente |
-| `src/routes/acesso.tsx` | P | A classificar | Pendente |
+| `src/routes/__root.tsx` | I | Provider global, suporte e navegação: revisão de estrutura; validar sobreposição em jornadas | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/acesso.tsx` | I | Rota delega autenticação; preservar contrato de busca e validar estados | Inspeção estática do arquivo; jornada ainda não homologada |
 | `src/routes/api.ai.ts` | P | A classificar | Pendente |
 | `src/routes/api.billing.account.ts` | P | A classificar | Pendente |
 | `src/routes/api.billing.reconcile.ts` | P | A classificar | Pendente |
@@ -265,23 +265,23 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/routes/api.storefront.readiness.ts` | P | A classificar | Pendente |
 | `src/routes/api.storefront.shipment.ts` | P | A classificar | Pendente |
 | `src/routes/api.storefront.status.ts` | P | A classificar | Pendente |
-| `src/routes/checkout.tsx` | P | A classificar | Pendente |
-| `src/routes/confirmar-email.tsx` | P | A classificar | Pendente |
-| `src/routes/conta.tsx` | P | A classificar | Pendente |
-| `src/routes/control.tsx` | P | A classificar | Pendente |
-| `src/routes/cookies.tsx` | P | A classificar | Pendente |
-| `src/routes/index.tsx` | P | A classificar | Pendente |
-| `src/routes/l.$slug.tsx` | P | A classificar | Pendente |
-| `src/routes/loja.$slug.produto.$product.tsx` | P | A classificar | Pendente |
-| `src/routes/loja.$slug.tsx` | P | A classificar | Pendente |
-| `src/routes/onboarding.tsx` | P | A classificar | Pendente |
-| `src/routes/painel.tsx` | P | A classificar | Pendente |
-| `src/routes/privacidade.tsx` | P | A classificar | Pendente |
-| `src/routes/privacidade_.solicitacoes.tsx` | P | A classificar | Pendente |
-| `src/routes/recuperar-senha.tsx` | P | A classificar | Pendente |
-| `src/routes/revenda-entrada.tsx` | P | A classificar | Pendente |
-| `src/routes/revenda.tsx` | P | A classificar | Pendente |
-| `src/routes/termos.tsx` | P | A classificar | Pendente |
+| `src/routes/checkout.tsx` | I | Redirecionamento para painel; sem animação própria | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/confirmar-email.tsx` | I | Delegação ao EmailLink; preservar noindex e no-referrer | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/conta.tsx` | C | Tempos explícitos de feedback e entrada | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/control.tsx` | I | Delegação a Control; manter validação de seção/loja | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/cookies.tsx` | I | Conteúdo legal estático; melhorar shell, sem movimento decorativo | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/index.tsx` | I | Delegação à landing; revisar jornada visual | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/l.$slug.tsx` | I | Alias 308; não introduzir transição artificial | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/loja.$slug.produto.$product.tsx` | I | Loader sem UI própria; preservar cancelamento e renderer do pai | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/loja.$slug.tsx` | I | Controlador de sacola/checkout; preservar negócio; validar três layouts | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/onboarding.tsx` | I | Delegação ao FirstCatalog; validar jornada | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/painel.tsx` | I | Gate sessão e delegação ao Merchant; validar loading/erro | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/privacidade.tsx` | I | Conteúdo legal estático; sem movimento decorativo | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/privacidade_.solicitacoes.tsx` | I | Canal legal; navegação do shell | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/recuperar-senha.tsx` | I | Delegação ao EmailLink; preservar segurança | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/revenda-entrada.tsx` | C | Feedback acessível da validação do link | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/revenda.tsx` | I | Delegação à revenda; validar pagamento e confirmação | Inspeção estática do arquivo; jornada ainda não homologada |
+| `src/routes/termos.tsx` | I | Conteúdo legal estático; preservar texto | Inspeção estática do arquivo; jornada ainda não homologada |
 | `src/styles.css` | I | Revisão estática inicial | Pendente |
 | `src/styles/brand.css` | P | A classificar | Pendente |
 | `src/styles/merchant-tables.css` | P | A classificar | Pendente |
@@ -291,7 +291,7 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/ui/vitrina/admin-shell.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/admin-shell.tsx` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/dashboard.css` | P | A classificar | Pendente |
-| `src/ui/vitrina/dashboard.tsx` | P | A classificar | Pendente |
+| `src/ui/vitrina/dashboard.tsx` | C | Ergonomia, navegação ou confirmação/tempo de movimento | Diff; homologação pendente |
 | `src/ui/vitrina/dialog.tsx` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/management.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/merchant-operations.css` | P | A classificar | Pendente |
