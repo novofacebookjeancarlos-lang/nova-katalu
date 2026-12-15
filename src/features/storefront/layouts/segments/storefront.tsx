@@ -13,7 +13,7 @@ import type { AddProduct } from "../../shared/contracts";
 import { Back, SegmentCard, SegmentDetail } from "./products";
 import "./segments.css";
 import { FashionCollections } from "./fashion-collections";
-import { BannerCarousel } from "../../shared/banner-carousel";
+import { BannerCarousel } from "./banner-carousel";
 import { getBanners } from "../../config/banners";
 import { useSegmentNavigation } from "./use-segment-navigation";
 type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onAddMany?:AddVariants;onOpenBag?:()=>void;cartCount?:number;preview?:boolean;listing?:PublicListingControls};

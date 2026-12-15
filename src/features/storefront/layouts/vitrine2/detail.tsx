@@ -9,7 +9,7 @@ import type { StorefrontSettings } from "../../config/defaults";
 import { ProductInformation } from "./product-information";
 import { ProductImage } from "./media";
 import type { AddProduct } from "../../shared/contracts";
-import { ProductPhotoZoom } from "../../shared/photo-zoom";
+import { ProductPhotoZoom } from "./photo-zoom";
 import { ResilientImage } from "./media";
 import { fashionAxes, fashionValues } from "../../shared/variant-axes";
 

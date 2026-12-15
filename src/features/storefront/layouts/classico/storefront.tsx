@@ -11,7 +11,7 @@ import { resolveStorefront } from "../../config/resolve";
 import { getBanners } from "../../config/banners";
 import { typePair } from "../../config/identity";
 import { layoutSettings } from "../../config/layout-settings";
-import { BannerCarousel } from "../../shared/banner-carousel";
+import { BannerCarousel } from "./banner-carousel";
 import { Back, ClassicDetail } from "./detail";
 import { ClassicProductCard } from "./card";
 import { buildStorefrontShelves } from "./merchandising";

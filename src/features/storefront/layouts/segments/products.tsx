@@ -9,7 +9,7 @@ import type { FooterSettings } from "../../config/footer";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } from "lucide-react";
 import { motion,useReducedMotion } from "motion/react";
-import { ProductPhotoZoom } from "../../shared/photo-zoom";
+import { ProductPhotoZoom } from "./photo-zoom";
 import { RippleButton } from "../../../../ui/vitrina/motion/ripple-button";
 import type { ReactNode } from "react";
 import { useProductDetailState } from "../../shared/product-detail-state";

@@ -18,7 +18,7 @@ import { resolveStorefront } from "../../config/resolve";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { ProductImage } from "./media";
 import { StoreFooter } from "../../shared/store-footer";
-import { BannerCarousel } from "../../shared/banner-carousel";
+import { BannerCarousel } from "./banner-carousel";
 import { ResilientImage } from "./media";
 import { Vitrine2ProductDetail } from "./detail";
 import { Vitrine2TopBars, v2HeaderPalette } from "./header-bars";

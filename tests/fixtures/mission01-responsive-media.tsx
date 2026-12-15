@@ -1,5 +1,5 @@
 import {createRoot} from "react-dom/client";
-import {BannerCarousel} from "../../src/features/storefront/shared/banner-carousel";
+import {BannerCarousel} from "../../src/features/storefront/layouts/vitrine2/banner-carousel";
 import "../../src/features/storefront/layouts/vitrine2/home.css";
 const shop="94000000-0000-4000-8000-000000000001";
 const media=(id:string)=>"/api/media?"+new URLSearchParams({key:"vitrina-media/"+shop+"/logo/94000000-0000-4000-8000-"+id+".webp"});
