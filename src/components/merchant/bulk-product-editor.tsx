@@ -1,5 +1,5 @@
 import {useState,type FormEvent} from "react";
-import "./bulk-selection.css";
+import "../../ui/vitrina/workspace-list.css";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {WorkspaceDrawer} from "../../ui/vitrina/workspace-drawer";
 import {ActionButton,InlineStatus} from "../../ui/vitrina/primitives";
@@ -82,9 +82,9 @@ export function BulkProductEditor({db,shop,products:candidates,close,onSaved,del
  return <WorkspaceDrawer title="Editar produtos em massa" description={products.length+" produto(s) selecionado(s)"} busy={busy} onClose={close}>
   <form onSubmit={save} aria-busy={busy}>
    <div className="vt-entry-fields">
-    <section className="bulk-selection-review" aria-label="Revisar produtos selecionados">
-     <div className="bulk-selection-head"><strong>Produtos selecionados ({products.length} de {candidates.length})</strong><button type="button" className="vt-secondary" disabled={busy} onClick={()=>{setExcluded(products.length===candidates.length?candidates.map(p=>p.id):[]);setConfirmed(false);}}>{products.length===candidates.length?"Desmarcar todos":"Marcar todos"}</button></div>
-     <div className="bulk-selection-list">{candidates.map(p=><label key={p.id}><input type="checkbox" checked={!excluded.includes(p.id)} disabled={busy} onChange={e=>{setExcluded(old=>e.target.checked?old.filter(id=>id!==p.id):[...old,p.id]);setConfirmed(false);}}/><span>{p.name}</span></label>)}</div>
+    <section className="bulk-selection-review" data-bulk-selection="review" aria-label="Revisar produtos selecionados">
+     <div className="bulk-selection-head" data-bulk-selection="head"><strong>Produtos selecionados ({products.length} de {candidates.length})</strong><button type="button" className="vt-secondary" disabled={busy} onClick={()=>{setExcluded(products.length===candidates.length?candidates.map(p=>p.id):[]);setConfirmed(false);}}>{products.length===candidates.length?"Desmarcar todos":"Marcar todos"}</button></div>
+     <div className="bulk-selection-list" data-bulk-selection="list">{candidates.map(p=><label data-bulk-choice="" key={p.id}><input type="checkbox" checked={!excluded.includes(p.id)} disabled={busy} onChange={e=>{setExcluded(old=>e.target.checked?old.filter(id=>id!==p.id):[...old,p.id]);setConfirmed(false);}}/><span>{p.name}</span></label>)}</div>
     </section>
     <label>O que deseja alterar?<select value={operation} disabled={busy} onChange={e=>{setOperation(e.target.value as Operation);setAmount("");setError("");setConfirmed(false);}}>{operations.filter(([value])=>!deleteOnly||value==="delete").map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
     {deleting?<><InlineStatus tone="warning"><span>Esta ação é irreversível. Exclui produtos, variações, estoque associado e imagens que não estiverem em uso. Pedidos, devoluções e fotos compartilhadas serão preservados.</span></InlineStatus>
