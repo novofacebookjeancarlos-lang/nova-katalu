@@ -2,33 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import "./action-feedback.css";
 
-import {FeedbackContext,useActionNotification,type Kind,type Notice,type Notify} from "../../lib/action-feedback-state";
+import {FeedbackContext,useActionNotification,useNoticeQueue,type Kind} from "../../lib/action-feedback-state";
 export {useActionNotification,postalCodeError} from "../../lib/action-feedback-state";
 export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
-  const [notices, setNotices] = useState<Notice[]>([]);
-  const next = useRef(0);
-  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
-  const dismiss = useCallback((id: number) => {
-    const timer = timers.current.get(id);
-    if (timer !== undefined) clearTimeout(timer);
-    timers.current.delete(id);
-    setNotices(previous => previous.filter(item => item.id !== id));
-  }, []);
-  const notify = useCallback<Notify>((kind, message) => {
-    if (!message.trim()) return;
-    const id = ++next.current;
-    setNotices(previous => [...previous.filter(item => item.message !== message || item.kind !== kind).slice(-2), { id, kind, message }]);
-    if (kind !== "error") timers.current.set(id, setTimeout(() => dismiss(id), 6500));
-  }, [dismiss]);
-  useEffect(() => {
-    const activeTimers = timers.current;
-    return () => { activeTimers.forEach(clearTimeout); activeTimers.clear(); };
-  }, []);
+  const {notices,notify,dismiss}=useNoticeQueue();
   useEffect(() => {
     let queued = false;
     function invalid(event: Event) {
       const field = event.target;
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) || queued) return;
+      if(field.closest("[data-layout-boundary], [data-layout-bag], [data-zoom-owner]"))return;
       queued = true;
       queueMicrotask(() => { queued = false; });
       notify("error", "Confira os campos destacados e corrija os dados antes de continuar.");

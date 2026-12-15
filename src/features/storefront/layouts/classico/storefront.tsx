@@ -1,3 +1,4 @@
+import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
 import { ResilientImage } from "./media";
 import { categoryImageSources } from "../../shared/category-image-sources";
@@ -98,7 +99,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     </div>,
   };
   const order = model.sectionOrder ?? layoutSettings.classico.sections;
-  return <div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined}
+  return <><div className="classico-store atelier-store virtual-store" data-storefront="classico" data-storefront-palette={paletteStyle ? "" : undefined}
     style={{ ...paletteStyle, "--classic-columns": model.columns, "--classic-font": typePair(theme.font).body, "--seg-body":typePair(theme.font).body,"--seg-heading":typePair(theme.font).heading } as CSSProperties}>
     <header className="virtual-header">
       {settings?.announcement && <p className="virtual-notice">{settings.announcement}</p>}
@@ -126,7 +127,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       {order.map(id => <div key={id}>{sections[id]}</div>)}
       {!home && !order.includes("products") && sections.products}
     </>}
-  </div>;
+  </div><FloatingContact catalog={catalog} preview={preview}/></>;
 }
 
 export {ShoppingBag} from "./bag";

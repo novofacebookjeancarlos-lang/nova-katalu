@@ -52,7 +52,6 @@ export function StoreFooter({catalog,preview}:{catalog:Catalog;preview?:boolean}
       </div>
     </div>
     <div className="store-footer-bottom"><span>© {new Date().getFullYear()} {theme.name}. Todos os direitos reservados.{settings.document?" • "+settings.document:""}</span><a className="store-made-with" href={brand.website} target="_blank" rel="noopener noreferrer"><span>Feito com</span><PreviewImage src={dark?brand.logoOnDark:brand.logo} alt="Katálu"/></a></div>
-    {contact&&settings.floatingWhatsapp!==false&&!preview&&<a className="store-whatsapp-float" href={contact} target="_blank" rel="noopener noreferrer" aria-label="Falar com a loja pelo WhatsApp"><BrandIcon name="whatsapp"/></a>}
     {policyDialog}
   </footer>;
 }

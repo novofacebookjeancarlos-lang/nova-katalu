@@ -1,3 +1,4 @@
+import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
 import { ResilientImage } from "./media";
 import { storefrontPaletteStyle } from "../../config/palette";
@@ -52,7 +53,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   </section>;
   const sections={banner,categories,products:listing};
   const order: ("banner"|"categories"|"products")[]=model.sectionOrder??["banner","categories","products"];
-  return <section className={"seg-store seg-colecoes"+(currentId?" fashion-product-page":"")+(theme.buttonStyle==="outline"?" seg-outline":"")} data-storefront="colecoes" data-storefront-palette={paletteStyle ? "" : undefined}
+  return <><section className={"seg-store seg-colecoes"+(currentId?" fashion-product-page":"")+(theme.buttonStyle==="outline"?" seg-outline":"")} data-storefront="colecoes" data-storefront-palette={paletteStyle ? "" : undefined}
     style={{...paletteStyle,"--seg-accent":paletteStyle?"var(--shop-primary)":accent.bg,"--seg-on-accent":paletteStyle?"var(--shop-on-primary)":accent.fg,"--seg-columns":model.columns,"--seg-heading":fonts.heading,"--seg-body":fonts.body,"--seg-radius":theme.radius==="sm"?"2px":theme.radius==="lg"?"16px":undefined} as CSSProperties}>
     {!preview&&!currentId&&<h1 className="sr-only">{theme.name}</h1>}
     {settings?.announcement&&<p className="seg-announcement">{settings.announcement}</p>}
@@ -73,7 +74,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
       {selected?<SegmentDetail key={selected.id} slug={slug} product={selected} settings={pricing} footer={settings?.footer} segment="colecoes" demo={demo} onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} favorite={favorites.includes(selected.id)} toggleFavorite={()=>toggle(selected.id)} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
       {selected&&model.showRelated&&model.products.some(p=>p.id!==selected.id&&p.category===selected.category)&&<section className="seg-listing"><div className="seg-list-head"><h2>Você também pode gostar</h2></div><div className="seg-grid">{model.products.filter(p=>p.id!==selected.id&&p.category===selected.category).slice(0,4).map(card)}</div></section>}
     </div>:<>{order.map(id=><div key={id}>{sections[id]}</div>)}{browsing&&!order.includes("products")&&listing}</>}
-  </section>;
+  </section><FloatingContact catalog={catalog} preview={preview}/></>;
 }
 
 export {ShoppingBag} from "./bag";

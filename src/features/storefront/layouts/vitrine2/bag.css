@@ -116,4 +116,11 @@
 
 [data-bag-parts~="kt-field-error"]{display:block;color:rgb(185 28 28);font-size:var(--vt-text-sm);line-height:1.5;margin:var(--vt-space-1) 0 0;font-weight:500}
 :is(input,textarea,select):is([aria-invalid=true],:user-invalid){border-color:rgb(185 28 28);outline-color:rgb(185 28 28)}
+:scope{--notice-mobile-edge:10px}
+[data-notice-part="stack"]{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:2147483000;width:min(400px,calc(100vw - 32px));display:grid;gap:var(--vt-space-3);pointer-events:none;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+[data-notice-part="notice"]{pointer-events:auto;display:grid;grid-template-columns:22px minmax(0,1fr) 32px;align-items:start;gap:var(--vt-space-3);padding:var(--vt-space-4);border:1px solid rgb(220 227 236);border-left:4px solid rgb(36 94 219);border-radius:var(--vt-radius);background:rgb(255 255 255);color:rgb(31 41 55);box-shadow:0 8px 30px rgb(23 44 73 / 0.188235);font-size:var(--vt-text-sm);line-height:1.5;text-align:left}
+[data-notice-part="notice"][data-kind=success]{border-left-color:rgb(22 101 52)}[data-notice-part="notice"][data-kind=success]>svg{color:rgb(22 101 52)}[data-notice-part="notice"][data-kind=error]{border-left-color:rgb(185 28 28)}[data-notice-part="notice"][data-kind=error]>svg{color:rgb(185 28 28)}[data-notice-part="notice"][data-kind=info]>svg{color:rgb(36 94 219)}
+[data-notice-part="notice"] strong{font-weight:650;display:block;color:rgb(31 41 55)}[data-notice-part="notice"] p{margin:var(--vt-space-1) 0 0;color:rgb(51 65 85);overflow-wrap:anywhere;font-size:var(--vt-text-sm)}
+[data-notice-part="notice"] button{display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;margin:-var(--vt-space-1) -var(--vt-space-1) 0 0;background:rgb(255 255 255);color:rgb(71 85 105);border:0;border-radius:var(--vt-radius-sm);box-shadow:none;cursor:pointer}[data-notice-part="notice"] button:hover{background:rgb(241 245 249)}[data-notice-part="notice"] button:focus-visible{outline:2px solid rgb(36 94 219);outline-offset:2px}
+@media(max-width:560px){[data-notice-part="stack"]{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));right:var(--notice-mobile-edge);width:calc(100vw - 20px);max-height:min(36dvh,300px);overflow-y:auto;overscroll-behavior:contain}}
 }

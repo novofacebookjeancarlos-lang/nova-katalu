@@ -11,6 +11,7 @@ import {ProductImage} from "./media";
 import {CatalogCheckoutFields} from "./catalog-checkout";
 import {EmbeddedPixCheckout} from "./pix-checkout";
 import {StorefrontCheckoutForm} from "./checkout-form";
+import {CheckoutFeedbackProvider} from "./feedback";
 import "./bag.css";
 function BrandIcon({name}:{name:SocialName|"whatsapp"|"google"}){
   const mask=`url("${brandAsset(name)}") center/contain no-repeat`;
@@ -23,7 +24,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
   const close=()=>dialog.current?.close();
   useEffect(()=>{if(pixSession&&dialog.current&&!dialog.current.open)dialog.current.showModal();},[pixSession?.key,dialog]);
   return <div data-layout-bag="colecoes"><dialog className={`vs-bag vs-bag-${placement}`} data-bag-parts={`vs-bag vs-bag-${placement}`} ref={dialog}
-    style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties} aria-labelledby="vs-bag-title">
+    style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties} aria-labelledby="vs-bag-title"><CheckoutFeedbackProvider>
     <header className="vs-bag-header" data-bag-parts="vs-bag-header">
       <div><span>Seu pedido na {catalog.theme.name}</span><h2 id="vs-bag-title">Minha sacola <small>{itemCount} {itemCount === 1 ? "item" : "itens"}</small></h2></div>
       <button className="vs-bag-close" data-bag-parts="vs-bag-close" type="button" aria-label="Fechar sacola" onClick={close}><X size={21} aria-hidden="true" /></button>
@@ -86,5 +87,5 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       </form>)}
     </>}
     </div>
-  </dialog></div>;
+  </CheckoutFeedbackProvider></dialog></div>;
 }

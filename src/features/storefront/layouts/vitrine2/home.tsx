@@ -1,3 +1,4 @@
+import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -266,7 +267,7 @@ export function VitrineHome(props: StorefrontProps) {
               : <h1>Produto indisponível</h1>}
           </div>
         </div>
-        <StoreFooter catalog={catalog} preview={preview} />
+        <StoreFooter catalog={catalog} preview={preview} /><FloatingContact catalog={catalog} preview={preview}/>
       </div>
     );
   }
@@ -500,7 +501,7 @@ export function VitrineHome(props: StorefrontProps) {
           </>
         )}
       </div>
-      <StoreFooter catalog={catalog} preview={preview} />
+      <StoreFooter catalog={catalog} preview={preview} /><FloatingContact catalog={catalog} preview={preview}/>
     </div>
   );
 }

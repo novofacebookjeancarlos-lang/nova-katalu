@@ -1,0 +1,5 @@
+[data-layout-contact="classico"]{position:fixed;z-index:40;right:22px;bottom:22px;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:rgb(32 189 97);color:white;text-decoration:none;box-shadow:0 3px 16px rgb(0 0 0 / .2)}
+[data-layout-contact="classico"] span{display:block;width:32px;height:32px}
+[data-layout-contact="classico"]:hover{background:rgb(20 152 74);color:white}
+@media(max-width:540px){[data-layout-contact="classico"]{width:50px;height:50px;right:15px;bottom:16px}[data-layout-contact="classico"] span{width:28px;height:28px}}
+@media(prefers-reduced-motion:no-preference){[data-layout-contact="classico"]{transition:background .2s,transform .2s}[data-layout-contact="classico"]:hover{transform:translateY(-3px)}}
