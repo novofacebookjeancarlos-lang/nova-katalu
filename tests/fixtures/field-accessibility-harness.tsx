@@ -1,9 +1,10 @@
-import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { useEffect, useState } from "react";
 import { Field, TextInput, TextArea, SelectInput } from "../../src/ui/vitrina/primitives";
 import "../../src/styles.css";
 
-function Harness(){
+export function Harness(){
+ useEffect(()=>{document.getElementById("root")!.dataset.hydrated="true";},[]);
  const [domain,setDomain]=useState("");
  const [invalid,setInvalid]=useState(true);
  return <main className="shell"><h1>Campos de teste</h1><form className="vt-form-stack">
@@ -18,4 +19,6 @@ function Harness(){
   <Field label="Mensagem" hint="Informe a mensagem."><TextArea defaultValue="Olá"/></Field>
  </form></main>;
 }
-export function mount(){createRoot(document.getElementById("root")!).render(<Harness/>);}
+export function mount(onRecoverableError:(error:unknown)=>void){
+ hydrateRoot(document.getElementById("root")!,<Harness/>,{identifierPrefix:"field-",onRecoverableError});
+}

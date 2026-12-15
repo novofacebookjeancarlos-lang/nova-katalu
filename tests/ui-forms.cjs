@@ -35,45 +35,7 @@ async function auditOnboarding(page,width,stage){
  recordViolations(width,stage,violations);
 }
 
-async function verifyFieldAccessibility(browser,width){
- const fixture=await browser.newPage({viewport:{width,height:900}});
- try{
-  await fixture.route(base+"/__field_accessibility",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Field</title></head><body><div id="root"></div><script type="module">import RefreshRuntime from "/@react-refresh";RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;window.__vite_plugin_react_preamble_installed__=true;import("/tests/fixtures/field-accessibility-harness.tsx").then(m=>m.mount());</script></body></html>'}));
-  await fixture.goto(base+"/__field_accessibility");
-  const cases=[
-   ["Nome",null,false],["Código","Informe o código.",false],
-   ["Quantidade","Quantidade inválida.",true],["Domínio","Descrição existente. Informe o domínio. Domínio inválido.",true],
-   ["Tipo",null,false],["Mensagem","Informe a mensagem.",false],
-  ];
-  const control=name=>fixture.getByLabel(name,{exact:true});
-  for(const [name,description,invalid] of cases){
-   const field=control(name);await field.waitFor();
-   assert.equal(await field.evaluate(el=>el.labels[0].control===el),true,name);
-   assert.equal(await field.evaluate(el=>el.getAttribute("aria-invalid")==="true"),invalid,name);
-   assert.equal(await field.evaluate(el=>(el.getAttribute("aria-describedby")??"").split(/\s+/).filter(Boolean).map(id=>{const target=document.getElementById(id);if(!target)throw Error("Missing description: "+id);return target.textContent;}).join(" ")),description??"",name);
-   const snapshot=await field.ariaSnapshot();assert.ok(snapshot.includes('"'+name+'"'),snapshot);
-  }
-  assert.equal(await control("Domínio").getAttribute("id"),"existing-domain");
-  assert.equal(await control("Tipo").getAttribute("aria-invalid"),"false");
-  const ids=await fixture.locator("[id]").evaluateAll(nodes=>nodes.map(el=>el.id));
-  assert.equal(new Set(ids).size,ids.length,"IDs duplicados");
-  await fixture.locator("label").filter({has:control("Nome")}).locator("span").first().click();
-  assert.equal(await control("Nome").evaluate(el=>el===document.activeElement),true);
-  await fixture.keyboard.press("Tab");
-  assert.equal(await control("Código").evaluate(el=>el===document.activeElement&&el.matches(":focus-visible")&&getComputedStyle(el).outlineStyle!=="none"),true);
-  const domain=control("Domínio"),id=await domain.getAttribute("id"),before=await domain.getAttribute("aria-describedby");
-  if(process.env.UI_SCREENSHOTS)await fixture.screenshot({path:process.env.UI_SCREENSHOTS+"/field-regression-"+width+".png",fullPage:true});
-  await domain.fill("exemplo.com.br");
-  assert.equal(await domain.inputValue(),"exemplo.com.br");
-  assert.equal(await domain.getAttribute("id"),id);
-  assert.equal(await domain.getAttribute("aria-invalid"),"false");
-  assert.notEqual(await domain.getAttribute("aria-describedby"),before);
-  assert.equal(await domain.evaluate(el=>el===document.activeElement),true);
-  assert.equal(await fixture.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await auditOnboarding(fixture,width,"field-regression");
-  console.log("FIELD_ACCESSIBILITY_PASS",width);
- }finally{await fixture.close();}
-}
+const { verifyFieldAccessibility } = require("./field-accessibility-fixture.cjs");
 
 async function ready() {
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -830,7 +792,7 @@ async function ready() {
       assert.equal(await couponCode.inputValue(),"TESTE");
       await couponCode.fill("");
       assert.equal(await couponCode.inputValue(),"");
-      await verifyFieldAccessibility(browser,width);
+      await verifyFieldAccessibility(browser,width,base,process.env.UI_SCREENSHOTS);
        if(expandedAccessibility)await auditOnboarding(page,width,"cupom-formulario");
       await page.goto(base+"/painel?secao=compras");
       await page.getByRole("heading",{name:"Compras e fornecedores",exact:true}).last().waitFor();

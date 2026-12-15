@@ -3,6 +3,7 @@ const assert=require("node:assert/strict");
 const {spawn}=require("node:child_process");
 const fs=require("node:fs");
 const axe=require("axe-core");
+const {verifyFieldAccessibility}=require("./field-accessibility-fixture.cjs");
 const base="http://127.0.0.1:4252",out="artifacts/marketing-visual";
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port","4252","--strictPort"],{env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"inherit"});
 async function run(){
@@ -25,6 +26,12 @@ async function run(){
  await page.getByRole("searchbox",{name:"Buscar cupom"}).fill("OFERTA0");assert.equal(await page.locator("tbody tr").count(),1);
  await page.getByRole("searchbox",{name:"Buscar cupom"}).fill("");
  await page.getByRole("button",{name:"Novo cupom"}).click();let dialog=page.getByRole("dialog");await dialog.waitFor();
+ // Field-only regression: retain all original marketing assertions.
+ const exactCode=dialog.getByLabel("Código",{exact:true});
+ await exactCode.waitFor();
+ assert.match(await exactCode.ariaSnapshot(),/textbox "Código"/);
+ assert.equal(await exactCode.evaluate(el=>el.getAttribute("aria-describedby").split(/\s+/).map(id=>document.getElementById(id)?.textContent).join(" ")),"De 3 a 32 caracteres: letras, números, hífen ou sublinhado.");
+ if([390,768,1440,1920].includes(width))await verifyFieldAccessibility(browser,width,base,out);
  await dialog.getByLabel("Código").fill("NOVO10");await dialog.getByLabel("Desconto (%)").fill("10");await dialog.getByLabel("Exclusivo para primeira compra").check();
  const box=await dialog.getByRole("checkbox",{name:/Exclusivo/}).boundingBox();assert.ok(box.width<=24&&box.height<=24);
  await page.screenshot({path:out+"/coupon-form-"+width+".png",animations:"disabled"});await checkAxe();
