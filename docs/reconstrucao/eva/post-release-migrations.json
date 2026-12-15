@@ -113,6 +113,17 @@
       "requires": [
         "20261214231000_indexed_public_media_authority.sql"
       ]
+    },
+    {
+      "file": "20261215115000_classico_mobile_banner_and_category_cover.sql",
+      "owner": "eva",
+      "blob": "b892084621f74a862744a527637295a0ddb00b68",
+      "requires": [
+        "20261205130020_reconstruction_felipe_operational_category_single_writer.sql",
+        "20261212211959_vitrine2_page_sections.sql",
+        "20261213140407_vitrine2_header_controls_persistence.sql",
+        "20261214231000_indexed_public_media_authority.sql"
+      ]
     }
   ]
 }
