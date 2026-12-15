@@ -126,7 +126,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
     <header className="vt-catalog-heading">
       <div><Title>Produtos</Title>{limits && <p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p>}</div>
       <div className="vt-actions">
-        {visibility!=="archived"&&<button type="button" className="vt-secondary" disabled={saving||!!bulkEditor} onClick={()=>void prepareBulk(false)}>Editar em massa</button>}
+        {visibility!=="archived"&&selection.length===0&&<button type="button" className="vt-secondary" disabled={saving||!!bulkEditor} onClick={()=>void prepareBulk(false)}>Editar em massa</button>}
         {editorReady && <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>}
         {full&&<p role="status">Limite de produtos atingido. Fale com o parceiro responsável.</p>}
       </div>
