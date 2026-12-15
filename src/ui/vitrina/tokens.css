@@ -60,9 +60,121 @@
   --vt-stat-min-width:220px;
   --vt-page-gutter:clamp(16px,2.3vw,32px);
   --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
+  /* Inherited root snapshot for storefront previews. */
+  --vt-platform-font:var(--vt-font);
+  --vt-platform-ink:var(--vt-ink);
+  --vt-platform-muted:var(--vt-muted);
+  --vt-platform-subtle:var(--vt-subtle);
+  --vt-platform-blue:var(--vt-blue);
+  --vt-platform-blue-hover:var(--vt-blue-hover);
+  --vt-platform-blue-tint:var(--vt-blue-tint);
+  --vt-platform-canvas:var(--vt-canvas);
+  --vt-platform-surface-alt:var(--vt-surface-alt);
+  --vt-platform-line:var(--vt-line);
+  --vt-platform-line-strong:var(--vt-line-strong);
+  --vt-platform-focus:var(--vt-focus);
+  --vt-platform-success:var(--vt-success);
+  --vt-platform-success-surface:var(--vt-success-surface);
+  --vt-platform-warning:var(--vt-warning);
+  --vt-platform-warning-surface:var(--vt-warning-surface);
+  --vt-platform-danger:var(--vt-danger);
+  --vt-platform-danger-surface:var(--vt-danger-surface);
+  --vt-platform-shadow-soft:var(--vt-shadow-soft);
+  --vt-platform-shadow-floating:var(--vt-shadow-floating);
+  --vt-platform-radius-sm:var(--vt-radius-sm);
+  --vt-platform-weight-semibold:var(--vt-weight-semibold);
+  --vt-platform-page-gutter:var(--vt-page-gutter);
 
 }
 .vitrina-segments{display:flex;align-items:center;gap:var(--vt-space-1);min-width:0;flex-wrap:wrap}
 .vitrina-segments>button{position:relative;isolation:isolate}
 .vitrina-segment-background{position:absolute;inset:0;border-radius:inherit;background:var(--vt-segment-fill,var(--vt-blue-tint));pointer-events:none}
 .vitrina-segment-label{display:inline-flex;position:relative;align-items:center;gap:var(--vt-space-2)}
+
+/* F04 — TailAdmin free React visual contract (MIT, 486ed748b21e032a4432effeca4ef3684fa223d3). */
+@font-face{font-family:"Outfit";src:url("/fonts/outfit-variable.ttf") format("truetype");font-weight:100 900;font-display:swap}
+:where([data-admin-appearance="tailadmin"]){
+  --vt-font:"Outfit", "DM Sans", Inter, system-ui, sans-serif;
+  --vt-ink:#101828;
+  --vt-muted:#667085;
+  --vt-subtle:#667085;
+  --vt-blue:#465fff;
+  --vt-blue-hover:#3641f5;
+  --vt-blue-tint:#ecf3ff;
+  --vt-canvas:#f9fafb;
+  --vt-surface-alt:#f2f4f7;
+  --vt-line:#e4e7ec;
+  --vt-line-strong:#98a2b3;
+  --vt-focus:#465fff;
+  --vt-success:#067647;
+  --vt-success-surface:#ecfdf3;
+  --vt-warning:#93370d;
+  --vt-warning-surface:#fffaeb;
+  --vt-danger:#b42318;
+  --vt-danger-surface:#fef3f2;
+  --vt-shadow-soft:0 1px 2px rgb(16 24 40 / .05);
+  --vt-shadow-floating:0 20px 24px -4px rgb(16 24 40 / .08),0 8px 8px -4px rgb(16 24 40 / .03);
+  --vt-radius-sm:8px;
+  --vt-weight-semibold:600;
+  --vt-page-gutter:clamp(16px,2vw,24px);
+  --vt-shell-rail:290px;
+  --vt-shell-compact-rail:90px;
+  --vt-shell-nav-size:var(--vt-text-sm);
+  --vt-shell-nav-weight:500;
+  --vt-shell-nav-active-weight:600;
+  --vt-shell-nav-icon:20px;
+  --vt-shell-active-marker:none;
+  --vt-shell-logo-width:154px;
+  --vt-shell-rail-padding:var(--vt-space-4);
+  --vt-metric-padding:var(--vt-space-6);
+  --vt-metric-height:168px;
+  --vt-metric-radius:var(--vt-radius-xl);
+  --vt-metric-icon-size:48px;
+  --vt-metric-icon-bg:var(--vt-surface-alt);
+  --vt-metric-icon-ink:var(--vt-ink);
+  --vt-metric-icon-radius:var(--vt-radius);
+  --vt-metric-top-direction:column-reverse;
+  --vt-metric-top-align:flex-start;
+  --vt-metric-top-gap:var(--vt-space-4);
+  --vt-metric-top-weight:500;
+  --vt-metric-top-size:var(--vt-text-sm);
+  --vt-metric-value-weight:700;
+  --vt-metric-value-tracking:-.02em;
+  --vt-metric-grid-gap:var(--vt-space-6);
+  --vt-panel-radius:var(--vt-radius-xl);
+  --vt-panel-padding:var(--vt-space-6);
+  --vt-heading-tracking:-.015em;
+  --vt-heading-weight:600;
+  --vt-button-weight:500;
+  --vt-button-radius:var(--vt-radius-md);
+  --vt-input-radius:var(--vt-radius-md);
+  --vt-input-shadow:var(--vt-shadow-soft);
+  --vt-field-label-weight:500;
+  --vt-display-font:var(--vt-font);
+}
+:where([data-admin-appearance="tailadmin"]) :where([data-layout-boundary],[data-layout-bag],[data-zoom-owner]){
+  --vt-font:var(--vt-platform-font);
+  --vt-ink:var(--vt-platform-ink);
+  --vt-muted:var(--vt-platform-muted);
+  --vt-subtle:var(--vt-platform-subtle);
+  --vt-blue:var(--vt-platform-blue);
+  --vt-blue-hover:var(--vt-platform-blue-hover);
+  --vt-blue-tint:var(--vt-platform-blue-tint);
+  --vt-canvas:var(--vt-platform-canvas);
+  --vt-surface-alt:var(--vt-platform-surface-alt);
+  --vt-line:var(--vt-platform-line);
+  --vt-line-strong:var(--vt-platform-line-strong);
+  --vt-focus:var(--vt-platform-focus);
+  --vt-success:var(--vt-platform-success);
+  --vt-success-surface:var(--vt-platform-success-surface);
+  --vt-warning:var(--vt-platform-warning);
+  --vt-warning-surface:var(--vt-platform-warning-surface);
+  --vt-danger:var(--vt-platform-danger);
+  --vt-danger-surface:var(--vt-platform-danger-surface);
+  --vt-shadow-soft:var(--vt-platform-shadow-soft);
+  --vt-shadow-floating:var(--vt-platform-shadow-floating);
+  --vt-radius-sm:var(--vt-platform-radius-sm);
+  --vt-weight-semibold:var(--vt-platform-weight-semibold);
+  --vt-page-gutter:var(--vt-platform-page-gutter);
+  --vt-display-font:var(--vt-font);
+}

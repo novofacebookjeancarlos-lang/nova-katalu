@@ -100,16 +100,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
 
   const showAIWorkspace = ready && currentSection === "ia";
 
-  return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} signOut={() => void db.auth.signOut()}>
-    {!showAIWorkspace && <header className="merchant-topbar">
-      <div className="merchant-identity">
-        <span className="merchant-store-avatar"><Store aria-hidden="true" /></span>
-        <div><small>{store?.sales_mode==="storefront"?"Minha loja virtual":"Meu catálogo"}</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong>{active && <small>Licença ativa</small>}</div>
-      </div>
-      <div className="row">
-        {storefrontHref && <a className="kat-outline" href={storefrontHref}><ExternalLink size={16} aria-hidden="true" /> Abrir vitrine</a>}
-      </div>
-    </header>}
+  return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} signOut={() => void db.auth.signOut()} headerContent={!showAIWorkspace&&<><div className="merchant-identity" data-shell-store-identity><span className="merchant-store-avatar"><Store aria-hidden="true" /></span><div><small>{store?.sales_mode==="storefront"?"Minha loja virtual":"Meu catálogo"}</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong>{active&&<small>Licença ativa</small>}</div></div>{storefrontHref&&<a className="kat-outline" data-shell-store-link href={storefrontHref}><ExternalLink size={16} aria-hidden="true"/> Abrir vitrine</a>}</>}>
     <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
       {loading ? <LoadingState label="Carregando lojas"/> : <>
         {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
