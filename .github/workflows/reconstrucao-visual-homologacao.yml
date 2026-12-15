@@ -1,0 +1,63 @@
+name: F1-0b — diagnóstico isolado do baseline (prévia e pedidos)
+# Branch de diagnóstico, não destinada a merge. Checkout do baseline original.
+on:
+  push:
+    branches: ['diagnostico/f1-0b-baseline-planos-pedidos']
+    paths: ['.github/workflows/reconstrucao-visual-homologacao.yml']
+permissions:
+  contents: read
+concurrency:
+  group: f1-0b-baseline-extra-diagnostic
+  cancel-in-progress: true
+env:
+  BASE_SHA: 464fd5384513aebce08e84f2806fac30ba71106f
+  CANDIDATE_SHA: 98b4d295deb66e7028463956ad90dde4f6da084d
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [plan-preview, orders]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 464fd5384513aebce08e84f2806fac30ba71106f
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirmar árvore original e identificar evidências
+        run: |
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          test -z "$(git status --porcelain)"
+          mkdir -p artifacts/baseline-diagnostic
+          printf 'PR=329\nBASE=%s\nCANDIDATE=%s\n' "$(git rev-parse HEAD)" "$CANDIDATE_SHA" | tee artifacts/baseline-diagnostic/sha.txt
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Validar prévia isolada sem flag comercial (comando original)
+        if: matrix.gate == 'plan-preview'
+        env:
+          PLAN_PREVIEW_ONLY: "true"
+        run: |
+          set -o pipefail
+          node tests/ui-personalized-plans.cjs 2>&1 | tee artifacts/baseline-diagnostic/result.log
+      - name: Validar fluxo de pedidos em seis larguras (comando original)
+        if: matrix.gate == 'orders'
+        env:
+          ORDER_EVIDENCE: artifacts/screenshots/orders
+        run: |
+          set -o pipefail
+          node tests/ui-orders.cjs 2>&1 | tee artifacts/baseline-diagnostic/result.log
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: baseline-${{ matrix.gate }}-${{ github.run_id }}
+          path: |
+            artifacts/baseline-diagnostic/
+            artifacts/screenshots/orders/
+          if-no-files-found: error
+          retention-days: 14
