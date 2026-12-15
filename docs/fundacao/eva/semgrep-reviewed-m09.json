@@ -4538,5 +4538,75 @@
     "line": 36,
     "reason": "Mantém ACL service_role-only da função já existente. A cotação é vinculada a loja, chave e validade; a entrega manual exige opt-in, endereço e cotação de valor zero. O pedido continua no caminho canônico de estoque e desconto.",
     "evidence": "Teste isolado de ACL, endereço ausente e modo incorreto rejeitados, valor de frete positivo rejeitado e total de pedido de entrega manual sem frete: tests/storefront-checkout.test.mjs."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 9,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de continuidade do PR #317 (executor; não aprovação independente)",
+    "reason": "public.save_checkout_delivery_mode(uuid,text,text): ACL f/t/f; titular e sessão vigente, suspensão, modo e CAS sob lock; valida número antes da mudança. Prova adicional rejeita ator estranho e sessão inválida.",
+    "evidence": "PG17 descartável, job 152776421399/run 49610013908, SHA e85f078eab1c2e7c1ce120545c0cab5ee9b9f158: PASS sete assinaturas, ACL anon/authenticated/service_role e search_path; PASS pedido WhatsApp, projeções públicas, plano preservado e retorno ao modo online. Migração idêntica à base e à versão testada; comparação dos 449 achados dos jobs 152737676371/152771723802: delta zero."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 36,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de continuidade do PR #317 (executor; não aprovação independente)",
+    "reason": "public.public_catalog(text): ACL t/t/f; leitura limitada pelo slug, rights.allowed e shop_available; produtos visíveis e foto/preço conforme autoridade preexistente. Prova verifica projeção do modo e loja inexistente.",
+    "evidence": "PG17 descartável, job 152776421399/run 49610013908, SHA e85f078eab1c2e7c1ce120545c0cab5ee9b9f158: PASS sete assinaturas, ACL anon/authenticated/service_role e search_path; PASS pedido WhatsApp, projeções públicas, plano preservado e retorno ao modo online. Migração idêntica à base e à versão testada; comparação dos 449 achados dos jobs 152737676371/152771723802: delta zero."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 77,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de continuidade do PR #317 (executor; não aprovação independente)",
+    "reason": "public.public_catalog_window(text,integer,text,text,uuid,uuid[],uuid[]): ACL t/t/f; filtros e projeções por loja elegível, limites de página e referências, sem mutação; prova verifica modo e loja inexistente.",
+    "evidence": "PG17 descartável, job 152776421399/run 49610013908, SHA e85f078eab1c2e7c1ce120545c0cab5ee9b9f158: PASS sete assinaturas, ACL anon/authenticated/service_role e search_path; PASS pedido WhatsApp, projeções públicas, plano preservado e retorno ao modo online. Migração idêntica à base e à versão testada; comparação dos 449 achados dos jobs 152737676371/152771723802: delta zero."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 163,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de continuidade do PR #317 (executor; não aprovação independente)",
+    "reason": "public.submit_order(uuid,uuid,text,text,jsonb): ACL f/f/f; função interna, valida modalidade e purchaseMode antes de chamar o escritor; caminho exercitado pelo pedido WhatsApp.",
+    "evidence": "PG17 descartável, job 152776421399/run 49610013908, SHA e85f078eab1c2e7c1ce120545c0cab5ee9b9f158: PASS sete assinaturas, ACL anon/authenticated/service_role e search_path; PASS pedido WhatsApp, projeções públicas, plano preservado e retorno ao modo online. Migração idêntica à base e à versão testada; comparação dos 449 achados dos jobs 152737676371/152771723802: delta zero."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 178,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de continuidade do PR #317 (executor; não aprovação independente)",
+    "reason": "public.submit_catalog_order_internal(uuid,uuid,text,text,jsonb): ACL f/f/f; escritor interno valida disponibilidade e modo, escopo de itens e estoque por loja, chave idempotente sob lock, valores do banco. Prova do pedido e repetição.",
+    "evidence": "PG17 descartável, job 152776421399/run 49610013908, SHA e85f078eab1c2e7c1ce120545c0cab5ee9b9f158: PASS sete assinaturas, ACL anon/authenticated/service_role e search_path; PASS pedido WhatsApp, projeções públicas, plano preservado e retorno ao modo online. Migração idêntica à base e à versão testada; comparação dos 449 achados dos jobs 152737676371/152771723802: delta zero."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 216,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de continuidade do PR #317 (executor; não aprovação independente)",
+    "reason": "public.submit_catalog_order_v2(uuid,uuid,text,text,jsonb,jsonb): ACL f/f/t; endpoint servidor, valida meio de pagamento, entrega e endereço, valores obtidos do pedido; atualização por id e loja; prova da repetição idempotente e rejeição após troca de modo.",
+    "evidence": "PG17 descartável, job 152776421399/run 49610013908, SHA e85f078eab1c2e7c1ce120545c0cab5ee9b9f158: PASS sete assinaturas, ACL anon/authenticated/service_role e search_path; PASS pedido WhatsApp, projeções públicas, plano preservado e retorno ao modo online. Migração idêntica à base e à versão testada; comparação dos 449 achados dos jobs 152737676371/152771723802: delta zero."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 260,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica de continuidade do PR #317 (executor; não aprovação independente)",
+    "reason": "public.start_storefront_checkout(uuid,uuid,text,text,jsonb,uuid): ACL f/f/t; runtime, loja publicada e elegível, cotação por loja/chave/validade, preço e reserva calculados sob locks; bloqueia novo online no modo WhatsApp, mantém idempotência anterior. Revisão estática desta alteração; prova dinâmica específica da criação online ainda depende das regressões existentes.",
+    "evidence": "PG17 descartável, job 152776421399/run 49610013908, SHA e85f078eab1c2e7c1ce120545c0cab5ee9b9f158: PASS sete assinaturas, ACL anon/authenticated/service_role e search_path; PASS pedido WhatsApp, projeções públicas, plano preservado e retorno ao modo online. Migração idêntica à base e à versão testada; comparação dos 449 achados dos jobs 152737676371/152771723802: delta zero."
   }
 ]

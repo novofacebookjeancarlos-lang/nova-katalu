@@ -29,7 +29,9 @@ async function navigate(page,url){
  }
 }
 async function capture(page,file,axeScope='body'){
- await page.evaluate(()=>document.fonts.ready);
+ // Wait on the current document, including a router canonicalization or a Vite reload.
+ // Do not retry or ignore overflow/axe assertions; they must run on the expected page.
+ await page.waitForFunction(()=>document.fonts.status==='loaded');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize().width,'Overflow em '+file);
  await page.addScriptTag({content:axe.source});
  const errors=await page.evaluate(async scope=>(await axe.run(scope,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),axeScope);
@@ -58,7 +60,7 @@ async function fixture(page,identified=false){
  try{for(const width of requestedWidths){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await fixture(page);
   for(const [url,name,heading] of [['/','entrada','Ofereça catálogos e lojas virtuais aos seus clientes.'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro-restrito','Acesse seu painel'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
-   await navigate(page,url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);
+   console.log('Jornada',width,name,url);await navigate(page,url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await page.waitForFunction(()=>document.fonts.status==='loaded');await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);assert.equal(await page.getByRole('heading',{name:heading,exact:true}).count(),1);
   }
   for(const id of ['colecoes','classico','vitrine2']){
    await navigate(page,'/loja/~'+id);

@@ -17,3 +17,9 @@ O PG17 anterior (job 152737676830) registrou PASS para pedido WhatsApp, projeç�
 Checkout unificado: job 152771723863 falhou em tests/ui-reconstruction.cjs:35 com contexto de execução destruído por navegação; erro idêntico no job 152737676372 (PR #313). Investigar navegação real, não suprimir erro ou remover asserts.
 
 CSS: novas regras de interação foram associadas a atributos de propriedade explícitos no DOM, mantendo classes antigas usadas pelos consumidores e testes. Reexecução dos gates em andamento.
+
+## Evidências posteriores
+
+- Job 152774876001: gate de escala passou (zero regressões novas, 18 folhas alteradas). Ratchet rejeitou apenas orçamento desatualizado herdado (104 vs 100 offscale, 91 vs 90 folhas). A origem foi corrigida sem alterar o orçamento: consolidada a folha de seleção em massa no workspace-list existente e substituídos 4 valores fora da escala por tokens. Revalidação pendente.
+- Job 152776421399: PG17 isolado aprovado, incluindo ACL/search_path das sete funções e provas comportamentais adicionais. Revisão individual com blob e linha registrados no inventário obrigatório, sem suprimir regra ou modificar scanner. Aprovação independente não alegada. Regressão de criação online ainda deve passar.
+- Checkout unificado: espera de fontes passou a usar polling do documento atual, preservando asserts de overflow, axe e screenshots, com identificação de jornada e rechecagem do heading. Reexecução necessária; não se declara resolvida a corrida antes do resultado.
