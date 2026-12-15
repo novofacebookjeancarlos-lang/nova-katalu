@@ -123,6 +123,7 @@
   --vt-shell-nav-size:var(--vt-text-sm);
   --vt-shell-nav-weight:500;
   --vt-shell-nav-active-weight:600;
+  --vt-shell-nav-active-ink:var(--vt-blue-hover);
   --vt-shell-nav-icon:20px;
   --vt-shell-active-marker:none;
   --vt-shell-logo-width:154px;
@@ -137,6 +138,7 @@
   --vt-metric-top-direction:column-reverse;
   --vt-metric-top-align:flex-start;
   --vt-metric-top-gap:var(--vt-space-4);
+  --vt-orders-search-column:auto;
   --vt-metric-top-weight:500;
   --vt-metric-top-size:var(--vt-text-sm);
   --vt-metric-value-weight:700;
@@ -179,3 +181,5 @@
   --vt-page-gutter:var(--vt-platform-page-gutter);
   --vt-display-font:var(--vt-font);
 }
+
+@media(max-width:640px){:where([data-admin-appearance="tailadmin"]){--vt-metric-grid-gap:var(--vt-space-3);--vt-metric-top-gap:var(--vt-space-2);--vt-metric-icon-size:40px;--vt-orders-search-column:1/-1;--vt-orders-filter-gap:var(--vt-space-2);--vt-orders-filter-padding:var(--vt-space-3)}}
