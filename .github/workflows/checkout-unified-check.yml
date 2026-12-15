@@ -4,6 +4,7 @@ on:
     branches: [feat/trial-lifecycle-asaas, fix/plan-usage-control-details, feat/checkout-transparente-pix]
   pull_request:
     paths:
+      - 'src/ui/vitrina/**'
       - 'src/routes/checkout.tsx'
       - 'src/routes/api.billing.*.ts'
       - 'src/features/platform-subscription/**'

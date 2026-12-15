@@ -1,8 +1,9 @@
 name: Mission 01 - synthetic media validation
 on:
   pull_request:
-    branches: [main]
+    branches: [main, reconstrucao/f02-visual-isolation]
     paths:
+      - 'src/ui/vitrina/**'
       - 'src/features/commerce/public-media*'
       - 'src/features/commerce/media-service.server.ts'
       - 'src/features/security-foundation/legacy-media-route.ts'

@@ -1,7 +1,7 @@
 name: Architecture review
 on:
   pull_request:
-    branches: [main]
+    branches: [main, reconstrucao/f02-visual-isolation]
 permissions:
   contents: read
 jobs:

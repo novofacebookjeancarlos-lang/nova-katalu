@@ -1,7 +1,7 @@
 name: F02 - visual isolation evidence
 on:
   pull_request:
-    branches: [main]
+    branches: [main, reconstrucao/f02-visual-isolation]
     paths:
       - 'src/features/storefront/**'
       - 'src/styles.css'
