@@ -1,5 +1,5 @@
 import { productPhotoSources } from "../../../lib/product-photo";
-import { BrandIcon } from "./store-footer";
+import { brandAsset, type SocialName } from "../config/footer";
 import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag as BagIcon, Trash2, X } from "lucide-react";
 import { AnimatePresence,motion,useReducedMotion } from "motion/react";
 import { RippleButton } from "../../../ui/vitrina/motion/ripple-button";
@@ -14,6 +14,11 @@ import { ProductImage } from "./product";
 import { EmbeddedPixCheckout, type PixSession } from "../../commercial-ui/pix-checkout";
 import { StorefrontCheckoutForm } from "../../storefront-checkout/checkout-form";
 import "./bag.css";
+
+function BrandIcon({name}:{name:SocialName|"whatsapp"|"google"}){
+  const mask=`url("${brandAsset(name)}") center/contain no-repeat`;
+  return <span aria-hidden="true" style={{display:"inline-block",flex:"none",width:"1.25em",height:"1.25em",background:"currentColor",mask,WebkitMask:mask,verticalAlign:"middle"}}/>;
+}
 
 type Props = {
   dialog: RefObject<HTMLDialogElement | null>; catalog: Catalog; cart: Record<string, number>;

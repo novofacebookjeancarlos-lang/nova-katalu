@@ -33,3 +33,19 @@ test("F02: existing layout styles have explicit independent scope boundaries",()
  for(const path of ["classico/classico.css","segments/segments.css","vitrine2/home.css","vitrine2/detail.css"])
   assert.match(readFileSync(join(root,path),"utf8"),/@scope\s*\(/,path);
 });
+
+test("F02: footer exports only its institutional component",()=>{
+ const footer=resolve("src/features/storefront/shared/store-footer.tsx");
+ const ast=ts.createSourceFile(footer,readFileSync(footer,"utf8"),ts.ScriptTarget.Latest,true);
+ const exports=ast.statements.filter(node=>node.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)).map(node=>node.name?.getText(ast));
+ assert.deepEqual(exports,["StoreFooter"]);
+ for(const file of walk(resolve("src")).filter(p=>/\.tsx?$/.test(p))){
+  const parsed=ts.createSourceFile(file,readFileSync(file,"utf8"),ts.ScriptTarget.Latest,true);
+  for(const node of parsed.statements){
+   if(!ts.isImportDeclaration(node)||!ts.isStringLiteral(node.moduleSpecifier)||!node.moduleSpecifier.text.endsWith("/store-footer"))continue;
+   const bindings=node.importClause?.namedBindings;
+   assert.ok(bindings&&ts.isNamedImports(bindings),file);
+   for(const binding of bindings.elements)assert.equal((binding.propertyName??binding.name).text,"StoreFooter",file);
+  }
+ }
+});

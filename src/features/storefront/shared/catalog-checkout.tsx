@@ -3,9 +3,8 @@ import { useState } from "react";
 import { Banknote, CreditCard, MapPin, Store, Truck } from "lucide-react";
 import { money } from "../../../lib/brand";
 import { brandAsset, type FooterSettings } from "../config/footer";
-export type CatalogCheckout={payment:"pix"|"card"|"cash";fulfillment:"delivery"|"pickup";delivery_fee_cents?:number;needs_change?:boolean;tender_cents?:number;change_cents?:number;pickup_address?:string;address?:{street:string;number:string;district:string;city:string;state:string;zip?:string;complement?:string}};
-export const paymentLabelsCatalog={pix:"Pix",card:"Cartão",cash:"Dinheiro"} as const;
-export function addressText(a:CatalogCheckout["address"]){return a?[a.street+", "+a.number,a.complement,a.district,a.city+" - "+a.state,a.zip?"CEP "+a.zip:""].filter(Boolean).join(" · "):"";}
+import { paymentLabelsCatalog, type CatalogCheckout } from "./catalog-checkout-contract";
+export { paymentLabelsCatalog, addressText, type CatalogCheckout } from "./catalog-checkout-contract";
 export function CatalogCheckoutFields({settings,subtotal,showPrice,busy}:{settings?:FooterSettings;subtotal:number;showPrice:boolean;busy:boolean}){
  const reduce=useReducedMotion();
  const methods=(["pix","card","cash"] as const).filter(m=>m==="pix"?settings?.payments===undefined||settings.payments.includes("pix"):m==="card"?settings?.payments===undefined||settings.payments.some(x=>x!=="pix"):settings?.cashPayment===true);

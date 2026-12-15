@@ -7,7 +7,7 @@ import { ArrowRight, Heart, Search, ShoppingBag } from "lucide-react";
 import type { CSSProperties } from "react";
 import { readableAccent, type Catalog, type Product } from "../../../../lib/catalog";
 import { typePair } from "../../config/identity";
-import { BrandIcon } from "../../shared/store-footer";
+import { BrandIcon } from "./brand-icon";
 import { whatsappContact } from "../../shared/contact";
 import type { AddProduct } from "../../shared/product";
 import { Back, SegmentCard, SegmentDetail } from "./products";

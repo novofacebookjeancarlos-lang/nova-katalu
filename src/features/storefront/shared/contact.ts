@@ -1,4 +1,4 @@
-import { paymentLabelsCatalog,addressText,type CatalogCheckout } from "./catalog-checkout";
+import { paymentLabelsCatalog,addressText,type CatalogCheckout } from "./catalog-checkout-contract";
 import { money } from "../../../lib/brand";
 import type { Product, Variant } from "../../../lib/catalog";
 import { publicStoreDomain, validStoreSlug } from "../../../lib/host-routing";

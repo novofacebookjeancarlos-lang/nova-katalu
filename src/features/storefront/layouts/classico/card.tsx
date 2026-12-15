@@ -4,7 +4,7 @@ import type { Product } from "../../../../lib/catalog";
 import { money } from "../../../../lib/brand";
 import { productPhotoSources } from "../../../../lib/product-photo";
 import { ProductImage, type AddProduct } from "../../shared/product";
-import { BrandIcon } from "../../shared/store-footer";
+import { BrandIcon } from "./brand-icon";
 import { whatsappContact } from "../../shared/contact";
 import type { StorefrontSettings } from "../../config/defaults";
 

@@ -6,7 +6,7 @@ import { money } from "../../../../lib/brand";
 import { productPhotoSources } from "../../../../lib/product-photo";
 import { selectedFeedVariant } from "../../../google-feed/feed-format";
 import type { StorefrontSettings } from "../../config/defaults";
-import { ProductInformation } from "../../shared/store-footer";
+import { ProductInformation } from "./product-information";
 import { ProductImage, type AddProduct } from "../../shared/product";
 import { ProductPhotoZoom } from "../../shared/photo-zoom";
 import { ResilientImage } from "../../shared/resilient-image";
