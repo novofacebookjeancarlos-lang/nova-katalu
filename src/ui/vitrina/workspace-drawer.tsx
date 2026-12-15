@@ -13,8 +13,8 @@ export function WorkspaceDrawer({ title, description, busy, onClose, children, r
   }, []);
   return <Dialog.Root open onOpenChange={open => { if (!open && !busy) onClose(); }}>
     <Dialog.Portal>
-      <Dialog.Overlay className="catalog-drawer-backdrop" />
-      <Dialog.Content className="catalog-drawer" data-admin-appearance="tailadmin"
+      <Dialog.Overlay className="catalog-drawer-backdrop" data-workspace-overlay="" />
+      <Dialog.Content className="catalog-drawer" data-workspace-drawer="" data-admin-appearance="tailadmin"
         onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
         onCloseAutoFocus={event => { event.preventDefault(); const target=returnFocus?.isConnected?returnFocus:previous.current; if(target?.isConnected)target.focus({preventScroll:true}); }}
         onEscapeKeyDown={event => { if (busy) event.preventDefault(); }}

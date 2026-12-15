@@ -1,0 +1,38 @@
+name: Visual 01 - marketing critical
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/ui/vitrina/**'
+      - 'src/features/marketing/**'
+      - 'tests/ui-marketing-visual.cjs'
+      - 'tests/fixtures/marketing-visual-harness.tsx'
+      - '.github/workflows/visual-01-marketing.yml'
+permissions:
+  contents: read
+jobs:
+  critical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check:css
+      - run: npm run check:css:ratchet
+      - run: node --test tests/design-system-authority.test.mjs
+      - run: npm run check
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-marketing-visual.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: marketing-visual-evidence
+          path: artifacts/marketing-visual/
