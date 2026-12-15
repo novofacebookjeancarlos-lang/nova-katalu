@@ -30,11 +30,13 @@ function geometry(expected){
   return r.width>0&&(r.right>root.clientWidth||r.left<0||e.scrollWidth>e.clientWidth+1);
  }).map(e=>({element:info(e),ancestors:[...function*(){for(let p=e.parentElement;p;p=p.parentElement)yield p;}()].map(info)}));
  return {scrollWidth:measured,viewport:root.clientWidth,innerWidth,scrollX,scrollY,url:location.href,
-  readyState:document.readyState,fonts:document.fonts.status,time:performance.now(),
+  readyState:document.readyState,fonts:document.fonts.status,time:performance.now(),doc:performance.timeOrigin,
+  globalReset:getComputedStyle(document.body).margin,ownerContainer:document.querySelector(".v2-home")&&getComputedStyle(document.querySelector(".v2-home")).containerType,
+  styleLinks:[...document.querySelectorAll('link[rel="stylesheet"]')].map(l=>({href:l.href,loaded:!!l.sheet})),
   styles:[...document.styleSheets].map(s=>({href:s.href,vite:s.ownerNode?.getAttribute?.("data-vite-dev-id"),disabled:s.disabled})),
-  layout:[...document.querySelectorAll(".vs-page,.v2-shell,.v2-product-view,.v2-product-header,.v2-product-content,.v2-product-layout,.v2-product-gallery,.v2-product-photo,.v2-product-purchase,.store-footer-v2")].map(info),
+  layout:[...document.querySelectorAll(".vs-page,.v2-shell,.v2-home,.v2-header,.v2-card,.v2-rail,.v2-product-view,.v2-product-header,.v2-product-content,.v2-product-layout,.v2-product-gallery,.v2-product-photo,.v2-product-purchase,.store-footer-v2")].map(info),
   animations:document.getAnimations().map(a=>({state:a.playState,target:a.effect?.target?.getAttribute("class")})),
-  images:[...document.images].filter(e=>e.closest("[data-vitrine2-product]")).map(info),
+  images:[...document.images].filter(e=>e.closest("[data-layout-boundary=\"vitrine2\"]")).map(info),
   offenders};
 }
 async function originalMeasurement(page,expected){
@@ -95,7 +97,44 @@ if(require.main===module){
    console.log("F02_OFFER_CAUSAL_CONTROL",JSON.stringify({old,fixed}));
   }finally{await page.close();}
  }
- async function journey(page,record,warm){
+ // Observer lives in every document, including the initial SSR stream and
+ // any document replaced by the Vite optimizer. Node owns the evidence.
+ async function observe(page,events){
+  await page.exposeBinding("__f02Report",({frame},sample)=>{if(frame===page.mainFrame())events.push(sample);});
+  await page.addInitScript(()=>{
+   let previous="";
+   function sample(){
+    const home=document.querySelector(".v2-home"),pdp=document.querySelector("[data-vitrine2-product]");
+    const surface=pdp?"pdp":home?"home":null;
+    if(!surface||!document.body)return null;
+    const root=document.documentElement,width=root.scrollWidth;
+    const value={surface,width,doc:performance.timeOrigin,time:performance.now(),
+     fonts:document.fonts.status,readyState:document.readyState,
+     bodyMargin:getComputedStyle(document.body).margin,
+     container:home?getComputedStyle(home).containerType:null,
+     styles:[...document.styleSheets].map(s=>s.href||s.ownerNode?.getAttribute?.("data-vite-dev-id")||"inline"),
+     links:[...document.querySelectorAll('link[rel="stylesheet"]')].map(l=>({href:l.href,loaded:!!l.sheet}))};
+    const signature=JSON.stringify([surface,width,value.bodyMargin,value.container,value.styles,value.links,value.fonts]);
+    if(signature!==previous){
+     previous=signature;
+     if(width>root.clientWidth)value.offenders=[...document.querySelectorAll("body *")].filter(e=>{
+      const r=e.getBoundingClientRect();return r.width>0&&(r.right>root.clientWidth||r.left<0||e.scrollWidth>e.clientWidth+1);
+     }).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return {tag:e.tagName,cls:e.getAttribute("class"),right:r.right,left:r.left,width:r.width,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,display:c.display,boxSizing:c.boxSizing,overflowX:c.overflowX,naturalWidth:e.naturalWidth,src:e.currentSrc,parent:e.parentElement?.getAttribute("class")};});
+     window.__f02Report(value).catch(()=>{});
+    }
+    return value;
+   }
+   window.__f02Sample=sample;
+   const loop=()=>{sample();requestAnimationFrame(loop);};
+   requestAnimationFrame(loop);
+  });
+ }
+ async function hydration(page){
+  // This button appears only after client-side basket restoration. Do not
+  // click a server-rendered Link before React has attached its SPA handler.
+  await page.getByRole("button",{name:/Abrir sacola|Abrir carrinho|Minha sacola|Sacola, /i}).first().waitFor({state:"visible"});
+ }
+ async function journey(page,record,warm,events){
   const v2=page.locator('[data-storefront="vitrine2"]');
   if(warm){
    await page.getByRole("link",{name:"Voltar à vitrine",exact:true}).click();
@@ -111,38 +150,56 @@ if(require.main===module){
   const card=v2.locator("a.v2-card").first();
   await card.waitFor();
   const name=await card.locator(".v2-name").innerText();
-  const home=await page.evaluate(()=>({width:document.documentElement.scrollWidth,time:performance.now(),doc:performance.timeOrigin}));
-  record.home=home;
-  assert.equal(home.width,width,"Home overflow");
-  await page.evaluate(()=>{
-   window.__f02OverflowFrames=[];
-   window.__f02OverflowObserve=true;
-   const sample=()=>{
-    if(!window.__f02OverflowObserve)return;
-    if(document.querySelector("[data-vitrine2-product]")){
-     const w=document.documentElement.scrollWidth;
-     const frames=window.__f02OverflowFrames;
-     if(frames.length===0||frames.at(-1).width!==w){
-      frames.push({width:w,time:performance.now(),fonts:document.fonts.status,
-       nodes:w>innerWidth?[...document.querySelectorAll("body *")].filter(e=>e.getBoundingClientRect().right>innerWidth).map(e=>({tag:e.tagName,cls:e.getAttribute("class"),right:e.getBoundingClientRect().right})):[]});
-     }
-    }
-    requestAnimationFrame(sample);
-   };
-   requestAnimationFrame(sample);
-  });
+  // Original measurement, before waiting for hydration or fonts. Retain
+  // full geometry on both home and PDP even if either is failing.
+  record.home=await originalMeasurement(page);
+  record.homeFrame=await page.evaluate(()=>window.__f02Sample?.());
+  if(record.home.scrollWidth!==width)console.log("F02_HOME_OVERFLOW",JSON.stringify(record.home));
+  await hydration(page);
+  record.beforeClick=await page.evaluate(()=>({doc:performance.timeOrigin,frame:window.__f02Sample?.()}));
   await card.click();
   await page.getByRole("heading",{name,exact:true}).waitFor();
   const photo=page.locator("[data-vitrine2-product] .v2-product-photo img").first();
   assert.ok(await photo.evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
   record.atOriginalGate=await originalMeasurement(page);
-  // No wait before the original measurement. The later sample is diagnostic only.
-  record.frames=await page.evaluate(()=>{window.__f02OverflowObserve=false;return window.__f02OverflowFrames;});
-  record.documentUnchanged=home.doc===await page.evaluate(()=>performance.timeOrigin);
-  record.pass=record.atOriginalGate.scrollWidth===width&&record.documentUnchanged&&
-   Array.isArray(record.frames)&&record.frames.every(f=>f.width===width);
+  record.pdpFrame=await page.evaluate(()=>window.__f02Sample?.());
+  record.documentUnchanged=record.beforeClick.doc===record.atOriginalGate.doc;
+  // Finish hydration for the return journey, but never replace a failing
+  // measurement with a later one. No arbitrary waits or retries.
+  await hydration(page);
+  record.afterHydration=await page.evaluate(()=>window.__f02Sample?.());
+  const sampled=events.slice(record.eventStart);
+  // Direct samples guarantee evidence even if no rAF occurred between the
+  // original gate and the next Playwright command.
+  record.frames=[...sampled,record.homeFrame,record.beforeClick.frame,record.pdpFrame,record.afterHydration].filter(Boolean);
+  record.pass=record.home.scrollWidth===width&&record.atOriginalGate.scrollWidth===width&&record.documentUnchanged&&
+   record.frames.some(f=>f.surface==="home")&&record.frames.some(f=>f.surface==="pdp")&&record.frames.every(f=>f.width===width);
+  record.reasons=[
+   ...(record.home.scrollWidth!==width?["home-width"]:[]),
+   ...(record.atOriginalGate.scrollWidth!==width?["pdp-width"]:[]),
+   ...(!record.documentUnchanged?["document-replaced-after-hydration"]:[]),
+   ...(!record.frames.some(f=>f.surface==="home")||!record.frames.some(f=>f.surface==="pdp")?["missing-surface-sample"]:[]),
+   ...(record.frames.some(f=>f.width!==width)?["transient-width"]:[])];
   if(!record.pass)await page.screenshot({path:path.join(output,"failure-"+record.pair+"-"+record.mode+".png"),fullPage:true}).catch(()=>{});
  }
+ // Separate SSR proof after the cold/warm matrix so it cannot warm the
+ // first cold sample. Block external JS modules, not inline React stream
+ // instructions or CSS. Initial markup must be correctly styled on its own.
+ async function verifySSR(browser){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   await page.route("**/*",r=>r.request().resourceType()==="script"?r.abort():r.continue());
+   await page.goto(origin+"/loja/~vitrine2");
+   await page.locator(".v2-home .v2-card").first().waitFor();
+   const home=await originalMeasurement(page);
+   fs.writeFileSync(path.join(output,"ssr-before-hydration.json"),JSON.stringify(home,null,2));
+   assert.equal(home.scrollWidth,width);
+   assert.equal(home.ownerContainer,"inline-size","V2 home CSS must be present before client hydration");
+   assert.equal(await page.locator(".v2-home").evaluate(e=>getComputedStyle(e).boxSizing),"border-box");
+   console.log("F02_SSR_WITHOUT_CLIENT_MODULES",JSON.stringify({width:home.scrollWidth,container:home.ownerContainer,styles:home.styles,bodyMargin:home.globalReset}));
+  }finally{await page.close();}
+ }
+
  (async()=>{
   await ready();
   // Fresh context per pair; warm leg reuses the same document and already
@@ -155,27 +212,29 @@ if(require.main===module){
    for(let pair=1;pair<=12;pair++){
     const context=await browser.newContext({viewport:{width,height:900}});
     const page=await context.newPage();
-    const errors=[],requests=[];
+    const errors=[],requests=[],events=[];
+    await observe(page,events);
     page.on("pageerror",e=>errors.push(String(e)));
     page.on("requestfailed",req=>requests.push({url:req.url(),error:req.failure()?.errorText}));
     try{
      for(const mode of ["cold","warm"]){
-      const record={pair,mode,pass:false,priorLayouts:pair%2===0};
+      const record={pair,mode,pass:false,priorLayouts:pair%2===0,eventStart:events.length};
       records.push(record);
-      try{await journey(page,record,mode==="warm");}
-      catch(e){record.error=String(e);await page.screenshot({path:path.join(output,"failure-"+pair+"-"+mode+".png"),fullPage:true}).catch(()=>{});}
+      try{await journey(page,record,mode==="warm",events);}
+      catch(e){record.error=String(e);record.frames=events.slice(record.eventStart);await page.screenshot({path:path.join(output,"failure-"+pair+"-"+mode+".png"),fullPage:true}).catch(()=>{});}
       finally{
        record.pageErrors=errors.splice(0);record.failedRequests=requests.splice(0);
        if(record.pageErrors.length)record.pass=false;
        save();
-       console.log("F02_OVERFLOW",JSON.stringify({pair,mode,pass:record.pass,width:record.atOriginalGate?.scrollWidth,frames:record.frames?.map(f=>f.width),error:record.error,pageErrors:record.pageErrors}));
-       if(record.atOriginalGate?.scrollWidth!==width)console.log("F02_OVERFLOW_GEOMETRY",JSON.stringify(record.atOriginalGate));
+       console.log("F02_OVERFLOW",JSON.stringify({pair,mode,pass:record.pass,width:record.atOriginalGate?.scrollWidth,home:record.home?.scrollWidth,frames:record.frames?.map(f=>({surface:f.surface,width:f.width,doc:f.doc})),reasons:record.reasons,documentUnchanged:record.documentUnchanged,error:record.error,pageErrors:record.pageErrors}));
+       if(record.atOriginalGate&&record.atOriginalGate.scrollWidth!==width)console.log("F02_OVERFLOW_GEOMETRY",JSON.stringify(record.atOriginalGate));
       }
      }
     }finally{await context.close();}
    }
+   await verifySSR(browser);
    assert.equal(records.length,24);
-   assert.deepEqual(records.filter(r=>!r.pass).map(r=>({pair:r.pair,mode:r.mode,width:r.atOriginalGate?.scrollWidth,error:r.error})),[],"F02 V2 overflow reproduction: every sample mandatory");
+   assert.deepEqual(records.filter(r=>!r.pass).map(r=>({pair:r.pair,mode:r.mode,home:r.home?.scrollWidth,width:r.atOriginalGate?.scrollWidth,reasons:r.reasons,error:r.error})),[],"F02 V2 overflow reproduction: every sample mandatory");
   }finally{await browser.close();}
  })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{save();server.kill();});
 }

@@ -9,6 +9,15 @@ import { ShoppingBag } from "../features/storefront/shared/bag";
 import { useBagDialog } from "../features/storefront/shared/use-bag-dialog";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
+// Critical V2 CSS belongs to the static public route manifest, not only the
+// React.lazy graph. The renderer remains lazy and these rules remain owner-scoped.
+import "../features/storefront/layouts/vitrine2/floating-contact.css";
+import "../features/storefront/layouts/vitrine2/foundation.css";
+import "../features/storefront/layouts/vitrine2/media.css";
+import "../features/storefront/layouts/vitrine2/banner-carousel.css";
+import "../features/storefront/layouts/vitrine2/photo-zoom.css";
+import "../features/storefront/layouts/vitrine2/detail.css";
+import "../features/storefront/layouts/vitrine2/home.css";
 import { type Catalog, type Product } from "../lib/catalog";
 import { appendVariants,boundedQuantity,type VariantSelection } from "../features/storefront/shared/multi-variant";
 import { useStoredBasket } from "../features/storefront/shared/use-stored-basket";

@@ -64,6 +64,8 @@
 }
 @layer base {
 @scope ([data-layout-boundary="vitrine2"], [data-layout-bag="vitrine2"], [data-zoom-owner="vitrine2"]) {
+  :scope, *, *::before, *::after{box-sizing:border-box}
+  img,svg{max-width:100%}
   :is(h1,h2,h3,h4,p){margin:0}
   h1{font-size:clamp(var(--vt-text-title),2.8vw,var(--vt-text-hero));font-weight:720;line-height:1.16;letter-spacing:-.038em}
   h2{font-size:var(--vt-text-lg);font-weight:680;line-height:1.25;letter-spacing:-.024em}
