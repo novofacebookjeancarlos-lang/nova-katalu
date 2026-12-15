@@ -1,8 +1,14 @@
 name: Autoridade visual — CSS e geometria
 on:
   pull_request:
-    branches: [main]
+    branches: [main, reconstrucao/f02-visual-isolation]
     paths:
+      - 'src/ui/vitrina/**'
+      - 'src/components/merchant.tsx'
+      - 'src/components/merchant/**'
+      - 'src/features/orders/**'
+      - 'tests/f04-tailadmin-browser.cjs'
+      - 'docs/reconstrucao/f04/capture-tailadmin-reference.cjs'
       - 'src/features/security-foundation/private-preview*'
       - 'src/features/storefront/shared/resilient-image.tsx'
       - 'src/features/storefront/shared/banner-carousel.tsx'
@@ -155,3 +161,53 @@ jobs:
           path: artifacts/visual-authority/
           retention-days: 7
           if-no-files-found: warn
+
+  f04-initial-application:
+    if: github.event_name == 'pull_request' && github.head_ref == 'reconstrucao/f04-admin-platform'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run check:css
+      - run: node scripts/check-css-ratchet.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/f04-tailadmin-browser.cjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f04-actual-application-${{ github.run_id }}
+          path: artifacts/f04/implementation/
+          if-no-files-found: warn
+          retention-days: 14
+  f04-reference-audit:
+    if: github.event_name == 'pull_request' && github.head_ref == 'reconstrucao/f04-admin-platform'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node docs/reconstrucao/f04/capture-tailadmin-reference.cjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f04-tailadmin-reference-${{ github.run_id }}
+          path: artifacts/f04/reference/
+          if-no-files-found: warn
+          retention-days: 14
