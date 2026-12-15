@@ -15,7 +15,7 @@ function Harness(){
  const [done,setDone]=useState(false);
  return <Suspense fallback={null}><div data-layout-bag={layout}><main className="vs-bag" data-bag-parts="vs-bag" style={{position:"static",width:"100%",maxWidth:560,margin:"auto",display:"block",height:"auto"}}>
  {done?<h2>Compra concluída</h2>:session?<EmbeddedPixCheckout slug={catalog.slug} session={session} onFinish={paid=>{setSession(null);setDone(paid);}}/>:
- <StorefrontCheckoutForm catalog={catalog} cart={{"40000000-0000-4000-8000-000000000001":1}} subtotal={100} pixEnabled cardPublicKey="TEST-0123456789abcdef" onPixSession={setSession}/>}
+ <StorefrontCheckoutForm catalog={catalog} cart={{"40000000-0000-4000-8000-000000000001":1}} subtotal={100} manualDelivery={new URLSearchParams(location.search).has("manualDelivery")} pixEnabled cardPublicKey="TEST-0123456789abcdef" onPixSession={setSession}/>}
  </main></div></Suspense>;
 }
 export async function mountCheckoutHarness(){

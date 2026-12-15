@@ -4,6 +4,7 @@ export type PublicCheckoutStatus = {
   deliveryReady:boolean;
   pickup:boolean;
   shipping:boolean;
+  manualDelivery?:boolean;
   pixEnabled:boolean;
   cardPublicKey:string|null;
 };
@@ -24,7 +25,7 @@ export function normalizePublicCheckoutStatus(payload:unknown):PublicCheckoutSta
   const deliveryReady=value.deliveryReady && (value.pickup||value.shipping);
   return {
     enabled:true,deliveryReady,
-    pickup:value.pickup,shipping:value.shipping,
+    pickup:value.pickup,shipping:value.shipping,...(value.manualDelivery===true?{manualDelivery:true}:{}),
     pixEnabled:deliveryReady && value.pixEnabled===true,
     cardPublicKey:deliveryReady && typeof value.cardPublicKey==="string"&&value.cardPublicKey.length>0
       ? value.cardPublicKey:null,

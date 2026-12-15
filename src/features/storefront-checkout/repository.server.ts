@@ -11,7 +11,7 @@ export type ResolvedBasketLine = {
 export type ResolvedBasket = {
   storeId: string; slug: string; originCep: string | null; allowPickup: boolean;
   maxInstallments?: number;
-  shippingEnabled: boolean;
+  shippingEnabled: boolean; manualDelivery?: boolean;
   lines: ResolvedBasketLine[]; canonical: BasketLine[]; productTotalCents: number;
 };
 
@@ -20,7 +20,7 @@ export async function resolveStorefrontBasket(
 ): Promise<ResolvedBasket> {
   const canonical = canonicalBasket(items);
   const { data: store, error: storeError } = await db.from("stores")
-    .select("id,slug,published,sales_mode,suspended_at").eq("slug",slug).maybeSingle();
+    .select("id,slug,published,sales_mode,suspended_at,checkout_delivery_mode").eq("slug",slug).maybeSingle();
   if (storeError || !store || store.sales_mode!=="storefront" ||
       !store.published || store.suspended_at)
     throw new Error("Loja virtual indisponível.");
@@ -76,7 +76,7 @@ export async function resolveStorefrontBasket(
     ? settings.originPostalCode : null;
   return {
     storeId:store.id,slug:store.slug,canonical,lines,productTotalCents,originCep,
-    allowPickup:availability.pickup,shippingEnabled:availability.shipping,
+    allowPickup:availability.pickup,shippingEnabled:availability.shipping,manualDelivery:availability.manualDelivery,
     maxInstallments:Number.isInteger(settings.installments) && settings.installments>=1 && settings.installments<=24
       ? settings.installments : undefined,
   };

@@ -19,7 +19,7 @@ export type BasketLine = z.infer<typeof variant>;
 export const quoteRequestSchema = z.object({
   slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$/),
   requestKey: z.string().uuid(),
-  destinationCep: z.string().regex(/^\d{8}$/),
+  destinationCep: z.string().regex(/^(?:\d{8})?$/).optional(),
   coupon: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/).optional(),
   buyerEmail: z.email().max(254).optional(),
   basket: basketSchema,

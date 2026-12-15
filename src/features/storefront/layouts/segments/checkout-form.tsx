@@ -6,12 +6,12 @@ import {CardPaymentBrick} from "./card-brick";
 import {useCheckoutState,type CheckoutProps} from "../../../storefront-checkout/checkout-state";
 import {ActionFeedback} from "./feedback";
 export function StorefrontCheckoutForm(props:CheckoutProps){
- const {subtotal,pixEnabled,cardPublicKey}=props;
+ const {subtotal,pixEnabled,cardPublicKey,manualDelivery}=props;
  const reduce=useReducedMotion();
  const {totalCents,cardAmountCents,changePhone,changeDocument,changeDocumentType,changeState,cepError,operation,name,setName,method,setMethod,document,documentType,usePix,useCard,maxInstallments,validDocument,email,changeEmail,coupon,changeCoupon,cep,changeCep,phone,street,setStreet,number,setNumber,district,setDistrict,city,setCity,state,complement,setComplement,quotes,shippingNotice,selected,setSelected,busy,message,error,chosen,readyToPay,quote,pay}=useCheckoutState(props);
   return <><form className="vs-bag-order vs-online-checkout" data-bag-parts="vs-bag-order vs-online-checkout" onSubmit={event=>void quote(event)} aria-busy={busy}>
     <h3 className="catalog-bag-heading" data-bag-parts="catalog-bag-heading">1. Seus dados</h3>
-    <p>Confira seus dados para calcular o frete. O pagamento é processado com segurança pelo Mercado Pago.</p>
+    <p>Informe seus dados e escolha como receber o pedido. O pagamento é processado com segurança pelo Mercado Pago.</p>
     <label>Seu nome
       <input name="buyerName" required minLength={2} maxLength={120}
         value={name} onChange={event=>setName(event.target.value)}
@@ -28,28 +28,32 @@ export function StorefrontCheckoutForm(props:CheckoutProps){
         autoComplete="tel-national" inputMode="tel" disabled={busy} placeholder="11999999999"/>
     </label>
     <h3 className="catalog-bag-heading" data-bag-parts="catalog-bag-heading">2. Recebimento</h3>
-    <label>CEP de entrega
+    {!manualDelivery && chosen?.kind!=="manual_delivery" && <label>CEP de entrega
       <input name="destinationCep" type="text" inputMode="numeric" maxLength={9} aria-invalid={Boolean(cepError)} aria-describedby={cepError?"checkout-cep-error":undefined}
         value={cep} onChange={event=>changeCep(event.target.value)}
         autoComplete="postal-code" disabled={busy} placeholder="Somente números"/>
       {cepError&&<small id="checkout-cep-error" className="kt-field-error" data-bag-parts="kt-field-error">{cepError}</small>}
-    </label>
+    </label>}
     <label>Cupom de desconto (opcional)<input maxLength={32} value={coupon} disabled={busy} onChange={e=>changeCoupon(e.target.value)} placeholder="Código do cupom"/></label>
     <div className="vs-bag-total-row" data-bag-parts="vs-bag-total-row"><span>Produtos</span><strong>{money(subtotal)}</strong></div>
     <RippleButton className="vs-bag-checkout" data-bag-parts="vs-bag-checkout" type="submit" disabled={busy}>
-      {operation==="quote"?<><LoaderCircle className="vs-checkout-spin" data-bag-parts="vs-checkout-spin" size={17}/> Conferindo…</>:quotes.length?"Recalcular frete":"Calcular frete"}
+      {operation==="quote"?<><LoaderCircle className="vs-checkout-spin" data-bag-parts="vs-checkout-spin" size={17}/> Conferindo…</>:!manualDelivery&&cep?"Calcular frete":"Ver opções de recebimento"}
     </RippleButton>
-    {quotes.length>0 && <motion.fieldset className="vs-checkout-services" data-bag-parts="vs-checkout-services" initial={reduce?false:{y:8}} animate={{y:0}}> 
+    {quotes.length>0 && <motion.fieldset className="vs-checkout-services" data-bag-parts="vs-checkout-services" initial={reduce?false:{y:8}} animate={{y:0}}>
       <legend>Escolha a entrega</legend>
       {quotes.every(rate=>rate.kind==="pickup")&&shippingNotice&&<p className="vs-checkout-shipping-notice" data-bag-parts="vs-checkout-shipping-notice" role="status">{shippingNotice} A retirada na loja continua disponível.</p>}
       {quotes.map(item=><label key={item.id} className="vs-checkout-service" data-bag-parts="vs-checkout-service" data-kind="shipping">
         <input type="radio" name="shipping" value={item.id} checked={selected===item.id}
           onChange={()=>setSelected(item.id)} disabled={busy}/>
-        <span className="vs-checkout-service-icon" data-bag-parts="vs-checkout-service-icon">{item.kind==="pickup"?<Store size={20}/>:<Truck size={20}/>}</span><span className="vs-checkout-service-name" data-bag-parts="vs-checkout-service-name">{item.service}</span><strong>{item.priceCents===0?"Grátis":money(item.priceCents)}</strong>
+        <span className="vs-checkout-service-icon" data-bag-parts="vs-checkout-service-icon">{item.kind==="pickup"?<Store size={20}/>:<Truck size={20}/>}</span><span className="vs-checkout-service-name" data-bag-parts="vs-checkout-service-name">{item.service}</span><strong>{item.kind==="manual_delivery"?"A combinar":item.priceCents===0?"Grátis":money(item.priceCents)}</strong>
       </label>)}
     </motion.fieldset>}
-    {chosen?.kind==="melhorenvio" && <motion.fieldset className="vs-checkout-services vs-checkout-address" data-bag-parts="vs-checkout-services vs-checkout-address" initial={reduce?false:{y:8}} animate={{y:0}}> 
+    {chosen && chosen.kind!=="pickup" && <motion.fieldset className="vs-checkout-services vs-checkout-address" data-bag-parts="vs-checkout-services vs-checkout-address" initial={reduce?false:{y:8}} animate={{y:0}}>
       <legend>Endereço completo para entrega</legend>
+      {chosen.kind==="manual_delivery" && <>
+        <p>O pagamento de agora cobre apenas os produtos. Combine o valor e o prazo da entrega com a loja.</p>
+        <label>CEP de entrega<input required inputMode="numeric" autoComplete="postal-code" minLength={8} maxLength={8} value={cep} onChange={event=>changeCep(event.target.value)} disabled={busy}/></label>
+      </>}
       <label>Rua ou avenida
         <input required minLength={3} maxLength={160} autoComplete="address-line1"
           value={street} onChange={event=>setStreet(event.target.value)} disabled={busy}/>
@@ -78,7 +82,7 @@ export function StorefrontCheckoutForm(props:CheckoutProps){
     </motion.fieldset>}
     {chosen && Boolean(chosen.discountCents) && <div className="vs-bag-total-row" data-bag-parts="vs-bag-total-row"><span>Desconto</span><strong>−{money(chosen.discountCents??0)}</strong></div>}
     {chosen && <div className="vs-bag-total-row" data-bag-parts="vs-bag-total-row">
-      <span>Total com {chosen.kind==="pickup"?"retirada":"frete"}</span>
+      <span>{chosen.kind==="manual_delivery"?"Total a pagar agora":"Total com "+(chosen.kind==="pickup"?"retirada":"frete")}</span>
       <strong>{money(totalCents!)}</strong>
     </div>}
     {chosen && (pixEnabled||cardPublicKey) && <fieldset className="vs-checkout-services" data-bag-parts="vs-checkout-services"><legend>3. Forma de pagamento</legend>

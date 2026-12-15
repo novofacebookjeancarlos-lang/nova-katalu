@@ -18,7 +18,7 @@ function BrandIcon({name}:{name:SocialName|"whatsapp"|"google"}){
   return <span aria-hidden="true" style={{display:"inline-block",flex:"none",width:"1.25em",height:"1.25em",background:"currentColor",mask,WebkitMask:mask,verticalAlign:"middle"}}/>;
 }
 
-export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp, deliveryReady=true,pixEnabled=false,cardPublicKey,pixSession,onPixSession,onPixFinish }: BagProps) {
+export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp, deliveryReady=true,manualDelivery,pixEnabled=false,cardPublicKey,pixSession,onPixSession,onPixFinish }: BagProps) {
   const reduce=useReducedMotion();
   const {showPrice,lines,itemCount,subtotal,accent,placement}=bagModel(catalog,cart);
   const close=dialog.close;
@@ -67,7 +67,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       </div>}
     </div>
     {lines.length > 0 && (catalog.sales_mode === "storefront" && catalog.id !== "demo" ?
-      (deliveryReady?<StorefrontCheckoutForm catalog={catalog} cart={cart} subtotal={subtotal} pixEnabled={pixEnabled} cardPublicKey={cardPublicKey} onPixSession={onPixSession} />:<div className="vs-bag-order" data-bag-parts="vs-bag-order"><h3>Entrega ainda indisponível</h3><p>A loja precisa configurar uma forma de entrega ou retirada antes de receber pedidos. Nenhum pagamento foi iniciado.</p></div>) :
+      (deliveryReady?<StorefrontCheckoutForm catalog={catalog} cart={cart} subtotal={subtotal} manualDelivery={manualDelivery} pixEnabled={pixEnabled} cardPublicKey={cardPublicKey} onPixSession={onPixSession} />:<div className="vs-bag-order" data-bag-parts="vs-bag-order"><h3>Entrega ainda indisponível</h3><p>A loja precisa configurar uma forma de entrega ou retirada antes de receber pedidos. Nenhum pagamento foi iniciado.</p></div>) :
       <form className="vs-bag-order catalog-order-form" data-bag-parts="vs-bag-order catalog-order-form" onSubmit={order} aria-busy={busy}>
       {showPrice && <div className="vs-bag-total-row" data-bag-parts="vs-bag-total-row"><span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "itens"})</span><strong>{money(subtotal)}</strong></div>}
       {catalog.id === "demo" ? <p>Esta é uma loja de demonstração. Você pode simular o pedido.</p> : <>

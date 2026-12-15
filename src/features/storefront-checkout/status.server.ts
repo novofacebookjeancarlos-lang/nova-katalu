@@ -12,13 +12,13 @@ export async function handlePublicCheckoutStatus(request:Request):Promise<Respon
   if(!/^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$/.test(slug))return off();
   try{
    const db=adminDb();
-   const {data:store,error}=await db.from("stores").select("id,published,sales_mode,suspended_at").eq("slug",slug).maybeSingle();
+   const {data:store,error}=await db.from("stores").select("id,published,sales_mode,suspended_at,checkout_delivery_mode").eq("slug",slug).maybeSingle();
    if(error||!store)return off();
-   const {enabled,deliveryReady,pickup,shipping}=await checkoutAvailability(db,store);
+   const {enabled,deliveryReady,pickup,shipping,manualDelivery}=await checkoutAvailability(db,store);
    const canPay=enabled&&deliveryReady;
    const card=canPay?await cardMerchant(db,store.id):null;
    return Response.json({
-     enabled,deliveryReady,pickup,shipping,
+     enabled,deliveryReady,pickup,shipping,...(manualDelivery?{manualDelivery:true}:{}),
      pixEnabled:canPay&&transparentPixEnabled(),
      cardPublicKey:card?.publicKey??null,
    },{headers});

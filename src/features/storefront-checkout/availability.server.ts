@@ -5,10 +5,10 @@ import {operationalDecision} from "../commerce/operational-authority.server.ts";
 
 export type CheckoutStore = {
   id:string; published:Record<string,unknown>|null;
-  sales_mode:string; suspended_at:string|null;
+  sales_mode:string; suspended_at:string|null; checkout_delivery_mode?:string|null;
 };
 export type CheckoutAvailability = {
-  enabled:boolean; deliveryReady:boolean; pickup:boolean; shipping:boolean;
+  enabled:boolean; deliveryReady:boolean; pickup:boolean; shipping:boolean; manualDelivery?:boolean;
 };
 export type CheckoutDiagnostic = CheckoutAvailability & { blockers:string[]; notices:string[] };
 const unavailable:CheckoutAvailability={enabled:false,deliveryReady:false,pickup:false,shipping:false};
@@ -16,7 +16,7 @@ const blocked=(message:string):CheckoutDiagnostic=>({...unavailable,blockers:[me
 
 /**
  * One canonical availability check with an owner-only diagnostic view.
- * Public storefront routes must return only the four availability booleans.
+ * Public storefront routes must return only the availability booleans.
  */
 export async function checkoutDiagnostic(
   db:SupabaseClient,store:CheckoutStore,env:NodeJS.ProcessEnv=process.env,
@@ -53,25 +53,29 @@ export async function checkoutDiagnostic(
     return blocked("Conecte uma conta Mercado Pago no mesmo ambiente da loja.");
 
   const settings=(store.published.settings??{}) as Record<string,unknown>;
-  const pickup=settings.allowPickup===true;
+  const manualDelivery=store.checkout_delivery_mode==="payment_only";
+  const requiresShipping=store.checkout_delivery_mode==="payment_and_shipping";
+  const pickup=manualDelivery||settings.allowPickup===true;
   const cep=typeof settings.originPostalCode==="string"&&/^\d{8}$/.test(settings.originPostalCode);
   let shipping=false;
-  if(env.ME_FULFILLMENT_ENABLED==="true"&&connected("melhorenvio")&&cep){
+  if(!manualDelivery&&env.ME_FULFILLMENT_ENABLED==="true"&&connected("melhorenvio")&&cep){
     try{shipping=providerEnvironment("melhorenvio",env)===environment;}catch{shipping=false;}
   }
   const blockers:string[]=[];
   const notices:string[]=[];
-  if(!pickup&&!shipping){
+  if(requiresShipping&&!shipping){
+    blockers.push("Conecte o Melhor Envio e publique o CEP de origem para habilitar este modo.");
+  } else if(!manualDelivery&&!pickup&&!shipping){
     blockers.push("Habilite retirada ou configure Melhor Envio e um CEP de origem válido para receber pedidos.");
   }
-  if(!shipping){
+  if(!manualDelivery&&!shipping){
     if(env.ME_FULFILLMENT_ENABLED!=="true")notices.push("Frete por transportadora ainda não está habilitado na plataforma.");
     else if(!connected("melhorenvio"))notices.push("Conecte a conta Melhor Envio para calcular frete.");
     else if(!cep)notices.push("Informe e publique um CEP de origem de 8 dígitos.");
     else notices.push("Confira o ambiente de homologação da conta Melhor Envio.");
-  } else notices.push("O frete também exige peso e dimensões válidos para cada produto.");
+  } else if(shipping) notices.push("O frete também exige peso e dimensões válidos para cada produto.");
   notices.push("Conta Mercado Pago conectada: utilize Testar conexão para verificar a autorização atual.");
-  return {enabled:true,deliveryReady:pickup||shipping,pickup,shipping,blockers,notices};
+  return {enabled:true,deliveryReady:(!requiresShipping||shipping)&&(pickup||shipping||manualDelivery),pickup,shipping,...(manualDelivery?{manualDelivery:true}:{}),blockers,notices};
 }
 /** Public routes deliberately do not expose tenant billing or provider details. */
 export async function checkoutAvailability(
@@ -79,5 +83,5 @@ export async function checkoutAvailability(
 ):Promise<CheckoutAvailability>{
   const diagnostic=await checkoutDiagnostic(db,store,env);
   return {enabled:diagnostic.enabled,deliveryReady:diagnostic.deliveryReady,
-    pickup:diagnostic.pickup,shipping:diagnostic.shipping};
+    pickup:diagnostic.pickup,shipping:diagnostic.shipping,...(diagnostic.manualDelivery?{manualDelivery:true}:{})};
 }

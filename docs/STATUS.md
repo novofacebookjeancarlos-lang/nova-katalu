@@ -1,5 +1,12 @@
 # STATUS — Nova Katáluu
 
+## Checkout — cobrança com entrega combinada ou cotada
+
+- Candidato em revisão. O lojista escolhe Só pagamento ou Pagamento e frete em Frete e retirada. Lojas sem escolha explícita conservam a configuração anterior.
+- Só pagamento usa Mercado Pago, oferece retirada e guarda o endereço da entrega a combinar. A entrega não adiciona valor à cobrança. Pagamento e frete exige as duas integrações e CEP de origem publicado.
+- A migração aditiva registra as modalidades sem reescrever o histórico. A validação usa banco descartável e pagamentos simulados. Nenhuma migração ou publicação em produção nesta entrega.
+
+
 ## 14/12/2026 — Missão 01-D
 
 - PR #304: fixture da listagem acompanha o contrato da RPC com escopo de loja. Migração aditiva ativa fastupdate no GIN da galeria e o replay PG17 verifica o índice pronto, válido e configurado. A migração original permanece intacta.

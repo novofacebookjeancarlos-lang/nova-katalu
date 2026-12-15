@@ -48,3 +48,18 @@ test("owner-only readiness explains checkout and shipping blockers without chang
  assert.equal(mismatch.enabled,false);
  assert.ok(mismatch.blockers.some(x=>x.includes("ambiente")));
 });
+
+test("só pagamento permite entrega a combinar e retirada com Mercado Pago", async () => {
+ const manual={...store,checkout_delivery_mode:"payment_only",published:{settings:{originPostalCode:"74000000"}}};
+ assert.deepEqual(await checkoutAvailability(db({providers:connections.slice(0,1)}),manual,env),
+   {enabled:true,deliveryReady:true,pickup:true,shipping:false,manualDelivery:true});
+ assert.equal((await checkoutAvailability(db(),manual,env)).shipping,false);
+ assert.equal((await checkoutAvailability(db({providers:connections.slice(1)}),manual,env)).enabled,false);
+});
+
+test("pagamento e frete exige as duas integrações, mesmo com retirada habilitada", async () => {
+ const freight={...store,checkout_delivery_mode:"payment_and_shipping",published:{settings:{allowPickup:true,originPostalCode:"74000000"}}};
+ assert.equal((await checkoutAvailability(db({providers:connections.slice(0,1)}),freight,env)).deliveryReady,false);
+ assert.equal((await checkoutAvailability(db(),freight,env)).shipping,true);
+ assert.equal((await checkoutAvailability(db(),freight,env)).deliveryReady,true);
+});
