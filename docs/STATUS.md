@@ -1,5 +1,12 @@
 # STATUS — Nova Katáluu
 
+## Refinamento visual completo — etapa 01: campanhas e cupons
+
+- Referência atual TailAdmin (https://demo.tailadmin.com/), preservando tokens e identidade existentes. Causa: marketing usava cards empilhados, linhas flex e botões nativos em vez dos primitives aprovados; checkbox herdava estilos de campos; suporte fixo sobrepunha ações.
+- Migração para uma superfície com abas, busca, filtro, tabela, paginação local, estados e drawer de formulário agrupado. CSS na autoridade existente merchant-operations.css; sem animações decorativas novas. Consultas, limites, gravações, validações e compartilhamento preservados. Suporte fora do conteúdo na página piloto.
+- Escopo desta entrega: marketing apenas; outras superfícies permanecem pendentes de revisão individual. Testes críticos e publicação ainda não confirmados.
+- Referências consultadas: vitrina-design-system, frontend-design, ui-ux-pro-max, bencium-controlled-ux-designer, composition-patterns, react-best-practices, web-design-guidelines, systematic-debugging, verification-before-completion, requesting-code-review e writing-plans. Revisão independente indisponível nesta sessão.
+
 ## UX-01 — botões e feedback administrativo (candidato)
 
 - Base main dfdc388; aproveita somente padrão de confirmação por resultado real do PR #317. CSS/estado em src/ui/vitrina; guard síncrono compartilhado para submissões adotadas, rótulos estáveis, pressionamento 100ms, confirmação 240ms e reduced motion. Lojista: publicação/configurações, editor, categorias, modo checkout; Control: edição de loja e operações de conta. Sem mudança de consultas, negócio, migrações ou layouts públicos. Publicação autorizada pelo proprietário, condicionada aos gates críticos. Gate de escala passou no job 152794043345 (zero novas violações). Ratchet comprovou ausência de aumento por arquivo, mas detectou inventário versionado herdado desatualizado (95 vs 99 offscale, 90 vs 91 folhas); sincronizado apenas o snapshot contábil com a árvore existente, sem mudar comparador, regras ou folhas fora de UX-01. Revalidação pendente.
