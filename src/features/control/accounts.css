@@ -20,8 +20,8 @@
   font-weight: 650;
 }
 
-.account-filters .account-filter-status select { margin: 0; min-height: 42px; }
-.account-filters .control-secondary { min-height: 42px; }
+.account-filters .account-filter-status select { margin: 0; min-height: var(--vt-control-min-height); }
+.account-filters .control-secondary { min-height: var(--vt-control-min-height); }
 
 .account-filter-buttons {
   display: flex;
@@ -96,3 +96,10 @@
 @media (max-width: 350px) {
   .account-actions { grid-template-columns: 1fr; }
 }
+
+[data-account-action-groups]{grid-template-columns:1fr}
+[data-account-action-group]{display:grid;gap:var(--vt-space-2);min-width:0}
+[data-account-action-group] h3{margin:0;color:var(--vt-muted);font-size:var(--vt-text-sm)}
+[data-account-action-buttons]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-2)}
+[data-account-action-group]:last-child{border-top:1px solid var(--vt-line);padding-top:var(--vt-space-3)}
+@media(max-width:350px){[data-account-action-buttons]{grid-template-columns:1fr}}

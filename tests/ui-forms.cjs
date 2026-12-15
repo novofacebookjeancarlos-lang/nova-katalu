@@ -43,9 +43,9 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [1920, 1440, 1024, 768, 390])) {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[375,390,768,1280,1440,1920].includes(w)) : [1920, 1440, 1024, 768, 390])) {
       try {
-      const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
+      const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 }, ...(process.env.UX_VIDEO_DIR?{recordVideo:{dir:process.env.UX_VIDEO_DIR},reducedMotion:process.env.UX_REDUCED_MOTION==="1"?"reduce":"no-preference"}:{}) });
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
         ["entrar", "Acesse seu painel", "login"],
@@ -102,7 +102,7 @@ async function ready() {
       await guest.getByRole("heading",{name:"Acesse seu painel",exact:true}).waitFor();
       assert.equal(await guest.getByRole("button",{name:"Publicar minha vitrine",exact:true}).count(),0);
       await guest.close();
-      const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
+      const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 }, ...(process.env.UX_VIDEO_DIR?{recordVideo:{dir:process.env.UX_VIDEO_DIR},reducedMotion:process.env.UX_REDUCED_MOTION==="1"?"reduce":"no-preference"}:{}) });
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test", email_confirmed_at:"2026-12-01T12:00:00Z" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user

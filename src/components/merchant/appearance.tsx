@@ -123,7 +123,7 @@ export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, up
         <div className="appearance-devices vitrina-segments" aria-label="Formato da prévia" role="group">
           <AnimatedBackground activeId={view}>{(["mobile","desktop"] as const).map(device=><button key={device} type="button" data-id={device} aria-pressed={view===device} onClick={()=>setView(device)}>{device==="mobile"?<Smartphone size={16}/>:<Monitor size={16}/>} {device==="mobile"?"Celular":"Desktop"}</button>)}</AnimatedBackground>
         </div>
-        <motion.div layout={reduce?false:"size"} transition={reduce?{duration:0}:{type:"spring",bounce:.06,duration:.4}} className="appearance-preview-window" data-view={view} aria-label={`Prévia em formato ${view==="mobile"?"celular":"desktop"}`}>
+        <motion.div layout={reduce?false:"size"} transition={reduce?{duration:0}:{type:"spring",bounce:.06,duration:.28}} className="appearance-preview-window" data-view={view} aria-label={`Prévia em formato ${view==="mobile"?"celular":"desktop"}`}>
           <StorefrontPreview key={theme.layoutId} catalog={previewCatalog} device={view}/>
         </motion.div>
       </aside>

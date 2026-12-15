@@ -1,0 +1,77 @@
+name: UX global - evidencias comparativas
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/ux-global/**'
+      - 'tests/ui-forms.cjs'
+      - '.github/workflows/ux-global-evidence.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ux-global-evidence-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, candidate]
+        motion: [normal, reduced]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Run identical evidence harness against base and candidate
+        shell: bash
+        env:
+          SIDE: ${{ matrix.side }}
+          MOTION: ${{ matrix.motion }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVA_VIEWPORTS: "375,390,768,1280,1440,1920"
+        run: |
+          set -euo pipefail
+          evidence="$GITHUB_WORKSPACE/artifacts/ux-global"
+          mkdir -p "$evidence/forms" "$evidence/videos" "$evidence/merchant" "$evidence/control" "$evidence/checkout"
+          if [[ "$SIDE" == base ]]; then
+            git worktree add --detach "$RUNNER_TEMP/ux-base" "$BASE_SHA"
+            cp tests/ui-forms.cjs "$RUNNER_TEMP/ux-base/tests/ui-forms.cjs"
+            ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/ux-base/node_modules"
+            cd "$RUNNER_TEMP/ux-base"
+          fi
+          git rev-parse HEAD > "$evidence/source-sha.txt"
+          export UX_VIDEO_DIR="$evidence/videos"
+          export UX_REDUCED_MOTION=0
+          if [[ "$MOTION" == reduced ]]; then export UX_REDUCED_MOTION=1; fi
+          failures=0
+          run_check() {
+            local name="$1"; shift
+            if "$@" > "$evidence/$name.log" 2>&1; then
+              echo "$name PASS" | tee -a "$evidence/results.txt"
+            else
+              echo "$name FAIL" | tee -a "$evidence/results.txt"
+              failures=$((failures+1))
+            fi
+          }
+          run_check build npm run build
+          if [[ -d dist ]]; then du -ah dist | sort -h > "$evidence/bundle-sizes.txt"; fi
+          run_check forms env UI_SCREENSHOTS="$evidence/forms" node tests/ui-forms.cjs
+          run_check merchant env MIGUEL_VISUAL_DIR="$evidence/merchant" node tests/ui-merchant-final-visual.cjs
+          run_check control env MIGUEL_SCREENSHOTS="$evidence/control" node tests/ui-control.cjs
+          run_check checkout env F02_LAYOUTS=all UI_SCREENSHOTS="$evidence/checkout" node tests/ui-storefront-transparent.cjs
+          exit "$failures"
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ux-global-${{ matrix.side }}-${{ matrix.motion }}
+          path: artifacts/ux-global
+          retention-days: 7

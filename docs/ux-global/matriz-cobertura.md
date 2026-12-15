@@ -12,12 +12,12 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/components/media-field.css` | P | A classificar | Pendente |
 | `src/components/media-field.tsx` | P | A classificar | Pendente |
 | `src/components/merchant.tsx` | P | A classificar | Pendente |
-| `src/components/merchant/appearance.css` | P | A classificar | Pendente |
-| `src/components/merchant/appearance.tsx` | P | A classificar | Pendente |
+| `src/components/merchant/appearance.css` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
+| `src/components/merchant/appearance.tsx` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/components/merchant/banner-manager.css` | P | A classificar | Pendente |
 | `src/components/merchant/banner-manager.tsx` | P | A classificar | Pendente |
-| `src/components/merchant/bulk-product-editor.tsx` | P | A classificar | Pendente |
-| `src/components/merchant/bulk-selection.css` | P | A classificar | Pendente |
+| `src/components/merchant/bulk-product-editor.tsx` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
+| `src/components/merchant/bulk-selection.css` | C | Consolidado no workspace-list oficial, sem folha concorrente | Removido; homologação pendente |
 | `src/components/merchant/catalog-import.tsx` | P | A classificar | Pendente |
 | `src/components/merchant/catalog-operations.css` | P | A classificar | Pendente |
 | `src/components/merchant/categories.tsx` | P | A classificar | Pendente |
@@ -28,7 +28,7 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/components/merchant/inventory.tsx` | P | A classificar | Pendente |
 | `src/components/merchant/layout-options.tsx` | P | A classificar | Pendente |
 | `src/components/merchant/navigation-shell.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
-| `src/components/merchant/navigation.tsx` | I | Revisão estática inicial | Pendente |
+| `src/components/merchant/navigation.tsx` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/components/merchant/overview.css` | P | A classificar | Pendente |
 | `src/components/merchant/overview.tsx` | P | A classificar | Pendente |
 | `src/components/merchant/palette-editor.css` | P | A classificar | Pendente |
@@ -81,12 +81,12 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/features/commercial-ui/plan-overview.tsx` | P | A classificar | Pendente |
 | `src/features/control/access-shell.tsx` | P | A classificar | Pendente |
 | `src/features/control/account-audit.tsx` | P | A classificar | Pendente |
-| `src/features/control/accounts.css` | P | A classificar | Pendente |
-| `src/features/control/accounts.tsx` | P | A classificar | Pendente |
+| `src/features/control/accounts.css` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
+| `src/features/control/accounts.tsx` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/features/control/advanced-account-actions.tsx` | P | A classificar | Pendente |
 | `src/features/control/commercial-control.tsx` | P | A classificar | Pendente |
 | `src/features/control/control-access.css` | P | A classificar | Pendente |
-| `src/features/control/control.css` | P | A classificar | Pendente |
+| `src/features/control/control.css` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/features/control/design-system.css` | P | A classificar | Pendente |
 | `src/features/control/design-system.tsx` | P | A classificar | Pendente |
 | `src/features/control/index.tsx` | P | A classificar | Pendente |
@@ -148,11 +148,11 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/features/shipping/index.tsx` | P | A classificar | Pendente |
 | `src/features/store-setup/index.tsx` | P | A classificar | Pendente |
 | `src/features/store-setup/setup.css` | P | A classificar | Pendente |
-| `src/features/storefront-checkout/bulk-shipping-editor.tsx` | P | A classificar | Pendente |
+| `src/features/storefront-checkout/bulk-shipping-editor.tsx` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/features/storefront-checkout/card-brick.tsx` | P | A classificar | Pendente |
 | `src/features/storefront-checkout/checkout-form.tsx` | P | A classificar | Pendente |
 | `src/features/storefront-checkout/merchant-delivery-mode.tsx` | P | A classificar | Pendente |
-| `src/features/storefront-checkout/merchant-shipping.css` | P | A classificar | Pendente |
+| `src/features/storefront-checkout/merchant-shipping.css` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/features/storefront-checkout/merchant-shipping.tsx` | P | A classificar | Pendente |
 | `src/features/storefront/layouts/classico/bag.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/features/storefront/layouts/classico/bag.tsx` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
@@ -287,7 +287,7 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/styles/merchant-tables.css` | P | A classificar | Pendente |
 | `src/styles/settings-forms.css` | P | A classificar | Pendente |
 | `src/ui/vitrina/action-feedback.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
-| `src/ui/vitrina/action-feedback.tsx` | I | Revisão estática inicial | Pendente |
+| `src/ui/vitrina/action-feedback.tsx` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/ui/vitrina/admin-shell.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/admin-shell.tsx` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/dashboard.css` | P | A classificar | Pendente |
@@ -297,7 +297,7 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/ui/vitrina/merchant-operations.css` | P | A classificar | Pendente |
 | `src/ui/vitrina/motion/animated-background.tsx` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/motion/interactions.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
-| `src/ui/vitrina/motion/number-ticker.tsx` | I | Revisão estática inicial | Pendente |
+| `src/ui/vitrina/motion/number-ticker.tsx` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/ui/vitrina/motion/progress.tsx` | I | Revisão estática inicial | Pendente |
 | `src/ui/vitrina/motion/ripple-button.tsx` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/motion/selection.tsx` | I | Revisão estática inicial | Pendente |
@@ -311,5 +311,5 @@ C = código alterado, homologação pendente; I = inspecionado estaticamente, se
 | `src/ui/vitrina/tokens.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/workspace-drawer.css` | C | Ver resumo da etapa e diff | Diff; CI e visual pendentes |
 | `src/ui/vitrina/workspace-drawer.tsx` | I | Revisão estática inicial | Pendente |
-| `src/ui/vitrina/workspace-list.css` | P | A classificar | Pendente |
+| `src/ui/vitrina/workspace-list.css` | C | Refinamento contextual, gate CSS ou ergonomia; ver diff | Código alterado; homologação pendente |
 | `src/lib/interaction-timing.ts` | C | Duração limitada e ondas concorrentes | Teste unitário incluído; execução pendente |
