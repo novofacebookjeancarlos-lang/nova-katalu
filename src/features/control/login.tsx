@@ -3,18 +3,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { LoaderCircle,ArrowRight } from "lucide-react";
 import {ControlAccessShell,SecretField} from "./access-shell";
 import {TurnstileChallenge,turnstileSiteKey} from "../auth/turnstile";
-import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 
 export function ControlLogin({ db }: { db: SupabaseClient }) {
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
   const [error, setError] = useState("");
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || (turnstileSiteKey && !captchaToken)) return;
-    setBusy(true);
+    if(!lock.acquire())return;setBusy(true);
     setError("");
     const fields = new FormData(event.currentTarget);
     try {
@@ -29,7 +30,7 @@ export function ControlLogin({ db }: { db: SupabaseClient }) {
     } finally {
       setCaptchaToken("");
       setCaptchaAttempt(value => value + 1);
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 
@@ -39,7 +40,7 @@ export function ControlLogin({ db }: { db: SupabaseClient }) {
       <SecretField label="Senha" name="password" autoComplete="current-password" disabled={busy}/>
       {error&&<p className="ca-feedback" role="alert">{error}</p>}
       {turnstileSiteKey && <TurnstileChallenge key={captchaAttempt} onToken={setCaptchaToken}/> }
-      <RippleButton className="ca-submit" rippleColor="var(--vt-ink)" type="submit" disabled={busy || Boolean(turnstileSiteKey && !captchaToken)}>{busy?<><LoaderCircle size={17} className="ca-spin"/> Entrando…</>:<>Entrar no Control <ArrowRight size={17}/></>}</RippleButton>
+      <ActionButton className="ca-submit" type="submit" busy={busy} disabled={Boolean(turnstileSiteKey && !captchaToken)} feedback={{busyLabel:"Entrando…"}}>Entrar no Control <ArrowRight size={17}/></ActionButton>
     </form>
   </ControlAccessShell>;
 }

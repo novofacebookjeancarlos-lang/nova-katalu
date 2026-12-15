@@ -93,7 +93,8 @@ export const RippleButton = React.forwardRef<
     }, [])
 
     const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-      createRipple(event)
+      if(event.currentTarget.disabled||event.currentTarget.getAttribute("aria-disabled")==="true")return;
+      if(!document.body.hasAttribute("data-platform-controls"))createRipple(event)
       onClick?.(event)
     }
 
@@ -121,7 +122,7 @@ export const RippleButton = React.forwardRef<
         {...props}
       >
         <span className="km-button-content">{children}</span>
-        <span aria-hidden="true" className="km-ripple-layer">
+        <span aria-hidden="true" className="km-ripple-layer" data-vt-ripple-layer="">
           {buttonRipples.map((ripple) => (
             <ButtonRipple
               key={ripple.key}

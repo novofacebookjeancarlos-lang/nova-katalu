@@ -54,16 +54,20 @@
 @media(max-width:620px){.vt-form-row{grid-template-columns:1fr}.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vt-card{padding:var(--vt-space-3)}.vt-dialog-surface{border-radius:var(--vt-radius);padding:var(--vt-space-4)}}
 /* State palettes switch together. Never interpolate foreground independently
    of its background (including when the pointer is still over the button). */
-/* Native administrative controls still get the same tactile response, without
-   inferring async success from a generic click or touching public layouts. */
-:where([data-admin-appearance]) button:where(:not([data-vt-action],[role=switch],[role=tab],[aria-haspopup=menu])){touch-action:manipulation;transition:scale var(--vt-motion-press)}
-:where([data-admin-appearance]) button:where(:not([data-vt-action],[role=switch],[role=tab],[aria-haspopup=menu],:disabled,[aria-disabled=true])):active{scale:.98}
-[data-vt-action]{touch-action:manipulation;transition:scale var(--vt-motion-press)}
-[data-vt-action]:not(:disabled):active{scale:.98}
+/* All platform buttons, including native controls, Radix portals and older
+   button wrappers. Public storefront hosts and layout boundaries are excluded.
+   Press is immediate; release uses the same 100ms token everywhere. */
+:is(body[data-platform-controls] :is(button,[role=button],input[type=submit],input[type=button],a[data-variant]),[data-vt-action]){touch-action:manipulation;transition:scale var(--vt-motion-press)}
+:is(body[data-platform-controls] :is(button,[role=button],input[type=submit],input[type=button],a[data-variant]),[data-vt-action]):not(:disabled,[aria-disabled=true]):active{scale:.98;transition-duration:0ms}
+body[data-platform-controls] form button:not([class]):is([type=submit],:not([type])){display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-4);border:1px solid var(--vt-blue);border-radius:var(--vt-button-radius,var(--vt-radius-sm));background:var(--vt-blue);color:white;font:var(--vt-weight-semibold) var(--vt-text-sm)/1.4 var(--vt-font)}
+body[data-platform-controls] form button:not([class]):is([type=submit],:not([type])):disabled{background:var(--vt-surface-alt);border-color:var(--vt-line);color:var(--vt-muted)}
+body[data-platform-controls] [data-vt-ripple-layer]{display:none}
 [data-vt-action-content]{display:inline-grid;min-width:0;max-width:100%;align-items:center}
 [data-vt-action-slot]{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-width:0;visibility:hidden}
 [data-vt-action-slot][data-visible=true]{visibility:visible}
 [data-vt-action-slot] svg{flex:none}
+[data-vt-default-spinner]{visibility:hidden;flex:none}
+[data-vt-action][data-state=busy]>[data-vt-default-spinner]{visibility:visible;animation:vt-button-spin 800ms linear infinite}
 [data-vt-action-slot][data-visible=true]>[data-vt-action-spinner]{animation:vt-button-spin 800ms linear infinite}
 [data-vt-action][data-variant=primary][data-state=busy]{background:var(--vt-primary-bg,var(--vt-blue));color:var(--vt-primary-fg,var(--vt-on-primary,#fff));border-color:var(--vt-blue)}
 [data-vt-action][data-variant=secondary][data-state=busy]{background:var(--vt-surface);color:var(--vt-ink);border-color:var(--vt-line-strong)}
@@ -71,7 +75,7 @@
 [data-vt-action][data-state=busy]{cursor:wait;box-shadow:none}
 [data-vt-action][data-variant][data-state=success]{background:var(--vt-success);color:#fff;border-color:var(--vt-success);box-shadow:none}
 [data-vt-action][data-variant][data-state=error]{background:var(--vt-danger);color:#fff;border-color:var(--vt-danger);box-shadow:none}
-@media(prefers-reduced-motion:reduce){:where([data-admin-appearance]) button:where(:not([data-vt-action],[role=switch],[role=tab],[aria-haspopup=menu])){transition:none;scale:1}.vt-button{transition:none}.vt-button-spinner{animation:none}[data-vt-action]{transition:none}[data-vt-action]:not(:disabled):active{scale:1}[data-vt-action-slot][data-visible=true]>[data-vt-action-spinner]{animation:none}}
+@media(prefers-reduced-motion:reduce){:is(body[data-platform-controls] :is(button,[role=button],input[type=submit],input[type=button],a[data-variant]),[data-vt-action]),:is(body[data-platform-controls] :is(button,[role=button],input[type=submit],input[type=button],a[data-variant]),[data-vt-action]):not(:disabled,[aria-disabled=true]):active{transition:none;scale:1}.vt-button{transition:none}.vt-button-spinner{animation:none}[data-vt-action-slot][data-visible=true]>[data-vt-action-spinner],[data-vt-action][data-state=busy]>[data-vt-default-spinner]{animation:none}}
 
 /* Layout primitives: children do not own the rhythm between siblings. */
 .vt-page-shell{width:min(100% - 2 * var(--vt-page-gutter),var(--vt-content-max));margin-inline:auto;min-width:0;display:grid;gap:var(--vt-space-6)}

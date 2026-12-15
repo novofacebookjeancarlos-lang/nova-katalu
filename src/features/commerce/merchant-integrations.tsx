@@ -30,6 +30,7 @@ export function MerchantIntegrations({ db, storeId, provider }: {
 }) {
   const [loading,setLoading]=useState(true);
   const [loadError,setLoadError]=useState(false);
+  const [manualRefresh,setManualRefresh]=useState<"idle"|"busy"|"success"|"error">("idle");
   const [disconnecting,setDisconnecting]=useState<CommerceProvider>();
   const [connections, setConnections] = useState<Connection[]>([]);
   const [busy, setBusy] = useState<CommerceProvider>();
@@ -44,8 +45,8 @@ export function MerchantIntegrations({ db, storeId, provider }: {
     try {
       const { data,error }=await db.rpc("commerce_connection_status",{shop:storeId});
       if(error)throw error;
-      setConnections(data??[]);
-    } catch {setLoadError(true);setNotice("Não foi possível consultar as conexões. Use Atualizar para tentar novamente.");}
+      setConnections(data??[]);return true;
+    } catch {setLoadError(true);setNotice("Não foi possível consultar as conexões. Use Atualizar para tentar novamente.");return false;}
     finally{setLoading(false);}
   }, [db, storeId]);
 
@@ -55,6 +56,11 @@ export function MerchantIntegrations({ db, storeId, provider }: {
     const timers=[1500,4000,8000,15000].map(delay=>window.setTimeout(()=>void load(),delay));
     return()=>timers.forEach(timer=>window.clearTimeout(timer));
   }, [load]);
+
+  async function refresh(){
+    if(loading||busy||!lock.acquire())return;
+    setManualRefresh("busy");try{setManualRefresh(await load()?"success":"error");}finally{lock.release();}
+  }
 
   async function act(provider: CommerceProvider, disconnect: boolean) {
     if (busy||!lock.acquire()) return;
@@ -120,8 +126,8 @@ export function MerchantIntegrations({ db, storeId, provider }: {
         <span className="merchant-connections-refresh-state" role="status" aria-live="polite">
           {loading ? "Verificando conexões…" : loadError ? "Atualização indisponível" : "Status atualizado"}
         </span>
-        <ActionButton type="button" variant="secondary" busy={loading} disabled={!!busy} aria-label="Atualizar status"
-          feedback={{busyLabel:"Atualizando…"}} onClick={() => { if (!loading && !busy) void load(); }}>
+        <ActionButton type="button" variant="secondary" busy={manualRefresh==="busy"} disabled={loading||!!busy} aria-label="Atualizar status"
+          feedback={{busyLabel:"Atualizando…",successLabel:"Atualizado",confirmed:manualRefresh==="success"&&!loadError,errorLabel:"Tentar novamente",failed:manualRefresh==="error"}} onClick={()=>void refresh()}>
           <RefreshCw size={16} aria-hidden="true" />Atualizar
         </ActionButton>
       </div>

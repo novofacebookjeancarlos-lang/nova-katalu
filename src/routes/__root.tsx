@@ -17,6 +17,12 @@ function PlatformSupport() {
   </a></nav>;
 }
 
+function PlatformDocument(){
+  const pathname=useLocation({select:location=>location.pathname});
+  const platform=!storefrontHostContext()&&!/^\/(?:loja|l)(?:\/|$)/.test(pathname);
+  return <html lang="pt-BR"><head><HeadContent /></head><body data-platform-controls={platform?"":undefined}><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
+}
+
 export const Route = createRootRoute({
   head: () => ({ meta: [
     { name: "katalu-storefront", content: storefrontHostContext()?.slug },
@@ -44,5 +50,5 @@ export const Route = createRootRoute({
     <a href="/">Voltar ao início</a>
   </main>,
   notFoundComponent: () => <main className="shell"><BrandLink /><h1>Página não encontrada</h1><p>Confira o endereço ou volte à página inicial.</p><a href="/">Voltar ao início</a></main>,
-  component: () => <html lang="pt-BR"><head><HeadContent /></head><body><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>,
+  component: PlatformDocument,
 });
