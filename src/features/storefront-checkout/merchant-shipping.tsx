@@ -1,6 +1,6 @@
 import { MerchantDeliveryMode } from "./merchant-delivery-mode";
 import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
-import { Package, Search, MapPin, Ruler, ArrowUpRight } from "lucide-react";
+import { Package, Search, Truck, MapPin, Ruler, ArrowUpRight } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
 import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
 import { MotionSwitch } from "../../ui/vitrina/motion/switch";
@@ -164,7 +164,8 @@ export function MerchantShipping({db,catalog,update}:{
   const products=catalog.products.filter(p=>p.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
   const product=catalog.products.find(p=>p.id===selected);
   const spec=product?dimensions[product.id]:undefined;
-  return <div className="merchant-shipping">
+  return <div className="merchant-shipping" aria-labelledby="merchant-shipping-title">
+    <header className="shipping-heading"><span><Truck size={23}/></span><div><h2 id="merchant-shipping-title">Frete e retirada</h2><p>Configure a origem e as medidas utilizadas na cotação do Melhor Envio.</p></div></header>
     <MerchantDeliveryMode db={db} shop={catalog.id} />
     <section className="shipping-surface" aria-label="Verificar checkout">
       <h3>Disponibilidade do checkout</h3>

@@ -7,7 +7,7 @@
   display: grid;
   gap: var(--vt-space-4);
 }
-.merchant-content .checkout-mode-options {
+.checkout-mode-form .checkout-mode-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--vt-space-3);
@@ -16,7 +16,7 @@
   padding: 0;
   border: 0;
 }
-.merchant-content .checkout-mode-option {
+.checkout-mode-form .checkout-mode-option {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
@@ -44,7 +44,7 @@
   color: var(--vt-muted);
   font-weight: 400;
 }
-.merchant-content .checkout-mode-option input[type="radio"] {
+.checkout-mode-form .checkout-mode-option input[type="radio"] {
   width: 18px;
   height: 18px;
   min-height: 0;
