@@ -69,6 +69,7 @@ async function ready() {
         assert.match(accessTokens.expected, /^rgb\(\d+, \d+, \d+\)$/, "token de fundo ausente ou transparente");
         assert.equal(accessTokens.canvas, accessTokens.expected, "fundo de acesso deve usar o token central --vt-canvas");
         assert.match(accessTokens.font, /DM Sans/, "acesso deve usar a tipografia unificada");
+        if(process.env.F04B_EXPECT_TAILADMIN==="1")assert.match(accessTokens.font,/Outfit/,"autenticação usa a fonte TailAdmin");
         if (width >= 768) {
           assert.equal(await guest.locator(".access-nav .access-mobile-brand").isVisible(), false,
             "marca exclusiva do celular não deve aparecer ao lado do link desktop");
@@ -97,6 +98,16 @@ async function ready() {
         })));
         assert.deepEqual(accessViolations, []);
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
+      }
+      if(process.env.F04B_EXPECT_TAILADMIN==="1"){
+        for(const route of ["/confirmar-email","/recuperar-senha","/revenda","/revenda-entrada"]){
+         await guest.goto(base+route);
+         await guest.locator('[data-admin-appearance="tailadmin"]').first().waitFor();
+         await guest.getByRole("heading",{level:1}).first().waitFor();
+         await auditOnboarding(guest,width,route);
+         assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth),width,route+" overflow");
+         if(process.env.UI_SCREENSHOTS)await guest.screenshot({path:process.env.UI_SCREENSHOTS+"/acesso-"+route.slice(1)+"-"+width+".png",fullPage:true});
+        }
       }
       await guest.goto(base+"/painel");
       await guest.getByRole("heading",{name:"Acesse seu painel",exact:true}).waitFor();
@@ -502,6 +513,7 @@ async function ready() {
       await page.goto(base + "/painel?secao=faturamento");
       await page.getByRole("heading",{name:"Financeiro do catálogo",exact:true}).waitFor();
       await page.getByRole("rowheader",{name:"Embalagens",exact:true}).waitFor();
+       if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"financeiro-catalogo");
       await page.getByText("Faturamento total no período",{exact:true}).waitFor();
       assert.match(await page.locator(".finance-metrics").innerText(),/60,00/);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/faturamento-${width}.png`, fullPage: true});
@@ -510,6 +522,7 @@ async function ready() {
       await page.goto(base+"/painel?secao=faturamento");
       await page.getByRole("heading",{name:"Vendas confirmadas",exact:true}).waitFor();
       await page.getByRole("rowheader",{name:"WhatsApp"}).waitFor();
+       if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"financeiro-loja");
       assert.match(await page.locator(".finance-metrics").innerText(),/60,00/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:`${process.env.UI_SCREENSHOTS}/faturamento-loja-${width}.png`,fullPage:true});
@@ -533,6 +546,7 @@ async function ready() {
       const connections=page.getByRole("region",{name:"Integrações",exact:true});
       await connections.waitFor();
       await connections.getByText("Status atualizado",{exact:true}).waitFor();
+       if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"integracoes");
       assert.equal(await connections.getByRole("heading",{name:"Mercado Pago",exact:true}).count(),1);
       assert.equal(await connections.getByRole("heading",{name:"Melhor Envio",exact:true}).count(),1);
       assert.equal(await connections.getByText("Não conectada",{exact:true}).count(),2);
@@ -550,6 +564,7 @@ async function ready() {
       await page.reload();
       const mp=connections.locator("article").filter({has:page.getByRole("heading",{name:"Mercado Pago",exact:true})});
       await connections.getByText("Status atualizado",{exact:true}).waitFor();
+       if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"integracoes");
       await mp.getByText("Conta conectada",{exact:true}).waitFor();
       await mp.getByRole("button",{name:"Testar conexão",exact:true}).click();
       await mp.getByText("Acesso verificado · Ambiente de teste",{exact:true}).waitFor();
@@ -558,6 +573,7 @@ async function ready() {
       fixtures.commerce_connection_status=[];
       await page.reload();
       await connections.getByText("Status atualizado",{exact:true}).waitFor();
+       if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"integracoes");
       assert.equal(await connections.getByRole("button",{name:"Conectar",exact:true}).count(),2);
       await checkMarketplaceStandby(page,base,width);
       await page.goto(base+"/painel?secao=marketing");
@@ -619,7 +635,8 @@ async function ready() {
             await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${area}-${width}.png`, fullPage: true});
           }
         }
-        assert.ok((await field.boundingBox()).width >= 200, path + " tem campo estreito");
+        if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,path);
+         assert.ok((await field.boundingBox()).width >= 200, path + " tem campo estreito");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path + " tem rolagem lateral");
         if (process.env.UI_SCREENSHOTS && ["/acesso?modo=recuperar","/conta","/checkout"].includes(path)) {
           await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${path.includes("acesso") ? "acesso" : path.slice(1)}-${width}.png`, fullPage: true});

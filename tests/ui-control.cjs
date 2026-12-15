@@ -10,6 +10,25 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", 
   stdio: "ignore",
 });
 
+const expanded=process.env.F04B_EXPECT_TAILADMIN==="1";
+async function assertTailadmin(page,scope,label,width){
+ const root=page.locator(scope);await root.waitFor();
+ await page.evaluate(()=>document.fonts.ready);
+ const theme=await root.evaluate(el=>({font:getComputedStyle(el).fontFamily,blue:getComputedStyle(el).getPropertyValue("--vt-blue").trim()}));
+ assert.match(theme.font,/Outfit/);assert.equal(theme.blue,"#465fff");
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,label+" overflow");
+}
+async function extraCapture(page,label,width,audit=false){
+ await page.evaluate(()=>document.fonts.ready);
+ if(audit){
+  await page.addScriptTag({content:axe.source});
+  const issues=await page.evaluate(async()=> (await axe.run(document.body,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}})).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})));
+  assert.deepEqual(issues,[],label+" acessibilidade");
+ }
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,label+" overflow");
+ const dir=process.env.F04B_EXTRA_SCREENSHOTS;
+ if(dir){fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,label+"-"+width+".png"),animations:"disabled",fullPage:true});}
+}
 async function ready() {
   for (let attempt = 0; attempt < 50 && server.exitCode === null; attempt++) {
     if (await fetch(base).then(response => response.ok, () => false)) return;
@@ -101,6 +120,7 @@ async function ready() {
        ["configuracoes","Planos e configurações"],["cobrancas","Financeiro"],["seguranca","Segurança e sessões"],
        ["auditoria","Histórico administrativo"]
       ];
+      if(expanded)screens.push(["assinaturas","Assinaturas"],["uso","Uso da plataforma"],["operacao","Operação e suporte"],["componentes","Biblioteca de interface"]);
       for(const [area,heading] of screens){
        await page.goto(base+"/control"+(area==="resumo"?"":"?secao="+area));
        await page.getByRole("heading",{name:heading,exact:true}).first().waitFor({timeout:20000});
@@ -127,24 +147,41 @@ async function ready() {
         assert.equal(await page.getByRole("row",{name:/Paga/}).count(),0,"Não apresentar cobrança legada como conciliada");
        }
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,`Control ${area} ${width}px`);
-       if(process.env.MIGUEL_SCREENSHOTS){
+       if(expanded)await assertTailadmin(page,'.katalu-admin[data-kind="control"]',"Control "+area,width);
+       if(process.env.MIGUEL_SCREENSHOTS&&["resumo","usuarios","lojas","configuracoes","cobrancas","seguranca","auditoria"].includes(area)){
         fs.mkdirSync(process.env.MIGUEL_SCREENSHOTS,{recursive:true});
         await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`control-${area}-${width}.png`),animations:"disabled",timeout:18000});
        }
        await page.addScriptTag({content:axe.source});
        const issues=await page.evaluate(async()=> (await axe.run(document.body,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(x=>({id:x.id,target:x.nodes[0]?.target})));
        assert.deepEqual(issues,[],`Control ${area} acessibilidade`);
+       if(expanded)await extraCapture(page,"control-"+area,width);
        console.log(`${width}px: Control ${area} validado`);
       }
       if(process.env.MIGUEL_CORE_BEFORE!=="1"){
       // Legacy AI URL must resolve to overview, and no AI entry may remain visible.
       await page.goto(base+"/control?secao=ia");
       await page.getByRole("heading",{name:"Visão geral",exact:true}).first().waitFor();
-      if(width<=900)await page.getByRole("button",{name:"Menu",exact:true}).click();
+      const mobileToggle=page.getByRole("button",{name:"Menu",exact:true});
+      const mobileNavigation=await mobileToggle.isVisible();
+      if(mobileNavigation)await mobileToggle.click();
       const adminNav=page.getByRole("navigation",{name:"Áreas administrativas"});
       await adminNav.waitFor();
       assert.equal(await adminNav.getByRole("link",{name:"Gestão de IA",exact:true}).count(),0);
-      if(width<=900)await page.getByRole("button",{name:"Fechar menu"}).click();
+      if(mobileNavigation)await page.getByRole("button",{name:"Fechar menu"}).click();
+      }
+      if(expanded){
+       await page.goto(base+"/control?secao=lojas&loja=loja-exemplo");
+       await page.getByRole("heading",{name:"Loja Exemplo",exact:true}).waitFor();
+       await extraCapture(page,"control-loja-detalhe",width,true);
+       await page.goto(base+"/control?secao=operacao");
+       await page.getByRole("heading",{name:"Diagnóstico e suporte",exact:true}).waitFor();
+       const operations=page.getByRole("navigation",{name:"Áreas operacionais"});
+       for(const [tab,heading] of [["Monitoramento","Monitoramento operacional"],["Conciliação","Fila de conciliação do Asaas"],["Armazenamento","Armazenamento R2"],["Backup e exportação","Backup e exportação"]]){
+        await operations.getByRole("button",{name:tab,exact:true}).click();
+        await page.getByRole("heading",{name:heading,exact:true}).waitFor();
+        await extraCapture(page,"control-operacao-"+tab.replaceAll(" ","-"),width,true);
+       }
       }
       // A tela nunca deve usar status financeiro antigo como confirmação de pagamento.
       assert.equal(metricsReads,0,"Control visual não deve consultar control_metrics legado");
@@ -158,10 +195,12 @@ async function ready() {
       assert.equal(unlockAttempts,1,"Falha MFA precisa ser comunicada ao usuário");
       assert.equal(registryReads,readsBeforeLock,"MFA inválido não consulta dados de outras lojas");
       if(process.env.MIGUEL_SCREENSHOTS)await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`control-mfa-${width}.png`),animations:"disabled",timeout:15000});
+      if(expanded){await assertTailadmin(page,".ca-access","MFA",width);await extraCapture(page,"control-mfa",width,true);}
       locked=false;admin=false;
       await page.goto(base+"/control");
       await page.getByRole("heading",{name:"Acesso reservado a administradores"}).waitFor();
       assert.equal(registryReads,readsBeforeLock,"Não admin não pode ler dados administrativos");
+      if(expanded){await assertTailadmin(page,".ca-access","Acesso negado",width);await extraCapture(page,"control-acesso-negado",width,true);}
       if(process.env.MIGUEL_SCREENSHOTS)await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`control-acesso-negado-${width}.png`),animations:"disabled",timeout:15000});
       await page.close();
       const guest=await browser.newPage({viewport:{width,height:900}});
@@ -179,6 +218,7 @@ async function ready() {
       await guest.getByRole("button",{name:"Entrar no Control",exact:true}).click();
       await guest.getByRole("alert").filter({hasText:"Confira suas credenciais"}).waitFor();
       assert.equal(rejected,1,"Senha inválida não cria sessão administrativa");
+      if(expanded){await assertTailadmin(guest,".ca-access","Login Control",width);await extraCapture(guest,"control-login",width,true);}
       assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth),width);
       await guest.close();
     }

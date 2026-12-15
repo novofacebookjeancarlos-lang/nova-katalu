@@ -7,6 +7,16 @@ on:
       - 'src/components/merchant.tsx'
       - 'src/components/merchant/**'
       - 'src/features/orders/**'
+      - 'src/features/control/**'
+      - 'src/features/auth/**'
+      - 'src/features/onboarding/**'
+      - 'src/features/resale/**'
+      - 'src/features/billing-reports/**'
+      - 'src/features/commerce/merchant-integrations.css'
+      - 'src/features/platform-subscription/integration-workspace.css'
+      - 'src/features/store-setup/**'
+      - 'src/styles/settings-forms.css'
+      - 'tests/ui-control.cjs'
       - 'tests/f04-tailadmin-browser.cjs'
       - 'docs/reconstrucao/f04/capture-tailadmin-reference.cjs'
       - 'src/features/security-foundation/private-preview*'
@@ -92,6 +102,7 @@ jobs:
         env:
           EVA_VIEWPORTS: "390,768,1440,1920"
           UI_SCREENSHOTS: artifacts/visual-authority/forms
+          F04B_EXPECT_TAILADMIN: "1"
       - name: Baseline main — geometria antes (375/768/1280)
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
@@ -150,7 +161,15 @@ jobs:
         run: node tests/ui-control.cjs
         env:
           MIGUEL_SCREENSHOTS: artifacts/visual-authority/control
+          F04B_EXPECT_TAILADMIN: "1"
+          F04B_EXTRA_SCREENSHOTS: artifacts/visual-authority/control-expanded
           EVA_VIEWPORTS: "375,768,1280"
+      - name: Control expandido nas três larguras restantes
+        run: node tests/ui-control.cjs
+        env:
+          F04B_EXPECT_TAILADMIN: "1"
+          F04B_EXTRA_SCREENSHOTS: artifacts/visual-authority/control-expanded
+          EVA_VIEWPORTS: "390,1440,1920"
       - name: Validar o checkout público
         run: node tests/ui-storefront-transparent.cjs
         env:
@@ -163,6 +182,19 @@ jobs:
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-merchant artifacts/visual-authority/merchant artifacts/visual-authority/pixel-merchant.json config/ui-css-visual-exceptions.json || status=1
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-control artifacts/visual-authority/control artifacts/visual-authority/pixel-control.json config/ui-css-visual-exceptions.json || status=1
           python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public artifacts/visual-authority/public artifacts/visual-authority/pixel-public.json config/ui-css-visual-exceptions.json || status=1
+          # Keep the original combined gate and isolate actual public routes for independent proof.
+          for side in before-public public; do
+            mkdir -p "artifacts/visual-authority/$side-strict-public" "artifacts/visual-authority/$side-auth"
+            for file in artifacts/visual-authority/"$side"/*.png; do
+              case "$(basename "$file")" in
+                entrada-*|vitrine-*) target="$side-strict-public" ;;
+                *) target="$side-auth" ;;
+              esac
+              cp "$file" "artifacts/visual-authority/$target/"
+            done
+          done
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public-strict-public artifacts/visual-authority/public-strict-public artifacts/visual-authority/pixel-strict-public.json config/ui-css-visual-exceptions.json || status=1
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public-auth artifacts/visual-authority/public-auth artifacts/visual-authority/pixel-auth.json config/ui-css-visual-exceptions.json || status=1
           exit "$status"
       - name: Evidências
         if: always()
@@ -174,7 +206,7 @@ jobs:
           if-no-files-found: warn
 
   f04-initial-application:
-    if: github.event_name == 'pull_request' && github.head_ref == 'reconstrucao/f04-admin-platform'
+    if: github.event_name == 'pull_request' && (github.head_ref == 'reconstrucao/f04-admin-platform' || github.head_ref == 'reconstrucao/f04-admin-expansao')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -201,7 +233,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   f04-reference-audit:
-    if: github.event_name == 'pull_request' && github.head_ref == 'reconstrucao/f04-admin-platform'
+    if: github.event_name == 'pull_request' && (github.head_ref == 'reconstrucao/f04-admin-platform' || github.head_ref == 'reconstrucao/f04-admin-expansao')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

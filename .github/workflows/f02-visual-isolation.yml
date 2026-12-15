@@ -99,7 +99,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      F04_ADMIN_ISOLATION: ${{ github.head_ref == 'reconstrucao/f04-admin-platform' && '1' || '0' }}
+      F04_ADMIN_ISOLATION: ${{ (github.head_ref == 'reconstrucao/f04-admin-platform' || github.head_ref == 'reconstrucao/f04-admin-expansao') && '1' || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
