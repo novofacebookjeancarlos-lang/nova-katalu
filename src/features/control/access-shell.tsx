@@ -1,5 +1,5 @@
 import {useId,useState,type ReactNode} from "react";
-import {Eye,EyeOff,ShieldCheck,LockKeyhole,ArrowLeft} from "lucide-react";
+import {Eye,EyeOff,ArrowLeft} from "lucide-react";
 import {motion,useReducedMotion} from "motion/react";
 import {BrandLink} from "../../components/brand-link";
 import {publicStoreDomain} from "../../lib/host-routing";
@@ -8,13 +8,13 @@ const site="https://"+publicStoreDomain+"/";
 
 export function ControlAccessShell({title,description,step,children}:{title:string;description:string;step:"credentials"|"code"|"restricted";children:ReactNode}){
  const reduce=useReducedMotion();
- return <main className="ca-access" data-admin-appearance="tailadmin">
-  <aside className="ca-aside"><BrandLink href={site}/><div className="ca-aside-copy"><span className="ca-emblem"><ShieldCheck size={32}/></span><small>Katálu · Administração</small><h2>Controle da plataforma, em um só lugar.</h2><p>Um ambiente reservado à operação administrativa, com acesso separado da área dos lojistas.</p><div className="ca-security"><LockKeyhole size={18}/> Acesso restrito</div></div><small>Ambiente administrativo</small></aside>
-  <div className="ca-main"><div className="ca-mobile-brand"><BrandLink href={site}/></div><motion.section className="ca-card" initial={reduce?false:{y:18}} animate={{y:0}} transition={{type:"spring",bounce:.08,duration:reduce?0:.5}} aria-labelledby="ca-title">
+ return <main className="ca-access" data-admin-appearance="tailadmin" data-auth-page>
+  <div className="ca-main" data-auth-stack><motion.section className="ca-card" data-auth-card initial={reduce?false:{y:18}} animate={{y:0}} transition={{type:"spring",bounce:.08,duration:reduce?0:.5}} aria-labelledby="ca-title">
+   <div data-auth-brand><BrandLink href={site}/></div>
    <div className="ca-steps" aria-label="Etapa de autenticação"><span data-current={step==="credentials"}><span>1</span> Identificação</span><i aria-hidden="true"/><span data-current={step==="code"}><span>2</span> Verificação</span></div>
-   <span className="ca-symbol"><ShieldCheck size={23}/></span><h1 id="ca-title">{title}</h1><p className="ca-description">{description}</p>{children}
+   <header data-auth-heading><h1 id="ca-title">{title}</h1><p className="ca-description">{description}</p></header>{children}
    <a href={site} className="ca-back"><ArrowLeft size={15}/> Voltar ao site</a>
-  </motion.section><footer>Katálu Control · Uso administrativo</footer></div>
+  </motion.section><footer data-auth-footer>Katálu Control · Uso administrativo</footer></div>
  </main>;
 }
 export function SecretField({label,name,autoComplete,maxLength,disabled}:{label:string;name:string;autoComplete:string;maxLength?:number;disabled?:boolean}){

@@ -172,6 +172,18 @@ async function ready() {
         assert.equal(await page.getByRole("row",{name:/Paga/}).count(),0,"Não apresentar cobrança legada como conciliada");
        }
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,`Control ${area} ${width}px`);
+       if(process.env.MOBILE_CONTROL_POLISH==="1"&&width<1280){
+        if(area==="usuarios"||area==="seguranca"){
+         const grid=page.locator(".account-registry .kd-metrics");await grid.waitFor();
+         const sizes=await grid.evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(/\s+/).length,heights:[...el.children].map(card=>card.getBoundingClientRect().height)}));
+         assert.equal(sizes.columns,width<640?2:4);assert.ok(sizes.heights.every(h=>h<140),JSON.stringify(sizes));
+        }
+        if(area==="configuracoes"&&width<=1024){
+         const list=page.locator("[data-vt-mobile-list]");await list.waitFor();
+         const dimensions=await list.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,rows:[...el.querySelectorAll("tbody tr")].map(row=>{const box=row.getBoundingClientRect();return [...row.querySelectorAll("th,td,button")].every(child=>{const r=child.getBoundingClientRect();return r.left>=box.left-1&&r.right<=box.right+1;});})}));
+         assert.ok(dimensions.scroll<=dimensions.width+1&&dimensions.rows.every(Boolean),JSON.stringify(dimensions));
+        }
+       }
        if(process.env.MOBILE_SHELL_CONTROL==="1"){
         const bottom=page.locator("[data-shell-bottom]");assert.equal(await bottom.isVisible(),width<1280);
         if(width<1280){assert.equal(await bottom.locator("[data-active=true]").count(),1);assert.equal(await bottom.locator("[data-shell-tab]").count(),5);}
