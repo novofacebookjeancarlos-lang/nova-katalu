@@ -12,7 +12,7 @@ const choices = [
   { value: "payment_and_shipping", title: "Pagamento e frete", description: "Calcule pelo Melhor Envio e cobre o frete junto com os produtos.", Icon: Truck },
 ] as const;
 
-export function MerchantDeliveryMode({ db, shop }: { db: SupabaseClient; shop: string }) {
+export function MerchantDeliveryMode({ db, shop, onSavedMode }: { db: SupabaseClient; shop: string; onSavedMode?: (mode: DeliveryMode | null) => void }) {
   const notify = useActionNotification();
   const [mode, setMode] = useState<DeliveryMode | "">("");
   const [loaded, setLoaded] = useState(false);
@@ -30,10 +30,11 @@ export function MerchantDeliveryMode({ db, shop }: { db: SupabaseClient; shop: s
         if (error) { setFailed(true); return; }
         setMode(data.checkout_delivery_mode ?? "");
         setExpected(data.checkout_delivery_mode);
+        onSavedMode?.(data.checkout_delivery_mode);
         setLoaded(true);
       });
     return () => controller.abort();
-  }, [db, shop]);
+  }, [db, shop, onSavedMode]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,14 +49,19 @@ export function MerchantDeliveryMode({ db, shop }: { db: SupabaseClient; shop: s
           : "Sua sessão foi encerrada. Entre para continuar.");
         return;
       }
+      if (result.error?.message?.includes("WHATSAPP_CONTACT_REQUIRED")) {
+        notify("error", "Salve o número do WhatsApp em Configurações gerais → Dados e contatos e publique a loja antes de ativar esta opção.");
+        return;
+      }
       if (result.error?.message?.includes("STORE_CONCURRENT_EDIT")) {
         const { data } = await db.from("stores").select("checkout_delivery_mode").eq("id", shop).single();
-        if (data) setExpected(data.checkout_delivery_mode);
+        if (data) { setExpected(data.checkout_delivery_mode); onSavedMode?.(data.checkout_delivery_mode); }
         notify("error", "O modo mudou em outra aba. Confira sua escolha e salve novamente.");
         return;
       }
       if (result.error || result.data !== mode) throw new Error("Modo não confirmado");
       setExpected(mode);
+      onSavedMode?.(mode);
       notify("success", "Modo do checkout salvo.");
     } catch {
       notify("error", "Não foi possível confirmar o modo. Confira a configuração atual e tente novamente.");

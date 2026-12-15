@@ -1,4 +1,5 @@
 import { MerchantDeliveryMode } from "./merchant-delivery-mode";
+import type { DeliveryMode } from "./delivery-mode-client";
 import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
 import { Package, Search, MapPin, Ruler, ArrowUpRight } from "lucide-react";
 import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
@@ -22,6 +23,7 @@ export function MerchantShipping({db,catalog,update}:{
   db:SupabaseClient;catalog:Catalog;update:(theme:Partial<Theme>)=>void;
 }){
   const notify=useActionNotification();
+  const [savedMode,setSavedMode]=useState<DeliveryMode|null|undefined>(undefined);
   const [originError,setOriginError]=useState("");
   const [dimensionErrors,setDimensionErrors]=useState<Partial<Record<keyof Omit<Dimensions,"product_id">,string>>>({});
   const [search,setSearch]=useState("");
@@ -165,7 +167,8 @@ export function MerchantShipping({db,catalog,update}:{
   const product=catalog.products.find(p=>p.id===selected);
   const spec=product?dimensions[product.id]:undefined;
   return <div className="merchant-shipping">
-    <MerchantDeliveryMode db={db} shop={catalog.id} />
+    <MerchantDeliveryMode db={db} shop={catalog.id} onSavedMode={setSavedMode} />
+    {savedMode==="whatsapp"?<section className="shipping-surface"><h3>Pedidos pelo WhatsApp</h3><p>Configure os meios de pagamento e as opções de recebimento em Loja Virtual → Configurações. Nenhuma integração de pagamento ou frete é necessária.</p></section>:savedMode!==undefined&&<>
     <section className="shipping-surface" aria-label="Verificar checkout">
       <h3>Disponibilidade do checkout</h3>
       <p>Confira o que falta para receber pedidos. A verificação é apenas de leitura e não cria cobranças.</p>
@@ -205,5 +208,6 @@ export function MerchantShipping({db,catalog,update}:{
       <div className="form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} aria-invalid={Boolean(dimensionErrors[key])} aria-describedby={dimensionErrors[key]?"shipping-dimension-"+key:undefined} onChange={e=>{updateDimension(product.id,key,e.target.value);setDimensionErrors(previous=>({...previous,[key]:undefined}));}} disabled={busy}/>{dimensionErrors[key]&&<small id={"shipping-dimension-"+key} className="kt-field-error">{dimensionErrors[key]}</small>}</label>)}</div>
       {message&&<p role={failed?"alert":"status"}>{message}</p>}
       <footer><button className="vt-secondary" type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</button><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar medidas"}</RippleButton></footer></form></WorkspaceDrawer>}
+    </>}
   </div>;
 }
