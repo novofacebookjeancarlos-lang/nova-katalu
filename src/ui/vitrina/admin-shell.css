@@ -53,7 +53,8 @@
 [data-shell-bottom],[data-shell-mobile-support]{display:none}
 @media(max-width:1279px){
  [data-kind][data-admin-appearance]:has(>[data-shell-bottom]){
-   --vt-mobile-nav-height:64px;
+   --vt-mobile-nav-height:var(--vt-space-16);
+   --vt-mobile-header-height:calc(var(--vt-control-min-height) + var(--vt-space-8));
    --vt-mobile-nav-space:calc(var(--vt-mobile-nav-height) + env(safe-area-inset-bottom,0px));
    --vt-page-gutter:var(--vt-space-4);
  }
@@ -73,7 +74,7 @@
    background:var(--vt-surface);border-top:1px solid var(--vt-line);box-shadow:var(--vt-shadow-soft);
  }
  [data-shell-bottom]>[data-shell-tab]{
-   display:flex;position:relative;flex-direction:column;align-items:center;justify-content:center;gap:var(--vt-space-1);min-width:0;min-height:48px;
+   display:flex;position:relative;flex-direction:column;align-items:center;justify-content:center;gap:var(--vt-space-1);min-width:0;min-height:var(--vt-space-12);
    border:0;background:transparent;color:var(--vt-muted);border-radius:var(--vt-radius-md);padding:var(--vt-space-1) 0;
    font:500 var(--vt-text-xs)/1.2 var(--vt-font);text-decoration:none;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:normal;
    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
@@ -90,8 +91,8 @@
    overscroll-behavior:contain;
  }
  [data-shell-mobile-support]{display:block}
- [data-shell-mobile-support] a{display:flex;align-items:center;gap:var(--vt-space-2);position:static;min-height:44px;flex-direction:row;justify-content:flex-start}
+ [data-shell-mobile-support] a{display:flex;align-items:center;gap:var(--vt-space-2);position:static;min-height:var(--vt-control-min-height);flex-direction:row;justify-content:flex-start}
  body:has([data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}
  [data-shell-main] :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),textarea,select):not([data-layout-boundary] *){font-size:var(--vt-text-base)}
- [data-shell-main] :is(button,a,input,textarea,select):focus-visible{scroll-margin-block:calc(76px + env(safe-area-inset-top,0px)) calc(var(--vt-mobile-nav-space) + var(--vt-space-4))}
+ [data-shell-main] :is(button,a,input,textarea,select):focus-visible{scroll-margin-block:calc(var(--vt-mobile-header-height) + env(safe-area-inset-top,0px)) calc(var(--vt-mobile-nav-space) + var(--vt-space-4))}
 }
