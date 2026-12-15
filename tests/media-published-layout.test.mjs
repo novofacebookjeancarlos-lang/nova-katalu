@@ -22,7 +22,7 @@ test("R2 public access checks only the selected published layout and keeps comme
 
 test("Vitrine V2 logo supports authenticated owner preview and published public images",()=>{
  const v2=read("src/features/storefront/layouts/vitrine2/home.tsx");
- const image=read("src/features/storefront/shared/resilient-image.tsx");
+ const image=read("src/features/storefront/shared/media-state.ts");
  assert.match(v2,/ResilientImage sources=\{\[theme\.logo\]\}/);
  assert.doesNotMatch(v2,/<img src=\{theme\.logo\}/);
  assert.match(image,/usePrivatePreviewState/);

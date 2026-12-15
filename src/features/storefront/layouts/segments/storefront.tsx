@@ -1,4 +1,4 @@
-import { ResilientImage } from "../../shared/resilient-image";
+import { ResilientImage } from "./media";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { PublicListingControls } from "../../shared/use-public-catalog-listing";
 import type { AddVariants } from "../../shared/multi-variant";
@@ -9,7 +9,7 @@ import { readableAccent, type Catalog, type Product } from "../../../../lib/cata
 import { typePair } from "../../config/identity";
 import { BrandIcon } from "./brand-icon";
 import { whatsappContact } from "../../shared/contact";
-import type { AddProduct } from "../../shared/product";
+import type { AddProduct } from "../../shared/contracts";
 import { Back, SegmentCard, SegmentDetail } from "./products";
 import "./segments.css";
 import { FashionCollections } from "./fashion-collections";

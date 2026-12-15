@@ -7,9 +7,10 @@ import { productPhotoSources } from "../../../../lib/product-photo";
 import { selectedFeedVariant } from "../../../google-feed/feed-format";
 import type { StorefrontSettings } from "../../config/defaults";
 import { ProductInformation } from "./product-information";
-import { ProductImage, type AddProduct } from "../../shared/product";
+import { ProductImage } from "./media";
+import type { AddProduct } from "../../shared/contracts";
 import { ProductPhotoZoom } from "../../shared/photo-zoom";
-import { ResilientImage } from "../../shared/resilient-image";
+import { ResilientImage } from "./media";
 import { fashionAxes, fashionValues } from "../../shared/variant-axes";
 
 export function Vitrine2ProductDetail({

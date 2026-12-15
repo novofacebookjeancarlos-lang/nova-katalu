@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "../../../../lib/catalog";
-import { ResilientImage,categoryImageSources } from "../../shared/resilient-image";
+import { ResilientImage } from "./media";
+import { categoryImageSources } from "../../shared/category-image-sources";
 
 export function FashionCollections({categories,products,covers,onSelect}:{categories:string[];products:Product[];covers?:Record<string,string>;onSelect:(category:string)=>void}){
   const rail=useRef<HTMLDivElement>(null);

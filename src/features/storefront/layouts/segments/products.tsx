@@ -1,7 +1,7 @@
-import { PreviewImage } from "../../../../features/security-foundation/private-preview";
+import { PreviewImage } from "./media";
 import { MultiVariantPicker } from "../../shared/multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
-import { ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
+import { ProductThumbnail } from "./media";
 import { productPhoto,productPhotoSources } from "../../../../lib/product-photo";
 import { BrandIcon } from "./brand-icon";
 import { ProductInformation } from "./product-information";
@@ -19,7 +19,8 @@ import { money } from "../../../../lib/brand";
 import type { Product, Variant } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
 import { productInquiry } from "../../shared/contact";
-import { ProductImage, type AddProduct } from "../../shared/product";
+import { ProductImage } from "./media";
+import type { AddProduct } from "../../shared/contracts";
 
 export type Segment = "classico" | "colecoes";
 export type ItemProps = { product: Product; settings?: StorefrontSettings; segment: Segment; demo: boolean; onAdd?: AddProduct; onAddMany?:AddVariants; phone?: string; onDemoContact?: () => void };

@@ -1,4 +1,5 @@
-import { ResilientImage, categoryImageSources } from "../../shared/resilient-image";
+import { ResilientImage } from "./media";
+import { categoryImageSources } from "../../shared/category-image-sources";
 import type { StorefrontProps } from "../../shared/contracts";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
