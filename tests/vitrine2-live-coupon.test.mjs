@@ -41,7 +41,7 @@ test("merchant selects an existing coupon and published product pages share the 
   const schema = read("src/features/storefront/config/schema.ts");
   const editor = read("src/components/merchant/vitrine2-sections-editor.tsx");
   const top = read("src/features/storefront/layouts/vitrine2/header-bars.tsx");
-  const form = read("src/features/storefront-checkout/checkout-form.tsx");
+  const form = read("src/features/storefront-checkout/checkout-state.ts");
   assert.match(settings,/v2FeaturedCoupon\?: string/);
   assert.match(schema,/v2FeaturedCoupon: z\.union/);
   assert.match(editor,/db\.from\("merchant_coupons"\)/);

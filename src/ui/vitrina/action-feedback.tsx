@@ -2,12 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import "./action-feedback.css";
 
-type Kind = "success" | "error" | "info";
-type Notice = { id: number; kind: Kind; message: string };
-type Notify = (kind: Kind, message: string) => void;
-const FeedbackContext = createContext<Notify>(() => {});
-export const useActionNotification = () => useContext(FeedbackContext);
-
+import {FeedbackContext,useActionNotification,type Kind,type Notice,type Notify} from "../../lib/action-feedback-state";
+export {useActionNotification,postalCodeError} from "../../lib/action-feedback-state";
 export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<Notice[]>([]);
   const next = useRef(0);
@@ -61,12 +57,3 @@ export function ActionFeedback({ message, kind, className }: { message: string; 
   return message ? <p className={className} data-error={kind === "error"} role={kind==="error"?"alert":"status"}>{message}</p> : null;
 }
 
-export function postalCodeError(value: string, required = true): string {
-  const digits = value.replace(/\D/g, "");
-  if (!digits && !required) return "";
-  if (!digits) return "Informe o CEP com 8 números.";
-  if (digits.length === 8) return "";
-  if (digits.length > 8) return "O CEP deve ter exatamente 8 números. Confira os dígitos.";
-  const missing = 8 - digits.length;
-  return missing === 1 ? "Falta 1 número para completar o CEP. Confira e informe os 8 números." : `Faltam ${missing} números para completar o CEP. Confira e informe os 8 números.`;
-}
