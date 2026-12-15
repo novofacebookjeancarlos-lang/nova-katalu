@@ -17,6 +17,7 @@ test("a catraca falha por valor, important, duplicação e novo prefixo; exige b
   git("init","-b","main");git("config","user.email","visual-ci@example.test");git("config","user.name","Visual CI");
   git("remote","add","origin",bare);
   copyFileSync(new URL("../scripts/check-css-ratchet.mjs",import.meta.url),join(repo,"scripts/check-css-ratchet.mjs"));
+  copyFileSync(new URL("../scripts/visual-foundation-scope.mjs",import.meta.url),join(repo,"scripts/visual-foundation-scope.mjs"));
   file("a.css",original);file("b.css",secondary);
   git("add",".");git("commit","-m","baseline");
   git("push","-u","origin","main");

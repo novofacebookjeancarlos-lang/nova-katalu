@@ -22,6 +22,19 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Lint e testes negativos da fundação e camadas
+        run: |
+          node --experimental-strip-types --test tests/ui-foundation-policy.test.mjs tests/legacy-css-layer.test.mjs tests/ui-css-ratchet.test.mjs tests/visual-legacy-ratchet.test.mjs
+          node scripts/check-ui-foundation.mjs
+      - name: Catracas antiga e nova em coexistência
+        if: ${{ !cancelled() }}
+        env:
+          FOUNDATION_BASE: e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795
+          CANDIDATE: ${{ github.sha }}
+        run: |
+          node scripts/check-ui-css.mjs
+          node scripts/check-css-ratchet.mjs
+          node scripts/check-visual-legacy-ratchet.mjs --base "$FOUNDATION_BASE" --head "$CANDIDATE" --out artifacts/ui-foundation/legacy
       - name: Typecheck da fundação
         run: npm run check
       - name: Instalar Chromium
