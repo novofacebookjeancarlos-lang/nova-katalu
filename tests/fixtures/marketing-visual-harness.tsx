@@ -17,4 +17,4 @@ function from(table:string){
  return chain;
 }
 const db={from} as unknown as SupabaseClient;
-export function mount(){createRoot(document.getElementById("root")!).render(<main data-admin-appearance="tailadmin" style={{padding:16}}><Marketing db={db} shop="test" storefrontHref="/loja/test"/></main>);}
+export function mount(){createRoot(document.getElementById("root")!).render(<main data-admin-appearance="tailadmin" style={{padding:16,maxWidth:"100%",marginLeft:window.innerWidth>=1024?240:0}}><Marketing db={db} shop="test" storefrontHref="/loja/test"/></main>);}

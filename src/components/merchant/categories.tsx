@@ -75,10 +75,10 @@ export function Categories({ db, shop, categories, products, productCountsReady,
     <div className="vt-list">
       <div className="vt-toolbar"><label>Buscar categorias<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
       {filtered.length ? <div className="vt-scroll"><table>
-        <thead><tr><th scope="col">Categoria</th><th scope="col">Produtos</th><th scope="col">Ações</th></tr></thead>
+        <thead><tr><th scope="col">Categoria</th><th scope="col">Produtos</th><th scope="col" data-table-actions>Ações</th></tr></thead>
         <tbody>{filtered.map(category => <tr key={category.id}>
           <th scope="row"><span className="vt-entity"><ProductThumbnail sources={covers.get(category.id)} size={48} kind="category"/><span className="vt-entity-copy"><strong>{category.name}</strong><small>{category.photo?"Foto da categoria":covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}</small></span></span></th><td>{productCountsReady ? counts.get(category.id) ?? 0 : <span aria-label="Contagem indisponível">—</span>}</td>
-          <td><Menu.Root>
+          <td data-table-actions><Menu.Root>
             <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${category.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
             <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" sideOffset={6} align="end">
               <Menu.Item onSelect={() => { setError(""); setAction({type:"edit",category}); }}><Pencil size={15} aria-hidden="true"/> Editar</Menu.Item>

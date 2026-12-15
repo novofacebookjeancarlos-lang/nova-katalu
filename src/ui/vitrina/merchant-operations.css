@@ -16,14 +16,14 @@
 [data-operations-toolbar] select{width:100%;min-height:var(--vt-control-min-height)}
 [data-operations-table]{min-width:0}
 [data-operations-table] table{min-width:680px;text-align:left}
-[data-operations-table] :is(th,td){text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+[data-operations-table] :is(th,td){text-align:left;vertical-align:middle;overflow-wrap:break-word}
 [data-operations-table] td strong{font-weight:600;color:var(--vt-ink)}
 [data-operations-table] td small{display:block;margin-top:var(--vt-space-1);font-size:var(--vt-text-xs);color:var(--vt-muted);line-height:1.5}
-[data-operations-table] td:last-child{width:1%}
+[data-operations-table] [data-table-actions]{text-align:end}
 [data-operations-table] [data-tone]{border-radius:var(--vt-radius-pill);white-space:nowrap}
 [data-operations-status-dot]{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 [data-operations-message]{max-width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-operations-row-actions]{display:flex;align-items:center;gap:var(--vt-space-2);flex-wrap:wrap}
+[data-operations-row-actions]{display:flex;align-items:center;gap:var(--vt-space-2);flex-wrap:nowrap}
 [data-operations-row-actions] button{white-space:nowrap}
 [data-operations-pagination]{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--vt-space-3);padding:var(--vt-space-3) var(--vt-space-4);border-top:1px solid var(--vt-line);color:var(--vt-muted);font-size:var(--vt-text-sm)}
 [data-operations-pagination]>div{display:flex;align-items:center;gap:var(--vt-space-2)}
@@ -45,7 +45,7 @@ body:has([data-marketing-workspace]) [data-platform-support-link]{position:stati
 /* No decorative action motion during visual acceptance of this workspace. */
 [data-operations-workspace] button,[data-operations-workspace] button:active,[data-operations-editor] button,[data-operations-editor] button:active{transition:none;scale:1}
 body:has([data-marketing-workspace]) [data-workspace-overlay],body:has([data-marketing-workspace]) [data-workspace-drawer]{animation:none}
-@container(max-width:720px){[data-operations-toolbar]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}[data-operations-search]{grid-column:1/-1}[data-operations-toolbar] button{width:100%;padding-inline:var(--vt-space-2)}[data-operations-tabs]{gap:var(--vt-space-3)}[data-operations-table] table{min-width:0}[data-operations-table] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[data-operations-table] tbody{display:block}[data-operations-table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-2);padding:var(--vt-space-3) var(--vt-space-4);border-top:1px solid var(--vt-line)}[data-operations-table] td{display:block;border:0;padding:0;width:auto}[data-operations-table] td:first-child{grid-column:1/-1}[data-operations-table] td:last-child{grid-column:1/-1;width:auto}[data-operations-table] td:last-child>button{width:100%}[data-operations-row-actions]>button{flex:1 1 auto}[data-operations-pagination]{align-items:center}}
+@container(max-width:720px){[data-operations-toolbar]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}[data-operations-search]{grid-column:1/-1}[data-operations-toolbar] button{width:100%;padding-inline:var(--vt-space-2)}[data-operations-tabs]{gap:var(--vt-space-3)}[data-operations-table] table{min-width:0}[data-operations-table] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[data-operations-table] tbody{display:block}[data-operations-table] tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-2);padding:var(--vt-space-3) var(--vt-space-4);border-top:1px solid var(--vt-line)}[data-operations-table] td{display:block;border:0;padding:0;width:auto}[data-operations-table] td:first-child{grid-column:1/-1}[data-operations-table] td:last-child{grid-column:1/-1;width:auto;inline-size:auto;text-align:start}[data-operations-table] td:last-child>button{width:100%}[data-operations-table] [data-table-action-group]{flex-wrap:wrap;min-inline-size:0;justify-content:flex-start}[data-operations-row-actions]>button{flex:1 0 auto}[data-operations-pagination]{align-items:center}}
 @media(max-width:560px){[data-operations-fields]{grid-template-columns:1fr}[data-operations-form-footer]>button{flex:1 1 auto}}
 
 @container(max-width:720px){[data-operations-table] td[data-cell-label]::before{content:attr(data-cell-label);display:block;font-size:var(--vt-text-xs);color:var(--vt-muted);font-weight:500;margin-bottom:var(--vt-space-1)}}
