@@ -77,7 +77,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
           <th scope="row"><span className="vt-entity"><ProductThumbnail sources={covers.get(category.id)} size={48} kind="category"/><span className="vt-entity-copy"><strong>{category.name}</strong><small>{category.photo?"Foto da categoria":covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}</small></span></span></th><td>{productCountsReady ? counts.get(category.id) ?? 0 : <span aria-label="Contagem indisponível">—</span>}</td>
           <td><Menu.Root>
             <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${category.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
-            <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end">
+            <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" sideOffset={6} align="end">
               <Menu.Item onSelect={() => { setError(""); setAction({type:"edit",category}); }}><Pencil size={15} aria-hidden="true"/> Editar</Menu.Item>
               <Menu.Item className="vt-menu-danger" onSelect={() => { setError(""); setAction({type:"delete",category}); }}><Trash2 size={15} aria-hidden="true"/> Excluir</Menu.Item>
             </Menu.Content></Menu.Portal>

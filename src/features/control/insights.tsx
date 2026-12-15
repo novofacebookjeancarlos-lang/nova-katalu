@@ -43,12 +43,12 @@ export function PlatformInsights({ db, overview = false }: { db: SupabaseClient;
       <section aria-labelledby="ranking-heading">
         <h2 id="ranking-heading">Clientes com maior uso</h2>
         <div className="ctrl-report-segments vitrina-segments" role="group" aria-label="Ordenar por"><AnimatedBackground activeId={ranking}>{(["byProducts","byPhotos"] as const).map(id=><button key={id} type="button" data-id={id} aria-pressed={ranking===id} onClick={()=>setRanking(id)}>{id==="byProducts"?"Quantidade de produtos":"Quantidade de imagens"}</button>)}</AnimatedBackground></div>
-        <Registry key={ranking} columns={["Cliente", "Lojas", "Produtos", "Imagens"]} empty="Nenhum cliente com loja cadastrada."
+        <Registry label="Clientes com maior uso" key={ranking} columns={["Cliente", "Lojas", "Produtos", "Imagens"]} empty="Nenhum cliente com loja cadastrada."
           rows={usage[ranking].map(row => ({id: row.id, sortValues:[row.email??"",row.stores,row.products,row.photos], cells: [row.email ?? "Conta sem e-mail", number.format(row.stores), number.format(row.products), number.format(row.photos)]}))} />
       </section>
       <section aria-labelledby="stores-ranking">
         <h2 id="stores-ranking">Lojas com mais imagens</h2>
-        <Registry columns={["Loja", "Proprietário", "Produtos", "Imagens", "Categorias"]} empty="Nenhuma loja cadastrada."
+        <Registry label="Lojas com mais imagens" columns={["Loja", "Proprietário", "Produtos", "Imagens", "Categorias"]} empty="Nenhuma loja cadastrada."
           rows={usage.stores.map(row => ({id: row.slug, sortValues:[row.name,row.email??"",row.products,row.photos,row.categories], cells: [<a href={detailHref(row.slug)}>{row.name}</a>, row.email, number.format(row.products), number.format(row.photos), number.format(row.categories)]}))} />
       </section>
     </>}

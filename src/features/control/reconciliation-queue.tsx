@@ -55,7 +55,7 @@ export function ReconciliationQueue({db}:{db:SupabaseClient}){
   </label></div>
   {busy?<LoadingState label="Consultando pendências do Asaas"/>:error?
    <p role="alert" className="ctrl-error">Não foi possível consultar a fila. Use Atualizar para tentar novamente.</p>:data&&
-   <Registry key={page+":"+filter} pageSize={30} pagination={{page,total:data.total,onPageChange:setPage}}
+   <Registry label="Fila de conciliação" key={page+":"+filter} pageSize={30} pagination={{page,total:data.total,onPageChange:setPage}}
     columns={["Pendência","Loja","Situação no banco","Valor","Desde","Ação"]} empty="Nenhuma pendência neste filtro."
     rows={data.rows.map(row=>({
      id:row.id,

@@ -42,6 +42,11 @@ async function ready() {
       })), user);
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
+        const params=new URL(route.request().url()).searchParams;
+        if(key==="stores"&&params.get("select")==="checkout_delivery_mode"){
+          assert.equal(params.get("id"),"eq."+store.id);
+          return route.fulfill({json:{checkout_delivery_mode:null}});
+        }
         const fixtures = {
           user,
           stores: [store],

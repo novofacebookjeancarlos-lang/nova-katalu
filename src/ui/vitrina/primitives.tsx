@@ -26,8 +26,9 @@ export function StatusBadge({tone="neutral",children}:{tone?:"neutral"|"success"
 export function DataTable({children,label}:{children:ReactNode;label:string}){
  return <div className="vt-table-scroll" role="region" tabIndex={0} aria-label={label}><table className="vt-data-table">{children}</table></div>;
 }
-export function EmptyMessage({title,description,action}:{title:string;description?:string;action?:ReactNode}){
- return <div className="vt-empty"><strong>{title}</strong>{description&&<p>{description}</p>}{action}</div>;
+/** Empty-result copy is not a document section; do not invent a heading level. */
+export function EmptyMessage({title,description,action,icon,className="vt-empty"}:{title:string;description?:string;action?:ReactNode;icon?:ReactNode;className?:string}){
+ return <div className={className}>{icon}<strong>{title}</strong>{description&&<p>{description}</p>}{action}</div>;
 }
 
 

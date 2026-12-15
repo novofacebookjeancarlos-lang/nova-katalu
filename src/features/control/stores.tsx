@@ -47,7 +47,7 @@ export function StoreRegistry({ stores, changeStatus }: {
       <div className="ctrl-status-filters vitrina-segments" role="group" aria-label="Filtrar situação da loja"><AnimatedBackground activeId={filter}>{filters.map(([id,label])=><button type="button" key={id} data-id={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}><span>{label}</span><strong>{stores.filter(store=>!id||statusOf(store)===id).length}</strong></button>)}</AnimatedBackground></div>
       <div className="ctrl-search-row"><label className="ctrl-search"><Search size={17} aria-hidden="true"/><input type="search" aria-label="Buscar por loja ou e-mail" placeholder="Nome da loja ou e-mail" value={search} onChange={event=>setSearch(event.target.value)}/></label><span>{matching.length} resultado(s)</span>{(search||filter)&&<button type="button" className="control-secondary" onClick={()=>{setSearch("");setFilter("");}}>Limpar filtros</button>}</div>
     </div>
-    <Registry key={filter+"|"+needle} columns={["Loja", "Proprietário", "Situação", "Ações"]} empty={stores.length ? "Nenhuma loja corresponde aos filtros." : "Nenhuma loja cadastrada."}
+    <Registry label="Lojas e proprietários" key={filter+"|"+needle} columns={["Loja", "Proprietário", "Situação", "Ações"]} empty={stores.length ? "Nenhuma loja corresponde aos filtros." : "Nenhuma loja cadastrada."}
       rows={matching.map(store => ({
         id: store.id, sortValues:[store.slug,store.email,labelOf(store),""], cells: [store.slug, store.email, <span className="control-badge" data-status={statusOf(store)}>{labelOf(store)}</span>,
           <div className="control-row-actions">

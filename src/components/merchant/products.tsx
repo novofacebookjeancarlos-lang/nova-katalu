@@ -1,7 +1,7 @@
-import {ActionButton} from "../../ui/vitrina/primitives";
+import {ActionButton, EmptyMessage} from "../../ui/vitrina/primitives";
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import type { MerchantLimits } from "../../features/platform-subscription/merchant-limits";
-import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
+import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { productPhotoSources } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
 import * as Menu from "@radix-ui/react-dropdown-menu";
@@ -161,13 +161,11 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
     </div>}
     {loading ? <div className="products-skeleton" role="status" aria-label="Carregando produtos">
       {Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}
-    </div> : failed ? <div className="products-empty" role="alert"><p>Não foi possível carregar os produtos.</p><button type="button" className="vt-secondary" onClick={reload}>Tentar novamente</button></div> : !pageProducts.length ? <div className="products-empty">
-      <Image size={25} aria-hidden="true" />
-      <h3>{limits?.productCount === 0 ? "Cadastre o primeiro produto da loja." : "Nenhum produto encontrado."}</h3>
-      {limits?.productCount !== 0 && <button type="button" className="vt-secondary" onClick={() => {
+    </div> : failed ? <div className="products-empty" role="alert"><p>Não foi possível carregar os produtos.</p><button type="button" className="vt-secondary" onClick={reload}>Tentar novamente</button></div> : !pageProducts.length ? <EmptyMessage className="products-empty" icon={<Image size={25} aria-hidden="true" />}
+      title={limits?.productCount === 0 ? "Cadastre o primeiro produto da loja." : "Nenhum produto encontrado."}
+      action={limits?.productCount !== 0 && <button type="button" className="vt-secondary" onClick={() => {
         setQuery(""); setCategory(""); setVisibility(""); setPage(1);
-      }}>Limpar filtros</button>}
-    </div> :
+      }}>Limpar filtros</button>} /> :
       <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Lista de produtos">
         <table className="vt-table">
           <thead><tr><th className="vt-select-row" scope="col"><input type="checkbox" disabled={saving} aria-label="Selecionar produtos desta página" checked={allSelected}
@@ -176,10 +174,9 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
           <tbody>{pageProducts.map(product => <tr key={product.id}>
             <td className="vt-select-row"><input type="checkbox" disabled={saving} aria-label={`Selecionar ${product.name}`} checked={selection.includes(product.id)}
               onChange={event => { const checked = event.target.checked; setSelection(current => checked ? [...current, product.id] : current.filter(id => id !== product.id)); }} /></td>
-            <th scope="row"><span className="vt-item-name">
-              <ProductThumbnail sources={productPhotoSources(product)} alt={product.name}/>
-              <span>{product.name}{(product.sku || product.variants.length > 1) && <small className="vt-item-meta">{[product.sku, product.variants.length > 1 ? `${product.variants.length} variações` : ""].filter(Boolean).join(" · ")}</small>}</span>
-            </span></th>
+            <th scope="row"><ProductThumbnailLabel sources={productPhotoSources(product)} className="vt-item-name" textClassName="">
+              {product.name}{(product.sku || product.variants.length > 1) && <small className="vt-item-meta">{[product.sku, product.variants.length > 1 ? `${product.variants.length} variações` : ""].filter(Boolean).join(" · ")}</small>}
+            </ProductThumbnailLabel></th>
             <td data-product-column="1">{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
             <td className="products-price">{product.sale_price_cents != null
               ? <><strong>{money(product.sale_price_cents)}</strong><del>{money(product.price_cents)}</del></>
@@ -188,7 +185,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
             <td><span className="vt-stage" data-visible={product.visible}>{product.archived_at?"Arquivado":product.visible ? "Ativo" : "Oculto"}</span></td>
             <td><Menu.Root>
               <Menu.Trigger className="products-menu-trigger" aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
-              <Menu.Portal><Menu.Content className="products-menu" sideOffset={6} align="end" collisionPadding={10}>
+              <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" sideOffset={6} align="end" collisionPadding={10}>
                 {product.archived_at?<Menu.Item disabled={saving} onSelect={()=>void changeArchive(product)}><ArchiveRestore size={15} aria-hidden="true"/> Restaurar</Menu.Item>:<>
                 <Menu.Item disabled={!editorReady || saving} onSelect={() => void openProduct(product)}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
                 <Menu.Item disabled={!editorReady || full || saving} onSelect={() => void openProduct(product, true)}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>

@@ -74,7 +74,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
       <button key={key} data-id={key} type="button" aria-pressed={panel === key} onClick={() => setPanel(key)}>{panelLabels[key]}</button>)}</AnimatedBackground></nav>
     {panel === "products" && <section><h3>Produtos</h3>
       {detail.usage.products > detail.products.length && <p>Exibindo os primeiros {detail.products.length} produtos por nome.</p>}
-      <Registry columns={["Produto","Preço","Fotos","Visibilidade"]} empty="Nenhum produto cadastrado."
+      <Registry label="Produtos da loja" columns={["Produto","Preço","Fotos","Visibilidade"]} empty="Nenhum produto cadastrado."
         rows={detail.products.map(p => ({id:p.id,sortValues:[p.name,p.sale_price_cents??p.price_cents,p.photos,p.visible?"Visível":"Oculto"],cells:[<ProductThumbnailLabel src={p.photo_url}>{p.name}</ProductThumbnailLabel>,money(p.sale_price_cents ?? p.price_cents),p.photos,p.visible ? "Visível" : "Oculto"]}))} />
     </section>}
     {panel === "contrato" && <StoreContract db={db} storeId={detail.id}/>}

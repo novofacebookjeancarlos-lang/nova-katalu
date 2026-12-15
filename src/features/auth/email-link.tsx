@@ -81,7 +81,7 @@ export function EmailLink({ kind }: { kind: "signup" | "recovery" }) {
   }[state];
   const requestUrl = recovering ? "/acesso?modo=recuperar" : "/acesso?confirmacao=reenviar";
 
-  return <main className="access-link-page">
+  return <main className="access-link-page" data-admin-appearance="tailadmin">
     <section className="access-confirmation" aria-labelledby="email-link-title">
       <BrandLink href="/" />
       <div className="access-confirmation-art"><MailCheck size={36} aria-hidden="true" /></div>

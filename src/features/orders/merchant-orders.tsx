@@ -10,6 +10,7 @@ import { OrderDetails, OrderStatus } from "./order-details";
 import { OrderDrawer } from "./order-drawer";
 import { orderStatus, orderTone, type Order, type OrderAction } from "./order-model";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
+import { EmptyMessage } from "../../ui/vitrina/primitives";
 import "./merchant-orders.css";
 
 export type { Order } from "./order-model";
@@ -152,10 +153,9 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
             <button type="button" className="order-icon-button" disabled={!table.getCanNextPage()} aria-label="Próxima página" onClick={() => table.nextPage()}><ArrowRight aria-hidden="true" size={16} /></button>
           </div>
         </footer>
-      </> : <div className="orders-empty"><ShoppingBag aria-hidden="true" size={28} />
-        <h3>{orders.length ? "Nenhum pedido corresponde aos filtros." : "Nenhum pedido recebido."}</h3>
-        {orders.length > 0 && <button type="button" className="order-secondary" onClick={() => { setSearch(""); setChannel(""); setFilter(""); }}>Limpar filtros</button>}
-      </div>}
+      </> : <EmptyMessage className="orders-empty" icon={<ShoppingBag aria-hidden="true" size={28} />}
+        title={orders.length ? "Nenhum pedido corresponde aos filtros." : "Nenhum pedido recebido."}
+        action={orders.length > 0 && <button type="button" className="order-secondary" onClick={() => { setSearch(""); setChannel(""); setFilter(""); }}>Limpar filtros</button>} />}
     </div>
     {active && selected && <OrderDrawer open={!closing} locked={busy || closing} opener={selected.opener}
       title={active.order_code ? "Pedido #" + active.order_code : "Detalhes do pedido"} subtitle="Resumo e andamento do pedido"

@@ -39,7 +39,7 @@ export function ControlLogin({ db }: { db: SupabaseClient }) {
       <SecretField label="Senha" name="password" autoComplete="current-password" disabled={busy}/>
       {error&&<p className="ca-feedback" role="alert">{error}</p>}
       {turnstileSiteKey && <TurnstileChallenge key={captchaAttempt} onToken={setCaptchaToken}/> }
-      <RippleButton className="ca-submit" type="submit" disabled={busy || Boolean(turnstileSiteKey && !captchaToken)}>{busy?<><LoaderCircle size={17} className="ca-spin"/> Entrando…</>:<>Entrar no Control <ArrowRight size={17}/></>}</RippleButton>
+      <RippleButton className="ca-submit" rippleColor="var(--vt-ink)" type="submit" disabled={busy || Boolean(turnstileSiteKey && !captchaToken)}>{busy?<><LoaderCircle size={17} className="ca-spin"/> Entrando…</>:<>Entrar no Control <ArrowRight size={17}/></>}</RippleButton>
     </form>
   </ControlAccessShell>;
 }

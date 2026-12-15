@@ -92,7 +92,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
     <ActionFeedback kind="success" message={notice}/>
     {!formOpen && !deletion && <ActionFeedback kind="error" message={error}/>}
     <div className="vt-list">
-      <form className="vt-toolbar vt-customers-search" role="search" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
+      <form className="vt-toolbar vt-customers-search" role="search" aria-label="Busca de clientes da loja" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
         <label>Buscar por nome<span className="vt-customers-search-input"><Search size={17} aria-hidden="true"/><input type="search" placeholder="Nome do cliente" value={search} onChange={event => setSearch(event.target.value)} maxLength={120}/></span></label>
         <button type="submit" className="vt-secondary">Buscar</button>{filter&&<button type="button" className="vt-secondary" onClick={()=>{setSearch("");setFilter("");}}>Limpar busca</button>}
       </form>
@@ -103,7 +103,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
             <th scope="row"><span className="vt-contact-identity"><span className="vt-contact-avatar" aria-hidden="true">{customer.name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"?"}</span><strong>{customer.name}</strong></span></th><td><span className="vt-contact-detail">{customer.phone ?? "Não informado"}</span></td><td><span className="vt-contact-detail">{customer.email ?? "Não informado"}</span></td>
             <td><Menu.Root>
               <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${customer.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
-              <Menu.Portal><Menu.Content className="products-menu" align="end" sideOffset={6}>
+              <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" align="end" sideOffset={6}>
                 <Menu.Item onSelect={() => setHistory(customer)}><History size={15} aria-hidden="true" /> Histórico de pedidos</Menu.Item>
                 <Menu.Item disabled={busy} onSelect={() => { setEditing(customer); setError(""); setFormOpen(true); }}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
                 <Menu.Separator />

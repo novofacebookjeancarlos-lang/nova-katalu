@@ -9,18 +9,32 @@
 .finance-period-controls label{flex:1 1 160px;max-width:250px;display:grid;gap:var(--vt-space-2);font-size:var(--vt-text-sm);color:var(--vt-ink)}
 .finance-period-controls input{min-height:44px;border-color:var(--vt-line-strong)}
 .finance-period-controls button{min-height:44px;white-space:nowrap}
-.finance-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:var(--vt-space-3);margin:0 0 var(--vt-space-5)}
-.finance-metric{display:grid;grid-template-rows:minmax(2.7em,auto) minmax(0,1fr);gap:var(--vt-space-2);min-width:0;min-height:154px;padding:var(--vt-space-4);border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-surface);box-shadow:var(--vt-shadow-soft)}
-.finance-metric dt{align-self:start;color:var(--vt-muted);font-size:var(--vt-text-xs);font-weight:650;line-height:1.4}
-.finance-metric dd{display:grid;grid-template-rows:minmax(2em,1fr) auto;align-items:stretch;gap:var(--vt-space-2);min-width:0;margin:0;color:var(--vt-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.finance-metric-value{align-self:center;display:block;font-size:clamp(var(--vt-text-base),2vw,var(--vt-text-title));line-height:1.1;font-weight:780;letter-spacing:-.035em}
+.finance-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:var(--vt-metric-grid-gap,var(--vt-space-4));margin:0 0 var(--vt-space-6)}
+.finance-metric{display:grid;grid-template-rows:minmax(2em,auto) minmax(0,1fr);gap:var(--vt-space-3);min-width:0;min-height:var(--vt-metric-height,154px);padding:var(--vt-metric-padding,var(--vt-space-4));border:1px solid var(--vt-line);border-radius:var(--vt-metric-radius,var(--vt-radius-xl));background:var(--vt-surface);box-shadow:var(--vt-shadow-soft)}
+.finance-metric dt{align-self:start;color:var(--vt-muted);font-size:var(--vt-text-sm);font-weight:500;line-height:1.4}
+.finance-metric dd{display:grid;grid-template-rows:minmax(2em,1fr) auto;align-items:stretch;gap:var(--vt-space-2);min-width:0;margin:0;color:var(--vt-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.finance-metric-value{align-self:center;display:block;font-size:clamp(var(--vt-text-base),2vw,var(--vt-text-title));line-height:1.1;font-weight:var(--vt-metric-value-weight,700);letter-spacing:var(--vt-metric-value-tracking,-.02em)}
 .finance-metric small{align-self:end;color:var(--vt-muted);font-size:var(--vt-text-xs);font-weight:500;line-height:1.45}
 .finance-report .vt-toolbar h3{margin:0}
 .finance-note{margin-top:var(--vt-space-4);color:var(--vt-muted);font-size:var(--vt-text-sm);line-height:1.55}
 .finance-tabs{flex-wrap:wrap;padding:var(--vt-space-2);margin:var(--vt-space-3) 0;border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-surface)}
 .merchant-content .finance-tabs button{min-height:40px;padding:var(--vt-space-2) var(--vt-space-3);border:0;border-radius:var(--vt-radius-sm);background:transparent;color:var(--vt-muted);font-weight:650}
-.merchant-content .finance-tabs button[aria-pressed=true]{color:var(--vt-ink)}
+.merchant-content .finance-tabs button[aria-pressed=true]{color:var(--vt-blue-hover);background:var(--vt-blue-tint)}
 .catalog-drawer .finance-paid-check{display:flex;align-items:center;gap:var(--vt-space-2)}
 .catalog-drawer .finance-paid-check input{width:auto}
 @media(max-width:1020px){.finance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:610px){.finance-period-controls{align-items:stretch}.finance-period-controls label{max-width:none}.finance-period-controls button{flex:1 1 100%}.finance-metric{min-height:148px;padding:var(--vt-space-3);gap:var(--vt-space-2)}.finance-metric-value{font-size:clamp(var(--vt-text-base),4vw,var(--vt-text-lg))}}
 @media(max-width:360px){.finance-metrics{grid-template-columns:1fr}.finance-metric{min-height:130px}}
+
+/* One table and one set of actions. On narrow viewports each row is a readable expense card. Explicit table roles preserve the accessibility tree when the visual display changes. */
+@media(max-width:768px){
+ [data-expense-table]{display:block;width:100%;min-width:0}
+ [data-expense-table] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ [data-expense-table] tbody{display:grid;gap:var(--vt-space-3);padding:var(--vt-space-3)}
+ [data-expense-table] tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-3);padding:var(--vt-space-3);border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);min-width:0;background:var(--vt-surface)}
+ [data-expense-table] tbody :is(th,td){display:block;width:auto;min-width:0;padding:0;border:0;white-space:normal;overflow-wrap:break-word}
+ [data-expense-table] tbody th{grid-column:1/-1;font-size:var(--vt-text-base);font-weight:650}
+ [data-expense-table] [data-expense-field]::before{content:attr(data-expense-field);display:block;color:var(--vt-muted);font-size:var(--vt-text-xs);font-weight:500;margin-bottom:var(--vt-space-1)}
+ [data-expense-table] tbody td:last-child{grid-column:1/-1;width:auto;white-space:normal;border-top:1px solid var(--vt-line);padding-top:var(--vt-space-3)}
+ [data-expense-table] tbody td:last-child>div{display:flex;flex-wrap:wrap;gap:var(--vt-space-2);justify-content:stretch}
+ [data-expense-table] tbody button{flex:1 1 120px;min-height:44px;min-width:44px;white-space:normal;overflow-wrap:normal;word-break:normal}
+}

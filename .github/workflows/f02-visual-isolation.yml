@@ -8,19 +8,29 @@ on:
       - 'src/ui/vitrina/**'
       - 'tests/*f02*'
       - '.github/workflows/f02-visual-isolation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/features/storefront/**'
+      - 'src/styles.css'
+      - 'src/ui/vitrina/**'
+      - 'tests/*f02*'
+      - '.github/workflows/f02-visual-isolation.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: f02-visual-isolation-${{ github.event.pull_request.number }}
+  group: f02-visual-isolation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   residual-overflow:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -38,12 +48,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   audit-source:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Export tracked code for offline structural review (no environment or credentials)
         run: git archive --format=zip --output=/tmp/f02-source.zip HEAD src tests scripts config package.json package-lock.json tsconfig.json vite.config.ts
@@ -54,12 +65,13 @@ jobs:
           retention-days: 3
           if-no-files-found: error
   compatibility:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -74,13 +86,30 @@ jobs:
           name: f02-browser-compatibility-${{ github.run_id }}
           path: artifacts/f02/browser-compatibility.json
           if-no-files-found: error
+  # Verificação funcional permanece antes da publicação; evidências visuais na main.
+  critical:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run build
+      - run: npm test
   checkout-matrix:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -96,14 +125,15 @@ jobs:
           path: artifacts/f02/checkout
           if-no-files-found: error
   compare:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      F04_ADMIN_ISOLATION: ${{ github.head_ref == 'reconstrucao/f04-admin-platform' && '1' || '0' }}
+      F04_ADMIN_ISOLATION: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020

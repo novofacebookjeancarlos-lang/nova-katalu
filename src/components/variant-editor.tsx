@@ -146,7 +146,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
     </WorkspaceDrawer>}
 
     <p role="status">{message}</p>
-    {options.length > 0 && <h3>Combinações ({options.length}) · Estoque total: {options.reduce((sum, item) => sum + item.stock, 0)}</h3>}
+    {options.length > 0 && <p className="variant-summary">Combinações ({options.length}) · Estoque total: {options.reduce((sum, item) => sum + item.stock, 0)}</p>}
     {!stockEditable && <InlineStatus>Os saldos existentes são apenas informativos nesta edição. Para ajustar quantidades, utilize a página Estoque, que registra cada movimentação.</InlineStatus>}
     {options.length > 0 && stockEditable && <div className="variant-stock-batch">
       <label>Estoque por variação <input type="number" min="0" max="2147483647" step="1"

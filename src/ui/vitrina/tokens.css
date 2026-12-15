@@ -96,15 +96,18 @@
 :where([data-admin-appearance="tailadmin"]){
   --vt-font:"Outfit", "DM Sans", Inter, system-ui, sans-serif;
   --vt-ink:#101828;
-  --vt-muted:#667085;
-  --vt-subtle:#667085;
+  /* TailAdmin gray-600: supporting text stays AA on selected and alternate surfaces. */
+  --vt-muted:#475467;
+  --vt-subtle:#475467;
   --vt-blue:#465fff;
   --vt-blue-hover:#3641f5;
+  --vt-action-ink:var(--vt-blue-hover);
   --vt-blue-tint:#ecf3ff;
   --vt-canvas:#f9fafb;
   --vt-surface-alt:#f2f4f7;
   --vt-line:#e4e7ec;
-  --vt-line-strong:#98a2b3;
+  /* TailAdmin gray-500: interactive borders must remain distinguishable at 3:1. */
+  --vt-line-strong:#667085;
   --vt-focus:#465fff;
   --vt-success:#067647;
   --vt-success-surface:#ecfdf3;
@@ -162,6 +165,7 @@
   --vt-subtle:var(--vt-platform-subtle);
   --vt-blue:var(--vt-platform-blue);
   --vt-blue-hover:var(--vt-platform-blue-hover);
+  --vt-action-ink:var(--vt-platform-blue);
   --vt-blue-tint:var(--vt-platform-blue-tint);
   --vt-canvas:var(--vt-platform-canvas);
   --vt-surface-alt:var(--vt-platform-surface-alt);

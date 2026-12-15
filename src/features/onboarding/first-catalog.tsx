@@ -46,12 +46,12 @@ export function FirstCatalog() {
   try{await saveStoreIdentity(db,name.trim(),slug);window.location.reload();}
   catch(cause){setError(commercialError(cause));}finally{setBusy(false);}
  }
- if(!db)return <main className="ka-auth"><p role="alert">Banco indisponível.</p></main>;
- if(session===undefined||(session&&!ready&&!error))return <main className="ka-auth onboarding-loading"><LoadingState label="Preparando seu cadastro"/></main>;
+ if(!db)return <main className="ka-auth" data-admin-appearance="tailadmin"><p role="alert">Banco indisponível.</p></main>;
+ if(session===undefined||(session&&!ready&&!error))return <main className="ka-auth onboarding-loading" data-admin-appearance="tailadmin"><LoadingState label="Preparando seu cadastro"/></main>;
  if(!session)return <Navigate to="/acesso" search={{modo:"entrar"}} replace/>;
  if(existing&&selection&&!selection.required)return <Navigate to="/painel" replace/>;
  if(existing&&selection?.required)return <LifetimePlan db={db} name={name}/>;
- return <main className="ka-auth">
+ return <main className="ka-auth" data-admin-appearance="tailadmin">
  <aside className="access-rail" aria-label="Apresentação da plataforma"><BrandLink href="/" className="access-brand" tone="dark"/><div className="access-rail-content"><p>Sua loja começa com a sua marca.</p><div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div></div><a className="access-home" href="/">Voltar ao site</a></aside>
  <section className="access-main"><nav className="access-nav" aria-label="Navegação"><BrandLink href="/" className="access-brand access-mobile-brand"/><span>Sua loja</span></nav>
  <motion.div className="access-content onboarding-first" initial={reduce?false:{y:15}} animate={{y:0}} transition={{duration:reduce?0:.4}}>

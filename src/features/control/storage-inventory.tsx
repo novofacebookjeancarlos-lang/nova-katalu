@@ -36,7 +36,7 @@ export function StorageInventoryView({db}:{db:SupabaseClient}){
    </div>
    <p role="status">{data.complete?"Inventário concluído.":"Inventário parcial. Continue para contabilizar os demais objetos."} · {data.pages} páginas · {timeLabel(data.checkedAt)}</p>
    {data.cursor&&<button className="control-secondary" type="button" disabled={busy} onClick={()=>void load(true)}>Continuar inventário</button>}
-   <Registry columns={["Loja","Objetos R2","Espaço ocupado","Sem referência","Volume sem referência","Estimativa mensal"]} empty="Nenhum objeto no prefixo consultado." rows={data.rows.map(row=>({
+   <Registry label="Inventário de armazenamento" columns={["Loja","Objetos R2","Espaço ocupado","Sem referência","Volume sem referência","Estimativa mensal"]} empty="Nenhum objeto no prefixo consultado." rows={data.rows.map(row=>({
     id:row.id,
     sortValues:[row.slug??row.id,row.objects,row.bytes,row.candidateObjects,row.candidateBytes,row.bytes],
     cells:[row.slug?<a href={detailHref(row.slug)}>{row.slug}</a>:row.id==="unknown"?"Prefixo não reconhecido":<span className="account-meta">{row.id}</span>,

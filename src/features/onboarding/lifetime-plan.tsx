@@ -17,7 +17,7 @@ export function LifetimePlan({db,name}:{db:SupabaseClient;name:string}){
    window.location.replace("/painel");
   }catch(cause){setError(commercialError(cause));}finally{setBusy(false);}
  }
- return <main className="ka-auth">
+ return <main className="ka-auth" data-admin-appearance="tailadmin">
   <aside className="access-rail" aria-label="Apresentação da plataforma">
    <BrandLink href="/" className="access-brand" tone="dark"/>
    <div className="access-rail-content"><p>Escolha como você quer vender.</p><div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div></div>

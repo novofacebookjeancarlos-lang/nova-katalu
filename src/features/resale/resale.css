@@ -37,6 +37,7 @@
 .ka-auth .access-fields .resale-license-option:hover {border-color:var(--vt-blue);}
 .ka-auth .access-fields .resale-license-option:has(input:checked) {
   border-color:var(--vt-blue);
+  --resale-copy-color:var(--vt-blue-hover);
   background:var(--vt-blue-tint);
   box-shadow:0 0 0 1px var(--vt-blue);
 }
@@ -70,9 +71,9 @@
   line-height:1.4;
 }
 .ka-auth .resale-license-top strong {font-weight:730;}
-.ka-auth .resale-license-price {color:var(--vt-blue);white-space:nowrap;}
+.ka-auth .resale-license-price {color:var(--vt-blue-hover);white-space:nowrap;}
 .ka-auth .resale-license-copy small {
-  color:var(--vt-muted);
+  color:var(--resale-copy-color,var(--vt-muted));
   font-size:var(--vt-text-xs);
   font-weight:450;
   line-height:1.45;

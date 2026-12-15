@@ -4538,5 +4538,75 @@
     "line": 36,
     "reason": "Mantém ACL service_role-only da função já existente. A cotação é vinculada a loja, chave e validade; a entrega manual exige opt-in, endereço e cotação de valor zero. O pedido continua no caminho canônico de estoque e desconto.",
     "evidence": "Teste isolado de ACL, endereço ausente e modo incorreto rejeitados, valor de frete positivo rejeitado e total de pedido de entrega manual sem frete: tests/storefront-checkout.test.mjs."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 9,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica F04-B (ChatGPT), 15/12/2026",
+    "reason": "save_checkout_delivery_mode: titular autenticado, sessão vigente vinculada ao UID, trava de linha, comparação do modo anterior e validação de contato publicado. CREATE OR REPLACE preserva ACL restrita a authenticated.",
+    "evidence": "Revisão estática da definição exata e ACLs herdadas; validação obrigatória de permissões, identidade, isolamento, modos e pedidos em tests/checkout-whatsapp-mode.pg17.sql, workflow WhatsApp checkout - isolated PG17. Não implica resultado antecipado do CI."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 36,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica F04-B (ChatGPT), 15/12/2026",
+    "reason": "public_catalog: leitura deliberadamente pública da projeção publicada, condicionada aos direitos comerciais e shop_available. Produtos visíveis, mídia filtrada pela autoridade existente, preço condicionado a showPrice; apenas acrescenta o modo publicado.",
+    "evidence": "Revisão estática da definição exata e ACLs herdadas; validação obrigatória de permissões, identidade, isolamento, modos e pedidos em tests/checkout-whatsapp-mode.pg17.sql, workflow WhatsApp checkout - isolated PG17. Não implica resultado antecipado do CI."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 77,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica F04-B (ChatGPT), 15/12/2026",
+    "reason": "public_catalog_window: projeção pública paginada com limites de janela, filtros vinculados à loja, produtos visíveis e direitos comerciais; não expõe dados de comprador nem rascunho; mantém ACL de leitura pública existente.",
+    "evidence": "Revisão estática da definição exata e ACLs herdadas; validação obrigatória de permissões, identidade, isolamento, modos e pedidos em tests/checkout-whatsapp-mode.pg17.sql, workflow WhatsApp checkout - isolated PG17. Não implica resultado antecipado do CI."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 163,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica F04-B (ChatGPT), 15/12/2026",
+    "reason": "submit_order: entrada legada já fechada para anon/authenticated na migração 20261204150100; delega ao escritor existente e restringe modalidade e purchaseMode.",
+    "evidence": "Revisão estática da definição exata e ACLs herdadas; validação obrigatória de permissões, identidade, isolamento, modos e pedidos em tests/checkout-whatsapp-mode.pg17.sql, workflow WhatsApp checkout - isolated PG17. Não implica resultado antecipado do CI."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 178,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica F04-B (ChatGPT), 15/12/2026",
+    "reason": "submit_catalog_order_internal: escritor interno mantém isolamento da loja, disponibilidade, trava idempotente, validação de canal, visibilidade, estoque e preço consultado no banco; não concede EXECUTE ao cliente.",
+    "evidence": "Revisão estática da definição exata e ACLs herdadas; validação obrigatória de permissões, identidade, isolamento, modos e pedidos em tests/checkout-whatsapp-mode.pg17.sql, workflow WhatsApp checkout - isolated PG17. Não implica resultado antecipado do CI."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 216,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica F04-B (ChatGPT), 15/12/2026",
+    "reason": "submit_catalog_order_v2: entrada de pedido intermediada pelo servidor, ACL fechada ao cliente desde 20261204150100; valida opções de pagamento e entrega, endereço, dinheiro e taxa da configuração publicada; update limitado ao pedido e loja.",
+    "evidence": "Revisão estática da definição exata e ACLs herdadas; validação obrigatória de permissões, identidade, isolamento, modos e pedidos em tests/checkout-whatsapp-mode.pg17.sql, workflow WhatsApp checkout - isolated PG17. Não implica resultado antecipado do CI."
+  },
+  {
+    "path": "supabase/migrations/20261215171000_whatsapp_checkout_mode.sql",
+    "blob": "f71866f71ade20030508e086d355dbd29f909e5c",
+    "line": 260,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão técnica F04-B (ChatGPT), 15/12/2026",
+    "reason": "start_storefront_checkout: mantém ACL do servidor, runtime, disponibilidade, idempotência, cotação vinculada a loja/chave/carrinho, estoque e preço sob trava; bloqueia novos pedidos online no modo WhatsApp sem apagar anteriores.",
+    "evidence": "Revisão estática da definição exata e ACLs herdadas; validação obrigatória de permissões, identidade, isolamento, modos e pedidos em tests/checkout-whatsapp-mode.pg17.sql, workflow WhatsApp checkout - isolated PG17. Não implica resultado antecipado do CI."
   }
 ]

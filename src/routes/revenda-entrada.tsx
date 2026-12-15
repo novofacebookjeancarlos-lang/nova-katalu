@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { browserDb } from "../lib/supabase";
+import { BrandLink } from "../components/brand-link";
+import "../features/auth/access.css";
 
 export const Route = createFileRoute("/revenda-entrada")({
   ssr:false,
@@ -23,8 +25,11 @@ function ResaleEntry() {
       else window.location.replace("/painel");
     },()=>setError(true));
   },[]);
-  return <main className="shell">
-    <h1>{error?"Entre com a conta da loja":"Abrindo seu painel"}</h1>
-    {error&&<a href="/acesso">Ir para o login</a>}
+  return <main className="access-link-page" data-admin-appearance="tailadmin">
+    <section className="access-confirmation" aria-labelledby="resale-entry-title">
+      <BrandLink href="/" />
+      <div className="access-confirmation-body" role="status"><h1 id="resale-entry-title">{error?"Entre com a conta da loja":"Abrindo seu painel"}</h1></div>
+      {error&&<div className="access-confirmation-actions"><a className="access-submit" href="/acesso">Ir para o login</a></div>}
+    </section>
   </main>;
 }
