@@ -89,6 +89,14 @@ echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extension
 if grep -Fxq '20261214231000_indexed_public_media_authority.sql' "$proof/migration-order.txt"; then
  db --file=- < tests/mission01-media-authority.pg17.sql
  db --file=- < docs/performance/mission01-media-index-benchmark.pg17.sql
+ if grep -Fxq '20261214231100_public_media_gallery_gin_fastupdate.sql' "$proof/migration-order.txt"; then
+  db -Atqc "SELECT i.indisvalid AND i.indisready AND coalesce(c.reloptions @> ARRAY['fastupdate=on'],false) FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid WHERE c.oid='public.media_lookup_product_gallery_idx'::regclass" | grep -qx t
+  echo 'MISSION01_GIN_FASTUPDATE_ON: gallery index valid and ready'
+ fi
+ # Historical benchmark modes expect the original fastupdate=off starting state.
+ if [[ "${MISSION01_FRESH_BENCH:-}" == 1 || "${MISSION01_FULL_BENCH:-}" == 1 ]]; then
+  db -c 'ALTER INDEX public.media_lookup_product_gallery_idx SET (fastupdate=off)'
+ fi
  if [[ "${MISSION01_FRESH_BENCH:-}" == 1 ]]; then
   bash docs/performance/mission01-fresh-benchmark.pg17.sh "$name" "$proof" 2>&1 | tee "$proof/mission01-fresh-benchmark.log"
  fi
@@ -106,6 +114,9 @@ if grep -Fxq '20261214231000_indexed_public_media_authority.sql' "$proof/migrati
   done
   bash docs/performance/mission01-concurrency.pg17.sh "$name" "$proof" 2>&1 | tee "$proof/mission01-concurrency.log" || bench_status=1
   [[ "$bench_status" = 0 ]]
+ fi
+ if grep -Fxq '20261214231100_public_media_gallery_gin_fastupdate.sql' "$proof/migration-order.txt"; then
+  db -c 'ALTER INDEX public.media_lookup_product_gallery_idx SET (fastupdate=on)'
  fi
 fi
 

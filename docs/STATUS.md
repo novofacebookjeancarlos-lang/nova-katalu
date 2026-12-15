@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 14/12/2026 — Missão 01-D
+
+- PR #304: fixture da listagem acompanha o contrato da RPC com escopo de loja. Migração aditiva ativa fastupdate no GIN da galeria e o replay PG17 verifica o índice pronto, válido e configurado. A migração original permanece intacta.
+- Publicação aguarda gate visual completo, recuperação de banco demonstrada e GO independente. Cache experimental segue no PR #305.
+
 ## 14/12/2026 — Missão 01-B: resposta à auditoria (NO-GO)
 
 - PR #304 permanece rascunho, sem merge/deploy. Base auditada b69c58bdfa537522c60afb9490818c1f70f35981. Código/testes 055891f3586da17837289a4a828eeee3effcb03f; HEAD definitivo inclui documentação. Relatório atualizado em docs/performance/mission01-report.md, seção Missão 01-B, commit 429c499a8256775ce420bb4305cbf274a091841c.

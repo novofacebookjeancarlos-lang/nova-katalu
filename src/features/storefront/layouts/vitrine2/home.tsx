@@ -255,7 +255,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
               </button>
             )}
           </header>
-          <main className="v2-product-content">
+          <div className="v2-product-content">
             {preview
               ? <button className="v2-product-back" type="button" onClick={() => setDetail(undefined)}><ChevronLeft aria-hidden="true" /> Voltar à vitrine</button>
               : <Link className="v2-product-back" to="/loja/$slug" params={{ slug }}><ChevronLeft aria-hidden="true" /> Voltar à vitrine</Link>}
@@ -264,7 +264,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
                   settings={settings} showPrice={purchase.showPrice}
                   onAdd={purchase.showAddButton ? onAdd : undefined} />
               : <h1>Produto indisponível</h1>}
-          </main>
+          </div>
         </div>
         <StoreFooter catalog={catalog} preview={preview} />
       </div>

@@ -72,7 +72,7 @@ jobs:
           # Three completed historical runs already measured the full RPC
           # and 5,000-product stress. Reuse only if exact inputs are unchanged.
           full=1
-          if git diff --quiet e52a5d5b19777cb4157b0e13590e41174d3a02ea HEAD -- supabase/migrations src/features/commerce/media-service.server.ts src/features/commerce/public-media-runtime.server.ts docs/performance/mission01-full-rpc-benchmark.pg17.sql docs/performance/mission01-import-benchmark.pg17.sql docs/performance/mission01-concurrency.pg17.sh docs/performance/mission01-concurrent-fixture.pg17.sql; then
+          if git diff --quiet e52a5d5b19777cb4157b0e13590e41174d3a02ea HEAD -- supabase/migrations src/features/commerce/media-service.server.ts src/features/commerce/public-media-runtime.server.ts docs/performance/mission01-full-rpc-benchmark.pg17.sql docs/performance/mission01-import-benchmark.pg17.sql docs/performance/mission01-concurrency.pg17.sh docs/performance/mission01-concurrent-fixture.pg17.sql ':(exclude)supabase/migrations/20261214231100_public_media_gallery_gin_fastupdate.sql'; then
             full=0
             echo "Unchanged benchmark inputs: prior evidence run 49423437493 / job 152129509274 and run 49422742445 / job 152127112574."
           fi

@@ -8,6 +8,7 @@ on:
       - 'src/features/storefront/shared/banner-carousel.tsx'
       - 'src/features/storefront/layouts/**'
       - 'tests/ui-forms.cjs'
+      - 'tests/merchant-product-page-fixture.cjs'
       - '.github/workflows/visual-authority-gate.yml'
   workflow_dispatch:
     inputs:
@@ -68,7 +69,7 @@ jobs:
         run: |
           git worktree add --detach "$RUNNER_TEMP/ui-forms-baseline" "$PR_BASE_SHA"
           cp -a node_modules "$RUNNER_TEMP/ui-forms-baseline/node_modules"
-          cp tests/ui-forms.cjs "$RUNNER_TEMP/ui-forms-baseline/tests/ui-forms.cjs"
+          cp tests/ui-forms.cjs tests/merchant-product-page-fixture.cjs "$RUNNER_TEMP/ui-forms-baseline/tests/"
           mkdir -p artifacts/visual-authority/main-updated-onboarding
           cd "$RUNNER_TEMP/ui-forms-baseline"
           set +e

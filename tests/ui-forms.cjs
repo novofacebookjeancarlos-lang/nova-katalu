@@ -1,3 +1,4 @@
+const { merchantProductPageFixture } = require("./merchant-product-page-fixture.cjs");
 const { merchantOverviewFixture } = require("./merchant-overview-fixture.cjs");
 const { chromium } = require("playwright");
 const axe = require("axe-core");
@@ -99,10 +100,10 @@ async function ready() {
         access_token: "test-token", token_type: "bearer", refresh_token: "test", expires_at: Math.floor(Date.now()/1000)+3600, user
       })), user);
       const fixtures = {
-        stores: [{ id: "demo-shop", slug: "demo-shop", draft: {name: "Ateliê Exemplo", segment: "Moda e acessórios", banner: "/store-demos/moda-banner.webp"}, onboarding_step: 7 }],
+        stores: [{ id: "demo-shop", owner_id: user.id, slug: "demo-shop", draft: {name: "Ateliê Exemplo", segment: "Moda e acessórios", banner: "/store-demos/moda-banner.webp"}, onboarding_step: 7 }],
         subscriptions: [{store_id:"demo-shop",status:"active",paid_until:"2099-01-01"}],
-        products: [{id:"p",name:"Vaso",photos:["/store-demos/moda-4-1.webp"],price_cents:5000,visible:true,variants:[]}],
-        orders: [], categories: [], customers: [], merchant_purchases:[], merchant_suppliers:[], merchant_campaigns:[], merchant_coupons:[],
+        products: [{id:"p",store_id:"demo-shop",name:"Vaso",photos:["/store-demos/moda-4-1.webp"],price_cents:5000,visible:true,variants:[]}],
+        variants: [], orders: [], categories: [], customers: [], merchant_purchases:[], merchant_suppliers:[], merchant_campaigns:[], merchant_coupons:[],
         catalog_finance_summary: {revenue_cents:6000,sale_count:1,paid_expenses_cents:1000,open_cents:2500,overdue_cents:0},
         catalog_expenses: [{id:"expense-fixture",description:"Embalagens",amount_cents:2500,due_date:"2099-01-01",paid_date:null}],
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
@@ -113,6 +114,7 @@ async function ready() {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
         if(key==="control_account_allowed"){accountGuardCalls.push(accountAllowed);return route.fulfill({json:accountAllowed});}
         if(key==="merchant_billing_locked")return route.fulfill({json:false});
+        if(key==="merchant_product_page")return merchantProductPageFixture(route,fixtures,accountAllowed,user.id);
         if(key==="merchant_overview_summary")return route.fulfill({json:merchantOverviewFixture(fixtures)});
         if(key==="merchant_plan_limits")return route.fulfill({json:{maxProducts:1000,maxPhotos:6,productCount:fixtures.products.length}});
         if (key === "stores" && route.request().method() === "POST") throw Error("Direct store creation bypassed identity authority");
@@ -177,6 +179,16 @@ async function ready() {
           Object.assign(store,{published:structuredClone(store.draft),onboarding_step:7});
           return route.fulfill({json:true});
         }
+        if (key === "stores" && route.request().method() === "GET") {
+          const params = new URL(route.request().url()).searchParams;
+          if (params.get("select") === "published") {
+            const store = fixtures.stores.find(item => params.get("id") === `eq.${item.id}` && item.owner_id === user.id);
+            if (!accountAllowed || !store) {
+              return route.fulfill({ status: 406, json: { code: "PGRST116", message: "No matching store" } });
+            }
+            return route.fulfill({ json: { published: store.published ?? null } });
+          }
+        }
         if (key === "stores" && route.request().method() === "PATCH") {
           Object.assign(fixtures.stores[0], route.request().postDataJSON());
           return route.fulfill({ status: 204 });
@@ -196,7 +208,7 @@ async function ready() {
             assert.equal(accountAllowed,true);assert.equal(fixtures.stores.length,0);
             assert.deepEqual(body,{action:"ensureStore",name:"Ateliê Aurora",slug:"atelie-aurora"});
             identityCalls.push(body);
-            fixtures.stores=[{id:"new-shop",slug:body.slug,draft:{name:body.name,layoutId:"classico"},sales_mode:"catalog",onboarding_step:1,suspended_at:null}];
+            fixtures.stores=[{id:"new-shop",owner_id:user.id,slug:body.slug,draft:{name:body.name,layoutId:"classico"},sales_mode:"catalog",onboarding_step:1,suspended_at:null}];
             return route.fulfill({json:{storeId:"new-shop",slug:body.slug}});
           }
           if(body.action==="lifetimeRequest"){
@@ -739,7 +751,9 @@ async function ready() {
       assert.ok(await v2Photo.evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       await page.addScriptTag({content:axe.source});
-      assert.deepEqual(await page.evaluate(async()=> (await axe.run()).violations.map(item=>item.id)),[]);
+      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+        id: item.id, nodes: item.nodes.map(node => ({ target: node.target, summary: node.failureSummary }))
+      }))), []);
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/vitrine2-produto-"+width+".png",fullPage:true});
       await page.goto(base + "/loja/~classico");
       await page.waitForURL("**/loja/~classico");
