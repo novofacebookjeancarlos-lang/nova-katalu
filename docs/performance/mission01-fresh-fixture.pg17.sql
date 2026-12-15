@@ -30,7 +30,7 @@ FROM public.stores WHERE slug='mission01-fresh-fixture-1';
 UPDATE public.stores SET published=jsonb_build_object('layoutId','classico','name','Synthetic fresh benchmark')
 WHERE id=(SELECT shop FROM mission01_fresh.params);
 CREATE FUNCTION mission01_fresh.photo(shop uuid,label text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
- SELECT 'https://img.kataluu.com.br/vitrina-media/'||shop||'/product/'||md5(label)::uuid||'.webp'
+ SELECT 'https://fixture.invalid/api/media?key=vitrina-media/'||shop||'/product/'||md5(label)::uuid||'.webp'
 $$;
 CREATE TABLE mission01_fresh.expected AS
 SELECT i,shop,CASE WHEN i%2=0 THEN 'Fixture A' ELSE 'Fixture B' END category,
@@ -104,7 +104,7 @@ BEGIN
  ('category',mission01_fresh.photo(tenant,'category-A'),true),
  ('miss',mission01_fresh.photo(tenant,'never-present'),false)) cases(scenario,url,allowed)
  LOOP
-  key:=replace(c.url,'https://img.kataluu.com.br/','');
+  key:=split_part(c.url,'?key=',2);
   EXECUTE 'SELECT public.'||fn||'($1,$2)' INTO actual USING tenant,key;
   IF actual IS DISTINCT FROM c.allowed THEN RAISE EXCEPTION 'FRESH_READ_PARITY';END IF;
   FOR j IN 1..20 LOOP
