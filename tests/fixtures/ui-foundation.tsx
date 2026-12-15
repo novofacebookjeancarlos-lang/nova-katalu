@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {createRoot} from "react-dom/client";
 import { Plus, Package, ShoppingBag, Settings, LayoutDashboard, Store } from "lucide-react";
-import {UiIsland,Button,Field,Input,Select,Textarea,Choice,Card,Badge,Notice,Notification,Dialog,Menu,Tabs,Pagination,DataList,PageHeader,SearchField,FilterBar,Stack,Skeleton,State,Loading} from "../../src/ui";
+import {UiIsland,Button,Field,Input,Select,Textarea,Choice,Card,Badge,Notice,Notification,Dialog,Menu,Tabs,Pagination,DataList,PageHeader,SearchField,FilterBar,Stack,Navigation,Skeleton,State,Loading} from "../../src/ui";
 import demoCss from "./ui-foundation.css?inline";
 import "../../src/styles.css";
 const rows=[{id:"1042",client:"Marina Alves",value:"R$ 149,90",state:"Pago"},{id:"1041",client:"Pedro Lima",value:"R$ 89,90",state:"Pendente"},{id:"1040",client:"Ana Souza",value:"R$ 219,00",state:"Pago"}];
@@ -12,13 +12,13 @@ function Catalog(){
   const shown=rows.filter(r=>(r.client.toLowerCase().includes(search.toLowerCase())||r.id.includes(search))&&(filter==="all"||filter===r.state));
   return <><style>{demoCss}</style><div className="sc-catalog-shell">
     <aside className="sc-catalog-rail" aria-label="Navegação de demonstração"><img className="sc-catalog-logo" src="/brand/katalu-horizontal.webp" alt="Katálu"/>
-      {[[LayoutDashboard,"Visão geral"],[Package,"Produtos"],[ShoppingBag,"Pedidos"],[Store,"Loja"],[Settings,"Configurações"]].map(([Icon,label])=>{const Item=Icon as typeof Package;const text=label as string;return <Button key={text} aria-current={active===text?"page":undefined} onClick={()=>setActive(text)}><Item aria-hidden="true"/>{text}</Button>;})}
+      <Navigation label="Destinos" active={active} onChange={setActive} items={[{id:"Visão geral",label:"Início",icon:<LayoutDashboard aria-hidden="true"/>},{id:"Produtos",label:"Produtos",icon:<Package aria-hidden="true"/>},{id:"Pedidos",label:"Pedidos",icon:<ShoppingBag aria-hidden="true"/>},{id:"Loja",label:"Loja",icon:<Store aria-hidden="true"/>},{id:"Configurações",label:"Mais",icon:<Settings aria-hidden="true"/>}]}/>
     </aside>
     <main className="sc-catalog-main">
       <header className="sc-catalog-brand"><img className="sc-catalog-logo" src="/brand/katalu-horizontal.webp" alt="Katálu"/><Badge tone="info">Ambiente interno</Badge></header>
       <PageHeader title={active} description="Biblioteca de componentes · Dados demonstrativos" action={<Button variant="primary" onClick={()=>setDialog("dialog")}><Plus aria-hidden="true"/>Novo produto</Button>}/>
       <Notification>{note&&<Notice title="Demonstração concluída" tone="success">Nenhuma informação foi enviada ao servidor.</Notice>}</Notification>
-      <div className="sc-catalog-metrics"><Card title="Pedidos"><strong className="sc-catalog-number">128</strong><Badge tone="success">12 novos</Badge></Card><Card title="Vendas"><strong className="sc-catalog-number">R$ 8.420</strong><Badge tone="info">Este mês</Badge></Card><Card title="Produtos"><strong className="sc-catalog-number">246</strong><Badge>Em catálogo</Badge></Card></div>
+      <div className="sc-catalog-metrics"><Card title="Pedidos" density="compact"><strong className="sc-catalog-number">128</strong><Badge tone="success">12 novos</Badge></Card><Card title="Vendas" density="compact"><strong className="sc-catalog-number">R$ 8.420</strong><Badge tone="info">Mês</Badge></Card><Card title="Produtos" density="compact"><strong className="sc-catalog-number">246</strong><Badge>Ativos</Badge></Card></div>
       <Card title="Pedidos recentes" description="Lista responsiva e ações secundárias">
         <FilterBar><SearchField label="Buscar pedidos" placeholder="Nome ou pedido" value={search} onChange={e=>setSearch(e.currentTarget.value)}/><Field label="Status"><Select value={filter} onChange={e=>setFilter(e.currentTarget.value)}><option value="all">Todos</option><option>Pago</option><option>Pendente</option></Select></Field></FilterBar>
         {shown.length?<DataList caption="Pedidos recentes" rows={shown} rowKey={r=>r.id} columns={[{key:"id",label:"Pedido",render:r=>"#"+r.id},{key:"client",label:"Cliente",render:r=>r.client},{key:"value",label:"Valor",render:r=>r.value},{key:"state",label:"Status",render:r=><Badge tone={r.state==="Pago"?"success":"warning"}>{r.state}</Badge>}]}/>:<State kind="empty" title="Nenhum pedido encontrado" description="Altere a busca ou os filtros." action={<Button onClick={()=>{setSearch("");setFilter("all");}}>Limpar filtros</Button>}/>}

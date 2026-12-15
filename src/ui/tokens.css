@@ -72,6 +72,10 @@
     --ui-content-max: 1280px;
     --ui-logo-width: 112px;
     --ui-skeleton-height: 20px;
+    --ui-sr-clip: inset(50%);
+    --ui-spin-end: rotate(1turn);
+    --ui-mobile-nav-space: 88px;
+    --ui-dense-metric: 18px;
     --ui-breakpoint-tablet: 768px;
     --ui-breakpoint-desktop: 1024px;
     --ui-breakpoint-wide: 1440px;

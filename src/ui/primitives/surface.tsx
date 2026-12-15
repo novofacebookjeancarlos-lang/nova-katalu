@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, Inbox } from "lucide-react";
 export type Tone="neutral"|"success"|"warning"|"danger"|"info";
 const icons={neutral:Info,success:CheckCircle2,warning:AlertTriangle,danger:AlertCircle,info:Info};
-export function Card({children,title,description}:{children:ReactNode;title?:string;description?:string}){
-  return <section className="ui-card">{title&&<h2 className="ui-card-title">{title}</h2>}{description&&<p className="ui-muted">{description}</p>}{children}</section>;
+export function Card({children,title,description,density="normal"}:{children:ReactNode;title?:string;description?:string;density?:"normal"|"compact"}){
+  return <section className="ui-card" data-density={density}>{title&&<h2 className="ui-card-title">{title}</h2>}{description&&<p className="ui-muted">{description}</p>}{children}</section>;
 }
 export function Badge({children,tone="neutral"}:{children:ReactNode;tone?:Tone}){
   return <span className="ui-badge" data-tone={tone}>{children}</span>;

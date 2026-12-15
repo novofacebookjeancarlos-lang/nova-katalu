@@ -7,4 +7,4 @@ export { Dialog, Menu } from "./primitives/overlay";
 export { Tabs, Pagination } from "./primitives/navigation";
 export { DataList } from "./primitives/data-list";
 export type { Column } from "./primitives/data-list";
-export { PageHeader, SearchField, FilterBar, Stack } from "./patterns/layout";
+export { PageHeader, SearchField, FilterBar, Stack, Navigation } from "./patterns/layout";

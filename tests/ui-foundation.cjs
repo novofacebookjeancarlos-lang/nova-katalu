@@ -28,6 +28,7 @@ async function axeAudit(page){
 async function checkPalette(page){
   const before=await metrics(page);
   await page.locator(".ui-root").evaluate(el=>el.style.setProperty("--ui-color-brand","#234c9e"));
+  await page.locator(".ui-root").evaluate(async el=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);});
   const after=await metrics(page);
   assert.notEqual(after.button.bg,before.button.bg,"paleta não aplicada");
   for(const k of ["padding","width","height","font"])assert.equal(after.button[k],before.button[k],"paleta mudou "+k);
@@ -35,10 +36,10 @@ async function checkPalette(page){
 }
 async function checkIsolation(page){
   const before=await metrics(page);
-  await page.addStyleTag({content:'button,input,select,textarea,.ui-button,.ui-input,.ui-root{color:red!important;background:lime!important;font-size:40px!important;padding:80px!important;border:12px solid red!important} .vt-field{display:none!important}'});
+  const hostile=await page.addStyleTag({content:'button,input,select,textarea,.ui-button,.ui-input,.ui-root{color:red!important;background:lime!important;font-size:40px!important;padding:80px!important;border:12px solid red!important} .vt-field{display:none!important}'});
   const after=await metrics(page);
   assert.deepEqual(after,before,"CSS legado atravessou a ilha");
-  await page.locator("head style").last().evaluate(e=>e.remove());
+  await hostile.evaluate(e=>e.remove());
 }
 async function checkInteraction(page){
   const root=page.locator(".ui-root");
@@ -56,9 +57,13 @@ async function checkInteraction(page){
   await root.getByText("Nenhum pedido encontrado").waitFor();
   await root.getByRole("button",{name:"Limpar filtros"}).click();
   await root.getByRole("tab",{name:"Carregando"}).click();
-  await root.getByRole("status",{name:""}).first().waitFor().catch(()=>{});
+  await root.getByText("Carregando",{exact:true}).waitFor({state:"attached"});
   await root.getByRole("tab",{name:"Carregando"}).press("ArrowRight");
   assert.equal(await root.getByRole("tab",{name:"Vazio"}).getAttribute("aria-selected"),"true");
+  await root.getByRole("button",{name:"Pedidos",exact:true}).click();
+  await root.getByRole("heading",{name:"Pedidos",level:1}).waitFor();
+  await root.getByRole("button",{name:"Início",exact:true}).click();
+  await root.getByRole("heading",{name:"Visão geral",level:1}).waitFor();
   const button=root.getByRole("button",{name:"Novo produto"});
   await button.click();
   await root.getByRole("dialog",{name:"Novo produto"}).waitFor();
