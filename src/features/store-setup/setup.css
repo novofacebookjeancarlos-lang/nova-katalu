@@ -5,7 +5,7 @@
 .bs-header p,.bs-body>form>p,.bs-complete>p{margin:var(--vt-space-2) 0 var(--vt-space-4);color:var(--vt-muted);line-height:1.55}
 .bs-mode{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);padding:var(--vt-space-2) var(--vt-space-3)}
 .bs-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:var(--vt-space-4);align-items:start}
-.bs-surface{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);padding:clamp(var(--vt-space-4),2.5vw,var(--vt-space-6));min-width:0}
+.bs-surface{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-panel-radius,var(--vt-radius-xl));padding:clamp(var(--vt-space-4),2.5vw,var(--vt-space-6));min-width:0}
 .bs-progress-label{display:flex;justify-content:space-between;gap:var(--vt-space-2);font-size:var(--vt-text-xs)}
 .bs-steps progress{display:block;width:100%;height:7px;margin:var(--vt-space-3) 0 var(--vt-space-4);accent-color:var(--vt-blue)}
 .bs-steps ol{list-style:none;display:grid;gap:var(--vt-space-1);padding:0;margin:0}
@@ -14,7 +14,7 @@
 .bs-step-number{display:grid;place-items:center;flex:none;border:1px solid var(--vt-line-strong);border-radius:50%;width:25px;height:25px;font-size:var(--vt-text-xs)}
 .bs-steps button[aria-current=step] .bs-step-number{background:var(--vt-blue);border-color:var(--vt-blue);color:white}
 .bs-steps>p,.bs-fields small{font-size:var(--vt-text-xs);color:var(--vt-muted);line-height:1.5;margin:var(--vt-space-3) 0 0}
-.bs-body h2,.bs-complete h2{margin:0 0 var(--vt-space-3);font-size:var(--vt-text-title);letter-spacing:-.025em}
+.bs-body h2,.bs-complete h2{margin:0 0 var(--vt-space-3);font-size:var(--vt-text-lg);letter-spacing:var(--vt-heading-tracking,-.015em)}
 .bs-fields,.bs-embedded{border:0;padding:0;margin:0;min-width:0}
 .bs-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-4)}
 .bs-fields label{display:grid;gap:var(--vt-space-2);font-size:var(--vt-text-sm);min-width:0}

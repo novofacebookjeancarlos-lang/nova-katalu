@@ -2,10 +2,10 @@
 .merchant-settings-page{max-width:1400px;min-width:0;color:var(--vt-ink)}
 .merchant-settings-heading{margin-bottom:var(--vt-space-6)}
 .merchant-settings-eyebrow{font-size:var(--vt-text-xs);color:var(--vt-muted);font-weight:650}
-.merchant-settings-heading h1{font-size:clamp(var(--vt-text-title),3vw,var(--vt-text-display));letter-spacing:-.04em;line-height:1.15;margin:var(--vt-space-1) 0 var(--vt-space-2);font-weight:700}
+.merchant-settings-heading h1{font-size:clamp(var(--vt-text-title),3vw,var(--vt-text-display));letter-spacing:-.04em;line-height:1.15;margin:var(--vt-space-1) 0 var(--vt-space-2);font-weight:var(--vt-heading-weight,600)}
 .merchant-settings-heading p,.store-config-header p{margin:0;color:var(--vt-muted);font-size:var(--vt-text-sm)}
 .merchant-settings-tabs{--vt-segment-fill:var(--vt-blue-tint);display:flex;flex-wrap:wrap;gap:var(--vt-space-1);border:1px solid var(--vt-line);background:var(--vt-surface);padding:var(--vt-space-1);border-radius:var(--vt-radius);margin-bottom:var(--vt-space-5);width:fit-content;max-width:100%}
-.merchant-content .merchant-settings-tabs button{display:flex;justify-content:center;align-items:center;min-height:44px;background:transparent;color:var(--vt-muted);padding:var(--vt-space-2) var(--vt-space-4);border:0;box-shadow:none;border-radius:var(--vt-radius-sm);font-size:var(--vt-text-sm);font-weight:650;text-align:left}
+.merchant-content .merchant-settings-tabs button{display:flex;justify-content:center;align-items:center;min-height:44px;background:transparent;color:var(--vt-muted);padding:var(--vt-space-2) var(--vt-space-4);border:0;box-shadow:none;border-radius:var(--vt-radius-sm);font-size:var(--vt-text-sm);font-weight:var(--vt-button-weight,500);text-align:left}
 .merchant-content .merchant-settings-tabs button[aria-selected=true]{color:var(--vt-blue-hover)}
 .merchant-settings-page [hidden]{display:none!important}
 .store-config-header{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--vt-space-4);margin-bottom:var(--vt-space-4)}

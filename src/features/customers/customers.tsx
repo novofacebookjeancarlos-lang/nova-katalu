@@ -103,7 +103,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
             <th scope="row"><span className="vt-contact-identity"><span className="vt-contact-avatar" aria-hidden="true">{customer.name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"?"}</span><strong>{customer.name}</strong></span></th><td><span className="vt-contact-detail">{customer.phone ?? "Não informado"}</span></td><td><span className="vt-contact-detail">{customer.email ?? "Não informado"}</span></td>
             <td><Menu.Root>
               <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${customer.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
-              <Menu.Portal><Menu.Content className="products-menu" align="end" sideOffset={6}>
+              <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" align="end" sideOffset={6}>
                 <Menu.Item onSelect={() => setHistory(customer)}><History size={15} aria-hidden="true" /> Histórico de pedidos</Menu.Item>
                 <Menu.Item disabled={busy} onSelect={() => { setEditing(customer); setError(""); setFormOpen(true); }}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
                 <Menu.Separator />
