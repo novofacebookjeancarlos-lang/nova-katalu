@@ -1,8 +1,5 @@
 name: Autoridade visual — CSS e geometria
 on:
-  # F04-B: exceção de homologação prévia solicitada pelo proprietário; demais PRs não executam a auditoria completa.
-  pull_request:
-    branches: [main]
   # Auditoria visual informativa: executada na main, independente do deploy.
   push:
     branches: [main]
@@ -43,7 +40,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   geometry:
-    if: github.event_name != 'pull_request' || github.head_ref == 'reconstrucao/f04-admin-expansao'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -85,7 +81,7 @@ jobs:
       - name: Comparar onboarding atualizado com main (diagnóstico independente)
         if: ${{ !cancelled() }}
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base_sha }}
+          PR_BASE_SHA: ${{ github.event.before || inputs.base_sha }}
           EVA_VIEWPORTS: "390,768,1440,1920"
           MISSION01_ONBOARDING_ONLY: "1"
         run: |
@@ -113,7 +109,7 @@ jobs:
       - name: Baseline main — geometria antes (375/768/1280)
         if: ${{ !cancelled() }}
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base_sha }}
+          PR_BASE_SHA: ${{ github.event.before || inputs.base_sha }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/ui-before" "${PR_BASE_SHA:-HEAD^}"
           cp tests/ui-visual-authority.cjs "$RUNNER_TEMP/ui-before/tests/ui-visual-authority.cjs"
@@ -225,7 +221,7 @@ jobs:
           if-no-files-found: warn
 
   f04-initial-application:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.head_ref == 'reconstrucao/f04-admin-expansao'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -252,7 +248,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   f04-reference-audit:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'reconstrucao/f04-admin-expansao'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

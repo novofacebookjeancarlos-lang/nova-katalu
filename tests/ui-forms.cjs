@@ -697,10 +697,10 @@ async function ready() {
             assert.equal(await whatsappMode.isChecked(),false);
             await page.getByRole("heading",{name:"Disponibilidade do checkout",exact:true}).waitFor();
             await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).waitFor();
-            await page.getByRole("heading",{name:"Dimensões dos produtos publicados",exact:true}).waitFor();
+            await page.getByRole("heading",{name:"Peso e dimensões dos produtos",exact:true}).waitFor();
             assert.equal(await page.getByLabel("CEP de onde os pedidos serão enviados").inputValue(),"74000000");
             await page.getByRole("switch",{name:/Retirada na loja/}).waitFor();
-            await page.getByRole("searchbox",{name:"Buscar produto para configurar frete"}).waitFor();
+            await page.getByRole("searchbox",{name:"Buscar produto",exact:true}).waitFor();
             await paymentOnly.check();
             await auditOnboarding(page,width,"loja-frete-so-pagamento");
             await saveMode.click();
@@ -751,7 +751,7 @@ async function ready() {
             await page.getByRole("heading",{name:"Pedidos pelo WhatsApp",exact:true}).waitFor();
             assert.equal(await page.getByRole("heading",{name:"Disponibilidade do checkout",exact:true}).count(),0);
             assert.equal(await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).count(),0);
-            assert.equal(await page.getByRole("heading",{name:"Dimensões dos produtos publicados",exact:true}).count(),0);
+            await page.getByRole("heading",{name:"Peso e dimensões dos produtos",exact:true}).waitFor();
             assert.deepEqual(checkoutModeCalls.at(-1),{shop:store.id,mode:"whatsapp",expected_mode:"payment_and_shipping"});
             assert.deepEqual(store.published,validPublished);
             assert.deepEqual(store.draft,draftBefore);

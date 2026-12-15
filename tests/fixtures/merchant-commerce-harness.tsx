@@ -42,11 +42,13 @@ const db={
       order(_key:string,_options?:unknown){return chain;},
       limit(_n:number){return chain;},
       upsert(_value:unknown){return chain;},
+      is(_field:string,_value:unknown){return chain;},
+      range(_from:number,_to:number){return chain;},
       abortSignal(_signal:AbortSignal){return chain;},
       single(){return Promise.resolve({data:table==="stores"?{checkout_delivery_mode:deliveryMode}:null,error:null});},
       then(resolve:(v:unknown)=>unknown,reject?:(e:unknown)=>unknown){
         const data=table==="storefront_shipping_products"?[]:
-          table==="stock_adjustments"?history.slice():[];
+          table==="stock_adjustments"?history.slice():table==="products"?products:[];
         return Promise.resolve({data,error:null}).then(resolve,reject);
       },
     };

@@ -1,4 +1,5 @@
 import {useState,type FormEvent} from "react";
+import "./bulk-selection.css";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {WorkspaceDrawer} from "../../ui/vitrina/workspace-drawer";
 import {ActionButton,InlineStatus} from "../../ui/vitrina/primitives";
@@ -21,7 +22,9 @@ const errors:Record<string,string>={
  BULK_ACCESS_DENIED:"Sua loja não tem acesso a esta operação.",
  BULK_TENANT_DENIED:"Não foi possível confirmar a seleção.",
 };
-export function BulkProductEditor({db,shop,products,close,onSaved,deleteOnly=false}:{db:SupabaseClient;shop:string;products:Pick<MerchantProduct,"id"|"name"|"price_cents">[];close:()=>void;onSaved:(message:string)=>Promise<void>;deleteOnly?:boolean}){
+export function BulkProductEditor({db,shop,products:candidates,close,onSaved,deleteOnly=false}:{db:SupabaseClient;shop:string;products:Pick<MerchantProduct,"id"|"name"|"price_cents">[];close:()=>void;onSaved:(message:string)=>Promise<void>;deleteOnly?:boolean}){
+ const [excluded,setExcluded]=useState<string[]>([]);
+ const products=candidates.filter(product=>!excluded.includes(product.id));
  const [operation,setOperation]=useState<Operation>(deleteOnly?"delete":"promo_percent");
  const [amount,setAmount]=useState("");
  const [measures,setMeasures]=useState(emptyMeasures);
@@ -79,6 +82,10 @@ export function BulkProductEditor({db,shop,products,close,onSaved,deleteOnly=fal
  return <WorkspaceDrawer title="Editar produtos em massa" description={products.length+" produto(s) selecionado(s)"} busy={busy} onClose={close}>
   <form onSubmit={save} aria-busy={busy}>
    <div className="vt-entry-fields">
+    <section className="bulk-selection-review" aria-label="Revisar produtos selecionados">
+     <div className="bulk-selection-head"><strong>Produtos selecionados ({products.length} de {candidates.length})</strong><button type="button" className="vt-secondary" disabled={busy} onClick={()=>{setExcluded(products.length===candidates.length?candidates.map(p=>p.id):[]);setConfirmed(false);}}>{products.length===candidates.length?"Desmarcar todos":"Marcar todos"}</button></div>
+     <div className="bulk-selection-list">{candidates.map(p=><label key={p.id}><input type="checkbox" checked={!excluded.includes(p.id)} disabled={busy} onChange={e=>{setExcluded(old=>e.target.checked?old.filter(id=>id!==p.id):[...old,p.id]);setConfirmed(false);}}/><span>{p.name}</span></label>)}</div>
+    </section>
     <label>O que deseja alterar?<select value={operation} disabled={busy} onChange={e=>{setOperation(e.target.value as Operation);setAmount("");setError("");setConfirmed(false);}}>{operations.filter(([value])=>!deleteOnly||value==="delete").map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
     {deleting?<><InlineStatus tone="warning"><span>Esta ação é irreversível. Exclui produtos, variações, estoque associado e imagens que não estiverem em uso. Pedidos, devoluções e fotos compartilhadas serão preservados.</span></InlineStatus>
      <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Confirmo a exclusão definitiva de {products.length} produto(s).</label>
@@ -90,7 +97,7 @@ export function BulkProductEditor({db,shop,products,close,onSaved,deleteOnly=fal
      {amount.trim()&&numeric>0&&<div className="vt-surface"><strong>Prévia de preços</strong>{products.slice(0,3).map(product=>{const next=nextPrice(product.price_cents);return <p key={product.id}>{product.name}: {money(product.price_cents)} → {next!==null&&next>0&&next<=2147483647?money(next):"Valor inválido"}</p>;})}{products.length>3&&<p>e mais {products.length-3} produto(s).</p>}</div>}</>}
     {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
    </div>
-   <footer><button type="button" className="vt-secondary" disabled={busy} onClick={close}>Cancelar</button><ActionButton type="submit" variant={deleting?"danger":"primary"} busy={busy} disabled={busy||(deleting&&!confirmed)}>{busy?(deleting?"Excluindo…":"Aplicando…"):deleting?"Excluir definitivamente":"Aplicar alterações"}</ActionButton></footer>
+   <footer><button type="button" className="vt-secondary" disabled={busy} onClick={close}>Cancelar</button><ActionButton type="submit" variant={deleting?"danger":"primary"} busy={busy} disabled={busy||!products.length||(deleting&&!confirmed)}>{busy?(deleting?"Excluindo…":"Aplicando…"):deleting?"Excluir definitivamente":"Aplicar alterações"}</ActionButton></footer>
   </form>
  </WorkspaceDrawer>;
 }
