@@ -1,7 +1,8 @@
 name: Autoridade visual — CSS e geometria
 on:
-  pull_request:
-    branches: [main, reconstrucao/f02-visual-isolation]
+  # Auditoria visual informativa: executada na main, independente do deploy.
+  push:
+    branches: [main]
     paths:
       - 'src/ui/vitrina/**'
       - 'src/components/merchant.tsx'
@@ -78,13 +79,13 @@ jobs:
           UI_SCREENSHOTS: artifacts/visual-authority/marketplaces
           MIGUEL_VISUAL_PORT: "4272"
       - name: Comparar onboarding atualizado com main (diagnóstico independente)
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() }}
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_SHA: ${{ github.event.before || inputs.base_sha }}
           EVA_VIEWPORTS: "390,768,1440,1920"
           MISSION01_ONBOARDING_ONLY: "1"
         run: |
-          git worktree add --detach "$RUNNER_TEMP/ui-forms-baseline" "$PR_BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/ui-forms-baseline" "${PR_BASE_SHA:-HEAD^}"
           cp -a node_modules "$RUNNER_TEMP/ui-forms-baseline/node_modules"
           cp tests/ui-forms.cjs tests/merchant-product-page-fixture.cjs "$RUNNER_TEMP/ui-forms-baseline/tests/"
           mkdir -p artifacts/visual-authority/main-updated-onboarding
@@ -108,7 +109,7 @@ jobs:
       - name: Baseline main — geometria antes (375/768/1280)
         if: ${{ !cancelled() }}
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
+          PR_BASE_SHA: ${{ github.event.before || inputs.base_sha }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/ui-before" "${PR_BASE_SHA:-HEAD^}"
           cp tests/ui-visual-authority.cjs "$RUNNER_TEMP/ui-before/tests/ui-visual-authority.cjs"
@@ -220,7 +221,7 @@ jobs:
           if-no-files-found: warn
 
   f04-initial-application:
-    if: github.event_name == 'pull_request' && (github.head_ref == 'reconstrucao/f04-admin-platform' || github.head_ref == 'reconstrucao/f04-admin-expansao')
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -247,7 +248,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   f04-reference-audit:
-    if: github.event_name == 'pull_request' && (github.head_ref == 'reconstrucao/f04-admin-platform' || github.head_ref == 'reconstrucao/f04-admin-expansao')
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
