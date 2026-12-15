@@ -6,12 +6,13 @@ import {commercialMessages} from "../../features/commerce/operation-contract";
 import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
 import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
+import { ProductEditorActions } from "./product-editor-actions";
 import { ActionButton, InlineStatus, useActionLock } from "../../ui/vitrina/primitives";
 import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
 import "./catalog-operations.css";
 import { money } from "../../lib/brand";
 import { useState, useEffect, useLayoutEffect, useRef, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Camera, Check, ClipboardList, Eye, EyeOff, Layers, Save, Tag, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, ClipboardList, Eye, EyeOff, Layers, Save, Tag, Trash2 } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MediaField } from "../media-field";
 import { VariantEditor } from "../variant-editor";
@@ -177,15 +178,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <ActionButton type="button" variant="secondary" onClick={close} disabled={busy || uploads > 0}><ArrowLeft size={16} aria-hidden="true" /> Produtos</ActionButton>
         <Title>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title>{name.trim() && <div className="product-thumbnail-preview"><ProductThumbnailLabel src={photos[0] || options.find(v => v.photo)?.photo}>{name}</ProductThumbnailLabel></div>}<p>Os campos com * são obrigatórios.</p>
       </div>
-      <div className="vt-actions vt-editor-actions">
-        <ActionButton type="button" variant="secondary" onClick={close} disabled={busy || uploads > 0}><X size={16} aria-hidden="true"/> Sair do editor</ActionButton>
-        {changed && <ActionButton type="button" variant="danger" disabled={busy || uploads > 0} onClick={() => {
-          if (!window.confirm("Descartar as alterações deste rascunho?")) return;
-          clear();
-          close();
-        }}><Trash2 size={16} aria-hidden="true"/> Descartar rascunho</ActionButton>}
-        <ActionButton type="submit" variant="primary" form={`editor-${id}`} busy={busy} feedback={{busyLabel:"Salvando…"}} disabled={uploads > 0}><Save size={16} aria-hidden="true"/>{uploads ? "Enviando fotos…" : "Salvar produto"}</ActionButton>
-      </div>
+      <ProductEditorActions formId={`editor-${id}`} busy={busy} uploads={uploads} changed={changed} onClose={close} onDiscard={()=>{clear();close();}}/>
     </header>
     {error && <InlineStatus tone="danger">{error}</InlineStatus>}
     <div className="vt-entry-layout">
