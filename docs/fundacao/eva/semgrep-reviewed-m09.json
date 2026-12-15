@@ -4518,5 +4518,25 @@
     "reviewer": "Executor Missão 01 — aprovação independente pendente",
     "reason": "RPC nova apenas service_role, search_path vazio, valida chave e UUID de tenant, exige direitos allowed/publicAllowed da autoridade canônica, estado publicado e não suspenso. Índices em referências originais não concedem acesso ou modificam RLS.",
     "evidence": "PG17 sandbox em transação revertida: paridade com RPC anterior da migração 20261212211959, chave cruzada/privada negada, cap, foto substituída, categoria, mudança de layout, suspensão, exclusão e despublicação. ACL anon/authenticated negadas, service_role permitido. Não é aprovação do auditor."
+  },
+  {
+    "path": "supabase/migrations/20261215160000_checkout_delivery_modes.sql",
+    "blob": "01f20563152061aeba06ad9d3255d29bc2840988",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente do checkout (checkout_review)",
+    "line": 10,
+    "reason": "search_path vazio, execução restrita a authenticated, titular e sessão vigente verificados antes de travar a loja. Revalida titular, suspensão e modalidade, e compara o valor anterior sob lock.",
+    "evidence": "Teste isolado de ACL, UID de outro lojista negado, sessão de terceiro negada, titular autorizado e edição concorrente rejeitada: tests/storefront-checkout.test.mjs."
+  },
+  {
+    "path": "supabase/migrations/20261215160000_checkout_delivery_modes.sql",
+    "blob": "01f20563152061aeba06ad9d3255d29bc2840988",
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente do checkout (checkout_review)",
+    "line": 36,
+    "reason": "Mantém ACL service_role-only da função já existente. A cotação é vinculada a loja, chave e validade; a entrega manual exige opt-in, endereço e cotação de valor zero. O pedido continua no caminho canônico de estoque e desconto.",
+    "evidence": "Teste isolado de ACL, endereço ausente e modo incorreto rejeitados, valor de frete positivo rejeitado e total de pedido de entrega manual sem frete: tests/storefront-checkout.test.mjs."
   }
 ]

@@ -10,7 +10,7 @@ const reply=(status:number,message:string)=>Response.json({message},{
   status,headers:{"Cache-Control":"private, no-store"},
 });
 type ProviderState="not_connected"|"environment_mismatch"|"connected_unverified"|
-  "operational"|"authorization_expired"|"temporarily_unavailable";
+  "not_required"|"operational"|"authorization_expired"|"temporarily_unavailable";
 type ProviderResult={provider:"mercadopago"|"melhorenvio";state:ProviderState;message:string};
 
 /**
@@ -33,7 +33,7 @@ export async function handleStorefrontReadiness(request:Request):Promise<Respons
       const sessionId=verifiedTokenSessionId(token,auth.user.id);
       if(!sessionId)return reply(401,"Sessão inválida ou encerrada.");
       const {data:store,error}=await db.from("stores")
-        .select("id,published,sales_mode,suspended_at")
+        .select("id,published,sales_mode,suspended_at,checkout_delivery_mode")
         .eq("id",storeId).eq("owner_id",auth.user.id).maybeSingle();
       if(error||!store)return reply(403,"Esta loja não pertence à sua conta.");
       const {data:sessionAllowed,error:sessionError}=await db.rpc("storefront_verify_owner_session",{
@@ -53,6 +53,8 @@ export async function handleStorefrontReadiness(request:Request):Promise<Respons
       if(connectionsError)return reply(503,"Não foi possível consultar as conexões da loja.");
       const providers=await Promise.all((["mercadopago","melhorenvio"] as const).map(
         async(provider):Promise<ProviderResult>=>{
+          if(provider==="melhorenvio"&&store.checkout_delivery_mode==="payment_only")
+            return {provider,state:"not_required",message:"Opcional no modo Só pagamento."};
           const connected=connections?.find(c=>c.provider===provider);
           if(!connected?.provider_user_id)return {provider,state:"not_connected",message:"Conecte a conta."};
           let expected:string;

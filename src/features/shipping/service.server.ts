@@ -46,11 +46,11 @@ export async function shipmentHandler(request:Request){
   const {data:existing,error:readError}=await db.from("storefront_shipments").select("*").eq("order_id",input.orderId).eq("store_id",input.shop).maybeSingle();
   if(readError)throw readError;
   const row=existing as RecordRow|null;
-  if(input.action==="status")return result({shipment:summary(row),kind:quote.kind,eligible:quote.kind==="melhorenvio"&&order.payment_status==="paid"&&order.fulfillment_status==="ready"&&process.env.ME_FULFILLMENT_ENABLED==="true",quotedPriceCents:quote.shipping_cents});
+  if(input.action==="status")return result({shipment:summary(row),kind:quote.kind,eligible:quote.kind==="melhorenvio"&&order.payment_status==="paid"&&order.fulfillment_status==="ready"&&process.env.ME_FULFILLMENT_ENABLED==="true",quotedPriceCents:quote.shipping_cents,...(quote.kind==="manual_delivery"?{deliveryAddress:order.shipping_address}:{}),});
   const commercial=await checkCommercialOperation(db,input.shop,"integration.melhorenvio");
   if(commercial)return commercial;
   if(process.env.ME_FULFILLMENT_ENABLED!=="true"||process.env.ENABLE_COMMERCE_OAUTH!=="true")return reply(503,"Envios ainda em homologação.");
-  if(quote.kind!=="melhorenvio")return reply(409,"Este pedido é para retirada.");
+  if(quote.kind!=="melhorenvio")return reply(409,"Este pedido não usa etiqueta do Melhor Envio.");
   if(["create","buy","generate"].includes(input.action)&&(order.payment_status!=="paid"||order.fulfillment_status!=="ready"))return reply(409,"Confirme o pagamento e a disponibilidade antes de enviar.");
   const {data:connection,error:connectionError}=await db.from("commerce_connections").select("provider_user_id,environment").eq("store_id",input.shop).eq("provider","melhorenvio").maybeSingle();
   if(connectionError||!connection||connection.environment!==providerEnvironment("melhorenvio")||!connection.provider_user_id)return reply(409,"Conecte sua conta do Melhor Envio.");

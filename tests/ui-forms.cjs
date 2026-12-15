@@ -412,7 +412,9 @@ async function ready() {
       if(expandedAccessibility)await auditOnboarding(page,width,"produto-cores-selecionadas");
       await colors.getByRole("button", { name: "Confirmar" }).click();
       await page.getByRole("button", { name: "Gerar combinações" }).click();
-      await page.getByRole("heading", { name: /Combinações \(4\)/ }).waitFor();
+      const combinationSummary=page.locator(".variant-summary").filter({hasText:/^Combinações \(4\) · Estoque total: 0$/});
+      await combinationSummary.waitFor();
+      assert.equal(await combinationSummary.count(),1,"Quatro combinações geradas com estoque inicial zero");
       if(expandedAccessibility){
        await page.locator(".variant-summary").filter({hasText:"Combinações"}).waitFor();
        assert.equal(await page.locator(".variant-summary").evaluate(el=>el.tagName),"P");
@@ -424,6 +426,7 @@ async function ready() {
       await page.getByRole("spinbutton", { name: "Estoque por variação" }).fill("12");
       await page.getByRole("button", { name: "Aplicar estoque a todas" }).click();
       assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["12", "12", "12", "12"]);
+      await page.locator(".variant-summary").filter({hasText:/^Combinações \(4\) · Estoque total: 48$/}).waitFor();
       await variantStocks.first().fill("0");
       assert.equal(await variantStocks.first().inputValue(), "0");
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
@@ -555,6 +558,35 @@ async function ready() {
       await page.goto(base + "/painel?secao=faturamento");
       await page.getByRole("heading",{name:"Financeiro do catálogo",exact:true}).waitFor();
       await page.getByRole("rowheader",{name:"Embalagens",exact:true}).waitFor();
+      if(expandedAccessibility){
+        const expenses=page.getByRole("table",{name:"Despesas do catálogo"});
+        const row=expenses.getByRole("row").filter({has:page.getByRole("rowheader",{name:"Embalagens",exact:true})});
+        await row.waitFor();
+        assert.equal(await expenses.getByRole("columnheader").count(),5);
+        assert.equal(await row.getByRole("cell").count(),4);
+        await row.getByRole("button",{name:"Editar",exact:true}).waitFor();
+        await row.getByRole("button",{name:"Marcar como paga",exact:true}).waitFor();
+        if(width<=768){
+          const geometry=await row.evaluate(el=>{
+            const rect=el.getBoundingClientRect(), cells=[...el.querySelectorAll("th,td")];
+            const actions=[...el.querySelectorAll("button")];
+            return {rowWidth:rect.width,contained:cells.every(c=>{const r=c.getBoundingClientRect();return r.left>=rect.left-1&&r.right<=rect.right+1&&r.width>=100;}),scroll:el.scrollWidth<=el.clientWidth+1,actions:actions.map(a=>{const r=a.getBoundingClientRect();return {w:r.width,h:r.height,within:r.left>=rect.left-1&&r.right<=rect.right+1}})};
+          });
+          assert.ok(geometry.contained&&geometry.scroll,JSON.stringify(geometry));
+          assert.ok(geometry.actions.every(a=>a.w>=44&&a.h>=44&&a.within),JSON.stringify(geometry));
+        }
+        await row.getByRole("button",{name:"Editar",exact:true}).click();
+        const expenseEdit=page.getByRole("dialog",{name:"Editar despesa"});
+        await expenseEdit.waitFor();
+        assert.equal(await expenseEdit.getByLabel("Descrição").inputValue(),"Embalagens");
+        await expenseEdit.getByRole("button",{name:"Cancelar",exact:true}).click();
+        await expenseEdit.waitFor({state:"hidden"});
+        await row.getByRole("button",{name:"Marcar como paga",exact:true}).click();
+        const expensePayment=page.getByRole("dialog",{name:"Confirmar pagamento"});
+        await expensePayment.waitFor();
+        await expensePayment.getByRole("button",{name:"Cancelar",exact:true}).click();
+        await expensePayment.waitFor({state:"hidden"});
+      }
        if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"financeiro-catalogo");
       await page.getByText("Faturamento total no período",{exact:true}).waitFor();
       assert.match(await page.locator(".finance-metrics").innerText(),/60,00/);
