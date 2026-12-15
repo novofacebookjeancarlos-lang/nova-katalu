@@ -13,8 +13,8 @@ export async function handlePublicStoreOffer(request: Request): Promise<Response
   try {
     const db = adminDb();
     const { data: store, error } = await db.from("stores")
-      .select("id,published,sales_mode,suspended_at").eq("slug", slug).maybeSingle();
-    if (error || !store || store.suspended_at || store.sales_mode !== "storefront" || !store.published)
+      .select("id,published,sales_mode,suspended_at,checkout_delivery_mode").eq("slug", slug).maybeSingle();
+    if (error || !store || store.suspended_at || store.sales_mode !== "storefront" || store.checkout_delivery_mode === "whatsapp" || !store.published)
       return noOffer();
     const theme = store.published as { layoutId?: unknown; settingsByLayout?: { vitrine2?: { v2FeaturedCoupon?: unknown } } };
     if (theme.layoutId !== "vitrine2") return noOffer();

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type DeliveryMode = "payment_only" | "payment_and_shipping";
+export type DeliveryMode = "payment_only" | "payment_and_shipping" | "whatsapp";
 
 export async function saveDeliveryMode(
   db: SupabaseClient,

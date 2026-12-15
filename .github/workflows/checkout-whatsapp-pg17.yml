@@ -1,0 +1,33 @@
+name: WhatsApp checkout - isolated PG17
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261215171000_whatsapp_checkout_mode.sql'
+      - 'tests/checkout-whatsapp-mode.pg17.sql'
+      - '.github/workflows/checkout-whatsapp-pg17.yml'
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Replay existing migrations and validate candidate in disposable PG17
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reuse canonical replay setup but stop immediately after the migration loop.
+          awk '{ print } /^done 3< "\$proof\/migration-order.txt"$/ { exit }' scripts/reconstrucao/pg-replay.sh > /tmp/whatsapp-replay.sh
+          grep -F 'done 3< "$proof/migration-order.txt"' /tmp/whatsapp-replay.sh
+          cat >> /tmp/whatsapp-replay.sh <<'SH'
+          db --file=- < tests/checkout-whatsapp-mode.pg17.sql
+          SH
+          bash /tmp/whatsapp-replay.sh
