@@ -73,7 +73,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
     }
   }
 
-  return <main className="ka-auth">
+  return <main className="ka-auth" data-admin-appearance="tailadmin">
     <aside className="access-rail" aria-label={brand.name}>
       <BrandLink href="/" className="access-brand" tone="dark" />
       <div className="access-rail-content">

@@ -50,7 +50,7 @@ export function EmailConfirmation({ email, db, recentlySent, onClose, onCorrect 
 
   return <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}><Dialog.Portal>
     <Dialog.Overlay className="access-confirmation-overlay" />
-    <Dialog.Content className="access-confirmation">
+    <Dialog.Content className="access-confirmation" data-admin-appearance="tailadmin">
       <div className="access-confirmation-top"><Dialog.Close asChild><button type="button" aria-label="Fechar confirmação"><X size={20}/></button></Dialog.Close></div>
       <div className="access-confirmation-art" aria-hidden="true"><MailCheck size={38} strokeWidth={1.7}/></div>
       <div className="access-confirmation-body">

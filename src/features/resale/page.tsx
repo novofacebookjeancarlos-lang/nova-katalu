@@ -207,7 +207,7 @@ function PixCard({pix,onError}:{pix:PixPayment;onError:(value:string)=>void}) {
 
 export function ResalePage() {
   const {signedIn,status,busy,resume,error,submit,enter,toggleResume,setError,captchaAttempt,captchaReady,setCaptchaToken}=useResaleFlow();
-  return <main className="ka-auth">
+  return <main className="ka-auth" data-admin-appearance="tailadmin">
     <aside className="access-rail" aria-label="Revenda Katáluu">
       <BrandLink className="access-brand" tone="dark"/>
       <div className="access-rail-content"><p>Monte a próxima loja do seu cliente.</p>
